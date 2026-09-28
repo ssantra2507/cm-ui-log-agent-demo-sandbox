@@ -283,9 +283,12 @@
     [class.sidebar-visible]="isSidebarVisible"
     [viewMode]="viewMode()"
     [isMaintenanceMode]="isMaintenanceMode()"
+    [allReports]="reportsData()"
     (closed)="closeSidebar()"
     (reportsDeleted)="onReportsDeletedByOids($event)"
     (selectionCleared)="closeSidebar()"
+    (editReportClicked)="editReportClicked.emit($event)"
+    (sidebarOpened)="closeEditRequest.emit()"
   >
   </cm-scheduled-reports-sidebar>
 </div>

@@ -1,3 +1,6 @@
+// NOTE: a shared replacement now exists at src/cm-core/layout/form-header (cm-form-header). This copy is
+// intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
+
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, Output, EventEmitter, Input, ViewChild, HostListener } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -87,7 +90,7 @@ export class HeaderComponent {
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('HCMSupportServices');
+    this.helpService?.loadHelpDocument('HCMSupportServices_HCMSupport');
   }
   public sendEpisode(episode) {
     this.supportServicesHistory();

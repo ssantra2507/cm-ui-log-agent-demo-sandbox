@@ -1,0 +1,36 @@
+// Shared form action bar. Copied verbatim from the module footer copies
+// (src/cm-case-management/certification/footer) so spacing and the divider match; the values that
+// differed per module are exposed as custom properties for consumers to override on the host.
+:host {
+  /** Right padding of the button strip. Existing copies use 2.3rem - 3.3rem. */
+  --cm-form-footer-padding-right: 2.35rem;
+  /** Right padding at tablet widths. Existing copies use 0rem or 4rem. */
+  --cm-form-footer-padding-right-tablet: 0rem;
+}
+
+.form-footer-container {
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.padding-right {
+  padding-right: var(--cm-form-footer-padding-right) !important;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: var(--cm-form-footer-padding-right-tablet) !important;
+    margin-left: 0.7rem;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-right {
+    padding-right: var(--cm-form-footer-padding-right-tablet) !important;
+    margin-left: 0.7rem;
+    padding-bottom: 1.25rem !important;
+  }
+}

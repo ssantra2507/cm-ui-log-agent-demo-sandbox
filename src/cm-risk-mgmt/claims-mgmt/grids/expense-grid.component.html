@@ -1,0 +1,192 @@
+<div class="grid-section claims-grid">
+  <div class="d-flex align-items-center justify-content-between gap-3 pt-2 pb-1">
+    <header class="heading-small">Expense</header>
+    @if (!isInquiry) {
+    <sympl-secondary-button
+      class="ms-auto"
+      size="sm"
+      icon="si-plus"
+      text="Add Expense"
+      (click)="addRow.emit()"
+      [attr.data-testid]="testIds.addExpenseBtn"
+    ></sympl-secondary-button>
+    }
+  </div>
+  <table class="table table-sm table-bordered claims-grid-table">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Source</th>
+        <th class="text-end">Subtotal</th>
+        <th class="quick-menu-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows.controls; track $index) {
+      <!-- (focusin) catches selecting an Item/Source option from the typeahead dropdown, which
+           renders detached to <body> and so never bubbles a click back up to this <tr> -->
+      <tr
+        [formGroup]="asGroup(row)"
+        class="expense-row"
+        [class.expense-row-selected]="$index === selectedIndex"
+        (click)="selectRow($index)"
+        (focusin)="focusRow($index)"
+      >
+        <!-- AB#1706788: unconditional stopPropagation here blocked the *initial* select click (row never
+             expanded at all); only suppress the bubble once the row is already expanded, so a click inside
+             Item/Source no longer re-collapses it, but the first click to open the row still reaches selectRow -->
+        <td class="field-cell" (click)="$index === selectedIndex && $event.stopPropagation()">
+          <cm-dictionary
+            formControlName="Item"
+            dictionary="ClaimsExpenseItems"
+            fieldLabelText="Item"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(asGroup(row).get('Item')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.item + '-' + $index"
+          ></cm-dictionary>
+          @if (hasError(asGroup(row).get('Item'))) {
+          <span class="text-invalid">{{ validationError(asGroup(row).get('Item'), 'Item') }}</span>
+          }
+        </td>
+        <!-- AB#1706788: same conditional-stopPropagation fix as the Item cell above -->
+        <td class="field-cell" (click)="$index === selectedIndex && $event.stopPropagation()">
+          <cm-dictionary
+            formControlName="Source"
+            dictionary="ClaimsExpenseSources"
+            fieldLabelText="Source"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(asGroup(row).get('Source')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.source + '-' + $index"
+          ></cm-dictionary>
+          @if (hasError(asGroup(row).get('Source'))) {
+          <span class="text-invalid">{{ validationError(asGroup(row).get('Source'), 'Source') }}</span>
+          }
+        </td>
+        <td class="text-end">{{ formatAmount(subtotal($index)) }}</td>
+        <td class="quick-menu-align quick-menu-col" (click)="$event.stopPropagation()">
+          @if (!isInquiry) {
+          <sympl-quick-menu
+            [id]="'contextMenuSelector_Expenses' + $index"
+            [items]="rowMenuItems"
+            (selected)="onRowMenuSelected($event.detail, $index)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Expenses' + $index)"
+          ></sympl-quick-menu>
+          }
+        </td>
+      </tr>
+      } @if (rows.controls.length === 0) {
+      <tr>
+        <td colspan="4" class="grid-empty">No records have been added.</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<!-- Details for the selected expense -->
+<!-- AB#1706788: the Details grid is now always visible (rather than hidden entirely when nothing is
+     selected), showing an empty "No records have been added." state by default, matching the parent
+     Expense grid's own always-visible empty state — a selection just fills it in. -->
+<div class="grid-section claims-grid mt-2">
+  <div class="d-flex align-items-center justify-content-between gap-3 pt-2 pb-1">
+    <header class="heading-small">Expense Details</header>
+    @if (!isInquiry && selectedIndex >= 0 && hasItem(selectedIndex)) {
+    <sympl-secondary-button
+      class="ms-auto"
+      size="sm"
+      icon="si-plus"
+      text="Add New Details"
+      (click)="addDetail.emit(selectedIndex)"
+      [attr.data-testid]="testIds.addNewDetailsBtn"
+    ></sympl-secondary-button>
+    }
+  </div>
+  <table class="table table-sm table-bordered claims-grid-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Amount</th>
+        <th>Comments</th>
+        <th class="grid-actions-col">Files</th>
+        <th class="quick-menu-col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @if (selectedIndex >= 0 && hasItem(selectedIndex)) { @for (detail of details(selectedIndex).controls; track $index) {
+      <tr [formGroup]="asGroup(detail)">
+        <td class="field-cell">
+          <cm-date
+            formControlName="DateOfItem"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(asGroup(detail).get('DateOfItem'), 'Date')"
+            [cmclass]="hasError(asGroup(detail).get('DateOfItem')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfItem + '-' + $index"
+          ></cm-date>
+          @if (hasError(asGroup(detail).get('DateOfItem'))) {
+          <span class="text-invalid">{{ validationError(asGroup(detail).get('DateOfItem'), 'Date') }}</span>
+          }
+        </td>
+        <td class="field-cell">
+          <cm-text
+            formControlName="AmtExpendedItem"
+            currency="true"
+            [maxlength]="15"
+            [readonly]="isInquiry"
+            [cmclass]="
+              hasError(asGroup(detail).get('AmtExpendedItem')) ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.amtExpendedItem + '-' + $index"
+          ></cm-text>
+          @if (hasError(asGroup(detail).get('AmtExpendedItem'))) {
+          <span class="text-invalid">{{ validationError(asGroup(detail).get('AmtExpendedItem'), 'Amount') }}</span>
+          }
+        </td>
+        <td class="field-cell">
+          <cm-text
+            formControlName="Comments"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(asGroup(detail).get('Comments')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.comments + '-' + $index"
+          ></cm-text>
+          @if (hasError(asGroup(detail).get('Comments'))) {
+          <span class="text-invalid">{{ validationError(asGroup(detail).get('Comments'), 'Comments') }}</span>
+          }
+        </td>
+        <!-- AB#1706788: Files is a per-detail-row attachment (ClaimsManagementExpensesAmtExpended.Files
+             in the API model), wired the same way accordion-grid.component.ts wires its row-level
+             fileFns.CountFiles/AttachFile against each row's own Files FormArray. -->
+        <td class="grid-actions-col">
+          @if (!isInquiry) {
+          <sympl-tertiary-button
+            icon="si-paperclip"
+            [text]="'Files (' + detailFileCount($index) + ')'"
+            (click)="attachDetailFiles($index)"
+            [attr.data-testid]="testIds.symplTertiaryButton + '-' + $index"
+          ></sympl-tertiary-button>
+          }
+        </td>
+        <td class="quick-menu-align quick-menu-col" (click)="$event.stopPropagation()">
+          @if (!isInquiry) {
+          <sympl-quick-menu
+            [id]="'contextMenuSelector_ExpenseDetails' + $index"
+            [items]="detailRowMenuItems"
+            (selected)="onDetailRowMenuSelected($event.detail, selectedIndex, $index)"
+            [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_ExpenseDetails' + $index)"
+          ></sympl-quick-menu>
+          }
+        </td>
+      </tr>
+      } @if (details(selectedIndex).controls.length === 0) {
+      <tr>
+        <td colspan="5" class="grid-empty">No details have been added.</td>
+      </tr>
+      } } @else {
+      <tr>
+        <!-- AB#1715142: Expense Details grid is now always rendered; before any expense row is
+             selected it shows this empty state instead of being hidden entirely. -->
+        <td colspan="5" class="grid-empty">No records have been added.</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>

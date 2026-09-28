@@ -65,11 +65,13 @@
         @if (hasVisibleChildren(node)) {
           <cm-app-datavision-tree
             [nodes]="getChildNodes(node)"
+            [searchTerm]="searchTerm"
             [expandedKeys]="expandedKeys"
             [nodeChildrenMap]="nodeChildrenMap"
             [nodeLoadingKeys]="nodeLoadingKeys"
             [nodeLoadErrors]="nodeLoadErrors"
             [selectedNode]="selectedNode"
+            [clearHighlightsTrigger]="clearHighlightsTrigger"
             [level]="level + 1"
             (nodeExpanded)="nodeExpanded.emit($event)"
             (nodeSelected)="nodeSelected.emit($event)">

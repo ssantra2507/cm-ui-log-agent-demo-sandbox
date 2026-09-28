@@ -212,7 +212,7 @@
                   class="pt-1"
                   container="body"
                   aria-label="Open Attachments Modal"
-                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, formTitle)"
+                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, ['Files'])"
                   [disabled]="!hasValue(item)"
                   [adaptivePosition]="false"
                 ></sympl-icon-button>

@@ -17,6 +17,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import $ from 'jquery';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { take } from 'rxjs/operators';
 import { getStyledText, Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictTerm, UIUXPatRegIDTypes } from 'projects/cm-midas-api';
@@ -84,8 +85,17 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
    */
   @Input() searchFields = ['Code', 'Name'];
 
+  /** searchSelectors is an array of strings used for the "Search By" dropdown options in the dictionary modal.
+   * Defaults to ['Code', 'Description'] if not provided.
+   * Configure this property with the appropriate search options for specific component.
+   */
+  @Input() searchSelectors: string[] = ['Code', 'Description'];
+
   /** display both displayFields on select */
   @Input() displayBoth = false;
+
+  /** when true, prefer the dictionary entry's DisplayValue field over Description when composing the display name */
+  @Input() preferDisplayValue = false;
 
   /** dictionary title  */
   @Input() lookuptitle: string;
@@ -180,7 +190,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     this.dictDataResults = null;
     if (value) {
       if (value.Results?.Results) {
-        this.dictDataResults = Dictionaries.parseDictionary(value.Results);
+        this.dictDataResults = Dictionaries.parseDictionary(value.Results, undefined, this.preferDisplayValue);
       }
 
       if (this.dictDataResults) {
@@ -323,6 +333,9 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     } else {
       this.valueName = null;
     }
+    if (this.preferDisplayValue && val?.DisplayValue) {
+      this.valueName = val.DisplayValue;
+    }
     if (tChanged) {
       this.onChangeFn(val);
       this.changed.emit(val);
@@ -446,6 +459,10 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   onSelect(event) {
     if (event?.item) {
       this.valueName = event.item.Name;
+      //if preferDisplayValue is true, then use DisplayValue for the valueName
+      if (this.preferDisplayValue && event?.item?.DisplayValue) {
+        this.valueName = event.item.DisplayValue;
+      }
       this.haveData = true;
       this.onChange(event.item);
     } else {
@@ -524,7 +541,8 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
       if (
         mySeed === this.value.Name ||
         mySeed === this.value.Code ||
-        mySeed === `${this.value.Code} ${this.value.Name}`
+        mySeed === `${this.value.Code} ${this.value.Name} ${this.value.DisplayValue}` ||
+        mySeed === this.value.DisplayValue
       ) {
         mySeed = null;
       }
@@ -534,6 +552,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     if (
       this.value &&
       (this.typeahead.nativeElement.value === this.value.Name ||
+        this.typeahead.nativeElement.value === this.value.DisplayValue ||
         this.typeahead.nativeElement.value === this.composeValue(this.value))
     ) {
       ignoreList = [...ignoreList, this.value];
@@ -561,20 +580,21 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
         fieldLabelText: this.fieldLabelText,
         seedValue: mySeed,
         selectionMode: 'single',
-        searchSelectors: ['Code', 'Description'],
+        searchSelectors: this.searchSelectors,
         ignoreList,
         localDataSearch,
         data,
+        preferDisplayValue: this.preferDisplayValue,
       },
       'dictionary-lookup-modal',
       false
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      if (this.bsModalRef.content.selectedData.length === 1) {
-        this.value = this.bsModalRef.content.selectedData[0];
+    const openedModalRef = this.bsModalRef;
+    openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      if (openedModalRef.content?.selectedData?.length === 1) {
+        this.value = openedModalRef.content.selectedData[0];
       } else {
         this.value = this.value;
       }
@@ -657,8 +677,10 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
-    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
-      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
+      this.dictionaryDropdownLeftAlignment(
+        '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'
+      );
     } else {
       this.dictionaryDropdownLeftAlignment('0px');
       this.typeAh.updateTypeAheadPosition();

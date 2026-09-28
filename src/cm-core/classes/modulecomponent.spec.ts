@@ -455,6 +455,25 @@ describe('ModuleComponent', () => {
       component.leavePage(null, component.accessLog);
       expect(router.navigate).toHaveBeenCalledWith(['/home']);
     });
+
+    it('should call updateTheFlagOnPage before cleanup', () => {
+      const updateFlagSpy = spyOn(component, 'updateTheFlagOnPage');
+      spyOn(component, 'getReturnRoute').and.returnValue('/home');
+      component.leavePage(null, component.accessLog);
+      expect(updateFlagSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateTheFlagOnPage', () => {
+    it('should be a no-op on the base class', () => {
+      expect(() => component.updateTheFlagOnPage()).not.toThrow();
+    });
+  });
+
+  describe('forDocUtilityDiscard', () => {
+    it('should default to false', () => {
+      expect(component.forDocUtilityDiscard).toBeFalse();
+    });
   });
 
   describe('handleError', () => {
@@ -1786,6 +1805,33 @@ describe('ModuleComponent', () => {
       component.accessLogAdd(AccessLogAction.Access, accessLog, MidasFunctions.FCI, theData);
 
       expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+    });
+
+    // AB#1735896: CME/CMI (Claims Management) must not fall through to the generic
+    // `theData?.EncounterOID || theData?.OID` default — for a non-patient claim there is no
+    // encounter, and that fallback was leaking the claim's own record OID in as EncounterOID,
+    // which triggered a spurious AddAccessLog "Server Error" toast on Edit Claim.
+    it('should zero EncounterOID for a non-patient claim (CME) with no encounter', () => {
+      component.closeEvent = null;
+      const accessLog = { PatientOID: 0, Action: null } as any;
+      accesslogService.setAccessLogAction.and.returnValue(accessLog);
+      const theData = { OID: 118, PatientOID: 0, EncounterOID: 0 } as any;
+
+      component.accessLogAdd(AccessLogAction.Access, accessLog, MidasFunctions.CME, theData);
+
+      // Without the fix this would incorrectly become theData.OID (118).
+      expect(accessLog.EncounterOID).toBe(0);
+    });
+
+    it('should preserve the real EncounterOID for a patient claim (CMI)', () => {
+      component.closeEvent = null;
+      const accessLog = { PatientOID: 100, Action: null } as any;
+      accesslogService.setAccessLogAction.and.returnValue(accessLog);
+      const theData = { OID: 118, PatientOID: 100, EncounterOID: 200 } as any;
+
+      component.accessLogAdd(AccessLogAction.Access, accessLog, MidasFunctions.CMI, theData);
+
+      expect(accessLog.EncounterOID).toBe(200);
     });
 
     it('should handle RE/RI function codes with NonPTName by nulling action', () => {
@@ -4143,6 +4189,77 @@ describe('ModuleComponent', () => {
       component.processInvalidSave({ 0: 'General' }, true);
 
       expect(component.submittedInvalid).toBeTrue();
+    });
+  });
+
+  // ── Regression tests for AB#1666936 — subscribeAppVar dedup ───────────────
+  describe('subscribeAppVar dedup (AB#1666936)', () => {
+    it('should subscribe a (control, appVar) pair only once even if setupAppVarsWithPromise runs twice', () => {
+      // Heap profile showed the global RxJS recursion was driven by duplicate
+      // valueChanges subscribers stacking each time setupAppVarsWithPromise ran.
+      // The fix tracks (control, appVar) in a WeakMap so a second call no-ops.
+      const response = {
+        AppVars: [{ PropertyName: 'Status', AppVarOID: 90, ColumnPropertyName: 'StatusCol' }],
+      };
+      coreService.extendedScreenAppVarsGet.and.returnValue(of(response));
+      const theForm = fb.group({ Status: ['initial'] });
+
+      const onChange = spyOn(component, 'appVarOnChange');
+      component.setupAppVarsWithPromise({ ExtScreenID: 'sa1' }, theForm).subscribe();
+      component.setupAppVarsWithPromise({ ExtScreenID: 'sa1' }, theForm).subscribe();
+
+      theForm.get('Status').setValue('newStatus');
+
+      // Stacked subscribers would have triggered appVarOnChange twice per change.
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('should still subscribe distinct (control, appVar) pairs', () => {
+      const response = {
+        AppVars: [
+          { PropertyName: 'Status', AppVarOID: 91, ColumnPropertyName: 'StatusCol' },
+          { PropertyName: 'Type', AppVarOID: 92, ColumnPropertyName: 'TypeCol' },
+        ],
+      };
+      coreService.extendedScreenAppVarsGet.and.returnValue(of(response));
+      const theForm = fb.group({ Status: ['s'], Type: ['t'] });
+
+      const onChange = spyOn(component, 'appVarOnChange');
+      component.setupAppVarsWithPromise({ ExtScreenID: 'sa2' }, theForm).subscribe();
+
+      theForm.get('Status').setValue('s2');
+      theForm.get('Type').setValue('t2');
+
+      expect(onChange).toHaveBeenCalledWith('s2', 'Status');
+      expect(onChange).toHaveBeenCalledWith('t2', 'Type');
+    });
+
+    it('should reset the dedup registry when unsubscribeHandler runs, so the next pill open subscribes freshly', () => {
+      const response = {
+        AppVars: [{ PropertyName: 'Status', AppVarOID: 93, ColumnPropertyName: 'StatusCol' }],
+      };
+      coreService.extendedScreenAppVarsGet.and.returnValue(of(response));
+      const theForm = fb.group({ Status: ['initial'] });
+
+      const onChange = spyOn(component, 'appVarOnChange');
+      component.setupAppVarsWithPromise({ ExtScreenID: 'sa3' }, theForm).subscribe();
+      theForm.get('Status').setValue('a');
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      // Simulate the part of unsubscribeHandler that tears down the previous
+      // valueChanges subscriptions AND resets the dedup registry. (Calling the
+      // full unsubscribeHandler also runs closeAccessLog which mutates state
+      // this test fixture does not seed.)
+      (component as any).formValueChangeSubscription.forEach((s: any) => s?.unsubscribe?.());
+      (component as any).formValueChangeSubscription = [];
+      (component as any).subscribedAppVars = new WeakMap();
+
+      // Re-subscribe after cleanup — the registry was reset so the new subscription
+      // wires up cleanly and fires on the next change.
+      onChange.calls.reset();
+      component.setupAppVarsWithPromise({ ExtScreenID: 'sa3' }, theForm).subscribe();
+      theForm.get('Status').setValue('b');
+      expect(onChange).toHaveBeenCalledTimes(1);
     });
   });
 });

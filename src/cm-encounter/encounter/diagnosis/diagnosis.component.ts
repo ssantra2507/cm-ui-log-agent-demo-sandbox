@@ -6,6 +6,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { EncounterModel } from '../../classes/encounter-model';
+import { DiagnosisTestIds } from './diagnosis.testids';
 
 /** diagnosis tab component declarator */
 @Component({
@@ -17,6 +18,9 @@ import { EncounterModel } from '../../classes/encounter-model';
 })
 /** CM Encounter Other Component Class Definition */
 export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterModel> implements OnInit, AfterViewInit {
+  readonly testIds: Readonly<Record<string, string>> = DiagnosisTestIds;
+
+
   /** presentOnAdmission dictionary array. */
   @Input() presentOnAdmission: DictLookupAndLookupResults;
   /** getting boolean variable for toggle button lable and styling */

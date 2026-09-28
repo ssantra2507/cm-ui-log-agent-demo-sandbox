@@ -4,8 +4,10 @@ import {
   ChangeDetectorRef,
   Component,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
@@ -38,7 +40,7 @@ import { ReviewComponent } from '../interqual/review.component';
 })
 export class InterqualMRSTabComponent
   extends MidasTabPushComponent<HCMConcurrentReview>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -62,6 +64,7 @@ export class InterqualMRSTabComponent
   @Input() formBuilder: FormBuilder;
   interQualMRS: object;
   private interQualMRSSub: Subscription;
+  private formValueSub: Subscription;
   interQualMRSData: object[] = [];
   /** lookup Grid view child used for the grid control */
   @ViewChild('interQualTable') interQualTable: Table;
@@ -89,6 +92,27 @@ export class InterqualMRSTabComponent
     let arrayData =
       this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
     this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if ((changes.theData?.firstChange === false) || (changes.theModel?.firstChange === false)) {
+      let arrayData =
+        this.theData?.ConcurrentReviews[0]?.InterQualMRS ?? this.theModel?.ConcurrentReviews[0]?.InterQualMRS ?? [];
+      this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+    }
+  }
+
+  ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+
+    const formArray = this.theForm?.get('InterQualMRS');
+    if (formArray) {
+      this.formValueSub?.unsubscribe();
+      this.formValueSub = formArray.valueChanges.subscribe(() => {
+        let arrayData = this.theForm?.get('InterQualMRS')?.value ?? [];
+        this.interQualMRSData = arrayData?.filter((row) => row?.INTERQUALREVIEWID !== '');
+      });
+    }
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -280,6 +304,9 @@ export class InterqualMRSTabComponent
     }
     if (this.finishedSubscriber) {
       this.finishedSubscriber.unsubscribe();
+    }
+    if (this.formValueSub) {
+      this.formValueSub.unsubscribe();
     }
   }
 }

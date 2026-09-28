@@ -89,7 +89,7 @@ describe('GeneralComponent', () => {
 
     mockUtilities = new Utilities();
 
-    mockCdRef = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
+    mockCdRef = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges', 'markForCheck']);
 
     mockTypeaheadService = jasmine.createSpyObj('TypeaheadService', ['updateTypeAheadPosition', 'typeAheadPosition']);
     mockTypeaheadService.typeAheadPosition.and.returnValue(of(undefined));
@@ -1802,6 +1802,20 @@ describe('GeneralComponent', () => {
     it('updateEventObj should be an EventEmitter', () => {
       expect(component.updateEventObj).toBeTruthy();
       expect(component.updateEventObj instanceof EventEmitter).toBe(true);
+    });
+  });
+
+  // ======== AttachFile override method ========
+  describe('AttachFile override method', () => {
+    it('should call parent AttachFile and pass ChangeDetectorRef', () => {
+      const events = component.theForm.get('Events') as UntypedFormArray;
+      const item = events.at(0) as UntypedFormGroup;
+      const parentSpy = spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'AttachFile');
+
+      component.AttachFile(item, {} as BsModalRef, false, 'Test', ['Files'] as any);
+
+      expect(parentSpy).toHaveBeenCalled();
+      expect(parentSpy.calls.mostRecent().args[5]).toBeDefined(); // 6th param (cdRef) should be defined
     });
   });
 });

@@ -1,0 +1,24 @@
+// CF-007 fix: allow the bar to grow instead of clipping wrapped content.
+// Overrides the global `height: 40px` in cm-core/styles/module-form.scss.
+:host {
+  display: block;
+}
+
+.form-top-bar {
+  min-height: 40px;
+  height: auto;
+}
+
+// Prevent the title from shrinking/wrapping before the button group does.
+// Without this the flex algorithm collapses the unprotected title first.
+.page-title {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+// Allow buttons to wrap to a second row in the worst-case (6-button, narrow rail)
+// rather than overflowing behind the clip boundary.
+.button-section {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

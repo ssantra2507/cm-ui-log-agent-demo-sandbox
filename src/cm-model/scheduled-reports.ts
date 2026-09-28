@@ -46,6 +46,7 @@ export interface ReportItem {
   isSchedReportInFuture: boolean;
   resultDataFile: string;
   recipientList: RecipientDetail[];
+  message: string;
 }
 
 export interface SidebarReportDetailItem {
@@ -174,6 +175,11 @@ export interface ScheduledReportsState {
   scheduledDateRange: string;
   includeAllReports: boolean;
   customRange: DateRange | null;
+  /**
+   * Date range committed on the last "Load reports" — frozen until the next load, drives data fetches.
+   * Optional for backward compatibility with state persisted before this field existed.
+   */
+  loadedDateRange?: DateRange | null;
   reportsLoaded: boolean;
   dateRangeLabel: string;
   viewMode: 'table' | 'calendar' | 'timeline' | '';

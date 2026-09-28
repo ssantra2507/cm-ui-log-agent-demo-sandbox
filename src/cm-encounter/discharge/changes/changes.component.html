@@ -23,6 +23,7 @@
                     [cmclass]="isInvalid('DRGReimbursement') ? 'form-icon-field-invalid' : 'form-icon-field'"
                     currency="true"
                     [readonly]="isInquiry"
+                    [attr.data-testid]="testIds.drgReimbursement"
                   ></cm-text>
                 </div>
               </div>
@@ -45,6 +46,7 @@
                     [cmclass]="isInvalid('ActualReimbursement') ? 'form-icon-field-invalid' : 'form-icon-field'"
                     currency="true"
                     [readonly]="isInquiry"
+                    [attr.data-testid]="testIds.actualReimbursement"
                   ></cm-text>
                 </div>
               </div>
@@ -69,7 +71,7 @@
           <div class="form-row row pt-4">
             <div class="col-lg-2 col-md-12"><label for="payer" class="text-center">Payer</label></div>
             <div class="col-lg-10 col-md-12 ps-lg-2 form-icon-wrapper">
-              <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
+              <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer" [attr.data-testid]="testIds.principalPayer"></cm-dictionary>
             </div>
           </div>
           <div class="row validation-row">
@@ -88,6 +90,7 @@
                 [cmclass]="isInvalid('Charge') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 currency="true"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.charge"
               ></cm-text>
             </div>
           </div>
@@ -108,6 +111,7 @@
                 [cmclass]="isInvalid('Cost') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 currency="true"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.cost"
               ></cm-text>
             </div>
           </div>
@@ -169,6 +173,7 @@
                   container="body"
                   class="w-100"
                   fieldLabelText="Cost Center"
+                  [attr.data-testid]="testIds.costCenter + '-' + $index"
                 ></cm-dictionarylocal>
               </div>
               <div class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -182,6 +187,7 @@
                   container="body"
                   class="w-100"
                   [readonly]="isInquiry"
+                  [attr.data-testid]="testIds.costCenterAmount + '-' + $index"
                 ></cm-text>
               </div>
               <div class="col-auto px-0 my-0 menu-button">
@@ -194,6 +200,7 @@
                   aria-haspopup="true"
                   aria-expanded="false"
                   (focus)="this.setCurrentRow(i)"
+                  [attr.data-testid]="testIds.siMoreHorizontal + '-' + $index"
                 ></sympl-icon>
                 <ul
                   class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
@@ -257,6 +264,7 @@
                 [text]="'View ' + (isChangesTabBtnClicked ? 'Less' : 'More')"
                 class="m-2"
                 (click)="toggleChangesBtnClicked()"
+                [attr.data-testid]="testIds.symplTertiaryButton"
               ></sympl-tertiary-button>
             </div>
           </div>

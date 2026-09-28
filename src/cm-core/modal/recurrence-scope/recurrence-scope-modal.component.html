@@ -1,0 +1,42 @@
+<section id="recurrenceScopeModal" class="modal-container">
+  <header class="popup-header d-flex justify-between align-center">
+    <div>
+      <p class="mainTitle">{{ modalData?.titleLabel }}</p>
+      <p class="item-name">{{ modalData?.itemName }}</p>
+    </div>
+    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
+  </header>
+
+  <div class="document-body">
+    <label
+      class="radio-card"
+      [class.radio-card-selected]="selectedMode === 'this-occurrence'"
+      for="scope-this-occurrence"
+    >
+      <input
+        type="radio"
+        id="scope-this-occurrence"
+        name="recurrence-scope"
+        value="this-occurrence"
+        [(ngModel)]="selectedMode"
+      />
+      <div class="radio-card-content">
+        <span class="radio-card-title">{{ modalData?.thisOccurrenceLabel || 'This occurrence only' }}</span>
+        <span class="radio-card-description">{{ modalData?.thisOccurrenceDescription || 'This occurrence only' }}</span>
+      </div>
+    </label>
+
+    <label class="radio-card" [class.radio-card-selected]="selectedMode === 'all-future'" for="scope-all-future">
+      <input type="radio" id="scope-all-future" name="recurrence-scope" value="all-future" [(ngModel)]="selectedMode" />
+      <div class="radio-card-content">
+        <span class="radio-card-title">{{ modalData?.allFutureLabel || 'All future occurrences' }}</span>
+        <span class="radio-card-description">{{ modalData?.allFutureDescription || 'All future occurrences' }}</span>
+      </div>
+    </label>
+  </div>
+
+  <footer class="popup-footer">
+    <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button text="Continue" size="sm" (click)="onContinue()"></sympl-primary-button>
+  </footer>
+</section>

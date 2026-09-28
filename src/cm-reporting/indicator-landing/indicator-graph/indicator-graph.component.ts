@@ -116,10 +116,20 @@ export class IndicatorGraphComponent implements OnInit, OnChanges {
   }
 
   onSelectAllChange(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
+    const target = event.target as HTMLInputElement;
+    const isChecked = target.checked;
+
+    const facilitiesCtrl = this.graphForm.get('facilities');
+    if (isChecked) {
+      // Clear all errors when "Select all facilities" is checked
+      facilitiesCtrl?.setErrors(null);
+    } else {
+      // Re-validate when unchecking to ensure facilities array validation applies
+      facilitiesCtrl?.updateValueAndValidity({ emitEvent: false });
+    }
 
     this.selectAllToggle.emit({
-      checked: !!target?.checked,
+      checked: isChecked,
       tab: 'GraphTab',
       enablefacility: true,
     });

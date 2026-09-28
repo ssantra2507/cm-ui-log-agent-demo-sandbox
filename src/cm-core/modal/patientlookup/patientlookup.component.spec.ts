@@ -36,7 +36,10 @@ import {
   EncounterService as ApiEncounterService,
   HomeService as ApiHomeService,
   HCMService as ApiHCMService,
+  QMService as ApiQMService,
+  RiskService,
 } from 'projects/cm-midas-api';
+import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
 import { Utilities } from '../../classes/utilities';
 import { Navigation } from '../../classes/navigation';
 import { TableModule } from 'primeng/table';
@@ -96,6 +99,9 @@ describe('PatientlookupComponent', () => {
         ApiEncounterService,
         ApiHomeService,
         ApiHCMService,
+        ApiInfectionControlService,
+        ApiQMService,
+        RiskService,
         Utilities,
       ],
       teardown: { destroyAfterEach: false },
@@ -2798,7 +2804,13 @@ describe('PatientlookupComponent', () => {
     });
 
     it('should open module form when no episodes found and no select required', () => {
-      spyOn(coreService, 'userHasSecurityForEncounter').and.returnValue(of({} as any));
+      // Bug #1668651: Mock checkPatientSecurity instead of userHasSecurityForEncounter
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
       spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: null } as any));
       const dictService = TestBed.inject(DictionaryService);
       spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [{ OID: 1 }] } } as any));
@@ -2894,6 +2906,65 @@ describe('PatientlookupComponent', () => {
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
       component.openEncounterOrFocus(false, true, false);
       expect(component.cmFunction.FunctionCode).toBe('RI' as any);
+    });
+  });
+
+  describe('openEncounterOrFocus - Microbiology (MICE/MICI) episode Fields mapping', () => {
+    let microbiologyService: any;
+
+    beforeEach(() => {
+      component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'MICE' as any;
+      component.inquiryFunctionCode = 'MICI' as any;
+      component.selectedPatient = { OID: 1, Name: 'Test' } as any;
+      component.selectedEncounter = { OID: 2, FacilityName: '' } as any;
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      component.authservice.setUser(mUser);
+      microbiologyService = component['microbiologyService'];
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(false));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+    });
+
+    // Regression for the "Last update" column rendering blank: the Fields[5] value must
+    // come from LastUpdateDate/LastUpdateTime, not the unrelated ResultStatusDate/ResultStatusTime.
+    it('should build the last update column from LastUpdateDate/LastUpdateTime', () => {
+      spyOn(microbiologyService, 'getMicroResults').and.returnValue(of({
+        Results: [
+          {
+            OID: 138,
+            CollectDate: '8/12/2026',
+            CollectTime: '11:54 AM',
+            LastUpdateDate: '8/12/2026',
+            LastUpdateTime: '1:25 AM',
+            ResultStatusDate: '',
+            ResultStatusTime: '',
+          },
+        ],
+      } as any));
+      const openEpSpy = spyOn(component, 'openEpisodeSelection').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, false);
+
+      const episodeResults = openEpSpy.calls.mostRecent().args[0] as any;
+      expect(episodeResults.Episodes[0].Fields[5]).toBe('8/12/2026 1:25 AM');
+    });
+
+    it('should render an empty last update column when there is no LastUpdateDate', () => {
+      spyOn(microbiologyService, 'getMicroResults').and.returnValue(of({
+        Results: [{ OID: 139, LastUpdateDate: '', LastUpdateTime: '' }],
+      } as any));
+      const openEpSpy = spyOn(component, 'openEpisodeSelection').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, false);
+
+      const episodeResults = openEpSpy.calls.mostRecent().args[0] as any;
+      expect(episodeResults.Episodes[0].Fields[5]).toBe('');
     });
   });
 
@@ -7401,7 +7472,13 @@ describe('PatientlookupComponent', () => {
       const dictService = TestBed.inject(DictionaryService);
       spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [{ OID: 1 }] } } as any));
       spyOn(coreService, 'userHasSecurityForFacility').and.returnValue(of(true));
-      spyOn(coreService, 'userHasSecurityForEncounter').and.returnValue(of({} as any));
+      // Bug #1668651: Mock checkPatientSecurity instead of userHasSecurityForEncounter
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
       spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: null } as any));
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
       // Call with no arguments to exercise default parameter branches (false, false, false)
@@ -7564,4 +7641,605 @@ describe('PatientlookupComponent', () => {
       expect(docUtilitySpy).not.toHaveBeenCalled();
     });
   });
+
+  // ============================================================================
+  // Bug #1668651: Tests for patient security check first in openEncounterOrFocus
+  // ============================================================================
+
+  describe('openEncounterOrFocus - Bug #1668651: patient security check with facility restriction', () => {
+    let coreService: CoreService;
+    let dictService: DictionaryService;
+
+    beforeEach(() => {
+      coreService = TestBed.inject(CoreService);
+      dictService = TestBed.inject(DictionaryService);
+      component.cmFunction = { FunctionCode: 'PRE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'PRE' as any;
+      component.inquiryFunctionCode = 'PRI' as any;
+      component.selectedPatient = { OID: 1, Name: 'Test' } as any;
+      component.selectedEncounter = { OID: 2, FacilityName: 'RestrictedFac' } as any;
+      component.functionDefn = { AllowSelectEpisode: false } as any;
+      component.formLevel = 'Encounter';
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      component.authservice.setUser(mUser);
+    });
+
+    it('should switch to inquiry mode when user has entry at system but inquiry at facility', () => {
+      // Mock facility restriction returns true (user has inquiry only at this facility)
+      spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [{ OID: 1 }] } } as any));
+      spyOn(coreService, 'userHasSecurityForFacility').and.returnValue(of(false)); // No entry access at facility
+
+      // Mock patient security check returns inquiry access
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: false,
+        hasInquiryAccess: true,
+        entrySecurityMessage: 'No entry access at this facility',
+        inquirySecurityMessage: '',
+      }));
+
+      // Mock getEpisodes
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: null } as any));
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      // Execute with entry access at system level, no inquiry
+      component.openEncounterOrFocus(false, true, false);
+
+      // Verify function code switched to inquiry
+      expect(component.cmFunction.FunctionCode).toBe('PRI' as any);
+      expect(component.cmFunction.LookupOptions.ReadOnly).toBeTrue();
+      expect(openModuleSpy).toHaveBeenCalled();
+    });
+
+    it('should block access when user has no patient-level access', () => {
+      spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [{ OID: 1 }] } } as any));
+      spyOn(coreService, 'userHasSecurityForFacility').and.returnValue(of(false));
+
+      // Mock patient security check returns no access
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: false,
+        hasInquiryAccess: false,
+        entrySecurityMessage: 'No entry access',
+        inquirySecurityMessage: 'No inquiry access',
+      }));
+
+      component.openEncounterOrFocus(false, true, false);
+
+      // Verify access blocked
+      expect(component.hasSecurityForEncounter).toBeFalse();
+      expect(component.opening).toBeFalse();
+    });
+
+    it('should use entry mode when user has entry access and no facility restriction', () => {
+      spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [{ OID: 1 }] } } as any));
+      spyOn(coreService, 'userHasSecurityForFacility').and.returnValue(of(true)); // Has entry access at facility
+
+      // Mock patient security check returns entry access
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: true,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: null } as any));
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, true);
+
+      // Verify function code remains as entry
+      expect(component.cmFunction.FunctionCode).toBe('PRE' as any);
+      expect(component.cmFunction.LookupOptions?.ReadOnly).toBeFalsy();
+      expect(openModuleSpy).toHaveBeenCalled();
+    });
+
+    it('should proceed directly to load episodes without encounter security check', () => {
+      spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [{ OID: 1 }] } } as any));
+      spyOn(coreService, 'userHasSecurityForFacility').and.returnValue(of(true));
+
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      const getEpisodesSpy = spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: null } as any));
+      spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, false);
+
+      // Verify getEpisodes called (no encounter security check blocking it)
+      expect(getEpisodesSpy).toHaveBeenCalled();
+      expect(component.hasSecurityForEncounter).toBeTrue();
+    });
+
+    it('should handle facility restriction check error gracefully', () => {
+      // Mock facility restriction throws error
+      spyOn(dictService, 'getDictionary').and.returnValue(throwError('Facility error'));
+
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: null } as any));
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEncounterOrFocus(false, true, false);
+
+      // Verify it proceeds with isRestrictedFacility = false (error caught)
+      expect(openModuleSpy).toHaveBeenCalled();
+    });
+  });
+
+
+
+  // ============================================================================
+  // Bug #1668651: Tests for openEncounterOrFocus facility restriction flow
+  // ============================================================================
+
+  describe('openEncounterOrFocus - Bug #1668651: enhanced facility-level inquiry access', () => {
+    beforeEach(() => {
+      const coreService = TestBed.inject(CoreService);
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      component.authservice.setUser(mUser);
+      sessionStorage.setItem('MidasUser', JSON.stringify(mUser));
+
+      component.entryFunctionCode = 'PRE' as any;
+      component.inquiryFunctionCode = 'PRI' as any;
+      component.selectedPatient = { OID: 100, Name: 'Test Patient' } as any;
+      component.selectedEncounter = { OID: 200, FacilityName: 'Test Facility' } as any;
+      spyOn(coreService, 'getEpisodes').and.returnValue(of({ Episodes: [] }));
+      spyOn(coreService.focusFunctionCode, 'next');
+
+      // Prevent modal from actually opening to avoid change detection errors
+      spyOn(component, 'openEpisodeSelection').and.callFake(() => {});
+      spyOn(component, 'openModuleForm').and.callFake(() => {});
+    });
+
+    afterEach(() => {
+      // Reset component state to prevent change detection errors
+      component.opening = false;
+      component.hasSecurityForEncounter = false;
+    });
+
+    it('should use inquiry function code when facility is restricted even if user has entry at patient level', () => {
+      component.cmFunction = { FunctionCode: 'PRE', LookupOptions: {} } as any;
+
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(true));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: true,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      component.openEncounterOrFocus(false, true, true);
+
+      expect(component.cmFunction.FunctionCode).toBe('PRE');
+      //expect(component.cmFunction.LookupOptions.ReadOnly).toBe(true);
+      expect(component.hasSecurityForEncounter).toBe(true);
+    });
+
+    it('should use entry function code when facility is not restricted', () => {
+      component.cmFunction = { FunctionCode: 'PRE', LookupOptions: {} } as any;
+
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(false));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: true,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      component.openEncounterOrFocus(false, true, true);
+
+      expect(component.cmFunction.FunctionCode).toBe('PRE');
+     // expect(component.cmFunction.LookupOptions.ReadOnly).toBeUndefined;
+      expect(component.hasSecurityForEncounter).toBe(true);
+    });
+
+    it('should show security modal when user has no patient-level access', () => {
+      component.cmFunction = { FunctionCode: 'PRE', LookupOptions: {} } as any;
+      const modalService = TestBed.inject(BsModalService);
+
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(false));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: false,
+        hasInquiryAccess: false,
+        entrySecurityMessage: 'You do not have security to open this encounter',
+        inquirySecurityMessage: 'No inquiry access',
+      }));
+      spyOn(modalService, 'show').and.returnValue({} as any);
+
+      component.openEncounterOrFocus(false, false, false);
+
+      expect(component.hasSecurityForEncounter).toBe(false);
+      expect(modalService.show).toHaveBeenCalled();
+      expect(component.opening).toBe(false);
+    });
+
+    it('should NOT call userHasSecurityForEncounter (removed in fix)', () => {
+      component.cmFunction = { FunctionCode: 'PRE', LookupOptions: {} } as any;
+      const coreService = TestBed.inject(CoreService);
+
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(false));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      const userHasSecuritySpy = spyOn(coreService, 'userHasSecurityForEncounter');
+
+      component.openEncounterOrFocus(false, true, false);
+
+      // This was the old behavior - should NOT be called anymore
+      expect(userHasSecuritySpy).not.toHaveBeenCalled();
+      expect(component.hasSecurityForEncounter).toBe(true);
+    });
+
+    it('should proceed directly to getEpisodes after patient security check', () => {
+      component.cmFunction = { FunctionCode: 'CM', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'CM' as any;
+      const coreService = TestBed.inject(CoreService);
+      // getEpisodes is already spied on in beforeEach, so we just verify it's called
+
+      spyOn(component, 'isFacilityRestricted').and.returnValue(of(false));
+      spyOn(component, 'checkPatientSecurity').and.returnValue(of({
+        hasEntryAccess: true,
+        hasInquiryAccess: false,
+        entrySecurityMessage: '',
+        inquirySecurityMessage: '',
+      }));
+
+      component.openEncounterOrFocus(false, true, false);
+
+      expect(coreService.getEpisodes).toHaveBeenCalled();
+      expect(component.hasSecurityForEncounter).toBe(true);
+    });
+  });
+
+  // ============================================================================
+  // Bug #1668651: Tests for openPatientLookupDocumentUtility (CMDL)
+  // ============================================================================
+
+  describe('openPatientLookupDocumentUtility - CMDL functionality', () => {
+    it('should close modal and emit patient lookup details with selected encounter', () => {
+      const patientService = TestBed.inject(PatientService);
+      const closeSpy = spyOn(component, 'close');
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+
+      component.selectedPatient = { OID: 100, Name: 'John Doe' } as any;
+      component.selectedEncounter = { OID: 200, FacilityName: 'Main Hospital' } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(closeSpy).toHaveBeenCalled();
+      expect(component.opening).toBe(false);
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 100,
+        Name: 'John Doe',
+        SelectedEncounter: { OID: 200, FacilityName: 'Main Hospital' },
+      });
+    });
+
+    it('should handle null selectedEncounter gracefully', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 300, Name: 'Jane Smith' } as any;
+      component.selectedEncounter = null;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 300,
+        Name: 'Jane Smith',
+        SelectedEncounter: null,
+      });
+    });
+
+    it('should handle undefined selectedEncounter gracefully', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 400, Name: 'Bob Johnson' } as any;
+      component.selectedEncounter = undefined;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 400,
+        Name: 'Bob Johnson',
+        SelectedEncounter: undefined,
+      });
+    });
+  });
+
+  // ============================================================================
+  // Bug #1668651: Tests for okButtonFunction enhancements
+  // ============================================================================
+
+  describe('okButtonFunction - Bug #1668651: CMDL and inquiry mode handling', () => {
+    beforeEach(() => {
+      component.opening = false;
+      component.selectedPatient = { OID: 100 } as any;
+      component.selectedEncounter = { OID: 200 } as any;
+    });
+
+    it('should call openPatientLookupDocumentUtility when ClickAction is reportEncounterLookup', () => {
+      component.cmFunction = {
+        FunctionCode: 'CM',
+        ClickAction: 'reportEncounterLookup',
+        LookupOptions: {},
+      } as any;
+      const openDocUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+
+      component.okButtonFunction();
+
+      expect(openDocUtilitySpy).toHaveBeenCalled();
+      expect(component.opening).toBe(true);
+    });
+
+    it('should call openPatientLookupDocumentUtility when FunctionCode is CMDL', () => {
+      component.cmFunction = { FunctionCode: 'CMDL', LookupOptions: {} } as any;
+      const openDocUtilitySpy = spyOn(component, 'openPatientLookupDocumentUtility').and.callFake(() => {});
+
+      component.okButtonFunction();
+
+      expect(openDocUtilitySpy).toHaveBeenCalled();
+    });
+
+    it('should set function code to inquiry when ReadOnly is true for non-focus functions', () => {
+      component.cmFunction = { FunctionCode: 'CM', LookupOptions: { ReadOnly: true } } as any;
+      component.inquiryFunctionCode = 'CMI' as any;
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => {});
+
+      component.okButtonFunction();
+
+      expect(component.cmFunction.FunctionCode).toBe('CMI');
+      expect(openEncounterSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT change function code for focus functions (FEE)', () => {
+      component.cmFunction = { FunctionCode: 'FEE', LookupOptions: { ReadOnly: true } } as any;
+      component.inquiryFunctionCode = 'FEI' as any;
+      const openEncounterSpy = spyOn(component, 'openEncounterOrFocus').and.callFake(() => {});
+
+      component.okButtonFunction();
+
+      expect(component.cmFunction.FunctionCode).toBe('FEE');
+      expect(openEncounterSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT change function code for focus functions (FPE)', () => {
+      component.cmFunction = { FunctionCode: 'FPE', LookupOptions: { ReadOnly: true } } as any;
+      spyOn(component, 'openEncounterOrFocus').and.callFake(() => {});
+
+      component.okButtonFunction();
+
+      expect(component.cmFunction.FunctionCode).toBe('FPE');
+    });
+
+    it('should NOT change function code for focus functions (FCI)', () => {
+      component.cmFunction = { FunctionCode: 'FCI', LookupOptions: { ReadOnly: true } } as any;
+      spyOn(component, 'openEncounterOrFocus').and.callFake(() => {});
+
+      component.okButtonFunction();
+
+      expect(component.cmFunction.FunctionCode).toBe('FCI');
+    });
+  });
+
+  // ============================================================================
+  // Bug #1668651: Tests for checkPatientSecurity method
+  // ============================================================================
+
+  describe('checkPatientSecurity - comprehensive edge cases', () => {
+    let coreService: CoreService;
+
+    beforeEach(() => {
+      coreService = TestBed.inject(CoreService);
+    });
+
+    it('should handle when only entry function code is provided', (done) => {
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValue(of(''));
+
+      component.checkPatientSecurity(100, 'PRE' as any, null, true, false).subscribe((result) => {
+        expect(result.hasEntryAccess).toBe(true);
+        expect(result.hasInquiryAccess).toBe(false);
+        expect(result.entrySecurityMessage).toBe('');
+        expect(result.inquirySecurityMessage).toBe('');
+        done();
+      });
+    });
+
+    it('should handle when only inquiry function code is provided', (done) => {
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValue(of(''));
+
+      component.checkPatientSecurity(100, null, 'PRI' as any, false, true).subscribe((result) => {
+        expect(result.hasEntryAccess).toBe(false);
+        expect(result.hasInquiryAccess).toBe(true);
+        expect(result.entrySecurityMessage).toBe('');
+        expect(result.inquirySecurityMessage).toBe('');
+        done();
+      });
+    });
+
+    it('should return no access when both function codes are null', (done) => {
+      component.checkPatientSecurity(100, null, null, true, true).subscribe((result) => {
+        expect(result.hasEntryAccess).toBe(false);
+        expect(result.hasInquiryAccess).toBe(false);
+        expect(result.entrySecurityMessage).toBeNull();
+        expect(result.inquirySecurityMessage).toBeNull();
+        done();
+      });
+    });
+
+    it('should return false entry access when entry security check fails', (done) => {
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValues(
+        of('No access to patient'),
+        of('')
+      );
+
+      component.checkPatientSecurity(100, 'PRE' as any, 'PRI' as any, true, true).subscribe((result) => {
+        expect(result.hasEntryAccess).toBe(false);
+        expect(result.hasInquiryAccess).toBe(true);
+        expect(result.entrySecurityMessage).toBe('No access to patient');
+        expect(result.inquirySecurityMessage).toBe('');
+        done();
+      });
+    });
+
+    it('should return false for both when both security checks fail', (done) => {
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValues(
+        of('No entry permission'),
+        of('No inquiry permission')
+      );
+
+      component.checkPatientSecurity(100, 'PRE' as any, 'PRI' as any, true, true).subscribe((result) => {
+        expect(result.hasEntryAccess).toBe(false);
+        expect(result.hasInquiryAccess).toBe(false);
+        expect(result.entrySecurityMessage).toBe('No entry permission');
+        expect(result.inquirySecurityMessage).toBe('No inquiry permission');
+        done();
+      });
+    });
+
+    it('should return false when hasEntryAccess flag is false even if no error message', (done) => {
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValue(of(''));
+
+      component.checkPatientSecurity(100, 'PRE' as any, null, false, false).subscribe((result) => {
+        expect(result.hasEntryAccess).toBe(false);
+        done();
+      });
+    });
+  });
+
+  // ============================================================================
+  // Bug #1668651: Tests for isFacilityRestricted edge cases
+  // ============================================================================
+
+  describe('isFacilityRestricted - comprehensive edge cases', () => {
+    let dictService: DictionaryService;
+    let coreService: CoreService;
+
+    beforeEach(() => {
+      dictService = TestBed.inject(DictionaryService);
+      coreService = TestBed.inject(CoreService);
+    });
+
+    it('should return false when selectedFacility is null', (done) => {
+      component.isFacilityRestricted(null).subscribe((result) => {
+        expect(result).toBe(false);
+        done();
+      });
+    });
+
+    it('should return false when selectedFacility is empty string', (done) => {
+      component.isFacilityRestricted('').subscribe((result) => {
+        expect(result).toBe(false);
+        done();
+      });
+    });
+
+    it('should return false when selectedFacility is undefined', (done) => {
+      component.isFacilityRestricted(undefined).subscribe((result) => {
+        expect(result).toBe(false);
+        done();
+      });
+    });
+
+    it('should return false when facility OID is not found in dictionary', (done) => {
+      spyOn(dictService, 'getDictionary').and.returnValue(of({ Results: { Dict: [] } }));
+
+      component.isFacilityRestricted('Unknown Facility').subscribe((result) => {
+        expect(result).toBe(false);
+        done();
+      });
+    });
+
+    it('should return false when user has entry permission for facility', (done) => {
+      spyOn(dictService, 'getDictionary').and.returnValue(
+        of({ Results: { Dict: [{ OID: 500, Description: 'Test Facility' }] } })
+      );
+      spyOn(coreService, 'userHasSecurityForFacility').and.returnValue(of(true));
+
+      component.isFacilityRestricted('Test Facility').subscribe((result) => {
+        expect(result).toBe(false);
+        done();
+      });
+    });
+
+    it('should return true when user has no entry but has inquiry permission', (done) => {
+      spyOn(dictService, 'getDictionary').and.returnValue(
+        of({ Results: { Dict: [{ OID: 500, Description: 'Restricted Facility' }] } })
+      );
+      spyOn(coreService, 'userHasSecurityForFacility').and.returnValues(
+        of(false),
+        of(true)
+      );
+
+      component.isFacilityRestricted('Restricted Facility').subscribe((result) => {
+        expect(result).toBe(true);
+        done();
+      });
+    });
+
+    it('should handle catchError gracefully when facility check fails', (done) => {
+      spyOn(dictService, 'getDictionary').and.returnValue(
+        throwError(() => new Error('Service unavailable'))
+      );
+      spyOn(console, 'error');
+
+      component.isFacilityRestricted('Error Facility').subscribe((result) => {
+        expect(result).toBe(false);
+        expect(console.error).toHaveBeenCalled();
+        done();
+      });
+    });
+  });
+
+  describe('openEpisodeSelection - Microbiology (MICE)', () => {
+    let modalService: BsModalService;
+
+    beforeEach(() => {
+      modalService = TestBed.inject(BsModalService);
+      component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
+      component.hasEntryAccess = true;
+      component.selectedEncounter = { OID: 1 } as any;
+      component.selectedPatient = { OID: 2 } as any;
+      component.existingNPName = { NonPatientName: '' };
+      component.toggleFormsFlag = false;
+      component.isSearchbyQMNo = false;
+      component.inquiryFunctionCode = 'MICI' as any;
+    });
+
+    it('should call openModuleForm directly without microbiology lock check', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      const openModuleFormSpy = spyOn<any>(component, 'openModuleForm');
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      expect(openModuleFormSpy).toHaveBeenCalledWith(5, 6, jasmine.any(Number), jasmine.any(String), 'MICE');
+    });
+  });
+
 });

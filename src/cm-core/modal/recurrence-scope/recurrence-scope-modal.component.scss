@@ -1,0 +1,103 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+#recurrenceScopeModal {
+  @include padding-marginStyles(padding spaceVal('sm'));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+
+  .popup-header {
+    @include commonStyles(display flex, align-items flex-start, justify-content space-between);
+    margin-bottom: 1rem;
+
+    .mainTitle {
+      font-size: 1.125rem !important;
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      margin: 0;
+    }
+
+    .item-name {
+      margin: 0.25rem 0 0;
+      @include typography-content(bodysm, --alloy-alias-color-text-subtle);
+    }
+
+    sympl-icon {
+      cursor: pointer;
+      color: var(--alloy-alias-color-text-subtle);
+
+      &:hover {
+        color: var(--alloy-alias-color-text-default);
+      }
+    }
+  }
+
+  .document-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .radio-card {
+    display: flex;
+    align-items: flex-start;
+    gap: spaceVal('xs');
+    padding: 1rem;
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb);
+    }
+
+    &-selected {
+      border-color: var(--alloy-alias-color-border-subtle);
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb);
+    }
+
+    input[type='radio'] {
+      margin-top: 0.125rem;
+      flex-shrink: 0;
+    }
+
+    &-content {
+      display: flex;
+      flex-direction: column;
+      gap: spaceVal('xxs');
+      cursor: pointer;
+    }
+
+    &-title {
+      @include typography-content(bodymd, --alloy-alias-color-text-strong);
+      font-weight: 600;
+    }
+
+    &-description {
+      @include typography-content(bodysm, --alloy-alias-color-text-subtle);
+    }
+  }
+
+  .popup-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+  }
+}
+
+::ng-deep {
+  .recurrence-scope-modal {
+    max-width: 480px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    .modal-content {
+      border-radius: 0 !important;
+      resize: none !important;
+      min-height: auto !important;
+    }
+  }
+}

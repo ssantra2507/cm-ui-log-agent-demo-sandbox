@@ -1,13 +1,17 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
+import { Router } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ReportTableComponent } from './report-table.component';
 import { ReportItem, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
-import { DELIMITER_OPTIONS } from '../report-quick-menu/report-quick-menu.component';
 
 const makeRecipient = (name: string, schedReportId = 'sr-1'): RecipientDetail => ({
   SchedReportID: schedReportId,
@@ -37,6 +41,7 @@ const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
   isSchedReportInFuture: false,
   resultDataFile: '',
   recipientList: [],
+  message: '',
   ...overrides,
 });
 
@@ -44,21 +49,52 @@ describe('ReportTableComponent', () => {
   let component: ReportTableComponent;
   let fixture: ComponentFixture<ReportTableComponent>;
   let schedServiceSpy: jasmine.SpyObj<ScheduleReportingService>;
+  let scheduledReportServiceSpy: jasmine.SpyObj<ScheduledReportService>;
   let modalServiceSpy: jasmine.SpyObj<BsModalService>;
   let toastServiceSpy: jasmine.SpyObj<ToastNotificationService>;
+  let commonPropertiesServiceSpy: jasmine.SpyObj<CommonPropertiesService>;
+  let openItemsServiceSpy: jasmine.SpyObj<OpenitemsService>;
+  let dashboardServiceSpy: jasmine.SpyObj<DashboardService>;
+  let routerSpy: jasmine.SpyObj<Router>;
 
   beforeEach(async () => {
     schedServiceSpy = jasmine.createSpyObj('ScheduleReportingService', ['schedReportMaint']);
     schedServiceSpy.schedReportMaint.and.returnValue(of({ Items: [] }) as any);
 
+    scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', ['initiateEditFlow']);
+    scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+
     modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show']);
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+
+    // Services needed by ReportQuickMenuComponent (child component) and the shared
+    // maintenance-mode delete flow (startMaintenanceDelete).
+    scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', [
+      'getSchedIndicatorGraph',
+      'getSchedIndicatorProfile',
+      'startMaintenanceDelete',
+      'initiateEditFlow',
+    ]);
+    scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+    scheduledReportServiceSpy.getSchedIndicatorGraph.and.returnValue(of({ ErrMessage: null }));
+    scheduledReportServiceSpy.getSchedIndicatorProfile.and.returnValue(of({ ErrMessage: null }));
+    scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+    commonPropertiesServiceSpy = jasmine.createSpyObj('CommonPropertiesService', ['']);
+    openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'addItem']);
+    dashboardServiceSpy = jasmine.createSpyObj('DashboardService', ['navigateToDashboard']);
+    routerSpy = jasmine.createSpyObj('Router', ['navigate']);
 
     await TestBed.configureTestingModule({
       imports: [ReportTableComponent],
       providers: [
         { provide: BsModalService, useValue: modalServiceSpy },
         { provide: ToastNotificationService, useValue: toastServiceSpy },
+        { provide: ScheduleReportingService, useValue: schedServiceSpy },
+        { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
+        { provide: CommonPropertiesService, useValue: commonPropertiesServiceSpy },
+        { provide: OpenitemsService, useValue: openItemsServiceSpy },
+        { provide: DashboardService, useValue: dashboardServiceSpy },
+        { provide: Router, useValue: routerSpy },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     })
@@ -79,23 +115,6 @@ describe('ReportTableComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  // ── Shared DELIMITER_OPTIONS ────────────────────────────────────────────
-
-  describe('Shared DELIMITER_OPTIONS constant', () => {
-    it('should use imported DELIMITER_OPTIONS constant', () => {
-      expect(component.delimiterOptions).toBe(DELIMITER_OPTIONS);
-    });
-
-    it('should have 4 delimiter options from shared constant', () => {
-      expect(component.delimiterOptions.length).toBe(4);
-    });
-
-    it('should have correct delimiter keys from shared constant', () => {
-      const keys = component.delimiterOptions.map((o) => o.key);
-      expect(keys).toEqual(['comma', 'tab', 'space', 'other']);
-    });
   });
 
   it('exposes reports through tableData getter', () => {
@@ -141,8 +160,8 @@ describe('ReportTableComponent', () => {
 
     it('sorts by scheduledStart descending', () => {
       const reports = [
-        mockReport({ oid: 'a', scheduledStart: new Date('2026-01-01') }),
-        mockReport({ oid: 'b', scheduledStart: new Date('2026-02-01') }),
+        mockReport({ oid: 'a', scheduledStart: new Date('2026-01-01'), compiledLocalDate: null }),
+        mockReport({ oid: 'b', scheduledStart: new Date('2026-02-01'), compiledLocalDate: null }),
       ];
       fixture.componentRef.setInput('reports', reports);
       component.customSort({ field: 'compiledDate', order: -1 });
@@ -216,7 +235,15 @@ describe('ReportTableComponent', () => {
     it('opens and closes the overlay', () => {
       const target = document.createElement('button');
       spyOn(target, 'getBoundingClientRect').and.returnValue({
-        top: 100, bottom: 120, left: 100, right: 200, width: 100, height: 20, x: 100, y: 100, toJSON: () => ({}),
+        top: 100,
+        bottom: 120,
+        left: 100,
+        right: 200,
+        width: 100,
+        height: 20,
+        x: 100,
+        y: 100,
+        toJSON: () => ({}),
       } as DOMRect);
       const event = { stopPropagation: () => undefined, currentTarget: target } as unknown as MouseEvent;
       component.showRecipientOverlay('oid-1', event);
@@ -318,6 +345,43 @@ describe('ReportTableComponent', () => {
     });
   });
 
+  describe('openReport', () => {
+    let windowOpenSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      windowOpenSpy = spyOn(window, 'open');
+    });
+
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled by cm-report-quick-menu component,
+    // so those tests have been removed from this suite. See report-quick-menu.component.spec.ts for indicator report tests.
+
+    it('should open document viewer for Word documents', () => {
+      const report = mockReport({ reportType: 'ReporTrack', reportStyle: 2, oid: 'doc-001', reportName: 'WordDoc' });
+      component.openReport(report);
+      expect(windowOpenSpy).toHaveBeenCalled();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('document-viewer');
+      expect(url).toContain('schedOid=doc-001');
+    });
+
+    it('should open pdf viewer for tabular reports', () => {
+      const report = mockReport({ reportType: 'ReporTrack', reportStyle: 1, oid: 'pdf-001', reportName: 'TabularReport' });
+      component.openReport(report);
+      expect(windowOpenSpy).toHaveBeenCalled();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('pdf-viewer');
+      expect(url).toContain('schedOid=pdf-001');
+    });
+
+    it('should use userReportName when available', () => {
+      const report = mockReport({ reportType: 'ReporTrack', reportStyle: 1, oid: 'pdf-001', reportName: 'ptr-ar', userReportName: 'Custom Report' });
+      component.openReport(report);
+      expect(windowOpenSpy).toHaveBeenCalled();
+      const url: string = windowOpenSpy.calls.mostRecent().args[0];
+      expect(url).toContain('name=Custom%20Report');
+    });
+  });
+
   describe('delete workflow', () => {
     it('opens recipient selection modal when multiple recipients', () => {
       const modalRef = { content: { submitClicked: new Subject<string[]>() } } as unknown as BsModalRef;
@@ -339,7 +403,24 @@ describe('ReportTableComponent', () => {
       expect(modalServiceSpy.show).toHaveBeenCalled();
     });
 
-    it('emits reportsDeleted after successful delete confirmation', () => {
+    it('strips the comma between date and time in the confirmation modal message', () => {
+      const modalRef = { content: { value: 'Cancel' }, onHidden: new Subject<void>() } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      const report = mockReport({
+        compiledLocalDate: new Date('2026-01-02T10:15:00'),
+        recipientList: [makeRecipient('Alice', 'sr-1')],
+      });
+
+      component.onDeleteReport(report);
+
+      const callArgs = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      // toLocaleString('en-US') inserts a comma between date and time (e.g. "01/02/2026, 10:15 AM");
+      // the component removes it so the label reads "01/02/2026 10:15 AM".
+      expect(callArgs.initialState.message).toContain('01/02/2026 ');
+      expect(callArgs.initialState.message).not.toContain('01/02/2026,');
+    });
+
+    it('emits reportsDeleted after successful delete confirmation', fakeAsync(() => {
       const onHidden = new Subject<void>();
       const modalRef = {
         content: { value: 'Delete' },
@@ -356,11 +437,14 @@ describe('ReportTableComponent', () => {
         recipientList: [makeRecipient('Alice', 'sr-1')],
       });
       component.onDeleteReport(report);
+      tick();
+
       onHidden.next();
+      tick();
 
       expect(schedServiceSpy.schedReportMaint).toHaveBeenCalled();
       expect(deleteSpy).toHaveBeenCalledWith(['sr-1']);
-    });
+    }));
 
     it('does not delete when user cancels the confirmation modal', () => {
       const onHidden = new Subject<void>();
@@ -378,90 +462,112 @@ describe('ReportTableComponent', () => {
 
       expect(schedServiceSpy.schedReportMaint).not.toHaveBeenCalled();
     });
+
+    it('shows a name-only success toast for a direct single-recipient deletion', fakeAsync(() => {
+      const onHidden = new Subject<void>();
+      const modalRef = { content: { value: 'Delete' }, onHidden } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      schedServiceSpy.schedReportMaint.and.returnValue(of({ Items: [{ Result: {} }] }) as any);
+
+      const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+      component.onDeleteReport(report);
+      tick();
+      onHidden.next();
+      tick();
+
+      // Single recipient + single OID = direct deletion: report name, no recipient list.
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        `Report "${report.userReportName}" deleted successfully.`,
+        'success'
+      );
+    }));
   });
 
-  describe('delimiter functionality (signals)', () => {
-    describe('isOtherDelimiter', () => {
-      it('should return true when selectedDelimiter is "other"', () => {
-        component.selectedDelimiter.set('other');
-        expect(component.isOtherDelimiter()).toBe(true);
-      });
+  // deleteReportInstances (private) — toast wording for multi-recipient and failure paths.
+  describe('deleteReportInstances', () => {
+    const callDelete = (
+      report: ReportItem,
+      allRecipients: Array<{ oid: string; recipientName: string }>,
+      oidsToDelete: string[]
+    ) => (component as any).deleteReportInstances(report, allRecipients, oidsToDelete);
 
-      it('should return false for non-other delimiters', () => {
-        for (const d of ['comma', 'tab', 'space'] as const) {
-          component.selectedDelimiter.set(d);
-          expect(component.isOtherDelimiter()).toBe(false);
-        }
-      });
+    it('lists recipient names (comma-separated) when deleting a subset of recipients', () => {
+      schedServiceSpy.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: {} }, { Result: {} }] }) as any
+      );
+      const report = mockReport({ userReportName: 'Avoidable Days - HD' });
+      const allRecipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+        { oid: 'sr-3', recipientName: 'Carol' },
+      ];
+
+      callDelete(report, allRecipients, ['sr-1', 'sr-2']);
+
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report "Avoidable Days - HD" deleted successfully for Alice, Bob.',
+        'success'
+      );
     });
 
-    describe('isDelimiterValid', () => {
-      it('should return true for non-other delimiter regardless of customDelimiter', () => {
-        component.selectedDelimiter.set('tab');
-        component.customDelimiter.set('');
-        expect(component.isDelimiterValid()).toBe(true);
-      });
+    it('raises a failure toast with comma-separated names when items report an error', () => {
+      schedServiceSpy.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: { MessageError: 'boom' } }, { Result: { MessageError: 'boom' } }] }) as any
+      );
+      const report = mockReport();
+      const allRecipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
 
-      it('should return false when "other" and customDelimiter is empty', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('  ');
-        expect(component.isDelimiterValid()).toBe(false);
-      });
+      callDelete(report, allRecipients, ['sr-1', 'sr-2']);
 
-      it('should return true when "other" and customDelimiter has content', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        expect(component.isDelimiterValid()).toBe(true);
-      });
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        "Couldn't delete Alice, Bob. Please try again",
+        'error'
+      );
     });
 
-    describe('onDelimiterChange', () => {
-      it('should update selectedDelimiter from event detail', () => {
-        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'comma' }));
-        expect(component.selectedDelimiter()).toBe('comma');
-      });
+    it('raises a failure toast with comma-separated names when the request throws', () => {
+      spyOn(console, 'error');
+      schedServiceSpy.schedReportMaint.and.returnValue(throwError(() => new Error('server error')));
+      const report = mockReport();
+      const allRecipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
 
-      it('should clear customDelimiter when switching away from "other"', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'tab' }));
-        expect(component.customDelimiter()).toBe('');
-      });
+      callDelete(report, allRecipients, ['sr-1', 'sr-2']);
 
-      it('should NOT clear customDelimiter when switching to "other"', () => {
-        component.customDelimiter.set('|');
-        component.onDelimiterChange(new CustomEvent('symplvalue', { detail: 'other' }));
-        expect(component.customDelimiter()).toBe('|');
-      });
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        "Couldn't delete Alice, Bob. Please try again",
+        'error'
+      );
     });
+  });
 
+  describe('delimiter functionality - delegated to ReportQuickMenuComponent', () => {
     describe('cancelDelimiter', () => {
-      it('should clear activeDelimiterReport and customDelimiter', () => {
+      it('should clear activeDelimiterReport', () => {
         component.activeDelimiterReport = mockReport();
-        component.customDelimiter.set('|');
         component.cancelDelimiter();
         expect(component.activeDelimiterReport).toBeNull();
-        expect(component.customDelimiter()).toBe('');
       });
     });
 
-    describe('downloadText', () => {
+    describe('downloadTextWithDelimiter', () => {
       let windowOpenSpy: jasmine.Spy;
 
       beforeEach(() => {
         windowOpenSpy = spyOn(window, 'open');
       });
 
-      it('should not open tab when delimiter is invalid', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('');
-        component.downloadText(mockReport());
-        expect(windowOpenSpy).not.toHaveBeenCalled();
-      });
-
-      it('should open new tab with text download URL using tab delimiter', () => {
-        component.selectedDelimiter.set('tab');
-        component.downloadText(mockReport({ oid: 'r001', userReportName: 'MyReport' }));
+      it('should open new tab with text download URL using provided delimiter', () => {
+        component.downloadTextWithDelimiter('\t', mockReport({ oid: 'r001', userReportName: 'MyReport' }));
         expect(windowOpenSpy).toHaveBeenCalledWith(jasmine.stringContaining('sched-report-download'), '_blank');
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('format=text');
@@ -470,66 +576,109 @@ describe('ReportTableComponent', () => {
       });
 
       it('should encode comma delimiter in URL', () => {
-        component.selectedDelimiter.set('comma');
-        component.downloadText(mockReport());
+        component.downloadTextWithDelimiter(',', mockReport());
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('delimiter=%2C');
       });
 
       it('should encode space delimiter in URL', () => {
-        component.selectedDelimiter.set('space');
-        component.downloadText(mockReport());
+        component.downloadTextWithDelimiter(' ', mockReport());
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('delimiter=%20');
       });
 
-      it('should use custom delimiter when "other" selected', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        component.downloadText(mockReport());
+      it('should use custom delimiter when provided', () => {
+        component.downloadTextWithDelimiter('|', mockReport());
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('delimiter=%7C');
       });
 
       it('should clear activeDelimiterReport after download', () => {
-        component.selectedDelimiter.set('tab');
         component.activeDelimiterReport = mockReport();
-        component.downloadText(mockReport());
+        component.downloadTextWithDelimiter('\t', mockReport());
         expect(component.activeDelimiterReport).toBeNull();
       });
 
-      it('should clear customDelimiter after download', () => {
-        component.selectedDelimiter.set('other');
-        component.customDelimiter.set('|');
-        component.downloadText(mockReport());
-        expect(component.customDelimiter()).toBe('');
-      });
-
       it('should fall back to reportName when userReportName is empty', () => {
-        component.selectedDelimiter.set('tab');
-        component.downloadText(mockReport({ userReportName: '', reportName: 'Fallback' }));
+        component.downloadTextWithDelimiter('\t', mockReport({ userReportName: '', reportName: 'Fallback' }));
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('name=Fallback');
       });
 
       it('should use "Report" when both names are empty', () => {
-        component.selectedDelimiter.set('tab');
-        component.downloadText(mockReport({ userReportName: '', reportName: '' }));
+        component.downloadTextWithDelimiter('\t', mockReport({ userReportName: '', reportName: '' }));
         const url: string = windowOpenSpy.calls.mostRecent().args[0];
         expect(url).toContain('name=Report');
       });
     });
 
     describe('onReportMenu', () => {
-      it('should set activeDelimiterReport and reset delimiter state when key is ExportText', () => {
+      it('should set activeDelimiterReport when key is ExportText', () => {
         const report = mockReport({ oid: 'r001' });
-        component.selectedDelimiter.set('comma');
-        component.customDelimiter.set('custom');
         component.onReportMenu({ detail: 'ExportText' }, report);
         expect(component.activeDelimiterReport).toBe(report);
-        expect(component.selectedDelimiter()).toBe('tab');
-        expect(component.customDelimiter()).toBe('');
       });
+    });
+  });
+
+  // ── Truncation & tooltip ─────────────────────────────────────────────────
+
+  describe('Report Name / Message truncation with tooltip', () => {
+    const firstCellText = (): string => (fixture.nativeElement.querySelector('tbody tr td')?.textContent ?? '').trim();
+
+    it('truncates the Report Name and renders a sympl-tooltip with the full text when over 25 chars', () => {
+      const longName = 'Avoidable Days - Heart Disease Weekly Summary';
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: longName })]);
+      fixture.detectChanges();
+
+      const cell = fixture.nativeElement.querySelector('tbody tr td') as HTMLElement;
+      expect(cell.textContent).toContain(longName.slice(0, 25));
+      expect(cell.textContent).toContain('...');
+
+      const tooltip = cell.querySelector('sympl-tooltip');
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.getAttribute('text') ?? (tooltip as any)?.text).toBe(longName);
+    });
+
+    it('shows the Report Name in full with no tooltip when 25 chars or fewer', () => {
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: 'Short Name' })]);
+      fixture.detectChanges();
+
+      const cell = fixture.nativeElement.querySelector('tbody tr td') as HTMLElement;
+      expect(firstCellText()).toBe('Short Name');
+      expect(cell.querySelector('sympl-tooltip')).toBeNull();
+    });
+
+    it('falls back to reportName in the Report Name cell when userReportName is empty', () => {
+      fixture.componentRef.setInput('reports', [mockReport({ userReportName: '', reportName: 'ptr-ar-2026' })]);
+      fixture.detectChanges();
+      expect(firstCellText()).toBe('ptr-ar-2026');
+    });
+
+    it('truncates the Message and renders a sympl-tooltip with the full text when over 40 chars', () => {
+      const longMessage = 'This report failed to compile because the source dataset was unavailable.';
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.componentRef.setInput('reports', [mockReport({ message: longMessage })]);
+      fixture.detectChanges();
+
+      const messageCell = fixture.nativeElement.querySelector('tbody tr td.message-cell') as HTMLElement;
+      expect(messageCell).toBeTruthy();
+      expect(messageCell.textContent).toContain(longMessage.slice(0, 40));
+      expect(messageCell.textContent).toContain('...');
+
+      const tooltip = messageCell.querySelector('sympl-tooltip');
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.getAttribute('text') ?? (tooltip as any)?.text).toBe(longMessage);
+    });
+
+    it('shows the Message in full with no tooltip when 40 chars or fewer', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.componentRef.setInput('reports', [mockReport({ message: 'Compiled OK' })]);
+      fixture.detectChanges();
+
+      const messageCell = fixture.nativeElement.querySelector('tbody tr td.message-cell') as HTMLElement;
+      expect(messageCell.textContent?.trim()).toBe('Compiled OK');
+      expect(messageCell.querySelector('sympl-tooltip')).toBeNull();
     });
   });
 
@@ -556,6 +705,130 @@ describe('ReportTableComponent', () => {
       it('should not throw when called', () => {
         const report = mockReport();
         expect(() => component.editReport(report)).not.toThrow();
+      });
+
+      it('should call initiateEditFlow directly when single recipient in recipientList', () => {
+        const report = mockReport({
+          oid: 'oid-1',
+          recipientList: [makeRecipient('Alice', 'sr-1')],
+        });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.initiateEditFlow).toHaveBeenCalledWith('sr-1', jasmine.any(String));
+      });
+
+      it('should fallback to report.oid when recipientList is empty', () => {
+        const report = mockReport({ oid: 'oid-1', recipientList: [] });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.initiateEditFlow).toHaveBeenCalledWith('oid-1', jasmine.any(String));
+      });
+
+      it('should emit editReportClicked with selectedOids on single recipient', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+        component.editReport(report);
+        expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+          jasmine.objectContaining({ selectedOids: ['sr-1'] })
+        );
+      });
+
+      it('should NOT emit editReportClicked when initiateEditFlow returns null', () => {
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+        spyOn(component.editReportClicked, 'emit');
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+        component.editReport(report);
+        expect(component.editReportClicked.emit).not.toHaveBeenCalled();
+      });
+
+      it('should open recipient selection modal when multiple recipients in recipientList', () => {
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(modalServiceSpy.show).toHaveBeenCalled();
+      });
+
+      it('should pass Edit submitLabel to modal when multiple recipients', () => {
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          userReportName: 'My Report',
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        const modalOptions = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+        expect(modalOptions.initialState.modalData.submitLabel).toBe('Edit');
+      });
+
+      it('should call initiateEditFlow with first selected OID from modal', () => {
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+        const mockModalRef = { content: { submitClicked: of(['sr-1', 'sr-2']) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.initiateEditFlow).toHaveBeenCalledWith('sr-1', jasmine.any(String));
+      });
+
+      it('should emit selectedOids with all modal-selected OIDs', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const mockModalRef = { content: { submitClicked: of(['sr-1', 'sr-2']) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+          jasmine.objectContaining({ selectedOids: ['sr-1', 'sr-2'] })
+        );
+      });
+    });
+
+    describe('delete delegates to ScheduledReportService.startMaintenanceDelete', () => {
+      beforeEach(() => {
+        fixture.componentRef.setInput('isMaintenanceMode', true);
+        fixture.detectChanges();
+      });
+
+      it('should call startMaintenanceDelete with the row and its recipient OID', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+        const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1'], [
+          { oid: 'sr-1', recipientName: 'Alice' },
+        ]);
+        // Standard confirmation modal is NOT used in maintenance mode; the service owns the flow.
+        expect(modalServiceSpy.show).not.toHaveBeenCalled();
+      });
+
+      it('should emit reportsDeleted with the OIDs the service reports as deleted', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of(['sr-1']));
+        const deleteSpy = jasmine.createSpy('reportsDeleted');
+        component.reportsDeleted.subscribe(deleteSpy);
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(deleteSpy).toHaveBeenCalledWith(['sr-1']);
+      });
+
+      it('should not emit reportsDeleted when the service reports nothing deleted', () => {
+        scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
+        const deleteSpy = jasmine.createSpy('reportsDeleted');
+        component.reportsDeleted.subscribe(deleteSpy);
+        const report = mockReport({ recipientList: [makeRecipient('Alice', 'sr-1')] });
+
+        component.onDeleteReport(report);
+
+        expect(deleteSpy).not.toHaveBeenCalled();
       });
     });
   });

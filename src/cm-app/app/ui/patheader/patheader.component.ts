@@ -1,6 +1,7 @@
 import { Component, OnInit, AfterViewInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { Patient } from 'src/cm-model/public-api';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { EmployeeHeaderDetail } from 'src/cm-services/core/patient.service';
 import { Router, ActivatedRoute } from '@angular/router';
 import { fieldMarkupText, Utilities } from 'src/cm-core/classes/utilities';
 import { Subscription } from 'rxjs';
@@ -153,6 +154,14 @@ export class PatHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     return patient?.PrivacyProfileInfo?.PatientOID === 0;
   }
 
+  /** isEmployeeFieldBlocked returns true if the employee field value is blocked by privacy profile.
+   * @param value the field value to check
+   * @return boolean true if the value is '<Blocked>', false otherwise
+   */
+  isEmployeeFieldBlocked(value: string | undefined): boolean {
+    return value === '<Blocked>';
+  }
+
   /** Checks if current route is Patient Explorer, used to toggle the disabled state of the E button */
   isPatientExplorerRoute() {
     /*
@@ -168,7 +177,9 @@ export class PatHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     const fromPatHeader = true;
     let eoid = this.patient.Info.EpisodeOID;
     let functioncode = '';
-    if (this.router.url.split('/')[1] === 'registration') {
+    if (this.router.url.split('/')[2] === 'medical-history' || this.router.url.split('/')[2] === 'member-relations') {
+      functioncode = this.router.url.split('/')[3];
+    } else if (this.router.url.split('/')[1] === 'registration') {
       functioncode = this.router.url.split('/')[2];
     } else {
       functioncode = this.router.url.split('/')[3];
@@ -187,5 +198,17 @@ export class PatHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Return if it is a Focus Process */
   isFocusProcess() {
     return this.patientService.focusProcess;
+  }
+
+  /** hasEmployee returns true when the header is showing an employee-keyed context (Workers Comp /
+   *  Employee Health). Tightly guards the employee rendering branch so normal patient/encounter and
+   *  plain non-patient headers are unaffected. */
+  hasEmployee(): boolean {
+    return !!this.patientService.getEmployeeDetail();
+  }
+
+  /** employee returns the current employee detail for the collapsible Employee bar (or null). */
+  get employee(): EmployeeHeaderDetail | null {
+    return this.patientService.getEmployeeDetail();
   }
 }

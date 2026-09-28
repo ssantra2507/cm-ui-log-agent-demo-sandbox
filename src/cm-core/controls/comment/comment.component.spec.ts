@@ -227,6 +227,15 @@ describe('CommentComponent', () => {
       expect(oldComment.length).toEqual(0);
     });
 
+    it('should clear NewComment on secure comments when fullText is empty (InvisibleAndDelete)', () => {
+      // Secure path previously never cleared NewComment on empty input; the fix does.
+      component['_secure'] = true;
+      component['firstTime'] = false;
+      component.commentForm.get('NewComment').setValue('lingering secure text');
+      component.createArray('');
+      expect(component.commentForm.get('NewComment').value).toEqual('');
+    });
+
     it('should handle non-secure comment', () => {
       component['firstTime'] = undefined;
       component.secure = false;

@@ -2,6 +2,7 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   OnInit,
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -12,6 +13,7 @@ import {
   OnDestroy,
   Output,
   Renderer2,
+  SimpleChanges,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
@@ -43,6 +45,12 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import {
+  HIDDEN_INVALID_ROW_MESSAGE,
+  UNRESOLVED_ERRORS_MESSAGE,
+  hasInvalidRow,
+  revalidateRow,
+} from 'src/cm-core/classes/grid-messages';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -57,6 +65,14 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
 })
 export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
+  /**
+   * Optional consumer-supplied actions rendered in the expanded row's action strip, BEFORE
+   * Delete/Duplicate/Close. The strip itself is owned by this template, so a form that needs a
+   * per-row action there (e.g. Blood Bank's "Component Criteria") has no other way in. Defaults to
+   * null, so every existing consumer renders exactly as before.
+   * Context: { data: <row FormGroup>, row: <index> }.
+   */
+  @Input() rowActionsTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
@@ -69,7 +85,16 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   @Input() enableSearch: boolean = false;
   @Input() sortFieldDocument: string;
   @Input() sortOrderDocument: number;
-  @Input() fromUtility: boolean=false;
+  @Input() fromUtility: boolean = false;
+  /** CF-021 containment. Opt-in: when true the grid
+   *  - blocks Add / Duplicate / Close / chevron with the shared "Unresolved errors" modal instead of
+   *    `setErrors({ required: true })` (which masks dateSyntax / invalidCacheCharacters as "Required"),
+   *  - never auto-expands a row on load (that steals focus and fights restore-from-pill),
+   *  - mirrors the blocked-row message to the host through `blockedRowErrorsChange`.
+   *  Left false so `avoidable-denied` and `discharge-planning` keep their current behaviour. */
+  @Input() containRowErrors: boolean = false;
+  /** Emits the blocked-row message when an affordance is refused, and null once the row validates (CF-021). */
+  @Output() blockedRowErrorsChange = new EventEmitter<string>();
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -114,7 +139,8 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    private router: Router
+    private router: Router,
+    private cdRef: ChangeDetectorRef
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -129,9 +155,21 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         }
       })
     );
+
+    /* AB#1730494 - `contextMenuList` is one array shared by every row's `sympl-quick-menu`, so its
+     * `Duplicate row.disabled` is only ever as fresh as the last `setDefaultMenuItems()` call. That call
+     * previously only happened at a few fixed points (init, after a duplicate, before a delete even
+     * committed) - so a row that became invalid/valid from a plain edit, an added row, or a completed
+     * delete never refreshed it, leaving Duplicate wrongly enabled or wrongly stuck disabled on other
+     * rows. `theForm` here is the grid's own FormArray, so its `statusChanges` fires on every add /
+     * remove / edit that changes overall validity - recomputing the menu there keeps it live instead of
+     * relying on every call site to remember to refresh it. */
+    this.subSink.sink = this.theForm?.statusChanges?.pipe(debounceTime(0)).subscribe(() => this.setDefaultMenuItems());
   }
   private updateRouteFlags(): void {
-    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    // Drug Therapy moved from /qualitymanagement to /clinicaldatamanagement — keep prior padding.
+    this.isQualityManagementRoute =
+      this.router.url.includes('qualitymanagement') || this.router.url.includes('drug-therapy');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 
@@ -146,8 +184,20 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     of({})
       .pipe(delay(100))
       .subscribe(() => {
-        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
-        this.selectedRow = this.expandedRowIndex?.ID;
+        // Defer to the next macrotask so the [value]="formArray$" binding set by ngOnChanges
+        // is processed by Angular's CD before toggleRow is called (otherwise customGrid.value
+        // is null and the restore branch is silently skipped).
+        setTimeout(() => {
+          // Force this grid's own view to render the [value]="formArray$" binding BEFORE rowExpand
+          // reads customGrid.value. Under an OnPush ancestor (e.g. Surgery, Drug Therapy) this async
+          // tick would otherwise skip the subtree, leaving customGrid.value undefined so the pill-restore
+          // expand branch silently bails. detectChanges() is local to this grid, so it is safe/cheap.
+          if (!this.containRowErrors || this.expandedRowIndex?.Status) {
+            this.cdRef.detectChanges();
+            this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+            this.selectedRow = this.expandedRowIndex?.ID;
+          }
+        });
       });
     this.theForm?.valueChanges?.subscribe((formContols) => {
       if (this.enableSearch && this.totalRows !== formContols.length) {
@@ -157,8 +207,26 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     });
   }
 
-  ngOnChanges() {
-    if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
+  ngOnChanges(changes?: SimpleChanges) {
+    // The row-actions menu can't be built once in ngOnInit: `isInquiry` is usually resolved AFTER this
+    // grid is created. A host whose ngOnInit is `async` (e.g. blood-bank.component.ts:202-206 awaits
+    // beforeOnInit()) returns a pending promise, so Angular finishes the same synchronous CD pass —
+    // creating this grid and running our ngOnInit — before the continuation assigns the flag. We'd
+    // snapshot `disabled: false` and never recompute, leaving Duplicate row / Delete live in inquiry
+    // mode even though the expanded-row buttons ([disabled]="isInquiry") were correctly disabled.
+    //
+    // Scoped to the two inputs the disabled state reads: rebuilding assigns a fresh array to every
+    // row's sympl-quick-menu [items], and `expandedRowIndex` alone changes on each expand/collapse.
+    if (!changes || changes.isInquiry || changes.theForm) {
+      this.setDefaultMenuItems();
+    }
+
+    if (
+      !this.initialLoadComplete &&
+      this.pTableParam?.pagination &&
+      !this.pTableParam?.isLoading &&
+      this.pTableParam?.documentTotalCount > 0
+    ) {
       this.initialLoadComplete = true;
     }
     if (this.pTableParam?.documentList && this.theForm?.valid) {
@@ -169,11 +237,24 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       .subscribe(() => {
         this.formArray$ = this.formArray;
         this.totalRows = this.formArray?.length;
-        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
-        this.selectedRow = this.expandedRowIndex?.ID;
-        if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
-          this.triggerSearch(this.pTableParam?.searchData?.searchValue);
-        }
+        // Defer rowExpand to the next macrotask so Angular processes [value]="formArray$"
+        // before toggleRow reads customGrid.value — critical for pill-restore scenarios
+        // where expandedRowIndex has Status:true on the very first ngOnChanges (the grid
+        // data and the binding update land in the same CD cycle, making customGrid.value
+        // null when rowExpand runs inline).
+        setTimeout(() => {
+          // Local view render so the p-table picks up formArray$ even under an OnPush ancestor
+          // (Surgery / Drug Therapy) — otherwise customGrid.value stays undefined and the restore
+          // branch in rowExpand bails, losing the expanded-row state on pill switch-back.
+          if (!this.containRowErrors || this.expandedRowIndex?.Status) {
+            this.cdRef.detectChanges();
+            this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+            this.selectedRow = this.expandedRowIndex?.ID;
+          }
+          if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
+            this.triggerSearch(this.pTableParam?.searchData?.searchValue);
+          }
+        });
       });
   }
 
@@ -194,6 +275,16 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
   get formArray() {
     return (this.theForm as unknown as FormArray)?.controls;
+  }
+
+  /** CF-021: explains a disabled Add button by naming that a collapsed row still has errors. */
+  get hasHiddenInvalidRow(): boolean {
+    return this.containRowErrors && hasInvalidRow(this.formArray);
+  }
+
+  /** CF-021: shared hint text for a collapsed invalid row. */
+  get hiddenInvalidRowMessage(): string {
+    return HIDDEN_INVALID_ROW_MESSAGE;
   }
 
   isEmptyRow(formGroup) {
@@ -227,15 +318,41 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       expandRowIndex = this.customGrid.value[index]?.get('FieldID').value;
     }
     // if requiredExpandRowValidation is enabled, validating the expanded row.
-    if (this.requiredExpandRowValidation && !isRowExpanded) {
+    // CF-021: only a *swap* between two different rows is refused. Expanding when nothing is open, and
+    // re-opening the same row, must always be allowed or the offending row becomes unreachable.
+    const isRowSwap = !this.containRowErrors || (this.selectedRow >= 0 && this.selectedRow !== index);
+    if (this.requiredExpandRowValidation && !isRowExpanded && isRowSwap) {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
-      if (this.triggerExpandRowValidation(originalFormGroup)) return;
+      if (this.triggerExpandRowValidation(originalFormGroup)) {
+        // CF-021: the row swap is refused because the OPEN row is invalid. Announce it — returning
+        // silently here (before both collapseAttempted and selectedRowIndex) made a click on another
+        // row do nothing at all, with no feedback. selectedRowIndex is deliberately NOT emitted: the
+        // selection must stay on the still-open invalid row so the host's message names that row.
+        this.collapseAttempted.emit();
+        return;
+      }
     }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
       this.entrySelectedRow = this.getSelectedRow(expandRowIndex);
-    } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
+      /* CF-021 containment: an invalid row that was just opened is still an *open* row. Without these two
+       * lines the host never learns the row is expanded (so the state is lost on a pill restore) and
+       * `selectedRow` stays -1, which disables both the row-swap guard and `focusFirstInvalidField`.
+       * Gated on `containRowErrors` so `avoidable-denied` / `discharge-planning` keep their behaviour. */
+      if (this.containRowErrors) {
+        this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
+        this.selectedRow = index;
+      }
+    } else if (
+      this.tableInfo?.length > 0 &&
+      index >= 0 &&
+      !isRowExpanded &&
+      /* CF-021 containment: a *valid* row must still open (and persist its state) when a different row
+       * of the same grid is invalid - `theForm` here is the grid's FormArray, so one bad row would
+       * otherwise make every other row unopenable. */
+      (!this.theForm.invalid || this.containRowErrors)
+    ) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
 
@@ -256,7 +373,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
-      if (this.theForm?.invalid) {
+      // Only a real row index means the user actually attempted to collapse a row. `index` is
+      // undefined on the automatic ngAfterViewInit/ngOnChanges restore call (no [expandedRowIndex]
+      // bound), and without this guard that lifecycle call — not a user click — was popping the
+      // "Unresolved errors" modal every time the form was invalid, including on pill re-activation.
+      if (index >= 0 && this.theForm?.invalid) {
         this.entrySelectedRow = [];
         setTimeout(() => {
           this.collapseAttempted.emit();
@@ -306,7 +427,16 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
-      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
+      /* CF-021 containment: an explicit close retains nothing - the host stores "no row expanded" rather
+       * than the closed row's index, and `selectedRow` is released so the next expand of a *different*
+       * row is not treated as a swap away from a row that is no longer open. Gated on `containRowErrors`
+       * so `avoidable-denied` / `discharge-planning` keep emitting the closed row's index. */
+      if (this.containRowErrors) {
+        this.selectedRow = -1;
+        this.getExpandedRowIndexFromStore.emit({ ID: -1, Status: false });
+      } else {
+        this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
+      }
     }
     this.collapseAttempted.emit();
   }
@@ -321,6 +451,18 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   public addNewRow(pTableId: string) {
+    // CF-021: guard before mutating - a disabled Alloy button still has a live (click) and a keyboard path.
+    // No modal - focus the invalid row already open, so the user lands on the fix directly.
+    // `revalidateRow` first: consumers gate their inline errors on `touched`, so a row the user added and
+    // never edited has to be marked touched here or the refusal would have nothing visible to point at
+    // (and `focusFirstInvalidField` would find no `.form-icon-field-invalid` to focus).
+    if (this.containRowErrors && (this.isInquiry || this.theForm?.invalid)) {
+      const openRow = (this.theForm as unknown as UntypedFormArray)?.at?.(this.selectedRow) as UntypedFormGroup;
+      revalidateRow(openRow);
+      this.blockedRowErrorsChange.emit(UNRESOLVED_ERRORS_MESSAGE);
+      this.focusFirstInvalidField(this.selectedRow);
+      return;
+    }
     const gridLength = this.enableSearch
       ? this.customGrid.value.length
       : (this.theForm?.controls?.length as unknown as number);
@@ -330,6 +472,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.rowExpand(gridLength);
       this.theForm?.markAsTouched();
       this.theForm?.markAsDirty();
+      this.setDefaultMenuItems();
     }, 150);
     this.newRowAdded.emit();
   }
@@ -338,13 +481,17 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     event?.stopPropagation();
   }
 
-  setDefaultMenuItems() {
+  setDefaultMenuItems(rowIndex?: number) {
+    const isRowInvalid =
+      rowIndex != null && this.theForm?.controls?.[rowIndex]
+        ? this.theForm.controls[rowIndex].invalid
+        : this.theForm?.invalid;
     this.contextMenuList = [
       {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: this.isInquiry || this.theForm?.invalid ? true : false,
+        disabled: this.isInquiry || isRowInvalid || this.pTableParam?.disableDuplicate ? true : false,
       },
       {
         text: 'Delete',
@@ -364,6 +511,28 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         );
         if (focusEle !== null) {
           this.renderer?.selectRootElement(focusEle)?.focus();
+        }
+      });
+  }
+
+  /** CF-021 (contained mode) - focuses the first invalid input in the given row's expanded panel,
+   *  instead of a modal, when an affordance (row swap / Add / Duplicate) is refused. Scrolls it into
+   *  view first since the offending row may not be visible.
+   * @param rowIndex the row whose expanded panel holds the unresolved error
+   */
+  private focusFirstInvalidField(rowIndex: number): void {
+    if (rowIndex === undefined || rowIndex === null || rowIndex < 0) {
+      return;
+    }
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        const invalidField = this.elementRef?.nativeElement?.querySelector(
+          `#expandedRow_${this.pTableParam?.id}${rowIndex} .expandedContainer .form-icon-field-invalid`
+        );
+        if (invalidField) {
+          invalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          this.renderer?.selectRootElement(invalidField)?.focus();
         }
       });
   }
@@ -420,6 +589,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
 
   toggleContext(index) {
     this.currentIndex = index;
+    this.setDefaultMenuItems(index);
     const currentElement = this.elementRef?.nativeElement?.querySelector(
       '#contextMenuSelector_' + this.pTableParam?.id + index
     );
@@ -446,7 +616,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
             '#contextMenuSelector_' + this.pTableParam?.id + this.currentIndex
           );
           if (currentElement?.lastChild) {
-            currentElement.lastChild.visible = false;
+            /* `hide()` (not the `visible` property) - setting `visible` directly only updates
+             * `sympl-contextual-menu`'s internal state and skips its `menuClose` emit, so
+             * `sympl-quick-menu` never learns the menu closed and its ellipsis button is stuck
+             * showing the `--open` (selected-looking) state with no popup left to dismiss it. */
+            void (currentElement.lastChild as HTMLElement & { hide?: () => Promise<void> })?.hide?.();
             const currentTable = this.elementRef?.nativeElement?.querySelector(
               '#' + this.pTableParam?.id + ' .p-datatable-thead'
             );
@@ -459,12 +633,32 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     }
   }
 
+  /**
+   * Re-runs validation over the open row and reports whether it must stay open.
+   *
+   * CF-021: this used to `setErrors({ required: true })` over every invalid child, which OVERWROTE the
+   * real error — a `dateSyntax` or `invalidCacheCharacters` failure then reported as "Required", and a
+   * lone `required` error is hidden by `Utilities.hasError` until a save is attempted, so the block had
+   * no visible cause at all. `updateFormValidity` already re-evaluates each control, so the errors the
+   * validators actually produced are the ones that survive and render.
+   */
   triggerExpandRowValidation(selectedRowGrid): boolean {
+    // CF-021: contained mode revalidates without rewriting the children's errors, and explains the block.
+    // No modal - focus the offending field directly, so the user lands on the fix rather than an extra
+    // dialog to dismiss first.
+    if (this.containRowErrors) {
+      const blocked = revalidateRow(selectedRowGrid);
+      this.blockedRowErrorsChange.emit(blocked ? UNRESOLVED_ERRORS_MESSAGE : null);
+      if (blocked) {
+        this.focusFirstInvalidField(this.selectedRow);
+      }
+      return blocked;
+    }
     let isRestrictDuplicate = false;
     updateFormValidity(selectedRowGrid);
     Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
       if (selectedRowGrid?.controls[formKey]?.invalid) {
-        selectedRowGrid?.controls[formKey]?.setErrors({ required: true });
+        selectedRowGrid?.controls[formKey]?.markAsTouched();
         isRestrictDuplicate = true;
       }
     });
@@ -475,6 +669,10 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
 
+    // CF-021: guard before mutating; a refused Duplicate must not move the expansion index.
+    if (this.containRowErrors && this.isInquiry) {
+      return;
+    }
     if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
       return;
     }
@@ -594,6 +792,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
         this.theForm?.updateValueAndValidity();
+        this.setDefaultMenuItems();
       }
       if (this.pTableParam.SelectionRequired && !this.theForm?.controls[deletedRow]?.invalid) {
         this.entrySelectedRow = this.pTableParam.SelectionRequired

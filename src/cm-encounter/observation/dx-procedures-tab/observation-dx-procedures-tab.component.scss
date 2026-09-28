@@ -1,0 +1,30 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.tabform {
+  padding: 0.5rem 1rem;
+}
+
+// Bordered card wrapping each multi-select (matches the Emergency Room
+// diagnosis card). No fixed height / overflow — the card grows with its
+// content until the page size limit, then the form scrolls (instead of the
+// box scrolling internally as the global .multiline-frame forced).
+.dx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem; // 4px label -> control
+  border: 1px solid var(--alloy-alias-color-border-midtone, #d9d9d9);
+  border-radius: 2px;
+  padding: 0.5rem 1rem 1rem 1rem; // 8px top, 16px right/bottom/left
+  background-color: var(--alloy-alias-color-background-light, #fff);
+}
+
+// Alloy field-label style: Lato Bold 12px in strong text color.
+.field-label {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+  font-size: var(--alloy-alias-type-bodysm-size, 12px);
+  font-weight: 700;
+  line-height: var(--alloy-alias-type-bodysm-height, 20px);
+  display: block;
+  margin-bottom: 0;
+}

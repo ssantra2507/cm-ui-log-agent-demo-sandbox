@@ -23,6 +23,8 @@
     (focus)="onFocus($event)"
     (blur)="onBlur($event)"
     (keyup)="onKeyUp($event)"
+    (keydown)="onKeyDown($event)"
+    (paste)="onPaste($event)"
     [disabled]="disabled"
     [readonly]="readonly"
     triggers="pointerenter:pointerout"

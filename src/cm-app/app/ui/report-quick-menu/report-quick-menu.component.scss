@@ -1,0 +1,32 @@
+:host {
+  display: contents;
+}
+
+.quick-menu-wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.custom-delimiter-section {
+  margin-top: 1rem;
+  .form-control {
+    max-width: 200px;
+  }
+}
+
+.delimiter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+:host ::ng-deep .vertical-radio-group .sympl-radio {
+  margin-bottom: 8px;
+  border: none !important;
+  align-items: end;
+}
+
+:host ::ng-deep .vertical-radio-group .sympl-radio:hover {
+  background: none !important;
+}

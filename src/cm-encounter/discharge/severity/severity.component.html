@@ -23,6 +23,7 @@
                     dictionary="APRDRG"
                     (changed)="updateMDC()"
                     [displayFields]="['Code', 'Name']"
+                    [attr.data-testid]="testIds.aprdrg"
                   ></cm-dictionary>
                 </div>
               </div>
@@ -37,7 +38,7 @@
               <div class="form-row row">
                 <div class="col-lg-2 col-md-12"><label for="MDC">MDC</label></div>
                 <div class="col-lg-10 col-md-12 form-icon-wrapper ps-2">
-                  <cm-dictionary formControlName="APRMDC" dictionary="APRMDC"></cm-dictionary>
+                  <cm-dictionary formControlName="APRMDC" dictionary="APRMDC" [attr.data-testid]="testIds.aprmdc"></cm-dictionary>
                 </div>
               </div>
             </div>
@@ -55,6 +56,7 @@
                     formControlName="APRDRGSeverity"
                     dictionary="APRDRGSeverity"
                     [displayFields]="['Code', 'Name']"
+                    [attr.data-testid]="testIds.aprdrgSeverity"
                   ></cm-dictionary>
                 </div>
               </div>
@@ -73,6 +75,7 @@
                     formControlName="APRDRGRiskOfMortality"
                     dictionary="APRDRGRiskOfMortality"
                     [displayFields]="['Code', 'Name']"
+                    [attr.data-testid]="testIds.aprdrgRiskOfMortality"
                   ></cm-dictionary>
                 </div>
               </div>
@@ -96,6 +99,7 @@
                 [cmclass]="hasError(theForm.get('SeverityAdmission')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 maxlength="4"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.severityAdmission"
               ></cm-text>
             </div>
           </div>
@@ -121,6 +125,7 @@
                 [cmclass]="hasError(theForm.get('SeverityOutcome')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 maxlength="4"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.severityOutcome"
               ></cm-text>
             </div>
           </div>
@@ -146,6 +151,7 @@
                 [cmclass]="hasError(theForm.get('SeverityOther')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 maxlength="4"
                 [readonly]="isInquiry"
+                [attr.data-testid]="testIds.severityOther"
               ></cm-text>
             </div>
           </div>

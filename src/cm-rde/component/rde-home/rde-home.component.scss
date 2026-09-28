@@ -77,6 +77,10 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   width: 100% !important;
 }
 
+lib-rde-employee-component .search-result-content .p-datatable-wrapper .p-datatable-table {
+  width: 100% !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .ipad-col-md-12 {
     flex: 0 0 100%;
@@ -462,9 +466,8 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 }
 
 .rde-required::before {
-  content: '*';
+  content: '* ';
   display: inline;
-  margin-left: -0.625rem;
   position: static !important;
 }
 
@@ -510,20 +513,18 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 textarea {
   resize: none;
-  border: .0625rem solid var(--alloy-alias-color-border-default);
-  border-radius: .375rem !important;
+  border: 0.0625rem solid var(--alloy-alias-color-border-default);
+  border-radius: 0.375rem !important;
   background-color: #f2f6fa;
   text-align: left;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-  .generalInstructionsContainer
-  {
+  .generalInstructionsContainer {
     max-width: 100% !important;
   }
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .generalInstructionsContainer
-  {
+  .generalInstructionsContainer {
     max-width: 100% !important;
   }
 }
@@ -538,7 +539,7 @@ textarea {
   letter-spacing: var(--alloy-alias-type-supportlabelsm-spacing);
   font-weight: var(--alloy-alias-type-supportlabelsm-weight);
   color: var(--alloy-alias-color-text-strong) !important;
-  margin-right: .625rem;
+  margin-right: 0.625rem;
 }
 .generalInstructionsContainer {
   display: block;
@@ -553,20 +554,20 @@ textarea {
   width: 100%;
   font-family: var(--alloy-alias-type-bodymd-font);
   font-weight: var(--alloy-alias-type-bodymd-weight);
-  font-size: var(--alloy-alias-fontsize-default); 
+  font-size: var(--alloy-alias-fontsize-default);
   min-height: 14dvh;
-  background-color: var(--alloy-alias-color-background-subtle); 
-  padding-left: .325rem;
+  background-color: var(--alloy-alias-color-background-subtle);
+  padding-left: 0.325rem;
   overflow-y: auto;
   resize: none;
   outline: none;
-  border: none !important; 
+  border: none !important;
   &:focus {
     border: none !important;
     outline: none !important;
   }
   &::-webkit-scrollbar {
-    width: var(--alloy-alias-scrollbar-width, .375rem);
+    width: var(--alloy-alias-scrollbar-width, 0.375rem);
   }
   &::-webkit-scrollbar-track {
     background-color: var(--alloy-alias-color-background-subtle, #f2f6fa);
@@ -598,6 +599,12 @@ textarea {
 .riskcontainer {
   min-width: 31.5vw;
   max-width: 31.5vw;
+
+  // When all three cards are visible, reduce width to fit them in the row
+  &.three-cards-visible {
+    min-width: 20vw;
+    max-width: 20vw;
+  }
 }
 .container-width {
   min-width: 31.5vw;

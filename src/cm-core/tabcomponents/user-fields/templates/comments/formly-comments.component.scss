@@ -1,3 +1,18 @@
+.form-icon-wrapper {
+  position: relative;
+  contain: layout;
+}
+
+.field-icons-overlay {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  padding-left: 0.5rem;
+  display: flex;
+  align-items: flex-start;
+  white-space: nowrap;
+}
+
 .grid-comment-input {
   width: 100%;
   min-width: 100%;

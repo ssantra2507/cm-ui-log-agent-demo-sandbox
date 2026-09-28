@@ -11,6 +11,18 @@
   width: 100%;
 }
 
+// Keep column headers on a single line so labels like "Compiled Date / Time"
+// don't wrap.
+.color-table th.border-gap {
+  white-space: nowrap;
+}
+
+// A long, single-line message widens the table past the container; scroll the
+// whole grid horizontally rather than wrapping the cell or pushing columns.
+.common-grid {
+  overflow-x: auto;
+}
+
 .table-loading {
   display: flex;
   justify-content: center;
@@ -24,12 +36,14 @@
   display: block;
   font-size: 14px;
   color: var(--alloy-alias-color-text-default, #292e35);
+  white-space: nowrap;
 }
 
 .date-server {
   display: block;
   font-size: 12px;
   color: var(--alloy-alias-color-text-midtone, #464749);
+  white-space: nowrap;
 }
 
 // Report type badge pill
@@ -55,6 +69,7 @@
   border: none;
   padding: 0;
   display: block;
+  white-space: nowrap;
   cursor: pointer;
   color: var(--alloy-comp-color-action-tertiary-cta-text-hover, #00586C);
   text-align: center;
@@ -137,6 +152,19 @@
   line-height: 20px;
   white-space: nowrap;
   text-align: left;
+}
+
+// Actions column — fixed width so a long message never resizes it.
+.actions-col {
+  width: 120px;
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+// Message cell — single line; long text widens the table and the whole
+// grid scrolls horizontally (see .common-grid below).
+.message-cell {
+  white-space: nowrap;
 }
 
 // Text overflow for long cell values

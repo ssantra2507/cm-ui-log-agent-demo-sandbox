@@ -241,5 +241,10 @@
       }
     }
 
+    .report-card-delimiter {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    }
   }
 }

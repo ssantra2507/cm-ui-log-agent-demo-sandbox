@@ -187,6 +187,39 @@ modal-container .document-details {
   width: 895px;
 }
 
+.employee-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(560px, 92vh);
+  width: 895px;
+  // Flex column so the popup host can stretch to full modal height and pin its footer while the
+  // results list scrolls internally (see employeelookup.component.scss).
+  display: flex;
+  flex-direction: column;
+}
+
+// Sized AND centered to match .episode-search-form (the "Select Claim" popup on the
+// patient-selection side): no `.large-modal-content` extend (its `top: 0%` +
+// `transform: translate(-50%, 0%)` pins the dialog to the top of the viewport instead of
+// centering it vertically) — centering instead comes from `.modal-dialog-align-center`,
+// via the `@extend` list below.
+.select-case-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    height: 420px;
+    width: 500px;
+    min-height: 420px;
+    max-height: 95vh;
+    min-width: min(500px, 95vw);
+    max-width: 95vw;
+    // Flex column so the popup host can stretch to full modal height and pin its footer while the
+    // case list scrolls internally (see selectcase.component.scss).
+    display: flex;
+    flex-direction: column;
+  }
+}
+
 .encounter-lookup-modal .modal-content {
   @extend .large-modal-content;
   min-width: min(750px, 95vw);
@@ -331,6 +364,20 @@ modal-container .document-details {
   resize: none;
 }
 
+// Infection Details (read-only dictionary-term comment text). Sized like .qualifying-criteria
+// rather than .grid-comment-modal: both show pre-formatted read-only server text with a single
+// dismiss button, so they want a fixed box, not grid-comment's `height: 100%` editor shell.
+// `resize: none` also removes the browser's default textarea/dialog resize handles.
+// `overflow-y: hidden` overrides the base .modal-content's `overflow-y: auto`, which otherwise
+// puts a second scrollbar beside the close icon; the comment textarea owns the only scroll here.
+// Same treatment as .risk-event-inner-modal / .payer-info-inner-modal.
+.infection-details-modal .modal-content {
+  min-height: 400px;
+  width: 600px;
+  resize: none;
+  overflow-y: hidden;
+}
+
 .grid-comment-modal .modal-content {
   min-height: 500px;
   min-width: 600px;
@@ -396,6 +443,16 @@ cm-core-grid-comment {
   display: flex !important;
 }
 
+// The base .modal-content rule above forces resize:both/overflow-y:auto/min-height:490px, which gave
+// the OUTER box its own scrollbar/drag-handle regardless of content length. No min-height/overflow
+// override here — .criteria-body (component-criteria.component.scss) owns both the floor and the
+// scroll for the text itself, so .modal-content just shrinks to whatever that ends up being.
+.blood-component-criteria-modal .modal-content {
+  resize: none;
+  min-height: unset;
+  max-height: 80vh;
+}
+
 .specialInstructions-modal .modal-content {
   min-height: 390px;
   height: 390px;
@@ -448,6 +505,7 @@ cm-core-grid-comment {
 .payer-info,
 .select-focus-modal,
 .episode-search-form,
+.select-case-modal,
 .grid-comment-modal,
 .qualifying-criteria,
 .specialInstructions-modal,
@@ -457,6 +515,7 @@ cm-core-grid-comment {
 .qualifying-criteria-modal,
 .focus-restriction-inner-modal,
 .risk-event-inner-modal,
+.infection-details-modal,
 .payer-info-inner-modal, .indicator-support-service-modal{
   @extend .modal-dialog-align-center;
 }

@@ -63,6 +63,7 @@ describe('ReportCalendarComponent', () => {
       recipientOID: "OID001",
       resultDataFile: "",
       recipientList: [],
+      message: '',
     },
     {
       oid: '2',
@@ -86,6 +87,7 @@ describe('ReportCalendarComponent', () => {
       recipientOID: "OID002",
       resultDataFile: "",
       recipientList: [],
+      message: '',
     },
     {
       oid: '3',
@@ -109,6 +111,7 @@ describe('ReportCalendarComponent', () => {
       recipientOID: "OID001",
       resultDataFile: "",
       recipientList: [],
+      message: '',
     },
   ];
 
@@ -2211,6 +2214,7 @@ describe('ReportCalendarComponent', () => {
       isSchedReportInFuture: false,
       resultDataFile: '',
       recipientList: [],
+      message: '',
     };
 
     it('should use 0 for serverKey when processingStarted is null', () => {
@@ -3145,6 +3149,210 @@ describe('ReportCalendarComponent', () => {
       // Old recipient might still be listed if they're in the old reports still in memory
       // (buildFilterOptions counts tiles from current visible date range)
     }));
+  });
+
+  describe('MAINTENANCE MODE - host class binding', () => {
+    it('should add schedule-report-maintenance class to host when isMaintenanceMode is true', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.detectChanges();
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.classList.contains('schedule-report-maintenance')).toBeTrue();
+    });
+
+    it('should NOT add schedule-report-maintenance class when isMaintenanceMode is false', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', false);
+      fixture.detectChanges();
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.classList.contains('schedule-report-maintenance')).toBeFalse();
+    });
+
+    it('should toggle schedule-report-maintenance class when isMaintenanceMode changes', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', false);
+      fixture.detectChanges();
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.classList.contains('schedule-report-maintenance')).toBeFalse();
+
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      fixture.detectChanges();
+      expect(hostEl.classList.contains('schedule-report-maintenance')).toBeTrue();
+    });
+  });
+
+  describe('MAINTENANCE MODE - applyCellStyling', () => {
+    it('should add future-date-disabled to cells outside current real-world month', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const todayDate = component.today;
+      // View the current month so some cells (overflow from adjacent months) are outside it
+      const firstOfMonth = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+      component.currentDate.set(firstOfMonth);
+      const mockElement = createMockSchedulerElement(42);
+      component['schedulerElement'] = mockElement;
+
+      component['applyCellStyling']();
+
+      const cells = mockElement.querySelectorAll('.dx-scheduler-date-table-cell');
+      const startDay = firstOfMonth.getDay();
+
+      let hasDisabledOutsideMonth = false;
+      cells.forEach((cell: Element, index: number) => {
+        const row = Math.floor(index / 7);
+        const col = index % 7;
+        const dayOffset = (row * 7 + col) - startDay;
+        const cellDate = new Date(firstOfMonth.getFullYear(), firstOfMonth.getMonth(), 1 + dayOffset);
+
+        if (cellDate.getMonth() !== todayDate.getMonth() || cellDate.getFullYear() !== todayDate.getFullYear()) {
+          expect(cell.classList.contains('future-date-disabled')).toBeTrue();
+          hasDisabledOutsideMonth = true;
+        }
+      });
+      expect(hasDisabledOutsideMonth).toBeTrue();
+    });
+
+    it('should NOT add future-date-disabled to cells within current real-world month (even past dates)', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const todayDate = component.today;
+      const firstOfMonth = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+      component.currentDate.set(firstOfMonth);
+      const mockElement = createMockSchedulerElement(42);
+      component['schedulerElement'] = mockElement;
+
+      component['applyCellStyling']();
+
+      const cells = mockElement.querySelectorAll('.dx-scheduler-date-table-cell');
+      const startDay = firstOfMonth.getDay();
+
+      cells.forEach((cell: Element, index: number) => {
+        const row = Math.floor(index / 7);
+        const col = index % 7;
+        const dayOffset = (row * 7 + col) - startDay;
+        const cellDate = new Date(firstOfMonth.getFullYear(), firstOfMonth.getMonth(), 1 + dayOffset);
+
+        if (cellDate.getMonth() === todayDate.getMonth() && cellDate.getFullYear() === todayDate.getFullYear()) {
+          expect(cell.classList.contains('future-date-disabled')).toBeFalse();
+        }
+      });
+    });
+
+    it('should disable ALL cells when viewing a different month in maintenance mode', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const todayDate = component.today;
+      // View a month that is 2 months in the past — all cells belong to a non-current month
+      const pastMonthDate = new Date(todayDate.getFullYear(), todayDate.getMonth() - 2, 1);
+      component.currentDate.set(pastMonthDate);
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+
+      component['applyCellStyling']();
+
+      const cells = mockElement.querySelectorAll('.dx-scheduler-date-table-cell');
+      cells.forEach((cell: Element) => {
+        expect(cell.classList.contains('future-date-disabled')).toBeTrue();
+      });
+    });
+
+    it('should use default mode logic (disable after today) when NOT in maintenance mode', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', false);
+      const todayDate = component.today;
+      const firstOfMonth = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+      component.currentDate.set(firstOfMonth);
+      const mockElement = createMockSchedulerElement(42);
+      component['schedulerElement'] = mockElement;
+
+      component['applyCellStyling']();
+
+      const cells = mockElement.querySelectorAll('.dx-scheduler-date-table-cell');
+      const todayStart = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+      const startDay = firstOfMonth.getDay();
+
+      cells.forEach((cell: Element, index: number) => {
+        const row = Math.floor(index / 7);
+        const col = index % 7;
+        const dayOffset = (row * 7 + col) - startDay;
+        const cellDate = new Date(firstOfMonth.getFullYear(), firstOfMonth.getMonth(), 1 + dayOffset);
+
+        if (cellDate > todayStart) {
+          expect(cell.classList.contains('future-date-disabled')).toBeTrue();
+        } else {
+          expect(cell.classList.contains('future-date-disabled')).toBeFalse();
+        }
+      });
+    });
+  });
+
+  describe('MAINTENANCE MODE - onCellClick', () => {
+    it('should cancel click on dates outside current real-world month in maintenance mode', fakeAsync(() => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const todayDate = component.today;
+      // A date in the previous month
+      const prevMonthDate = new Date(todayDate.getFullYear(), todayDate.getMonth() - 1, 15);
+      const event = { cancel: false, cellData: { startDate: prevMonthDate } } as any;
+
+      component.onCellClick(event);
+
+      expect(event.cancel).toBeTrue();
+      expect(component['selectedDate']).toBeNull();
+    }));
+
+    it('should cancel click on dates in a future year in maintenance mode', fakeAsync(() => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      // A date in a different year but same month number (edge case)
+      const todayDate = component.today;
+      const differentYear = new Date(todayDate.getFullYear() - 1, todayDate.getMonth(), 10);
+      const event = { cancel: false, cellData: { startDate: differentYear } } as any;
+
+      component.onCellClick(event);
+
+      expect(event.cancel).toBeTrue();
+      expect(component['selectedDate']).toBeNull();
+    }));
+
+    it('should allow click on dates within current real-world month in maintenance mode', fakeAsync(() => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
+      const todayDate = component.today;
+      // A past date within the current month
+      const currentMonthDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+      component.currentDate.set(currentMonthDate);
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+
+      const event = { cancel: false, cellData: { startDate: currentMonthDate } } as any;
+      component.onCellClick(event);
+      tick();
+
+      expect(event.cancel).toBeFalsy();
+      expect(component['selectedDate']).toEqual(currentMonthDate);
+    }));
+
+    it('should NOT block clicks on previous month dates when NOT in maintenance mode', fakeAsync(() => {
+      fixture.componentRef.setInput('isMaintenanceMode', false);
+      spyOn(component['cdRef'], 'detectChanges').and.stub();
+      const todayDate = component.today;
+      const prevMonthDate = new Date(todayDate.getFullYear(), todayDate.getMonth() - 1, 15);
+      component.currentDate.set(new Date(prevMonthDate.getFullYear(), prevMonthDate.getMonth(), 1));
+      component.sidebar = { openSidebar: jasmine.createSpy('openSidebar'), closeSidebar: jasmine.createSpy('closeSidebar'), showSidebar: false, getStateForStorage: jasmine.createSpy().and.returnValue({ showSidebar: false }) } as any;
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+
+      const event = { cancel: false, cellData: { startDate: prevMonthDate } } as any;
+      component.onCellClick(event);
+      tick();
+
+      expect(event.cancel).toBeFalsy();
+      expect(component['selectedDate']).toEqual(prevMonthDate);
+    }));
+
+    it('should still cancel future dates in maintenance mode (inherits base check)', () => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const futureDate = new Date(component.today.getFullYear() + 1, 0, 1);
+      const event = { cancel: false, cellData: { startDate: futureDate } } as any;
+
+      component.onCellClick(event);
+
+      expect(event.cancel).toBeTrue();
+      expect(component['selectedDate']).toBeNull();
+    });
   });
 });
 

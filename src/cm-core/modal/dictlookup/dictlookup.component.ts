@@ -109,6 +109,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
+  public preferDisplayValue: boolean = false;
+
   /** lookup Grid view child used for the grid control */
   @ViewChild('lookupGrid') lookupGrid: Table;
 
@@ -341,7 +343,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @param dictHeaders as an object which represents the header.
    * @return JSON representation of the dictionary row
    */
-  private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm {
+  private parseRowForDisplay(dictRow, dictHeaders: string[]): DictTerm_Ext {
     // The OID is always the first piece of the row.
     let displayEntry = '{"OID":"' + dictRow.OID + '"';
     for (let header of dictHeaders) {
@@ -352,9 +354,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           ? displayEntry.concat(dictHeader, ':', JSON.stringify(dictRow[header]))
           : (displayEntry = displayEntry.concat(dictHeader, ':"', dictRow[header].replace(/\"/g, ''), '"'));
     }
+    if (this.preferDisplayValue) {
+      displayEntry += ',"DisplayValue":"' + dictRow.DisplayValue.replace(/\"/g, '') + '"';
+    }
     displayEntry += '}';
     // JT 2020-04-14 remove non-printable characters from displayEntry.
-    return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm;
+    return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm_Ext;
   }
 
   /** logicalName - Takes a string and returns its logical name back.
@@ -551,6 +556,20 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.lookupGrid.selection = null;
   }
 
+  public pageTotalBatchNUllorOne(): boolean {
+    return this.paging.TotalBatches == null || this.paging.TotalBatches <= 1;
+  }
+
+  get batchNumber(): number {
+    return this.pageTotalBatchNUllorOne() ? 1 : this.paging.BatchNumber;
+  }
+
+  set batchNumber(value: number) {
+    if (!this.pageTotalBatchNUllorOne()) {
+      this.paging.BatchNumber = value;
+    }
+  }
+
   /** rowsSelected - returns count of rows selected by lookupGrid.selectionKeys object.
    * @returns number of rows selected on current page
    */
@@ -573,8 +592,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.selectedRows = selected;
     }
 
-    this.selectedData = this.selectedRows.map((row: DictTerm & { OriginalName?: string }): DictTerm =>
-      row.OriginalName ? { ...row, Name: row.OriginalName } : row
+    this.selectedData = this.selectedRows.map(
+      (row: DictTerm & { OriginalName?: string }): DictTerm =>
+        row.OriginalName ? { ...row, Name: row.OriginalName } : row
     );
 
     this.close();
@@ -673,4 +693,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.modalRef = this.modalService.show<AddToDictionaryModalComponent>(AddToDictionaryModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
+}
+
+export interface DictTerm_Ext extends DictTerm {
+  DisplayValue?: string;
 }

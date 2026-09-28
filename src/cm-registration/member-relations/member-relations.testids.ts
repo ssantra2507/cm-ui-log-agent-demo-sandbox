@@ -1,0 +1,21 @@
+/** Test ids for member-relations. Imported by the component and by its e2e page object. */
+export const MemberRelationsTestIds = {
+  cmAppGenerateDocuments: 'member-relations-cm-app-generate-documents',
+  symplTertiaryButton: 'member-relations-sympl-tertiary-button',
+  cmFieldRulesIcon: 'member-relations-cm-field-rules-icon',
+  commentsBtn: 'member-relations-comments-btn',
+  helpBtn: 'member-relations-help-btn',
+  cmAlloyTabs: 'member-relations-cm-alloy-tabs',
+  symplTab: 'member-relations-sympl-tab',
+  cmMemberRelationsGeneral: 'member-relations-cm-member-relations-general',
+  symplTab2: 'member-relations-sympl-tab-2',
+  cmTabAttribution: 'member-relations-cm-tab-attribution',
+  symplTab3: 'member-relations-sympl-tab-3',
+  cmMemberRelationsReferralsGrid: 'member-relations-cm-member-relations-referrals-grid',
+  symplTab4: 'member-relations-sympl-tab-4',
+  cmTabUserFields: 'member-relations-cm-tab-user-fields',
+  cancelBtn: 'member-relations-cancel-btn',
+  saveBtn: 'member-relations-save-btn',
+  saveCloseBtn: 'member-relations-save-close-btn',
+  closeBtn: 'member-relations-close-btn',
+} as const;

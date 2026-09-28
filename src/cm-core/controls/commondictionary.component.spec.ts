@@ -204,6 +204,24 @@ describe('CommonDictionaryComponent', () => {
       component.lookuptitle = 'Lookup Title';
       expect(component.lookuptitle).toBe('Lookup Title');
     });
+
+    it('should set and get searchIndices', () => {
+      component.searchIndices = 'Code' as any;
+      expect(component.searchIndices).toBe('Code');
+    });
+
+    it('should default searchIndices to null', () => {
+      expect(component.searchIndices).toBeNull();
+    });
+
+    it('should set and get sortColumnDirection', () => {
+      component.sortColumnDirection = 'Ascending' as any;
+      expect(component.sortColumnDirection).toBe('Ascending');
+    });
+
+    it('should default sortColumnDirection to null', () => {
+      expect(component.sortColumnDirection).toBeNull();
+    });
   });
 
   describe('registerOnTouched', () => {
@@ -275,7 +293,7 @@ describe('CommonDictionaryComponent', () => {
 
       const result = (component as any).parseDictionary(mockResponse);
 
-      expect(Dictionaries.parseDictionary).toHaveBeenCalledWith(mockResponse);
+      expect(Dictionaries.parseDictionary).toHaveBeenCalledWith(mockResponse, undefined, false);
       expect(result.length).toBe(2);
       expect(result[0].Name).toBe('Term 1');
       expect(result[1].Name).toBe('Term 2');
@@ -536,6 +554,30 @@ describe('CommonDictionaryComponent', () => {
       expect(result.FunctionCode).toBeUndefined();
     });
 
+    it('should include searchIndices when set', () => {
+      component.searchIndices = 'Code' as any;
+      const result = (component as any).getDictionaryParameters('test');
+      expect(result.SearchIndices).toBe('Code');
+    });
+
+    it('should not include searchIndices when not set', () => {
+      component.searchIndices = null;
+      const result = (component as any).getDictionaryParameters('test');
+      expect(result.SearchIndices).toBeUndefined();
+    });
+
+    it('should include sortColumnDirection when set', () => {
+      component.sortColumnDirection = 'Ascending' as any;
+      const result = (component as any).getDictionaryParameters('test');
+      expect(result.SortColumnDirection).toBe('Ascending');
+    });
+
+    it('should not include sortColumnDirection when not set', () => {
+      component.sortColumnDirection = null;
+      const result = (component as any).getDictionaryParameters('test');
+      expect(result.SortColumnDirection).toBeUndefined();
+    });
+
     it('should include ShowDeactivatedTerms', () => {
       component.showDeactivate = true;
       const result = (component as any).getDictionaryParameters('test');
@@ -555,6 +597,32 @@ describe('CommonDictionaryComponent', () => {
     it('should trim the term in Input', () => {
       const result = (component as any).getDictionaryParameters('  test  ');
       expect(result.Input).toBe('[test');
+    });
+
+    it('should include MaxToReturn from DictionaryConfigs', () => {
+      const result = (component as any).getDictionaryParameters('test');
+      expect(result.MaxToReturn).toBeDefined();
+    });
+
+    it('should combine all parameters when all are set', () => {
+      component.filter = { FilterColumn: 'col1' } as any;
+      component.filterParameter = 'param1';
+      component.functionCode = 'RE' as any;
+      component.searchIndices = 'CodeName' as any;
+      component.sortColumnDirection = 'Descending' as any;
+      component.showDeactivate = true;
+
+      const result = (component as any).getDictionaryParameters('test', 'Code');
+
+      expect(result.Input).toBe('[test');
+      expect(result.Filter).toBe(component.filter);
+      expect(result.FilterParameter).toBe('param1');
+      expect(result.FunctionCode).toBe('RE');
+      expect(result.SearchIndices).toBe('CodeName');
+      expect(result.SortColumnDirection).toBe('Descending');
+      expect(result.SearchColumn).toBe('Code');
+      expect(result.ShowDeactivatedTerms).toBe(true);
+      expect(result.MaxToReturn).toBeDefined();
     });
   });
 
@@ -586,6 +654,134 @@ describe('CommonDictionaryComponent', () => {
       (component as any).getDictionaryAsObservable('test').subscribe(() => {
         const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
         expect(callArgs[1].ContextDate).toBe('2024-01-01');
+      });
+    });
+
+    it('should map searchIndices Code to SearchColumn Code', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'Code' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Code');
+      });
+    });
+
+    it('should map searchIndices CodeName to SearchColumn Code', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'CodeName' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Code');
+      });
+    });
+
+    it('should map searchIndices CodeOtherNosName to SearchColumn Code', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'CodeOtherNosName' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Code');
+      });
+    });
+
+    it('should map searchIndices Name to SearchColumn Description', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'Name' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Description');
+      });
+    });
+
+    it('should map searchIndices NameCode to SearchColumn Description', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'NameCode' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Description');
+      });
+    });
+
+    it('should map searchIndices NameCodeExternalCode to SearchColumn Description', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'NameCodeExternalCode' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Description');
+      });
+    });
+
+    it('should default SearchColumn to Both when searchIndices not matched', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = 'UnknownValue' as any;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Both');
+      });
+    });
+
+    it('should default SearchColumn to Both when searchIndices is null', () => {
+      component.dictionary = 'Parameters';
+      component.searchIndices = null;
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+
+      (component as any).getDictionaryAsObservable('test').subscribe(() => {
+        const callArgs = mockDictionaryService.getDictionary.calls.mostRecent().args;
+        expect(callArgs[1].SearchColumn).toBe('Both');
       });
     });
   });

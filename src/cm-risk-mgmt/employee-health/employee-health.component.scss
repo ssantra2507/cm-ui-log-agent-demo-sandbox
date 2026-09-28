@@ -1,0 +1,61 @@
+// Import shared form-with-outer-scroll pattern
+@use 'src/cm-app/form-tabs-alloy-migration' as form-scroll;
+
+// Apply shared outer-scroll pattern for Employee Health
+.employee-health-form {
+  @include form-scroll.form-with-outer-scroll('cm-risk-mgmt-employee-health');
+}
+
+// AB#1734025: the shared mixin's footer-clearance reserve (padding-bottom + margin-bottom on the
+// root scroll container, on top of .form-section-nonmodal's own padding-bottom) is tuned for
+// Employee Health's denser tabs (Medical, History) and looks like a large empty gap on its
+// lightest-content tab (Interviews). Scoped to this form only — `$component-selector` in the
+// mixin already isolates the generated selector below to Employee Health, so this cannot affect
+// Claims Mgmt's or Workers Comp's own inclusion of the same mixin.
+cm-risk-mgmt-employee-health {
+  .form-section-nonmodal,
+  .form-section-nonmodal-expanded {
+    padding-bottom: 0.5rem;
+  }
+  > .patientdetails-collapsed,
+  > .patientdetails-expanded {
+    margin-bottom: 1.5rem;
+  }
+}
+
+// ============================================================================
+// Employee Health specific styling (not shared with other Risk forms)
+// ============================================================================
+
+.employee-header {
+  label {
+    font-weight: 600;
+  }
+}
+
+.expandedContainer {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+.first-width {
+  width: 3rem;
+}
+
+.actions-width {
+  width: 6rem;
+}
+
+.required:before {
+  content: '* ';
+  color: var(--alloy-alias-color-graphic-critical, #d9364c);
+}
+
+.summary-fields-row {
+  border-top: 1px solid var(--alloy-comp-color-table-border-default);
+}

@@ -1,0 +1,52 @@
+@if (!showDelimiter && menuItems) {
+<div class="quick-menu-wrapper">
+  <sympl-quick-menu
+    [items]="menuItems"
+    directional-hint="bottom-end"
+    (selected)="onMenuSelected($event)"
+    (menuOpen)="onMenuOpen($event)"
+    (menuClose)="onMenuClose($event)"
+  ></sympl-quick-menu>
+</div>
+}
+
+@if (showDelimiter) {
+<div class="delimiter-section">
+  <sympl-radio-group
+    [label]="'Delimiter'"
+    required
+    [options]="delimiterOptions"
+    [value]="selectedDelimiter()"
+    inline="false"
+    class="vertical-radio-group"
+    (symplvalue)="onDelimiterChange($event)"
+  ></sympl-radio-group>
+  @if (isOtherDelimiter()) {
+  <div class="custom-delimiter-section">
+    <input
+      type="text"
+      class="form-control"
+      maxlength="5"
+      placeholder="Enter custom delimiter"
+      [value]="customDelimiter()"
+      (input)="onCustomDelimiterInput($event)"
+    />
+  </div>
+  }
+  <div class="delimiter-actions">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      size="sm"
+      (click)="cancelDelimiter()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      text="Save as text file"
+      size="sm"
+      [disabled]="!isDelimiterValid()"
+      (click)="downloadText()"
+    ></sympl-primary-button>
+  </div>
+</div>
+}

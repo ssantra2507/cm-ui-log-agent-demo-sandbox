@@ -64,16 +64,24 @@
               ></sympl-tertiary-button>
             } @else {
               <cm-report-quick-menu
+                [report]="report"
                 [menuItems]="reportMenuItemsCache.get(report.oid)"
-                [showDelimiter]="activeDelimiterReport === report"
                 (menuSelected)="onReportMenu($event, report)"
                 (menuOpened)="portalMenu($event)"
                 (menuClosed)="unportalMenu($event)"
-                (delimiterCancelled)="cancelDelimiter()"
-                (textDownload)="downloadTextWithDelimiter($event, report)"
               ></cm-report-quick-menu>
             }
           </div>
+          @if (activeDelimiterReport === report) {
+          <div class="report-card-delimiter">
+            <cm-report-quick-menu
+              [report]="report"
+              [showDelimiter]="true"
+              (delimiterCancelled)="cancelDelimiter()"
+              (textDownload)="downloadTextWithDelimiter($event, report)"
+            ></cm-report-quick-menu>
+          </div>
+          }
         </div>
         }
       </div>

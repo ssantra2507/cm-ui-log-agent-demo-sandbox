@@ -1,0 +1,227 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto w-100 over-flow-x-hidden">
+    <!-- Helper text -->
+    <div class="row">
+      <div class="col-md-12">
+        <p class="asterisk-text mb-1"><span class="asterisk">*</span> Asterisks indicate required fields.</p>
+        <p class="helper-text mb-0">Edits are not saved until you either "Save" or "Save &amp; close".</p>
+      </div>
+    </div>
+
+    <!-- Encounter timing -->
+    <div class="row section-title">Encounter timing</div>
+    <div class="row">
+      <!-- Start Date -->
+      <div class="col py-0 ps-0 pe-3">
+        <label class="pb-1 required" for="startdate">Start date</label>
+        <div class="form-icon-wrapper">
+          <cm-date
+            formControlName="StartDate"
+            (changed)="onStartDateChange()"
+            [readonly]="isInquiry"
+            [cmclass]="isInvalid('StartDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+            [attr.data-testid]="testIds.startDate"
+          ></cm-date>
+        </div>
+        @if (isInvalid('StartDate')) {
+        <span class="text-invalid">{{ validationError(theForm.get('StartDate'), 'Start Date') }}</span>
+        }
+      </div>
+      <!-- Start Time -->
+      <div class="col py-0 ps-0 pe-3">
+        <label class="pb-1" for="starttime">Start time</label>
+        <div class="form-icon-wrapper">
+          <cm-time
+            type="text"
+            formControlName="StartTime"
+            (onblur)="onTimeChange()"
+            (changed)="onTimeChange()"
+            [readonly]="isInquiry || !theForm.get('StartDate')?.value"
+            [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.startTime"
+          ></cm-time>
+        </div>
+        <div class="validation-row">
+          @if (hasError(theForm.get('StartTime'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('StartTime'), 'Start Time') }}</span>
+          }
+        </div>
+      </div>
+      <!-- End Date -->
+      <div class="col py-0 ps-0 pe-3">
+        <label class="pb-1" for="enddate">End date</label>
+        <div class="form-icon-wrapper">
+          <cm-date
+            formControlName="EndDate"
+            (changed)="onEndDateChange()"
+            [readonly]="isInquiry"
+            [cmclass]="isInvalid('EndDate') || theForm.errors?.['endBeforeStart'] ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
+            [attr.data-testid]="testIds.endDate"
+          ></cm-date>
+        </div>
+        @if (isInvalid('EndDate')) {
+        <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
+        }
+        @if (theForm.errors?.['endBeforeStart'] && theForm.touched) {
+        <span class="text-invalid">Cannot be before start date/time.</span>
+        }
+      </div>
+      <!-- End Time -->
+      <div class="col py-0 ps-0 pe-3">
+        <label class="pb-1" for="endtime">End time</label>
+        <div class="form-icon-wrapper">
+          <cm-time
+            type="text"
+            formControlName="EndTime"
+            (onblur)="onTimeChange()"
+            (changed)="onTimeChange()"
+            [readonly]="isInquiry || !theForm.get('EndDate')?.value"
+            [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.endTime"
+          ></cm-time>
+        </div>
+        <div class="validation-row">
+          @if (hasError(theForm.get('EndTime'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('EndTime'), 'End Time') }}</span>
+          }
+        </div>
+      </div>
+      <!-- Elapsed Time -->
+      <div class="col py-0 ps-0 pe-0">
+        <label class="pb-1" for="elapsedtime">Elapsed time</label>
+        <div class="form-icon-wrapper">
+          <cm-text [value]="elapsedTime" [readonly]="true" [attr.data-testid]="testIds.cmText"></cm-text>
+        </div>
+        <div class="validation-row"></div>
+      </div>
+    </div>
+
+    <!-- Care & Disposition -->
+    <div class="row section-title">Care &amp; Disposition</div>
+    <div class="row">
+      <!-- Attending Physician -->
+      <div class="col-lg-6 col-md-12 py-0 ps-0 pe-3">
+        <label class="pb-1" for="attendingphys">Attending Physician</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="AttendingPhysician"
+            dictionary="Providers"
+            lookuptitle="Providers"
+            fieldLabelText="Attending Physician"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.attendingPhysician"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <!-- Disposition -->
+      <div class="col-lg-6 col-md-12 py-0 ps-0 pe-0">
+        <label class="pb-1" for="disposition">Disposition</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="Disposition"
+            dictionary="ObservationDisposition"
+            lookuptitle="Observation - Disposition"
+            fieldLabelText="Disposition"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.disposition"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <!-- Treating Physician (formControlName remains AdmittingPhysician) -->
+      <div class="col-lg-6 col-md-12 py-0 ps-0 pe-3">
+        <label class="pb-1" for="treatingphys">Treating Physician</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="AdmittingPhysician"
+            dictionary="Providers"
+            lookuptitle="Providers"
+            fieldLabelText="Treating Physician"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.admittingPhysician"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <!-- Location -->
+      <div class="col-lg-6 col-md-12 py-0 ps-0 pe-0">
+        <label class="pb-1" for="location">Location</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="Location"
+            dictionary="Locations"
+            lookuptitle="Location"
+            fieldLabelText="Location"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.location"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payer -->
+    <div class="row section-title">Payer</div>
+    <div class="row">
+      <!-- Principal Payer (read-only) -->
+      <div class="col-lg-6 col-md-12 py-0 ps-0 pe-3">
+        <label class="pb-1" for="principalpayer">Principal Payer</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="PrincipalPayer"
+            dictionary="Payer"
+            lookuptitle="Principal Payer"
+            [readonly]="true"
+            [attr.data-testid]="testIds.principalPayer"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <!-- Secondary Payer (read-only) -->
+      <div class="col-lg-6 col-md-12 py-0 ps-0 pe-0">
+        <label class="pb-1" for="secondarypayer">Secondary Payer</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="SecondaryPayer"
+            dictionary="Payer"
+            lookuptitle="Secondary Payer"
+            [readonly]="true"
+            [attr.data-testid]="testIds.secondaryPayer"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+
+    <!-- Care Location -->
+    <div class="row section-title">Care Location</div>
+    <div class="row">
+      <div class="col-lg-8 col-md-12 py-0 ps-0 pe-0">
+        <label class="pb-1" for="room">Room</label>
+        <div class="form-icon-wrapper">
+          <cm-text formControlName="Room" maxlength="15" [readonly]="isInquiry" [attr.data-testid]="testIds.room"></cm-text>
+        </div>
+        <div class="validation-row">
+          @if (theForm.get('Room')?.hasError('invalidCacheCharacters') && submittedInvalid) {
+          <span class="text-invalid">Invalid characters.</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Chief Complaint -->
+    <div class="row section-title">Chief Complaint</div>
+    <div class="row ipad-form-mb">
+      <div class="col-lg-12 col-md-12 py-0 ps-0 pe-0">
+        <label class="pb-1" for="complaint">Complaint</label>
+        <div class="form-icon-wrapper">
+          <cm-text formControlName="Complaint" maxlength="50" [readonly]="isInquiry" [attr.data-testid]="testIds.complaint"></cm-text>
+        </div>
+        <div class="validation-row">
+          @if (theForm.get('Complaint')?.hasError('invalidCacheCharacters') && submittedInvalid) {
+          <span class="text-invalid">Invalid characters.</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

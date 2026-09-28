@@ -1,18 +1,24 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, forkJoin } from 'rxjs';
 import { map, catchError, shareReplay } from 'rxjs/operators';
-import { ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
+import {
+  ReporTrackReportParameter,
+  ReporTrackService,
+  UserReportDefnUserQuestions,
+  CoreService,
+} from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ParameterProcessorService {
   private reportTrackService = inject(ReporTrackService);
+  private coreService = inject(CoreService);
 
   private readonly dictionaryValueToKey = new Map<string, string>(
-    Object.keys(DictionaryEnum).map(key => [DictionaryEnum[key], key])
+    Object.keys(DictionaryEnum).map((key) => [DictionaryEnum[key], key])
   );
 
   private readonly processedCache = new Map<string, Observable<ExtendedFormlyFieldConfig[]>>();
@@ -34,9 +40,7 @@ export class ParameterProcessorService {
     const cacheKey = this.cacheKeyFor(parameters);
     let cached = this.processedCache.get(cacheKey);
     if (!cached) {
-      cached = this.processParametersUncached(parameters).pipe(
-        shareReplay({ bufferSize: 1, refCount: false })
-      );
+      cached = this.processParametersUncached(parameters).pipe(shareReplay({ bufferSize: 1, refCount: false }));
       this.processedCache.set(cacheKey, cached);
     }
     return cached.pipe(map((fields) => fields.map((f) => this.cloneFieldConfig(f))));
@@ -60,7 +64,10 @@ export class ParameterProcessorService {
 
   private cacheKeyFor(parameters: ReporTrackReportParameter[]): string {
     return parameters
-      .map((p) => `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`)
+      .map(
+        (p) =>
+          `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`
+      )
       .join('~');
   }
 
@@ -69,16 +76,16 @@ export class ParameterProcessorService {
       return of([] as ExtendedFormlyFieldConfig[]);
     }
 
-    const filtered = parameters.filter(p => p.ParameterType !== 'ParameterGroup');
+    const filtered = parameters.filter((p) => p.ParameterType !== 'ParameterGroup');
 
     // Identify dictionary params that need API resolution
-    const dictionaryParams = filtered.filter(p => this.isDictionaryParam(p));
+    const dictionaryParams = filtered.filter((p) => this.isDictionaryParam(p));
     // Identify lookup params (EqualTo with single DataSourceField) that need LookupType resolution
-    const lookupParams = filtered.filter(p => this.isLookupCandidate(p));
+    const lookupParams = filtered.filter((p) => this.isLookupCandidate(p));
 
     const needsApiCalls = dictionaryParams.length > 0 || lookupParams.length > 0;
     if (!needsApiCalls) {
-      return of(filtered.map(param => this.buildFieldConfig(param)));
+      return of(filtered.map((param) => this.buildFieldConfig(param)));
     }
 
     // Build API calls for dictionary params
@@ -87,7 +94,7 @@ export class ParameterProcessorService {
       const lastField = param.DataSourceFields[param.DataSourceFields.length - 1];
       const paramKey = param.OID?.toString() || param.DisplayName;
       apiCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(lastField).pipe(
-        map(result => {
+        map((result) => {
           const lookupDictionary = result?.LookupDictionary;
           const lt = result?.LookupType || '';
           if (lookupDictionary && lookupDictionary !== 'None') {
@@ -105,14 +112,17 @@ export class ParameterProcessorService {
       const field = param.DataSourceFields[0];
       const paramKey = param.OID?.toString() || param.DisplayName;
       lookupTypeCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(field).pipe(
-        map(result => result?.LookupType || ''),
+        map((result) => result?.LookupType || ''),
         catchError(() => of(''))
       );
     }
 
-    return forkJoin({ dictResults: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}), lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}) }).pipe(
+    return forkJoin({
+      dictResults: Object.keys(apiCalls).length > 0 ? forkJoin(apiCalls) : of({}),
+      lookupTypes: Object.keys(lookupTypeCalls).length > 0 ? forkJoin(lookupTypeCalls) : of({}),
+    }).pipe(
       map(({ dictResults, lookupTypes }) => {
-        return filtered.map(param => {
+        return filtered.map((param) => {
           const paramKey = param.OID?.toString() || param.DisplayName;
           if (this.isDictionaryParam(param) && dictResults[paramKey]) {
             const { dictionary, lookupType: lt } = dictResults[paramKey];
@@ -137,12 +147,14 @@ export class ParameterProcessorService {
   }
 
   isLookupCandidate(param: ReporTrackReportParameter): boolean {
-    return param.Operator === 'EqualTo'
-      && param.DataSourceFields?.length === 1
-      && param.PromptForValues;
+    return param.Operator === 'EqualTo' && param.DataSourceFields?.length === 1 && param.PromptForValues;
   }
 
-  private buildFieldConfig(param: ReporTrackReportParameter, resolvedDictionary?: string, lookupType?: string): ExtendedFormlyFieldConfig {
+  private buildFieldConfig(
+    param: ReporTrackReportParameter,
+    resolvedDictionary?: string,
+    lookupType?: string
+  ): ExtendedFormlyFieldConfig {
     const displayName = param.DisplayName?.replace('...', ' ').replace(/\s+/g, ' ').trim();
     const isBetween = param.Operator === 'Between' || param.Operator === 'NotBetween';
     const label = displayName && param.Operator && !isBetween ? `${displayName} is ${param.Operator}` : displayName;
@@ -152,13 +164,13 @@ export class ParameterProcessorService {
       className: 'col-12 mb-3 d-block',
       props: {
         label,
-        required: param.Mandatory,
+        required: false,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label,
-        required: param.Mandatory,
+        required: false,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
@@ -246,11 +258,11 @@ export class ParameterProcessorService {
     return this.buildTextInputField(config, param);
   }
 
-
   private buildDateField(
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
+    const isMoment = param.DataType === 'Moment';
     config.type = 'cm-formly-date';
     config.wrappers = ['form-field'];
 
@@ -261,6 +273,7 @@ export class ParameterProcessorService {
       fieldWidth: '100%',
       field: null,
       model: null,
+      isMoment,
     };
 
     config.props = {
@@ -271,7 +284,7 @@ export class ParameterProcessorService {
       ...config.templateOptions,
       required: false,
     };
-    config.className = 'col-12 mb-3 d-block date-required';
+    config.className = isMoment ? 'col-12 mb-3 d-block' : 'col-12 mb-3 d-block date-required';
     return config;
   }
 
@@ -282,12 +295,14 @@ export class ParameterProcessorService {
     const paramKey = param.OID?.toString() || param.DisplayName;
     const displayName = config.props.label;
     const groupLabel = `${displayName} is ${param.Operator}`;
+    const isMoment = param.DataType === 'Moment';
+    const dateClassName = isMoment ? 'col-md-6' : 'col-md-6 date-required';
 
     const startDateField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
       type: 'cm-formly-date',
       wrappers: ['form-field'],
-      className: 'col-md-6 date-required',
+      className: dateClassName,
       data: {
         fieldID: `${paramKey}_start`,
         inGrid: false,
@@ -295,6 +310,7 @@ export class ParameterProcessorService {
         fieldWidth: '100%',
         field: null,
         model: null,
+        isMoment,
       },
       props: {
         label: 'Start',
@@ -312,7 +328,7 @@ export class ParameterProcessorService {
       key: `${paramKey}_end`,
       type: 'cm-formly-date',
       wrappers: ['form-field'],
-      className: 'col-md-6 date-required',
+      className: dateClassName,
       data: {
         fieldID: `${paramKey}_end`,
         inGrid: false,
@@ -320,6 +336,7 @@ export class ParameterProcessorService {
         fieldWidth: '100%',
         field: null,
         model: null,
+        isMoment,
       },
       props: {
         label: 'End',
@@ -432,6 +449,10 @@ export class ParameterProcessorService {
     const label = config.props.label;
     const dictionary = resolvedDictionary || param.SpecialLookup;
     const isMandatory = this.isMandatoryFacilityDictionary(param, resolvedDictionary);
+    const hasCodeField = (param.DataSourceFields || []).some(
+      f => f?.toUpperCase().endsWith('.CODE')
+    );
+    const displayFields = hasCodeField ? ['Code'] : ['Name'];
 
     config.className = isMandatory ? 'col-12 mb-3 d-block dict-required' : 'col-12 mb-3 d-block';
 
@@ -442,6 +463,7 @@ export class ParameterProcessorService {
       required: false,
       mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
+      displayFields,
     };
     config.templateOptions = {
       ...config.templateOptions,
@@ -450,6 +472,7 @@ export class ParameterProcessorService {
       required: false,
       mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
+      displayFields,
     };
 
     return config;
@@ -480,10 +503,11 @@ export class ParameterProcessorService {
       model: null,
     };
 
-    const options = param.PredicateValues?.map(pv => ({
-      label: pv.Name || pv.OID?.toString(),
-      value: pv.OID,
-    })) || [];
+    const options =
+      param.PredicateValues?.map((pv) => ({
+        label: pv.Name || pv.OID?.toString(),
+        value: pv.OID,
+      })) || [];
 
     config.props = {
       ...config.props,
@@ -498,10 +522,16 @@ export class ParameterProcessorService {
     return config;
   }
 
+  isIndicatorParam(param: ReporTrackReportParameter): boolean {
+    return param.ParameterType === 'Indicator';
+  }
+
   isMultiTextParam(param: ReporTrackReportParameter): boolean {
-    return (param.Operator === 'InList' || param.Operator === 'NotInList')
-      && param.DataSourceFields?.length > 1
-      && !param.PredicateValues?.length;
+    return (
+      (param.Operator === 'InList' || param.Operator === 'NotInList') &&
+      param.DataSourceFields?.length > 1 &&
+      !param.PredicateValues?.length
+    );
   }
 
   private buildMultiTextField(
@@ -535,14 +565,18 @@ export class ParameterProcessorService {
       model: null,
     };
 
+    const isMandatory = !!param.Mandatory;
     const inputType = forceType || (param.DataType === 'Integer' || param.DataType === 'Numeric' ? 'number' : 'text');
+    config.className = isMandatory ? 'col-12 mb-3 d-block text-required' : 'col-12 mb-3 d-block';
     config.props = {
       ...config.props,
       type: inputType,
+      mandatory: isMandatory,
     };
     config.templateOptions = {
       ...config.templateOptions,
       type: inputType,
+      mandatory: isMandatory,
     };
     return config;
   }
@@ -557,7 +591,7 @@ export class ParameterProcessorService {
     config.data = {
       fieldID: param.OID?.toString() || param.DisplayName || '',
       inGrid: false,
-      fieldType: param.DataType === 'Integer' ? 'Numeric' : 'Numeric',
+      fieldType: 'Numeric',
       fieldWidth: '100%',
       field: null,
       model: null,
@@ -590,12 +624,16 @@ export class ParameterProcessorService {
     config.props = {
       ...config.props,
       disabled: true,
-      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+      description: `${
+        param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'
+      } will be included`,
     };
     config.templateOptions = {
       ...config.templateOptions,
       disabled: true,
-      description: `${param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'} will be included`,
+      description: `${
+        param.Operator === 'IsEntered' ? 'Only records with values' : 'Only records without values'
+      } will be included`,
     };
     return config;
   }
@@ -658,4 +696,250 @@ export class ParameterProcessorService {
     return config;
   }
 
+  processQuestions(questions: UserReportDefnUserQuestions[]): Observable<ExtendedFormlyFieldConfig[]> {
+    if (!questions || questions.length === 0) {
+      return of([] as ExtendedFormlyFieldConfig[]);
+    }
+
+    // Identify dictionary params that need API resolution
+    const dictionaryParams = questions.filter((p) => this.isDictionaryQuestion(p));
+    if (dictionaryParams.length === 0) {
+      return of(questions.map((param) => this.buildUserReportFieldConfig(param)));
+    }
+
+    // Build API calls for each dictionary param in parallel
+    const apiCalls: Record<string, Observable<string>> = {};
+    for (const param of dictionaryParams) {
+      const parts: string[] = param.DataType.split('\\');
+      const paramKey = param.Prompt.replace(' ', '');
+      let dict: string;
+      if (parts.length === 1) {
+        if (parts[0] === 'CRED') {
+          dict = 'Providers';
+        } else if (parts[0] === 'ENC') {
+          dict = 'Encounter';
+        } else if (parts[0] === 'PAT') {
+          dict = 'Patient';
+        } else {
+          dict = '';
+        }
+        apiCalls[paramKey] = of(dict);
+      } else if (parts[0] === 'MDICT' || parts[0] === 'DICT') {
+        const dictNumber = Number(parts[1]);
+        const fmNum = dictNumber < 999 ? dictNumber + 100 : dictNumber;
+        //If CType(sDictNum, Integer) = 501 Then base.Mandatory = True
+        apiCalls[paramKey] = this.coreService.getFilemanDictionaryEnum(fmNum).pipe(
+          map((result) => {
+            return this.dictionaryValueToKey.get(result);
+          }),
+          catchError(() => of(''))
+        );
+      }
+    }
+
+    return forkJoin(apiCalls).pipe(
+      map((resolvedDictionaries) => {
+        return questions.map((param) => {
+          const paramKey = param.Prompt.replace(' ', '');
+          if (this.isDictionaryQuestion(param) && resolvedDictionaries[paramKey]) {
+            return this.buildUserReportFieldConfig(param, resolvedDictionaries[paramKey]);
+          }
+          return this.buildUserReportFieldConfig(param);
+        });
+      })
+    );
+  }
+
+  private buildUserReportFieldConfig(
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    const label = param.Prompt;
+    const labelId = label.replace('...', ' ');
+
+    const baseConfig: ExtendedFormlyFieldConfig = {
+      key: labelId,
+      className: 'col-12 mb-3 d-block',
+      props: {
+        label,
+        required: false,
+        description: '',
+        disabled: false,
+      },
+      templateOptions: {
+        label,
+        required: false,
+        description: '',
+        disabled: false,
+      },
+    };
+
+    return this.applyUserReportFieldType(baseConfig, param, resolvedDictionary);
+  }
+
+  /**
+   * A "dictionary question" is one that renders as a dictionary picker (single or multi
+   * select). Per legacy UserRptProcessing.vb:2236-2318:
+   *   - MDICT\<n> / DICT\<n> — resolve to a Fileman dictionary
+   *   - CRED — Providers dictionary
+   *   - ENC — Encounter dictionary
+   *   - PAT — Patient dictionary
+   * PromptType.OID 3 (grid) picks the multi-select variant for CRED/ENC/PAT; MDICT is
+   * always multi; DICT is always single.
+   */
+  isDictionaryQuestion(param: UserReportDefnUserQuestions): boolean {
+    const dataType = param.DataType || '';
+    return (
+      dataType.indexOf('MDICT\\') > -1 ||
+      dataType.indexOf('DICT\\') > -1 ||
+      dataType === 'CRED' ||
+      dataType === 'ENC' ||
+      dataType === 'PAT'
+    );
+  }
+
+  isMultiDictionaryQuestion(param: UserReportDefnUserQuestions): boolean {
+    const dataType = param.DataType || '';
+    if (dataType.indexOf('MDICT\\') > -1) return true;
+    // CRED/ENC/PAT default to multi (grid) when PromptType is 3, per legacy VB.
+    if (dataType === 'CRED' || dataType === 'ENC' || dataType === 'PAT') {
+      return param.PromptType?.OID === 3;
+    }
+    return false;
+  }
+
+  private applyUserReportFieldType(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    const dataType = param.DataType || '';
+    const promptTypeOID = param.PromptType?.OID;
+
+    if (dataType === 'DATE') {
+      return this.buildQuestionDateField(config, param);
+    }
+
+    if (this.isDictionaryQuestion(param)) {
+      return this.buildUserReportDictionaryField(config, param, resolvedDictionary);
+    }
+
+    if (dataType === 'UP') {
+      return this.buildQuestionTextField(config, param);
+    }
+
+    if (promptTypeOID === 2) {
+      return this.buildQuestionLiteralField(config, param);
+    }
+
+    if (promptTypeOID === 1) {
+      return this.buildQuestionYesNoField(config, param);
+    }
+
+    return this.buildQuestionTextField(config, param);
+  }
+
+  private buildUserReportDictionaryField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions,
+    resolvedDictionary?: string
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-dictionary';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block';
+
+    const label = config.props.label;
+    const dictionary = resolvedDictionary;
+    const multiple = this.isMultiDictionaryQuestion(param);
+
+    config.props = {
+      ...config.props,
+      label,
+      dictionary,
+      multiple,
+    };
+    config.templateOptions = {
+      ...config.templateOptions,
+      label,
+      dictionary,
+      multiple,
+    };
+    return config;
+  }
+
+  private buildQuestionDateField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-date';
+    config.wrappers = ['form-field'];
+    config.className = 'col-12 mb-3 d-block date-required';
+    config.data = {
+      fieldID: param.Prompt || '',
+      inGrid: false,
+      fieldType: 'DateField',
+      fieldWidth: '100%',
+      field: null,
+      model: null,
+    };
+    return config;
+  }
+
+  private buildQuestionYesNoField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-select';
+    config.wrappers = ['form-field'];
+    config.data = {
+      fieldID: param.Prompt || '',
+      inGrid: false,
+      fieldType: 'SelectSingleFromList',
+      fieldWidth: 'auto',
+      field: null,
+      model: null,
+    };
+    const options = [
+      { label: 'Yes', value: 'Yes' },
+      { label: 'No', value: 'No' },
+    ];
+    config.props = { ...config.props, multiple: false, options };
+    config.templateOptions = { ...config.templateOptions, multiple: false, options };
+    return config;
+  }
+
+  private buildQuestionLiteralField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions
+  ): ExtendedFormlyFieldConfig {
+    config.className = 'd-none';
+    config.data = {
+      fieldID: param.Prompt || '',
+      field: null,
+      model: null,
+      fieldType: 'NoInput',
+    };
+    config.props = { ...config.props, disabled: true, required: false };
+    config.templateOptions = { ...config.templateOptions, disabled: true, required: false };
+    return config;
+  }
+
+  private buildQuestionTextField(
+    config: ExtendedFormlyFieldConfig,
+    param: UserReportDefnUserQuestions
+  ): ExtendedFormlyFieldConfig {
+    config.type = 'cm-formly-text';
+    config.wrappers = ['form-field'];
+    config.data = {
+      fieldID: param.Prompt || '',
+      inGrid: false,
+      fieldType: 'TextSingle',
+      fieldWidth: '100%',
+      field: null,
+      model: null,
+    };
+    config.props = { ...config.props, type: 'text' };
+    config.templateOptions = { ...config.templateOptions, type: 'text' };
+    return config;
+  }
 }

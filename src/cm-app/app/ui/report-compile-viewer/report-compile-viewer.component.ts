@@ -2,13 +2,14 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
-import { Subject, of, EMPTY } from 'rxjs';
+import { Subject, of, EMPTY, Observable } from 'rxjs';
 import { catchError, switchMap, takeUntil } from 'rxjs/operators';
 import { saveAs } from 'file-saver';
 import { ReporTrackService, DocumentViewerService } from 'projects/cm-midas-api';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { SignalRNotificationService } from 'src/cm-services/core/signalr-notification.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { StandardReportService } from 'projects/cm-midas-api/api/standardReport.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import {
@@ -45,6 +46,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   reportName = '';
 
   private output = '';
+  private kind = '';
   private userId = '';
   private jobID = '';
   private destroy$ = new Subject<void>();
@@ -61,8 +63,13 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
     private documentViewerService: DocumentViewerService,
     private signalRService: SignalRNotificationService,
     private environmentService: EnvironmentService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private standardReportService: StandardReportService
   ) {}
+
+  private get isStandardReport(): boolean {
+    return this.kind === 'standard';
+  }
 
   ngOnInit(): void {
     this.loading = true;
@@ -70,6 +77,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
 
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.output = params.get('output') || '';
+      this.kind = params.get('kind') || '';
       this.userId = params.get('userId') || '';
       this.reportName = params.get('name') || 'Report';
 
@@ -100,6 +108,20 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private startCompilation(compileData: any): void {
     this.statusMessage = 'Starting report compilation...';
 
+    const compile$: Observable<string | null> = this.isStandardReport
+      ? this.standardReportService.apiStandardReportCompilePost(compileData).pipe(
+          catchError(() => {
+            this.showError('Failed to compile report');
+            return of(null);
+          })
+        )
+      : this.reporTrackService.apiReporTrackCompileReportPost(compileData).pipe(
+          catchError(() => {
+            this.showError('Failed to compile report');
+            return of(null);
+          })
+        );
+
     this.documentViewerService
       .workerStatus()
       .pipe(
@@ -111,12 +133,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
             );
             return EMPTY;
           }
-          return this.reporTrackService.apiReporTrackCompileReportPost(compileData).pipe(
-            catchError(() => {
-              this.showError('Failed to compile report');
-              return of(null);
-            })
-          );
+          return compile$;
         }),
         catchError(() => {
           this.showError('Failed to start report compilation');
@@ -175,8 +192,11 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   }
 
   private retrieveCompiledOutput(): void {
-    this.reporTrackService
-      .apiReporTrackGetCompileReportResultGet(this.userId, this.jobID)
+    const result$: Observable<string[] | null> = this.isStandardReport
+      ? this.standardReportService.apiStandardReportCompileresultUserIdJobIdGet(this.userId, this.jobID)
+      : this.reporTrackService.apiReporTrackGetCompileReportResultGet(this.userId, this.jobID);
+
+    result$
       .pipe(
         takeUntil(this.destroy$),
         catchError(() => {

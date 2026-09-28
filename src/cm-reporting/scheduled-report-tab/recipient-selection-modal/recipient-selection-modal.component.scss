@@ -9,10 +9,18 @@
 
   .popup-header {
     @include commonStyles(display flex, align-items start, justify-content space-between);
+    gap: 0.5rem;
     .mainTitle {
       font-size: 1.125rem !important;
       @include typography-content(headingsm, --alloy-alias-color-text-strong);
       margin: 0;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    sympl-icon {
+      flex: 0 0 auto;
     }
   }
 

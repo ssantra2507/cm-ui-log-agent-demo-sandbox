@@ -29,6 +29,7 @@ const mockReports: ScheduledReport[] = [
     isSchedReportInFuture: false,
     resultDataFile: "",
     recipientList: [],
+    message: '',
   },
   {
     oid: '1002',
@@ -48,6 +49,7 @@ const mockReports: ScheduledReport[] = [
     isSchedReportInFuture: false,
     resultDataFile: "",
     recipientList: [],
+    message: '',
   },
   {
     oid: '1003',
@@ -67,6 +69,7 @@ const mockReports: ScheduledReport[] = [
     isSchedReportInFuture: false,
     resultDataFile: "",
     recipientList: [],
+    message: '',
   },
 ];
 
@@ -286,7 +289,10 @@ describe('ScheduledReportTabComponent', () => {
   });
 
   describe('compiled datetime conversion (server UTC offset)', () => {
-    it('should prime the server UTC offset on init', () => {
+    it('should call getServerUtcOffset when reports are loaded', () => {
+      mockScheduledReportService.getServerUtcOffset.calls.reset();
+      component.scheduledDateRange.set('Last 7 days');
+      component.onLoadReport();
       expect(mockScheduledReportService.getServerUtcOffset).toHaveBeenCalled();
     });
 
@@ -1037,7 +1043,7 @@ describe('ScheduledReportTabComponent', () => {
   describe('validationOfDate', () => {
     it('should update validity of fromDate and toDate', () => {
       component.onScheduledDateRangeChange('Custom range');
-      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2030', toDate: '01/31/2030' });
       component.validationOfDate();
       expect(component.scheduledForm.get('fromDate')?.valid).toBe(true);
       expect(component.scheduledForm.get('toDate')?.valid).toBe(true);
@@ -1110,6 +1116,103 @@ describe('ScheduledReportTabComponent', () => {
       // Should be invalid due to cross-field validation
       expect(component.scheduledForm.get('fromDate')?.invalid).toBe(true);
       expect(component.scheduledForm.get('toDate')?.invalid).toBe(true);
+    });
+
+    describe('fromDate clamping — maintenance mode', () => {
+      beforeEach(() => {
+        component.mode = 'maintenance';
+        component.onScheduledDateRangeChange('Custom range');
+      });
+
+      it('should clamp fromDate to today when entered date is before today', () => {
+        const pastDate = '01/01/2020';
+        component.scheduledForm.patchValue({ fromDate: pastDate });
+        component.validationOfDate();
+
+        const today = new Date();
+        const m = String(today.getMonth() + 1).padStart(2, '0');
+        const d = String(today.getDate()).padStart(2, '0');
+        const y = today.getFullYear();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(`${m}/${d}/${y}`);
+      });
+
+      it('should not clamp fromDate when entered date is today', () => {
+        const today = new Date();
+        const m = String(today.getMonth() + 1).padStart(2, '0');
+        const d = String(today.getDate()).padStart(2, '0');
+        const y = today.getFullYear();
+        const todayStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: todayStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(todayStr);
+      });
+
+      it('should not clamp fromDate when entered date is in the future', () => {
+        const future = new Date();
+        future.setDate(future.getDate() + 5);
+        const m = String(future.getMonth() + 1).padStart(2, '0');
+        const d = String(future.getDate()).padStart(2, '0');
+        const y = future.getFullYear();
+        const futureStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: futureStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(futureStr);
+      });
+
+      it('should not clamp fromDate when value is empty', () => {
+        component.scheduledForm.patchValue({ fromDate: '' });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe('');
+      });
+    });
+
+    describe('fromDate clamping — user mode', () => {
+      beforeEach(() => {
+        component.mode = 'user';
+        component.onScheduledDateRangeChange('Custom range');
+      });
+
+      it('should clamp fromDate to 30 days ago when entered date is older than 30 days', () => {
+        component.scheduledForm.patchValue({ fromDate: '01/01/2020' });
+        component.validationOfDate();
+
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() - 30);
+        const m = String(minDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minDate.getDate()).padStart(2, '0');
+        const y = minDate.getFullYear();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(`${m}/${d}/${y}`);
+      });
+
+      it('should not clamp fromDate when entered date is exactly 30 days ago', () => {
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() - 30);
+        const m = String(minDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minDate.getDate()).padStart(2, '0');
+        const y = minDate.getFullYear();
+        const minStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: minStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(minStr);
+      });
+
+      it('should not clamp fromDate when entered date is within the last 30 days', () => {
+        const recent = new Date();
+        recent.setDate(recent.getDate() - 10);
+        const m = String(recent.getMonth() + 1).padStart(2, '0');
+        const d = String(recent.getDate()).padStart(2, '0');
+        const y = recent.getFullYear();
+        const recentStr = `${m}/${d}/${y}`;
+        component.scheduledForm.patchValue({ fromDate: recentStr });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe(recentStr);
+      });
+
+      it('should not clamp fromDate when value is empty', () => {
+        component.scheduledForm.patchValue({ fromDate: '' });
+        component.validationOfDate();
+        expect(component.scheduledForm.get('fromDate')?.value).toBe('');
+      });
     });
   });
 
@@ -1207,14 +1310,14 @@ describe('ScheduledReportTabComponent', () => {
     });
 
     it('should evaluate form-icon-field expression when fromDate is valid', () => {
-      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2030', toDate: '01/31/2030' });
       fixture.detectChanges();
       const fromCtrl = component.scheduledForm.get('fromDate');
       expect(fromCtrl?.invalid).toBe(false);
     });
 
     it('should not show error when field has valid value', () => {
-      component.scheduledForm.patchValue({ fromDate: '01/01/2025', toDate: '01/31/2025' });
+      component.scheduledForm.patchValue({ fromDate: '01/01/2030', toDate: '01/31/2030' });
       component.scheduledForm.get('fromDate')?.markAsTouched();
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
@@ -1405,6 +1508,7 @@ describe('ScheduledReportTabComponent', () => {
       isSchedReportInFuture: false,
       resultDataFile: '',
       recipientList: [],
+      message: '',
     });
 
     const baseState = (overrides: Partial<ScheduledReportsState> = {}): ScheduledReportsState => ({
@@ -1499,6 +1603,93 @@ describe('ScheduledReportTabComponent', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
       component.restoreState(baseState({ viewMode: 'calendar' }));
       expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+    });
+  });
+
+  // Regression: switching tabs must NOT refresh the displayed data or lose the
+  // "Include all reports" checkbox when the user changed a selection without
+  // clicking "Load reports". Data is driven by the COMMITTED range/flag; the
+  // dropdown and checkbox reflect the LIVE (uncommitted) user choice.
+  describe('committed vs live state on tab switch (AB regression)', () => {
+    const restoreBaseState = (overrides: Partial<ScheduledReportsState> = {}): ScheduledReportsState => ({
+      formValues: { dateRange: 'Next 30 days', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+      scheduledDateRange: 'Next 30 days',
+      includeAllReports: false,
+      customRange: null,
+      loadedDateRange: { start: new Date('2026-07-30'), end: new Date('2026-08-29') },
+      reportsLoaded: true,
+      dateRangeLabel: '07/30/2026 – 08/29/2026',
+      viewMode: 'table',
+      reports: [],
+      reportCount: 5,
+      timeline: null,
+      calendar: null,
+      table: { currentPage: 1, pageSize: 5, sortColumn: '', sortAsc: true },
+      ...overrides,
+    });
+
+    it('fetches with the committed loadedDateRange, not the live dropdown, on restore', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      // Live dropdown says "Custom range" (changed but not loaded); committed range is Next 30 days.
+      component.restoreState(
+        restoreBaseState({
+          scheduledDateRange: 'Custom range',
+          formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      const args = mockScheduledReportService.getScheduledReportsPaged.calls.mostRecent().args;
+      // startDate/endDate must come from the committed range, not be null (Custom range with no dates).
+      expect(args[1]).toEqual(new Date('2026-07-30'));
+      expect(args[2]).toEqual(new Date('2026-08-29'));
+    });
+
+    it('restores loadedDateRange from the committed state, not the live dropdown', () => {
+      component.restoreState(restoreBaseState({ scheduledDateRange: 'Custom range' }));
+      expect(component.loadedDateRange()).toEqual({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+    });
+
+    it('restores the checkbox from the live formValues.includeAllReports', () => {
+      // User checked the box but did not click Load: live=true, committed=false.
+      component.restoreState(
+        restoreBaseState({
+          includeAllReports: false,
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(true);
+    });
+
+    it('keeps the committed includeAllReports signal separate from the checkbox on restore', () => {
+      component.restoreState(
+        restoreBaseState({
+          includeAllReports: false,
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      // Not yet loaded → committed flag stays false, so the fetch does not include all reports.
+      expect(component.includeAllReports()).toBe(false);
+    });
+
+    it('does not restore a checked box when the user lacks RSMGR access', async () => {
+      await createComponent(false); // no RSMGR access
+      component.restoreState(
+        restoreBaseState({
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(false);
+    });
+
+    it('persists loadedDateRange in getStateForStorage', () => {
+      component.loadedDateRange.set({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+      const state = component.getStateForStorage();
+      expect(state.loadedDateRange).toEqual({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+    });
+
+    it('falls back to the live dropdown range for older cached state without loadedDateRange', () => {
+      component.restoreState(restoreBaseState({ loadedDateRange: undefined, scheduledDateRange: 'Next 30 days' }));
+      // dateRangeDates() computes Next 30 days from the restored dropdown → non-null.
+      expect(component.loadedDateRange()).not.toBeNull();
     });
   });
 

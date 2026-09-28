@@ -324,41 +324,47 @@ describe('DictionaryComponent', () => {
 
   describe('openDictionarySearch', () => {
     let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
 
     beforeEach(() => {
       onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
       (modalService as any).onHide = onHideSubject.asObservable();
     });
 
+    function makeModalRef(selectedData: any[]): BsModalRef {
+      const ref = new BsModalRef();
+      ref.content = { selectedData };
+      (ref as any).onHide = refOnHide.asObservable();
+      return ref;
+    }
+
     it('should open modal and handle selection', () => {
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [{ OID: 1, Name: 'Selected', Code: '1' }] };
+      const mockModalRef = makeModalRef([{ OID: 1, Name: 'Selected', Code: '1' }]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'test' } } as any;
       component.value = { OID: 0, Name: '', Code: '' };
       component.openDictionarySearch();
 
-      onHideSubject.next(null);
+      refOnHide.next();
       expect(component.value.OID).toEqual(1);
     });
 
     it('should clear and focus when no selection and OID is 0', () => {
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [] };
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'test', focus: jasmine.createSpy('focus') } } as any;
       component.value = { OID: 0, Name: '', Code: '' };
       component.openDictionarySearch();
 
-      onHideSubject.next(null);
+      refOnHide.next();
       expect(component.value.OID).toEqual(0);
     });
 
     it('should use seed parameter when provided', () => {
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [] };
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: '' } } as any;
@@ -368,13 +374,82 @@ describe('DictionaryComponent', () => {
 
     it('should set removeCode element display when removeCode is true', () => {
       component.removeCode = true;
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [] };
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: '' } } as any;
       component.openDictionarySearch();
       expect(modalService.show).toHaveBeenCalled();
+    });
+
+    // ── Regression tests for AB#1666936 (GUI_TIMEOUTs) ──────────────────────
+
+    it('should subscribe to bsModalRef.onHide rather than the global modalService.onHide', () => {
+      // The previous implementation subscribed to the global modalService.onHide
+      // Subject, which fired for every modal close anywhere in the app and
+      // accumulated stacked subscribers. The fix scopes onHide to the modal ref.
+      const mockModalRef = makeModalRef([{ OID: 5, Name: 'Only From Our Modal', Code: '5' }]);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component['typeahead'] = { nativeElement: { value: '', focus: jasmine.createSpy('focus') } } as any;
+      component.value = { OID: 0, Name: '', Code: '' };
+      component.openDictionarySearch();
+
+      // Sibling modal closing — must NOT affect our value.
+      onHideSubject.next(null);
+      expect(component.value.OID).toEqual(0);
+
+      // Our modal closing — must set the value.
+      refOnHide.next();
+      expect(component.value.OID).toEqual(5);
+    });
+
+    it('should auto-complete the onHide subscription via take(1)', () => {
+      // Regression: stacked subscribers across multiple opens used to all
+      // fire on the first close. take(1) guarantees one-shot behaviour.
+      const mockModalRef = makeModalRef([{ OID: 9, Name: 'X', Code: 'X' }]);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component['typeahead'] = { nativeElement: { value: '', focus: jasmine.createSpy('focus') } } as any;
+      component.value = { OID: 0, Name: '', Code: '' };
+      component.openDictionarySearch();
+
+      refOnHide.next();
+      expect(component.value.OID).toEqual(9);
+
+      // Mutate the modal content and re-emit. Because take(1) completed the
+      // subscription on the first emission, the value must NOT change.
+      (mockModalRef.content as any).selectedData = [{ OID: 99, Name: 'Should not apply', Code: 'NO' }];
+      refOnHide.next();
+      expect(component.value.OID).toEqual(9);
+    });
+
+    it('should capture the modal ref locally so a fast re-open does not race', () => {
+      // Regression: the previous code read this.bsModalRef inside the callback.
+      // A fast re-open would overwrite this.bsModalRef before the first hide
+      // fired, so the first close would read the WRONG content.
+      const firstHide = new Subject<void>();
+      const secondHide = new Subject<void>();
+      const firstRef = new BsModalRef();
+      firstRef.content = { selectedData: [{ OID: 1, Name: 'First', Code: '1' }] };
+      (firstRef as any).onHide = firstHide.asObservable();
+      const secondRef = new BsModalRef();
+      secondRef.content = { selectedData: [{ OID: 2, Name: 'Second', Code: '2' }] };
+      (secondRef as any).onHide = secondHide.asObservable();
+      spyOn(modalService, 'show').and.returnValues(firstRef, secondRef);
+
+      component['typeahead'] = { nativeElement: { value: '', focus: jasmine.createSpy('focus') } } as any;
+      component.value = { OID: 0, Name: '', Code: '' };
+
+      component.openDictionarySearch(); // first
+      component.openDictionarySearch(); // second — replaces this.bsModalRef
+
+      // First modal closes: callback must use FIRST ref's content, not the latest.
+      firstHide.next();
+      expect(component.value.OID).toEqual(1);
+
+      secondHide.next();
+      expect(component.value.OID).toEqual(2);
     });
   });
 
@@ -489,29 +564,36 @@ describe('DictionaryComponent', () => {
 
   describe('openDictionarySearch - mySeed clearing', () => {
     let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
 
     beforeEach(() => {
       onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
       (modalService as any).onHide = onHideSubject.asObservable();
     });
 
+    function makeModalRef(selectedData: any[]): BsModalRef {
+      const ref = new BsModalRef();
+      ref.content = { selectedData };
+      (ref as any).onHide = refOnHide.asObservable();
+      return ref;
+    }
+
     it('should clear mySeed when value matches Name', () => {
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [] };
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'Test', focus: jasmine.createSpy('focus') } } as any;
       component.value = { OID: 1, Name: 'Test', Code: 'T' };
       component.openDictionarySearch();
 
-      onHideSubject.next(null);
+      refOnHide.next();
       // Modal was opened - mySeed should have been set to null internally
       expect(modalService.show).toHaveBeenCalled();
     });
 
     it('should clear mySeed when value matches Code', () => {
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [] };
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'T', focus: jasmine.createSpy('focus') } } as any;
@@ -522,8 +604,7 @@ describe('DictionaryComponent', () => {
     });
 
     it('should clear mySeed when value matches Code + Name', () => {
-      const mockModalRef = new BsModalRef();
-      mockModalRef.content = { selectedData: [] };
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'T Test', focus: jasmine.createSpy('focus') } } as any;
@@ -656,6 +737,7 @@ describe('DictionaryComponent', () => {
     it('should include dictionaryFilter in ignoreList', () => {
       const mockModalRef = new BsModalRef();
       mockModalRef.content = { selectedData: [] };
+      (mockModalRef as any).onHide = new Subject<void>().asObservable();
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: '', focus: jasmine.createSpy('focus') } } as any;
@@ -669,6 +751,7 @@ describe('DictionaryComponent', () => {
     it('should add value to ignoreList when typeahead matches composed value', () => {
       const mockModalRef = new BsModalRef();
       mockModalRef.content = { selectedData: [] };
+      (mockModalRef as any).onHide = new Subject<void>().asObservable();
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'Test', focus: jasmine.createSpy('focus') } } as any;
@@ -693,6 +776,7 @@ describe('DictionaryComponent', () => {
     it('should pass showDeactivate and functionCode to modal', () => {
       const mockModalRef = new BsModalRef();
       mockModalRef.content = { selectedData: [] };
+      (mockModalRef as any).onHide = new Subject<void>().asObservable();
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: '', focus: jasmine.createSpy('focus') } } as any;
@@ -730,6 +814,7 @@ describe('DictionaryComponent', () => {
     it('should set fieldLabelText from element when not provided', () => {
       const mockModalRef = new BsModalRef();
       mockModalRef.content = { selectedData: [] };
+      (mockModalRef as any).onHide = new Subject<void>().asObservable();
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: '' } } as any;
@@ -742,22 +827,25 @@ describe('DictionaryComponent', () => {
 
   describe('openDictionarySearch - handle existing value on modal close without selection', () => {
     let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
 
     beforeEach(() => {
       onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
       (modalService as any).onHide = onHideSubject.asObservable();
     });
 
     it('should not clear value when OID is set and no selection made', () => {
       const mockModalRef = new BsModalRef();
       mockModalRef.content = { selectedData: [] };
+      (mockModalRef as any).onHide = refOnHide.asObservable();
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component['typeahead'] = { nativeElement: { value: 'Test', focus: jasmine.createSpy('focus') } } as any;
       component.value = { OID: 5, Name: 'Test', Code: 'T' };
       component.openDictionarySearch();
 
-      onHideSubject.next(null);
+      refOnHide.next();
       // OID is not 0, so value should not be cleared
       expect(component.value.OID).toEqual(5);
     });
@@ -887,6 +975,56 @@ describe('DictionaryComponent', () => {
       component.value = val;
       // 'Alpha Alpha' => split[0]==='Alpha'===split[1] => slice(1).join(' ') = 'Alpha'
       expect(component.valueName).toEqual('Alpha');
+    });
+  });
+
+  describe('modal dictSearchBy initialization', () => {
+    it('should set dictSearchBy to Code when searchIndices is Code', () => {
+      component.searchIndices = 'Code' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Code');
+    });
+
+    it('should set dictSearchBy to Code when searchIndices is CodeName', () => {
+      component.searchIndices = 'CodeName' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Code');
+    });
+
+    it('should set dictSearchBy to Description when searchIndices is Name', () => {
+      component.searchIndices = 'Name' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should default dictSearchBy to Description when searchIndices is null', () => {
+      component.searchIndices = null;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      const modalService = TestBed.inject(BsModalService);
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
+
+      component.openDictionarySearch();
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
     });
   });
 });

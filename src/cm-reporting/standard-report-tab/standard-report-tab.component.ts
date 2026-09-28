@@ -12,18 +12,46 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
-import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { BaseField, DictTerm, ReportChosenPatient, StdReport } from 'projects/cm-midas-api';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+
+export interface StandardReportCompilePayload {
+  stdReport: StdReport;
+  reportName: string;
+  userReportName: string;
+  output: 'gen' | 'pdf' | string;
+}
+
+export interface StandardReportTabState {
+  standardReportList: ISymplDropdownOption[];
+  selectedReport: string | null;
+  reportType: string | null;
+  subReportList: ISymplDropdownOption[];
+  selectedSubReport: string | null;
+  criteriaModel: Record<string, unknown>;
+  criteriaFormValues: Record<string, unknown>;
+  outputValue: string | null;
+  definitionLoaded: boolean;
+  selectionCriteriaFields: ExtendedFormlyFieldConfig[];
+  rawStdReport: StdReport | null;
+  scheduleSidebarOpen: boolean;
+  scheduleReportDefinition: StdReport | null;
+  scheduleComponentState: ScheduleReportState | null;
+}
 
 @Component({
   selector: 'cm-standard-report-tab',
@@ -37,9 +65,11 @@ import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/sche
 export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
   private authService = inject(AuthenticationService);
+  private sidebarService = inject(SidebarCommentsService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
+  private customValidators = inject(CMValidators);
 
   readonly userOid = this.authService.getUser()?.OID ?? 0;
 
@@ -49,16 +79,34 @@ export class StandardReportTabComponent implements OnInit {
 
   readonly active = input<boolean>(false);
 
-  readonly compile = output<void>();
+  readonly compile = output<StandardReportCompilePayload>();
   readonly schedule = output<void>();
+  readonly stateChanged = output<StandardReportTabState>();
 
-  readonly emptyReportDefinition: ReporTrackReport = { Parameters: [] };
+  /** Raw StdReport payload from the last getStandardReportDefinition / getSubReportDefinitionRaw
+   *  call. Used to rebuild the compile payload with user-entered field values. */
+  private rawStdReport: StdReport | null = null;
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
   reportType = signal<string | null>(null);
   subReportList = signal<ISymplDropdownOption[]>([]);
   selectedSubReport = signal<string | null>(null);
+  private helpReportName = signal<string | null>(null);
+  private helpSubReportName = signal<string | null>(null);
+  private formatHelpTopic(name: string): string {
+    return name
+      .replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1')
+      .replace(/\s+/g, '_');
+  }
+  /** Help topic for the current selection — read by parent to route help. */
+  readonly helpTopic = computed<string>(() => {
+    const sub = this.helpSubReportName();
+    if (sub) return `${this.formatHelpTopic(sub)}_Sub-report`;
+    const rpt = this.helpReportName();
+    if (rpt) return this.formatHelpTopic(rpt);
+    return 'Standard_reports';
+  });
   selectionCriteriaFields = signal<ExtendedFormlyFieldConfig[]>([]);
   criteriaModel: Record<string, unknown> = {};
   isLoading = signal<boolean>(false);
@@ -67,12 +115,16 @@ export class StandardReportTabComponent implements OnInit {
   definitionLoaded = signal<boolean>(false);
   formKey = signal<number>(0);
   showScheduleSidebar = signal<boolean>(false);
+  scheduleReportDefinition = signal<StdReport | null>(null);
+  scheduleRestoredState: ScheduleReportState | null = null;
   selectedReportName = computed(() => {
     const key = this.selectedReport();
     if (!key) return '';
-    return this.standardReportList().find(r => r.key === key)?.text ?? '';
+    return this.standardReportList().find((r) => r.key === key)?.text ?? '';
   });
+  private scheduleReportRef = viewChild<ScheduleReportComponent>('stdScheduleReport');
   private sidebarWasOpen = false;
+  private savedComponentState: ScheduleReportState | null = null;
 
   constructor() {
     effect(() => {
@@ -80,12 +132,23 @@ export class StandardReportTabComponent implements OnInit {
       const sidebarOpen = untracked(() => this.showScheduleSidebar());
       if (!isActive && sidebarOpen) {
         this.sidebarWasOpen = true;
+        this.savedComponentState = untracked(() => this.scheduleReportRef()?.getStateForStorage() ?? null);
         this.showScheduleSidebar.set(false);
         document.body.classList.remove('timeline-sidebar-open');
+        this.sidebarService.setScheduleSidebarStatus(false);
       } else if (isActive && this.sidebarWasOpen) {
         this.sidebarWasOpen = false;
+        this.scheduleRestoredState = this.savedComponentState;
+        this.savedComponentState = null;
         this.showScheduleSidebar.set(true);
         document.body.classList.add('timeline-sidebar-open');
+        this.sidebarService.setScheduleSidebarStatus(true);
+      }
+    });
+
+    this.sidebarService.scheduleCloseRequest$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.showScheduleSidebar()) {
+        this.closeScheduleSidebar();
       }
     });
 
@@ -97,8 +160,6 @@ export class StandardReportTabComponent implements OnInit {
   readonly outputOptions: ISymplDropdownOption[] = [
     { key: 'gen', text: 'Generate report' },
     { key: 'pdf', text: 'Save as PDF' },
-    { key: 'excel', text: 'Save as Excel' },
-    { key: 'text', text: 'Save as text file' },
   ];
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
@@ -120,26 +181,38 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onReportSelect(key: string): void {
+    if (key === this.selectedReport()) return;
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedReport.set(key);
     this.reportType.set(null);
     this.subReportList.set([]);
     this.selectedSubReport.set(null);
+    this.helpReportName.set(null);
+    this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
-    this.formKey.update(k => k + 1);
+    this.rawStdReport = null;
+    this.formKey.update((k) => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.emitStateChanged();
     this.loadSubStandardReports(key);
   }
 
   onSubReportSelect(key: string): void {
+    if (key === this.selectedSubReport()) return;
     this.selectedSubReport.set(key);
+    const subName = this.subReportList().find((s) => s.key === key)?.text ?? null;
+    this.helpSubReportName.set(subName);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.emitStateChanged();
     const reportOid = this.selectedReport();
     if (reportOid) {
       this.loadSelectionCriteria(reportOid, key);
@@ -148,36 +221,299 @@ export class StandardReportTabComponent implements OnInit {
 
   onOutputChange(value: string): void {
     this.criteriaForm.get('output')?.setValue(value);
+    this.emitStateChanged();
   }
 
   onClear(): void {
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedReport.set(null);
     this.reportType.set(null);
     this.subReportList.set([]);
     this.selectedSubReport.set(null);
+    this.helpReportName.set(null);
+    this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
-    this.formKey.update(k => k + 1);
+    this.rawStdReport = null;
+    this.formKey.update((k) => k + 1);
     this.criteriaForm = this.fb.group({ output: [null] });
+    this.emitStateChanged();
   }
 
   onCompile(): void {
     this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
     if (!this.selectedReport() || !this.definitionLoaded()) return;
-    this.compile.emit();
+
+    const outputVal = this.criteriaForm.get('output')?.value as string | null;
+    if (!outputVal) return;
+
+    if (!this.validateMandatoryFields()) return;
+    if (!this.validateDateFields()) return;
+
+    const payload = this.buildCompilePayload(outputVal);
+    console.log('StandardReportTabComponent: compile payload', payload);
+    if (!payload) return;
+    this.compile.emit(payload);
+  }
+
+  private hasDictTermValue(term: DictTerm): boolean {
+    return Number(term.OID ?? 0) !== 0 || !!term.Name?.trim() || !!term.Code?.trim();
+  }
+  /** Checks that all mandatory fields have a value. Returns true when valid. */
+  private validateMandatoryFields(): boolean {
+    const raw = this.rawStdReport;
+    if (!raw?.Fields) return true;
+    for (const f of raw.Fields) {
+      if (!f.Mandatory) continue;
+      if ((f.FieldType as string) === 'Literal') continue;
+      if (this.collectFieldValues(f).length === 0) return false;
+    }
+    return true;
+  }
+
+  /** Returns false if any date field has a syntax, range, or cross-field error. */
+  private validateDateFields(): boolean {
+    const group = this.criteriaForm;
+    for (const key of Object.keys(group.controls)) {
+      const ctrl = group.get(key);
+      if (!ctrl) continue;
+      if (ctrl.errors?.dateSyntax || ctrl.errors?.yearTooHigh || ctrl.errors?.dateBeforeEvent || ctrl.errors?.dateAfterEvent) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Rebuilds the StdReport payload for the compile endpoint from the raw definition
+   *  and the user-entered form values. Mirrors legacy Report_M.FieldsGet. */
+  private buildCompilePayload(outputVal: string): StandardReportCompilePayload | null {
+    const raw = this.rawStdReport;
+    if (!raw) return null;
+
+    const fields: BaseField[] = (raw.Fields ?? []).map((field) => {
+      let values = this.collectFieldValues(field);
+
+      const originalValues = (field.Values ?? [])
+        .map((value) => ({
+          OID: value.OID ?? 0,
+          Name: value.Name ?? '',
+          Code: value.Code ?? '',
+        }))
+        .filter((value) => this.hasDictTermValue(value));
+
+      if (values.length === 0 && originalValues.length > 0) {
+        values = originalValues;
+      }
+
+      // A SelectSingleFromList can display its first option without writing it
+      // to the form control. Preserve that displayed value in the payload.
+      if (values.length === 0 && field.SelectItems?.length) {
+        const firstItem = field.SelectItems[0];
+        const firstValue = firstItem.InternalValue ?? firstItem.ExternalValue ?? '';
+
+        if (firstValue) {
+          values = [{ OID: 0, Name: firstValue, Code: '' }];
+        }
+      }
+
+      const isPatientField = this.isPatientOrEncounterField(field);
+      if (isPatientField) {
+        values = values.map((value) => ({
+          OID: 0,
+          Name: value.Name ?? '',
+          Code: value.Code ?? '',
+        }));
+      }
+
+      const chosenPatients = isPatientField ? this.collectChosenPatients(field) : field.ChosenPatients ?? [];
+
+      return { ...field, Values: values, ChosenPatients: chosenPatients };
+    });
+
+    const stdReport: StdReport = { ...raw, Fields: fields, OutputDevice: 'Standard Window' };
+
+    return {
+      stdReport,
+      reportName: raw.Name ?? '',
+      userReportName: raw.Name ?? '',
+      output: outputVal,
+    };
+  }
+  private isPatientOrEncounterField(field: BaseField): boolean {
+    const fieldType = field.FieldType as unknown;
+
+    return fieldType === 'Encounter' || fieldType === 'Patient';
+  }
+  /** Extracts the DictTerm[] value list for a single field from its form control.
+   *  formly registers each field's control under fkey(fieldId); the multi-select
+   *  dictionary registers a FormArray under the same key (see toFormlyField). */
+  private collectFieldValues(field: BaseField): DictTerm[] {
+    const key = this.fkey(String(field.FieldID));
+    const ctrl = this.criteriaForm.get(key);
+
+    if (!ctrl) return [];
+
+    const value = ctrl.value;
+
+    if (value == null || value === '') {
+      return [];
+    }
+
+    if (Array.isArray(value)) {
+      return value
+        .map((item: unknown) => this.unwrapMultiDictRow(item))
+        .filter((candidate): candidate is DictTerm => candidate !== null && this.hasDictTermValue(candidate));
+    }
+
+    const singleTerm = this.toDictTerm(value);
+
+    return this.hasDictTermValue(singleTerm) ? [singleTerm] : [];
+  }
+  /** For Encounter/Patient fields, pulls the Report_ChosenPatient stashed on the control
+   *  value by FormlyEncounterLookupComponent. Returns an empty array if the field was left
+   *  blank — matches legacy behavior for an unselected patient field. */
+  private collectChosenPatients(field: BaseField): ReportChosenPatient[] {
+    const key = this.fkey(String(field.FieldID));
+    const ctrl = this.criteriaForm.get(key);
+    const v = ctrl?.value as { _chosenPatient?: ReportChosenPatient } | null;
+    if (!v || typeof v !== 'object' || !v._chosenPatient) return [];
+    return [v._chosenPatient];
+  }
+
+  /** Unwraps a cm-dictionarymultr FormArray row ({ Name: DictTerm, NameName: string }) to its
+   *  DictTerm, or returns null for the empty trailing row / unselected entries. */
+  private unwrapMultiDictRow(item: unknown): DictTerm | null {
+    if (!item || typeof item !== 'object') return null;
+    const row = item as { Name?: unknown };
+    const inner = row.Name;
+    if (inner == null || inner === '') return null;
+    const term = this.toDictTerm(inner);
+    return term.OID || term.Name ? term : null;
+  }
+
+  private toDictTerm(value: unknown): DictTerm {
+    if (value && typeof value === 'object') {
+      const rec = value as { OID?: unknown; Name?: unknown; valueName?: unknown; Code?: unknown };
+      // OID can arrive as a numeric string from some dictionary lookups — coerce rather
+      // than requiring typeof === 'number', or a valid selection silently becomes OID:0
+      // and gets dropped server-side (StdReports.vb FieldsGet only keeps rows with OID<>0).
+      const oidNum = typeof rec.OID === 'number' ? rec.OID : Number(rec.OID);
+      return {
+        OID: Number.isFinite(oidNum) ? oidNum : 0,
+        Name: (rec.Name as string) ?? (rec.valueName as string) ?? '',
+        Code: (rec.Code as string) ?? '',
+      };
+    }
+    const s = String(value);
+    return { OID: 0, Name: s, Code: '' };
   }
 
   onSchedule(): void {
+    this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
+    if (!this.selectedReport() || !this.definitionLoaded()) return;
+
+    const outputVal = this.criteriaForm.get('output')?.value as string | null;
+    if (!outputVal) return;
+
+    if (!this.validateMandatoryFields()) return;
+    if (!this.validateDateFields()) return;
+
+    const payload = this.buildCompilePayload(outputVal);
+    if (!payload) return;
+
+    this.scheduleReportDefinition.set(payload.stdReport);
     this.showScheduleSidebar.set(true);
     document.body.classList.add('timeline-sidebar-open');
+    this.sidebarService.setScheduleSidebarStatus(true);
     this.schedule.emit();
+    this.emitStateChanged();
+    this.cdr.markForCheck();
   }
 
   closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
+    this.scheduleReportDefinition.set(null);
+    this.scheduleRestoredState = null;
+    this.savedComponentState = null;
     document.body.classList.remove('timeline-sidebar-open');
+    this.sidebarService.setScheduleSidebarStatus(false);
+    this.emitStateChanged();
+  }
+
+  private emitStateChanged(): void {
+    this.stateChanged.emit(this.getStateForStorage());
+  }
+
+  getStateForStorage(): StandardReportTabState {
+    const raw = this.criteriaForm.getRawValue() as Record<string, unknown>;
+    const fieldValues: Record<string, unknown> = {};
+    for (const key of Object.keys(raw)) {
+      if (key === 'output') continue;
+      const val = raw[key];
+      if (Array.isArray(val)) {
+        // Strip empty trailing rows that the multiselect control always appends
+        fieldValues[key] = val.filter(
+          (row: unknown) =>
+            row && typeof row === 'object' &&
+            !!((row as { Name?: unknown }).Name)
+        );
+      } else {
+        fieldValues[key] = val;
+      }
+    }
+    return {
+      standardReportList: this.standardReportList(),
+      selectedReport: this.selectedReport(),
+      reportType: this.reportType(),
+      subReportList: this.subReportList(),
+      selectedSubReport: this.selectedSubReport(),
+      criteriaModel: { ...this.criteriaModel },
+      criteriaFormValues: fieldValues,
+      outputValue: this.criteriaForm.get('output')?.value ?? null,
+      definitionLoaded: this.definitionLoaded(),
+      selectionCriteriaFields: this.selectionCriteriaFields(),
+      rawStdReport: this.rawStdReport,
+      scheduleSidebarOpen: this.showScheduleSidebar(),
+      scheduleReportDefinition: this.scheduleReportDefinition(),
+      scheduleComponentState: this.scheduleReportRef()?.getStateForStorage() ?? this.savedComponentState,
+    };
+  }
+
+  restoreState(state: StandardReportTabState | null | undefined): void {
+    if (!state) return;
+
+    this.standardReportList.set(state.standardReportList);
+    this.isLoading.set(false);
+    this.selectedReport.set(state.selectedReport);
+    this.reportType.set(state.reportType);
+    this.subReportList.set(state.subReportList);
+    this.selectedSubReport.set(state.selectedSubReport);
+    this.criteriaModel = { ...state.criteriaModel };
+    this.selectionCriteriaFields.set(state.selectionCriteriaFields);
+    this.rawStdReport = state.rawStdReport ?? null;
+    this.definitionLoaded.set(state.definitionLoaded);
+    this.formKey.update(k => k + 1);
+
+    this.criteriaForm = this.fb.group({ output: [state.outputValue ?? null] });
+    const clonedFields = this.cloneFieldsWithoutHooks(state.selectionCriteriaFields);
+    this.selectionCriteriaFields.set(clonedFields);
+    this.attachMultiselectRestoreHooks(clonedFields, state.criteriaFormValues ?? {});
+
+    if (state.scheduleSidebarOpen) {
+      this.scheduleReportDefinition.set(state.scheduleReportDefinition);
+      this.scheduleRestoredState = state.scheduleComponentState ?? null;
+      this.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+      this.sidebarService.setScheduleSidebarStatus(true);
+    }
+
+    this.cdr.markForCheck();
   }
 
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
@@ -185,124 +521,576 @@ export class StandardReportTabComponent implements OnInit {
     return 'f_' + fieldId;
   }
 
-  private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
-    return rows.map(row => ({
-      fieldGroupClassName: 'row g-3 mb-2 align-items-end',
-      fieldGroup: row.map(field => this.toFormlyField(field)),
-    }));
+  private cloneFieldsWithoutHooks(
+    fields: ExtendedFormlyFieldConfig[]
+  ): ExtendedFormlyFieldConfig[] {
+    return fields.map((field) => {
+      const clone: ExtendedFormlyFieldConfig = { ...field };
+      delete clone.hooks;
+      if (clone.fieldGroup?.length) {
+        clone.fieldGroup = this.cloneFieldsWithoutHooks(
+          clone.fieldGroup as ExtendedFormlyFieldConfig[]
+        );
+      }
+      return clone;
+    });
   }
 
-  private labelTemplate(field: SubReportField): ExtendedFormlyFieldConfig {
-    const star = field.mandatory ? ' <span class="text-danger">*</span>' : '';
-    return { template: `<label class="form-label mb-1">${field.label}${star}</label>` } as ExtendedFormlyFieldConfig;
+  private attachMultiselectRestoreHooks(
+    fields: ExtendedFormlyFieldConfig[],
+    savedValues: Record<string, unknown>
+  ): void {
+    const visit = (field: ExtendedFormlyFieldConfig) => {
+      if (field.fieldGroup?.length) {
+        field.fieldGroup.forEach(f => visit(f as ExtendedFormlyFieldConfig));
+        return;
+      }
+      if (field.type !== 'cm-formly-dictionarymultr') return;
+      const key = field.key as string | undefined;
+      if (!key) return;
+      const rows = savedValues[key];
+      if (!Array.isArray(rows) || rows.length === 0) return;
+
+      field.hooks = {
+        ...field.hooks,
+        afterViewInit: (f: FormlyFieldConfig) => {
+          const fa = f?.form?.get(key) as UntypedFormArray | null;
+          if (!fa) return;
+          // dictionarymultr always leaves one empty trailing row — clear it first
+          while (fa.length > 0) fa.removeAt(0);
+          for (const row of rows) {
+            const group = new UntypedFormGroup({
+              Name: new UntypedFormControl((row as { Name?: unknown })?.Name ?? ''),
+              NameName: new UntypedFormControl((row as { NameName?: unknown })?.NameName ?? ''),
+            });
+            fa.push(group);
+          }
+          // add the mandatory trailing empty row
+          fa.push(new UntypedFormGroup({ Name: new UntypedFormControl(''), NameName: new UntypedFormControl('') }));
+          fa.updateValueAndValidity();
+        },
+      };
+    };
+    fields.forEach(f => visit(f));
+  }
+
+  private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
+    return rows.map((row, i) => {
+      const fieldConfigs = row.map((field) => this.toFormlyField(field));
+
+      // Wire cross-field validators for adjacent date pairs (From / To).
+      const datePairTypes = new Set(['DateField', 'MonthField']);
+      const dateFieldIndices = row
+        .map((f, idx) => ({ f, idx }))
+        .filter(({ f }) => datePairTypes.has(f.fieldType));
+      if (dateFieldIndices.length === 2) {
+        const fromIdx = dateFieldIndices[0].idx;
+        const toIdx = dateFieldIndices[1].idx;
+        const fromKey = this.fkey(row[fromIdx].fieldId);
+        const toKey = this.fkey(row[toIdx].fieldId);
+        this.applyDatePairValidators(fieldConfigs[fromIdx], fieldConfigs[toIdx], fromKey, toKey);
+      }
+
+      // Fields with fixed-width classes (col-12, col-auto) are excluded from redistribution.
+      // All other fields share the row equally so together they fill the full row width.
+      // Exception: when all fields on a row are col-12 (e.g. multiple literals) they split evenly.
+      const distributable = fieldConfigs.filter(
+        (f) => f.className && f.className !== 'col-12' && f.className !== 'col-auto',
+      );
+      if (distributable.length > 0) {
+        const colClass = this.computeColClass(distributable.length);
+        distributable.forEach((f) => {
+          f.className = colClass;
+          const holder = (f.expressions as { _colHolder?: { colClass: string } })?._colHolder;
+          if (holder) holder.colClass = colClass;
+        });
+      } else if (fieldConfigs.length > 1 && fieldConfigs.every((f) => f.className === 'col-12')) {
+        const colClass = this.computeColClass(fieldConfigs.length);
+        fieldConfigs.forEach((f) => {
+          f.className = colClass;
+          const holder = (f.expressions as { _colHolder?: { colClass: string } })?._colHolder;
+          if (holder) holder.colClass = colClass;
+        });
+      }
+
+      const isLiteralRow = row.every((f) => f.fieldType === 'Literal');
+      const nextRow = i + 1 < rows.length ? rows[i + 1] : null;
+      const prevRow = i > 0 ? rows[i - 1] : null;
+      const isSectionHeader = isLiteralRow && !!nextRow && nextRow.some((f) => f.fieldType !== 'Literal');
+      const isBeginEndTitle = row.length === 1 && row[0].isBeginEndTitle;
+      const prevRowHasControls = !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal');
+      const prevRowHasNonCheckboxControls = !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal' && f.fieldType !== 'CheckBox');
+      const literalAfterControls = isLiteralRow && !isBeginEndTitle && !isSectionHeader && prevRowHasControls;
+      const sectionHeaderAfterControls = isSectionHeader && prevRowHasNonCheckboxControls;
+      const rowHasSpacerAbove = row[0]?.spacerAbove === true;
+      const isCheckboxRow = row.some((f) => f.fieldType === 'CheckBox');
+      const prevRowIsCheckbox = !!prevRow && prevRow.some((f) => f.fieldType === 'CheckBox');
+      const firstCheckboxInRun = isCheckboxRow && !prevRowIsCheckbox;
+      const firstAfterCheckboxRun = !isCheckboxRow && !isLiteralRow && prevRowIsCheckbox;
+      const prevRowIsSectionHeader = !!prevRow && prevRow.every((f) => f.fieldType === 'Literal') && !prevRow[0]?.isBeginEndTitle;
+      const RANGE_TYPES = new Set(['DateField', 'MonthField', 'TimeField', 'TextSingle']);
+      const nextRowIsRange = !!nextRow && nextRow.some((f) => RANGE_TYPES.has(f.fieldType));
+      const spacing = isBeginEndTitle ? 'mt-2'
+        : (literalAfterControls || (rowHasSpacerAbove && !isSectionHeader)) ? 'mb-2'
+        : sectionHeaderAfterControls ? (nextRowIsRange ? 'mt-1 mb-0' : 'mt-2 mb-0')
+        : firstCheckboxInRun ? (prevRowIsSectionHeader ? 'mb-1' : 'mt-2 mb-2')
+        : firstAfterCheckboxRun ? 'mb-2'
+        : isSectionHeader ? 'mb-0'
+        : 'mb-2';
+      const gutter = prevRowIsSectionHeader ? 'gy-1 gx-3' : 'g-3';
+      const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
+
+      return {
+        fieldGroupClassName: `row ${gutter} ${spacing} ${alignment}`.trim(),
+        fieldGroup: fieldConfigs,
+      };
+    });
+  }
+
+  /** Parses a date value that may be a Date object, MM/DD/YYYY, or MM/YYYY string. */
+  private parseDateValue(val: unknown): Date | null {
+    if (!val) return null;
+    if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+    const s = String(val);
+    const mmYyyy = s.match(/^(\d{1,2})\/(\d{4})$/);
+    if (mmYyyy) {
+      const parsed = new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1);
+      return isNaN(parsed.getTime()) ? null : parsed;
+    }
+    const dateObj = new Date(s);
+    return isNaN(dateObj.getTime()) ? null : dateObj;
+  }
+
+  /** Adds From>To / To<From cross-validators to a date pair (fieldGroup index 1 is the input). */
+  private applyDatePairValidators(
+    fromConfig: ExtendedFormlyFieldConfig,
+    toConfig: ExtendedFormlyFieldConfig,
+    fromKey: string,
+    toKey: string,
+  ): void {
+    const fromInput = fromConfig.fieldGroup?.[1];
+    const toInput = toConfig.fieldGroup?.[1];
+    if (!fromInput || !toInput) return;
+
+    const origFromHooks = fromInput.hooks ?? {};
+    fromInput.hooks = {
+      ...origFromHooks,
+      onInit: (f) => {
+        origFromHooks.onInit?.(f);
+        const toCtrl = () => this.criteriaForm.get(toKey);
+        f.formControl.addValidators([(ctrl) => {
+          const fromDate = this.parseDateValue(ctrl.value);
+          const toDate = this.parseDateValue(toCtrl()?.value);
+          if (!fromDate || !toDate) return null;
+          return fromDate > toDate ? { dateAfterEvent: 'to date', fieldDisplayName: undefined } : null;
+        }]);
+        f.formControl.updateValueAndValidity({ emitEvent: false });
+        f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          this.criteriaForm.get(toKey)?.updateValueAndValidity({ emitEvent: false });
+        });
+      },
+    };
+
+    const origToHooks = toInput.hooks ?? {};
+    toInput.hooks = {
+      ...origToHooks,
+      onInit: (f) => {
+        origToHooks.onInit?.(f);
+        const fromCtrl = () => this.criteriaForm.get(fromKey);
+        f.formControl.addValidators([(ctrl) => {
+          const toDate = this.parseDateValue(ctrl.value);
+          const fromDate = this.parseDateValue(fromCtrl()?.value);
+          if (!toDate || !fromDate) return null;
+          return toDate < fromDate ? { dateBeforeEvent: 'from date', fieldDisplayName: undefined } : null;
+        }]);
+        f.formControl.updateValueAndValidity({ emitEvent: false });
+        f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          this.criteriaForm.get(fromKey)?.updateValueAndValidity({ emitEvent: false });
+        });
+      },
+    };
+  }
+
+  private computeColClass(count: number): string {
+    const colMap: Record<number, string> = { 1: 'col-6', 2: 'col-3', 3: 'col-2', 4: 'col-2' };
+    return colMap[count] ?? 'col-2';
+  }
+
+  /** Returns expressions that append an error CSS class to the outer fieldGroup wrapper
+   *  when compile was attempted and the field is empty. The baseClass is the redistributed
+   *  col class; expressions.className runs after buildFormlyFields sets it. */
+  private errorClassExpressions(key: string, fieldType: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const errorClass =
+      fieldType === 'DateField' || fieldType === 'MonthField' || fieldType === 'TimeField' ? 'date-error'
+      : fieldType === 'SelectSingleFromLookup' || fieldType === 'SelectMultipleFromLookup' ? 'dict-error'
+      : 'is-invalid';
+    // holder.colClass is updated by buildFormlyFields after redistribution
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () =>
+        `${holder.colClass}${this.compileAttempted() && this.isFieldValueEmpty(key, fieldType) ? ` ${errorClass}` : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
+  private labelTemplate(label: string, mandatory: boolean, displayStar?: boolean): ExtendedFormlyFieldConfig {
+    const star = (mandatory || displayStar) ? ' <span class="text-danger">*</span>' : '';
+    return { template: `<label class="form-label mb-1">${label}${star}</label>` } as ExtendedFormlyFieldConfig;
   }
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {
     return config as FormlyFieldConfig;
   }
 
+  private isFieldValueEmpty(key: string, fieldType: string): boolean {
+    const ctrl = this.criteriaForm.get(key);
+    const value = ctrl?.value;
+    if (value == null || value === '') return true;
+    if (fieldType === 'SelectMultipleFromLookup') {
+      if (Array.isArray(value)) {
+        const filled = value.filter((row: unknown) => this.unwrapMultiDictRow(row) !== null);
+        return filled.length === 0;
+      }
+      return true;
+    }
+    if (fieldType === 'SelectSingleFromLookup') {
+      if (typeof value === 'object' && value !== null) {
+        const term = value as { OID?: unknown; Name?: string; Code?: string };
+        return !Number(term.OID ?? 0) && !term.Name?.trim() && !term.Code?.trim();
+      }
+      return !value;
+    }
+    if (fieldType === 'TextMultiple') {
+      if (Array.isArray(value)) {
+        return value.filter((v: unknown) => typeof v === 'string' && v.trim()).length === 0;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private requiredErrorTemplate(key: string, fieldType: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Required</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.compileAttempted() || !this.isFieldValueEmpty(key, fieldType),
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
   private toFormlyField(field: SubReportField): ExtendedFormlyFieldConfig {
     const key = this.fkey(field.fieldId);
+    const label = field.label?.replace(/:\s*$/, '') ?? '';
     switch (field.fieldType) {
       case 'Literal':
         return {
-          template: `<span class="fw-semibold">${field.label}</span>`,
+          template: `<span class="fw-semibold">${label}</span>`,
           className: 'col-12',
         };
 
-      case 'DateField':
+      case 'DateField': {
+        const rawDate = field.defaultValue ? new Date(field.defaultValue) : null;
+        const dateDefault = rawDate && !isNaN(rawDate.getTime()) ? rawDate : null;
         return {
           className: 'col-lg-3 col-md-4',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-date', props: { label: field.label, required: field.mandatory },
-              data: { fieldID: key, fieldType: 'DateField', inGrid: false, fieldWidth: '100%', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-date',
+              defaultValue: dateDefault,
+              props: { label, required: false },
+              hooks: {
+                onInit: (f) => {
+                  f.formControl.addValidators([this.customValidators.dateSyntaxValidator(field.label)]);
+                  f.formControl.updateValueAndValidity({ emitEvent: false });
+                },
+              },
+              data: {
+                fieldID: key,
+                fieldType: 'DateField',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'DateField')] : []),
           ],
         };
+      }
 
       case 'MonthField':
         return {
           className: 'col-lg-3 col-md-4',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-date', props: { label: field.label, required: field.mandatory, dpConfig: { minMode: 'month' } },
-              data: { fieldID: key, fieldType: 'DateField', inGrid: false, fieldWidth: '100%', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-date',
+              props: { label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
+              hooks: {
+                onInit: (f) => {
+                  f.formControl.addValidators([(ctrl) => {
+                    const val = ctrl.value;
+                    if (!val) return null;
+                    let d: Date;
+                    if (val instanceof Date) {
+                      d = val;
+                    } else {
+                      const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
+                      d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
+                    }
+                    if (isNaN(d.getTime())) return { dateSyntax: true };
+                    const year = d.getFullYear();
+                    if (year >= 2700) return { yearTooHigh: true };
+                    if (year < 1800) return { dateSyntax: true };
+                    return null;
+                  }]);
+                  f.formControl.updateValueAndValidity({ emitEvent: false });
+                },
+              },
+              data: {
+                fieldID: key,
+                fieldType: 'DateField',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'MonthField')] : []),
           ],
         };
 
       case 'TimeField':
         return {
           className: 'col-lg-3 col-md-4',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'TimeField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-time', props: { label: field.label, required: field.mandatory },
-              data: { fieldID: key, fieldType: 'TimeField', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-time',
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: 'TimeField',
+                inGrid: false,
+                fieldWidth: 'auto',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TimeField')] : []),
           ],
         };
 
-      case 'TextSingle':
+      case 'TextSingle': {
+        const needsValidation = field.mandatory || field.displayStar;
         return {
           className: 'col-lg-4 col-md-4',
+          expressions: needsValidation ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-text', props: { label: field.label, required: field.mandatory, type: 'text' },
-              data: { fieldID: key, fieldType: 'TextSingle', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-text',
+              defaultValue: field.defaultValue ?? null,
+              props: { label, required: field.mandatory, type: 'text' },
+              data: {
+                fieldID: key,
+                fieldType: 'TextSingle',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(needsValidation ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
           ],
         };
+      }
 
-      case 'CheckBox':
+      case 'CheckBox': {
         return {
           className: 'col-auto',
-          fieldGroupClassName: 'd-flex align-items-end pb-2 gap-2',
+          fieldGroupClassName: 'd-flex align-items-center pb-2 gap-2',
           fieldGroup: [
-            this.inputField({ key, type: 'cm-formly-checkbox', props: { label: field.label, required: field.mandatory, indeterminate: false },
-              data: { fieldID: key, fieldType: 'CheckBox', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
-            { template: `<label class="form-check-label">${field.label}</label>` },
+            this.inputField({
+              key,
+              type: 'cm-formly-checkbox',
+              defaultValue: field.defaultValue === 'Y',
+              props: { label, required: field.mandatory, indeterminate: false },
+              data: {
+                fieldID: key,
+                fieldType: 'CheckBox',
+                inGrid: false,
+                fieldWidth: 'auto',
+                field: null,
+                model: null,
+              },
+            }),
+            { template: `<label class="form-check-label">${label}</label>` },
           ],
         };
+      }
 
       case 'Encounter':
         return {
           className: 'col-lg-4 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'Encounter', 'col-lg-4 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-encounter-lookup',
-              props: { label: field.label, required: field.mandatory, lookupType: 'Encounter' },
-              data: { fieldID: key, fieldType: 'Encounter', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-encounter-lookup',
+              props: { label, required: field.mandatory, lookupType: 'Encounter' },
+              data: {
+                fieldID: key,
+                fieldType: 'Encounter',
+                inGrid: false,
+                fieldWidth: 'auto',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'Encounter')] : []),
           ],
         };
 
-      case 'SelectSingleFromList':
+      case 'TextMultiple':
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-select-from-list',
-              props: { label: field.label, required: field.mandatory, multiple: false,
-                options: field.selectItems.map(i => ({ label: i.text, value: i.key })) },
-              data: { fieldID: key, fieldType: 'SelectSingleFromList', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-multitext',
+              defaultValue: [],
+              props: { label, required: field.mandatory, hideIcons: true },
+              data: {
+                fieldID: key,
+                fieldType: 'TextMultiple',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextMultiple')] : []),
           ],
         };
+
+      case 'SelectSingleFromList': {
+        const rawField = this.rawStdReport?.Fields?.find((item) => String(item.FieldID) === String(field.fieldId));
+
+        const defaultValue = rawField?.Values?.[0]?.Name?.trim() || null;
+
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromList', 'col-lg-6 col-md-6') : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-select-from-list',
+              defaultValue,
+              props: {
+                label,
+                required: field.mandatory,
+                multiple: false,
+                hideIcons: true,
+                options: field.selectItems.map((item) => ({
+                  label: item.text,
+                  value: item.key,
+                })),
+              },
+              data: {
+                fieldID: key,
+                fieldType: 'SelectSingleFromList',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectSingleFromList')] : []),
+          ],
+        };
+      }
 
       case 'SelectSingleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromLookup', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-dictionary',
-              props: { label: field.label, required: field.mandatory, dictionary: field.dictionary, multiple: false },
-              data: { fieldID: key, fieldType: 'SelectSingleFromLookup', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-dictionary',
+              props: {
+                label,
+                required: field.mandatory,
+                dictionary: field.dictionary,
+                multiple: false,
+                filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.userOid,
+                dictLookupID: field.dictLookupId ?? undefined,
+                functionCode: field.lookupFunctionCode || 'SR',
+                searchIndices: field.dictSearchIndices ?? undefined,
+                sortColumnDirection: field.dictSortColumnDirection ?? undefined,
+              },
+              data: {
+                fieldID: key,
+                fieldType: 'SelectSingleFromLookup',
+                inGrid: false,
+                fieldWidth: 'auto',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectSingleFromLookup')] : []),
           ],
         };
 
       case 'SelectMultipleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
-            this.inputField({ key, type: 'cm-formly-dictionarymultr',
-              props: { label: field.label, required: field.mandatory, dictionary: field.dictionary },
-              data: { fieldID: key, fieldType: 'SelectMultipleFromLookup', inGrid: false, fieldWidth: 'auto', field: null, model: null } }),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-dictionarymultr',
+              props: {
+                label,
+                required: field.mandatory,
+                dictionary: field.dictionary,
+                filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.userOid,
+                dictLookupID: field.dictLookupId ?? undefined,
+                functionCode: field.lookupFunctionCode || 'SR',
+                searchIndices: field.dictSearchIndices ?? undefined,
+                sortColumnDirection: field.dictSortColumnDirection ?? undefined,
+              },
+              data: {
+                fieldID: key,
+                fieldType: 'SelectMultipleFromLookup',
+                inGrid: false,
+                fieldWidth: 'auto',
+                field: null,
+                model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
           ],
         };
 
@@ -321,7 +1109,9 @@ export class StandardReportTabComponent implements OnInit {
           this.standardReportList.set(reports);
           this.isLoading.set(false);
         },
-        error: () => { this.isLoading.set(false); },
+        error: () => {
+          this.isLoading.set(false);
+        },
       });
   }
 
@@ -334,76 +1124,193 @@ export class StandardReportTabComponent implements OnInit {
         next: (def) => {
           this.reportType.set(def.reportType);
           this.isLoadingDefinition.set(false);
+          this.helpReportName.set(def.raw?.Name ?? null);
           if (!def.subReports.length) {
             // No sub-types: use the Fields already returned by this call
             this.selectedSubReport.set(reportOid);
+            this.rawStdReport = def.raw ?? null;
             this.applyFields(def.fields);
           } else {
             // Has sub-types: show the sub-report dropdown; fields load on sub-report select
             this.subReportList.set(def.subReports);
           }
         },
-        error: () => { this.isLoadingDefinition.set(false); },
+        error: () => {
+          this.isLoadingDefinition.set(false);
+        },
       });
   }
 
   private loadSelectionCriteria(reportOid: string, subOid: string): void {
     this.reportService
-      .getSubReportDefinition(reportOid, subOid)
+      .getSubReportDefinitionRaw(reportOid, subOid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (fields) => { this.applyFields(fields); },
+        next: (res) => {
+          if (!res) return;
+          this.rawStdReport = res.raw;
+          this.applyFields(res.fields);
+        },
       });
+  }
+
+  /** Detects a Literal whose label contains both "Begin" and "End" (case-insensitive),
+   *  e.g. "File Numbers:    Begin           End".
+   *  Returns { title, mandatory } when matched, null otherwise. */
+  private parseBeginEndLiteral(field: SubReportField): { title: string; mandatory: boolean } | null {
+    if (field.fieldType !== 'Literal') return null;
+    const label = field.label ?? '';
+    const lower = label.toLowerCase();
+    if (!lower.includes('begin') || !lower.includes('end')) return null;
+    // Extract title = everything before "Begin" (trimmed)
+    const beginIdx = lower.indexOf('begin');
+    const title = label.substring(0, beginIdx).trim();
+    return { title, mandatory: !!field.mandatory };
   }
 
   private applyFields(fields: SubReportField[]): void {
     this.criteriaForm = this.fb.group({ output: [null] });
     this.criteriaModel = {};
 
+    // Pre-process: fix TextSingle fields whose label embeds a section title, e.g. "Procedure: From Code:"
+    // The API should emit a separate Literal but doesn't. Split into a Literal + plain-labeled TextSingle.
+    // Pattern 1: "Title: From Something:" — colon-separated prefix
+    const INLINE_SECTION_RE = /^(.+?):\s*(from\b.*|to\b.*|begin\b.*|end\b.*|start\b.*)/i;
+    // Pattern 2: "Title From:" or "Title To:" — label ends with the keyword (no colon before keyword)
+    const TRAILING_FROM_TO_RE = /^(.+?)\s+(from|to):?\s*$/i;
+    const normalized: SubReportField[] = [];
+    for (const field of fields) {
+      if (field.fieldType === 'TextSingle') {
+        const trimmedLabel = field.label?.trim() ?? '';
+        const match = trimmedLabel.match(INLINE_SECTION_RE) ?? trimmedLabel.match(TRAILING_FROM_TO_RE);
+        if (match) {
+          const title = match[1].replace(/:$/, '').trim() + ':';
+          const fieldLabel = (match[2].endsWith(':') ? match[2] : match[2] + ':').trim();
+          const prevNorm = normalized[normalized.length - 1];
+          const prevIsThisTitle = prevNorm?.fieldType === 'Literal' && prevNorm.label?.trim() === title;
+          if (!prevIsThisTitle) {
+            normalized.push({ ...field, fieldType: 'Literal', label: title, mandatory: false, newLine: true });
+          }
+          normalized.push({ ...field, label: fieldLabel, newLine: prevIsThisTitle ? field.newLine : false });
+          continue;
+        }
+      }
+      // Merge trailing Literal unit suffix into preceding TextSingle label.
+      // e.g. TextSingle "Readmissions within:" + Literal "days" → "Readmissions within (days):"
+      if (
+        field.fieldType === 'Literal' &&
+        field.label?.trim() &&
+        normalized.length > 0 &&
+        normalized[normalized.length - 1].fieldType === 'TextSingle' &&
+        !normalized[normalized.length - 1].newLine
+      ) {
+        const prev = normalized[normalized.length - 1];
+        const suffix = field.label.trim();
+        const baseLabel = prev.label?.replace(/:?\s*$/, '') ?? '';
+        normalized[normalized.length - 1] = {
+          ...prev,
+          label: `${baseLabel} (${suffix}):`,
+          newLine: field.newLine,
+        };
+        continue;
+      }
+      normalized.push(field);
+    }
+    const fields2 = normalized;
+
+    // Pre-process: replace Begin/End Literal + following whitespace-label TextSingle pairs
+    // with a title Literal + Begin/End-labeled TextSingle fields.
+    const processed: SubReportField[] = [];
+    for (let i = 0; i < fields2.length; i++) {
+      const field = fields2[i];
+      const beginEnd = this.parseBeginEndLiteral(field);
+      if (beginEnd) {
+        // Emit title literal (section header)
+        processed.push({ ...field, label: beginEnd.title, mandatory: false, fieldType: 'Literal', newLine: true, isBeginEndTitle: true });
+        // Consume following TextSingle pairs (each pair = newLine:false + newLine:true)
+        let j = i + 1;
+        let isFirstPair = true;
+        while (j < fields2.length) {
+          // Skip whitespace-only / empty Literals between pairs
+          if (fields2[j].fieldType === 'Literal' && !fields2[j].label?.trim()) {
+            j++;
+            continue;
+          }
+          if (fields2[j].fieldType !== 'TextSingle') break;
+          const beginField = fields2[j];
+          const endField = fields2[j + 1]?.fieldType === 'TextSingle' ? fields2[j + 1] : null;
+          if (!endField) break;
+          const beginLabel = isFirstPair ? 'Begin' : '';
+          const endLabel = isFirstPair ? 'End' : '';
+          const showStar = isFirstPair && beginEnd.mandatory;
+          processed.push({ ...beginField, label: beginLabel, displayStar: showStar, newLine: false });
+          processed.push({ ...endField, label: endLabel, displayStar: showStar, newLine: true });
+          isFirstPair = false;
+          j += 2;
+        }
+        i = j - 1;
+        continue;
+      }
+      processed.push(field);
+    }
+
     // Row grouping rules:
-    // - Skip Literal with no label AND it's the first renderable field (leading spacer)
-    // - Literal with no label elsewhere: skip render but propagate its newLine to the next field
-    // - Literal with label: always on its own row; next field always starts a new row
-    // - DateField pairs (consecutive From/To): always stay on the same row (override newLine)
+    // - Skip empty/whitespace-only Literal that is the leading field; elsewhere propagate its newLine to the next field
+    // - Labeled Literal: starts a new row unless the previous was also a labeled literal with newLine=false
+    //   (consecutive instruction lines share a row). A labeled literal with newLine=false still forces
+    //   any subsequent non-literal onto a new row.
+    // - Same-type PAIRABLE_TYPES pairs (From/To): always stay on the same row
     // - All others: newLine=true → new row, newLine=false → append to current row
     const rows: SubReportField[][] = [];
     let firstRendered = false;
     let forceNewRow = false;
+    let prevWasLabeledLiteralNoNewLine = false;
 
-    for (let i = 0; i < fields.length; i++) {
-      const field = fields[i];
-      const isEmptyLiteral = field.fieldType === 'Literal' && !field.label;
+    for (let i = 0; i < processed.length; i++) {
+      const field = processed[i];
+      const isEmptyLiteral = field.fieldType === 'Literal' && !field.label?.trim();
 
       if (isEmptyLiteral && !firstRendered) continue;
 
       if (isEmptyLiteral) {
-        if (field.newLine && fields[i + 1]) {
-          fields[i + 1] = { ...fields[i + 1], newLine: true };
+        if (processed[i + 1]) {
+          processed[i + 1] = { ...processed[i + 1], newLine: field.newLine || processed[i + 1].newLine, spacerAbove: true };
         }
         continue;
       }
 
-      const isLabeledLiteral = field.fieldType === 'Literal' && !!field.label;
+      const isLabeledLiteral = field.fieldType === 'Literal' && !!field.label?.trim();
       const prevField = rows.length ? rows[rows.length - 1][rows[rows.length - 1].length - 1] : null;
-      const isDatePair = field.fieldType === 'DateField' && prevField?.fieldType === 'DateField';
+      const PAIRABLE_TYPES = new Set(['DateField', 'MonthField', 'TextSingle', 'TimeField']);
+      // isSamePair only applies when neither the current field nor the previous one forced a row break
+      const isSamePair =
+        PAIRABLE_TYPES.has(field.fieldType) &&
+        prevField?.fieldType === field.fieldType &&
+        !forceNewRow &&
+        !prevWasLabeledLiteralNoNewLine;
 
       if (!firstRendered) {
         rows.push([field]);
         firstRendered = true;
-      } else if (isDatePair) {
-        // Always keep From/To dates on the same row regardless of newLine flag
+      } else if (isSamePair) {
+        // Keep From/To pairs on the same row (only when no forced break)
         rows[rows.length - 1].push(field);
-      } else if (isLabeledLiteral || forceNewRow || field.newLine) {
+      } else if (isLabeledLiteral && prevWasLabeledLiteralNoNewLine) {
+        // Consecutive labeled literals where prev had newLine=false → share the row
+        rows[rows.length - 1].push(field);
+      } else if (isLabeledLiteral || forceNewRow || prevWasLabeledLiteralNoNewLine) {
         rows.push([field]);
       } else {
         rows[rows.length - 1].push(field);
       }
 
-      forceNewRow = isLabeledLiteral;
+      prevWasLabeledLiteralNoNewLine = isLabeledLiteral && !field.newLine;
+      forceNewRow = field.newLine;
     }
 
     this.selectionCriteriaFields.set(this.buildFormlyFields(rows));
     this.definitionLoaded.set(true);
+    this.emitStateChanged();
     this.cdr.markForCheck();
   }
 }

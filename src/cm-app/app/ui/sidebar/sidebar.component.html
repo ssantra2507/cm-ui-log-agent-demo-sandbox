@@ -302,7 +302,7 @@
       }
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
-          <div class="body-lg--bold mb-0 review-comments">
+          <div class="body-lg--bold mb-0 review-comments" [class.required]="commentsDetails?.isMandatory">
             {{ commentsDetails.label ? commentsDetails.label : 'Review Comments' }}
           </div>
         </div>
@@ -335,6 +335,15 @@
           "
         ></cm-comment>
       </div>
+      <!-- CF-001: cm-comment renders its own invalidCacheCharacters error but NOT `required`, and a host
+           form whose comment field lives ONLY in this sheet (Critical Care) has nowhere else to show it —
+           the save reported "one or more problems found" with no visible invalid field anywhere. Rendered
+           only for a host that opted in via `isMandatory`. -->
+      @if (commentIsMissing) {
+      <div class="row me-1 ms-n2">
+        <span class="text-invalid">{{ (commentsDetails?.label || 'Comments') + ' is required' }}</span>
+      </div>
+      }
       <div class="popout-ok-btn">
         <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
       </div>
@@ -399,6 +408,8 @@
           [isInquiryMode]="documentDetails.isInquiryMode"
           [nonPatientName]="documentDetails.nonPatientName"
           [episodeOID]="documentDetails.episodeOID"
+          [extID]="documentDetails.extID"
+          [discardCleanupFromUtility]="documentDetails.discardCleanup"
         ></cm-app-document-list>
         }
       </div>

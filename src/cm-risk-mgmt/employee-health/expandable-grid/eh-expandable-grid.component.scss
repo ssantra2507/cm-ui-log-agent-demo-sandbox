@@ -1,0 +1,61 @@
+.expandedContainer {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+// Auto layout distributes leftover table width across every column, including ones with an
+// explicit width — so the chevron/Files/Actions columns kept stretching wide on data-light grids
+// (Medical, Injuries, Exposures). Fixed layout, matching claims-mgmt's `.claims-accordion`, makes
+// every declared column width authoritative.
+:host ::ng-deep p-table table {
+  table-layout: fixed;
+}
+
+.accordion-chevron-col {
+  width: 2.5rem;
+  text-align: center;
+}
+
+.grid-actions-col {
+  width: 3.5rem;
+  text-align: center;
+}
+
+.quick-menu-col {
+  width: 3.5rem;
+  text-align: center;
+}
+
+// Attachment-count badge on the collapsed row's Files icon (mirrors claims-mgmt/grids/grids.scss's
+// `attacment-icon`). `sympl-icon-button__label` is rendered by the Stencil web component in light
+// DOM, so it never receives an Angular content attribute without ::ng-deep.
+::ng-deep sympl-icon-button.attacment-icon {
+  position: relative;
+  .sympl-icon-button__label {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.625rem;
+    padding: 0.0625rem 0.25rem;
+    font-size: 0.625rem;
+    line-height: 1rem;
+    background: var(--alloy-alias-color-background-alt-strong);
+    border-radius: 0.625rem;
+  }
+}
+
+// `.invalid-row > td:first-child` lives in the global `styles.scss` — shared by every editable grid.
+
+// Truncate overflowing summary-cell text with an ellipsis (mirrors grid.component's .text-ellipsis).
+// The summary <td>s are projected from the tab templates, so ::ng-deep pierces this grid's
+// emulated encapsulation to reach them; the hover tooltip surfaces the full clipped value.
+:host ::ng-deep .text-ellipsis {
+  max-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

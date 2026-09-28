@@ -1,0 +1,12 @@
+@if (data()) {
+  <schedule-report
+    scheduleType="maintenance"
+    [editData]="data()!.report"
+    [editMode]="data()!.editMode"
+    [recurrenceData]="data()!.recurrenceData"
+    [editRecipientList]="data()!.recipientList"
+    [editSelectedOids]="data()!.selectedOids"
+    (closeSidebarEvent)="closed.emit()"
+    (scheduled)="saved.emit(); closed.emit()"
+  ></schedule-report>
+}

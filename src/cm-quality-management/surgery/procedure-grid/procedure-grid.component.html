@@ -1,0 +1,59 @@
+<div class="surgery-section">
+  <div class="d-flex justify-content-between align-items-center pt-2 pb-2">
+    <header class="procedure-section-title">{{ procedureCaption === 'Surgery' ? 'Surgery Procedures' : 'Encounter Procedures' }}</header>
+    <sympl-secondary-button
+      size="sm"
+      icon="si-plus"
+      [text]="'Add Procedures'"
+      [disabled]="gridReadOnly || !allowAdd"
+      (click)="onAddProcedure()"
+      [attr.data-testid]="testIds.symplSecondaryButton"
+    ></sympl-secondary-button>
+  </div>
+  <cm-app-grid
+    [theForm]="gridArray"
+    [tableInfo]="tableInfo"
+    [pTableParam]="pTableParam"
+    [expandedRowTemplateRef]="procedureExpand"
+    [isInquiry]="isInquiry"
+    [enableAddBtn]="false"
+    [expandedRowIndex]="expandedRow"
+    (getExpandedRowIndexFromStore)="expandedRowChanged.emit($event)"
+    [attr.data-testid]="testIds.cmAppGrid"
+  ></cm-app-grid>
+</div>
+
+<!-- expanded-row editor: the in-row procedure lookup + the read-only, persisted NHSN score. No
+     Attribution column (D-4). -->
+<ng-template #procedureExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-8 form-icon-wrapper pr-3">
+          <label class="pb-1">{{ procedureCaption }}</label>
+          <cm-dictionary
+            formControlName="Procedure"
+            [dictionary]="dictionaryKey"
+            container="body"
+            [fieldLabelText]="procedureCaption"
+            [id]="'cm_' + arrayName + 'Procedure' + index"
+            [readonly]="gridReadOnly"
+            (changed)="onProcedure(index)"
+            [attr.data-testid]="testIds.procedure + '-' + index"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1">NHSN</label>
+          <cm-text
+            [formControlName]="scoreControl"
+            [id]="'cm_' + arrayName + 'Score' + index"
+            [readonly]="true"
+            [attr.data-testid]="testIds.cmText + '-' + (scoreControl)"
+          ></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

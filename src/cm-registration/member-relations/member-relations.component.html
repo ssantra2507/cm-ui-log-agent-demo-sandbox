@@ -1,0 +1,237 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column pt-2 pb-1 scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar: title left, tools right -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 main-title-container align-items-center">
+          <div class="title-container">
+            <h1 class="page-title mt-0">Member Relations</h1>
+          </div>
+          <div class="button-group d-flex align-items-center">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+              [attr.data-testid]="testIds.cmAppGenerateDocuments"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+              [attr.data-testid]="testIds.symplTertiaryButton"
+            >
+            </sympl-tertiary-button>
+            <cm-field-rules-icon [attr.data-testid]="testIds.cmFieldRulesIcon"></cm-field-rules-icon>
+            <sympl-tertiary-button
+              icon="si-message-square"
+              text="Comments"
+              (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+              [attr.data-testid]="testIds.commentsBtn"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+              [attr.data-testid]="testIds.helpBtn"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+    <!-- main form pane -->
+    <div
+      #mainform
+      class="container-fluid no-padding fill-available alloybody form-background member-relations-form ipad-container-padding mt-2"
+    >
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+          <sympl-tabs
+            has-separator="false"
+            active-index="0"
+            has-extended-separator="false"
+            #cmAlloyTabs
+            (selectedTabWithInfo)="selectedTabWithInfo($event)"
+            [attr.data-testid]="testIds.cmAlloyTabs"
+          >
+            <sympl-tab
+              [name]="headers.General"
+              disabled="false"
+              [selected]="selectedTabIndex === 1"
+              [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab + '-' + (headers.General)"
+            >
+              <div
+                class="container-fluid over-flow-x-auto px-0 pb-3"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-member-relations-general
+                  [theForm]="memberRelationsForm"
+                  [theModel]="memberRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isLoading]="isLoading"
+                  [isPatientDetailLoaded]="isDataLoaded"
+                  [isInquiry]="isInquiryMode || disableGeneralForm"
+                  [disableGeneralForm]="disableGeneralForm"
+                  [attr.data-testid]="testIds.cmMemberRelationsGeneral"
+                ></cm-member-relations-general>
+              </div>
+            </sympl-tab>
+            <sympl-tab
+              [name]="headers.Attribution"
+              disabled="false"
+              [selected]="selectedTabIndex === 2"
+              [icon]="isTabValid('Attribution') ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab2 + '-' + (headers.Attribution)"
+            >
+              <div
+                class="container-fluid over-flow-x-auto px-0"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-attribution
+                  [theForm]="memberRelationsForm"
+                  [theModel]="memberRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode || disableAttributionForm"
+                  [disableAttributionForm]="disableAttributionForm"
+                  formMode="MemberRelations"
+                  [attr.data-testid]="testIds.cmTabAttribution"
+                ></cm-tab-attribution>
+              </div>
+            </sympl-tab>
+            <!-- Department (tab 3), Agency (tab 4) and Provider (tab 5) Referrals are the cm-app-grid tabs: a
+                 collapsed summary row per referral with the detail form in the expansion.  One component, driven
+                 entirely by its descriptor.  The binding must stay [referralTab] and never [tab] - ngx-bootstrap's
+                 TabDirective has the selector `tab, [tab]` and would match, throwing NG0201 (CF-028).
+                 selectedTabIndex is 1-based and this loop starts at Department, tab 3: gridIndex + 3. -->
+            @for (refTab of gridReferralTabs; track refTab.arrayName; let gridIndex = $index) {
+            <sympl-tab
+              [name]="refTab.heading"
+              disabled="false"
+              [selected]="selectedTabIndex === gridIndex + 3"
+              [icon]="isTabValid(refTab.arrayName) ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab3 + '-' + (refTab.heading) + '-' + $index"
+            >
+              <div
+                class="container-fluid over-flow-x-auto px-0"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-member-relations-referrals-grid
+                  [theForm]="referralsArray(refTab.arrayName)"
+                  [referralTab]="refTab"
+                  [isInquiry]="isInquiryMode"
+                  [disableReferralsForm]="disableReferralsForm"
+                  [submittedInvalid]="submittedInvalid"
+                  [secureOverride]="secureOverride"
+                  [secureReason]="secureReasonFor(refTab.arrayName)"
+                  [secureComments]="secureCommentsFor(refTab.arrayName)"
+                  [expandedRowIndex]="referralsExpandedRow(refTab.arrayName)"
+                  (expandedRowIndexChanged)="referralsRowExpanded(refTab.arrayName, $event)"
+                  [attr.data-testid]="testIds.cmMemberRelationsReferralsGrid + '-' + $index"
+                ></cm-member-relations-referrals-grid>
+              </div>
+            </sympl-tab>
+            }
+            <!-- No fixed-row referral loop any more: Provider Referrals moved onto the cm-app-grid loop above, so
+                 fixedRowReferralTabs is empty and cm-tab-referrals is no longer instantiated by this form.  The
+                 component itself is untouched - Risk Event and Patient Relations still use it. -->
+            <!-- User Fields is the last tab, as it is on every other form that has one.  The extended screen it
+                 renders is the one the WebAPI fetched from MemberRelations.ExtScreenID (legacy
+                 Registration/MemberRel.vb:2444, UserFieldsSetUp on the same ID); when the episode has no extended
+                 screen there is no RootField and the tab renders empty rather than a broken form.
+                 deferRenderUntilSelected keeps the Formly build off the critical load path - loadUFOnSelect(), fired
+                 from selectedTabWithInfo, releases it on first selection. -->
+            <sympl-tab
+              [name]="headers.UserFields"
+              disabled="false"
+              [selected]="selectedTabIndex === 6"
+              [icon]="isTabValid('UserFields') && !isInvalidUF ? '' : 'si-alert-triangle'"
+              [attr.data-testid]="testIds.symplTab4 + '-' + (headers.UserFields)"
+            >
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                @if (extScreenData?.RootField) {
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === headers.UserFields"
+                  [userFieldsID]="'memberRelationsUserFields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
+                ></cm-tab-user-fields>
+                }
+              </div>
+            </sympl-tab>
+            <!-- No Comments tab (D-15): the Comments field is edited through the tools-bar Comments sidebar. -->
+          </sympl-tabs>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (page actions) -->
+<div class="container-fluid bottom-buttons lower-button-bar global-actions">
+  <div class="row mx-0">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div
+      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right"
+    >
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'MRELI'"
+          (click)="
+            cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
+          "
+          [attr.data-testid]="testIds.cancelBtn"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'MRELI'"
+          (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save &amp; close"
+          class="text-nowrap"
+          [hidden]="functionCode === 'MRELI'"
+          (click)="saveForm(true); onClosePillFromCancel(this.storageKey)"
+          [attr.data-testid]="testIds.saveCloseBtn"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap"
+          [hidden]="functionCode !== 'MRELI' || !isInquiryMode"
+          (click)="
+            cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
+          "
+          [attr.data-testid]="testIds.closeBtn"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    <div class="col d-sm-none d-xs-none d-md-flex ps-0"></div>
+  </div>
+</div>

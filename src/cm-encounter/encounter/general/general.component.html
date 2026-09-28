@@ -21,6 +21,7 @@
               formControlName="EncounterTypeCurrent"
               dictionary="EncounterType"
               [cmclass]="hasError(theForm.get('EncounterTypeCurrent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.encounterTypeCurrent"
             ></cm-dictionary>
           </div>
         </div>
@@ -47,10 +48,11 @@
               [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [readonly]="isInquiry"
               [currentDateError]="validationError(theForm.get('StartDate'))"
+              [attr.data-testid]="testIds.startDate"
             ></cm-date>
             <!--Do not remove these two fields as they are required to proces the some of the rules on appVars-->
-            <input id="DateTimeStart" [hidden]="true" type="text" />
-            <input id="DateTimeEnd" [hidden]="true" type="text" />
+            <input id="DateTimeStart" [hidden]="true" type="text" [attr.data-testid]="testIds.dateTimeStart" />
+            <input id="DateTimeEnd" [hidden]="true" type="text" [attr.data-testid]="testIds.dateTimeEnd" />
           </div>
         </div>
 
@@ -79,6 +81,7 @@
               (cleared)="this.clearAccountNumber()"
               (changed)="this.clearAccountNumber()"
               [readonly]="this.encounterOID !== 0"
+              [attr.data-testid]="testIds.facility"
             ></cm-dictionary>
           </div>
         </div>
@@ -104,6 +107,7 @@
                   (changed)="appVarDateTimeChange()"
                   [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [readonly]="isInquiry"
+                  [attr.data-testid]="testIds.startTime"
                 ></cm-time>
                 @if (hasError(theForm.get('StartTime'))) {
                 <span class="text-invalid mt-1">{{ validationError(theForm.get('StartTime'), 'Start Time') }}</span>
@@ -124,6 +128,7 @@
                   cmclass="form-icon-field"
                   [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [readonly]="isInquiry"
+                  [attr.data-testid]="testIds.endTime"
                 ></cm-time>
                 @if (!isInpatient && hasError(theForm.get('EndTime'))) {
                 <span class="text-invalid mt-1">{{ validationError(theForm.get('EndTime'), 'End Time') }}</span>
@@ -146,6 +151,7 @@
               [readonly]="this.encounterOID !== 0"
               (onblur)="accountNumberValidation()"
               [cmclass]="hasError(theForm.get('AccountNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.accountNo"
             ></cm-text>
           </div>
         </div>
@@ -179,7 +185,7 @@
               container="body"
               class="w-100"
             >
-              <input #timeInput type="text" class="form-control" disabled [value]="calcElapsedTime()" />
+              <input #timeInput type="text" class="form-control" disabled [value]="calcElapsedTime()" [attr.data-testid]="testIds.timeInput" />
             </div>
           </div>
           } @if (isInpatient) {
@@ -188,6 +194,7 @@
               formControlName="AdmittingStatus"
               dictionary="AdmitStatus"
               cmclass="form-icon-field"
+              [attr.data-testid]="testIds.admittingStatus"
             ></cm-dictionary>
           </div>
           }
@@ -252,6 +259,7 @@
                     [dictionaryFilter]="encounterTypesToDictionaryFilter()"
                     [cmclass]="hasError(item.get('EncounterIDType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                     fieldLabelText="Type"
+                    [attr.data-testid]="testIds.encounterIdType + '-' + $index"
                   ></cm-dictionarylocal>
                 </div>
                 <div class="col-4 input-group-custom input-group-multiple form-icon-wrapper my-1">
@@ -270,6 +278,7 @@
                     container="body"
                     maxlength="20"
                     class="w-100"
+                    [attr.data-testid]="testIds.encounterIdNumber + '-' + $index"
                   ></cm-text>
                 </div>
                 <div class="col-1 my-1 min-w-20-px align-self-center">
@@ -281,6 +290,7 @@
                     (focus)="this.setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)"
                     [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                     (click)="removeItem(i, item, gridNameList.EncounterIDNumbersGrid); errorCheck(item)"
+                    [attr.data-testid]="testIds.encounterIdMenuIBtn + '-' + $index"
                   >
                     <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                   </button>
@@ -309,6 +319,7 @@
                     [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
                     class="m-2"
                     (click)="toggleViewMoreViewLess()"
+                    [attr.data-testid]="testIds.symplTertiaryButton"
                   ></sympl-tertiary-button>
                 </div>
               </div>
@@ -336,7 +347,7 @@
           </div>
           } @if (isInpatient) {
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="AdmittingService" dictionary="Services"></cm-dictionary>
+            <cm-dictionary formControlName="AdmittingService" dictionary="Services" [attr.data-testid]="testIds.admittingService"></cm-dictionary>
           </div>
           } @if (!isInpatient) {
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
@@ -344,6 +355,7 @@
               formControlName="PrimaryCarePhysician"
               dictionary="Providers"
               [cmclass]="hasError(theForm.get('PrimaryCarePhysician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.primaryCarePhysician"
             ></cm-dictionary>
           </div>
           }
@@ -354,7 +366,7 @@
         <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label for="inpPrincipalPayer">Principal Payer</label></div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
-            <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
+            <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer" [attr.data-testid]="testIds.principalPayer"></cm-dictionary>
           </div>
           <div class="col-1 align-self-center">
             <sympl-icon-button
@@ -374,6 +386,7 @@
                   payermodal
                 )
               "
+              [attr.data-testid]="testIds.payerInfoBtn"
             ></sympl-icon-button>
           </div>
         </div>
@@ -383,7 +396,7 @@
         <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label for="inpSecondaryPayer">Secondary Payer</label></div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
-            <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer"></cm-dictionary>
+            <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer" [attr.data-testid]="testIds.secondaryPayer"></cm-dictionary>
           </div>
           <div class="col-1 align-self-center">
             <sympl-icon-button
@@ -403,6 +416,7 @@
                   payermodal
                 )
               "
+              [attr.data-testid]="testIds.payerInfoBtn2"
             ></sympl-icon-button>
           </div>
         </div>
@@ -468,6 +482,7 @@
                       (cleared)="fillLastItem(item, providersTemplate); updateProviders()"
                       [cmclass]="hasError(item.get('ProviderType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                       fieldLabelText="Provider Type"
+                      [attr.data-testid]="testIds.providerType + '-' + $index"
                     ></cm-dictionarylocal>
                   </div>
                   <div
@@ -486,6 +501,7 @@
                       class="w-100"
                       [cmclass]="hasError(item.get('Provider')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                       fieldLabelText="Provider Name"
+                      [attr.data-testid]="testIds.provider + '-' + $index"
                     ></cm-dictionary>
                   </div>
                   <div class="col-1 px-0 my-1 min-w-20-px align-self-center">
@@ -497,6 +513,7 @@
                       (focus)="this.setCurrentRow(i, gridNameList.ProvidersGrid)"
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item, gridNameList.ProvidersGrid); updateProviders()"
+                      [attr.data-testid]="testIds.providerMenuIBtn + '-' + $index"
                     >
                       <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                     </button>
@@ -512,6 +529,7 @@
                     [text]="'View ' + (isProvidersTabBtnClicked ? 'Less' : 'More')"
                     class="m-2"
                     (click)="toggleProvidersBtnClicked()"
+                    [attr.data-testid]="testIds.symplTertiaryButton2"
                   ></sympl-tertiary-button>
                 </div>
               </div>

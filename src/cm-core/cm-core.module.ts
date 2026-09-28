@@ -47,6 +47,7 @@ import { FocuslookupComponent } from './modal/focuslookup/focuslookup.component'
 import { GridCommentComponent } from './modal/gridcomment/gridcomment.component';
 import { MessageComponent } from './modal/message/message.component';
 import { PatientlookupComponent } from './modal/patientlookup/patientlookup.component';
+import { SelectCaseComponent } from './modal/selectcase/selectcase.component';
 import { ProcesslookupComponent } from './modal/processlookup/processlookup.component';
 import { SelectfocusComponent } from './modal/selectfocus/selectfocus.component';
 import { AttributionComponent } from './tabcomponents/attribution/attribution.component';
@@ -259,6 +260,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     NgxSpinnerModule,
     NgxExtendedPdfViewerModule,
     ToastComponent,
+    SelectCaseComponent,
   ],
   exports: [
     DictLookupComponent,

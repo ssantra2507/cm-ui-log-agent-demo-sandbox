@@ -35,6 +35,7 @@ import {
   ReporTrackReportParameter,
   ReporTrackService,
   UserReportDefn,
+  UserReportDefnUserQuestions,
 } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -63,7 +64,11 @@ import { extReporTrackDocument } from 'src/cm-core/modal/dictlookup/generate-doc
 import { ScheduledReportTabComponent } from 'src/cm-reporting/scheduled-report-tab/scheduled-report-tab.component';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
-import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import {
+  StandardReportCompilePayload,
+  StandardReportTabComponent, StandardReportTabState,
+} from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
+import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
   GroupItemDefinition,
   SelectionCriteriaSnapshot,
@@ -71,7 +76,7 @@ import {
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 enum ReportType {
   Tabular = 0,
   Worksheet = 1,
@@ -98,6 +103,7 @@ interface GroupItemData {
   selectionCriteriaModel: Record<string, unknown>;
   multiTextEntries: Record<string, string[]>;
   multiDictEntries: Record<string, DictTerm[]>;
+  allFacilitiesMap: Record<string, boolean>;
   resolvedDictionaryKeys: Set<string>;
   cachedSelectionCriteriaFields: FormlyFieldConfig[] | null;
   currentParameters: ReporTrackReportParameter[];
@@ -144,6 +150,7 @@ interface ReportProcessingPillState {
   showSelectionCriteria: boolean;
   multiTextEntries: Record<string, string[]>;
   multiDictEntries: Record<string, DictTerm[]>;
+  allFacilitiesMap: Record<string, boolean>;
   functionList: ISymplDropdownOption[];
   hasDocumentSelectionCriteria: boolean;
   outputList: ISymplDropdownOption[];
@@ -153,10 +160,12 @@ interface ReportProcessingPillState {
   groupRecordSelection: boolean;
   groupSelectedEpisodes: EpisodeEntry[];
   currentParameters: ReporTrackReportParameter[];
+  currentQuestions: UserReportDefnUserQuestions[];
   predefinedSelectionCriteria: ReporTrackReportParameter[];
   currentReportTypeInfo: UserReportDefn | null;
   currentReportDefinition: ReporTrackReport | null;
   scheduledReports?: ScheduledReportsState | null;
+  standardReportsState?: StandardReportTabState | null;
   activeTab?: string;
   scheduleSidebarOpen?: boolean;
   scheduleSnapshot?: SelectionCriteriaSnapshot | null;
@@ -254,6 +263,9 @@ export class UserReportProcessComponent
   // Multi-select dictionary entries for InList/NotInList params with dictionary
   public multiDictEntries: Record<string, DictTerm[]> = {};
 
+  // All-facilities checkbox state for Indicator params (key → boolean)
+  public allFacilitiesMap: Record<string, boolean> = {};
+
   // Track which params resolved as dictionary fields
   private resolvedDictionaryKeys = new Set<string>();
   private cachedSelectionCriteriaFields: FormlyFieldConfig[] | null = null;
@@ -278,6 +290,7 @@ export class UserReportProcessComponent
 
   // Report definition
   private currentParameters: ReporTrackReportParameter[] = [];
+  private currentQuestions: UserReportDefnUserQuestions[] = [];
   private predefinedSelectionCriteria: ReporTrackReportParameter[] = [];
   public currentReportDefinition: ReporTrackReport | null = null;
   public currentReportTypeInfo: UserReportDefn | null = null;
@@ -312,14 +325,26 @@ export class UserReportProcessComponent
 
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
   @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
+  @ViewChild(StandardReportTabComponent) standardReportTab?: StandardReportTabComponent;
 
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
+  private cachedStandardReportsState: StandardReportTabState | null = null;
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
   }
 
-  constructor() {
+  onStandardReportsStateChanged(state: StandardReportTabState): void {
+    this.cachedStandardReportsState = state;
+    if (this.activeTab() === 'Standard reports') {
+      const reportName = state?.selectedReport
+        ? (state.standardReportList ?? []).find((r) => r.key === state.selectedReport)?.text ?? ''
+        : '';
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportName);
+    }
+  }
+  public isScheduleButtonHidden = false;
+  constructor(protected commonPropertiesService: CommonPropertiesService) {
     super(
       inject(AuthenticationService),
       inject(PatientService),
@@ -348,6 +373,7 @@ export class UserReportProcessComponent
     this.midasUser = this.authenticationService.getUser();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
+    this.isScheduleButtonHidden = this.getUserAccess('RSMAI');
 
     this.setTabAccess();
 
@@ -458,8 +484,20 @@ export class UserReportProcessComponent
         }
       });
     } else if (tab === 'Standard reports') {
+      if (this.showScheduleSidebar()) {
+        this.tabSwitchSidebarState = {
+          snapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
+          groupDefs: this.scheduleGroupDefinitions(),
+          componentState: this.userScheduleReport?.getStateForStorage() ?? null,
+        };
+        this.closeScheduleSidebar();
+      }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
-      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      const stdState = this.standardReportTab?.getStateForStorage() ?? this.cachedStandardReportsState;
+      const stdReportName = stdState?.selectedReport
+        ? (stdState.standardReportList ?? []).find((r) => r.key === stdState.selectedReport)?.text ?? ''
+        : '';
+      this.openItemsService.setItemDescription(this.footerItemIndex, stdReportName);
       this.rewriteURL('SR' as MidasFunctions);
     } else {
       // Leaving Scheduled reports — strip the sidebar body class so the User
@@ -556,6 +594,7 @@ export class UserReportProcessComponent
         showSelectionCriteria: this.showSelectionCriteria(),
         multiTextEntries: this.multiTextEntries,
         multiDictEntries: this.multiDictEntries,
+        allFacilitiesMap: this.allFacilitiesMap,
         functionList: this.functionList(),
         hasDocumentSelectionCriteria: this.hasDocumentSelectionCriteria(),
         outputList: this.outputList(),
@@ -565,10 +604,12 @@ export class UserReportProcessComponent
         groupRecordSelection: this.groupRecordSelection(),
         groupSelectedEpisodes: this.groupSelectedEpisodes(),
         currentParameters: this.currentParameters,
+        currentQuestions: this.currentQuestions,
         predefinedSelectionCriteria: this.predefinedSelectionCriteria,
         currentReportTypeInfo: this.currentReportTypeInfo,
         currentReportDefinition: this.currentReportDefinition,
         scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+        standardReportsState: this.standardReportTab?.getStateForStorage() ?? this.cachedStandardReportsState,
         activeTab: this.activeTab(),
         scheduleSidebarOpen: this.showScheduleSidebar(),
         scheduleSnapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
@@ -600,6 +641,7 @@ export class UserReportProcessComponent
     this.showSelectionCriteria.set(pillState.showSelectionCriteria);
     this.multiTextEntries = pillState.multiTextEntries;
     this.multiDictEntries = pillState.multiDictEntries;
+    this.allFacilitiesMap = pillState.allFacilitiesMap || {};
     this.functionList.set(pillState.functionList);
     this.hasDocumentSelectionCriteria.set(pillState.hasDocumentSelectionCriteria);
     this.outputList.set(pillState.outputList);
@@ -611,6 +653,7 @@ export class UserReportProcessComponent
     this.currentReportTypeInfo = pillState.currentReportTypeInfo;
     this.currentReportDefinition = pillState.currentReportDefinition;
     this.currentParameters = pillState.currentParameters;
+    this.currentQuestions = pillState.currentQuestions;
     this.predefinedSelectionCriteria = pillState.predefinedSelectionCriteria;
 
     controls.reportType.setValue(pillState.formValues.reportType, { emitEvent: false });
@@ -647,24 +690,37 @@ export class UserReportProcessComponent
           next: (fields) => {
             this.cachedSelectionCriteriaFields = fields;
             this.selectionCriteriaFields.set(fields);
+            this.applyMinDateValidatorsToRangeFields(fields);
             this.resolvedDictionaryKeys = new Set(
               fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
             );
             fields
               .filter((f) => f.type === 'cm-formly-dictionary')
               .forEach((f) => {
-                if (f.props?.multiple || f.templateOptions?.multiple) {
-                  f.hooks = {
-                    onInit: (field) => {
-                      field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                        if (val?.OID || val?.Name) {
+                const existingOnInit = f.hooks?.onInit;
+                const isMulti = f.props?.multiple || (f as ExtendedFormlyFieldConfig).templateOptions?.multiple;
+                f.hooks = {
+                  ...f.hooks,
+                  onInit: (field) => {
+                    existingOnInit?.(field);
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        if (isMulti) {
                           this.addDictEntryFromField(field);
+                        } else {
+                          this.selectionCriteriaModel[field.key.toString()] = val;
                         }
-                      });
-                    },
-                  };
-                }
+                      }
+                    });
+                  },
+                };
               });
+            fields.filter((f) => this.isIndicatorField(f)).forEach((f) => {
+              const key = f.key?.toString();
+              if (key && this.allFacilitiesMap[key] && f.props) {
+                f.props.disabled = true;
+              }
+            });
             this.addSelectionCriteriaControls();
             this.restoreLookupControlValues(fields);
           },
@@ -707,6 +763,13 @@ export class UserReportProcessComponent
         this.cdRef.detectChanges();
       }, 0);
     }
+    if (pillState.standardReportsState) {
+      this.cachedStandardReportsState = pillState.standardReportsState;
+      setTimeout(() => {
+        this.standardReportTab?.restoreState(pillState.standardReportsState);
+        this.cdRef.detectChanges();
+      }, 0);
+    }
     if (this.functionCode === ('RSPRE' as MidasFunctions)) {
       this.activeTab.set('Scheduled reports');
     } else if (this.functionCode === ('SR' as MidasFunctions)) {
@@ -746,6 +809,7 @@ export class UserReportProcessComponent
     this.showSelectionCriteria.set(false);
     this.multiTextEntries = {};
     this.multiDictEntries = {};
+    this.allFacilitiesMap = {};
     this.resolvedDictionaryKeys.clear();
 
     this.groupItems.set([]);
@@ -754,6 +818,7 @@ export class UserReportProcessComponent
     this.currentReportDefinition = null;
     this.currentDocumentResponses.set([]);
     this.currentParameters = [];
+    this.currentQuestions = [];
     this.predefinedSelectionCriteria = [];
     this.functionList.set([]);
     this.hasDocumentSelectionCriteria.set(false);
@@ -829,6 +894,9 @@ export class UserReportProcessComponent
             this.spinner.hide();
             this.clearSelectionCriteria();
             criteria.reportType.setValue(typeInfo?.ReportType || '');
+            if (typeInfo?.ReportType === 'Crystal') {
+              this.loadUserReportSelectionCriteria(typeInfo);
+            }
             return EMPTY;
           }
 
@@ -892,6 +960,7 @@ export class UserReportProcessComponent
                         selectionCriteriaModel: {},
                         multiTextEntries: {},
                         multiDictEntries: {},
+                        allFacilitiesMap: {},
                         resolvedDictionaryKeys: new Set<string>(),
                         cachedSelectionCriteriaFields: null,
                         currentParameters: report?.Parameters?.filter((p) => p.PromptForValues) || [],
@@ -1212,8 +1281,16 @@ export class UserReportProcessComponent
   }
 
   public loadHelpDocument(): void {
-    const help_Arg = this.activeTab() === 'Scheduled reports' ? 'Scheduled_reports' : 'User_Reports';
-    this.helpService.loadHelpDocument(help_Arg);
+    const tab = this.activeTab();
+    let helpArg: string;
+    if (tab === 'Scheduled reports') {
+      helpArg = 'Scheduled_reports';
+    } else if (tab === 'Standard reports') {
+      helpArg = this.standardReportTab?.helpTopic() ?? 'Standard_reports';
+    } else {
+      helpArg = 'User_Reports';
+    }
+    this.helpService.loadHelpDocument(helpArg);
   }
 
   public openScheduleSidebar(): void {
@@ -1301,9 +1378,46 @@ export class UserReportProcessComponent
 
   public compileReport(): void {
     this.compileAttempted.set(true);
+    this.markRangeFieldsRequiredErrors(this.selectionCriteriaFields(), this.selectionCriteriaModel);
+    for (const gItem of this.groupItems()) {
+      this.markRangeFieldsRequiredErrors(gItem.selectionCriteriaFields, gItem.selectionCriteriaModel);
+    }
+
+    const reportInfoType = this.currentReportTypeInfo.ReportType;
+
+    if (reportInfoType === 'Crystal') {
+      // Launch Report Viewer
+      const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
+      const reportInstance =
+        sessionStorage.getItem('crystalReportInstance') === null
+          ? 1
+          : +sessionStorage.getItem('crystalReportInstance') + 1;
+      sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
+      const parameters = JSON.stringify({
+        name: this.currentReportTypeInfo.CrystalReportNames[0].Name,
+        OID: this.currentReportTypeInfo.OID,
+        sessionID: this.midasUser?.SessionID?.toString() || '',
+        version: require('../../../package.json').version,
+        user: this.midasUser.Code,
+        reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
+        questions: this.currentQuestions,
+        selectionCriteria: this.buildCrystalSelectionCriteria(),
+        criteriaFields,
+      });
+      // Per-instance key so concurrent viewers don't overwrite each other.
+      this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
+      this.router.navigate(['/reporting/crystalviewer', reportInstance]);
+      return;
+    }
 
     const criteria = this.userReportForm.controls.ReportCreteria.controls;
-    if (!criteria.report.value || !criteria.output.value || !this.userReportForm.valid) {
+    const baseControlsInvalid =
+      !criteria.report.value ||
+      !criteria.output.value ||
+      criteria.episodeEntry.invalid ||
+      criteria.delimiter.invalid ||
+      criteria.customDelimiter.invalid;
+    if (baseControlsInvalid) {
       this.toastService.ErrorToast('Please fill all required fields');
       this.userReportForm.markAllAsTouched();
       return;
@@ -1398,6 +1512,39 @@ export class UserReportProcessComponent
       const documentViewerUrl = this.generateDocumentViewerURL(documentFunction, output);
       window.open(documentViewerUrl, '_blank');
     }
+  }
+
+  /**
+   * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
+   * fully-built StdReport payload. Serializes the compile request and opens the shared compile
+   * viewer with `kind=standard` so the viewer routes it through the StandardReport WebAPI
+   * pipeline. This is the ONLY path that sets kind=standard — ReporTrack reports (including those
+   * that use the "Standard Window" output device, i.e. output=standard) never come through here.
+   */
+  public onStandardCompile(payload: StandardReportCompilePayload): void {
+    const compileData: StandardReportCompileRequest = {
+      StdReport: payload.stdReport,
+      ReportName: payload.reportName,
+      UserReportName: payload.userReportName,
+      OutputDevice: payload.stdReport?.OutputDevice ?? 'Standard Window',
+      userId: this.midasUser?.OID,
+      sessionID: this.midasUser?.SessionID,
+      userName: this.midasUser?.Name || '',
+    };
+
+    const storageKey = `report-compile-data-${payload.reportName}-${Date.now()}`;
+    localStorage.setItem(storageKey, JSON.stringify(compileData));
+
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const params = new URLSearchParams({
+      name: payload.reportName,
+      output: payload.output,
+      kind: 'standard',
+      userId: this.midasUser?.OID?.toString() || '',
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      storageKey,
+    });
+    window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
   }
 
   private compileGroupReport(): void {
@@ -1578,8 +1725,18 @@ export class UserReportProcessComponent
   }
 
   private hasEmptyRequiredSelectionCriteria(): boolean {
-    // Check required date fields
-    const dateParams = this.currentParameters.filter((p) => p.DataType === 'Date');
+    // Check indicator params — range and facilities both required
+    for (const param of this.currentParameters.filter(p => this.parameterProcessor.isIndicatorParam(p))) {
+      const paramKey = param.OID?.toString() || param.DisplayName;
+      const startVal = this.selectionCriteriaModel[`${paramKey}_start`];
+      const endVal = this.selectionCriteriaModel[`${paramKey}_end`];
+      if (!startVal || !endVal) return true;
+      const allFacilities = !!this.allFacilitiesMap[paramKey];
+      if (!allFacilities && (!this.multiDictEntries[paramKey] || this.multiDictEntries[paramKey].length === 0)) return true;
+    }
+
+    // Check required date fields (Moment fields are optional)
+    const dateParams = this.currentParameters.filter(p => p.DataType === 'Date');
     for (const param of dateParams) {
       const paramKey = param.OID?.toString() || param.DisplayName;
       if (param.Operator === 'Between' || param.Operator === 'NotBetween') {
@@ -1592,13 +1749,33 @@ export class UserReportProcessComponent
       }
     }
 
-    // Check required dictionary fields
+    // Check required text fields
     for (const field of this.selectionCriteriaFields()) {
-      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+      if (this.isTextFieldEmpty(field)) return true;
+    }
+
+    // Check required dictionary fields (skip indicator params — already checked above)
+    for (const field of this.selectionCriteriaFields()) {
+      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
         const key = field.key?.toString();
-        const entries = this.multiDictEntries[key];
-        if (!entries || entries.length === 0) return true;
+        const isMulti = field.props?.multiple;
+        if (isMulti) {
+          const entries = this.multiDictEntries[key];
+          if (!entries || entries.length === 0) return true;
+        } else {
+          if (!this.selectionCriteriaModel[key]) return true;
+        }
       }
+    }
+
+    // Check date range end-before-start
+    for (const field of this.selectionCriteriaFields()) {
+      if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field)) return true;
+    }
+
+    // Check minimum/maximum date
+    for (const field of this.selectionCriteriaFields()) {
+      if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field) || this.isDateAfterMaximum(field))) return true;
     }
 
     return false;
@@ -1607,15 +1784,31 @@ export class UserReportProcessComponent
   private hasEmptyGroupItemSelectionCriteria(): boolean {
     for (const gItem of this.groupItems()) {
       if (!gItem.showSelectionCriteria) continue;
+      for (const param of gItem.currentParameters.filter(p => this.parameterProcessor.isIndicatorParam(p))) {
+        const paramKey = param.OID?.toString() || param.DisplayName;
+        const startVal = gItem.selectionCriteriaModel[`${paramKey}_start`];
+        const endVal = gItem.selectionCriteriaModel[`${paramKey}_end`];
+        if (!startVal || !endVal) return true;
+        const allFacilities = !!(gItem.allFacilitiesMap || {})[paramKey];
+        if (!allFacilities && (!gItem.multiDictEntries[paramKey] || gItem.multiDictEntries[paramKey].length === 0)) return true;
+      }
       for (const field of gItem.selectionCriteriaFields) {
+        if (this.isTextFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
         if (this.isDateField(field) || this.isDateRangeField(field)) {
           if (this.isDateFieldEmpty(field, gItem.selectionCriteriaModel)) return true;
         }
-        if (field.type === 'cm-formly-dictionary' && field.props?.mandatory) {
+        if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
           const key = field.key?.toString();
-          const entries = gItem.multiDictEntries[key];
-          if (!entries || entries.length === 0) return true;
+          const isMulti = field.props?.multiple;
+          if (isMulti) {
+            const entries = gItem.multiDictEntries[key];
+            if (!entries || entries.length === 0) return true;
+          } else {
+            if (!gItem.selectionCriteriaModel[key]) return true;
+          }
         }
+        if (this.isDateRangeField(field) && this.isDateRangeEndBeforeStart(field, gItem.selectionCriteriaModel)) return true;
+        if ((this.isDateField(field) || this.isDateRangeField(field)) && (this.isDateBeforeMinimum(field, gItem.selectionCriteriaModel) || this.isDateAfterMaximum(field, gItem.selectionCriteriaModel))) return true;
       }
     }
     return false;
@@ -1791,6 +1984,35 @@ export class UserReportProcessComponent
     return { Parameters: parameters };
   }
 
+  private buildQuestionsSelectionCriteriaPayload(): { Parameters: UserReportDefnUserQuestions[] } {
+    const parameters = this.currentQuestions
+      .map((param) => {
+        const paramKey = param.Prompt.replace(' ', '');
+
+        if (this.resolvedDictionaryKeys.has(paramKey)) {
+          const dictValue = this.selectionCriteriaModel[paramKey];
+          if (!dictValue) return null;
+          const dictValues = Array.isArray(dictValue) ? dictValue : [dictValue];
+          const predicateValues: DictTerm[] = dictValues.map((v: DictTerm) => ({
+            OID: v.OID ?? 0,
+            Name: v.Name ?? '',
+            Code: v.Code ?? '',
+          }));
+          return { ...param, PredicateValues: predicateValues };
+        }
+
+        const modelValue = this.selectionCriteriaModel[paramKey];
+        if (!modelValue) return null;
+        return {
+          ...param,
+          PredicateValues: [{ OID: 0, Name: String(modelValue) }],
+        };
+      })
+      .filter(Boolean) as UserReportDefnUserQuestions[];
+
+    return { Parameters: parameters };
+  }
+
   private loadSelectionCriteria(reportDef: ReporTrackReport): void {
     const parameters = reportDef.Parameters?.filter((param) => !!param.PromptForValues) || [];
 
@@ -1815,6 +2037,7 @@ export class UserReportProcessComponent
           this.cachedSelectionCriteriaFields = fields;
           this.showSelectionCriteria.set(true);
           this.selectionCriteriaFields.set(fields);
+          this.applyMinDateValidatorsToRangeFields(fields);
           this.selectionCriteriaModel = {};
           this.resolvedDictionaryKeys = new Set(
             fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
@@ -1822,17 +2045,20 @@ export class UserReportProcessComponent
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              if (f.props?.multiple || f.templateOptions?.multiple) {
-                f.hooks = {
-                  onInit: (field) => {
-                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                      if (val?.OID || val?.Name) {
+              const isMulti = f.props?.multiple || (f as ExtendedFormlyFieldConfig).templateOptions?.multiple;
+              f.hooks = {
+                onInit: (field) => {
+                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      if (isMulti) {
                         this.addDictEntryFromField(field);
+                      } else {
+                        this.selectionCriteriaModel[field.key.toString()] = val;
                       }
-                    });
-                  },
-                };
-              }
+                    }
+                  });
+                },
+              };
             });
           this.addSelectionCriteriaControls();
         },
@@ -1850,7 +2076,9 @@ export class UserReportProcessComponent
     this.selectionCriteriaModel = {};
     this.multiTextEntries = {};
     this.multiDictEntries = {};
+    this.allFacilitiesMap = {};
     this.currentParameters = [];
+    this.currentQuestions = [];
     this.predefinedSelectionCriteria = [];
     this.resolvedDictionaryKeys.clear();
     this.cachedSelectionCriteriaFields = null;
@@ -2019,11 +2247,98 @@ export class UserReportProcessComponent
     criteriaGroup.get(fieldKey)?.setValue(null);
   }
 
-  isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
+  isIndicatorRangeEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const key = field.key?.toString();
+    const m = model || this.selectionCriteriaModel;
+    return !m[`${key}_start`] || !m[`${key}_end`];
+  }
+
+  isIndicatorRangeHasErrors(field: FormlyFieldConfig): boolean {
+    const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
+    if (!rangeConfig?.fieldGroup) return false;
+    return rangeConfig.fieldGroup.some(sub => sub.formControl?.status === 'INVALID');
+  }
+
+  isIndicatorFacilitiesEmpty(field: FormlyFieldConfig, allFacilitiesMap?: Record<string, boolean>, multiDictEntries?: Record<string, DictTerm[]>): boolean {
+    const key = field.key?.toString();
+    const afMap = allFacilitiesMap || this.allFacilitiesMap;
+    const entries = multiDictEntries || this.multiDictEntries;
+    if (afMap[key]) return false;
+    return !entries[key] || entries[key].length === 0;
+  }
+
+  isIndicatorField(field: FormlyFieldConfig): boolean {
+    return (field as ExtendedFormlyFieldConfig).data?.fieldType === 'IndicatorFacilities';
+  }
+
+  getIndicatorRangeConfig(field: FormlyFieldConfig): FormlyFieldConfig | null {
+    return (field as ExtendedFormlyFieldConfig).data?.rangeConfig || null;
+  }
+
+  getIndicatorName(field: FormlyFieldConfig): string {
+    return (field as ExtendedFormlyFieldConfig).data?.indicatorName || field.props?.label as string || '';
+  }
+
+  toggleAllFacilities(fieldKey: string, checked: boolean, field: FormlyFieldConfig): void {
+    this.allFacilitiesMap = { ...this.allFacilitiesMap, [fieldKey]: checked };
+    if (field.props) {
+      field.props.disabled = checked;
+    }
+    if (checked) {
+      this.multiDictEntries[fieldKey] = [];
+      this.selectionCriteriaModel[fieldKey] = [];
+      const criteriaGroup = this.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.get(fieldKey)?.setValue({ OID: 0, Name: '', Code: '' }, { emitEvent: false });
+    }
+  }
+
+  toggleGroupItemAllFacilities(gItem: GroupItemData, fieldKey: string, checked: boolean, field: FormlyFieldConfig): void {
+    if (field.props) {
+      field.props.disabled = checked;
+    }
+    this.groupItems.update((items) =>
+      items.map((item) =>
+        item === gItem
+          ? {
+              ...item,
+              allFacilitiesMap: { ...item.allFacilitiesMap, [fieldKey]: checked },
+              multiDictEntries: checked ? { ...item.multiDictEntries, [fieldKey]: [] } : item.multiDictEntries,
+              selectionCriteriaModel: checked ? { ...item.selectionCriteriaModel, [fieldKey]: [] } : item.selectionCriteriaModel,
+            }
+          : item
+      )
+    );
+  }
+
+  getDictEntryDisplay(field: FormlyFieldConfig, entry: DictTerm): string {
+    const displayFields: string[] = (field as ExtendedFormlyFieldConfig).props?.displayFields as string[];
+    if (displayFields?.includes('Code') && entry.Code) return entry.Code;
+    return entry.Name ?? '';
+  }
+
+  isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>, model?: Record<string, unknown>): boolean {
     if (!field.props?.mandatory) return false;
     const key = field.key?.toString();
-    const dict = entries || this.multiDictEntries;
-    return !dict[key] || dict[key].length === 0;
+    const isMulti = field.props?.multiple;
+    if (isMulti) {
+      const dict = entries || this.multiDictEntries;
+      return !dict[key] || dict[key].length === 0;
+    }
+    const m = model || this.selectionCriteriaModel;
+    const val = m[key] as DictTerm | undefined;
+    return !val?.OID && !val?.Name;
+  }
+
+  isTextField(field: FormlyFieldConfig): boolean {
+    return field.type === 'cm-formly-text';
+  }
+
+  isTextFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    if (!this.isTextField(field)) return false;
+    if (!field.props?.mandatory) return false;
+    const m = model || this.selectionCriteriaModel;
+    const val = m[field.key?.toString()] as string;
+    return !val || val.toString().trim() === '';
   }
 
   isDateField(field: FormlyFieldConfig): boolean {
@@ -2051,16 +2366,279 @@ export class UserReportProcessComponent
     );
   }
 
+  private readonly MIN_DATE = new Date(1800, 0, 1);
+  private readonly MAX_DATE = new Date(2700, 0, 1);
+
+  isDateBeforeMinimum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      const val = m[field.key?.toString()] as string;
+      if (!val) return false;
+      const d = new Date(val);
+      return d < this.MIN_DATE;
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .some(f => {
+          const val = m[f.key?.toString()] as string;
+          if (!val) return false;
+          const d = new Date(val);
+          return d < this.MIN_DATE;
+        });
+    }
+    return false;
+  }
+
+  isDateAfterMaximum(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    const m = model || this.selectionCriteriaModel;
+    if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
+      const val = m[field.key?.toString()] as string;
+      if (!val) return false;
+      const d = new Date(val);
+      return d >= this.MAX_DATE;
+    }
+    if (field.fieldGroup) {
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .some(f => {
+          const val = m[f.key?.toString()] as string;
+          if (!val) return false;
+          const d = new Date(val);
+          return d >= this.MAX_DATE;
+        });
+    }
+    return false;
+  }
+
+  private markRangeFieldsRequiredErrors(fields: FormlyFieldConfig[], model: Record<string, unknown>): void {
+    for (const field of fields) {
+      if (!field.fieldGroup) continue;
+      for (const sub of field.fieldGroup) {
+        if (sub.type !== 'cm-formly-date' || (sub as ExtendedFormlyFieldConfig).data?.isMoment) continue;
+        if (!model[sub.key?.toString()]) {
+          const errs = { ...sub.formControl?.errors, message: 'Required' };
+          sub.formControl?.setErrors(errs);
+        }
+      }
+    }
+
+    // Indicator month range fields
+    for (const field of fields) {
+      const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
+      if (!rangeConfig?.fieldGroup) continue;
+      for (const sub of rangeConfig.fieldGroup) {
+        if (sub.type !== 'cm-formly-date') continue;
+        if (!model[sub.key?.toString()]) {
+          const errs = { ...sub.formControl?.errors, message: 'Required' };
+          sub.formControl?.setErrors(errs);
+        }
+      }
+    }
+  }
+
+  private parseMonthDate(val: string): Date | null {
+    if (!val) return null;
+    const parts = val.split('/');
+    if (parts.length === 2) {
+      const month = parseInt(parts[0], 10) - 1;
+      const year = parseInt(parts[1], 10);
+      if (!isNaN(month) && !isNaN(year)) return new Date(year, month, 1);
+    }
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  private applyMinDateValidatorsToRangeFields(fields: FormlyFieldConfig[]): void {
+    const minDate = this.MIN_DATE;
+    const maxDate = this.MAX_DATE;
+    for (const field of fields) {
+      if (!field.fieldGroup) continue;
+      const startSub = field.fieldGroup.find(
+        f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_start') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
+      );
+      const endSub = field.fieldGroup.find(
+        f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end') && !(f as ExtendedFormlyFieldConfig).data?.isMoment
+      );
+
+      const getDateError = (d: Date): string | null => {
+        if (d < minDate) return 'Invalid date';
+        if (d >= maxDate) return 'Must be before 2700';
+        return null;
+      };
+
+      const hookSub = (sub: FormlyFieldConfig, isStart: boolean, sibling: FormlyFieldConfig) => {
+        const existing = sub.hooks?.onInit;
+        sub.hooks = {
+          ...sub.hooks,
+          onInit: (f) => {
+            existing?.(f);
+            f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val: string) => {
+              const sibVal = sibling?.formControl?.value as string;
+
+              const errs: Record<string, unknown> = { ...f.formControl.errors };
+              delete errs.message;
+              if (!val) {
+                // keep required error if already set, will be re-evaluated on compile
+              } else {
+                const cur = new Date(val);
+                const dateErr = getDateError(cur);
+                if (dateErr) {
+                  errs.message = dateErr;
+                } else if (sibVal) {
+                  const sib = new Date(sibVal);
+                  if (isStart && cur > sib) errs.message = 'Start cannot be after End';
+                  if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
+                }
+              }
+              f.formControl.setErrors(Object.keys(errs).length ? errs : null);
+
+              // Update sibling's cross-field error when this value changes
+              if (sibling?.formControl && sibVal) {
+                const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
+                delete sibErrs.message;
+                const sibDate = new Date(sibVal);
+                const sibDateErr = getDateError(sibDate);
+                if (sibDateErr) {
+                  sibErrs.message = sibDateErr;
+                } else if (val && !getDateError(new Date(val))) {
+                  const cur = new Date(val);
+                  if (!isStart && sibDate > cur) sibErrs.message = 'Start cannot be after End';
+                  if (isStart && sibDate < cur) sibErrs.message = 'End cannot be before Start';
+                }
+                sibling.formControl.setErrors(Object.keys(sibErrs).length ? sibErrs : null);
+              }
+            });
+          },
+        };
+      };
+
+      if (startSub && endSub) {
+        hookSub(startSub, true, endSub);
+        hookSub(endSub, false, startSub);
+      }
+    }
+
+    // Indicator month range fields — month-aware parsing, minDate + maxDate + cross-field validation
+    for (const field of fields) {
+      const rangeConfig = (field as ExtendedFormlyFieldConfig).data?.rangeConfig as FormlyFieldConfig;
+      if (!rangeConfig?.fieldGroup) continue;
+      const startSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_start'));
+      const endSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end'));
+
+      const getMonthDateError = (d: Date): string | null => {
+        if (d < minDate) return 'Invalid date';
+        if (d >= maxDate) return 'Must be before 2700';
+        return null;
+      };
+
+      const hookMonthSub = (sub: FormlyFieldConfig, isStart: boolean, sibling: FormlyFieldConfig) => {
+        const existing = sub.hooks?.onInit;
+        sub.hooks = {
+          ...sub.hooks,
+          onInit: (f) => {
+            existing?.(f);
+            f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val: string) => {
+              const sibVal = sibling?.formControl?.value as string;
+              const errs: Record<string, unknown> = { ...f.formControl.errors };
+              delete errs.message;
+              if (val) {
+                const cur = this.parseMonthDate(val);
+                const dateErr = cur ? getMonthDateError(cur) : 'Invalid date';
+                if (dateErr) {
+                  errs.message = dateErr;
+                } else if (sibVal) {
+                  const sib = this.parseMonthDate(sibVal);
+                  if (sib && !getMonthDateError(sib)) {
+                    if (isStart && cur > sib) errs.message = 'Start cannot be after End';
+                    if (!isStart && cur < sib) errs.message = 'End cannot be before Start';
+                  }
+                }
+              }
+              f.formControl.setErrors(Object.keys(errs).length ? errs : null);
+
+              // Update sibling's cross-field error when this value changes
+              if (sibling?.formControl && sibVal) {
+                const sibErrs: Record<string, unknown> = { ...sibling.formControl.errors };
+                delete sibErrs.message;
+                const sib = this.parseMonthDate(sibVal);
+                const sibDateErr = sib ? getMonthDateError(sib) : 'Invalid date';
+                if (sibDateErr) {
+                  sibErrs.message = sibDateErr;
+                } else if (val) {
+                  const cur = this.parseMonthDate(val);
+                  if (cur && !getMonthDateError(cur)) {
+                    if (!isStart && sib > cur) sibErrs.message = 'Start cannot be after End';
+                    if (isStart && sib < cur) sibErrs.message = 'End cannot be before Start';
+                  }
+                }
+                sibling.formControl.setErrors(Object.keys(sibErrs).length ? sibErrs : null);
+              }
+            });
+          },
+        };
+      };
+
+      if (startSub && endSub) {
+        hookMonthSub(startSub, true, endSub);
+        hookMonthSub(endSub, false, startSub);
+      }
+    }
+  }
+
+  isDateRangeEndBeforeStart(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
+    if (!this.isDateRangeField(field)) return false;
+    const m = model || this.selectionCriteriaModel;
+    const startKey = field.fieldGroup?.find(f => f.key?.toString().endsWith('_start'))?.key?.toString();
+    const endKey = field.fieldGroup?.find(f => f.key?.toString().endsWith('_end'))?.key?.toString();
+    if (!startKey || !endKey) return false;
+    const start = m[startKey] as string;
+    const end = m[endKey] as string;
+    if (!start || !end) return false;
+    return new Date(end) < new Date(start);
+  }
+
+  getDateRangeStartFormatted(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
+    const m = model || this.selectionCriteriaModel;
+    const startKey = field.fieldGroup?.find(f => f.key?.toString().endsWith('_start'))?.key?.toString();
+    if (!startKey) return '';
+    const val = m[startKey] as string;
+    if (!val) return '';
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? val : d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+  }
+
   isDateFieldEmpty(field: FormlyFieldConfig, model?: Record<string, unknown>): boolean {
     const m = model || this.selectionCriteriaModel;
     if (field.type === 'cm-formly-date') {
+      if ((field as ExtendedFormlyFieldConfig).data?.isMoment) return false;
       const key = field.key?.toString();
       return !m[key];
     }
     if (field.fieldGroup) {
-      return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
+      return field.fieldGroup
+        .filter(f => f.type === 'cm-formly-date' && !(f as ExtendedFormlyFieldConfig).data?.isMoment)
+        .some(f => !m[f.key?.toString()]);
     }
     return false;
+  }
+
+  /** Builds Crystal selection criteria using multi-select entries over the form model. */
+  private buildCrystalSelectionCriteria(): Record<string, unknown> {
+    const merged: Record<string, unknown> = { ...this.selectionCriteriaModel };
+    for (const [key, entries] of Object.entries(this.multiDictEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((v) => ({ OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '' }));
+      }
+    }
+    for (const [key, entries] of Object.entries(this.multiTextEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((t) => ({ OID: 0, Name: t }));
+      }
+    }
+    return merged;
   }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
@@ -2124,23 +2702,33 @@ export class UserReportProcessComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fields) => {
+          this.applyMinDateValidatorsToRangeFields(fields);
           const resolvedDictionaryKeys = new Set(
             fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
           );
           fields
             .filter((f) => f.type === 'cm-formly-dictionary')
             .forEach((f) => {
-              if (f.props?.multiple || f.templateOptions?.multiple) {
-                f.hooks = {
-                  onInit: (field) => {
-                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
-                      if (val?.OID || val?.Name) {
+              const isMulti = f.props?.multiple || f.templateOptions?.multiple;
+              f.hooks = {
+                onInit: (field) => {
+                  field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                    if (val?.OID || val?.Name) {
+                      if (isMulti) {
                         this.addGroupItemDictEntry(gItem, field);
+                      } else {
+                        this.groupItems.update((items) =>
+                          items.map((item) =>
+                            item === gItem
+                              ? { ...item, selectionCriteriaModel: { ...item.selectionCriteriaModel, [field.key.toString()]: val } }
+                              : item
+                          )
+                        );
                       }
-                    });
-                  },
-                };
-              }
+                    }
+                  });
+                },
+              };
             });
           this.groupItems.update((items) =>
             items.map((item) =>
@@ -2178,6 +2766,52 @@ export class UserReportProcessComponent
         }
       }
     });
+  }
+
+  private loadUserReportSelectionCriteria(userReport: UserReportDefn): void {
+    if (!userReport.UserQuestions?.length) {
+      this.spinner.hide();
+      this.clearSelectionCriteria();
+      return;
+    }
+
+    this.currentQuestions = userReport.UserQuestions;
+    this.parameterProcessor
+      .processQuestions(userReport.UserQuestions)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fields) => {
+          this.spinner.hide();
+          this.cachedSelectionCriteriaFields = fields;
+          this.showSelectionCriteria.set(true);
+          this.selectionCriteriaFields.set(fields);
+          this.selectionCriteriaModel = {};
+          this.resolvedDictionaryKeys = new Set(
+            fields.filter((f) => f.type === 'cm-formly-dictionary').map((f) => f.key as string)
+          );
+          fields
+            .filter((f) => f.type === 'cm-formly-dictionary')
+            .forEach((f) => {
+              if (f.props?.multiple || f.templateOptions?.multiple) {
+                f.hooks = {
+                  onInit: (field) => {
+                    field.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((val) => {
+                      if (val?.OID || val?.Name) {
+                        this.addDictEntryFromField(field);
+                      }
+                    });
+                  },
+                };
+              }
+            });
+          this.addSelectionCriteriaControls();
+        },
+        error: (error) => {
+          this.spinner.hide();
+          console.error('Failed to process selection criteria:', error);
+          this.clearSelectionCriteria();
+        },
+      });
   }
 
   openGroupItemEpisodeLookup(gItem: GroupItemData): void {
@@ -2520,5 +3154,9 @@ export class UserReportProcessComponent
       default:
         return 'ReportTrack Document';
     }
+  }
+
+  protected getUserAccess(funCode: string): boolean {
+    return (this.commonPropertiesService.getMidasUser()?.AuthFunctionsObj?.[funCode] ?? -1) >= 0;
   }
 }

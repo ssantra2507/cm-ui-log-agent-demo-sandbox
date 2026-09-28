@@ -1,0 +1,145 @@
+<form [formGroup]="theForm">
+  <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+    <header class="heading-xsmall"> {{ titleValue }}</header>
+    @if (!isInquiry) {
+    <sympl-secondary-button
+      size="sm"
+      type="button"
+      [text]="addButtonText"
+      icon="si-plus"
+      (click)="addRow()"
+      [disabled]="gridInvalid"
+      [attr.data-testid]="testIds.symplSecondaryButton"
+    ></sympl-secondary-button>
+    }
+  </div>
+  <!-- Add is gated on the whole array, so it can also be disabled by a row that arrived invalid from the
+       server with no editor open. Name the reason rather than leaving a dead button. -->
+  @if (hasHiddenInvalidRow && !isInquiry) {
+  <div class="text-invalid pb-1">{{ expandFirstInvalidRow() }}</div>
+  }
+  <p-table
+    #table
+    dataKey="_rowId"
+    [formArrayName]="arrayName"
+    [value]="getArray().controls"
+    rowExpandMode="single"
+    [expandableRows]="true"
+    responsiveLayout="scroll"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="accordion-chevron-col"></th>
+        <ng-container [ngTemplateOutlet]="headerTemplate"></ng-container>
+        @if (!hideFiles) {
+        <th class="grid-actions-col">Files</th>
+        }
+        @if (!isInquiry) {
+        <th class="quick-menu-col">Actions</th>
+        }
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row let-i="rowIndex" let-expanded="expanded">
+      <tr [formGroupName]="i" [class.invalid-row]="row?.invalid" [ngClass]="expanded ? 'd-none' : ''">
+        <td class="accordion-chevron-col p-2" (click)="rowExpand(i)">
+          <sympl-icon name="si-chevron-right" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); rowExpand(i)" [attr.data-testid]="testIds.siChevronRight + '-' + i"></sympl-icon>
+        </td>
+        <ng-container
+          [ngTemplateOutlet]="summaryTemplate"
+          [ngTemplateOutletContext]="{ $implicit: row, i: i, expand: expandCb }"
+        ></ng-container>
+        @if (!hideFiles) {
+        <td class="grid-actions-col p-2" (click)="$event.stopPropagation()">
+          <sympl-icon-button
+            icon="si-paperclip"
+            size="sm"
+            text="{{ countRowFiles(i) > 0 ? countRowFiles(i) : '' }}"
+            (click)="attachRowFiles(i)"
+            [ngClass]="countRowFiles(i) > 0 ? 'attacment-icon' : ''"
+            aria-label="Open Attachments Modal"
+            [attr.data-testid]="testIds.countRowFilesI0CountRowFilesIBtn + '-' + i"
+          ></sympl-icon-button>
+        </td>
+        }
+        @if (!isInquiry) {
+        <td class="quick-menu-align quick-menu-col p-2 text-center">
+          <sympl-quick-menu
+            [id]="'contextMenuSelector_' + arrayName + i"
+            [items]="rowMenuItems"
+            (selected)="onRowMenuSelected($event.detail, i)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_' + arrayName + i)"
+          ></sympl-quick-menu>
+        </td>
+        }
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="rowexpansion" let-row let-i="rowIndex">
+      <tr [formGroupName]="i">
+        <td [attr.colspan]="expandedColspan" class="expandedBackground">
+          <div class="row mx-0 mt-1">
+            <div class="col-md-6 d-flex">
+              <!-- Click stays bound while the row is invalid so `closeRowExpansion` can explain why it
+                   won't collapse; only the focus affordance is withdrawn. -->
+              <sympl-icon
+                name="si-chevron-down"
+                size="md"
+                class="mr-1 d-flex align-items-center"
+                [class.cm-focus]="!row?.invalid"
+                (click)="closeRowExpansion(i)"
+                [attr.tabindex]="row?.invalid ? null : 0"
+                (keydown.enter)="$event.preventDefault(); closeRowExpansion(i)"
+                [attr.data-testid]="testIds.siChevronDown + '-' + i"
+              ></sympl-icon>
+              <header class="ps-2 heading-xsmall d-flex align-items-center">{{ isInquiry ? 'View ' + entityLabel : isNewRow(i) ? 'Add ' + entityLabel : 'Edit ' + entityLabel }}</header>
+            </div>
+            <div class="col-md-6 d-flex justify-content-end">
+              <!-- No Delete affordance in read-only mode (AB#1707171). -->
+              @if (!isInquiry) {
+              <sympl-tertiary-button icon="si-trash-2" text="Delete" (click)="removeRow(i)" [attr.data-testid]="testIds.deleteBtn + '-' + i"></sympl-tertiary-button>
+              }
+              <!-- Duplicate is opt-in via hasDuplicate (WC's Expenses grids) — the collapsed row's
+                   sympl-quick-menu already offers it, but the expanded editor header had no equivalent. -->
+              @if (!isInquiry && hasDuplicate) {
+              <sympl-tertiary-button
+                icon="si-copy"
+                text="Duplicate"
+                (click)="duplicateRow(i)"
+                [disabled]="row?.invalid"
+                [attr.data-testid]="testIds.duplicateBtn + '-' + i"
+              ></sympl-tertiary-button>
+              }
+              <!-- AB#1705157: the expanded/edit header had no Files affordance at all — the collapsed
+                   row's "Files (n)" button (above) is unreachable while editing, so a user in the middle
+                   of entering a row has no way to attach or review its files. Mirrors the collapsed
+                   button's countRowFiles/attachRowFiles wiring. -->
+              @if (!isInquiry && !hideFiles) {
+              <sympl-tertiary-button
+                icon="si-paperclip"
+                [text]="'Files (' + countRowFiles(i) + ')'"
+                (click)="attachRowFiles(i)"
+                [attr.data-testid]="testIds.symplTertiaryButton + '-' + i"
+              ></sympl-tertiary-button>
+              }
+              <sympl-secondary-button
+                icon="si-x"
+                size="sm"
+                type="button"
+                text="Close"
+                (click)="closeRowExpansion(i)"
+                [disabled]="row?.invalid"
+                [attr.data-testid]="testIds.closeBtn + '-' + i"
+              ></sympl-secondary-button>
+            </div>
+          </div>
+          <ng-container
+            [ngTemplateOutlet]="detailTemplate"
+            [ngTemplateOutletContext]="{ $implicit: row, i: i }"
+          ></ng-container>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td [attr.colspan]="expandedColspan" class="text-center">{{ emptyMessage }}</td></tr>
+    </ng-template>
+  </p-table>
+</form>

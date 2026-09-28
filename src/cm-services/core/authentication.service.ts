@@ -183,7 +183,7 @@ export class AuthenticationService {
     // User timed out
     idle.onTimeout.subscribe(() => {
       this.authService.logout();
-      if (this.openItemsService.getDirtyItemsCount() > 0) {
+      if (this.openItemsService.getDirtyItemsCount() > 0 && !this.idleCloseForms) {
         this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
         this.idleReset();
       } else {
@@ -247,7 +247,13 @@ export class AuthenticationService {
         //  If Idle Timeout was reset due to user activity that does NOT result in clicking either button, logout
         //  Otherwise, idle.onTimeout method will handle logout
         if (!this.timedOut) {
-          this.logoutCheck();
+          if (this.idleCloseForms) {
+            this.closeAllModals();
+            this.logout(LogoutReason.Timeout);
+            return;
+          } else {
+            this.logoutCheck();
+          }
         }
       } else {
         // 'LOG OUT' Button Clicked
@@ -580,7 +586,8 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
-    if (!this.nameId) {
+    const SLO = this.sessionStorage.getItemAsString('SLO');
+    if (!this.nameId || SLO === '0' || !SLO) {
       if (this.midasUser) {
         this.authService.logout().subscribe(
           () => {},
@@ -621,6 +628,7 @@ export class AuthenticationService {
       }
     } else {
       const userID = this.getUser().Code;
+
       this.authService.logout().subscribe(() => {
         this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
           if (data) {
@@ -633,7 +641,6 @@ export class AuthenticationService {
       });
     }
   }
-
   logoutOkta() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
@@ -1069,7 +1076,7 @@ export class AuthenticationService {
    * @return true if guest user
    */
   public isGuestUser(): boolean {
-    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE';
+    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE' || this.midasUser?.Code === 'RDEEHE';
   }
 
   /** loginCurrentWindowsUser attempts to log the user in using the current windows user credentials */
@@ -1111,18 +1118,20 @@ export class AuthenticationService {
 
   /** logout executed by menu item in header or by idle timeout - checks for unsaved items. */
   logoutCheck(): void {
+    const dirtyIndex = this.openItemsService.getIndexOfDirty();
+    const thisItem = this.openItemsService.getItem(dirtyIndex);
     // Check for unsaved items.
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
-    if (dirtyItemsCount > 0) {
+    if (dirtyItemsCount === 1 && thisItem?.name !== 'Worklist') {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
-      this.idleReset();
     }
+    if (dirtyItemsCount > 0) {
+       this.idleReset();
+     }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {
-      const dirtyIndex = this.openItemsService.getIndexOfDirty();
       if (dirtyIndex && dirtyIndex >= 0) {
-        const thisItem = this.openItemsService.getItem(dirtyIndex);
         if (thisItem?.name === 'Worklist') {
           this.loggingOut = true;
           // Navigate home, which will also save the worklist.
@@ -1158,11 +1167,18 @@ export class AuthenticationService {
     return this.loggedIn;
   }
 
-  /** Login RRDE or PRDE form (RDE Unauthenticated Only)
+  /** Login RRDE, PRDE, or RDEEHE form (RDE Unauthenticated Only)
    * @param formType is the type of the form selected in the RDE home screen
    */
   public loginRDEForm(formType: string): void {
-    const appMode = formType === 'pt-relation' ? MidasAppMode.PRDE : MidasAppMode.RRDE;
+    let appMode: MidasAppMode;
+    if (formType === 'pt-relation') {
+      appMode = MidasAppMode.PRDE;
+    } else if (formType === 'employee-health') {
+      appMode = MidasAppMode.RDEEHE;
+    } else {
+      appMode = MidasAppMode.RRDE;
+    }
     this.userLogin('', '', appMode, false).then((loginResult: AuthResult) => {
       if (loginResult?.LoginStatus === 'OK') {
         this.setUser(loginResult.User as MidasUser);

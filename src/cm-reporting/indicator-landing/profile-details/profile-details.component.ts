@@ -365,25 +365,29 @@ export class ProfileDetailsComponent
       },
     });
 
-    this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
-      next: (IndProfiles: IndicatorProfiles) => {
-        if (!IndProfiles) return;
-        const existingComment = this.profileComment();
-        const comment = existingComment || IndProfiles.Comments || '';
-        this.profileComment.set(comment);
-        if (comment) {
-          this.showNotes.set(true);
-        }
-        this.viewContext.update((ctx) => ({
-          ...ctx,
-          IndicatorProfiles: IndProfiles,
-          profileComment: comment,
-        }));
-        if (IndProfiles.ShowConfidentialityStatement) {
-          this.getConfidentialityStatement();
-        }
-      },
-    });
+    // Skip when there's no confirmed IndicatorProfiles record (DVN hand-off hint-only case) -
+    // IndicatorProfileDefnGet would look up a definition that doesn't exist for OID 0.
+    if (this.payload.Profile?.OID) {
+      this.subSink.sink = this.indicatorService.indicatorProfileDefnGet(this.payload.Profile.OID, false).subscribe({
+        next: (IndProfiles: IndicatorProfiles) => {
+          if (!IndProfiles) return;
+          const existingComment = this.profileComment();
+          const comment = existingComment || IndProfiles.Comments || '';
+          this.profileComment.set(comment);
+          if (comment) {
+            this.showNotes.set(true);
+          }
+          this.viewContext.update((ctx) => ({
+            ...ctx,
+            IndicatorProfiles: IndProfiles,
+            profileComment: comment,
+          }));
+          if (IndProfiles.ShowConfidentialityStatement) {
+            this.getConfidentialityStatement();
+          }
+        },
+      });
+    }
   }
 
   /**
@@ -530,21 +534,7 @@ export class ProfileDetailsComponent
 
       // Empty line from API → render as a blank spacer row
       if (!indicatorName.trim() && !ind.SubHeading) {
-        newRows.push({
-          indicator: '',
-          isSubHeading: false,
-          isSpacer: true,
-          hasMenu: false,
-          isCrossTabChild: false,
-          isFirstInGroup: false,
-          isSpannedByParent: false,
-          isLabelTextRow: false,
-          groupRowSpan: 0,
-          isFirstFacilityInBlock: false,
-          isFirstCrossTabChild: false,
-          facilityRowSpan: 0,
-          values: {},
-        });
+        newRows.push(this.makeSpacerRow());
         return;
       }
 
@@ -610,10 +600,87 @@ export class ProfileDetailsComponent
       });
     });
 
+    // Detail Profile: separate each rate's numerator/denominator group with a blank row.
+    const groupedRows = this.insertNDGroupSeparators(newRows);
+
     // Calculate groupRowSpan for indicator grouping when facility column is shown
-    this.calculateGroupRowSpans(newRows);
-    this.calculateFacilityRowSpans(newRows);
-    this.rows.set(newRows);
+    this.calculateGroupRowSpans(groupedRows);
+    this.calculateFacilityRowSpans(groupedRows);
+    this.rows.set(groupedRows);
+  }
+
+  /** A blank spacer row rendered as an empty line in the table. */
+  private makeSpacerRow(): ProfileTableRow {
+    return {
+      indicator: '',
+      isSubHeading: false,
+      isSpacer: true,
+      hasMenu: false,
+      isCrossTabChild: false,
+      isFirstInGroup: false,
+      isSpannedByParent: false,
+      isLabelTextRow: false,
+      groupRowSpan: 0,
+      isFirstFacilityInBlock: false,
+      isFirstCrossTabChild: false,
+      facilityRowSpan: 0,
+      values: {},
+    };
+  }
+
+  /** True when an indicator name is a numerator/denominator detail row (e.g. "... (numerator)"). */
+  private isNumeratorDenominator(name: string): boolean {
+    const n = (name || '').trim().toLowerCase();
+    return n.endsWith('(numerator)') || n.endsWith('(denominator)');
+  }
+
+  /**
+   * Detail Profile grouping: the compiled indicator list is a flat sequence of
+   * [rate, rate (numerator), rate (denominator), nextRate, ...]. Insert one blank spacer row before
+   * each rate leader (except the first) so every rate's numerator/denominator block is visually
+   * separated, matching the legacy Detail Profile grid. Only runs when numerator/denominator rows are
+   * present, so plain Indicator Profiles (flat rate lists) and crosstab views are left untouched. A
+   * spacer already emitted by the server (or a sub-heading boundary) is not duplicated.
+   */
+  private insertNDGroupSeparators(rows: ProfileTableRow[]): ProfileTableRow[] {
+    const hasND = rows.some((r) => !r.isSpacer && !r.isSubHeading && this.isNumeratorDenominator(r.indicator));
+    if (!hasND) {
+      return rows;
+    }
+
+    const result: ProfileTableRow[] = [];
+    let seenLeader = false;
+
+    for (const row of rows) {
+      if (row.isSpacer) {
+        result.push(row);
+        continue;
+      }
+      if (row.isSubHeading) {
+        result.push(row);
+        seenLeader = false; // a sub-heading is itself a section boundary
+        continue;
+      }
+
+      const isND = !row.isCrossTabChild && this.isNumeratorDenominator(row.indicator);
+      // A rate leader is the real indicator row that heads a group (not its N/D detail rows, not a
+      // crosstab child, not an informational label-text row).
+      const isRateLeader = !isND && !row.isCrossTabChild && !row.isLabelTextRow && !!row.indicatorOID;
+      if (isRateLeader) {
+        if (seenLeader && result.length && !result[result.length - 1].isSpacer) {
+          result.push(this.makeSpacerRow());
+        }
+        seenLeader = true;
+      }
+      if (isND) {
+        const ndRow: ProfileTableRow = { ...row, isNDChild: true };
+        result.push(ndRow);
+      } else {
+        result.push(row);
+      }
+    }
+
+    return result;
   }
 
   private calculateGroupRowSpans(rows: ProfileTableRow[]): void {
@@ -1249,7 +1316,18 @@ export class ProfileDetailsComponent
     const columns = this.columns();
     if (!rows.length || !columns.length) return;
 
-    const exportData = rows
+    const headerRow: Record<string, string> = { Indicator: 'Indicator' };
+    if (this.showFacilityColumn()) {
+      headerRow.Facility = 'Facility';
+    }
+    if (this.showBenchMark()) {
+      headerRow['Bench Mark'] = 'Bench Mark';
+    }
+    columns.forEach((col) => {
+      headerRow[col.Label] = col.Label;
+    });
+
+    const dataRows = rows
       .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const obj: Record<string, string> = { Indicator: row.indicator };
@@ -1265,7 +1343,7 @@ export class ProfileDetailsComponent
         return obj;
       });
 
-    Utilities.exportCSVFile(exportData, this.profileTitle() || 'Profile');
+    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
   }
 
   copyAsText(): void {

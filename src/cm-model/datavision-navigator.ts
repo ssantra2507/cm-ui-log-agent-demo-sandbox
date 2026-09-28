@@ -27,4 +27,6 @@ export interface DatavisionNavigatorState extends PillEntity {
   scrollPosition?: number;
   sections?: DatavisionSection[];
   nodeChildrenMap?: Array<{ key: string; children: DatavisionNode[] }>;
+  searchTerm?: string;
+  lastSearchedTerm?: string;
 }

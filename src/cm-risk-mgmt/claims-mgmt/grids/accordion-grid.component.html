@@ -1,0 +1,208 @@
+<div class="grid-section claims-grid claims-accordion">
+  <div class="d-flex align-items-center justify-content-between gap-3 pt-2 pb-1">
+    @if (gridTitle) {
+    <header [class]="headingClass">{{ gridTitle }}</header>
+    } @if (!isInquiry) {
+    <sympl-secondary-button
+      class="ms-auto"
+      size="sm"
+      icon="si-plus"
+      [text]="'Add ' + entityLabel"
+      (click)="onAdd()"
+      [disabled]="isInquiry || gridInvalid"
+      [attr.data-testid]="testIds.symplSecondaryButton"
+    ></sympl-secondary-button>
+    }
+  </div>
+  <!-- Add is gated on the whole array, so it can also be disabled by a row that arrived invalid from the
+       server with no editor open. Name the reason rather than leaving a dead button. -->
+  @if (hasHiddenInvalidRow && !isInquiry) {
+  <div class="text-invalid pb-1">{{ expandFirstInvalidRow() }}</div>
+  }
+  <p-table
+    [value]="rows.controls"
+    dataKey="value"
+    rowExpandMode="single"
+    [expandableRows]="true"
+    styleClass="p-datatable-sm claims-grid-table"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="accordion-chevron-col"></th>
+        @for (col of collapsedColumns; track col.prop) {
+        <!-- `required-table-header` (not `required`) on a th: the label variant hangs its asterisk on a
+             negative margin, which clips inside a table cell. -->
+        <th [class.required-table-header]="col.required">{{ col.name }}</th>
+        } @if (hasAttachments) {
+        <th class="grid-actions-col">Files</th>
+        }
+        <th class="quick-menu-col">Actions</th>
+      </tr>
+    </ng-template>
+
+    <!-- Collapsed row: read-only interpolated text only -->
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      @if (rowIndex !== expandedIndex) {
+      <tr class="accordion-row" (click)="toggleRow(rowIndex)">
+        <td class="accordion-chevron-col">
+          <sympl-icon name="si-chevron-right si-sm" class="cm-focus" [attr.tabindex]="0"></sympl-icon>
+        </td>
+        @for (col of collapsedColumns; track col.prop) {
+        <td>{{ displayValue(asGroup(row), col) }}</td>
+        } @if (hasAttachments) {
+        <td class="grid-actions-col" (click)="$event.stopPropagation()">
+          <sympl-icon-button
+            icon="si-paperclip"
+            size="sm"
+            text="{{ fileCount(rowIndex) > 0 ? fileCount(rowIndex) : '' }}"
+            (click)="attachFiles(rowIndex)"
+            [ngClass]="fileCount(rowIndex) > 0 ? 'attacment-icon' : ''"
+            aria-label="Open Attachments Modal"
+            [attr.data-testid]="testIds.fileCountRowIndex0FileCountRowIndexBtn + '-' + rowIndex"
+          ></sympl-icon-button>
+        </td>
+        }
+        <td class="quick-menu-align quick-menu-col" (click)="$event.stopPropagation()">
+          @if (!isInquiry) {
+          <sympl-quick-menu
+            [id]="'contextMenuSelector_' + rowIndex"
+            [items]="rowMenuItems"
+            (selected)="onRowMenuSelected($event.detail, rowIndex)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_' + rowIndex)"
+          ></sympl-quick-menu>
+          }
+        </td>
+      </tr>
+      } @else {
+      <!-- Expanded row: edit sub-form with Delete / Duplicate / Close header actions -->
+      <tr class="accordion-expanded" [formGroup]="asGroup(row)">
+        <td [attr.colspan]="colspan" class="expandedBackground">
+          <div class="accordion-expanded-header row mx-0 mt-1 align-items-center">
+            <div class="col-md-6 d-flex align-items-center ps-0">
+              <!-- Click stays bound while the row is invalid so `toggleRow` can explain why it won't
+                   collapse; only the focus affordance is withdrawn. -->
+              <sympl-icon
+                name="si-chevron-down si-sm me-1"
+                [class.cm-focus]="!asGroup(row).invalid"
+                (click)="toggleRow(rowIndex)"
+                [attr.tabindex]="asGroup(row).invalid ? null : 0"
+                (keydown.enter)="$event.preventDefault(); toggleRow(rowIndex)"
+                [attr.data-testid]="testIds.siChevronDownSiSmMe1 + '-' + rowIndex"
+              ></sympl-icon>
+              <header class="ps-2 heading-xsmall">Add {{ entityLabel }}</header>
+            </div>
+            <div class="col-md-6 d-flex justify-content-end pe-0">
+              @if (!isInquiry) {
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                (click)="onRemove(rowIndex)"
+                [attr.data-testid]="testIds.deleteBtn + '-' + rowIndex"
+              ></sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-copy"
+                text="Duplicate"
+                (click)="onDuplicate(rowIndex)"
+                [disabled]="isInquiry || asGroup(row).invalid"
+                [attr.data-testid]="testIds.duplicateBtn + '-' + rowIndex"
+              ></sympl-tertiary-button>
+              } @if (hasAttachments) {
+              <sympl-tertiary-button
+                icon="si-paperclip"
+                [text]="'Attachments (' + fileCount(rowIndex) + ')'"
+                (click)="attachFiles(rowIndex)"
+                [attr.data-testid]="testIds.symplTertiaryButton + '-' + rowIndex"
+              ></sympl-tertiary-button>
+              }
+              <sympl-secondary-button
+                icon="si-x"
+                size="sm"
+                text="Close"
+                (click)="toggleRow(rowIndex)"
+                [disabled]="asGroup(row).invalid"
+                [attr.data-testid]="testIds.closeBtn + '-' + rowIndex"
+              ></sympl-secondary-button>
+            </div>
+          </div>
+
+          <div class="accordion-expanded-body container-fluid pt-2">
+            <div class="row">
+              @for (col of columns; track col.prop) {
+              <div
+                [ngClass]="col.fullWidth || col.type === 'comment' ? 'col-md-12' : 'col-md-6'"
+                class="pt-1 form-icon-wrapper"
+              >
+                <label class="pb-1">{{ col.name }}@if (col.required) {<span class="req">&nbsp;*</span>}</label>
+                @switch (col.type) { @case ('date') {
+                <cm-date
+                  [formControlName]="col.prop"
+                  [readonly]="isInquiry"
+                  [currentDateError]="validationError(asGroup(row).get(col.prop), col.name)"
+                  [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmDate + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
+                ></cm-date>
+                } @case ('time') {
+                <cm-time
+                  [formControlName]="col.prop"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmTime + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
+                ></cm-time>
+                } @case ('dictionary') {
+                <cm-dictionary
+                  [formControlName]="col.prop"
+                  [dictionary]="col.dictionary"
+                  [fieldLabelText]="col.name"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmDictionary + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
+                ></cm-dictionary>
+                } @case ('comment') {
+                <cm-comment
+                  [formControlName]="col.prop"
+                  [secure]="!!col.secure"
+                  [override]="secureOverride"
+                  [viewonly]="isInquiry"
+                  [inquire]="isInquiry"
+                  [attr.data-testid]="testIds.cmComment + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
+                ></cm-comment>
+                } @case ('currency') {
+                <cm-text
+                  [formControlName]="col.prop"
+                  currency="true"
+                  [maxlength]="15"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmText + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
+                ></cm-text>
+                } @default {
+                <cm-text
+                  [formControlName]="col.prop"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmText2 + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
+                ></cm-text>
+                } }
+                <!-- cm-comment surfaces its own errors; every other cell type (cm-text/date/time/dictionary)
+                     has no error UI, so render the shared validation message here. -->
+                @if (col.type !== 'comment' && hasError(asGroup(row).get(col.prop))) {
+                <span class="text-invalid pt-1 error--spl-char">{{
+                  validationError(asGroup(row).get(col.prop), col.name)
+                }}</span>
+                }
+              </div>
+              }
+            </div>
+          </div>
+        </td>
+      </tr>
+      }
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td [attr.colspan]="colspan" class="grid-empty">{{ emptyText }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

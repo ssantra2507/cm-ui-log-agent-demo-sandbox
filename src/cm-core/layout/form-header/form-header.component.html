@@ -1,0 +1,50 @@
+<div class="container-fluid px-0" [class.form-top-bar]="useTopBarHeight()">
+  <div class="col-md-12 main-title-container align-items-center" [class.flex-wrap]="wrapTools()">
+    <div class="title title-container">
+      <h1 class="page-title mt-0">{{ title() }}</h1>
+      <!-- Tools-menu / history or list dropdown belonging to the feature module -->
+      <ng-content select="[titleAfter]"></ng-content>
+    </div>
+    <div class="d-flex align-items-center tools-container" [class.flex-wrap]="wrapTools()">
+      <!-- Projected leading tools, e.g. app-hcm-careport-launch -->
+      <ng-content select="[toolsStart]"></ng-content>
+
+      <!-- Projected main tools, e.g. cm-app-generate-documents -->
+      <ng-content select="[toolsMain]"></ng-content>
+
+      @if (showDocumentList()) {
+      <sympl-tertiary-button
+        icon="si-folder-open"
+        [text]="documentListLabel()"
+        class="mirror-sympl-tools-menu"
+        aria-label="Open Document List"
+        (click)="onDocumentList()"
+      >
+      </sympl-tertiary-button>
+      } @if (showComments()) {
+      <sympl-tertiary-button
+        icon="si-message-square"
+        text="Comments"
+        class="mirror-sympl-tools-menu -mx-1"
+        aria-label="Open Comments Panel"
+        (click)="onToggleComments()"
+      >
+      </sympl-tertiary-button>
+      }
+
+      <!-- Projected trailing tools, before Help -->
+      <ng-content select="[toolsEnd]"></ng-content>
+
+      @if (showHelp()) {
+      <sympl-tertiary-button
+        icon="si-help-circle"
+        text="Help"
+        class="mirror-sympl-tools-menu -mx-1"
+        aria-label="Open Help Document"
+        (click)="onHelp()"
+      >
+      </sympl-tertiary-button>
+      }
+    </div>
+  </div>
+</div>

@@ -802,5 +802,52 @@ describe('Filefunctions', () => {
 
       expect(modalServiceSpy.show).toHaveBeenCalled();
     });
+
+    it('should mark component for check when changeDetectorRef is provided', () => {
+      const filesArray = new UntypedFormArray([]);
+      const item = new UntypedFormGroup({ Files: filesArray });
+
+      const onHiddenEmitter = new EventEmitter<void>();
+      Object.defineProperty(modalServiceSpy, 'onHidden', { value: onHiddenEmitter });
+
+      const mockModalRef = {
+        content: {
+          Closed: false,
+          SaveChanges: true,
+          Files: [{ OID: '1', Name: 'test.txt', Linked: true }],
+        },
+      };
+      modalServiceSpy.show.and.returnValue(mockModalRef as any);
+
+      const mockChangeDetectorRef = jasmine.createSpyObj('ChangeDetectorRef', ['markForCheck']);
+
+      fileFunctions.AttachFile(item, modalRef, false, 'Test', modalServiceSpy, undefined, undefined, undefined, undefined, mockChangeDetectorRef);
+
+      onHiddenEmitter.emit();
+
+      expect(mockChangeDetectorRef.markForCheck).toHaveBeenCalled();
+    });
+
+    it('should not call change detection when changeDetectorRef is not provided', () => {
+      const filesArray = new UntypedFormArray([]);
+      const item = new UntypedFormGroup({ Files: filesArray });
+
+      const onHiddenEmitter = new EventEmitter<void>();
+      Object.defineProperty(modalServiceSpy, 'onHidden', { value: onHiddenEmitter });
+
+      const mockModalRef = {
+        content: {
+          Closed: false,
+          SaveChanges: true,
+          Files: [{ OID: '1', Name: 'test.txt', Linked: true }],
+        },
+      };
+      modalServiceSpy.show.and.returnValue(mockModalRef as any);
+
+      fileFunctions.AttachFile(item, modalRef, false, 'Test', modalServiceSpy);
+
+      // Should not throw when changeDetectorRef is undefined
+      expect(() => onHiddenEmitter.emit()).not.toThrow();
+    });
   });
 });

@@ -968,6 +968,31 @@ describe('FormEntryComponent', () => {
       expect(validationSpy).toHaveBeenCalledWith(true);
       expect(clickedSpy).toHaveBeenCalledWith(true);
     });
+
+    it('should sync formCompleted into theData.Data before processOnSaveRules runs', async () => {
+      component.theData = { Data: [{ FieldID: '', DisplayValue: 'N', LogicalValue: 'N' }] } as any;
+      component.rdeService.formCompleted = true;
+      spyOn(coreService, 'getInvalidControlNames').and.returnValue([]);
+      spyOn(toastService, 'ErrorToast').and.callFake(() => {});
+      let valueSeenByRules: string;
+      (component.child.processOnSaveRules as jasmine.Spy).and.callFake(() => {
+        valueSeenByRules = component.theData.Data.find((d) => d.FieldID === '').LogicalValue;
+        return Promise.resolve(true);
+      });
+
+      await component.saveForm();
+
+      expect(valueSeenByRules).toBe('Y');
+    });
+
+    it('should not throw when theData has no Data array', async () => {
+      component.theData = {} as any;
+      component.rdeService.formCompleted = true;
+      spyOn(coreService, 'getInvalidControlNames').and.returnValue([]);
+      spyOn(toastService, 'ErrorToast').and.callFake(() => {});
+
+      await expectAsync(component.saveForm()).toBeResolved();
+    });
   });
 
   // ─── BuildFocusEvent ───

@@ -1,0 +1,24 @@
+<form [formGroup]="theForm" class="container-fluid form-section pt-1">
+  <div class="row pt-1">
+    <div class="col-md-3"><label for="datClosed">Date Closed</label></div>
+    <div class="col-md-3 form-icon-wrapper">
+      <cm-date formControlName="DateSuitClaimClosed" [readonly]="isInquiry" [attr.data-testid]="testIds.dateSuitClaimClosed"></cm-date>
+    </div>
+    <div class="col-md-3"><label for="dicClosureMethod">Closure Method</label></div>
+    <div class="col-md-3 form-icon-wrapper">
+      <cm-dictionary
+        formControlName="ClosureMethod"
+        dictionary="ClaimsClosureMethod"
+        fieldLabelText="Closure Method"
+        [readonly]="isInquiry"
+        [attr.data-testid]="testIds.closureMethod"
+      ></cm-dictionary>
+    </div>
+  </div>
+  <div class="row pt-1">
+    <div class="col-md-3"><label>Settled Amount</label></div>
+    <div class="col-md-3">
+      <cm-text formControlName="AmtSettled" [readonly]="isInquiry" [attr.data-testid]="testIds.amtSettled"></cm-text>
+    </div>
+  </div>
+</form>

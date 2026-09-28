@@ -1,0 +1,65 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Member Relations General tab.  The tab has no grid of its own (Event Type is the shared multi-select control),
+// so there is no view-more/less height pair here - only the iPad spacing the shell expects.
+
+// Section headings ("Event Tracking", "Event Details").  Header/Small is the tier the Figma frame uses; the tokens
+// come from the Alloy mixin rather than raw sizes.
+.section-heading {
+  display: block;
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+  margin-bottom: 0;
+}
+
+.save-reminder {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin-bottom: 0;
+}
+
+
+// Push checkboxes down by exactly one label row (line-height 1.25rem + pb-1 0.25rem) so they
+// sit at the same vertical midpoint as the Event No. input field beside them.
+.checkbox-row {
+  padding-top: 2rem;
+  .syplr-checkbox {
+    position: relative;
+    left: calc(-1 * var(--checkbox-indent, 1.5rem));
+  }
+}
+
+.validation-msg-truncate {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  width: 90%;
+  display: block;
+  overflow: hidden;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 160px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 160px;
+  }
+  ::ng-deep body.sidebar-is-open .ipad-sidebar-open-7 {
+    flex: 0 0 58.3333333333%;
+    max-width: 58.3333333333%;
+  }
+  ::ng-deep body.sidebar-is-open .ipad-sidebar-open-5 {
+    flex: 0 0 41.666667%;
+    max-width: 41.666667%;
+  }
+}
+
+.required::before {
+  content: "*";
+  padding-left: 0.7rem;
+}

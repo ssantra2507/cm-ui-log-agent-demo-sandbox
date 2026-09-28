@@ -13,8 +13,9 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import $ from 'jquery';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
+import { take } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictLookupComponent, DictTerm_Ext } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.component';
@@ -59,6 +60,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+
   private elementTODisaplay;
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') protected autoFocus: string = null;
@@ -106,7 +108,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** Readonly controls the control's read only state. */
   private pReadOnly: boolean = null;
-  private _valueNamePatient: string ='';
+  private _valueNamePatient: string = '';
   @Input()
   set valueNamePatient(value: string) {
     this._valueNamePatient = value;
@@ -151,6 +153,12 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.valueName = val.NonPatientName;
     } else {
       this.valueName = null;
+    }
+    /* Mirrors `cm-dictionarylocal`'s same override - a term's `DisplayValue` (populated on `parseDictionary`
+     * only when `preferDisplayValue` is set, see `commondictionary.component.ts`) takes precedence over the
+     * `composeValue`/`Name` text above. */
+    if (this.preferDisplayValue && val?.DisplayValue) {
+      this.valueName = val.DisplayValue;
     }
 
     if (this.valueName && this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
@@ -237,7 +245,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   /** onSelect is the event which occurs when the typeahead is selected and the value for the control needs to be updated
    * @param event is the actual event which contains the value that needs to be updated
    */
-  public onSelect(event: { item: DictTerm }): void {
+  public onSelect(event: { item: DictTerm_Ext }): void {
     if (event?.item) {
       const item = event.item as DictTerm & { OriginalName?: string };
       if (this.dictionary === DictionaryEnum.CareManagementDocFunctions && item.OriginalName) {
@@ -247,10 +255,14 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         this.valueName = event.item.Name;
         this.onChange(event.item);
       }
+      //if preferDisplayValue is true, then use DisplayValue for the valueName
+      if (this.preferDisplayValue && event?.item?.DisplayValue) {
+        this.valueName = event.item.DisplayValue;
+      }
     } else {
       this.valueName = null;
       this.onChange({ OID: 0, Name: '', Code: '' });
-      if(this.IsDocUtilityScreen){
+      if (this.IsDocUtilityScreen) {
         return;
       }
     }
@@ -294,7 +306,9 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       if (
         mySeed === this.value.Name ||
         mySeed === this.value.Code ||
-        mySeed === `${this.value.Code} ${this.value.Name}`
+        mySeed === `${this.value.Code} ${this.value.Name}` ||
+        mySeed === `${this.value.Code} ${this.value.DisplayValue}` ||
+        mySeed === this.value.DisplayValue
       ) {
         mySeed = null;
       }
@@ -309,6 +323,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     const ignoreList =
       this.value &&
       (this.typeahead.nativeElement.value === this.value.Name ||
+        this.typeahead.nativeElement.value === this.value.DisplayValue ||
         this.typeahead.nativeElement.value === this.composeValue(this.value))
         ? [...this.dictionaryFilter, this.value]
         : this.dictionaryFilter;
@@ -318,36 +333,47 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     const filterParameter = this.filterParameter ? this.filterParameter : null;
     const functionCode = this.functionCode ? this.functionCode : null;
 
-    // get the field label text dynamically if not passed as Input
-    if (!this.fieldLabelText) {
+    // get the field label text dynamically if not passed as Input.
+    // resolve into a local — never cache the scrape onto the Input, or a recycled
+    // grid row keeps showing the label captured on its first open
+    let fieldLabelText = this.fieldLabelText;
+    if (!fieldLabelText) {
       const elementSelector$: Element = $(this.elementRef?.nativeElement)?.get(0);
-      this.fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
+      fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
     }
 
+    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
+    let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
+    const searchSelectorsList = ['Code', 'Description'];
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
         lookuptitle: this.lookuptitle,
-        fieldLabelText: this.fieldLabelText,
+        fieldLabelText,
         seedValue: mySeed,
         selectionMode,
-        searchSelectors: ['Code', 'Description'],
+        searchSelectors: searchSelectorsList,
+        dictSearchBy: initialSearchBy,
         ignoreList,
         addlParams: this.addPayerAndContext(this.elementTODisaplay),
         filter,
         filterParameter,
         functionCode,
         showDeactivate,
+        /* Mirrors `cm-dictionarylocal`'s same option - without it, `DictLookupComponent` never emits a
+         * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
+         * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
+        preferDisplayValue: this.preferDisplayValue,
       },
       'dictionary-lookup-modal',
       false
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      if (this.bsModalRef.content.selectedData.length === 1) {
-        this.value = this.bsModalRef.content.selectedData[0];
+    const openedModalRef = this.bsModalRef;
+    openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      if (openedModalRef.content?.selectedData?.length === 1) {
+        this.value = openedModalRef.content.selectedData[0];
       } else if (Number(this.value?.OID) === 0) {
         //typed and then clicked magnify icon but closed the modal without selecting the value
         //clearing the text by calling value setter

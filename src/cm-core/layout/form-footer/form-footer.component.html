@@ -1,0 +1,52 @@
+<div class="container-fluid form-footer-container lower-button-bar position-absolute global-actions py-2 px-0" [class.bottom-buttons]="showDivider()">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="float-end lower-btn-section padding-right">
+      <!-- Module-specific actions render before the standard set -->
+      <ng-content select="[actionsStart]"></ng-content>
+
+      @if (isEditMode()) { @if (hasSaveMenu()) {
+      <sympl-split-button
+        [text]="labels().saveClose"
+        class="text-nowrap float-end"
+        [menuOptions]="saveMenuOptions()"
+        [disabled]="disabled()"
+        (selected)="onSaveOptionSelected($event)"
+        (defaultButtonClick)="saveForm(true)"
+      ></sympl-split-button>
+      } @else {
+      <sympl-primary-button
+        type="button"
+        [text]="labels().saveClose"
+        class="text-nowrap button-pad float-end"
+        [disabled]="disabled()"
+        (click)="saveForm(true)"
+      ></sympl-primary-button>
+      }
+      <sympl-secondary-button
+        type="button"
+        [text]="labels().save"
+        class="text-nowrap button-pad float-end"
+        [disabled]="disabled()"
+        (click)="saveForm(false)"
+      ></sympl-secondary-button>
+      @if (showCancel()) {
+      <sympl-tertiary-button
+        type="button"
+        [text]="labels().cancel"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+      ></sympl-tertiary-button>
+      } } @else {
+      <sympl-secondary-button
+        type="button"
+        [text]="labels().close"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm()"
+      ></sympl-secondary-button>
+      }
+
+      <!-- Trailing module-specific actions -->
+      <ng-content select="[actionsEnd]"></ng-content>
+    </div>
+  </div>
+</div>

@@ -149,6 +149,26 @@ describe('FormlyCommentsComponent', () => {
       expect(component.secureCommentsDisplay).toBe('');
     });
 
+    it('should clear secureCommentsDisplay when value later becomes empty (InvisibleAndDelete)', () => {
+      (component.field as any).data.isSecureComments = true;
+      component.formControl.setValue('header---meta---initial display');
+      component.ngOnInit();
+      expect(component.secureCommentsDisplay).toBe('initial display');
+
+      // Simulate InvisibleAndDelete clearing the control after init
+      component.formControl.setValue('');
+      expect(component.secureCommentsDisplay).toBe('');
+    });
+
+    it('should update secureCommentsDisplay via valueChanges when a new secure value arrives', () => {
+      (component.field as any).data.isSecureComments = true;
+      component.formControl.setValue('');
+      component.ngOnInit();
+
+      component.formControl.setValue('header---meta---updated display');
+      expect(component.secureCommentsDisplay).toBe('updated display');
+    });
+
     it('should set commentCss on formsaveclickedStatus when formControl is invalid', () => {
       component.formControl.setErrors({ required: true });
       component.ngOnInit();
@@ -289,37 +309,59 @@ describe('FormlyCommentsComponent', () => {
   });
 
   describe('ngOnInit - FieldHeight timer branch', () => {
-    it('should set textarea style when FieldHeight is defined', fakeAsync(() => {
+    /** the component's own host element, which is what the lookup must be scoped to */
+    const hostElem = (comp: FormlyCommentsComponent): HTMLElement =>
+      (comp as any).elementRef.nativeElement as HTMLElement;
+
+    it('should set height on its own textarea when FieldHeight is defined', fakeAsync(() => {
       (component.field as any).data.field.FieldHeight = 200;
       (component.field as any).data.field.FieldWidth = 400;
 
       const mockTextarea = document.createElement('textarea');
-      spyOn(document, 'querySelector').and.returnValue(mockTextarea);
+      const querySpy = spyOn(hostElem(component), 'querySelector').and.returnValue(mockTextarea);
+      const documentSpy = spyOn(document, 'querySelector');
 
       component.ngOnInit();
       tick(10);
 
-      expect(mockTextarea.getAttribute('style')).toContain('height: 200px');
-      expect(mockTextarea.getAttribute('style')).toContain('width: 400px');
+      expect(querySpy).toHaveBeenCalledWith('textarea');
+      // must never reach outside its own subtree — that stomped other forms' comment fields
+      expect(documentSpy).not.toHaveBeenCalled();
+      expect(mockTextarea.style.height).toBe('200px');
+      expect(mockTextarea.style.overflowY).toBe('hidden');
+      // width belongs to the wrapper's getFieldWidthValue(), not to this block
+      expect(mockTextarea.style.width).toBe('');
     }));
 
     it('should handle when querySelector returns null for textarea', fakeAsync(() => {
       (component.field as any).data.field.FieldHeight = 200;
       (component.field as any).data.field.FieldWidth = 400;
 
-      spyOn(document, 'querySelector').and.returnValue(null);
+      const querySpy = spyOn(hostElem(component), 'querySelector').and.returnValue(null);
 
       component.ngOnInit();
       tick(10);
 
-      expect(document.querySelector).toHaveBeenCalledWith('textarea');
+      expect(querySpy).toHaveBeenCalledWith('textarea');
     }));
 
     it('should not set textarea style when FieldHeight is not defined', fakeAsync(() => {
-      spyOn(document, 'querySelector');
+      const querySpy = spyOn(hostElem(component), 'querySelector');
       component.ngOnInit();
       tick(10);
-      expect(document.querySelector).not.toHaveBeenCalled();
+      expect(querySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should not set textarea style for an in-grid field', fakeAsync(() => {
+      (component.field as any).data.field.FieldHeight = 200;
+      (component.field as any).data.inGrid = true;
+
+      const querySpy = spyOn(hostElem(component), 'querySelector');
+
+      component.ngOnInit();
+      tick(10);
+
+      expect(querySpy).not.toHaveBeenCalled();
     }));
   });
 

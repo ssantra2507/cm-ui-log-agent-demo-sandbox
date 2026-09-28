@@ -1,720 +1,872 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="user-report-layout-container">
-<div
-  class="user-report-content-area"
-  [class.with-sidebar]="showScheduleSidebar()"
->
-<div class="container-fluid no-padding alloybody form-background ind-scrollbar">
-  <div class="d-flex flex-column pb-1">
-    <div class="d-flex justify-content-between align-items-center">
-      <div class="form-header page-title">Reports</div>
-      <sympl-tertiary-button
-        icon="si-help-circle"
-        text="Help"
-        class="mirror-sympl-tools-menu -mx-1 help-action"
-        aria-label="Open Help Document"
-        (click)="loadHelpDocument()"
-      >
-      </sympl-tertiary-button>
-    </div>
-  </div>
-  <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
-    <!-- Tabs -->
-    <div class="px-3">
-      <div class="tabs-with-help">
-        <form
-          [formGroup]="userReportForm"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          class="container-fluid py-3"
-        >
-          @let criteria = userReportForm.controls.ReportCreteria; @let controls = criteria.controls;
-          <sympl-tabs
-            has-separator="false"
-            has-extended-separator="false"
-            class="hydrated"
-            (selectedTabWithInfo)="onTabSelect($event.detail.name)"
-          >
-            @if (hasUserReportsAccess()) {
-            <sympl-tab
-              name="User reports"
-              formGroupName="ReportCreteria"
-              icon="si-file-bar-chart-2"
-              [selected]="activeTab() === 'User reports'"
+  <div class="user-report-content-area" [class.with-sidebar]="showScheduleSidebar()">
+    <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
+      <div class="d-flex flex-column pb-1">
+        <div class="form-header page-title">Reports</div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
+        <!-- Tabs -->
+        <div class="px-3">
+          <div class="tabs-with-help">
+            <form
+              [formGroup]="userReportForm"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              class="container-fluid py-3"
             >
-              <div class="row g-3">
-                <div class="col-lg-9 col-md-9">
-                  <sympl-dropdown
-                    lang="en"
-                    [label]="'Choose a report'"
-                    required
-                    [value]="controls.report.value"
-                    [options]="reportList()"
-                    (symplvalue)="onOutputChange($event.detail, 'report')"
-                    [class.field-error]="compileAttempted() && !controls.report.value"
-                  >
-                  </sympl-dropdown>
-                  @if (compileAttempted() && !controls.report.value) {
-                  <div class="invalid-feedback d-block">Choose a report is required</div>
-                  }
-                </div>
-                @if (controls.report.value) { @let reportTypeValue = controls.reportType.value;
-                <div class="col-lg-3 col-md-3 d-flex align-items-end">
-                  <div class="d-flex align-items-center gap-2">
-                    <div>
-                      <span class="text-nowrap"><b>Type: </b>{{ reportTypeValue }}</span>
-                    </div>
-                    @if (reportTypeValue && reportTypeValue !== 'ReporTrack Group') {
-                    <div>
-                      <sympl-secondary-button
-                        type="button"
-                        size="xs"
-                        icon="si-file-search_v4"
-                        text="Details"
-                        class="text-nowrap"
-                        (click)="openDocumentDetail()"
+              @let criteria = userReportForm.controls.ReportCreteria; @let controls = criteria.controls;
+              <sympl-tabs
+                has-separator="false"
+                has-extended-separator="false"
+                class="hydrated"
+                (selectedTabWithInfo)="onTabSelect($event.detail.name)"
+              >
+                @if (hasUserReportsAccess()) {
+                <sympl-tab
+                  name="User reports"
+                  formGroupName="ReportCreteria"
+                  icon="si-file-bar-chart-2"
+                  [selected]="activeTab() === 'User reports'"
+                >
+                  <div class="row g-3">
+                    <div class="col-lg-9 col-md-9">
+                      <sympl-dropdown
+                        lang="en"
+                        [label]="'Choose a report'"
+                        required
+                        [value]="controls.report.value"
+                        [options]="reportList()"
+                        (symplvalue)="onOutputChange($event.detail, 'report')"
+                        [class.field-error]="compileAttempted() && !controls.report.value"
                       >
-                      </sympl-secondary-button>
-                    </div>
-                    }
-                  </div>
-                </div>
-                <!-- Selection Criteria Section -->
-                @if (reportTypeValue === 'ReporTrack Document' && (functionList().length > 0 ||
-                hasDocumentSelectionCriteria())) {
-                <aside class="col-12">
-                  <hr class="form-separator" />
-                </aside>
-                <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
-
-                @if (functionList().length > 0) {
-                <div [style.display]="controls.recordSelection.value ? 'none' : 'block'">
-                  @if (functionList().length > 1) {
-                  <section class="col-12 mb-3">
-                    <sympl-dropdown
-                      label="Choose Function"
-                      [value]="controls.documentFunction.value"
-                      [options]="functionList()"
-                      (symplvalue)="onOutputChange($event.detail, 'documentFunction')"
-                    >
-                    </sympl-dropdown>
-                  </section>
-                  } @let episodeLabel = 'Choose observation entries';
-                  <section class="col-12 mb-3">
-                    <label class="form-label"
-                      >{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
-                    >
-                    <cm-dictionary
-                      [IsDocUtilityScreen]="true"
-                      (click)="openEpisodeLookup()"
-                      [valueNamePatient]="''"
-                      [fieldLabelText]="episodeLabel"
-                      dictionary="EpisodeEntry"
-                      [class]="'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')"
-                    ></cm-dictionary>
-                    @if (compileAttempted() && controls.episodeEntry.invalid) {
-                    <div class="invalid-feedback d-block">Observation entries is required</div>
-                    }
-                  </section>
-
-                  @if (selectedEpisodes().length) {
-                  <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-                    @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i =
-                    $index) {
-                    <li
-                      class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                      role="listitem"
-                    >
-                      <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
-                      <sympl-icon
-                        name="si-x"
-                        size="sm"
-                        role="button"
-                        tabindex="0"
-                        class="multi-text-delete-icon ms-2"
-                        [attr.aria-label]="'Remove ' + episode.patientName"
-                        (click)="removeEpisode(i)"
-                        (keydown.enter)="removeEpisode(i)"
-                      ></sympl-icon>
-                    </li>
-                    }
-                  </ul>
-                  }
-                </div>
-                } @if ((functionList().length === 0 && showSelectionCriteria()) || (controls.recordSelection.value &&
-                showSelectionCriteria())) {
-                <section class="col-12 mt-3">
-                  @for (field of selectionCriteriaFields(); track field.key) { @if (isLookupField(field)) {
-                  <div class="col-lg-12 col-md-12 mb-3">
-                    <label class="form-label mb-2">{{ field.props?.label }}</label>
-                    <cm-dictionary
-                      [IsDocUtilityScreen]="true"
-                      (click)="openSelectionCriteriaLookup(field)"
-                      [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
-                      [formControl]="criteria.get(field.key.toString())"
-                      class="cmDict"
-                    ></cm-dictionary>
-                  </div>
-                  } @else if (isMultiTextField(field)) {
-                  <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
-                    <legend class="form-label">
-                      {{ field.props?.label }}
-                      @if (field.props?.required) {
-                      <span class="required-marker" aria-hidden="true">*</span>
+                      </sympl-dropdown>
+                      @if (compileAttempted() && !controls.report.value) {
+                      <div class="invalid-feedback d-block">Choose a report is required</div>
                       }
-                    </legend>
-                    <div
-                      class="row mx-0 align-items-center"
-                      role="group"
-                      [attr.aria-label]="'Add entries for ' + field.props?.label"
-                    >
-                      <div class="col px-0 pe-2">
-                        <cm-text
-                          [formControl]="criteria.get(field.key.toString())"
-                          [attr.aria-label]="'Enter value for ' + field.props?.label"
-                          autocomplete="off"
-                          autocorrect="off"
-                          autocapitalize="off"
-                          spellcheck="false"
-                          (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
-                        ></cm-text>
-                      </div>
-                      <div class="col-auto px-0">
-                        <sympl-secondary-button
-                          type="button"
-                          icon="si-plus"
-                          icon-position="left"
-                          text="Add"
-                          size="sm"
-                          [attr.aria-label]="'Add entry to ' + field.props?.label"
-                          [disabled]="field.props?.disabled"
-                          (click)="addMultiTextEntry(field.key.toString())"
-                        ></sympl-secondary-button>
+                    </div>
+                    @if (controls.report.value) { @let reportTypeValue = controls.reportType.value;
+                    <div class="col-lg-3 col-md-3 d-flex align-items-end">
+                      <div class="d-flex align-items-center gap-2">
+                        <div>
+                          <span class="text-nowrap"><b>Type: </b>{{ reportTypeValue }}</span>
+                        </div>
+                        @if (reportTypeValue && reportTypeValue !== 'ReporTrack Group') {
+                        <div>
+                          <sympl-secondary-button
+                            type="button"
+                            size="xs"
+                            icon="si-file-search_v4"
+                            text="Details"
+                            class="text-nowrap"
+                            (click)="openDocumentDetail()"
+                          >
+                          </sympl-secondary-button>
+                        </div>
+                        }
                       </div>
                     </div>
-                    @if (multiTextEntries[field.key.toString()]?.length > 0) {
-                    <ul
-                      class="list-unstyled mb-0 mt-2 scrollable-entry-list"
-                      role="list"
-                      [attr.aria-label]="'Entries for ' + field.props?.label"
-                    >
-                      @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
-                      <li
-                        class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                        role="listitem"
-                      >
-                        <span class="text-truncate" [title]="entry">{{ entry }}</span>
-                        <sympl-icon
-                          name="si-x"
-                          size="sm"
-                          role="button"
-                          tabindex="0"
-                          class="multi-text-delete-icon ms-2"
-                          [attr.aria-label]="'Remove ' + entry"
-                          (click)="removeMultiTextEntry(field.key.toString(), i)"
-                          (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
-                        ></sympl-icon>
-                      </li>
-                      }
-                    </ul>
-                    }
-                  </fieldset>
-                  } @else {
-                  <div
-                    [class.date-error]="
-                      (isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)
-                    "
-                    [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
-                  >
-                    <formly-form [form]="criteria" [fields]="[field]" [model]="selectionCriteriaModel"> </formly-form>
-                  </div>
-                  @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field))
-                  {
-                  <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
-                  } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                  <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
-                  } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
-                  <ul
-                    class="list-unstyled mb-2 mt-0 scrollable-entry-list"
-                    role="list"
-                    [attr.aria-label]="'Selected entries for ' + field.props?.label"
-                  >
-                    @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
-                    <li
-                      class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                      role="listitem"
-                    >
-                      <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
-                      <sympl-icon
-                        name="si-x"
-                        size="sm"
-                        role="button"
-                        tabindex="0"
-                        class="multi-text-delete-icon ms-2"
-                        [attr.aria-label]="'Remove ' + entry.Name"
-                        (click)="removeDictEntry(field.key.toString(), i)"
-                        (keydown.enter)="removeDictEntry(field.key.toString(), i)"
-                      ></sympl-icon>
-                    </li>
-                    }
-                  </ul>
-                  } } }
-                </section>
-                } @if (hasDocumentSelectionCriteria() && functionList().length > 0) {
-                <section class="col-12 mt-2">
-                  <label class="form-check d-inline-flex align-items-center mb-0">
-                    <input type="checkbox" class="form-check-input mt-0" formControlName="recordSelection" />
-                    <span class="form-check-label ms-2">Use Record Selection Parameters</span>
-                  </label>
-                </section>
-                } } @else if (reportTypeValue === 'ReporTrack Group') { @if (groupHasFunction() ||
-                visibleGroupItems().length > 0) {
-                <aside class="col-12">
-                  <hr class="form-separator" />
-                </aside>
+                    <!-- Selection Criteria Section -->
+                    @if (reportTypeValue === 'ReporTrack Document' && (functionList().length > 0 ||
+                    hasDocumentSelectionCriteria())) {
+                    <aside class="col-12">
+                      <hr class="form-separator" />
+                    </aside>
+                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
-                <sympl-card-header size="sm" class="pb-2 pt-3">Selection criteria</sympl-card-header>
-
-                <!-- Group-level: patient selection (hidden when checkbox is checked) -->
-                @if (groupHasFunction()) { @if (!groupRecordSelection()) {
-                <section class="col-12 mb-3">
-                  @let groupEpisodeLabel = 'Choose observation entries';
-                  <label class="form-label"
-                    >{{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
-                  >
-                  <cm-dictionary
-                    [IsDocUtilityScreen]="true"
-                    (click)="openGroupEpisodeLookup()"
-                    [valueNamePatient]="''"
-                    [fieldLabelText]="groupEpisodeLabel"
-                    dictionary="EpisodeEntry"
-                    [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
-                  ></cm-dictionary>
-                  @if (compileAttempted() && !groupSelectedEpisodes().length) {
-                  <div class="invalid-feedback d-block">Observation entries is required</div>
-                  }
-                </section>
-
-                @if (groupSelectedEpisodes().length) {
-                <ul class="list-unstyled mb-0 mt-2 scrollable-entry-list" role="list" aria-label="Selected episodes">
-                  @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let i
-                  = $index) {
-                  <li
-                    class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                    role="listitem"
-                  >
-                    <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
-                    <sympl-icon
-                      name="si-x"
-                      size="sm"
-                      role="button"
-                      tabindex="0"
-                      class="multi-text-delete-icon ms-2"
-                      [attr.aria-label]="'Remove ' + episode.patientName"
-                      (click)="removeGroupEpisode(i)"
-                      (keydown.enter)="removeGroupEpisode(i)"
-                    ></sympl-icon>
-                  </li>
-                  }
-                </ul>
-                } }
-
-                <section class="col-12 mt-2">
-                  <label class="form-check d-inline-flex align-items-center mb-0">
-                    <input
-                      type="checkbox"
-                      class="form-check-input mt-0"
-                      [checked]="groupRecordSelection()"
-                      (change)="onGroupRecordSelectionChange($any($event.target).checked)"
-                    />
-                    <span class="form-check-label ms-2">Use Record Selection Parameters</span>
-                  </label>
-                </section>
-                }
-
-                <!-- Per-item: selection criteria (shown when checkbox is selected or group has no function) -->
-                @if (groupRecordSelection() || !groupHasFunction()) { @for (gItem of visibleGroupItems(); track
-                gItem.item.ReportOID; let gIdx = $index; let last = $last) {
-                <h4 class="col-12 pb-1 pt-2 fs-6 fw-bold mb-0">Report Name: {{ gItem.item.ReportName }}</h4>
-
-                @if (gItem.showSelectionCriteria) {
-                <section class="col-12 mt-3">
-                  @for (field of gItem.selectionCriteriaFields; track field.key) { @if (isLookupField(field)) {
-                  <div class="col-lg-12 col-md-12 mb-3">
-                    <label class="form-label mb-2">{{ field.props?.label }}</label>
-                    <cm-dictionary
-                      [IsDocUtilityScreen]="true"
-                      (click)="openGroupItemSelectionCriteriaLookup(gItem, field)"
-                      [valueNamePatient]="getGroupItemLookupDisplayValue(gItem, field.key.toString())"
-                      [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
-                      class="cmDict"
-                    ></cm-dictionary>
-                  </div>
-                  } @else if (isMultiTextField(field)) {
-                  <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
-                    <legend class="form-label">
-                      {{ field.props?.label }}
-                      @if (field.props?.required) {
-                      <span class="required-marker" aria-hidden="true">*</span>
-                      }
-                    </legend>
-                    <div
-                      class="row mx-0 align-items-center"
-                      role="group"
-                      [attr.aria-label]="'Add entries for ' + field.props?.label"
-                    >
-                      <div class="col px-0 pe-2">
-                        <cm-text
-                          [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
-                          [attr.aria-label]="'Enter value for ' + field.props?.label"
-                          autocomplete="off"
-                          autocorrect="off"
-                          autocapitalize="off"
-                          spellcheck="false"
-                          (keydown.enter)="
-                            addGroupItemMultiTextEntry(gItem, field.key.toString()); $event.preventDefault()
+                    @if (functionList().length > 0) {
+                    <div [style.display]="controls.recordSelection.value ? 'none' : 'block'">
+                      @if (functionList().length > 1) {
+                      <section class="col-12 mb-3">
+                        <sympl-dropdown
+                          label="Choose Function"
+                          [value]="controls.documentFunction.value"
+                          [options]="functionList()"
+                          (symplvalue)="onOutputChange($event.detail, 'documentFunction')"
+                        >
+                        </sympl-dropdown>
+                      </section>
+                      } @let episodeLabel = 'Choose observation entries';
+                      <section class="col-12 mb-3">
+                        <label class="form-label"
+                          >{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
+                        >
+                        <cm-dictionary
+                          [IsDocUtilityScreen]="true"
+                          (click)="openEpisodeLookup()"
+                          [valueNamePatient]="''"
+                          [fieldLabelText]="episodeLabel"
+                          dictionary="EpisodeEntry"
+                          [class]="
+                            'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')
                           "
-                        ></cm-text>
-                      </div>
-                      <div class="col-auto px-0">
-                        <sympl-secondary-button
-                          type="button"
-                          icon="si-plus"
-                          icon-position="left"
-                          text="Add"
-                          size="sm"
-                          [attr.aria-label]="'Add entry to ' + field.props?.label"
-                          [disabled]="field.props?.disabled"
-                          (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
-                        ></sympl-secondary-button>
-                      </div>
-                    </div>
-                    @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
-                    <ul
-                      class="list-unstyled mb-0 mt-2 scrollable-entry-list"
-                      role="list"
-                      [attr.aria-label]="'Entries for ' + field.props?.label"
-                    >
-                      @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
-                      <li
-                        class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                        role="listitem"
-                      >
-                        <span class="text-truncate" [title]="entry">{{ entry }}</span>
-                        <sympl-icon
-                          name="si-x"
-                          size="sm"
-                          role="button"
-                          tabindex="0"
-                          class="multi-text-delete-icon ms-2"
-                          [attr.aria-label]="'Remove ' + entry"
-                          (click)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
-                          (keydown.enter)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
-                        ></sympl-icon>
-                      </li>
-                      }
-                    </ul>
-                    }
-                  </fieldset>
-                  } @else {
-                  <div
-                    [class.date-error]="
-                      (isDateField(field) || isDateRangeField(field)) &&
-                      compileAttempted() &&
-                      isDateFieldEmpty(field, gItem.selectionCriteriaModel)
-                    "
-                    [class.dict-error]="
-                      isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field, gItem.multiDictEntries)
-                    "
-                  >
-                    <formly-form [form]="criteria" [fields]="[field]" [model]="gItem.selectionCriteriaModel">
-                    </formly-form>
-                  </div>
-                  @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field,
-                  gItem.selectionCriteriaModel)) {
-                  <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
-                  } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field,
-                  gItem.multiDictEntries)) {
-                  <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
-                  } @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
-                  <ul
-                    class="list-unstyled mb-2 mt-0 scrollable-entry-list"
-                    role="list"
-                    [attr.aria-label]="'Selected entries for ' + field.props?.label"
-                  >
-                    @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
-                    <li
-                      class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                      role="listitem"
-                    >
-                      <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
-                      <sympl-icon
-                        name="si-x"
-                        size="sm"
-                        role="button"
-                        tabindex="0"
-                        class="multi-text-delete-icon ms-2"
-                        [attr.aria-label]="'Remove ' + entry.Name"
-                        (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
-                        (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
-                      ></sympl-icon>
-                    </li>
-                    }
-                  </ul>
-                  } } }
-                </section>
-                } @if (!last) {
-                <div class="col-12">
-                  <hr class="form-separator-light" />
-                </div>
-                } } } } } @else if (showSelectionCriteria()) {
-                <!-- Report: only show selection criteria if available -->
-                <aside class="col-12">
-                  <hr class="form-separator" />
-                </aside>
-                <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+                        ></cm-dictionary>
+                        @if (compileAttempted() && controls.episodeEntry.invalid) {
+                        <div class="text-invalid">Required</div>
+                        }
+                      </section>
 
-                <section class="col-12 mt-3">
-                  @for (field of selectionCriteriaFields(); track field.key) { @if (isLookupField(field)) {
-                  <div class="col-lg-12 col-md-12 mb-3">
-                    <label class="form-label mb-2">{{ field.props?.label }}</label>
-                    <cm-dictionary
-                      [IsDocUtilityScreen]="true"
-                      (click)="openSelectionCriteriaLookup(field)"
-                      [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
-                      [formControl]="criteria.get(field.key.toString())"
-                      class="cmDict"
-                    ></cm-dictionary>
-                  </div>
-                  } @else if (isMultiTextField(field)) {
-                  <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
-                    <legend class="form-label">
-                      {{ field.props?.label }}
-                      @if (field.props?.required) {
-                      <span class="required-marker" aria-hidden="true">*</span>
+                      @if (selectedEpisodes().length) {
+                      <ul
+                        class="list-unstyled mb-0 mt-2 scrollable-entry-list"
+                        role="list"
+                        aria-label="Selected episodes"
+                      >
+                        @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let
+                        i = $index) {
+                        <li
+                          class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                          role="listitem"
+                        >
+                          <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
+                          <sympl-icon
+                            name="si-x"
+                            size="sm"
+                            role="button"
+                            tabindex="0"
+                            class="multi-text-delete-icon ms-2"
+                            [attr.aria-label]="'Remove ' + episode.patientName"
+                            (click)="removeEpisode(i)"
+                            (keydown.enter)="removeEpisode(i)"
+                          ></sympl-icon>
+                        </li>
+                        }
+                      </ul>
                       }
-                    </legend>
-                    <div
-                      class="row mx-0 align-items-center"
-                      role="group"
-                      [attr.aria-label]="'Add entries for ' + field.props?.label"
-                    >
-                      <div class="col px-0 pe-2">
-                        <cm-text
+                    </div>
+                    } @if ((functionList().length === 0 && showSelectionCriteria()) || (controls.recordSelection.value
+                    && showSelectionCriteria())) {
+                    <section class="col-12 mt-3">
+                      @for (field of selectionCriteriaFields(); track field.key) { @if (isLookupField(field)) {
+                      <div class="col-lg-12 col-md-12 mb-3">
+                        <label class="form-label mb-2">{{ field.props?.label }}</label>
+                        <cm-dictionary
+                          [IsDocUtilityScreen]="true"
+                          (click)="openSelectionCriteriaLookup(field)"
+                          [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
                           [formControl]="criteria.get(field.key.toString())"
-                          [attr.aria-label]="'Enter value for ' + field.props?.label"
-                          autocomplete="off"
-                          autocorrect="off"
-                          autocapitalize="off"
-                          spellcheck="false"
-                          (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
-                        ></cm-text>
+                          class="cmDict"
+                        ></cm-dictionary>
                       </div>
-                      <div class="col-auto px-0">
-                        <sympl-secondary-button
-                          type="button"
-                          icon="si-plus"
-                          icon-position="left"
-                          text="Add"
-                          size="sm"
-                          [attr.aria-label]="'Add entry to ' + field.props?.label"
-                          [disabled]="field.props?.disabled"
-                          (click)="addMultiTextEntry(field.key.toString())"
-                        ></sympl-secondary-button>
+                      } @else if (isMultiTextField(field)) {
+                      <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+                        <legend class="form-label">
+                          {{ field.props?.label }}
+                          @if (field.props?.required) {
+                          <span class="required-marker" aria-hidden="true">*</span>
+                          }
+                        </legend>
+                        <div
+                          class="row mx-0 align-items-center"
+                          role="group"
+                          [attr.aria-label]="'Add entries for ' + field.props?.label"
+                        >
+                          <div class="col px-0 pe-2">
+                            <cm-text
+                              [formControl]="criteria.get(field.key.toString())"
+                              [attr.aria-label]="'Enter value for ' + field.props?.label"
+                              autocomplete="off"
+                              autocorrect="off"
+                              autocapitalize="off"
+                              spellcheck="false"
+                              (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
+                            ></cm-text>
+                          </div>
+                          <div class="col-auto px-0">
+                            <sympl-secondary-button
+                              type="button"
+                              icon="si-plus"
+                              icon-position="left"
+                              text="Add"
+                              size="sm"
+                              [attr.aria-label]="'Add entry to ' + field.props?.label"
+                              [disabled]="field.props?.disabled"
+                              (click)="addMultiTextEntry(field.key.toString())"
+                            ></sympl-secondary-button>
+                          </div>
+                        </div>
+                        @if (multiTextEntries[field.key.toString()]?.length > 0) {
+                        <ul
+                          class="list-unstyled mb-0 mt-2 scrollable-entry-list"
+                          role="list"
+                          [attr.aria-label]="'Entries for ' + field.props?.label"
+                        >
+                          @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                          <li
+                            class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                            role="listitem"
+                          >
+                            <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                            <sympl-icon
+                              name="si-x"
+                              size="sm"
+                              role="button"
+                              tabindex="0"
+                              class="multi-text-delete-icon ms-2"
+                              [attr.aria-label]="'Remove ' + entry"
+                              (click)="removeMultiTextEntry(field.key.toString(), i)"
+                              (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
+                            ></sympl-icon>
+                          </li>
+                          }
+                        </ul>
+                        }
+                      </fieldset>
+                          } @else if (isIndicatorField(field)) {
+                            <div class="col-lg-12 col-md-12 mb-3">
+                              <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
+                              @let rangeConfig = getIndicatorRangeConfig(field);
+                              @if (rangeConfig) {
+                                <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
+                                  <formly-form
+                                    [form]="criteria"
+                                    [fields]="[rangeConfig]"
+                                    [model]="selectionCriteriaModel">
+                                  </formly-form>
+                                </div>
+                              }
+                              <div class="mb-2 mt-2 d-flex justify-content-end">
+                                <label class="form-check d-inline-flex align-items-center mb-0">
+                                  <input type="checkbox" class="form-check-input mt-0"
+                                    [checked]="allFacilitiesMap[field.key.toString()]"
+                                    (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)">
+                                  <span class="form-check-label ms-2">Select All Facilities</span>
+                                </label>
+                              </div>
+                              <div class="date-required" [class.dict-error]="compileAttempted() && isIndicatorFacilitiesEmpty(field)">
+                                <formly-form
+                                  [form]="criteria"
+                                  [fields]="[field]"
+                                  [model]="selectionCriteriaModel">
+                                </formly-form>
+                              </div>
+                              @if (compileAttempted() && isIndicatorFacilitiesEmpty(field)) {
+                                <div class="text-invalid">Required</div>
+                              }
+                              @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
+                                <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
+                                  @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                                    <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                      <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                      <sympl-icon
+                                        name="si-x"
+                                        size="sm"
+                                        role="button"
+                                        tabindex="0"
+                                        class="multi-text-delete-icon ms-2"
+                                        [attr.aria-label]="'Remove ' + entry.Name"
+                                        (click)="removeDictEntry(field.key.toString(), i)"
+                                        (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                      ></sympl-icon>
+                                    </li>
+                                  }
+                                </ul>
+                              }
+                            </div>
+                      } @else {
+                      <div
+                        [class.date-error]="
+                          (isDateField(field) || isDateRangeField(field)) &&
+                          compileAttempted() &&
+                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
+                        "
+                        [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
+                                 [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
+                      >
+                        <formly-form [form]="criteria" [fields]="[field]" [model]="selectionCriteriaModel">
+                        </formly-form>
                       </div>
-                    </div>
-                    @if (multiTextEntries[field.key.toString()]?.length > 0) {
+                      @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field)) {
+                              <div class="text-invalid">Required</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() &&
+                      isDateFieldEmpty(field)) {
+                      <div class="text-invalid">Required</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                              <div class="text-invalid">Invalid date</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                              <div class="text-invalid">Must be before 2700</div>
+                      } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                      <div class="text-invalid">Required</div>
+                      } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
+                      <ul
+                        class="list-unstyled mb-2 mt-0 scrollable-entry-list"
+                        role="list"
+                        [attr.aria-label]="'Selected entries for ' + field.props?.label"
+                      >
+                        @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                        <li
+                          class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                          role="listitem"
+                        >
+                          <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
+                          <sympl-icon
+                            name="si-x"
+                            size="sm"
+                            role="button"
+                            tabindex="0"
+                            class="multi-text-delete-icon ms-2"
+                            [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
+                            (click)="removeDictEntry(field.key.toString(), i)"
+                            (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                          ></sympl-icon>
+                        </li>
+                        }
+                      </ul>
+                      } } }
+                    </section>
+                    } @if (hasDocumentSelectionCriteria() && functionList().length > 0) {
+                    <section class="col-12 mt-2">
+                      <label class="form-check d-inline-flex align-items-center mb-0">
+                        <input type="checkbox" class="form-check-input mt-0" formControlName="recordSelection" />
+                        <span class="form-check-label ms-2">Use Record Selection Parameters</span>
+                      </label>
+                    </section>
+                    } } @else if (reportTypeValue === 'ReporTrack Group') { @if (groupHasFunction() ||
+                    visibleGroupItems().length > 0) {
+                    <aside class="col-12">
+                      <hr class="form-separator" />
+                    </aside>
+
+                    <sympl-card-header size="sm" class="pb-2 pt-3">Selection criteria</sympl-card-header>
+
+                    <!-- Group-level: patient selection (hidden when checkbox is checked) -->
+                    @if (groupHasFunction()) { @if (!groupRecordSelection()) {
+                    <section class="col-12 mb-3">
+                      @let groupEpisodeLabel = 'Choose observation entries';
+                      <label class="form-label"
+                        >{{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
+                      >
+                      <cm-dictionary
+                        [IsDocUtilityScreen]="true"
+                        (click)="openGroupEpisodeLookup()"
+                        [valueNamePatient]="''"
+                        [fieldLabelText]="groupEpisodeLabel"
+                        dictionary="EpisodeEntry"
+                        [class]="
+                          'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')
+                        "
+                      ></cm-dictionary>
+                      @if (compileAttempted() && !groupSelectedEpisodes().length) {
+                      <div class="invalid-feedback d-block">Observation entries is required</div>
+                      }
+                    </section>
+
+                    @if (groupSelectedEpisodes().length) {
                     <ul
                       class="list-unstyled mb-0 mt-2 scrollable-entry-list"
                       role="list"
-                      [attr.aria-label]="'Entries for ' + field.props?.label"
+                      aria-label="Selected episodes"
                     >
-                      @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                      @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID;
+                      let i = $index) {
                       <li
                         class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
                         role="listitem"
                       >
-                        <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                        <span class="text-truncate" [title]="episode.patientName">{{ episode.patientName }}</span>
                         <sympl-icon
                           name="si-x"
                           size="sm"
                           role="button"
                           tabindex="0"
                           class="multi-text-delete-icon ms-2"
-                          [attr.aria-label]="'Remove ' + entry"
-                          (click)="removeMultiTextEntry(field.key.toString(), i)"
-                          (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
+                          [attr.aria-label]="'Remove ' + episode.patientName"
+                          (click)="removeGroupEpisode(i)"
+                          (keydown.enter)="removeGroupEpisode(i)"
                         ></sympl-icon>
                       </li>
                       }
                     </ul>
-                    }
-                  </fieldset>
-                  } @else {
-                  <div
-                    [class.date-error]="
-                      (isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field)
-                    "
-                    [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
-                  >
-                    <formly-form [form]="criteria" [fields]="[field]" [model]="selectionCriteriaModel"> </formly-form>
-                  </div>
-                  @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() && isDateFieldEmpty(field))
-                  {
-                  <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
-                  } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                  <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
-                  } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
-                  <ul
-                    class="list-unstyled mb-2 mt-0 scrollable-entry-list"
-                    role="list"
-                    [attr.aria-label]="'Selected entries for ' + field.props?.label"
-                  >
-                    @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
-                    <li
-                      class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
-                      role="listitem"
-                    >
-                      <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
-                      <sympl-icon
-                        name="si-x"
-                        size="sm"
-                        role="button"
-                        tabindex="0"
-                        class="multi-text-delete-icon ms-2"
-                        [attr.aria-label]="'Remove ' + entry.Name"
-                        (click)="removeDictEntry(field.key.toString(), i)"
-                        (keydown.enter)="removeDictEntry(field.key.toString(), i)"
-                      ></sympl-icon>
-                    </li>
-                    }
-                  </ul>
-                  } } }
-                </section>
-                }
+                    } }
 
-                <div class="col-lg-12 col-md-12">
-                  <hr class="form-separator" />
-                </div>
-                <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
-                <div class="col-lg-12 col-md-12">
-                  <sympl-dropdown
-                    lang="en"
-                    [label]="'Select the output'"
-                    required
-                    [value]="controls.output.value"
-                    [options]="outputList()"
-                    (symplvalue)="onOutputChange($event.detail, 'output')"
-                    [class.field-error]="compileAttempted() && !controls.output.value"
-                  >
-                  </sympl-dropdown>
-                  @if (compileAttempted() && !controls.output.value) {
-                  <div class="invalid-feedback d-block">Output is required</div>
-                  }
-                </div>
-                @if (showDelimiterOptions()) {
-                <div class="col-lg-12 col-md-12 delimiter-section">
-                  <sympl-radio-group
-                    [label]="'Delimiter'"
-                    required
-                    [options]="delimiterOptions"
-                    inline="false"
-                    [value]="controls.delimiter.value"
-                    (symplvalue)="onDelimiterChange($event)"
-                    class="vertical-radio-group"
-                  >
-                  </sympl-radio-group>
-                  @if (compileAttempted() && controls.delimiter.invalid && controls.delimiter.touched) {
-                  <div class="invalid-feedback d-block">Delimiter is required</div>
-                  }
-                </div>
-                @if (showCustomDelimiter()) {
-                <div class="col-lg-3 col-md-3">
-                  <input
-                    type="text"
-                    formControlName="customDelimiter"
-                    class="form-control"
-                    maxlength="5"
-                    placeholder="Enter custom delimiter"
-                  />
-                  @if (controls.customDelimiter.invalid && controls.customDelimiter.touched) {
-                  <span class="text-danger small">Custom delimiter is required</span>
-                  }
-                </div>
-                } }
-                <div class="col-lg-12 col-md-12">
-                  <hr class="form-separator" />
-                </div>
+                    <section class="col-12 mt-2">
+                      <label class="form-check d-inline-flex align-items-center mb-0">
+                        <input
+                          type="checkbox"
+                          class="form-check-input mt-0"
+                          [checked]="groupRecordSelection()"
+                          (change)="onGroupRecordSelectionChange($any($event.target).checked)"
+                        />
+                        <span class="form-check-label ms-2">Use Record Selection Parameters</span>
+                      </label>
+                    </section>
+                    }
+
+                    <!-- Per-item: selection criteria (shown when checkbox is selected or group has no function) -->
+                    @if (groupRecordSelection() || !groupHasFunction()) { @for (gItem of visibleGroupItems(); track
+                    gItem.item.ReportOID; let gIdx = $index; let last = $last) {
+                    <h4 class="col-12 pb-1 pt-2 fs-6 fw-bold mb-0">Report Name: {{ gItem.item.ReportName }}</h4>
+
+                    @if (gItem.showSelectionCriteria) {
+                    <section class="col-12 mt-3">
+                      @for (field of gItem.selectionCriteriaFields; track field.key) { @if (isLookupField(field)) {
+                      <div class="col-lg-12 col-md-12 mb-3">
+                        <label class="form-label mb-2">{{ field.props?.label }}</label>
+                        <cm-dictionary
+                          [IsDocUtilityScreen]="true"
+                          (click)="openGroupItemSelectionCriteriaLookup(gItem, field)"
+                          [valueNamePatient]="getGroupItemLookupDisplayValue(gItem, field.key.toString())"
+                          [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
+                          class="cmDict"
+                        ></cm-dictionary>
+                      </div>
+                      } @else if (isMultiTextField(field)) {
+                      <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+                        <legend class="form-label">
+                          {{ field.props?.label }}
+                          @if (field.props?.required) {
+                          <span class="required-marker" aria-hidden="true">*</span>
+                          }
+                        </legend>
+                        <div
+                          class="row mx-0 align-items-center"
+                          role="group"
+                          [attr.aria-label]="'Add entries for ' + field.props?.label"
+                        >
+                          <div class="col px-0 pe-2">
+                            <cm-text
+                              [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
+                              [attr.aria-label]="'Enter value for ' + field.props?.label"
+                              autocomplete="off"
+                              autocorrect="off"
+                              autocapitalize="off"
+                              spellcheck="false"
+                              (keydown.enter)="
+                                addGroupItemMultiTextEntry(gItem, field.key.toString()); $event.preventDefault()
+                              "
+                            ></cm-text>
+                          </div>
+                          <div class="col-auto px-0">
+                            <sympl-secondary-button
+                              type="button"
+                              icon="si-plus"
+                              icon-position="left"
+                              text="Add"
+                              size="sm"
+                              [attr.aria-label]="'Add entry to ' + field.props?.label"
+                              [disabled]="field.props?.disabled"
+                              (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
+                            ></sympl-secondary-button>
+                          </div>
+                        </div>
+                        @if (gItem.multiTextEntries[field.key.toString()]?.length > 0) {
+                        <ul
+                          class="list-unstyled mb-0 mt-2 scrollable-entry-list"
+                          role="list"
+                          [attr.aria-label]="'Entries for ' + field.props?.label"
+                        >
+                          @for (entry of gItem.multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                          <li
+                            class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                            role="listitem"
+                          >
+                            <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                            <sympl-icon
+                              name="si-x"
+                              size="sm"
+                              role="button"
+                              tabindex="0"
+                              class="multi-text-delete-icon ms-2"
+                              [attr.aria-label]="'Remove ' + entry"
+                              (click)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
+                              (keydown.enter)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
+                            ></sympl-icon>
+                          </li>
+                          }
+                        </ul>
+                        }
+                      </fieldset>
+                      } @else {
+                      <div
+                        [class.date-error]="
+                          (isDateField(field) || isDateRangeField(field)) &&
+                          compileAttempted() &&
+                          isDateFieldEmpty(field, gItem.selectionCriteriaModel)
+                        "
+                        [class.dict-error]="
+                          isDictionaryField(field) &&
+                          compileAttempted() &&
+                          isDictFieldEmpty(field, gItem.multiDictEntries)
+                        "
+                      >
+                        <formly-form [form]="criteria" [fields]="[field]" [model]="gItem.selectionCriteriaModel">
+                        </formly-form>
+                      </div>
+                      @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() &&
+                      isDateFieldEmpty(field, gItem.selectionCriteriaModel)) {
+                      <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                      } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field,
+                      gItem.multiDictEntries)) {
+                      <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                      } @if (isDictionaryField(field) && gItem.multiDictEntries[field.key.toString()]?.length > 0) {
+                      <ul
+                        class="list-unstyled mb-2 mt-0 scrollable-entry-list"
+                        role="list"
+                        [attr.aria-label]="'Selected entries for ' + field.props?.label"
+                      >
+                        @for (entry of gItem.multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                        <li
+                          class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                          role="listitem"
+                        >
+                          <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                          <sympl-icon
+                            name="si-x"
+                            size="sm"
+                            role="button"
+                            tabindex="0"
+                            class="multi-text-delete-icon ms-2"
+                            [attr.aria-label]="'Remove ' + entry.Name"
+                            (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
+                            (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
+                          ></sympl-icon>
+                        </li>
+                        }
+                      </ul>
+                      } } }
+                    </section>
+                    } @if (!last) {
+                    <div class="col-12">
+                      <hr class="form-separator-light" />
+                    </div>
+                    } } } } } @else if (showSelectionCriteria()) {
+                    <!-- Report: only show selection criteria if available -->
+                    <aside class="col-12">
+                      <hr class="form-separator" />
+                    </aside>
+                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+
+                    <section class="col-12 mt-3">
+                      @for (field of selectionCriteriaFields(); track field.key) { @if (isLookupField(field)) {
+                      <div class="col-lg-12 col-md-12 mb-3">
+                        <label class="form-label mb-2">{{ field.props?.label }}</label>
+                        <cm-dictionary
+                          [IsDocUtilityScreen]="true"
+                          (click)="openSelectionCriteriaLookup(field)"
+                          [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
+                          [formControl]="criteria.get(field.key.toString())"
+                          class="cmDict"
+                        ></cm-dictionary>
+                      </div>
+                      } @else if (isMultiTextField(field)) {
+                      <fieldset class="col-lg-12 col-md-12 mb-3" [attr.aria-required]="field.props?.required">
+                        <legend class="form-label">
+                          {{ field.props?.label }}
+                          @if (field.props?.required) {
+                          <span class="required-marker" aria-hidden="true">*</span>
+                          }
+                        </legend>
+                        <div
+                          class="row mx-0 align-items-center"
+                          role="group"
+                          [attr.aria-label]="'Add entries for ' + field.props?.label"
+                        >
+                          <div class="col px-0 pe-2">
+                            <cm-text
+                              [formControl]="criteria.get(field.key.toString())"
+                              [attr.aria-label]="'Enter value for ' + field.props?.label"
+                              autocomplete="off"
+                              autocorrect="off"
+                              autocapitalize="off"
+                              spellcheck="false"
+                              (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
+                            ></cm-text>
+                          </div>
+                          <div class="col-auto px-0">
+                            <sympl-secondary-button
+                              type="button"
+                              icon="si-plus"
+                              icon-position="left"
+                              text="Add"
+                              size="sm"
+                              [attr.aria-label]="'Add entry to ' + field.props?.label"
+                              [disabled]="field.props?.disabled"
+                              (click)="addMultiTextEntry(field.key.toString())"
+                            ></sympl-secondary-button>
+                          </div>
+                        </div>
+                        @if (multiTextEntries[field.key.toString()]?.length > 0) {
+                        <ul
+                          class="list-unstyled mb-0 mt-2 scrollable-entry-list"
+                          role="list"
+                          [attr.aria-label]="'Entries for ' + field.props?.label"
+                        >
+                          @for (entry of multiTextEntries[field.key.toString()]; track entry; let i = $index) {
+                          <li
+                            class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                            role="listitem"
+                          >
+                            <span class="text-truncate" [title]="entry">{{ entry }}</span>
+                            <sympl-icon
+                              name="si-x"
+                              size="sm"
+                              role="button"
+                              tabindex="0"
+                              class="multi-text-delete-icon ms-2"
+                              [attr.aria-label]="'Remove ' + entry"
+                              (click)="removeMultiTextEntry(field.key.toString(), i)"
+                              (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
+                            ></sympl-icon>
+                          </li>
+                          }
+                        </ul>
+                        }
+                      </fieldset>
+                        } @else if (isIndicatorField(field)) {
+                          <div class="col-lg-12 col-md-12 mb-3">
+                            <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
+                            @let rangeConfigR = getIndicatorRangeConfig(field);
+                            @if (rangeConfigR) {
+                              <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
+                                <formly-form
+                                  [form]="criteria"
+                                  [fields]="[rangeConfigR]"
+                                  [model]="selectionCriteriaModel">
+                                </formly-form>
+                              </div>
+                            }
+                            <div class="mb-2 mt-2 d-flex justify-content-end">
+                              <label class="form-check d-inline-flex align-items-center mb-0">
+                                <input type="checkbox" class="form-check-input mt-0"
+                                  [checked]="allFacilitiesMap[field.key.toString()]"
+                                  (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)">
+                                <span class="form-check-label ms-2">Select All Facilities</span>
+                              </label>
+                            </div>
+                            <div class="date-required" [class.dict-error]="compileAttempted() && isIndicatorFacilitiesEmpty(field)">
+                              <formly-form
+                                [form]="criteria"
+                                [fields]="[field]"
+                                [model]="selectionCriteriaModel">
+                              </formly-form>
+                            </div>
+                            @if (compileAttempted() && isIndicatorFacilitiesEmpty(field)) {
+                              <div class="text-invalid">Required</div>
+                            }
+                            @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
+                              <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
+                                @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                                  <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                    <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
+                                    <sympl-icon
+                                      name="si-x"
+                                      size="sm"
+                                      role="button"
+                                      tabindex="0"
+                                      class="multi-text-delete-icon ms-2"
+                                      [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
+                                      (click)="removeDictEntry(field.key.toString(), i)"
+                                      (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                    ></sympl-icon>
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          </div>
+                      } @else {
+                      <div
+                        [class.date-error]="
+                          (isDateField(field) || isDateRangeField(field)) &&
+                          compileAttempted() &&
+                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
+                        "
+                        [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
+                               [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
+                      >
+                        <formly-form [form]="criteria" [fields]="[field]" [model]="selectionCriteriaModel">
+                        </formly-form>
+                      </div>
+                      @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field)) {
+                            <div class="text-invalid">Required</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() &&
+                      isDateFieldEmpty(field)) {
+                      <div class="text-invalid">Required</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                            <div class="text-invalid">Invalid date</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                            <div class="text-invalid">Must be before 2700</div>
+                      } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                      <div class="text-invalid">Required</div>
+                      } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
+                      <ul
+                        class="list-unstyled mb-2 mt-0 scrollable-entry-list"
+                        role="list"
+                        [attr.aria-label]="'Selected entries for ' + field.props?.label"
+                      >
+                        @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                        <li
+                          class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
+                          role="listitem"
+                        >
+                          <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                          <sympl-icon
+                            name="si-x"
+                            size="sm"
+                            role="button"
+                            tabindex="0"
+                            class="multi-text-delete-icon ms-2"
+                            [attr.aria-label]="'Remove ' + entry.Name"
+                            (click)="removeDictEntry(field.key.toString(), i)"
+                            (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                          ></sympl-icon>
+                        </li>
+                        }
+                      </ul>
+                      } } }
+                    </section>
+                    }
+
+                    <div class="col-lg-12 col-md-12">
+                      <hr class="form-separator" />
+                    </div>
+                    <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
+                    <div class="col-lg-12 col-md-12">
+                      <sympl-dropdown
+                        lang="en"
+                        [label]="'Select the output'"
+                        required
+                        [value]="controls.output.value"
+                        [options]="outputList()"
+                        (symplvalue)="onOutputChange($event.detail, 'output')"
+                        [class.field-error]="compileAttempted() && !controls.output.value"
+                      >
+                      </sympl-dropdown>
+                      @if (compileAttempted() && !controls.output.value) {
+                      <div class="invalid-feedback d-block">Output is required</div>
+                      }
+                    </div>
+                    @if (showDelimiterOptions()) {
+                    <div class="col-lg-12 col-md-12 delimiter-section">
+                      <sympl-radio-group
+                        [label]="'Delimiter'"
+                        required
+                        [options]="delimiterOptions"
+                        inline="false"
+                        [value]="controls.delimiter.value"
+                        (symplvalue)="onDelimiterChange($event)"
+                        class="vertical-radio-group"
+                      >
+                      </sympl-radio-group>
+                      @if (compileAttempted() && controls.delimiter.invalid && controls.delimiter.touched) {
+                      <div class="invalid-feedback d-block">Delimiter is required</div>
+                      }
+                    </div>
+                    @if (showCustomDelimiter()) {
+                    <div class="col-lg-3 col-md-3">
+                      <input
+                        type="text"
+                        formControlName="customDelimiter"
+                        class="form-control"
+                        maxlength="5"
+                        placeholder="Enter custom delimiter"
+                      />
+                      @if (controls.customDelimiter.invalid && controls.customDelimiter.touched) {
+                      <span class="text-danger small">Custom delimiter is required</span>
+                      }
+                    </div>
+                    } }
+                    <div class="col-lg-12 col-md-12">
+                      <hr class="form-separator" />
+                    </div>
+                    }
+                  </div>
+                </sympl-tab>
+                } @if (hasScheduledReportsAccess()) {
+                <sympl-tab
+                  name="Scheduled reports"
+                  icon="si-calendar-clock"
+                  [selected]="activeTab() === 'Scheduled reports'"
+                >
+                  <cm-scheduled-report-tab
+                    #scheduledReportTab
+                    (stateChanged)="onScheduledReportsStateChanged($event)"
+                  ></cm-scheduled-report-tab>
+                </sympl-tab>
+                } @if (hasStandardReportsAccess()) {
+                <sympl-tab
+                  name="Standard reports"
+                  icon="si-file-bar-chart-2"
+                  [selected]="activeTab() === 'Standard reports'"
+                >
+                  <cm-standard-report-tab
+                    #standardReportTab
+                    [active]="activeTab() === 'Standard reports'"
+                    (compile)="onStandardCompile($event)"
+                    (stateChanged)="onStandardReportsStateChanged($event)"
+                  ></cm-standard-report-tab>
+                </sympl-tab>
                 }
-              </div>
-            </sympl-tab>
-            }
-            @if (hasScheduledReportsAccess()) {
-            <sympl-tab name="Scheduled reports" icon="si-calendar-clock" [selected]="activeTab() === 'Scheduled reports'">
-          <cm-scheduled-report-tab #scheduledReportTab (stateChanged)="onScheduledReportsStateChanged($event)"></cm-scheduled-report-tab>
-            </sympl-tab>
-            }
-            @if (hasStandardReportsAccess()) {
-            <sympl-tab name="Standard reports" icon="si-file-bar-chart-2" [selected]="activeTab() === 'Standard reports'">
-              <cm-standard-report-tab [active]="activeTab() === 'Standard reports'"></cm-standard-report-tab>
-            </sympl-tab>
-            }
-          </sympl-tabs>
-        </form>
+              </sympl-tabs>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu -mx-1 help-action"
+                aria-label="Open Help Document"
+                (click)="loadHelpDocument()"
+              >
+              </sympl-tertiary-button>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-</div>
-<!-- bottom bar (save) -->
-<div class="container-fluid lower-button-bar bottom-buttons global-actions">
-  <div class="row">
-    @if (copyright()) {
-    <div class="col lower-btn-row">
-      <div class="cpt-copyright" [innerHtml]="copyright() | sanitizeHtml"></div>
-    </div>
-    }
-    <div class="col">
+    <!-- bottom bar (save) -->
+    <div class="container-fluid lower-button-bar bottom-buttons global-actions">
       <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
-          @if (activeTab() === 'User reports') {
-          <div class="button-section float-end lower-btn-section padding-right mr-6">
-            <sympl-primary-button
-              type="button"
-              text="Compile"
-              class="text-nowrap button-pad float-end"
-              [disabled]="false"
-              (click)="compileReport()"
-            ></sympl-primary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Schedule"
-              class="text-nowrap button-pad float-end"
-              (click)="openScheduleSidebar()"
-            ></sympl-secondary-button>
-            <sympl-tertiary-button
-              type="button"
-              text="Clear"
-              class="text-nowrap button-pad float-end"
-              [disabled]="false"
-              (click)="cleanUpForm()"
-            ></sympl-tertiary-button>
+        @if (copyright()) {
+        <div class="col lower-btn-row">
+          <div class="cpt-copyright" [innerHtml]="copyright() | sanitizeHtml"></div>
+        </div>
+        }
+        <div class="col">
+          <div class="row">
+            <div class="col-md-12 lower-btn-row form-lower-button-row px-0">
+              @if (activeTab() === 'User reports') {
+              <div class="button-section float-end lower-btn-section padding-right mr-6">
+                <sympl-primary-button
+                  type="button"
+                  text="Compile"
+                  class="text-nowrap button-pad float-end"
+                  [disabled]="false"
+                  (click)="compileReport()"
+                ></sympl-primary-button>
+                @if(isScheduleButtonHidden === true && currentReportTypeInfo?.ReportType.startsWith('ReporTrack') ===
+                true) {
+
+                <sympl-secondary-button
+                  type="button"
+                  text="Schedule"
+                  class="text-nowrap button-pad float-end"
+                  (click)="openScheduleSidebar()"
+                ></sympl-secondary-button>
+                }
+                <sympl-tertiary-button
+                  type="button"
+                  text="Clear"
+                  class="text-nowrap button-pad float-end"
+                  [disabled]="false"
+                  (click)="cleanUpForm()"
+                ></sympl-tertiary-button>
+              </div>
+              }
+            </div>
           </div>
-          }
         </div>
       </div>
     </div>
   </div>
-</div>
-</div>
 
-<!-- Schedule Sidebar Area -->
-<div
-  class="user-report-sidebar-area"
-  [class.visible]="showScheduleSidebar()"
->
-  @if (showScheduleSidebar()) {
+  <!-- Schedule Sidebar Area -->
+  <div class="user-report-sidebar-area" [class.visible]="showScheduleSidebar()">
+    @if (showScheduleSidebar()) {
     <schedule-report
       #userScheduleReport
       scheduleType="user-report"
@@ -731,6 +883,6 @@
       (closeSidebarEvent)="closeScheduleSidebar()"
       (scheduled)="closeScheduleSidebar()"
     ></schedule-report>
-  }
-</div>
+    }
+  </div>
 </div>

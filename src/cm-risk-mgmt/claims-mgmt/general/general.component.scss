@@ -1,0 +1,37 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.form-section {
+  label {
+    font-weight: 500;
+  }
+}
+
+.claims-basic-info {
+  .basic-info-helper {
+    font-size: 0.8rem;
+    color: var(--alloy-alias-color-text-subtle, #6c757d);
+    padding-bottom: 0.5rem;
+  }
+
+  .claims-section {
+    padding-top: 0.75rem;
+    padding-bottom: 0.25rem;
+
+    .claims-section-title {
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.5rem;
+
+      &.collapsible {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+      }
+    }
+
+    .claims-section-body {
+      padding-left: 0.25rem;
+    }
+  }
+}

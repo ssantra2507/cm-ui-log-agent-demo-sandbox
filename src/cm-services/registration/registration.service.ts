@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import {
   EncounterEncounterIDNumbers,
+  MedicalHistory,
+  MedicalHistoryExtendedScreenTuple,
   MidasFunctions,
   Patient,
   PatientExtendedScreenTuple,
@@ -42,6 +44,33 @@ export class RegistrationService {
   public savePatientRegistration(patient: Patient, extScreenData: UserFormForm, saveOnly: number): Observable<number> {
     return this.apiRegistrationService.savePatientRegistration({
       Data: patient,
+      ExtScreenData: extScreenData,
+      SaveOnly: saveOnly,
+    });
+  }
+
+  /** Looks up the data for the Medical History screen (PMHE entry / PMHI inquiry).
+   * @param patientOID is the database OID for the patient.
+   * @param functionCode is the function code the screen was launched with.
+   * @returns Medical History plus its extended screen (User Fields) definition
+   */
+  public getMedicalHistory(patientOID: number): Observable<MedicalHistoryExtendedScreenTuple> {
+    return this.apiRegistrationService.getMedicalHistory(patientOID, false);
+  }
+
+  /** saveMedicalHistory takes the medical history object and sends it to the database to be saved.
+   * @param medicalHistory is the MedicalHistory JSON object containing all data to be saved.
+   * @param extScreenData is the User Fields data.
+   * @param saveOnly 1 when the user pressed Save (stay on the screen), null on Save & close.
+   * @returns Save results - a negative number means the save failed.
+   */
+  public saveMedicalHistory(
+    medicalHistory: MedicalHistory,
+    extScreenData: UserFormForm,
+    saveOnly: number
+  ): Observable<number> {
+    return this.apiRegistrationService.saveMedicalHistory({
+      Data: medicalHistory,
       ExtScreenData: extScreenData,
       SaveOnly: saveOnly,
     });

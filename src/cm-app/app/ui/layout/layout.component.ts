@@ -54,6 +54,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public isHCMRoute: boolean = false;
 
+  /** Workers Compensation form route. Like the QM/QR/HCM flags above, this trims the open document
+   *  sidebar's height so it lines up with the form's taller two-row footer (AB#1711053 issue 2). */
+  public isWorkersCompRoute: boolean = false;
+
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
    * @param patientService is the patient service used for the Patient Header
@@ -234,7 +238,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   }
 
   private updateRouteFlags(): void {
-    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    // Drug Therapy moved from /qualitymanagement to /clinicaldatamanagement — keep it on the
+    // same sidebar-height treatment it had under the QM prefix.
+    this.isQualityManagementRoute =
+      this.router.url.includes('qualitymanagement') || this.router.url.includes('drug-therapy');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
     this.isHCMRoute =
       this.router.url.includes('avoidable-denied') ||
@@ -242,6 +249,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       this.router.url.includes('certification') ||
       this.router.url.includes('discharge-planning') ||
       this.router.url.includes('support-services');
+    this.isWorkersCompRoute = this.router.url.includes('workers-compensation');
   }
 
   /** used to unsubscribe listeners */

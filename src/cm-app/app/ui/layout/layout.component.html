@@ -48,7 +48,8 @@
             documentEnabled ? 'side-bar-document' : 'side-bar',
             documentEnabled && isQualityManagementRoute ? 'cm-h-91' : '',
             documentEnabled && isQualityReviewRoute ? 'cm-h-91 quality-review-active' : '',
-            documentEnabled && isHCMRoute ? 'isHCM-active' : ''
+            documentEnabled && isHCMRoute ? 'isHCM-active' : '',
+            documentEnabled && isWorkersCompRoute ? 'cm-h-91' : ''
           ]"
         >
           <app-sidebar (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-sidebar>

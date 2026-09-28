@@ -11,7 +11,7 @@
  */
 import { DictTerm } from './dictTerm';
 
-export interface UserPrivacyProfile { 
+export interface UserPrivacyProfile {
     OID?: number;
     Name?: string;
     Code?: string;
@@ -34,4 +34,7 @@ export interface UserPrivacyProfile {
     SeekerBlockProviderTypes?: Array<DictTerm>;
     SeekerBlockPrimarySvcDept?: Array<DictTerm>;
     SeekerBlockSpecialties?: Array<DictTerm>;
+    BlockEmpLookByName?: boolean;
+    BlockEmpLookByNumber?: boolean;
+    BlockEmpLookByFacility?: boolean;
 }

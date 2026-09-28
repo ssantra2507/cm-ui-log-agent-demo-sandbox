@@ -211,6 +211,14 @@ describe('FormlyBaseComponent', () => {
   });
 
   describe('ngAfterViewInit', () => {
+    function mockFormControl(hasValidatorReturn: boolean = false) {
+      return {
+        addValidators: jasmine.createSpy('addValidators'),
+        updateValueAndValidity: jasmine.createSpy('updateValueAndValidity'),
+        hasValidator: jasmine.createSpy('hasValidator').and.returnValue(hasValidatorReturn),
+      };
+    }
+
     it('should add rde-overflow-x-scroll when scrollWidth < ctrlwidth and not inGrid', () => {
       const rdeDiv = document.createElement('div');
       rdeDiv.classList.add('rde-overflow');
@@ -218,7 +226,7 @@ describe('FormlyBaseComponent', () => {
       document.body.appendChild(rdeDiv);
 
       (component as any).field = { key: 'test', data: { fieldWidth: '200px', inGrid: false } };
-      Object.defineProperty(component, 'formControl', { value: { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() }, writable: true, configurable: true });
+      Object.defineProperty(component, 'formControl', { value: mockFormControl(), writable: true, configurable: true });
       component.ngAfterViewInit();
 
       // After ngAfterViewInit, the class should have been toggled
@@ -227,32 +235,104 @@ describe('FormlyBaseComponent', () => {
     });
 
     it('should add validators from field.validators.validation in setTimeout', (done) => {
+      const fresh = () => null;
       (component as any).field = {
         key: 'test',
         data: { fieldWidth: '100px', inGrid: false },
-        validators: { validation: [() => null] },
+        validators: { validation: [fresh] },
       };
-      const mockFormControl = { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() };
-      Object.defineProperty(component, 'formControl', { value: mockFormControl, writable: true, configurable: true });
+      const fc = mockFormControl(false);
+      Object.defineProperty(component, 'formControl', { value: fc, writable: true, configurable: true });
 
       component.ngAfterViewInit();
 
       setTimeout(() => {
-        expect(mockFormControl.addValidators).toHaveBeenCalled();
-        expect(mockFormControl.updateValueAndValidity).toHaveBeenCalled();
+        expect(fc.addValidators).toHaveBeenCalledWith([fresh]);
+        expect(fc.updateValueAndValidity).toHaveBeenCalled();
         done();
       }, 50);
     });
 
     it('should not add validators when field.validators.validation is falsy', (done) => {
       (component as any).field = { key: 'test', data: { fieldWidth: '100px', inGrid: false } };
-      const mockFormControl = { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() };
-      Object.defineProperty(component, 'formControl', { value: mockFormControl, writable: true, configurable: true });
+      const fc = mockFormControl();
+      Object.defineProperty(component, 'formControl', { value: fc, writable: true, configurable: true });
 
       component.ngAfterViewInit();
 
       setTimeout(() => {
-        expect(mockFormControl.addValidators).not.toHaveBeenCalled();
+        expect(fc.addValidators).not.toHaveBeenCalled();
+        done();
+      }, 50);
+    });
+
+    // ── Regression tests for AB#1666936 ──────────────────────────────────────
+
+    it('should NOT re-add validators that are already on the control (tab re-activation)', (done) => {
+      // The previous implementation called addValidators on every ngAfterViewInit,
+      // which stacked duplicates because ngx-bootstrap tabs destroy & recreate
+      // the formly child views but reuse the persistent FormControl. The fix
+      // filters out validators that hasValidator() already reports as present.
+      const v = () => null;
+      (component as any).field = {
+        key: 'test',
+        data: { fieldWidth: '100px', inGrid: false },
+        validators: { validation: [v] },
+      };
+      // hasValidator returns true → validator is already present.
+      const fc = mockFormControl(true);
+      Object.defineProperty(component, 'formControl', { value: fc, writable: true, configurable: true });
+
+      component.ngAfterViewInit();
+
+      setTimeout(() => {
+        expect(fc.hasValidator).toHaveBeenCalledWith(v);
+        expect(fc.addValidators).not.toHaveBeenCalled();
+        expect(fc.updateValueAndValidity).not.toHaveBeenCalled();
+        done();
+      }, 50);
+    });
+
+    it('should add only the validators that are not already present', (done) => {
+      const existing = () => null;
+      const fresh = () => null;
+      (component as any).field = {
+        key: 'test',
+        data: { fieldWidth: '100px', inGrid: false },
+        validators: { validation: [existing, fresh] },
+      };
+      const fc = {
+        addValidators: jasmine.createSpy('addValidators'),
+        updateValueAndValidity: jasmine.createSpy('updateValueAndValidity'),
+        hasValidator: jasmine
+          .createSpy('hasValidator')
+          .and.callFake((v: any) => v === existing),
+      };
+      Object.defineProperty(component, 'formControl', { value: fc, writable: true, configurable: true });
+
+      component.ngAfterViewInit();
+
+      setTimeout(() => {
+        expect(fc.addValidators).toHaveBeenCalledWith([fresh]);
+        expect(fc.updateValueAndValidity).toHaveBeenCalled();
+        done();
+      }, 50);
+    });
+
+    it('should accept a single validator (not an array) without throwing', (done) => {
+      const v = () => null;
+      (component as any).field = {
+        key: 'test',
+        data: { fieldWidth: '100px', inGrid: false },
+        validators: { validation: v as any },
+      };
+      const fc = mockFormControl(false);
+      Object.defineProperty(component, 'formControl', { value: fc, writable: true, configurable: true });
+
+      component.ngAfterViewInit();
+
+      setTimeout(() => {
+        expect(fc.addValidators).toHaveBeenCalledWith([v]);
         done();
       }, 50);
     });
@@ -327,15 +407,23 @@ describe('FormlyBaseComponent', () => {
   });
 
   describe('ngAfterViewInit - additional branches', () => {
+    function mockFc() {
+      return {
+        addValidators: jasmine.createSpy('addValidators'),
+        updateValueAndValidity: jasmine.createSpy('updateValueAndValidity'),
+        hasValidator: jasmine.createSpy('hasValidator').and.returnValue(false),
+      };
+    }
+
     it('should not modify classes when no rde-overflow element exists', (done) => {
       (component as any).field = { key: 'test', data: { fieldWidth: '200px', inGrid: false } };
-      const mockFormControl = { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() };
-      Object.defineProperty(component, 'formControl', { value: mockFormControl, writable: true, configurable: true });
+      const fc = mockFc();
+      Object.defineProperty(component, 'formControl', { value: fc, writable: true, configurable: true });
 
       component.ngAfterViewInit();
 
       setTimeout(() => {
-        expect(mockFormControl.addValidators).not.toHaveBeenCalled();
+        expect(fc.addValidators).not.toHaveBeenCalled();
         done();
       }, 50);
     });
@@ -347,7 +435,7 @@ describe('FormlyBaseComponent', () => {
       document.body.appendChild(rdeDiv);
 
       (component as any).field = { key: 'test', data: { fieldWidth: '200px', inGrid: false } };
-      Object.defineProperty(component, 'formControl', { value: { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() }, writable: true, configurable: true });
+      Object.defineProperty(component, 'formControl', { value: mockFc(), writable: true, configurable: true });
 
       component.ngAfterViewInit();
 
@@ -363,7 +451,7 @@ describe('FormlyBaseComponent', () => {
       document.body.appendChild(rdeDiv);
 
       (component as any).field = { key: 'test', data: { fieldWidth: '200px', inGrid: true } };
-      Object.defineProperty(component, 'formControl', { value: { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() }, writable: true, configurable: true });
+      Object.defineProperty(component, 'formControl', { value: mockFc(), writable: true, configurable: true });
 
       component.ngAfterViewInit();
 
@@ -424,7 +512,11 @@ describe('FormlyBaseComponent', () => {
         data: { fieldWidth: '100px', inGrid: false },
         validators: { validation: [() => null] },
       };
-      const mockFormControl = { addValidators: jasmine.createSpy(), updateValueAndValidity: jasmine.createSpy() };
+      const mockFormControl = {
+        addValidators: jasmine.createSpy(),
+        updateValueAndValidity: jasmine.createSpy(),
+        hasValidator: jasmine.createSpy('hasValidator').and.returnValue(false),
+      };
       Object.defineProperty(component, 'formControl', { value: mockFormControl, writable: true, configurable: true });
 
       component.ngAfterViewInit();

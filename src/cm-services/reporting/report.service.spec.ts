@@ -2,7 +2,9 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { ReportService } from './report.service';
-import { ReporTrackService, StdReport } from 'projects/cm-midas-api';
+import { ReporTrackService, StdReport, EnvironmentType } from 'projects/cm-midas-api';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { AuthenticationService } from '../core/authentication.service';
 
 /** Wraps a value in of() and casts to any to satisfy overloaded spy return types. */
 const ret = (val: unknown) => of(val) as any;
@@ -11,6 +13,7 @@ describe('ReportService (reporting)', () => {
   let service: ReportService;
   let httpMock: HttpTestingController;
   let reporTrackSpy: jasmine.SpyObj<ReporTrackService>;
+  let authServiceSpy: jasmine.SpyObj<AuthenticationService>;
 
   beforeEach(() => {
     reporTrackSpy = jasmine.createSpyObj('ReporTrackService', [
@@ -21,11 +24,15 @@ describe('ReportService (reporting)', () => {
       'getStandardReport',
     ]);
 
+    authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getEnvironmentType']);
+    authServiceSpy.getEnvironmentType.and.returnValue(EnvironmentType.Production);
+
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
         ReportService,
         { provide: ReporTrackService, useValue: reporTrackSpy },
+        { provide: AuthenticationService, useValue: authServiceSpy },
       ],
     });
     service = TestBed.inject(ReportService);
@@ -119,6 +126,63 @@ describe('ReportService (reporting)', () => {
       expect(req.request.method).toBe('GET');
       req.flush({ Name: 'Test Report' });
     });
+
+    it('should return mock data with expected structure for 552', fakeAsync(() => {
+      service.useMockData = true;
+
+      service.getReportDefinition('552').subscribe((result) => {
+        expect(result.OID).toBe(1);
+        expect(result.Name).toBe('Patient Demographics Report');
+        expect(result.FriendlyName).toBe('Patient Report');
+        expect(result.Parameters).toBeDefined();
+        expect(result.Parameters.length).toBeGreaterThan(0);
+      });
+
+      tick(500);
+    }));
+
+    it('should return mock data with expected structure for 553', fakeAsync(() => {
+      service.useMockData = true;
+
+      service.getReportDefinition('553').subscribe((result) => {
+        expect(result.OID).toBe(2);
+        expect(result.Name).toBe('Register Summary Report');
+        expect(result.FriendlyName).toBe('Register Report');
+        expect(result.Parameters).toBeDefined();
+        expect(result.Parameters.length).toBeGreaterThan(0);
+        expect(result.Parameters[0].Mandatory).toBeTrue();
+      });
+
+      tick(500);
+    }));
+
+    it('should return mock data with expected structure for 681', fakeAsync(() => {
+      service.useMockData = true;
+
+      service.getReportDefinition('681').subscribe((result) => {
+        expect(result.OID).toBe(3);
+        expect(result.Name).toBe('Discharge Summary Report');
+        expect(result.FriendlyName).toBe('Discharge Report');
+        expect(result.Parameters).toBeDefined();
+        expect(result.Parameters.length).toBeGreaterThan(0);
+      });
+
+      tick(500);
+    }));
+
+    it('should return mock data with empty Parameters for 423', fakeAsync(() => {
+      service.useMockData = true;
+
+      service.getReportDefinition('423').subscribe((result) => {
+        expect(result.OID).toBe(4);
+        expect(result.Name).toBe('Quality Metrics Report');
+        expect(result.FriendlyName).toBe('Quality Report');
+        expect(result.Parameters).toBeDefined();
+        expect(result.Parameters.length).toBe(0);
+      });
+
+      tick(500);
+    }));
   });
 
   // ─── getReportList ────────────────────────────────────────────────────────
@@ -329,6 +393,67 @@ describe('ReportService (reporting)', () => {
 
       expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
     });
+
+    it('should extract DictFilter for fields when present', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        ReportType: 'Mumps',
+        SubTypes: [],
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Focus:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'FocusCriteriaDefn_27',
+            DictFilter: '$$ALLFOC^M2A22(pswd)',
+            SelectItems: [],
+          },
+          {
+            FieldID: 2,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Facility:',
+            Mandatory: true,
+            NewLine: true,
+            Dictionary: 'Facilities_1',
+            DictFilter: 'FacilitiesForUser',
+            SelectItems: [],
+          },
+          {
+            FieldID: 3,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Test $P:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            DictFilter: '$P(expr)',
+            SelectItems: [],
+          },
+          {
+            FieldID: 4,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Test Caret:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_2',
+            DictFilter: 'FUNC^ROUTINE',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getStandardReportDefinition('862').subscribe((def) => {
+        expect(def.fields.length).toBe(4);
+        expect(def.fields[0].filter).toBe('BaseFieldFilter');
+        expect(def.fields[0].filterParameter).toBe('$$ALLFOC^M2A22(pswd)');
+        expect(def.fields[1].filter).toBe('FacilitiesForUser');
+        expect(def.fields[1].filterParameter).toBeUndefined();
+        expect(def.fields[2].filter).toBe('BaseFieldFilter');
+        expect(def.fields[2].filterParameter).toBe('$P(expr)');
+        expect(def.fields[3].filter).toBe('BaseFieldFilter');
+        expect(def.fields[3].filterParameter).toBe('FUNC^ROUTINE');
+      });
+    });
   });
 
   // ─── getSubReportDefinition ───────────────────────────────────────────────
@@ -445,6 +570,159 @@ describe('ReportService (reporting)', () => {
       });
     });
 
+    it('should extract DictFilter as BaseFieldFilter when it starts with $$', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Focus:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'FocusCriteriaDefn_27',
+            DictFilter: '$$ALLFOC^M2A22(pswd)',
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('BaseFieldFilter');
+        expect(fields[0].filterParameter).toBe('$$ALLFOC^M2A22(pswd)');
+      });
+    });
+
+    it('should extract simple DictFilter as filter name without filterParameter', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 2,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Facilities:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Facilities_1',
+            DictFilter: 'FacilitiesForUser',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('FacilitiesForUser');
+        expect(fields[0].filterParameter).toBeUndefined();
+      });
+    });
+
+    it('should set filter and filterParameter to undefined when DictFilter is absent', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 3,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Status:',
+            Mandatory: false,
+            NewLine: false,
+            Dictionary: 'Status_100',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBeUndefined();
+        expect(fields[0].filterParameter).toBeUndefined();
+      });
+    });
+
+    it('should handle empty/whitespace DictFilter by setting filter to undefined', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 4,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Empty Filter:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            DictFilter: '   ',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBeUndefined();
+        expect(fields[0].filterParameter).toBeUndefined();
+      });
+    });
+
+    it('should extract DictFilter as BaseFieldFilter when it starts with $P', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Test:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            DictFilter: '$P(var)',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('BaseFieldFilter');
+        expect(fields[0].filterParameter).toBe('$P(var)');
+      });
+    });
+
+    it('should extract DictFilter as BaseFieldFilter when it contains caret (^)', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Test:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            DictFilter: 'FUNC^ROUTINE',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('BaseFieldFilter');
+        expect(fields[0].filterParameter).toBe('FUNC^ROUTINE');
+      });
+    });
+
+    it('should extract DictFilter as BaseFieldFilter when it contains parentheses', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectMultipleFromLookup',
+            Label: 'Test:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            DictFilter: 'FUNC(x,y)',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].filter).toBe('BaseFieldFilter');
+        expect(fields[0].filterParameter).toBe('FUNC(x,y)');
+      });
+    });
+
     it('should return empty array when Fields is absent', () => {
       reporTrackSpy.getStandardReport.and.returnValue(ret({} as StdReport));
 
@@ -476,6 +754,191 @@ describe('ReportService (reporting)', () => {
       });
 
       expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
+    });
+
+    it('should map dictLookupId, lookupFunctionCode, dictSearchIndices, and default value from field', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Test:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'UserDefn_2006',
+            DictLookupID: 'LOOKUP123',
+            LookupFunctionCode: 'FUNC001',
+            DictSearchIndices: 'CodeName',
+            Values: [{ Name: 'DefaultVal', Code: 'D' }],
+            SelectItems: [],
+          },
+        ],
+      } as StdReport));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].dictLookupId).toBe('LOOKUP123');
+        expect(fields[0].lookupFunctionCode).toBe('FUNC001');
+        expect(fields[0].dictSearchIndices).toBe('CodeName');
+        expect(fields[0].defaultValue).toBe('DefaultVal');
+      });
+    });
+
+    it('should set dictLookupId, lookupFunctionCode, dictSearchIndices to undefined when absent', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'DateField',
+            Label: 'Date:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'None',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].dictLookupId).toBeUndefined();
+        expect(fields[0].lookupFunctionCode).toBeUndefined();
+        expect(fields[0].dictSearchIndices).toBeUndefined();
+        expect(fields[0].defaultValue).toBeUndefined();
+      });
+    });
+
+    it('should always set dictSortColumnDirection to Descending', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'SelectSingleFromLookup',
+            Label: 'Test:',
+            Mandatory: false,
+            NewLine: true,
+            Dictionary: 'Test_1',
+            SelectItems: [],
+          },
+        ],
+      } as any));
+
+      service.getSubReportDefinition('508', '1').subscribe((fields) => {
+        expect(fields[0].dictSortColumnDirection).toBe('Descending');
+      });
+    });
+  });
+
+  // ─── getSubReportDefinitionRaw ────────────────────────────────────────────
+
+  describe('getSubReportDefinitionRaw', () => {
+    it('should call getStandardReport with numeric reportOid and subOid', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(ret({ Fields: [] } as StdReport));
+
+      service.getSubReportDefinitionRaw('508', '1').subscribe();
+
+      expect(reporTrackSpy.getStandardReport).toHaveBeenCalledWith(508, 1);
+    });
+
+    it('should return both fields and raw report payload', () => {
+      const rawReport: StdReport = {
+        ReportType: 'Mumps',
+        Fields: [
+          {
+            FieldID: 1,
+            FieldType: 'DateField',
+            Label: 'From:',
+            Mandatory: true,
+            NewLine: false,
+            Dictionary: 'None',
+            SelectItems: [],
+          },
+        ],
+      };
+
+      reporTrackSpy.getStandardReport.and.returnValue(ret(rawReport));
+
+      service.getSubReportDefinitionRaw('508', '1').subscribe((result) => {
+        expect(result).not.toBeNull();
+        expect(result!.fields.length).toBe(1);
+        expect(result!.fields[0].fieldId).toBe('1');
+        expect(result!.raw).toEqual(rawReport);
+      });
+    });
+
+    it('should return null for non-numeric reportOid without calling API', () => {
+      service.getSubReportDefinitionRaw('abc', '1').subscribe((result) => {
+        expect(result).toBeNull();
+      });
+
+      expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
+    });
+
+    it('should return null for non-numeric subOid without calling API', () => {
+      service.getSubReportDefinitionRaw('508', 'xyz').subscribe((result) => {
+        expect(result).toBeNull();
+      });
+
+      expect(reporTrackSpy.getStandardReport).not.toHaveBeenCalled();
+    });
+
+    it('should return null and not propagate API error', () => {
+      reporTrackSpy.getStandardReport.and.returnValue(throwError(() => new Error('500')) as any);
+
+      service.getSubReportDefinitionRaw('508', '1').subscribe({
+        next: (result) => expect(result).toBeNull(),
+        error: () => fail('should not propagate error'),
+      });
+    });
+  });
+
+  // ─── reporTrackReportGetByName ────────────────────────────────────────────
+
+  describe('reporTrackReportGetByName', () => {
+    it('should call reporTrackReportGetByName with correct parameters', () => {
+      reporTrackSpy.reporTrackReportGetByName.and.returnValue(ret({ OID: 1, Name: 'Test' } as ReporTrackReport));
+
+      service.reporTrackReportGetByName('TestReport', true, false).subscribe();
+
+      expect(reporTrackSpy.reporTrackReportGetByName).toHaveBeenCalledWith('TestReport', true, false);
+    });
+
+    it('should return report when API returns data', () => {
+      const mockReport: ReporTrackReport = {
+        OID: 1,
+        Name: 'Test Report',
+        FriendlyName: 'Test',
+        Parameters: [],
+      };
+
+      reporTrackSpy.reporTrackReportGetByName.and.returnValue(ret(mockReport));
+
+      service.reporTrackReportGetByName('TestReport', true, false).subscribe((result) => {
+        expect(result).toEqual(mockReport);
+      });
+    });
+
+    it('should return null when API returns null', () => {
+      reporTrackSpy.reporTrackReportGetByName.and.returnValue(ret(null));
+
+      service.reporTrackReportGetByName('TestReport', true, false).subscribe((result) => {
+        expect(result).toBeNull();
+      });
+    });
+
+    it('should return null and not propagate API error', () => {
+      reporTrackSpy.reporTrackReportGetByName.and.returnValue(throwError(() => new Error('Network error')) as any);
+
+      service.reporTrackReportGetByName('TestReport', true, false).subscribe({
+        next: (result) => expect(result).toBeNull(),
+        error: () => fail('should not propagate error'),
+      });
+    });
+
+    it('should handle InquiryMode and ReportDisplayed boolean parameters', () => {
+      reporTrackSpy.reporTrackReportGetByName.and.returnValue(ret({ OID: 1, Name: 'Test' } as ReporTrackReport));
+
+      service.reporTrackReportGetByName('Report1', false, true).subscribe();
+
+      expect(reporTrackSpy.reporTrackReportGetByName).toHaveBeenCalledWith('Report1', false, true);
     });
   });
 });

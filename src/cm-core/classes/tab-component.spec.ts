@@ -84,6 +84,43 @@ describe('MidasTabComponent', () => {
     });
   });
 
+  describe('getRowMenuItems', () => {
+    // Verifies Duplicate/Delete both enabled when the array is valid and not in inquiry mode (per AB#1735917).
+    it('should enable Duplicate and Delete when the array is valid and not in inquiry mode', () => {
+      component.isInquiry = false;
+      const items = component.getRowMenuItems('TestArray');
+      expect(items).toEqual([
+        { text: 'Duplicate row', icon: 'pi si-copy', key: 'Duplicate', disabled: false },
+        { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: false },
+      ]);
+    });
+
+    // Verifies the invalid-row containment contract: Duplicate is disabled when the array is invalid, Delete stays enabled as the escape hatch.
+    it('should disable Duplicate but keep Delete enabled when the array is invalid', () => {
+      component.isInquiry = false;
+      component.theForm = fb.group({ ReqField: ['', Validators.required] });
+      const items = component.getRowMenuItems('ReqField');
+      expect(items[0].disabled).toBeTrue();
+      expect(items[1].disabled).toBeFalse();
+    });
+
+    // Verifies both Duplicate and Delete are disabled in inquiry mode even when the array is valid.
+    it('should disable Duplicate and Delete when in inquiry mode and the array is valid', () => {
+      component.isInquiry = true;
+      const items = component.getRowMenuItems('TestArray');
+      expect(items[0].disabled).toBeTrue();
+      expect(items[1].disabled).toBeTrue();
+    });
+
+    // Verifies the `isInquiry || isGridInvalid(...)` short-circuit: true on the left side alone still disables Duplicate.
+    it('should disable Duplicate via isInquiry short-circuit regardless of grid validity', () => {
+      component.isInquiry = true;
+      component.theForm = fb.group({ ReqField: ['', Validators.required] });
+      const items = component.getRowMenuItems('ReqField');
+      expect(items[0].disabled).toBeTrue();
+    });
+  });
+
   describe('getGridClasses', () => {
     it('should call setClasses with correct args', () => {
       spyOn(component, 'setClasses').and.returnValue({});

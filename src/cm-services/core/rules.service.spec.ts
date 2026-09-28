@@ -899,6 +899,29 @@ describe('RulesService', () => {
       const result = service.getMemberFields('Root');
       expect(result).toContain('Child1');
     });
+
+    it('should recursively include fields nested inside a Group container', () => {
+      service.context.theModel.tabList = ['TabField'];
+      service.context.userFields = new Map([
+        ['TabField',  { FieldID: 'TabField',  MemberOf: 'Root',      Type: 'Tab' } as any],
+        ['GroupField',{ FieldID: 'GroupField',MemberOf: 'TabField',  Type: BaseFieldTypes.Group } as any],
+        ['Comment1',  { FieldID: 'Comment1',  MemberOf: 'GroupField',Type: BaseFieldTypes.Comments } as any],
+      ] as any);
+      const result = service.getMemberFields('TabField');
+      // The nested comment field must be reached, not just the Group container.
+      expect(result).toContain('Comment1');
+    });
+
+    it('should recursively include fields nested inside a Grid container', () => {
+      service.context.theModel.tabList = ['TabField'];
+      service.context.userFields = new Map([
+        ['TabField', { FieldID: 'TabField', MemberOf: 'Root',     Type: 'Tab' } as any],
+        ['GridField',{ FieldID: 'GridField',MemberOf: 'TabField', Type: BaseFieldTypes.Grid } as any],
+        ['Cell1',    { FieldID: 'Cell1',    MemberOf: 'GridField',Type: BaseFieldTypes.Comments } as any],
+      ] as any);
+      const result = service.getMemberFields('TabField');
+      expect(result).toContain('Cell1');
+    });
   });
 
   // ─── setGridControls ──────────────────────────────────────────────────────
@@ -3527,6 +3550,8 @@ describe('RulesService', () => {
         Type: BaseFieldTypes.Grid
       } as any);
       service.context.theModel['GridField'] = [];
+      // gridVisible only emits on an invisible→visible transition
+      service.context.theModel.isVisible.set('GridField', false);
 
       service.isGridFieldVisibilityChange$.subscribe((event) => {
         if (event.action === 'gridVisible') {
@@ -3551,6 +3576,8 @@ describe('RulesService', () => {
         Type: BaseFieldTypes.Grid
       } as any);
       service.context.theModel['GridField'] = null;
+      // gridVisible / model init only happens on an invisible→visible transition
+      service.context.theModel.isVisible.set('GridField', false);
 
       service['actionInvisibleAndDelete'](
         { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['GridField'] },
@@ -3560,6 +3587,169 @@ describe('RulesService', () => {
       );
 
       expect(service.context.theModel['GridField']).toEqual([]);
+    });
+
+    it('should NOT emit gridVisible when field was already visible (no invisible→visible transition)', () => {
+      service.context.userFields.set('GridField', {
+        FieldID: 'GridField',
+        Type: BaseFieldTypes.Grid
+      } as any);
+      service.context.theModel['GridField'] = [];
+      // Already visible → not a transition, so no emission expected
+      service.context.theModel.isVisible.set('GridField', true);
+
+      const emitSpy = jasmine.createSpy('gridVisible');
+      const sub = service.isGridFieldVisibilityChange$.subscribe(emitSpy);
+
+      service['actionInvisibleAndDelete'](
+        { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['GridField'] },
+        false,
+        {} as any,
+        0
+      );
+
+      expect(emitSpy).not.toHaveBeenCalled();
+      sub.unsubscribe();
+    });
+
+    it('should delete TAB container even when field not present in form', () => {
+      service.context.userFields.set('TabField', {
+        FieldID: 'TabField',
+        Type: BaseFieldTypes.Tab,
+        Fields: [{ FieldID: 'NestedField1' } as any]
+      } as any);
+
+      spyOn(service as any, 'clearFromFormRawDataCache');
+      spyOn(service as any, 'deleteElementItems').and.callThrough();
+
+      service['actionInvisibleAndDelete'](
+        { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['TabField'] },
+        true,
+        {} as any,
+        0
+      );
+
+      expect(service['deleteElementItems']).toHaveBeenCalled();
+    });
+
+    it('should emit gridVisible for nested Grid when TAB becomes visible', (done) => {
+      service.context.userFields.set('TabField', {
+        FieldID: 'TabField',
+        Type: BaseFieldTypes.Tab,
+        Fields: [{ FieldID: 'NestedGrid' } as any]
+      } as any);
+      service.context.userFields.set('NestedGrid', {
+        FieldID: 'NestedGrid',
+        Type: BaseFieldTypes.Grid
+      } as any);
+      service.context.theModel['NestedGrid'] = [];
+      service.context.theModel.isVisible.set('TabField', false);
+
+      service.isGridFieldVisibilityChange$.subscribe((event) => {
+        if (event.action === 'gridVisible') {
+          expect(event.gridId).toBe('NestedGrid');
+          expect(event.fieldId).toBe('NestedGrid');
+          expect(event.value).toBeTrue();
+          done();
+        }
+      });
+
+      service['actionInvisibleAndDelete'](
+        { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['TabField'] },
+        false,
+        {} as any,
+        0
+      );
+    });
+
+    it('should not throw when deleteElementItems fails (guarded by try/catch)', () => {
+      service.context.userFields.set('GroupField', {
+        FieldID: 'GroupField',
+        Type: BaseFieldTypes.Group,
+        Fields: [{ FieldID: 'NestedField1' } as any]
+      } as any);
+      spyOn(service as any, 'deleteElementItems').and.throwError('boom');
+      spyOn(console, 'error');
+
+      expect(() =>
+        service['actionInvisibleAndDelete'](
+          { Action: RuleAction.InvisibleAndDelete, FieldIDs: ['GroupField'] },
+          true,
+          {} as any,
+          0
+        )
+      ).not.toThrow();
+      // Visibility state must still be updated despite the clearing failure
+      expect(service.context.theModel.isVisible.get('GroupField')).toBeFalse();
+    });
+  });
+
+  describe('deleteElementItems (private) — TAB container', () => {
+    const UntypedFormArray = require('@angular/forms').UntypedFormArray;
+    const UntypedFormGroup = require('@angular/forms').UntypedFormGroup;
+    const UntypedFormControl = require('@angular/forms').UntypedFormControl;
+
+    it('TAB: clears a nested single-value FormControl', () => {
+      service.context.userFields.set('TabField', {
+        FieldID: 'TabField',
+        Type: BaseFieldTypes.Tab,
+        Fields: [{ FieldID: 'NestedText' } as any]
+      } as any);
+      service.context.userFields.set('NestedText', {
+        FieldID: 'NestedText',
+        Type: BaseFieldTypes.TextSingle
+      } as any);
+      const ctrl = new UntypedFormControl('some value');
+      service.context.theForm.setControl('NestedText', ctrl);
+
+      service['deleteElementItems'](null, 'TabField');
+
+      expect(ctrl.value).toBeNull();
+      expect(service.context.theModel['NestedText']).toBeNull();
+    });
+
+    it('TAB: clears a nested Grid FormArray', () => {
+      service.context.userFields.set('TabField', {
+        FieldID: 'TabField',
+        Type: BaseFieldTypes.Tab,
+        Fields: [{ FieldID: 'NestedGrid' } as any]
+      } as any);
+      service.context.userFields.set('NestedGrid', {
+        FieldID: 'NestedGrid',
+        Type: BaseFieldTypes.Grid
+      } as any);
+      const fa = new UntypedFormArray([
+        new UntypedFormGroup({ col: new UntypedFormControl('a') })
+      ]);
+      service.context.theForm.setControl('NestedGrid', fa);
+
+      service['deleteElementItems'](null, 'TabField');
+
+      expect(fa.length).toBe(0);
+      expect(service.context.theModel['NestedGrid']).toEqual([]);
+    });
+
+    it('TAB: recurses into a nested GROUP container', () => {
+      service.context.userFields.set('TabField', {
+        FieldID: 'TabField',
+        Type: BaseFieldTypes.Tab,
+        Fields: [{ FieldID: 'InnerGroup' } as any]
+      } as any);
+      service.context.userFields.set('InnerGroup', {
+        FieldID: 'InnerGroup',
+        Type: BaseFieldTypes.Group,
+        Fields: [{ FieldID: 'DeepText' } as any]
+      } as any);
+      service.context.userFields.set('DeepText', {
+        FieldID: 'DeepText',
+        Type: BaseFieldTypes.TextSingle
+      } as any);
+      const deepCtrl = new UntypedFormControl('deep value');
+      service.context.theForm.setControl('DeepText', deepCtrl);
+
+      service['deleteElementItems'](null, 'TabField');
+
+      expect(deepCtrl.value).toBeNull();
     });
   });
 
@@ -3608,10 +3798,17 @@ describe('RulesService', () => {
     });
 
     it('should allow recursion up to maxRecursionDepth', () => {
+      // Recursion only occurs for nested TAB/GROUP containers, so the nested
+      // field must itself be a GROUP for deleteElementItems to call itself.
       service.context.userFields.set('GroupLvl1', {
         FieldID: 'GroupLvl1',
         Type: BaseFieldTypes.Group,
-        Fields: [{ FieldID: 'NestedField' } as any]
+        Fields: [{ FieldID: 'NestedGroup' } as any]
+      } as any);
+      service.context.userFields.set('NestedGroup', {
+        FieldID: 'NestedGroup',
+        Type: BaseFieldTypes.Group,
+        Fields: [{ FieldID: 'LeafField' } as any]
       } as any);
 
       spyOn(service as any, 'clearFromFormRawDataCache');

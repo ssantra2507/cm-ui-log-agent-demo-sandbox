@@ -1,0 +1,154 @@
+<div [attr.data-testid]="testIds.organismsTab">
+  <!-- Organisms grid (master) -->
+  <div class="organisms-section mb-3" [attr.data-testid]="testIds.organismsSection">
+    <div class="pb-3">
+      <span class="modal-title pr-3">Organism</span>
+    </div>
+    <cm-app-grid
+      #organismsGridRef
+      [isInquiry]="isInquiry() || isInterfaced()"
+      [theForm]="organismsArray()"
+      [expandedRowTemplateRef]="organismExpand"
+      [tableInfo]="tableData"
+      [pTableParam]="tableParam"
+      [expandedRowIndex]="expandedRowIndex()"
+      [entrySelectedRow]="selectedOrganismRow()"
+      [enableAddBtn]="true"
+      (getExpandedRowIndexFromStore)="setExpandedRow($event)"
+      (getDeletedRow)="getDeletedOrganism($event)"
+      (selectedRowIndex)="getSelectedRowIndex($event)"
+      (newRowAdded)="onOrganismRowAdded()"
+      [attr.data-testid]="testIds.organismsTable"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #organismExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row g-3">
+          <div class="form-group col-md form-icon-wrapper pr-3">
+            <label class="required">Organism</label>
+            <cm-dictionary
+              dictionary="InfCultOrganisms"
+              container="body"
+              fieldLabelText="Organism"
+              formControlName="Organism"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + tableData[0]?.formControl + index"
+              [cmclass]="grid?.get('Organism')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+            @if (grid?.get('Organism')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Organism')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper">
+            <label>Method</label>
+            <cm-dictionary
+              dictionary="InfOrganismMethod"
+              container="body"
+              fieldLabelText="Method"
+              formControlName="Method"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + tableData[1]?.formControl + index"
+              cmclass="form-icon-field"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </form>
+    }
+  </ng-template>
+
+  <!-- Divider -->
+  <sympl-separator type="horizontal" class="separator"></sympl-separator>
+
+  <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
+  <div class="susceptibilities-section position-relative">
+    <div class="pb-3">
+      <span class="modal-title pr-3">Lab antimicrobial{{ selectedOrganismName() ? ' - ' + selectedOrganismName() : '' }}</span>
+    </div>
+    @if (susceptibilitiesLoading()) {
+    <div class="susceptibilities-loading-overlay">
+      <sympl-spinner aria-label="Loading antimicrobials"></sympl-spinner>
+    </div>
+    }
+    @if (selectedOrganismName() !== '') {
+      <ng-container
+        [ngTemplateOutlet]="susceptibilityGrid"
+        [ngTemplateOutletContext]="{ isInquiry: isInquiry() || isInterfaced(), enableAddBtn: true }"
+      ></ng-container>
+    } @else {
+      <ng-container
+        [ngTemplateOutlet]="susceptibilityGrid"
+        [ngTemplateOutletContext]="{ isInquiry: true, enableAddBtn: false }"
+      ></ng-container>
+    }
+    <ng-template #susceptibilityGrid let-isInquiry="isInquiry" let-enableAddBtn="enableAddBtn">
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="selectedSusceptibilitiesArray()"
+        [expandedRowTemplateRef]="susceptibilityExpand"
+        [tableInfo]="susceptibilityTableData"
+        [pTableParam]="susceptibilityTableParam"
+        [expandedRowIndex]="susceptibilityExpandedRowIndex()"
+        [enableAddBtn]="enableAddBtn"
+        (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
+        (getDeletedRow)="getDeletedSusceptibility()"
+        (selectedRowIndex)="getSelectedSusceptibilityRowIndex($event)"
+        (newRowAdded)="onSusceptibilityRowAdded()"
+      ></cm-app-grid>
+    </ng-template>
+  </div>
+
+  <ng-template #susceptibilityExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row g-3">
+          <div class="form-group col-md form-icon-wrapper pr-3">
+            <label class="required">Lab antimicrobial</label>
+            <cm-dictionary
+              dictionary="InfLabAntimicrobials"
+              container="body"
+              fieldLabelText="Lab antimicrobial"
+              formControlName="LabAntimicrobial"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + susceptibilityTableData[0]?.formControl + index"
+              [cmclass]="grid?.get('LabAntimicrobial')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+            @if (grid?.get('LabAntimicrobial')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('LabAntimicrobial')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper pr-3">
+            <label>Result</label>
+            <cm-text
+              formControlName="ResultValue"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + susceptibilityTableData[1]?.formControl + index"
+              [maxlength]="50"
+              [cmclass]="grid?.get('ResultValue')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+            @if (grid?.get('ResultValue')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ResultValue')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper">
+            <label>Sensitivity</label>
+            <cm-dictionary
+              dictionary="InfSensitivities"
+              container="body"
+              fieldLabelText="Sensitivity"
+              formControlName="Resistance"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + susceptibilityTableData[2]?.formControl + index"
+              cmclass="form-icon-field"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </form>
+    }
+  </ng-template>
+</div>

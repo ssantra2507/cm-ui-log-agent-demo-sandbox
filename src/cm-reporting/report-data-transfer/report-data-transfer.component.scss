@@ -11,6 +11,11 @@
   }
 }
 
+.page-title-row {
+  // Keep the Help button pinned to the top-right, aligned with the page title.
+  width: 100%;
+}
+
 .page-title {
   font-family: inherit;
   font-size: 1.5rem;
@@ -42,7 +47,7 @@
 
 .form-actions-row {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 1rem;
   padding-top: 0;
@@ -50,6 +55,18 @@
   .standalone-mode & {
     padding-top: 1.5rem;
   }
+}
+
+.copyright {
+  padding-left: 1.25rem;
+  padding-bottom: 0.625rem;
+  font-size: 0.688rem;
+  font-style: italic;
+  color: gray;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 43.75rem;
 }
 
 .button-group {
@@ -130,6 +147,13 @@
   .prompt-required-error {
     color: #d32f2f;
     font-size: 0.75rem;
+  }
+
+  // Facility inline error must align with the facility field, which sits inside
+  // .dict-container (margin-left: 0.5rem). The error is a sibling of that container,
+  // so it needs the same left offset to line up under the field.
+  .facility-inline-error {
+    margin-left: 0.5rem;
   }
 
   .form-check-label {

@@ -1,0 +1,181 @@
+/* File Structure Explorer — structure listing.
+   Replaces the legacy WebBrowser document (divergence D-1); the shaded header, indent-aligned row
+   separators and teal pointer links come from Figma 436:5090.
+
+   Tokens are the real Alloy ones (verified present in @symplr-ux/alloy-theme): the earlier
+   `--alloy-color-surface-subtle` / `-border-subtle` / `-text-brand` families do not exist, so every
+   rule silently fell through to its hardcoded hex and the table ignored the theme. */
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+/* PrimeNG's `.p-datatable-table` sets no `table-layout` (defaults to `auto`), under which a column's
+   declared `width: 50%` is only a hint — the browser still grows a column past it to fit a `nowrap`
+   cell's full content width. A long `SqlObjectName` value then stretched the right column (and its
+   shaded header) well past the design's even 50/50 split and forced a horizontal scrollbar. `fixed`
+   makes the browser honor the declared widths regardless of content, so `.fse-object-name` /
+   `.fse-sql-name`'s existing `overflow: hidden` + `text-overflow: ellipsis` can do the truncating
+   instead. */
+::ng-deep .p-datatable-table {
+  table-layout: fixed;
+
+  /* `border-collapse: separate` (the table default) leaves a hairline gap at each cell boundary
+     where the row underneath can paint through during scroll — visible as a sliver of the row that
+     just scrolled past showing above the sticky header, between it and the title. `collapse` closes
+     that gap so the header's opaque background fully occludes what is behind it. */
+  border-collapse: collapse;
+}
+
+/* PrimeNG's `.p-datatable-wrapper` sets its OWN `overflow: auto` unconditionally
+   (`primeng/resources/components/table/table.css:6-8`) — a second scroll container nested inside
+   `.fse-listing-scroll`, which is the one this screen actually wants to own the scrolling. Two
+   overlapping auto-overflow boxes reserve scrollbar gutter space that eats into the fixed-width
+   table's right edge, most visible as the shaded header column falling short of the card's border. */
+::ng-deep .p-datatable-wrapper {
+  overflow: visible;
+}
+
+.fse-header-row {
+  /* Sticky on the ROW, not each `<th>`. Two adjacent sticky cells each round their own sub-pixel
+     `top: 0` independently, and a fraction-of-a-pixel gap between them is where the scrolled-under
+     row's text bled through as a thin sliver. A single sticky row has one offset to round, closing
+     that seam; `top: -1px` then pulls it fully past the boundary rather than flush with it. */
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+
+  th.fse-header-cell {
+    /* Shaded header — the design uses a pale blue-grey fill, not the plain <th> legacy emits. */
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+  }
+
+  /* First header cell needs left padding to align with content above */
+  th.fse-header-cell:first-child {
+    padding-left: 0.75rem;
+  }
+}
+
+.fse-col-object,
+.fse-col-sql {
+  width: 50%;
+}
+
+.fse-data-row {
+  td.fse-cell {
+    padding: 0;
+    vertical-align: middle;
+    /* No border here — the separator belongs to .fse-cell-inner so it starts at the indent. */
+    border: none;
+  }
+}
+
+/* Collapsed descendants are hidden in CSS rather than filtered out of the DOM, so the print
+   stylesheet below can genuinely restore them (D-16 drops the Print button, making Ctrl+P the print
+   path — a TS-side filter would leave collapsed subtrees permanently unprintable). */
+.fse-data-row.fse-row-hidden {
+  display: none;
+}
+
+.fse-cell-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+/* The ReporTrack Object Name column needs base left padding to align content properly.
+   The chevron/spacer/indent-marker elements sit within this padded area and provide
+   additional left spacing for indented items. */
+.fse-col-object .fse-cell-inner {
+  padding-left: 0.75rem;
+}
+
+/* The SQL Object Name column needs left padding to align its content with the header text.
+   Without this, the body text sits flush against the cell edge while the header has 0.75rem padding. */
+.fse-col-sql .fse-cell-inner {
+  padding-left: 0.75rem;
+}
+
+/* The chevron is a bare glyph in the design; `sympl-icon-button` would draw button chrome
+   (background + inset border), so the repo twisty idiom is used instead
+   (cf. avoidable-denied.component.html:198). */
+.fse-chevron {
+  /* A <button> for keyboard/AT reachability, stripped back to a bare glyph. */
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.fse-chevron-spacer {
+  /* Keeps non-class rows aligned with the text of chevroned rows. */
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 1.5rem;
+}
+
+.fse-indent-marker {
+  /* Legacy's literal "I" indent marker, sitting in the space `indentPx()` reclaims. */
+  flex: 0 0 auto;
+  width: 0.75rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.fse-object-name,
+.fse-sql-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fse-bold {
+  /* Class rows are bold in BOTH columns (design 436:5090). */
+  font-weight: 700;
+}
+
+.fse-pointer-link {
+  color: var(--alloy-alias-color-text-primary-default);
+  text-decoration: underline;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--alloy-alias-color-text-primary-strong);
+  }
+}
+
+/* D-16 — the Print button is dropped, but Ctrl+P must still yield a clean listing, so the chevrons
+   and interactive affordances are hidden and every row prints expanded. */
+@media print {
+  .fse-data-row.fse-row-hidden {
+    display: table-row;
+  }
+
+  .fse-chevron,
+  .fse-chevron-spacer {
+    display: none;
+  }
+
+  .fse-pointer-link {
+    color: inherit;
+    text-decoration: none;
+  }
+}

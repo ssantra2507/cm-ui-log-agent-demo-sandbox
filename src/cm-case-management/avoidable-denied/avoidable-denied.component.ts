@@ -58,6 +58,7 @@ import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { UNRESOLVED_ERRORS_MESSAGE, UNRESOLVED_ERRORS_TITLE } from 'src/cm-core/classes/grid-messages';
 import {
   MessageComponent,
   MessageIcon,
@@ -776,7 +777,9 @@ export class AvoidableDeniedComponent
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
             const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+            if (scrollContainer) {
+              scrollContainer.setAttribute('style', 'overflow-y:auto;');
+            }
           }, 500);
         },
       });
@@ -876,7 +879,7 @@ export class AvoidableDeniedComponent
   checkTotalCausesDayValidation(): string[] {
     const warningArray: string[] = [];
     this.theData?.AvoidableDeniedDays?.forEach((avoidDeniedData) => {
-      if (avoidDeniedData?.AvoidableDeniedDays.toString() !== avoidDeniedData?.TotalPhysicianDays.toString()) {
+      if (avoidDeniedData?.AvoidableDeniedDays && avoidDeniedData?.TotalPhysicianDays && avoidDeniedData?.AvoidableDeniedDays.toString() !== avoidDeniedData?.TotalPhysicianDays.toString()) {
         warningArray.push(avoidDeniedData?.TypeOfDaysAD?.Name + '-' + avoidDeniedData?.DateOfADDaysBegin);
       }
     });
@@ -1281,8 +1284,8 @@ export class AvoidableDeniedComponent
   public attemptCollapse() {
     if (this.getCurrentAvoidableForm?.invalid) {
       this.openMessage(
-        'Unresolved errors',
-        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
+        UNRESOLVED_ERRORS_TITLE,
+        UNRESOLVED_ERRORS_MESSAGE,
         MessageIcon.warning,
         [
           {

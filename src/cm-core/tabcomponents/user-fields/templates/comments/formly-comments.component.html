@@ -58,12 +58,12 @@
         ></button>
       </div>
       }
+      @if ( (!fieldData?.inGrid && !this.fieldData?.field?.Column) || (this.fieldData?.field?.Column &&
+      fieldData?.rulesDisplayData?.length) ) {
+      <div class="field-icons-overlay">
+        <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+      </div>
+      }
     </div>
-    @if ( (!fieldData?.inGrid && !this.fieldData?.field?.Column) || (this.fieldData?.field?.Column &&
-    fieldData?.rulesDisplayData?.length) ) {
-    <div class="col-3 ps-2">
-      <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
-    </div>
-    }
   </div>
 </div>

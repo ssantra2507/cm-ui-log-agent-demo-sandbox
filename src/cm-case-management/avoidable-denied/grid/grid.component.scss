@@ -26,11 +26,27 @@
   background-color: var(--alloy-comp-color-table-background-light);
 }
 
+// CF-021's visual half: a COLLAPSED row that is still invalid. Opt-in per grid via
+// `pTableParam.highlightInvalidRows`, so no existing consumer changes appearance — the class is only
+// ever bound when that flag is set (grid.component.html body row). Needed on a grid that keeps
+// `disableAddOnInvalid: false`: there the Add button stays enabled, so nothing else tells the user a
+// row they collapsed still has an error.
+// The tint goes on the <td>s, not the <tr>: p-table's own row rules paint the cells, so a background
+// on the row element is covered by them.
+tr.invalid-row > td {
+  background-color: var(--alloy-alias-color-status-critical-subtle);
+
+  &:first-child {
+    box-shadow: inset 0.1875rem 0 0 0 var(--alloy-alias-color-status-critical-strong);
+  }
+}
+
 .border-gap {
   border-right-width: 0.125rem !important;
 }
 .common-grid .p-datatable-scrollable > .p-datatable-wrapper {
   position: unset;
+  width: 100%;
 }
 cm-app-grid.isFromDocUtility {
   .common-grid .p-datatable {
@@ -68,7 +84,7 @@ cm-app-grid.isFromDocUtility {
   }
 }
 .text-ellipsis {
-  max-width: 80px !important;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -124,4 +140,12 @@ cm-app-grid.isFromDocUtility {
   width: 33.33333333%;
   position: relative;
   right: 2px !important;
+}
+/* CF-021 - collapsed row that still has unresolved errors, and the hint that explains a disabled Add. */
+tr.invalid-row td:first-child {
+  border-left: 0.188rem solid var(--alloy-alias-color-graphic-danger, #b3261e);
+}
+
+.hidden-invalid-row-hint {
+  font-size: 0.75rem;
 }

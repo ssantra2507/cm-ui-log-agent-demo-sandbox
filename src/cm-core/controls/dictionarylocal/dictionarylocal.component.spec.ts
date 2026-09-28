@@ -477,14 +477,20 @@ describe('DictionaryLocalComponent', () => {
 
   describe('openDictionarySearch', () => {
     let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
 
     beforeEach(() => {
       onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
       (modalService as any).onHide = onHideSubject.asObservable();
     });
 
+    function makeModalRef(selectedData: any[]): any {
+      return { content: { selectedData }, onHide: refOnHide.asObservable() };
+    }
+
     it('should open modal and set value on single selection', () => {
-      const mockModalRef = { content: { selectedData: [{ OID: 1, Name: 'Selected', Code: 'S' }] } } as any;
+      const mockModalRef = makeModalRef([{ OID: 1, Name: 'Selected', Code: 'S' }]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component.typeahead = { nativeElement: { value: 'test' } } as any;
@@ -497,12 +503,12 @@ describe('DictionaryLocalComponent', () => {
       component.forceLocalLookup = true;
       component.openDictionarySearch();
 
-      onHideSubject.next(null);
+      refOnHide.next();
       expect(component.value.OID).toEqual(1);
     });
 
     it('should keep existing value when no selection made', () => {
-      const mockModalRef = { content: { selectedData: [] } } as any;
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component.typeahead = { nativeElement: { value: '' } } as any;
@@ -514,12 +520,53 @@ describe('DictionaryLocalComponent', () => {
       component.dictData = component['pdictData'];
       component.openDictionarySearch();
 
-      onHideSubject.next(null);
+      refOnHide.next();
       expect(component.value.OID).toEqual(5);
     });
 
+    // ── Regression tests for AB#1666936 ──────────────────────────────────────
+
+    it('should ignore the global modalService.onHide and only respond to bsModalRef.onHide', () => {
+      const mockModalRef = makeModalRef([{ OID: 7, Name: 'Local', Code: 'L' }]);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component.typeahead = { nativeElement: { value: '' } } as any;
+      component['_value'] = { OID: 0, Name: '', Code: '' };
+      component['pdictData'] = { DictNum: 'TestDict', Results: { NumResults: 5, Title: 'Test' } } as any;
+      component.dictData = component['pdictData'];
+      component.forceLocalLookup = true;
+      component.openDictionarySearch();
+
+      // Global onHide should not affect us anymore.
+      onHideSubject.next(null);
+      expect(component.value.OID).toEqual(0);
+
+      refOnHide.next();
+      expect(component.value.OID).toEqual(7);
+    });
+
+    it('should auto-complete on the first onHide emission (take(1))', () => {
+      const mockModalRef = makeModalRef([{ OID: 11, Name: 'A', Code: 'A' }]);
+      spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component.typeahead = { nativeElement: { value: '' } } as any;
+      component['_value'] = { OID: 0, Name: '', Code: '' };
+      component['pdictData'] = { DictNum: 'TestDict', Results: { NumResults: 5, Title: 'Test' } } as any;
+      component.dictData = component['pdictData'];
+      component.forceLocalLookup = true;
+      component.openDictionarySearch();
+
+      refOnHide.next();
+      expect(component.value.OID).toEqual(11);
+
+      mockModalRef.content.selectedData = [{ OID: 22, Name: 'B', Code: 'B' }];
+      refOnHide.next();
+      // take(1) completed the subscription; second emission must NOT re-fire.
+      expect(component.value.OID).toEqual(11);
+    });
+
     it('should clear mySeed when it matches value Name', () => {
-      const mockModalRef = { content: { selectedData: [] } } as any;
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component.typeahead = { nativeElement: { value: 'Test' } } as any;
@@ -536,7 +583,7 @@ describe('DictionaryLocalComponent', () => {
     });
 
     it('should add current value to ignoreList when typeahead matches value Name', () => {
-      const mockModalRef = { content: { selectedData: [] } } as any;
+      const mockModalRef = makeModalRef([]);
       spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component.typeahead = { nativeElement: { value: 'Test' } } as any;
@@ -629,16 +676,67 @@ describe('DictionaryLocalComponent', () => {
     });
   });
 
-  describe('openDictionarySearch - lookuptitle branches', () => {
+  describe('openDictionarySearch - searchSelectors', () => {
     let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
 
     beforeEach(() => {
       onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
+      (modalService as any).onHide = onHideSubject.asObservable();
+    });
+
+    it('should use default searchSelectors ["Code", "Description"] when not explicitly set', () => {
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component.typeahead = { nativeElement: { value: '' } } as any;
+      component['_value'] = { OID: 0, Name: '', Code: '' };
+      component['pdictData'] = {
+        DictNum: 'TestDict',
+        Results: { NumResults: 5, Title: 'Test' },
+      } as any;
+      component.dictData = component['pdictData'];
+      // Don't set searchSelectors - it should use the default from property initialization
+      component.forceLocalLookup = true;
+      component.openDictionarySearch();
+
+      const callArgs = showSpy.calls.mostRecent().args[1] as any;
+      expect(callArgs.initialState.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
+    it('should use custom searchSelectors when provided', () => {
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component.typeahead = { nativeElement: { value: '' } } as any;
+      component['_value'] = { OID: 0, Name: '', Code: '' };
+      component['pdictData'] = {
+        DictNum: 'TestDict',
+        Results: { NumResults: 5, Title: 'Test' },
+      } as any;
+      component.dictData = component['pdictData'];
+      component.searchSelectors = ['Description']; // Custom value
+      component.forceLocalLookup = true;
+      component.openDictionarySearch();
+
+      const callArgs = showSpy.calls.mostRecent().args[1] as any;
+      expect(callArgs.initialState.searchSelectors).toEqual(['Description']);
+    });
+  });
+
+  describe('openDictionarySearch - lookuptitle branches', () => {
+    let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
+
+    beforeEach(() => {
+      onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
       (modalService as any).onHide = onHideSubject.asObservable();
     });
 
     it('should use lookuptitle when it is truthy', () => {
-      const mockModalRef = { content: { selectedData: [] } } as any;
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
       const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component.typeahead = { nativeElement: { value: '' } } as any;
@@ -657,7 +755,7 @@ describe('DictionaryLocalComponent', () => {
     });
 
     it('should use "ID Type" when lookuptitle is falsy and dictData Results Title is falsy', () => {
-      const mockModalRef = { content: { selectedData: [] } } as any;
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
       const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
       component.typeahead = { nativeElement: { value: '' } } as any;

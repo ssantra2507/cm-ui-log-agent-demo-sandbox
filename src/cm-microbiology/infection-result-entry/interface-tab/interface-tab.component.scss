@@ -1,0 +1,20 @@
+
+.interface-tab-container {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+::ng-deep {
+  .note-comment-height {
+    height: calc(100vh - 400px) !important;
+    max-height: 450px !important;
+    min-width:83.5rem !important;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.875rem;
+    white-space: pre;
+    overflow-y: auto !important;
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
+  }
+}

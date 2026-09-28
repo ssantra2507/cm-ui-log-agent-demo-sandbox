@@ -467,6 +467,23 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
 
+    // Sync Completed toggle to theData.Data before OnSave rules run (rules read the empty-FieldID entry)
+    if (this.theData?.Data) {
+      const completedDataEntry = this.theData.Data.find(d => d.FieldID === '');
+      const completedDisplayValue = this.rdeService.formCompleted ? 'Y' : 'N';
+
+      if (completedDataEntry) {
+        completedDataEntry.DisplayValue = completedDisplayValue;
+        completedDataEntry.LogicalValue = completedDisplayValue;
+      } else {
+        this.theData.Data.unshift({
+          FieldID: '',
+          DisplayValue: completedDisplayValue,
+          LogicalValue: completedDisplayValue
+        });
+      }
+    }
+
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 

@@ -8,6 +8,7 @@ import { forkJoin, Subject } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { EmployeeLookupComponent } from 'src/cm-core/modal/employeelookup/employeelookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { AuthService, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
@@ -407,6 +408,30 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.openLookUp(modalOptions, cmFunction);
+  }
+
+  /** opens the employee lookup modal for the employee-keyed Risk forms (Workers Comp, Employee
+   *  Health). Mirrors openPatientLookup, but launches the dedicated EmployeeLookupComponent, which
+   *  resolves an employee (and, for Workers Comp, a case) then navigates to the target form.
+   * @param cmFunction is the Care Management Functions object to use (drives title/route/case-step).
+   * @param event is the handler to the lookup event.
+   */
+  public openEmployeeLookup(cmFunction: CMFunction, event): void {
+    if (event) {
+      if (event.originalEvent) {
+        event.originalEvent.preventDefault();
+      } else {
+        event.preventDefault();
+      }
+    }
+
+    const modalOptions = Utilities.getModalOptions<EmployeeLookupComponent>(
+      {
+        cmFunction,
+      },
+      'employee-lookup-modal'
+    );
+    this.modalService.show(EmployeeLookupComponent, modalOptions);
   }
 
   openLookUp(modalOptions, cmFunction) {

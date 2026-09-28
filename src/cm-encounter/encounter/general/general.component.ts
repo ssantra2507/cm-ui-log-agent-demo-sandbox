@@ -28,6 +28,7 @@ import { EncounterModel } from 'src/cm-encounter/classes/encounter-model';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { PatientService } from 'src/cm-services/public-api';
 import { EncounterComponent } from '../encounter.component';
+import { GeneralTestIds } from './general.testids';
 /** Encounter Id Validation Item Interface */
 interface EncounterIdValidationItem {
   /** PatientIDNumber */
@@ -58,6 +59,9 @@ export class EncounterGeneralComponent
   extends MidasTabComponent<EncounterModel>
   implements OnDestroy, OnInit, AfterViewInit, OnChanges
 {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   /** Used to determine inpatient mode. */
   @Input() isInpatient: boolean;
   /** encounteridtypes dictionary data */
