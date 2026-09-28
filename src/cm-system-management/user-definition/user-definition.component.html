@@ -59,8 +59,8 @@
           right (`ms-auto` on the actions group) so they land on the SAME row as the fields instead of
           wrapping onto one of their own underneath.
         -->
-        <div class="d-flex flex-nowrap align-items-end user-definition__header-row">
-        <div class="d-flex flex-nowrap align-items-end gap-2 user-definition__header-fields">
+        <div class="d-flex flex-nowrap align-items-start user-definition__header-row">
+        <div class="d-flex flex-nowrap align-items-start gap-2 user-definition__header-fields">
         <div class="user-definition__header-field user-definition__header-field--name">
           <label for="userName" class="pb-1 required">Name</label>
           <cm-text
@@ -70,9 +70,11 @@
             [cmclass]="hasError(headerForm.get('Name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.name"
           ></cm-text>
-          @if (hasError(headerForm.get('Name'))) {
-            <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
-          }
+          <div class="user-definition__error-space">
+            @if (hasError(headerForm.get('Name'))) {
+              <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
+            }
+          </div>
         </div>
         <div class="user-definition__header-field user-definition__header-field--userId">
           <label for="userId" class="pb-1 required">User ID</label>
@@ -84,12 +86,14 @@
             [cmclass]="hasError(headerForm.get('UserID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.userId"
           ></cm-text>
-          @if (hasError(headerForm.get('UserID'))) {
-            <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
-          }
+          <div class="user-definition__error-space">
+            @if (hasError(headerForm.get('UserID'))) {
+              <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
+            }
+          </div>
         </div>
         <div class="user-definition__header-field user-definition__header-field--password">
-          <label for="userPassword" class="pb-1">Password</label>
+          <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
           <cm-password
             id="userPassword"
             formControlName="Password"
@@ -98,9 +102,11 @@
             [cmclass]="hasError(headerForm.get('Password')) ? 'form-icon-field-invalid pe-0' : ''"
             [attr.data-testid]="testIds.password"
           ></cm-password>
-          @if (hasError(headerForm.get('Password'))) {
-            <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
-          }
+          <div class="user-definition__error-space">
+            @if (hasError(headerForm.get('Password'))) {
+              <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
+            }
+          </div>
         </div>
         <div class="user-definition__header-field form-icon-wrapper user-definition__header-field--employee">
           <label for="userEmployee" class="pb-1">Employee</label>
@@ -112,6 +118,7 @@
             [readonly]="isInquiryMode"
             [attr.data-testid]="testIds.employee"
           ></cm-dictionary>
+          <div class="user-definition__error-space"></div>
         </div>
         <div class="user-definition__header-field form-icon-wrappe user-definition__header-field--provider">
           <label for="userProvider" class="pb-1">Provider</label>
@@ -123,6 +130,7 @@
             [readonly]="isInquiryMode"
             [attr.data-testid]="testIds.provider"
           ></cm-dictionary>
+          <div class="user-definition__error-space"></div>
         </div>
         <!-- Plain input+label checkbox, per File Structure Explorer's filter checkboxes — sits on the input baseline, unlike sympl-check-box. -->
         <div class="user-definition-checkbox">

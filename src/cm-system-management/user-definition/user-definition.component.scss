@@ -129,6 +129,8 @@ cm-user-definition {
     flex: 1 1 0;
     min-width: 6.5rem;
     max-width: 9rem;
+    display: flex;
+    flex-direction: column;
 
     &--name {
       min-width: 10rem;
@@ -150,6 +152,18 @@ cm-user-definition {
       min-width: 8rem;
       max-width: 10rem;
     }
+  }
+
+  /*
+   * Reserved space for validation error messages below each header field input. Always present (even when
+   * empty) so error text appearing/disappearing never shifts the input controls vertically relative to one
+   * another. Height matches one line of .text-invalid + its pt-1 top padding (0.25rem + ~1.2rem line-height
+   * at the inherited 0.875rem font-size).
+   */
+  .user-definition__error-space {
+    min-height: 1.5rem;
+    display: flex;
+    flex-direction: column;
   }
 
   /* Pushed to the row's trailing edge; icon/label gap and padding tightened on the Alloy button's own --sm class (light DOM, no ::ng-deep needed) to save row width. */

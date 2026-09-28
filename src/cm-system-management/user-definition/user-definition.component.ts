@@ -237,6 +237,17 @@ export class UserDefinitionComponent
   );
 
   /**
+   * Password is mandatory on create, optional on edit — per the engg-task and legacy's
+   * `applyPasswordMandatory` logic (:821). `computed()` so the label's `required` class updates when the
+   * record loads. Reads `isDeactivated()` as a reactivity anchor the same way `pageTitle` does, since
+   * `userOID` itself is a plain field.
+   */
+  protected readonly isPasswordRequired = computed(() => {
+    this.isDeactivated();
+    return this.userOID === 0;
+  });
+
+  /**
    * "Edit"/"Create" prefix per the design — legacy's title bar never distinguished the two. Reads
    * `isDeactivated()` purely as a reactivity anchor: `userOID` itself is a plain field (set at
    * `loadUser`'s response, right alongside the `isDeactivated.set(...)` on the same line), not a signal,
