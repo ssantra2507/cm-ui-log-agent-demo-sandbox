@@ -108,6 +108,27 @@ export class UserDefinitionService {
     );
   }
 
+  /**
+   * Checks if a User ID is already in use by another user. Used for inline validation to provide immediate
+   * feedback rather than failing the save. Returns true if the User ID exists (is taken), false if available.
+   *
+   * @param userId The User ID to check (will be trimmed and upper-cased server-side to match legacy)
+   * @param excludeOID The OID of the current user being edited (to exclude from the check). Pass 0 for new users.
+   */
+  checkUserIdExists(userId: string, excludeOID: number = 0): Observable<boolean> {
+    return this.api.httpClient
+      .get<{ exists: boolean; oid: number }>(
+        `${this.api['basePath']}/api/UserDefinition/check-userid`,
+        {
+          params: {
+            userId: userId ?? '',
+            excludeOID: excludeOID.toString()
+          }
+        }
+      )
+      .pipe(map(response => response?.exists === true));
+  }
+
   /** Every security the site defines, with each one's loaded `SubLevelSecurity`. */
   getSecurities(): Observable<UserDefnSystemSecuritiesResult> {
     return (this.api.getUserDefinitionSecurities() as Observable<UserDefnSystemSecurities>).pipe(

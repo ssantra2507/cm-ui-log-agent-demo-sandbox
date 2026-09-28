@@ -10,8 +10,10 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, AsyncValidatorFn, FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, of, timer } from 'rxjs';
+import { map, catchError, debounceTime, switchMap, take } from 'rxjs/operators';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -330,7 +332,14 @@ export class UserDefinitionComponent
       Header: this.fb.group({
         // Legacy runs MandatoryValidator over Name and UserID (and clears both when deactivating).
         Name: ['', [Validators.required, cv.noInvalidCacheCharacters()]],
-        UserID: ['', [Validators.required, cv.noInvalidCacheCharacters()]],
+        // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
+        // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
+        // than via modal on save.
+        UserID: [
+          '',
+          [Validators.required, cv.noInvalidCacheCharacters()],
+          [this.createUserIdUniqueValidator()],
+        ],
         // Legacy's password rule is SetInvalidCharacters(txtPassword, "~\^") — which is EXACTLY the set
         // noInvalidCacheCharacters() blocks (^ ~ \). So the shared validator is the legacy rule here, not
         // a codebase-standard addition on top of it. Requiredness is applied dynamically in
@@ -838,6 +847,34 @@ export class UserDefinitionComponent
     control.updateValueAndValidity({ emitEvent: false });
   }
 
+  /**
+   * Async validator that checks if a User ID is already in use. Debounces to avoid excessive server calls
+   * and excludes the current record's OID so editing an existing user doesn't flag its own User ID as a
+   * duplicate. Matches legacy's base-class duplicate-UserID check but surfaces inline as validation text
+   * rather than via modal on save.
+   */
+  private createUserIdUniqueValidator(): AsyncValidatorFn {
+    return (control: AbstractControl): Observable<ValidationErrors | null> => {
+      const userId = `${control.value ?? ''}`.trim();
+
+      // Don't validate if empty (required validator handles that) or if it hasn't changed
+      if (!userId) {
+        return of(null);
+      }
+
+      // Debounce to avoid hitting the server on every keystroke
+      return timer(400).pipe(
+        switchMap(() =>
+          this.userDefinitionService.checkUserIdExists(userId, this.userOID).pipe(
+            map(exists => (exists ? { userIdTaken: true } : null)),
+            catchError(() => of(null)) // On error, don't block the form
+          )
+        ),
+        take(1)
+      );
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // Header interaction
   // ---------------------------------------------------------------------------
@@ -858,6 +895,17 @@ export class UserDefinitionComponent
     if (control && value !== control.value) {
       control.setValue(value);
     }
+  }
+
+  /**
+   * Override to handle the custom `userIdTaken` error from the async validator.
+   * Delegates to the base class for all other errors.
+   */
+  protected override validationError(control: AbstractControl | null, fieldName: string): string {
+    if (control?.hasError('userIdTaken')) {
+      return `${fieldName} is already in use`;
+    }
+    return super.validationError(control, fieldName);
   }
 
   // ---------------------------------------------------------------------------
