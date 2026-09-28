@@ -26,8 +26,10 @@ export interface MedicalRecordsStorageEntity extends PillEntity {
   formOID: number;
   /** Focus *record* OID. 0 until the first save; adopted from Focus_SetResult.EpisodeOID after. */
   episodeOID: number;
-  /** Focus ID as loaded, so the duplicate-ID async validator can skip an unchanged value. */
+  /** Focus ID as loaded, so the duplicate-ID check can skip an unchanged value. */
   originalFocusID: string;
+  /** server verdict for the current Focus ID, so the "ID already assigned." error survives a pill switch. */
+  duplicateFocusID: boolean;
   focusName: string;
   qualifyingCriteria: string;
   isDirty: boolean;

@@ -1,7 +1,7 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormBuilder } from '@angular/forms';
+import { AbstractControl, UntypedFormBuilder } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -1045,54 +1045,89 @@ describe('MedicalRecordsComponent', () => {
   });
 
   describe('duplicate Focus ID validation (AC 2.7)', () => {
-    /** Runs the async validator against a fresh control and returns both the verdict and the control's
-     *  resulting value — the validator rewrites that value, which is half the behaviour under test. */
-    const validate = (value: string): { result: unknown; value: string } => {
-      const validator = component['duplicateFocusIDValidator']();
-      const control = fb.control(value);
-      let result: unknown = 'not-emitted';
-      (validator(control) as { subscribe: (fn: (r: unknown) => void) => void }).subscribe((r) => (result = r));
-      return { result, value: control.value as string };
+    /** Simulates the blur: the control is `updateOn: 'blur'`, so setValue is what a blur commits and
+     *  it fires the valueChanges-driven duplicate check. */
+    const blurWith = (value: string): AbstractControl => {
+      const control = component.medicalRecordsForm.get('FocusIDNumber');
+      control.enable({ emitEvent: false });
+      control.setValue(value);
+      return control;
     };
 
     it('should uppercase the entered ID before checking it', () => {
-      const outcome = validate('abc123');
+      const control = blurWith('abc123');
 
       expect(medicalRecordsServiceMock.checkForDuplicateFocusID).toHaveBeenCalledWith('ABC123', 0, 0);
-      expect(outcome.value).toBe('ABC123');
+      expect(control.value).toBe('ABC123');
     });
 
     it('should skip the check when the ID is unchanged from the loaded value', () => {
       component.originalFocusID = 'MRQ001';
 
-      const outcome = validate('mrq001');
+      const control = blurWith('mrq001');
 
       expect(medicalRecordsServiceMock.checkForDuplicateFocusID).not.toHaveBeenCalled();
-      expect(outcome.result).toBeNull();
+      expect(control.hasError('duplicateFocusID')).toBeFalse();
     });
 
     it('should skip the check for an empty ID — the field is optional', () => {
-      const outcome = validate('');
+      const control = blurWith('');
 
       expect(medicalRecordsServiceMock.checkForDuplicateFocusID).not.toHaveBeenCalled();
-      expect(outcome.result).toBeNull();
+      expect(control.hasError('duplicateFocusID')).toBeFalse();
     });
 
     it('should reject a duplicate with the legacy "already assigned" message', () => {
       medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
 
-      const outcome = validate('DUP1');
+      const control = blurWith('DUP1');
 
-      expect((outcome.result as Record<string, string>).duplicateFocusID).toBe('ID already assigned.');
+      expect(component.duplicateFocusID).toBeTrue();
+      expect(control.errors?.duplicateFocusID).toBe('ID already assigned.');
       // The rejected value stays in the box (uppercased, matching legacy blur behaviour) so the user
       // can see WHICH id collided and edit it.
-      expect(outcome.value).toBe('DUP1');
+      expect(control.value).toBe('DUP1');
+    });
+
+    it('should clear the error once the user changes to a free ID', () => {
+      medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
+      blurWith('DUP1');
+      medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(false));
+
+      const control = blurWith('FREE1');
+
+      expect(component.duplicateFocusID).toBeFalse();
+      expect(control.hasError('duplicateFocusID')).toBeFalse();
     });
 
     it('should not block the save when the duplicate check itself fails', () => {
       medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(throwError(() => new Error('offline')));
 
-      expect(validate('ABC').result).toBeNull();
+      const control = blurWith('ABC');
+
+      expect(control.hasError('duplicateFocusID')).toBeFalse();
+    });
+
+    it('should store the duplicate verdict with the pill so the error survives a pill switch', () => {
+      medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
+      blurWith('DUP1');
+
+      expect(component['getDataToStore']().duplicateFocusID).toBeTrue();
+    });
+
+    it('should re-check the ID at save and block it when the server now reports a duplicate', () => {
+      component.duplicateFocusID = false;
+      // Enabled explicitly: the blank-entry Structure gate leaves the ID box disabled, and the check
+      // skips a disabled control (same reason `blurWith` enables it).
+      const control = component.medicalRecordsForm.get('FocusIDNumber');
+      control.enable({ emitEvent: false });
+      control.setValue('TAKEN', { emitEvent: false });
+      medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
+
+      component.saveForm(false);
+
+      expect(medicalRecordsServiceMock.checkForDuplicateFocusID).toHaveBeenCalledWith('TAKEN', 0, 0);
+      expect(medicalRecordsServiceMock.saveMedicalRecords).not.toHaveBeenCalled();
     });
   });
 
@@ -1191,7 +1226,7 @@ describe('MedicalRecordsComponent', () => {
     });
 
     it('should persist the Focus ID uppercased once the blur validator has touched it', () => {
-      // `duplicateFocusIDValidator` uppercases the control's OWN value as it validates (matching
+      // `checkDuplicateFocusID` uppercases the control's OWN value as it validates (matching
       // legacy `txtFocusID_Validating`), and `setValue` runs that validator immediately here exactly
       // as a real blur would — so by save time the control already holds the uppercased id, not
       // what the user originally typed.
