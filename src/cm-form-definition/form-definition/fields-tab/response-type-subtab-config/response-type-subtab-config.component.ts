@@ -224,10 +224,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
-    if (this.selectedElapsed()) {
+    const elapsedResult = this.selectedElapsed();
+    if (elapsedResult) {
       this.fieldTabService?.selectTerm?.next(true);
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      subCriteria = this.selectedElapsed();
+      subCriteria = elapsedResult;
       message = this.fieldTabService?.elapsedOperandWarning(
         this.defGridRowData?.get('Criteria')?.value,
         this.selectedMessage

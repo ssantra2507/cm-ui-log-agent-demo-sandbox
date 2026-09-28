@@ -34,7 +34,7 @@ export class FieldTabService {
   public elapsStatus: boolean = false;
 
   public populateFieldTable(rowData): FormGroup {
-    return new FormGroup({
+    const fieldFormGroup = new FormGroup({
       Criteria: new FormControl('', {
         validators: [
           Validators.required,
@@ -205,6 +205,11 @@ export class FieldTabService {
       }),
       SecureComments: new FormControl(''),
     });
+    // FormControl validators run at FormControl construction time, before this FormGroup
+    // exists to be their `parent` — so categoricalSourceFieldRequired's first pass always
+    // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
+    fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
+    return fieldFormGroup;
   }
 
   /** Builds one sub-criteria row for `SubCriteria` / `SubCriteriaBeginWith` / `SubCriteriaEndWith`.
