@@ -275,17 +275,6 @@ body .p-dropdown {
 .checkboxinput {
   margin-left: 0.625rem !important;
 }
-.required::before {
-  content: none;
-}
-.required::after {
-  content: '*';
-  color: var(--alloy-alias-color-status-critical-strong);
-  display: inline;
-  margin-right: 0.25rem;
-  position: relative;
-  padding-left: 0.188rem;
-}
 /* End */
 /* Icon Label styles*/
 .expand-label {

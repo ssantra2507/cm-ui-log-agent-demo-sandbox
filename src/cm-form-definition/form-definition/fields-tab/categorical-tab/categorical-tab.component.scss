@@ -61,13 +61,13 @@
   text-align: left;
 }
 
-#tblCategoricaltab .required-table-header-col:after {
+/* Before the caption, matching the other required headers in this module. */
+#tblCategoricaltab .required-table-header-col::before {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 0.125rem;
   position: relative;
-  padding-left: 0.125rem;
+  padding-right: 0.313rem;
 }
 
 // Align
@@ -147,11 +147,12 @@
   display: flex;
 }
 
-.req_field::after {
-  padding-left: 0.125rem;
+/* Before the label, matching the rule-builder's own copy of this class
+   (`rules-tab/rule-builder/logic-block/logic-block.component.scss`). */
+.req_field::before {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 0.125rem;
   position: relative;
+  padding-right: 0.313rem;
 }

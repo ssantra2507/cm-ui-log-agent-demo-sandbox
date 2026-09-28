@@ -36,13 +36,13 @@
   overflow: visible !important;
 }
 
-#tblComputedtab .required-table-header-col:after {
+/* Before the caption, matching the other required headers in this module. */
+#tblComputedtab .required-table-header-col::before {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 0.125rem;
   position: relative;
-  padding-left: 0.125rem;
+  padding-right: 0.313rem;
 }
 
 #tblComputedtab .p-datatable-table {

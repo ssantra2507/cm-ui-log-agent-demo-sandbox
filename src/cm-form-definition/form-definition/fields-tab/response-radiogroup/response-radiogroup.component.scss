@@ -174,11 +174,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   display: flex;
 }
 
-#tblRadiotab .required-table-header-col:after {
+/* Before the caption, matching the other required headers in this module. */
+#tblRadiotab .required-table-header-col::before {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 0.125rem;
   position: relative;
-  padding-left: 0.125rem;
+  padding-right: 0.313rem;
 }
