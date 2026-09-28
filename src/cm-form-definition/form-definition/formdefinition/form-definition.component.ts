@@ -630,6 +630,21 @@ export class FormDefinitionComponent
         this.pendingPreviewAfterSave = false;
         return;
       }
+      /**
+       * Elapsed rows with no start/end field selected block the save.
+       *
+       * The row-level warning (`ResponseTypeSubtabConfigComponent.selectMultple`) only fires when the user
+       * leaves the row, so a definition could be saved with a calculated field that can never compute —
+       * and nothing on the row is an Angular validator, so `theForm.valid` above says nothing about it.
+       */
+      if (!this.validateElapsedOperands()) {
+        return;
+      }
+      // The save is going ahead from here, so an open Customizations panel closes with it: it is an editing
+      // surface, not part of the definition, and its `isCustomize` flag is persisted — left set, the reload
+      // that follows the save would hydrate the definition with the panel expanded again. Placed after the
+      // guards above, all of which abandon the save and so must leave the panel where the user had it.
+      this.fieldsTabComponent?.closeOpenConfigPanel?.();
       if (this.formDefinitionService?.enableEditInfo) {
         this.applyChange();
       }
@@ -710,6 +725,33 @@ export class FormDefinitionComponent
     }
     // The save was abandoned, not completed, so re-enable the Save button (mirrors `processInvalidSave`).
     this.saveClicked = false;
+    return false;
+  }
+
+  /**
+   * Blocks the save when an elapsed row (ELAPSED DAYS / TIME / COMBINED DAYS-TIME) has no start or end
+   * field selected, listing every offending field name in the same wording the row-level warning uses.
+   *
+   * @returns `true` when every elapsed row has both operands — including when there are no elapsed rows.
+   */
+  private validateElapsedOperands(): boolean {
+    const warnings = this.fieldTabService?.getElapsedOperandWarnings(this.theForm?.getRawValue()?.fieldsTab) ?? [];
+    if (!warnings.length) {
+      return true;
+    }
+    // Nothing is persisted, so a queued Preview must not open.
+    this.pendingPreviewAfterSave = false;
+    this.addInvalidTab('fieldsTab');
+    const fieldsTabIndex = this.getTabReferences()?.ByField?.fieldsTab;
+    if (fieldsTabIndex >= 0 && this.activeIndex !== 'Fields') {
+      this.activeIndex = 'Fields';
+      this.selectTab(fieldsTabIndex);
+    }
+    // The save was abandoned, not completed, so re-enable the Save button (mirrors `processInvalidSave`).
+    this.saveClicked = false;
+    this.subSink.sink = this.formDefinitionService
+      ?.userResponseModal(warnings.join('<br/>') + validationMessage?.Elapsed_Missing_Fields_Save_Error, false)
+      .subscribe(() => {});
     return false;
   }
 
