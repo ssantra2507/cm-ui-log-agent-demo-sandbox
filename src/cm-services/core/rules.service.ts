@@ -129,9 +129,6 @@ export interface FieldData {
   /** Reads the live Focus study OID from a sibling control — used by
    *  ProcessFocusMultiselectComponent to scope its search to the selected Focus. */
   getFocusOID?: () => number;
-  /** Set once a control has applied its load-time value. Formly destroys/recreates field components when
-   *  a parent tab is hidden/shown, so on re-creation the live formControl value must be kept instead. */
-  initialValueApplied?: boolean;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {

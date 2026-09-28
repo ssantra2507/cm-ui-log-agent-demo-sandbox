@@ -84,7 +84,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
   /** Initialization routine for the RADIO GROUP component. It just checks for a pre-selected value and assigns it to a local variable.
    */
   ngOnInit() {
-    if (this.fieldData?.initialValueApplied) {
+    if (this.isInitialValueApplied) {
       // Re-created after a parent tab was hidden/shown: keep the live value, since templateOptions.selectedValue
       // is the load-time value and ngModel would push it back into the formControl.
       this.selectedValue = this.formControl.value;
@@ -101,9 +101,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     } else {
       this.selectedValue = null;
     }
-    if (this.fieldData) {
-      this.fieldData.initialValueApplied = true;
-    }
+    this.markInitialValueApplied();
     this.uid = Date.now();
     /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {

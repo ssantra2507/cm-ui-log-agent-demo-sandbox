@@ -2287,9 +2287,16 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     field.resetOnHide = false;
     field.fieldGroup?.forEach((child) => this.preserveValuesOnHide(child));
-    // Grid rows are built from the fieldArray template
-    if (field.fieldArray && typeof field.fieldArray !== 'function') {
-      this.preserveValuesOnHide(field.fieldArray);
+    // Grid rows are built from the fieldArray template (or factory)
+    const fieldArray = field.fieldArray;
+    if (typeof fieldArray === 'function') {
+      field.fieldArray = (rowField: FormlyFieldConfig) => {
+        const rowConfig = fieldArray(rowField);
+        this.preserveValuesOnHide(rowConfig);
+        return rowConfig;
+      };
+    } else if (fieldArray) {
+      this.preserveValuesOnHide(fieldArray);
     }
   }
   /** Recursively find all the group/grid fields maixmum column value

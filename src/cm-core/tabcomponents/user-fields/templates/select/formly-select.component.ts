@@ -68,7 +68,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
 
     // User Fields has the value for multi-selects in the defaultValue.
     // Apply it only once - on re-creation (parent tab hidden/shown) the formControl already holds the live value.
-    if (this.field.defaultValue?.length > 0 && !this.fieldData?.initialValueApplied) {
+    if (this.field.defaultValue?.length > 0 && !this.isInitialValueApplied) {
       let valueArray = [];
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.field.defaultValue.length; i++) {
@@ -80,9 +80,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
       }
       this.formControl.patchValue(valueArray);
     }
-    if (this.fieldData) {
-      this.fieldData.initialValueApplied = true;
-    }
+    this.markInitialValueApplied();
 
     this.dictionaryKey = this.coreService.getDictKeyByValue(
       this.field.templateOptions?.queryParams?.Dictionary
