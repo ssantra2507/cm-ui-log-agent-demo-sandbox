@@ -1,9 +1,17 @@
 import { Component, AfterViewInit, OnDestroy } from '@angular/core';
 import { ValidatorFn } from '@angular/forms';
-import { FieldType } from '@ngx-formly/core';
+import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig, FieldData } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
+
+/**
+ * Tracks, per field config, the model instance the field's load-time value was applied for.
+ * Formly destroys/recreates field components when a parent tab is hidden/shown - on re-creation the live
+ * formControl value must be kept. Keying on the model means a form reinit (new model) applies the load-time
+ * value again, even if a field config object were reused.
+ */
+const initialValueAppliedFor = new WeakMap<FormlyFieldConfig, unknown>();
 
 //Enum for field control default width
 enum defaultminWidth {
@@ -69,6 +77,18 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
         }
       }
     });
+  }
+
+  /** Whether this field's load-time value was already applied for the current model */
+  protected get isInitialValueApplied(): boolean {
+    return !!this.field && initialValueAppliedFor.get(this.field) === this.model;
+  }
+
+  /** Records that this field's load-time value has been applied for the current model */
+  protected markInitialValueApplied(): void {
+    if (this.field) {
+      initialValueAppliedFor.set(this.field, this.model);
+    }
   }
 
   /** fieldID - to Identify field */
