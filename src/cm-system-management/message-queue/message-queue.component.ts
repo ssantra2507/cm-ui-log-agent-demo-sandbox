@@ -7,6 +7,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   AccessLogAction,
   MessageQueueService,
+  MessageQueueTypeSelection,
   MidasFunctions,
   MessageQueueResult,
   MessageQueueBackupLogs,
@@ -27,7 +28,6 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import { MessageQueueTypeSelection } from 'src/cm-services/system-manager/message-queue.service';
 import { MessageQueueFiltersComponent } from './filters/message-queue-filters.component';
 import { MessageQueueResultsComponent } from './results/message-queue-results.component';
 import { MessageQueueDetailModalComponent } from './message-queue-detail-modal/message-queue-detail-modal.component';
@@ -65,6 +65,7 @@ export interface MessageQueueStorageEntity extends PillEntity {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, MessageQueueFiltersComponent, MessageQueueResultsComponent],
+  providers: [MessageQueueService],
   templateUrl: './message-queue.component.html',
   styleUrls: ['./message-queue.component.scss'],
 })
