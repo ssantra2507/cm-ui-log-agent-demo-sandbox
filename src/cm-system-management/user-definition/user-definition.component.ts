@@ -331,7 +331,8 @@ export class UserDefinitionComponent
     return this.fb.group({
       Header: this.fb.group({
         // Legacy runs MandatoryValidator over Name and UserID (and clears both when deactivating).
-        Name: ['', [Validators.required, cv.noInvalidCacheCharacters()]],
+        // Name also requires "Last,First" format per validate.vb:181-206 ValidateField.Name()
+        Name: ['', [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()]],
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
         // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
         // than via modal on save.
@@ -898,12 +899,15 @@ export class UserDefinitionComponent
   }
 
   /**
-   * Override to handle the custom `userIdTaken` error from the async validator.
+   * Override to handle custom errors from validators.
    * Delegates to the base class for all other errors.
    */
   protected override validationError(control: AbstractControl | null, fieldName: string): string {
     if (control?.hasError('userIdTaken')) {
       return `${fieldName} is already in use`;
+    }
+    if (control?.hasError('invalidName')) {
+      return 'Invalid Name.  Enter in LastName,FirstName format';
     }
     return super.validationError(control, fieldName);
   }
