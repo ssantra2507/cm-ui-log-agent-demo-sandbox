@@ -20,6 +20,7 @@ import { Observable }                                        from 'rxjs';
 import { CleanupFileLoadRequest } from '../model/cleanupFileLoadRequest';
 import { DeleteFileManagerFileRequest } from '../model/deleteFileManagerFileRequest';
 import { DictLookupResults } from '../model/dictLookupResults';
+import { DisplayJobsActionResult } from '../model/displayJobsActionResult';
 import { DisplayJobsJobs } from '../model/displayJobsJobs';
 import { DisplayJobsLockOutStatusResult } from '../model/displayJobsLockOutStatusResult';
 import { DisplayJobsUsersResult } from '../model/displayJobsUsersResult';
@@ -1975,9 +1976,9 @@ export class SystemManagerService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe?: 'body', reportProgress?: boolean): Observable<DisplayJobsActionResult>;
+    public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DisplayJobsActionResult>>;
+    public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DisplayJobsActionResult>>;
     public sendDisplayJobsMessage(body?: SendDisplayJobsMessageRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
@@ -2008,7 +2009,7 @@ export class SystemManagerService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<any>('post',`${this.basePath}/api/SystemManager/displayjobs/message`,
+        return this.httpClient.request<DisplayJobsActionResult>('post',`${this.basePath}/api/SystemManager/displayjobs/message`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
@@ -2182,9 +2183,9 @@ export class SystemManagerService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe?: 'body', reportProgress?: boolean): Observable<any>;
-    public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<any>>;
-    public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<any>>;
+    public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe?: 'body', reportProgress?: boolean): Observable<DisplayJobsActionResult>;
+    public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DisplayJobsActionResult>>;
+    public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DisplayJobsActionResult>>;
     public terminateDisplayJobsSession(body?: TerminateDisplayJobsSessionRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
@@ -2215,7 +2216,7 @@ export class SystemManagerService {
             headers = headers.set('Content-Type', httpContentTypeSelected);
         }
 
-        return this.httpClient.request<any>('post',`${this.basePath}/api/SystemManager/displayjobs/terminate`,
+        return this.httpClient.request<DisplayJobsActionResult>('post',`${this.basePath}/api/SystemManager/displayjobs/terminate`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,

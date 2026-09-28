@@ -13,14 +13,13 @@
 import { Inject, Injectable, Optional }                      from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams,
          HttpResponse, HttpEvent }                           from '@angular/common/http';
-import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
-
-import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
-import { Configuration }                                     from '../configuration';
 import { CPMSMapper } from '../model/cpmsMapper';
+
+import { BASE_PATH }                     from '../variables';
+import { Configuration }                                     from '../configuration';
 
 
 @Injectable()
@@ -30,7 +29,7 @@ export class CPMSService {
     public defaultHeaders = new HttpHeaders();
     public configuration = new Configuration();
 
-    constructor(protected httpClient: HttpClient, @Optional()@Inject(BASE_PATH) basePath: string = null, @Optional() configuration: Configuration = null) {
+    constructor(protected httpClient: HttpClient, @Optional()@Inject(BASE_PATH) basePath?: string, @Optional() configuration?: Configuration) {
         if (basePath) {
             this.basePath = basePath;
         }
