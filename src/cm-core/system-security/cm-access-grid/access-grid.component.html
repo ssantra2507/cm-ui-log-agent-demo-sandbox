@@ -4,23 +4,23 @@
       <div class="access-grid__title">{{ label }}</div>
     }
     <!--
-      Show search box only when the dictionary has items. If the dictionary is empty, just show the title.
+      Show search box under the title only when the dictionary has items. If the dictionary is empty, just show the title.
       `aria-label`, not `label`: `sympl-search-box` has no `hideLabel` property (verified in
       sympl-search-box.js), so `[hideLabel]` was a dead binding and `label="Search"` rendered a visible
       <sympl-label> above every one of these grids. The component's renderer falls back to the inherited
       `aria-label` exactly when `label` is absent, so the accessible name survives.
     -->
-    @if (hasItems()) {
-      <sympl-search-box
-        class="access-grid__search"
-        [attr.aria-label]="searchPlaceholder || 'Search'"
-        [placeholder]="searchPlaceholder"
-        [disabled]="false"
-        (symplvalue)="onSearch($event)"
-        [attr.data-testid]="testId ? testId + '-search' : null"
-      ></sympl-search-box>
-    }
   </div>
+  @if (hasItems()) {
+    <sympl-search-box
+      class="access-grid__search"
+      [attr.aria-label]="searchPlaceholder || 'Search'"
+      [placeholder]="searchPlaceholder"
+      [disabled]="false"
+      (symplvalue)="onSearch($event)"
+      [attr.data-testid]="testId ? testId + '-search' : null"
+    ></sympl-search-box>
+  }
 
   <!--
     Bounded wrapper + `scrollHeight="flex"` + `virtualScrollGrid()` in the .scss — see

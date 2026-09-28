@@ -6,20 +6,20 @@
   min-height: 0;
 
   &__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-bottom: 0.5rem;
+    // Wrapper for the title (search box is now a sibling, not a child)
   }
 
   &__title {
     font-weight: 600;
     color: var(--alloy-alias-color-text-strong);
+    margin-bottom: 0.5rem;
   }
 
   &__search {
-    flex: 0 1 16rem;
+    // Search box appears under the title when data exists, matches pattern from Dictionary Data Load tab
+    width: 100%;
+    max-width: 16rem;
+    margin-bottom: 0.5rem;
   }
 
   /*
