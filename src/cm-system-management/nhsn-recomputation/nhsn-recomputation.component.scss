@@ -1,0 +1,37 @@
+/*
+ * Page frame for NHSN Recomputation. Same flex chain as the sibling System Management shells
+ * (files-interfaces/files-and-interfaces.component.scss, display-jobs.component.scss): the content
+ * column grows, the Close band stays at the bottom. No rule here targets sympl-* internals.
+ */
+.nhsn-recomputation-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.nhsn-recomputation-content {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Card contents: label/radios, note, Compute — stacked with the Alloy 16px rhythm. */
+.nhsn-recomputation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem 2rem;
+}
+
+/* D-2: the legacy lblTitle text, as a note that reads under the Missing Scores Only radio. */
+.nhsn-recomputation-note {
+  margin: -0.5rem 0 0 1.75rem;
+  color: var(--alloy-alias-color-text-subtle);
+  font-size: 0.875rem;
+}
+
+/* Footer buttons stay fixed at the bottom — same band as files-and-interfaces. */
+.bottom-buttons {
+  flex: 0 0 auto;
+  margin-top: 1.8rem;
+}
