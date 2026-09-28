@@ -211,6 +211,7 @@
                     [dashboards]="dashboards()"
                     [selectedRoleOIDs]="selectedRoleOIDs()"
                     [selectedDashboardOIDs]="selectedDashboardOIDs()"
+                    [isLoading]="!referenceDataLoaded() || !userDataLoaded()"
                   ></cm-user-definition-user-tab>
                 </sympl-tab>
 

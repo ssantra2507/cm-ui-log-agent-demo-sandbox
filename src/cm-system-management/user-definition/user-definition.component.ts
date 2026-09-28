@@ -167,6 +167,10 @@ export class UserDefinitionComponent
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
   protected readonly selectedRoleOIDs = signal<number[]>([]);
   protected readonly selectedDashboardOIDs = signal<number[]>([]);
+
+  /** Loading state to prevent timing issues between reference data and user data loading. */
+  protected readonly referenceDataLoaded = signal(false);
+  protected readonly userDataLoaded = signal(false);
   protected readonly facilities = signal<UserDefinitionLookupItem[]>([]);
   protected readonly payers = signal<UserDefinitionLookupItem[]>([]);
   protected readonly indicators = signal<UserDefinitionLookupItem[]>([]);
@@ -624,6 +628,7 @@ export class UserDefinitionComponent
         this.focusStudies.set(data.focusStudies);
         this.emailGroups.set(data.emailGroups);
         this.reviewers.set(data.reviewers);
+        this.referenceDataLoaded.set(true);
         this.cd?.detectChanges();
       },
       error: () => {
@@ -670,6 +675,7 @@ export class UserDefinitionComponent
         this.isDeactivated.set((record.UserID ?? '') === '');
         this.patchForm(record);
         this.loaded = true;
+        this.userDataLoaded.set(true);
         this.updateMyFooter({ description: record.Name || 'New User' });
         this.cd?.detectChanges();
       },

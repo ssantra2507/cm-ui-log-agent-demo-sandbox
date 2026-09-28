@@ -58,36 +58,47 @@
     </div>
   </div>
 
-  <div class="row">
-    <div class="col-md-6">
-      <div class="user-definition-section">
-        <cm-access-grid
-          label="Roles"
-          itemLabel="Role"
-          searchPlaceholder="Search roles"
-          [showAllToggle]="false"
-          [items]="roles"
-          [selectedOIDs]="selectedRoleOIDs"
-          [disabled]="isInquiry"
-          [testId]="testIds.roles"
-          (selectedOIDsChange)="onRolesChange($event)"
-        ></cm-access-grid>
+  @if (isLoading) {
+    <div class="row">
+      <div class="col-md-12 text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <div class="mt-2 text-muted">Loading roles and dashboards...</div>
       </div>
     </div>
-    <div class="col-md-6">
-      <div class="user-definition-section">
-        <cm-access-grid
-          label="Dashboard access"
-          itemLabel="Dashboard"
-          searchPlaceholder="Search dashboards"
-          [showAllToggle]="false"
-          [items]="dashboards"
-          [selectedOIDs]="selectedDashboardOIDs"
-          [disabled]="isInquiry"
-          [testId]="testIds.dashboards"
-          (selectedOIDsChange)="onDashboardsChange($event)"
-        ></cm-access-grid>
+  } @else {
+    <div class="row">
+      <div class="col-md-6">
+        <div class="user-definition-section">
+          <cm-access-grid
+            label="Roles"
+            itemLabel="Role"
+            searchPlaceholder="Search roles"
+            [showAllToggle]="false"
+            [items]="roles"
+            [selectedOIDs]="selectedRoleOIDs"
+            [disabled]="isInquiry"
+            [testId]="testIds.roles"
+            (selectedOIDsChange)="onRolesChange($event)"
+          ></cm-access-grid>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="user-definition-section">
+          <cm-access-grid
+            label="Dashboard access"
+            itemLabel="Dashboard"
+            searchPlaceholder="Search dashboards"
+            [showAllToggle]="false"
+            [items]="dashboards"
+            [selectedOIDs]="selectedDashboardOIDs"
+            [disabled]="isInquiry"
+            [testId]="testIds.dashboards"
+            (selectedOIDsChange)="onDashboardsChange($event)"
+          ></cm-access-grid>
+        </div>
       </div>
     </div>
-  </div>
+  }
 </div>
