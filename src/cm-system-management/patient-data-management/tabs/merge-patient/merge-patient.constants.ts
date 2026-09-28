@@ -13,9 +13,10 @@ export const MERGE_SUCCEEDED_HEADER = 'Merge Success!';
 export const MERGE_SUCCEEDED_MESSAGE = 'Patients have been merged.';
 
 /** Refusals, mirrored from the server handler so both clients say the same thing. */
-export const NO_SOURCE_SELECTED_MESSAGE = 'No source patient has been selected.';
-export const NO_DESTINATION_SELECTED_MESSAGE = 'No destination patient has been selected.';
-export const SAME_PATIENT_MESSAGE = 'Both patients are the same. Patient merge cannot occur.';
+export const NO_PATIENTS_SELECTED_MESSAGE = 'Please select both a duplicate record and a record to keep before merging.';
+export const NO_SOURCE_SELECTED_MESSAGE = 'Please select a duplicate record to merge.';
+export const NO_DESTINATION_SELECTED_MESSAGE = 'Please select a record to keep.';
+export const SAME_PATIENT_MESSAGE = 'The duplicate record and record to keep must be different patients. Please select two different patients.';
 
 /**
  * Shown when clicking Merge finds either patient (or its current encounter) referenced by another open
