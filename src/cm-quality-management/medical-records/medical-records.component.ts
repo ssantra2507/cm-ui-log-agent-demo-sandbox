@@ -11,12 +11,11 @@ import {
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import {
-  AbstractControl,
-  AsyncValidatorFn,
   UntypedFormArray,
   UntypedFormBuilder,
   UntypedFormGroup,
   ValidationErrors,
+  ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -24,7 +23,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, of } from 'rxjs';
-import { catchError, filter, map, take } from 'rxjs/operators';
+import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -171,6 +170,15 @@ export class MedicalRecordsComponent
    *  (legacy `txtFocusID_Validating` compares against `txtFocusID.Tag`). */
   public originalFocusID = '';
 
+  /** true when the server said the current Focus ID is taken. The duplicate check runs on blur and
+   *  sets this; a sync validator reads it. Kept as a flag (same as QM `duplicateQMNo`) so it can be
+   *  stored with the pill and the inline error comes back on restore without another server call. */
+  public duplicateFocusID = false;
+
+  /** true while saveForm re-validates the form: `updateFormValidity` re-emits valueChanges on every
+   *  control, and the save runs its own duplicate check, so the blur listener must not ask too. */
+  private revalidatingForSave = false;
+
   /** once-only guard for the page's Access row. The blank-new path logs it at open and the Structure
    *  pick that follows re-runs onAssignedField(), which must not post a second one. */
   private accessLogged = false;
@@ -293,6 +301,16 @@ export class MedicalRecordsComponent
       }
     });
 
+    // `updateOn: 'blur'`, so this fires when the user leaves the ID box (legacy `txtFocusID_Validating`).
+    // Restores and loads patch with emitEvent: false and never reach it.
+    this.subSink.sink = this.medicalRecordsForm
+      .get('FocusIDNumber')
+      .valueChanges.pipe(
+        filter(() => !this.revalidatingForSave),
+        switchMap(() => this.checkDuplicateFocusID())
+      )
+      .subscribe();
+
     this.getSecureComments();
     this.initializePageTracking();
   }
@@ -337,6 +355,8 @@ export class MedicalRecordsComponent
         this.focusName.set(storedData.focusName ?? '');
         this.qualifyingCriteria.set(storedData.qualifyingCriteria ?? '');
         this.originalFocusID = storedData.originalFocusID ?? '';
+        // Before assignFields: its patchValue runs the sync validator that reads this flag.
+        this.duplicateFocusID = storedData.duplicateFocusID ?? false;
         this.AccessLogID = storedData.accessLogID;
         this.submittedInvalid = storedData.submittedInvalid;
         this.isDirty = storedData.isDirty;
@@ -474,7 +494,13 @@ export class MedicalRecordsComponent
       },
       { emitEvent: false }
     );
-    this.originalFocusID = this.medicalRecords?.FocusIDNumber ?? '';
+    // On a pill restore the stored FocusIDNumber is the user's unsaved edit, not the loaded value —
+    // adopting it would make checkDuplicateFocusID treat a rejected ID as "unchanged". The restore path
+    // already restored the real baseline and the duplicate flag from storage.
+    if (!fromStorage) {
+      this.originalFocusID = this.medicalRecords?.FocusIDNumber ?? '';
+      this.duplicateFocusID = false;
+    }
 
     if (contended && !fromStorage) {
       // The shared record-locked prompt, not a bare info box: it offers "Open as Read-Only" on an
@@ -528,8 +554,11 @@ export class MedicalRecordsComponent
       FocusIDNumber: [
         '',
         {
-          validators: [Validators.maxLength(this.focusIDMaxLength), cv.noInvalidCacheCharacters()],
-          asyncValidators: [this.duplicateFocusIDValidator()],
+          validators: [
+            Validators.maxLength(this.focusIDMaxLength),
+            cv.noInvalidCacheCharacters(),
+            this.duplicateFocusIDValidator(),
+          ],
           updateOn: 'blur',
         },
       ],
@@ -666,40 +695,52 @@ export class MedicalRecordsComponent
     }
     this.subSink.sink = this.medicalRecordsService.autoAssignFocusID(dateControl.value as string).subscribe((assigned) => {
       if (assigned) {
-        idControl?.setValue(assigned);
+        // Baseline first: setValue fires the duplicate check, which must skip the server's own ID.
         this.originalFocusID = assigned;
+        idControl?.setValue(assigned);
         idControl?.markAsDirty();
         this.cd.markForCheck();
       }
     });
   }
 
-  /** duplicateFocusIDValidator — legacy `txtFocusID_Validating`: uppercase, skip when unchanged from
-   *  the loaded value, and reject with the legacy message when the server says the ID is taken.
+  /** duplicateFocusIDValidator reads the `duplicateFocusID` flag (same pattern as QM `qmNoDuplicate`).
    *
    *  The rejected value is LEFT IN THE BOX rather than blanked, and the error message tells the user
    *  what to do about it (AC 2.7): silently reverting would hide which ID collided, and clearing the
    *  box would throw away a value the user may want to edit by one character. */
-  private duplicateFocusIDValidator(): AsyncValidatorFn {
-    return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      const raw = (control?.value as string) ?? '';
-      const value = raw.toUpperCase();
-      if (!value || value === (this.originalFocusID ?? '').toUpperCase()) {
-        return of(null);
-      }
-      if (raw !== value) {
-        control.setValue(value, { emitEvent: false });
-      }
-      return this.medicalRecordsService.checkForDuplicateFocusID(value, this.formOID(), this.recordOID()).pipe(
-        take(1),
-        map((isDuplicate) =>
-          isDuplicate
-            ? { duplicateFocusID: 'ID already assigned.' }
-            : null
-        ),
-        catchError(() => of(null))
-      );
-    };
+  private duplicateFocusIDValidator(): ValidatorFn {
+    return (): ValidationErrors | null =>
+      this.duplicateFocusID ? { duplicateFocusID: 'ID already assigned.' } : null;
+  }
+
+  /** checkDuplicateFocusID — legacy `txtFocusID_Validating`: uppercase, skip when empty or unchanged
+   *  from the loaded value, otherwise ask the server and set `duplicateFocusID` from the answer.
+   *  A failed check does not block the save.
+   * @returns emits once with the duplicate verdict
+   */
+  private checkDuplicateFocusID(): Observable<boolean> {
+    const control = this.medicalRecordsForm.get('FocusIDNumber');
+    const raw = (control?.value as string) ?? '';
+    const value = raw.toUpperCase();
+    if (raw !== value) {
+      control.setValue(value, { emitEvent: false });
+    }
+    if (control?.disabled || !value || value === (this.originalFocusID ?? '').toUpperCase()) {
+      this.setDuplicateFocusID(false);
+      return of(false);
+    }
+    return this.medicalRecordsService.checkForDuplicateFocusID(value, this.formOID(), this.recordOID()).pipe(
+      take(1),
+      catchError(() => of(false)),
+      tap((isDuplicate) => this.setDuplicateFocusID(!!isDuplicate))
+    );
+  }
+
+  private setDuplicateFocusID(isDuplicate: boolean): void {
+    this.duplicateFocusID = isDuplicate;
+    this.medicalRecordsForm.get('FocusIDNumber')?.updateValueAndValidity({ emitEvent: false });
+    this.cd.markForCheck();
   }
 
   // --- comments -----------------------------------------------------------------------------------
@@ -754,42 +795,29 @@ export class MedicalRecordsComponent
     this.rulesService?.setValidationDisplayStatus(true);
     this.rulesService?.setclikedsaveformStatus(this.saveClicked);
 
+    this.revalidatingForSave = true;
     updateFormValidity(this.medicalRecordsForm);
+    this.revalidatingForSave = false;
     this.medicalRecordsForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
 
-    // updateFormValidity triggers async validators (e.g. duplicate Focus ID check), which put the
-    // form in PENDING. Wait for all async validators to settle before checking validity.
-    if (this.medicalRecordsForm.pending) {
-      this.subSink.sink = this.medicalRecordsForm.statusChanges.pipe(
-        filter((status) => status !== 'PENDING'),
-        take(1)
-      ).subscribe(() => {
-        if (!this.medicalRecordsForm.valid) {
-                this.submittedInvalid = true;
-                this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
-                this.selectInvalidField = true;
-                this.cd.markForCheck();
-        } else {
-          this.submittedInvalid = false;
-          this.finishSave(saveAndClose);
-        }
-      });
-      return;
-    }
-
-    if (!this.medicalRecordsForm.valid) {
-      this.submittedInvalid = true;
-      // A REAL tabs enum, and a single call. The base class indexes `tabsEnum[index]` to name the tab
-      // in its "Cannot Save Form" toast and only raises that toast when it found at least one invalid
-      // field — passing `null` threw before either could happen, so an invalid form failed silently
-      // (AC 6.1). `checkForFormArrays` is what walks the criteria rows.
-      this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
-      this.selectInvalidField = true;
-      this.cd.markForCheck();
-      return;
-    }
-    this.submittedInvalid = false;
-    this.finishSave(saveAndClose);
+    // Re-check the Focus ID at save, as QM does for QM No.: the flag may be from before a pill switch,
+    // or the ID may have been taken since the blur check. Emits synchronously when there is nothing to
+    // ask the server (empty / unchanged ID).
+    this.subSink.sink = this.checkDuplicateFocusID().subscribe(() => {
+      if (!this.medicalRecordsForm.valid) {
+        this.submittedInvalid = true;
+        // A REAL tabs enum, and a single call. The base class indexes `tabsEnum[index]` to name the tab
+        // in its "Cannot Save Form" toast and only raises that toast when it found at least one invalid
+        // field — passing `null` threw before either could happen, so an invalid form failed silently
+        // (AC 6.1). `checkForFormArrays` is what walks the criteria rows.
+        this.processInvalidSave(MedicalRecordsTabs, true, this.medicalRecordsForm, true);
+        this.selectInvalidField = true;
+        this.cd.markForCheck();
+        return;
+      }
+      this.submittedInvalid = false;
+      this.finishSave(saveAndClose);
+    });
   }
 
   private finishSave(saveAndClose: boolean): void {
@@ -1035,6 +1063,7 @@ export class MedicalRecordsComponent
       focusName: this.focusName(),
       qualifyingCriteria: this.qualifyingCriteria(),
       originalFocusID: this.originalFocusID,
+      duplicateFocusID: this.duplicateFocusID,
       isInquiryMode: this.isInquiryMode,
       isDirty: this.medicalRecordsForm?.dirty,
       submittedInvalid: this.submittedInvalid,
@@ -1057,6 +1086,7 @@ export class MedicalRecordsComponent
     this.qualifyingCriteria.set(storedData.qualifyingCriteria ?? '');
     this.criteriaFields.set(storedData.theData?.Fields ?? []);
     this.originalFocusID = storedData.originalFocusID ?? '';
+    this.duplicateFocusID = storedData.duplicateFocusID ?? false;
     this.isInquiryMode = storedData.isInquiryMode;
     this.isInquiry.set(this.isInquiryMode);
     this.secureComments = storedData.secureComments ?? this.secureComments;
