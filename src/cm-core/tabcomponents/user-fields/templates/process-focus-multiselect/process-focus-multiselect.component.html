@@ -1,22 +1,61 @@
+<!-- Row layout mirrors cm-multitext (multi-dict-item / multiline-row); each row's icons follow the
+     cm-dictionary look (x to unselect, search to open the lookup). -->
 <div class="process-focus-multiselect">
-  <div *ngFor="let row of rows; let i = index" class="input-group input-group-multiple form-icon-wrapper mb-1">
-    <input type="text" class="form-control doubleicon form-icon-field lookup-input" [value]="row.NameName" readonly [disabled]="to.disabled" />
-    <button
-      type="button"
-      class="fa fa-times form-icon form-icon-mult-x"
-      [disabled]="to.disabled"
-      (click)="removeRow(i)"
-      aria-label="Remove"
-    ></button>
+  @for (row of rows; track row.Name.OID; let i = $index) {
+  <div class="multi-dict-item">
+    <div class="multiline-row">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <input
+          type="text"
+          class="form-control form-icon-field lookup-input row-input"
+          [value]="row.NameName"
+          [title]="row.NameName"
+          readonly
+          [disabled]="props.disabled"
+        />
+        <span class="row-icons">
+          <button
+            type="button"
+            class="fa fa-times form-icon remove-row"
+            [disabled]="props.disabled"
+            [hidden]="props.disabled"
+            (mousedown)="$event.preventDefault()"
+            (click)="removeRow(i)"
+            aria-label="Remove"
+            tabindex="-1"
+          ></button>
+          <button
+            type="button"
+            class="fa fa-search form-icon"
+            [disabled]="props.disabled"
+            (click)="openLookup(i)"
+            aria-label="Search Focus entries"
+          ></button>
+        </span>
+      </div>
+    </div>
   </div>
-  <div class="input-group input-group-multiple form-icon-wrapper">
-    <input type="text" class="form-control doubleicon form-icon-field lookup-input" value="" readonly [disabled]="to.disabled" />
-    <button
-      type="button"
-      class="fa fa-search form-icon form-icon-mult-select"
-      [disabled]="to.disabled"
-      (click)="openLookup()"
-      aria-label="Search Focus entries"
-    ></button>
+  }
+  <div class="multi-dict-item">
+    <div class="multiline-row">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <input
+          type="text"
+          class="form-control form-icon-field lookup-input row-input"
+          value=""
+          readonly
+          [disabled]="props.disabled"
+        />
+        <span class="row-icons">
+          <button
+            type="button"
+            class="fa fa-search form-icon"
+            [disabled]="props.disabled"
+            (click)="openLookup()"
+            aria-label="Search Focus entries"
+          ></button>
+        </span>
+      </div>
+    </div>
   </div>
 </div>

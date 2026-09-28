@@ -23,6 +23,7 @@ interface PatientEncounterRow {
   standalone: false,
   selector: 'cm-formly-patient-encounter-multiselect',
   templateUrl: './patient-encounter-multiselect.component.html',
+  styleUrls: ['./patient-encounter-multiselect.component.scss'],
 })
 export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {
   private lookupRef: BsModalRef<PatientlookupComponent>;
@@ -39,7 +40,9 @@ export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {
     return this.fieldData?.lookupType === 'Encounter';
   }
 
-  openLookup(): void {
+  /** Opens cm-core-patientlookup. With `replaceIndex` (search icon on a picked row) the picked
+   *  entries replace that row in place; without it (the blank bottom row) they are appended. */
+  openLookup(replaceIndex?: number): void {
     const isEncounter = this.isEncounter();
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL',
@@ -58,13 +61,14 @@ export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {
     this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
     this.subSink.sink = this.lookupRef.content.multiSelectDone.subscribe(
       (picked: PatLUResultsPatient[] | EncounterMultiSelectRow[]) => {
-        this.addRows(picked);
+        this.addRows(picked, replaceIndex);
       }
     );
   }
 
-  private addRows(picked: (PatLUResultsPatient | EncounterMultiSelectRow)[]): void {
-    const existing = this.rows;
+  private addRows(picked: (PatLUResultsPatient | EncounterMultiSelectRow)[], replaceIndex?: number): void {
+    const replacing = replaceIndex != null && replaceIndex >= 0 && replaceIndex < this.rows.length;
+    const existing = replacing ? this.rows.filter((_, i) => i !== replaceIndex) : this.rows;
     const seen = new Set(existing.map((r) => r.Name.OID));
     const isEncounter = this.isEncounter();
     const added: PatientEncounterRow[] = picked
@@ -80,8 +84,12 @@ export class PatientEncounterMultiselectComponent extends FormlyBaseComponent {
           : [(p as PatLUResultsPatient).BirthDate, (p as PatLUResultsPatient).Name].filter((v) => !!v).join(' - ');
         return { Name: { OID: p.OID ?? 0, Name: label, Code: '' }, NameName: label };
       });
+    // Nothing new (e.g. the same entry re-picked) — leave the row as it was.
     if (!added.length) return;
-    this.formControl.setValue([...existing, ...added]);
+    const next = replacing
+      ? [...existing.slice(0, replaceIndex), ...added, ...existing.slice(replaceIndex)]
+      : [...existing, ...added];
+    this.formControl.setValue(next);
     this.formControl.markAsDirty();
     this.onChange();
   }
