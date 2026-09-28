@@ -70,7 +70,7 @@
           >
             {{ displayValue(row, 'ReviewStatus') }}
           </td>
-          <td class="text-center">
+          <td class="text-center" (click)="$event.stopPropagation()">
             <form [formGroup]="row.group">
               <sympl-check-box formControlName="Attached" [disabled]="isInquiry" aria-label="Attach"></sympl-check-box>
             </form>

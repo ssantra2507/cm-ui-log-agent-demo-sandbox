@@ -83,6 +83,7 @@ import {
   collectStructuredPayload,
   applyLabelOverrides,
   descriptionFieldIndexFor,
+  descriptionMaxLengthFor,
   finalizeStructuredPayload,
   hideConfiguredFields,
   injectSpecialDictSections,
@@ -91,6 +92,7 @@ import {
   mergePayerVersionRows,
   mergePrivacyProfileTreeRows,
   mergeSpecialtyPrivilegeRows,
+  privacyProfileHasSeekerData,
 } from './dictionary-maintenance.model';
 import { applyDictionaryCascades, resolveSecureComments } from './dictionary-maintenance.rules';
 import { DynamicPanelComponent } from './dynamic-panel/dynamic-panel.component';
@@ -1628,7 +1630,13 @@ export class DictionaryMaintenanceComponent
     );
     const dynamicFields = (response.Fields ?? []).filter((_, index) => index !== CODE_FIELD_INDEX && index !== descIndex);
     const missingFields = buildMissingStructuredFields(dictNum, structuredResponse, dynamicFields);
-    const sectionedFields = injectSpecialDictSections(dictNum, [...dynamicFields, ...missingFields]);
+    const filteredDynamicFields =
+      dictNum === 'PrivacyProfile_558' && !privacyProfileHasSeekerData(structuredResponse)
+        ? [...dynamicFields, ...missingFields].filter(
+            (field) => !/(provider\s*staff\s*type|primary\s*svc|specialties|seeker\s*block\s*list)/i.test(field.Label ?? '')
+          )
+        : [...dynamicFields, ...missingFields];
+    const sectionedFields = injectSpecialDictSections(dictNum, filteredDynamicFields);
     let renderFields = buildRenderFields([...fixedFields, ...sectionedFields]);
     renderFields = injectStructuredGrids(dictNum, renderFields, structuredResponse);
     renderFields = injectStructuredChecklists(dictNum, renderFields, structuredResponse);
@@ -1745,7 +1753,7 @@ export class DictionaryMaintenanceComponent
   }
 
   public get descriptionMaxLength(): number {
-    return DESCRIPTION_MAX_LENGTH;
+    return descriptionMaxLengthFor(this.dictDefn?.DictNum);
   }
 
   /**
@@ -1812,9 +1820,51 @@ export class DictionaryMaintenanceComponent
     );
   }
 
+  /** A single async gate for the drawer: keep the fixed fields disabled until the lock check and
+   * field payload finish, and leave them read-only once the record is known to be inquiry-only. */
+  public get sidebarControlsDisabled(): boolean {
+    return this.sidebarLoading || !this.sidebarFields || !!this.sidebarFields?.inquiry;
+  }
+
+  /** Privacy-profile system records are managed by the backend, so only the fixed Code/Description
+   * inputs lock down — Status remains editable. `RDESystemProfile` comes from the structured API, and
+   * a record whose Code is `SPRIV` is treated as the same system-level case. */
+  public get sidebarSystemProfileFixedFieldsReadOnly(): boolean {
+    if (this.dictDefn?.DictNum !== 'PrivacyProfile_558') {
+      return false;
+    }
+
+    const rdeSystemProfileValue = this.structuredBasePayload?.RDESystemProfile;
+    const rdeSystemProfile =
+      rdeSystemProfileValue === true ||
+      rdeSystemProfileValue === 'Y' ||
+      rdeSystemProfileValue === 'y' ||
+      rdeSystemProfileValue === 'true' ||
+      rdeSystemProfileValue === 1;
+
+    const code = (this.structuredBasePayload?.Code ?? this.sidebarTerm?.code ?? '').toString().trim().toUpperCase();
+    return rdeSystemProfile || code === 'SPRIV';
+  }
+
   /** Read-only carries to the fixed three fields too, not only to the panel below them. */
   public get sidebarReadOnly(): boolean {
     return !!this.sidebarFields?.inquiry;
+  }
+
+  /**
+   * onSidebarDescriptionInput keeps the Status radio in step with the Description text as the user types
+   * — legacy's own rule is that the '@' marker *is* the deactivated state (`InStr(sDesc, "@") > 0`), not a
+   * separate flag, so typing '@' into Description must flip the radio to Deactive immediately, and
+   * removing every '@' must flip it back to Active, without waiting for blur or Save. Called alongside
+   * `updatePillDirtyFlag()` on every keystroke rather than replacing it.
+   */
+  public onSidebarDescriptionInput(): void {
+    this.updatePillDirtyFlag();
+
+    if (!this.sidebarTerm) {
+      return;
+    }
+    this.sidebarTerm.isActive = !(this.sidebarTerm.description ?? '').includes(INACTIVE_MARKER);
   }
 
   /**
@@ -2019,7 +2069,29 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
-    this.persistTerm(row.OID, row.termName ?? '', row.termCode ?? '', nextActive);
+    // Deactivating asks first, per the approved "Deactivate term" dialog; reactivating does not.
+    if (!nextActive) {
+      this.subSink.sink = this.confirmDeactivation().subscribe((proceed) => {
+        if (proceed) {
+          this.persistTerm(row.OID, row.termName ?? '', row.termCode ?? '', nextActive, true);
+          return;
+        }
+        // Declined: `sympl-toggle` already flipped its own visual thumb to Inactive the instant it was
+        // clicked — that happens inside the element itself, before this handler even runs. `row.isActive`
+        // was never touched, so Angular's `[value]` binding never re-writes the DOM property (it only
+        // writes when the *bound expression's result* changes) and the switch is left showing the
+        // declined state forever. Bouncing the row's own flag off and back on — across two change
+        // detection cycles, `setTimeout` rather than the same tick — forces two distinct writes, which is
+        // what makes the element re-render back to Active.
+        row.isActive = false;
+        setTimeout(() => {
+          row.isActive = true;
+        });
+      });
+      return;
+    }
+
+    this.persistTerm(row.OID, row.termName ?? '', row.termCode ?? '', nextActive, true);
   }
 
   /**
@@ -2034,6 +2106,9 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
+    // The named activate/deactivate toast (and its confirmation) belong to the grid's own status toggle
+    // (`onTermStatusToggle`) only — a Save from the drawer always reports the generic "Save Success!",
+    // whatever the Status radio was set to.
     const { oid, description, code, isActive } = this.sidebarTerm;
 
     if (!this.sidebarFields) {
@@ -2288,6 +2363,8 @@ export class DictionaryMaintenanceComponent
     return true;
   }
 
+  /** finishSidebarSave closes the drawer and reloads the list after any successful sidebar save — always
+   * the generic "Save Success!" toast; the named activate/deactivate toast is the grid toggle's own. */
   private finishSidebarSave(): void {
     this.closeEditSidebar();
     this.toastService.successToast();
@@ -2312,13 +2389,23 @@ export class DictionaryMaintenanceComponent
       return null;
     }
 
+    // The marker is what the status radio has to agree with, not just what the user happened to type:
+    // `isActive` and the '@' in these fields can disagree (e.g. reactivating a term whose description
+    // still shows the marker) — stripping/adding it here, unconditionally, is what makes the radio the
+    // single source of truth instead of requiring the user to also hand-edit the text.
     if (isActive) {
-      return { code: finalCode, description: finalDescription };
+      return {
+        code: finalCode.split(INACTIVE_MARKER).join(''),
+        description: finalDescription.split(INACTIVE_MARKER).join(''),
+      };
     }
 
     return {
-      code: this.dictDefn?.DictNum === CODE_MARKER_DICTIONARY ? `${INACTIVE_MARKER}${finalCode}` : finalCode,
-      description: `${finalDescription}${INACTIVE_MARKER}`,
+      code:
+        this.dictDefn?.DictNum === CODE_MARKER_DICTIONARY && !finalCode.includes(INACTIVE_MARKER)
+          ? `${INACTIVE_MARKER}${finalCode}`
+          : finalCode,
+      description: finalDescription.includes(INACTIVE_MARKER) ? finalDescription : `${finalDescription}${INACTIVE_MARKER}`,
     };
   }
 
@@ -2333,8 +2420,16 @@ export class DictionaryMaintenanceComponent
    * @param description the description as typed, without the marker
    * @param code the code as typed, without the marker
    * @param isActive false appends/prefixes the inactive marker
+   * @param announceStatus true when this call represents an Active/Deactive transition — shows the
+   * design's `'{term}' activated`/`'{term}' deactivated` toast instead of the generic success one.
    */
-  private persistTerm(oid: number, description: string, code: string, isActive: boolean): void {
+  private persistTerm(
+    oid: number,
+    description: string,
+    code: string,
+    isActive: boolean,
+    announceStatus: boolean = false
+  ): void {
     if (!this.dictDefn) {
       return;
     }
@@ -2397,7 +2492,11 @@ export class DictionaryMaintenanceComponent
                 this.releaseLock();
                 // Spent on the term just written, so `closeEditSidebar` must not cancel it.
                 this.autoAssignedCode = '';
-                this.toastService.successToast();
+                if (announceStatus) {
+                  this.showStatusToast(description, isActive);
+                } else {
+                  this.toastService.successToast();
+                }
                 this.closeEditSidebar();
                 this.cache.invalidateTerms(this.dictDefn?.DictNum);
                 this.termPage = 1;
@@ -2815,6 +2914,47 @@ export class DictionaryMaintenanceComponent
     });
   }
 
+  /**
+   * confirmDeactivation is the "Deactivate term" gate — approved design has Cancel first (secondary) and
+   * "Yes, deactivate" second (primary), the opposite order `confirm()`'s own confirm-first signature would
+   * produce, and no icon, so it is built directly rather than through that shared helper.
+   */
+  private confirmDeactivation(): Observable<boolean> {
+    const confirmValue = 'Yes, deactivate';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Deactivate term',
+        message: 'This will deactivate the term. It will no longer be available for selection. Do you want to continue?',
+        iconDisplay: false,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: confirmValue, value: confirmValue, buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref = this.modalService.show(MessageComponent, modalOptions);
+
+    return new Observable<boolean>((subscriber) => {
+      const sub = ref.onHide.subscribe(() => {
+        sub.unsubscribe();
+        subscriber.next(ref?.content?.value === confirmValue);
+        subscriber.complete();
+      });
+    });
+  }
+
+  /**
+   * showStatusToast is the activate/deactivate confirmation toast — named per the design (`'{term}'
+   * activated` / `'{term}' deactivated`), not the generic "Save Success!" every other save shows, because
+   * a status change is the one save action the design calls out by the term's own name.
+   */
+  private showStatusToast(description: string, isActive: boolean): void {
+    const name = (description ?? '').split(INACTIVE_MARKER).join('').trim();
+    this.toastService.genericToast(`'${name}' ${isActive ? 'activated' : 'deactivated'}`, undefined, 'success');
+  }
+
   /** showMessage is the single-button acknowledgement legacy shows with MessageBox.Show(OK). */
   private showMessage(title: string, message: string): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -2834,10 +2974,14 @@ export class DictionaryMaintenanceComponent
 
   /** showRecordLockedModal displays a warning when the record is locked by another user. */
   private showRecordLockedModal(lockMessage: string): void {
+    const lockMessageWithNotice = lockMessage
+      ? `${lockMessage}<br>Function will be converted to inquiry mode.`
+      : 'Function will be converted to inquiry mode.';
+
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Record Locked',
-        message: lockMessage,
+        message: lockMessageWithNotice,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'OK', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },

@@ -1386,6 +1386,71 @@ describe('PatientlookupComponent', () => {
     });
   });
 
+  // ─── isSearchLocked ──────────────────────────────────────────────────────────
+
+  describe('isSearchLocked', () => {
+    it('should return true when AutoLoadPatientOID is set (pre-selected patient — Merge Encounter)', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: { AutoLoadPatientOID: 100 },
+      } as any;
+
+      expect(component.isSearchLocked).toBeTrue();
+    });
+
+    it('should return false when AutoLoadPatientOID is 0', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: { AutoLoadPatientOID: 0 },
+      } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+
+    it('should return false when AutoLoadPatientOID is absent (all other callers)', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+
+    it('should return false when LookupOptions is absent', () => {
+      component.cmFunction = { FunctionCode: 'RE' } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+  });
+
+  // ─── ngOnInit — search field pre-fill (AutoLoadPatientOID / InitialLastName) ─
+
+  describe('ngOnInit — InitialLastName / InitialFirstName pre-fill', () => {
+    it('should pre-fill lastname and firstname when provided in LookupOptions', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: {
+          AutoLoadPatientOID: 100,
+          InitialLastName: 'Richards',
+          InitialFirstName: 'Irving',
+        },
+      } as any;
+
+      component.ngOnInit();
+
+      expect(component.lastname).toBe('Richards');
+      expect(component.firstname).toBe('Irving');
+    });
+
+    it('should not override lastname/firstname when InitialLastName is absent', () => {
+      component.lastname = 'Smith';
+      component.firstname = 'John';
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+
+      component.ngOnInit();
+
+      expect(component.lastname).toBe('Smith');
+      expect(component.firstname).toBe('John');
+    });
+  });
+
   describe('hasCurrentEncounters', () => {
     it('should return true when there are current encounters', () => {
       component.currentEncounters = [{ OID: 1 }] as any;

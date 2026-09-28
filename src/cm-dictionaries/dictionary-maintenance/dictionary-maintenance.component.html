@@ -432,9 +432,9 @@
           [(ngModel)]="sidebarTerm.description"
           [ngModelOptions]="{ standalone: true }"
           [maxlength]="descriptionMaxLength"
-          [readonly]="sidebarReadOnly"
+          [readonly]="sidebarControlsDisabled || sidebarSystemProfileFixedFieldsReadOnly"
           (blur)="onSidebarDescriptionBlur()"
-          (input)="updatePillDirtyFlag()"
+          (input)="onSidebarDescriptionInput()"
           [attr.data-testid]="'dict-maint-sidebar-description'"
         />
         @if (sidebarDescriptionError) {
@@ -454,7 +454,7 @@
           [(ngModel)]="sidebarTerm.code"
           [ngModelOptions]="{ standalone: true }"
           [maxlength]="codeMaxLength"
-          [readonly]="sidebarReadOnly"
+          [readonly]="sidebarControlsDisabled || sidebarSystemProfileFixedFieldsReadOnly"
           (blur)="onSidebarCodeBlur()"
           (input)="updatePillDirtyFlag(); onSidebarCodeInput()"
           [attr.data-testid]="'dict-maint-sidebar-code'"
@@ -474,7 +474,7 @@
               [value]="true"
               [(ngModel)]="sidebarTerm.isActive"
               [ngModelOptions]="{ standalone: true }"
-              [disabled]="sidebarReadOnly"
+              [disabled]="sidebarControlsDisabled"
               [attr.data-testid]="'dict-maint-sidebar-status-active'"
             />
             <span>Active</span>
@@ -486,7 +486,7 @@
               [value]="false"
               [(ngModel)]="sidebarTerm.isActive"
               [ngModelOptions]="{ standalone: true }"
-              [disabled]="sidebarReadOnly"
+              [disabled]="sidebarControlsDisabled"
               [attr.data-testid]="'dict-maint-sidebar-status-deactive'"
             />
             <span>Deactive</span>

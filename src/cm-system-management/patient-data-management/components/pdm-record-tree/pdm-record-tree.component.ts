@@ -26,7 +26,6 @@ import {
   treeSelectionFromNode,
 } from '../../tabs/record-delete/delete-scope';
 import {
-  ENCOUNTERS_NODE_TEXT,
   INQUIRY_ONLY_ROW_TOOLTIP,
   NOT_DELETABLE_TOOLTIP,
   NO_EPISODE_LIST_MESSAGE,
@@ -560,41 +559,23 @@ export class PdmRecordTreeComponent {
    * Selects the node the pane should arrive on, so the right-hand pane is never blank before the user
    * has touched anything.
    *
-   * Patient Explorer does the equivalent eagerly during `formatData`
-   * (`pt-explorer.component.ts:625-645`): the top-level node carrying `ListOfEncounterOIDs` — the
-   * `Encounters` folder — has its details fetched as the tree is built, so the pane arrives populated.
-   * This surface reproduced the tree but not that fetch, and the result was the reported
-   * "data not loading": the episode pane read "There are no items to show in this view." on arrival.
-   *
-   * Matched on `ListOfEncounterOIDs` first, exactly as Patient Explorer does, and only then on the
-   * caption — the payload field is the server's own marker for this node and survives a caption change,
-   * where a string match would not.
-   *
-   * Searches the patient root's **children** — the folders — not `nodes()` itself: `nodes()` is now
-   * just the one root (see the {@link tree} setter), and the folder this method is looking for is
-   * nested one level under it, not a top-level entry.
-   *
-   * **Falls back to the root itself** when neither folder is found — which, now that the root is a real
-   * selectable node (see {@link toPatientRootNode}), covers both "the patient has folders, but none of
-   * them is `Encounters`" and the zero-encounter case: a patient with no encounters and no other folder
-   * has *nothing else to fall back to but the root*, and legacy's screenshot for exactly that patient
-   * shows the root as the thing selected. Previously this returned `false` and left the pane blank.
+   * **Deliberately the Patient root, not the `Encounters` folder** (requirement change) — legacy's own
+   * screenshot for the tree shows the root, "Patient: <name>", as the thing selected on arrival; every
+   * folder, `Encounters` included, is a child one level under it (see {@link toPatientRootNode}). An
+   * earlier version of this method preferred the `Encounters` folder instead, mirroring Patient
+   * Explorer's own eager fetch (`pt-explorer.component.ts:625-645`) so the episode pane was never blank —
+   * that pane still populates correctly on the root's own selection, since the root is now a real
+   * selectable node.
    *
    * @returns `true` when a node was selected. `false` only when there is no root at all — i.e. no
    *   patient loaded — which is the one case the empty state still needs to cover.
    */
   selectDefaultNode(): boolean {
     const root = this.nodes()[0];
-    const folders = root?.children ?? [];
-    const target =
-      folders.find((node) => !!node.data?.ListOfEncounterOIDs) ??
-      folders.find((node) => (node.label ?? '').toUpperCase() === ENCOUNTERS_NODE_TEXT.toUpperCase()) ??
-      root;
-
-    if (!target) {
+    if (!root) {
       return false;
     }
-    this.onTreeSelectionChange(target);
+    this.onTreeSelectionChange(root);
     return true;
   }
 

@@ -1362,6 +1362,10 @@ export class SystemSecurityComponent
       activeTabId: this.activeTabId() ?? this.allTabs[0].id,
       loadedTabIds: Array.from(this.loadedTabs),
       readOnlyTabIds: Array.from(this.readOnlyTabs),
+      // Snapshotted from each tab's OWN `FormGroup.dirty` — before teardown, while it is still
+      // readable — not the base class's single whole-form bit, which cannot say which tab it came
+      // from. This is what `assignDataFromStorage` re-applies per tab on restore (AB#1764018).
+      dirtyTabIds: this.dirtyTabs().map((tab) => tab.id),
       lockMessageShownTabIds: Array.from(this.lockMessageShownTabs),
       lockMessages: Object.fromEntries(this.lockMessages),
       lockIds: Object.fromEntries(this.lockIds),
@@ -1456,17 +1460,27 @@ export class SystemSecurityComponent
 
     // The user left this form dirty; the base's setFormStatus() restores the flag on the root group,
     // but `dirtyTabs()` (and therefore the whole save fan-out) reads each *child* group's own dirty
-    // flag, which `markAsDirty()` on the root does not touch. The storage entity only carries one
-    // dirty bit for the whole screen, not per tab, so every loaded, editable tab has to be marked —
-    // otherwise a restored pill's edits look clean to `dirtyTabs()` and Save silently saves nothing.
-    if (stored.isDirty) {
+    // flag, which `markAsDirty()` on the root does not touch — so only the tabs `getDataToStore()`
+    // actually snapshotted as dirty (`stored.dirtyTabIds`) are re-marked here.
+    //
+    // AB#1764018: this used to re-mark EVERY loaded, editable tab whenever `stored.isDirty` was true
+    // — the base class's one whole-form bit, which says "something on this screen was dirty" but not
+    // which tab. Editing only Comments Security Maintenance, visiting Confidentiality Statement, then
+    // leaving and returning re-dirtied both, plus the auto-loaded Security Parameters tab — so Save's
+    // "changes on multiple tabs" modal named all three even though only one was ever touched.
+    // `dirtyTabIds` is untrusted input like everything else restored above, so `isAccessibleTabId`
+    // alone does not guarantee every entry is still one this instance can actually mark: eligibility
+    // (loaded and not read-only) is resolved fully BEFORE touching `theForm`, so a stored id that no
+    // longer qualifies can never leave the root group dirty with no child group to match it.
+    const eligibleDirtyGroups = (stored.dirtyTabIds ?? [])
+      .filter(isAccessibleTabId)
+      .filter((id) => this.loadedTabs.has(id) && !this.readOnlyTabs.has(id))
+      .map((id) => this.tabForm(id))
+      .filter((group): group is UntypedFormGroup => !!group);
+
+    if (eligibleDirtyGroups.length > 0) {
       this.theForm.markAsDirty();
-      this.accessibleTabs.forEach((tab) => {
-        const group = this.tabForm(tab.id);
-        if (group && this.loadedTabs.has(tab.id) && !this.readOnlyTabs.has(tab.id)) {
-          group.markAsDirty();
-        }
-      });
+      eligibleDirtyGroups.forEach((group) => group.markAsDirty());
     }
   }
 

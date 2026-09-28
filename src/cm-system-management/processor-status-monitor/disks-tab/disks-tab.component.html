@@ -1,9 +1,11 @@
 <!--
   Disks tab grid (read-only). Two columns per the task's Disks tools-bar table.
 
-  `.psm-grid-viewport`/`.psm-table-wrapper` + `[scrollable]="true" scrollHeight="flex"` mirror
-  FileManagerComponent's own scroll region (file-manager.component.html/.scss): the grid scrolls in its
-  own bounded space, sized by DisksTabComponent.recalculateMaxHeight, rather than letting
+  `.psm-tab`/`.psm-tab__grid` (`@include scrollableGrid` in disks-tab.component.scss) +
+  `[scrollable]="true" scrollHeight="flex"` mirror JobsTabComponent's own scroll region
+  (display-jobs/jobs-tab.component.html/.scss) exactly: a pure-CSS flex chain, no runtime height
+  measurement — the grid scrolls in its own bounded space, sized entirely by the ancestor flex chain
+  (see processor-status-monitor.component.scss's `.sympl-tab--selected` link), rather than letting
   `.sympl-tabs__content` (or the page) grow to fit every row.
 
   Sort icon anchored to each column's trailing edge via `float-end`, matching the jobs-tab convention
@@ -11,8 +13,8 @@
   the label instead. See the class remarks for why sorting is additive here (legacy has none) and for
   FreeSpace's own lexicographic-vs-magnitude caveat.
 -->
-<div class="psm-grid-viewport" [style.height.px]="maxHeightPx">
-  <div class="psm-table-wrapper">
+<div class="psm-tab">
+  <div class="psm-tab__grid">
     <p-table
       [value]="disks"
       dataKey="DriveLetter"

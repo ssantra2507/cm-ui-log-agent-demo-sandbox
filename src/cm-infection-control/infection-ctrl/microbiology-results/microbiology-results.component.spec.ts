@@ -499,6 +499,15 @@ describe('InfectionMicrobiologyResultsComponent', () => {
 
       expect(emitted).toEqual([]);
     });
+
+    it('should select the row when attaching', () => {
+      // The Attach `<td>` stops its click from reaching `p-table`'s row-selection handler (so a
+      // re-check of an already-selected row can no longer bounce PrimeNG's single-selection toggle
+      // off), so `onAttachChange` now selects the row itself rather than relying on that click bubble.
+      row.group.controls.Attached.setValue(true);
+
+      expect(component.selectedRow()).toBe(row);
+    });
   });
 
   describe('onAttachChange — unchecking the box', () => {
@@ -586,6 +595,17 @@ describe('InfectionMicrobiologyResultsComponent', () => {
       mockModalService.onHide.emit();
 
       expect(result.Attached).toBeTrue();
+    });
+
+    it('should keep the row selected when the user declines', () => {
+      // The re-check uses emitEvent: false, so onAttachChange's checked-branch never re-runs — the
+      // decline branch has to select the row itself instead.
+      mockModalService.show.and.returnValue({ content: { value: 'No' } } as never);
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+
+      expect(component.selectedRow()).toBe(row);
     });
 
     it('should not emit unattachResult when the user declines', () => {
@@ -1038,6 +1058,50 @@ describe('InfectionMicrobiologyResultsComponent', () => {
       component.onRowSelect(component.rows()[0]);
 
       expect(component.canImportSelected()).toBeFalse();
+    });
+
+    it('should follow a live value change on the already-selected row with no fresh onRowSelect call', () => {
+      // Regression for the stale-`computed()` defect: `canImportSelected` must re-evaluate fresh on
+      // every read rather than memoizing on `selectedRow` alone, since `Attached` can change value
+      // without `selectedRow`'s own reference ever changing.
+      const row = component.rows()[0];
+
+      component.onRowSelect(row);
+      expect(component.canImportSelected()).toBeTrue();
+
+      row.group.controls.Attached.setValue(false, { emitEvent: false });
+      expect(component.canImportSelected()).toBeFalse();
+
+      row.group.controls.Attached.setValue(true, { emitEvent: false });
+      expect(component.canImportSelected()).toBeTrue();
+    });
+  });
+
+  describe('regression — Import button after an unattach-with-confirmation', () => {
+    it('should re-enable Import when the same row is re-attached, with no fresh row selection in between', () => {
+      // Full repro: attach -> import -> uncheck (confirm Yes) -> re-check the SAME row. The user never
+      // re-selects the row for the re-check, so this only passes if `onAttachChange` re-selects it
+      // itself (the click-bubble selection removed by the Attach `<td>`'s `stopPropagation` fix) AND
+      // `canImportSelected` re-evaluates fresh instead of returning a stale cached value.
+      const result = makeResult({ Attached: true, LastImportDate: '01/01/2026', LastImportTime: '9:00 AM' });
+
+      component.theModel = makeModel([result]);
+      component.isInquiry = false;
+      component.ngOnInit();
+
+      const row = component.rows()[0];
+
+      component.onRowSelect(row);
+      expect(component.canImportSelected()).toBeTrue();
+
+      mockModalService.show.and.returnValue({ content: { value: 'Yes' } } as never);
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+      expect(component.canImportSelected()).toBeFalse();
+
+      row.group.controls.Attached.setValue(true);
+
+      expect(component.canImportSelected()).toBeTrue();
     });
   });
 

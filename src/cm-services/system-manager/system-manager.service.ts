@@ -202,14 +202,6 @@ export interface FileManagerFileInfo {
 }
 
 /** Whether a User Defined Report references the file, blocking delete/rename. */
-export interface FileManagerReferenceCheck {
-  IsReferenced: boolean;
-  Message: string;
-}
-
-/** Which destructive operation the reference check is being asked about. Matches the server enum. */
-export type FileManagerFileOperation = 'Delete' | 'Rename';
-
 /** Result of importing one file. */
 export interface FileManagerImportResult {
   OK: boolean;
@@ -801,23 +793,12 @@ export class SystemManagerService {
    * No catchError: the same guard re-runs inside both commands, so a failed courtesy check must not
    * be read as "not referenced". The caller stops instead.
    */
-  getFileManagerReferenceCheck(
-    folder: string,
-    filename: string,
-    operation: FileManagerFileOperation
-  ): Observable<FileManagerReferenceCheck> {
+  getFileManagerReferenceCheck(folder: string, filename: string): Observable<boolean> {
     const url = `${this.baseUrl}/api/SystemManager/filemanager/referenced/${encodeURIComponent(folder)}`;
 
-    return this.http
-      .get<FileManagerReferenceCheck>(url, {
-        params: { filename: filename ?? '', operation },
-      })
-      .pipe(
-        map((response) => ({
-          IsReferenced: response?.IsReferenced === true,
-          Message: response?.Message ?? '',
-        }))
-      );
+    return this.http.get<boolean>(url, {
+      params: { filename: filename ?? '' },
+    });
   }
 
   /**

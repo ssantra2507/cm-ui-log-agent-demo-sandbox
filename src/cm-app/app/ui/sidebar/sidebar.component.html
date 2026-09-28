@@ -398,7 +398,7 @@
     <div id="side-bar-section" class="side-bar-wrapper">
       <div class="messageboard-header d-flex align-items-center justify-content-between review-heading-border">
         <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarMessageBoard'">
-          {{ messageBoardDetails?.isCreateMode ? 'New message' : 'Edit message' }}
+          {{ messageBoardDetails?.viewOnly ? 'View message' : (messageBoardDetails?.isCreateMode ? 'New message' : 'Edit message') }}
         </div>
         <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="onMessageBoardClose()">
         </sympl-tertiary-button>
@@ -409,6 +409,7 @@
           [messageData]="messageBoardDetails.message"
           [recipients]="messageBoardDetails.recipients"
           [isCreateMode]="messageBoardDetails.isCreateMode"
+          [viewOnly]="messageBoardDetails.viewOnly ?? false"
           (saved)="onMessageBoardSaved()"
           (cancelled)="closeSideBar()"
           (closeDeclined)="onMessageBoardCloseDeclined()"

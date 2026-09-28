@@ -181,7 +181,6 @@ export class ProcessorStatusMonitorComponent
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
     const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
     const newRoute = routeParams.join('');
-
     const foundPill = this.getOrInitializePill({
       Name: this.title,
       Description: this.activeTab,
@@ -200,7 +199,9 @@ export class ProcessorStatusMonitorComponent
 
     this.updateMyFooter({ description: this.activeTab });
 
-    this.loadActiveTab();
+    // Load all tab data on initialization so all tabs show data when rendered, regardless of which is
+    // active. The poll (Processors only) still runs on its own schedule after this.
+    this.loadAllTabs();
     this.startPolling();
 
     // D-8: pause polling while the tab/window is hidden, resume on return.
@@ -268,19 +269,34 @@ export class ProcessorStatusMonitorComponent
     });
   }
 
+  /**
+   * Loads data for all three tabs. Called on initialization so all tabs have data ready when rendered.
+   * After this, the poll (Processors only) and manual refresh/tab-switch paths use {@link loadActiveTab}.
+   * All subscriptions are added to subSink for automatic cleanup on component destruction.
+   */
+  private loadAllTabs(): void {
+    this.subSink.sink = this.processorStatusService.getProcessors().subscribe((r) => {
+      this.processors = r.Processors ?? [];
+    });
+    this.subSink.sink = this.processorStatusService.getDisks().subscribe((r) => {
+      this.disks = r.Drives ?? [];
+    });
+    this.loadDatabases();
+  }
+
   private loadActiveTab(): void {
     switch (this.activeTab) {
       case 'Processors':
         this.dataLoadSub?.unsubscribe();
-        this.dataLoadSub = this.processorStatusService
-          .getProcessors()
-          .subscribe((r) => (this.processors = r.Processors ?? []));
+        this.dataLoadSub = this.processorStatusService.getProcessors().subscribe((r) => {
+          this.processors = r.Processors ?? [];
+        });
         break;
       case 'Disks':
         this.dataLoadSub?.unsubscribe();
-        this.dataLoadSub = this.processorStatusService
-          .getDisks()
-          .subscribe((r) => (this.disks = r.Drives ?? []));
+        this.dataLoadSub = this.processorStatusService.getDisks().subscribe((r) => {
+          this.disks = r.Drives ?? [];
+        });
         break;
       case 'Databases':
         this.loadDatabases();
@@ -290,15 +306,22 @@ export class ProcessorStatusMonitorComponent
 
   private loadDatabases(): void {
     this.dataLoadSub?.unsubscribe();
-    this.dataLoadSub = this.processorStatusService
-      .getDatabases(this.dbSortColumn, this.dbSortOrder)
-      .subscribe((r) => (this.databases = r.Databases ?? []));
+    this.dataLoadSub = this.processorStatusService.getDatabases(this.dbSortColumn, this.dbSortOrder).subscribe((r) => {
+      this.databases = r.Databases ?? [];
+    });
   }
 
   onHelp(): void {
     // See HELP_DOCUMENT_KEY_TODO — an empty key opens the help root; a guessed topic would silently
     // open the wrong document.
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
+  }
+
+  /** Cancel (close) — mirrors MessageBoardComponent.onCancel. Navigates to the return route or home. */
+  onCancel(): void {
+    const returnRoute = this.getReturnRoute();
+    const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
+    this.router.navigate([targetRoute]);
   }
 
   /**
