@@ -430,11 +430,11 @@ cm-app-fields-tab-v2 {
    * The required marker on a column header, matching `.required-table-header-col` on the legacy tab:
    * red, and appended by CSS so the caption stays a clean string for the header template to print.
    */
-  &__header-required::after {
+  &__header-required::before {
     content: '*';
     color: $error;
     display: inline;
-    margin-right: 0.125rem;
+    padding-right: 0.313rem;
     position: relative;
   }
 
@@ -897,17 +897,37 @@ $grid-editor-height: 2.125rem;
   // message as siblings of the input's wrapper, so a height on it would size that whole stack.
   cm-text .form-control {
     height: $grid-editor-height;
+    line-height: normal;
   }
+}
 
-  // Pinned rather than left implicit, so a change to Alloy's chevron size cannot silently pull the
-  // dropdown off the input's baseline again.
+/**
+ * Response Type / Member Of only (`.fields-tab-v2__cell--select`, the wrapper class those two
+ * `cellTemplate`s alone carry) — not every `.fields-tab-v2__cell-main`, so a `sympl-dropdown` used
+ * elsewhere in this tab (e.g. a future cell) is untouched by this fix.
+ *
+ * `sympl-dropdown` renders as `.sympl-dropdown{display:flex;align-items:center}` (Alloy's own CSS), not
+ * a plain input, and leaves its nested `input` with no explicit height/line-height of its own — it relies
+ * on this flex parent to size it. A flex container grows/overflows to fit an oversized child instead of
+ * clipping it, so an `input` whose line box computes taller than `$grid-editor-height` (as `line-height:
+ * normal` on font metrics like Lato/Tahoma/Verdana can) bled past the box and painted over the row's
+ * border-top/bottom — on whichever side the overflow landed, inconsistently row to row. The name column
+ * never showed this because a plain `<input>` can't render outside its own border box.
+ *
+ * `overflow: hidden` is the containment a plain input gets for free; pinning the nested `input`'s own
+ * height and line-height to the same value means it never needs more room than the box has in the first
+ * place. That inner rule is nested one class deeper than Alloy's own `.sympl-dropdown input` rule, so it
+ * wins on specificity regardless of which stylesheet loads last.
+ */
+.fields-tab-v2__cell--select {
   .sympl-dropdown {
     height: $grid-editor-height;
+    overflow: hidden;
   }
 
-  cm-text .form-control,
   .sympl-dropdown input {
-    line-height: normal;
+    height: $grid-editor-height;
+    line-height: $grid-editor-height;
   }
 }
 
