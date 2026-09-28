@@ -4,19 +4,34 @@
       <div class="access-grid__title">{{ label }}</div>
     }
     <!--
-      `aria-label`, not `label`: `sympl-search-box` has no `hideLabel` property (verified in
-      sympl-search-box.js), so `[hideLabel]` was a dead binding and `label="Search"` rendered a visible
-      <sympl-label> above every one of these grids. The component's renderer falls back to the inherited
-      `aria-label` exactly when `label` is absent, so the accessible name survives.
+      Empty state: show "+ Add [items]" button when no items are selected.
+      Populated state: show search box when items are selected.
     -->
-    <sympl-search-box
-      class="access-grid__search"
-      [attr.aria-label]="searchPlaceholder || 'Search'"
-      [placeholder]="searchPlaceholder"
-      [disabled]="false"
-      (symplvalue)="onSearch($event)"
-      [attr.data-testid]="testId ? testId + '-search' : null"
-    ></sympl-search-box>
+    @if (!hasSelectedItems()) {
+      <sympl-tertiary-button
+        class="access-grid__add-button"
+        icon="si-plus"
+        [text]="'Add ' + (itemLabel || label).toLowerCase() + 's'"
+        [disabled]="disabled"
+        (click)="onAddClick()"
+        [attr.data-testid]="testId ? testId + '-add' : null"
+      ></sympl-tertiary-button>
+    } @else {
+      <!--
+        `aria-label`, not `label`: `sympl-search-box` has no `hideLabel` property (verified in
+        sympl-search-box.js), so `[hideLabel]` was a dead binding and `label="Search"` rendered a visible
+        <sympl-label> above every one of these grids. The component's renderer falls back to the inherited
+        `aria-label` exactly when `label` is absent, so the accessible name survives.
+      -->
+      <sympl-search-box
+        class="access-grid__search"
+        [attr.aria-label]="searchPlaceholder || 'Search'"
+        [placeholder]="searchPlaceholder"
+        [disabled]="false"
+        (symplvalue)="onSearch($event)"
+        [attr.data-testid]="testId ? testId + '-search' : null"
+      ></sympl-search-box>
+    }
   </div>
 
   <!--
@@ -68,7 +83,9 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="2">No items to display.</td>
+          <td colspan="2">
+            No {{ (itemLabel || label).toLowerCase() }}s assigned. Click "Add {{ (itemLabel || label).toLowerCase() }}s" to assign.
+          </td>
         </tr>
       </ng-template>
     </p-table>

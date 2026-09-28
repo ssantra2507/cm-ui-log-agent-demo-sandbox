@@ -82,6 +82,8 @@ export class AccessGridComponent {
 
   @Output() selectedOIDsChange = new EventEmitter<number[]>();
   @Output() allSelectedChange = new EventEmitter<boolean>();
+  /** Emitted when the "+ Add [items]" button is clicked (empty state). */
+  @Output() addClick = new EventEmitter<void>();
 
   protected readonly allItems = signal<UserDefinitionLookupItem[]>([]);
   protected readonly selection = signal<Set<number>>(new Set<number>());
@@ -98,6 +100,12 @@ export class AccessGridComponent {
       (item) => (item.Name ?? '').toLowerCase().includes(term) || (item.Code ?? '').toLowerCase().includes(term)
     );
   });
+
+  /**
+   * True when at least one item is selected. Used to toggle between the "+ Add" button (empty state)
+   * and the search box (populated state).
+   */
+  protected readonly hasSelectedItems = computed(() => this.selection().size > 0);
 
   protected isChecked(oid: number): boolean {
     return this.selection().has(oid);
@@ -145,6 +153,10 @@ export class AccessGridComponent {
     const next = checked ? new Set(this.allItems().map((item) => item.OID)) : new Set<number>();
     this.selection.set(next);
     this.selectedOIDsChange.emit(Array.from(next));
+  }
+
+  protected onAddClick(): void {
+    this.addClick.emit();
   }
 
   /**
