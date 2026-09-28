@@ -1,5 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
+  Configuration,
   DictLookupResults,
   UserDefinitionLookup as ApiUserDefinitionLookup,
   UserDefinitionService as UserDefinitionApiService,
@@ -44,6 +46,8 @@ import {
 })
 export class UserDefinitionService {
   private api = inject(UserDefinitionApiService);
+  private http = inject(HttpClient);
+  private config = inject(Configuration);
 
   /**
    * Loads one user and **takes the record lock** — the lock rides the response as `LockID` /
@@ -116,9 +120,10 @@ export class UserDefinitionService {
    * @param excludeOID The OID of the current user being edited (to exclude from the check). Pass 0 for new users.
    */
   checkUserIdExists(userId: string, excludeOID: number = 0): Observable<boolean> {
-    return this.api.httpClient
+    const basePath = this.config.basePath || '';
+    return this.http
       .get<{ exists: boolean; oid: number }>(
-        `${this.api['basePath']}/api/UserDefinition/check-userid`,
+        `${basePath}/api/UserDefinition/check-userid`,
         {
           params: {
             userId: userId ?? '',
