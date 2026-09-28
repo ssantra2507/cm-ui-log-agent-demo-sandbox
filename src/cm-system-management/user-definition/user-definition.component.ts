@@ -902,14 +902,14 @@ export class UserDefinitionComponent
    * Override to handle custom errors from validators.
    * Delegates to the base class for all other errors.
    */
-  protected override validationError(control: AbstractControl | null, fieldName: string): string {
-    if (control?.hasError('userIdTaken')) {
-      return `${fieldName} is already in use`;
+  public override validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    if (field?.hasError('userIdTaken')) {
+      return `${fieldLabel} is already in use`;
     }
-    if (control?.hasError('invalidName')) {
+    if (field?.hasError('invalidName')) {
       return 'Invalid Name.  Enter in LastName,FirstName format';
     }
-    return super.validationError(control, fieldName);
+    return super.validationError(field, fieldLabel);
   }
 
   // ---------------------------------------------------------------------------
