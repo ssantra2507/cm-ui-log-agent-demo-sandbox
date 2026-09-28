@@ -287,6 +287,7 @@
         [isInquiryMode]="isInquiryMode()"
         [index]="indexOf(detail.data)"
         [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
+        [isMemberOfGrid]="isMemberOfGrid(detail.data)"
         [attr.data-testid]="testIds.cmAppResponseTypeSubtabConfig"
       ></cm-app-response-type-subtab-config>
       }
@@ -295,6 +296,11 @@
 
   @if (hasNoFields()) {
   <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
+    @if (hasOnlyInactiveFields()) {
+    <p class="fields-tab-v2__empty-text">
+      No active fields available.
+    </p>
+    } @else {
     <p class="fields-tab-v2__empty-text">
       No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
     </p>
@@ -320,6 +326,7 @@
         (click)="addRow()"
       ></sympl-secondary-button>
     </div>
+    }
     }
   </div>
   }
