@@ -23,6 +23,10 @@
 :host ::ng-deep .sympl-radio-group--inline .sympl-radio {
   border: none !important;
 }
+
+:host ::ng-deep .sympl-radio-group .sympl-radio:hover {
+  background: none !important;
+}
 /* When the builder pane shrinks (100% zoom on a tight viewport), the Field name keeps a usable floor and
    the Condition column drops onto the next line instead of both being squeezed into slivers. With room
    (the 588px builder) they stay on one row exactly as before. */
@@ -50,12 +54,12 @@
   color: var(--alloy-alias-color-text-subtle);
 }
 
-.req_field::after {
+.req_field::before {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   position: relative;
-  padding-left: 0.1875rem;
+  padding-right: 0.313rem;
 }
 
 .cm-fd-value-row {

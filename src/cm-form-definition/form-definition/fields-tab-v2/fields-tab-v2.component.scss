@@ -430,11 +430,11 @@ cm-app-fields-tab-v2 {
    * The required marker on a column header, matching `.required-table-header-col` on the legacy tab:
    * red, and appended by CSS so the caption stays a clean string for the header template to print.
    */
-  &__header-required::after {
+  &__header-required::before {
     content: '*';
     color: $error;
     display: inline;
-    margin-right: 0.125rem;
+    padding-right: 0.313rem;
     position: relative;
   }
 
