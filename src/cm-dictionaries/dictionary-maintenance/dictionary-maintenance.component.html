@@ -434,7 +434,7 @@
           [maxlength]="descriptionMaxLength"
           [readonly]="sidebarControlsDisabled"
           (blur)="onSidebarDescriptionBlur()"
-          (input)="updatePillDirtyFlag()"
+          (input)="onSidebarDescriptionInput()"
           [attr.data-testid]="'dict-maint-sidebar-description'"
         />
         @if (sidebarDescriptionError) {
