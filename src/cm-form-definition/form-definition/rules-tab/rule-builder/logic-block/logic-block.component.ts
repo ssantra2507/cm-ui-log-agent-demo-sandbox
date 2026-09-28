@@ -922,7 +922,9 @@ export class LogicBlockComponent implements OnChanges {
       return { OID: 0, Code: '', Name: '' };
     }
     const i = this.categoricalValueOptions.findIndex((o) => o.key === code);
-    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: held?.Name ?? '' };
+    // Prefer the option's current display text over the held `Name`, so a rule saved before RADIO GROUP
+    // options displayed the button value (its `Name` = the label) still renders the value.
+    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: i >= 0 ? this.categoricalValueOptions[i].text : held?.Name ?? '' };
   }
 
   /** A `'dictionary'` (CATEGORICAL / RADIO GROUP) value pick from the local dictionary lookup — writes the

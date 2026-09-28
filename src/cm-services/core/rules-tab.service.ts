@@ -1221,6 +1221,9 @@ export class RulesTabService {
     }
     // CATEGORICAL fields carry `CategoricalFields[]` (coded/display pairs); RADIO GROUP fields carry
     // `RadioGroups[]` (button value/label). Both collapse to the same {key,text} option shape.
+    // A RADIO GROUP option displays the button VALUE, not its label: legacy keys `sRadioGroupList` on
+    // `RadioButtonValue` (value = `RadioButtonID`) and the local lookup shows that key
+    // (`UserFormDefinition.vb:12267-12270`) — the label never enters the list.
     const categorical = (row?.CategoricalFields ?? [])
       .filter((c) => (c?.CodedValue ?? c?.DisplayValue) != null)
       .map((c) => ({
@@ -1234,7 +1237,7 @@ export class RulesTabService {
       .filter((r) => r?.RadioButtonActive !== false && (r?.RadioButtonValue ?? r?.RadioButtonLabel) != null)
       .map((r) => ({
         key: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
-        text: (r?.RadioButtonLabel ?? r?.RadioButtonValue ?? '').toString(),
+        text: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
       }));
   }
 

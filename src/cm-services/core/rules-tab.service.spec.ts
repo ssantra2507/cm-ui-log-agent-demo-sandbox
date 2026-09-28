@@ -8,7 +8,9 @@ import {
   RuleOperator,
   UserFormDefnRule,
   UserFormDefnRuleCondition,
+  Dictionary,
 } from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1028,6 +1030,15 @@ describe('RulesTabService', () => {
         RadioGroups: [{ RadioButtonValue: 'Y', RadioButtonLabel: 'Yes', RadioButtonActive: true }],
       } as any];
       expect(service.getCategoricalValueOptions(1, criteria).length).toBe(1);
+    });
+
+    it('should display the Radio Button value, not its label (legacy sRadioGroupList)', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: [{ RadioButtonValue: 'Y', RadioButtonLabel: 'Yes', RadioButtonActive: true }],
+      } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: 'Y', text: 'Y' }]);
     });
 
     it('should return empty when field not found', () => {
@@ -2615,4 +2626,238 @@ describe('RulesTabService', () => {
       expect(service.condComparisonFields().length).toBe(0);
     });
   });
+  // =========================================================================
+  // FOCUS-FIELD DICTIONARY RESOLUTION
+  // =========================================================================
+
+  describe('dictionaryEnumKeyFor', () => {
+    it('should return a key that maps back to an enum value', () => {
+      const key = service.dictionaryEnumKeyFor('RiskEventTypes_8' as Dictionary);
+      expect(key).toBeDefined();
+      expect(DictionaryEnum[key as keyof typeof DictionaryEnum]).toBe(DictionaryEnum.RiskEventTypes);
+    });
+
+    it('should return undefined for a value that is not an enum member', () => {
+      expect(service.dictionaryEnumKeyFor('NotARealDict_99999' as Dictionary)).toBeUndefined();
+    });
+  });
+
+  describe('resolveFieldDictionary', () => {
+    it('should return an empty result when fieldId is 0', () => {
+      expect(service.resolveFieldDictionary(0, [makeCriteria(1, 'F')])).toEqual({ dictionary: '', dictionaryNo: 0 });
+    });
+
+    it('should return an empty result when the field has no dictionary and none is persisted', () => {
+      expect(service.resolveFieldDictionary(1, [makeCriteria(1, 'F')])).toEqual({ dictionary: '', dictionaryNo: 0 });
+    });
+
+    it('should return an empty result when the field is not in criteria', () => {
+      expect(service.resolveFieldDictionary(9, [makeCriteria(1, 'F')])).toEqual({ dictionary: '', dictionaryNo: 0 });
+    });
+
+    it('should tolerate null criteria', () => {
+      expect(service.resolveFieldDictionary(1, null as any)).toEqual({ dictionary: '', dictionaryNo: 0 });
+    });
+
+    it('should use the default criteria param when omitted', () => {
+      expect(service.resolveFieldDictionary(1)).toEqual({ dictionary: '', dictionaryNo: 0 });
+    });
+
+    it('should resolve the field row DictionaryNumber to its enum key with no LookupID', () => {
+      const criteria = [makeCriteria(1, 'Event Type', 'SELECT SINGLE', { DictionaryNumber: 'RiskEventTypes_8' } as any)];
+      const result = service.resolveFieldDictionary(1, criteria);
+      expect(DictionaryEnum[result.dictionary as keyof typeof DictionaryEnum]).toBe(DictionaryEnum.RiskEventTypes);
+      expect(result.dictionaryNo).toBe(0);
+    });
+
+    it('should prefer the persisted dictionary over the field row', () => {
+      const criteria = [makeCriteria(1, 'F', 'SELECT SINGLE', { DictionaryNumber: 'Payer_31' } as any)];
+      const result = service.resolveFieldDictionary(1, criteria, 'RiskEventTypes_8' as Dictionary);
+      expect(DictionaryEnum[result.dictionary as keyof typeof DictionaryEnum]).toBe(DictionaryEnum.RiskEventTypes);
+    });
+
+    it('should match FieldID numerically (string vs number)', () => {
+      const criteria = [makeCriteria('1' as any, 'F', 'SELECT SINGLE', { DictionaryNumber: 'RiskEventTypes_8' } as any)];
+      expect(service.resolveFieldDictionary(1, criteria).dictionary).not.toBe('');
+    });
+
+    it('should route a non-enum dictionary to the NotDefinedInEnum sentinel with the field DictionaryNo', () => {
+      const criteria = [
+        makeCriteria(1, 'DV', 'SELECT SINGLE', { DictionaryNumber: 'DataVision_3001', DictionaryNo: 3001 } as any),
+      ];
+      expect(service.resolveFieldDictionary(1, criteria)).toEqual({
+        dictionary: DictionaryEnum.NotDefinedInEnum,
+        dictionaryNo: 3001,
+      });
+    });
+
+    it('should route the NotDefinedInEnum value itself to the sentinel path (key found but excluded)', () => {
+      const criteria = [
+        makeCriteria(1, 'DV', 'SELECT SINGLE', { DictionaryNumber: 'NotDefinedInEnum', DictionaryNo: 2600 } as any),
+      ];
+      expect(service.resolveFieldDictionary(1, criteria)).toEqual({
+        dictionary: DictionaryEnum.NotDefinedInEnum,
+        dictionaryNo: 2600,
+      });
+    });
+
+    it('should return dictionaryNo 0 on the sentinel path when the field row has no DictionaryNo', () => {
+      const result = service.resolveFieldDictionary(1, [makeCriteria(1, 'F')], 'NotARealDict_99999' as Dictionary);
+      expect(result).toEqual({ dictionary: DictionaryEnum.NotDefinedInEnum, dictionaryNo: 0 });
+    });
+
+    it('should return dictionaryNo 0 on the sentinel path when the field is not in criteria', () => {
+      const result = service.resolveFieldDictionary(5, [], 'NotARealDict_99999' as Dictionary);
+      expect(result).toEqual({ dictionary: DictionaryEnum.NotDefinedInEnum, dictionaryNo: 0 });
+    });
+  });
+
+  describe('fieldDictionaryValue', () => {
+    it('should return the field row DictionaryNumber when present', () => {
+      const criteria = [makeCriteria(1, 'F', 'SELECT SINGLE', { DictionaryNumber: 'Payer_31' } as any)];
+      expect(service.fieldDictionaryValue(1, criteria)).toBe('Payer_31' as Dictionary);
+    });
+
+    it('should return NotDefinedInEnum when only a positive DictionaryNo is present', () => {
+      const criteria = [makeCriteria(1, 'DV', 'SELECT SINGLE', { DictionaryNo: 3001 } as any)];
+      expect(service.fieldDictionaryValue(1, criteria)).toBe('NotDefinedInEnum' as Dictionary);
+    });
+
+    it('should return null when DictionaryNo is 0', () => {
+      const criteria = [makeCriteria(1, 'F', 'TEXT', { DictionaryNo: 0 } as any)];
+      expect(service.fieldDictionaryValue(1, criteria)).toBeNull();
+    });
+
+    it('should return null when the field is not found', () => {
+      expect(service.fieldDictionaryValue(9, [makeCriteria(1, 'F')])).toBeNull();
+    });
+
+    it('should treat a falsy fieldId as 0 and tolerate null criteria', () => {
+      expect(service.fieldDictionaryValue(null as any, null as any)).toBeNull();
+    });
+
+    it('should use the default criteria param when omitted', () => {
+      expect(service.fieldDictionaryValue(1)).toBeNull();
+    });
+  });
+
+  describe('setValueUsesDictionaryLookup', () => {
+    ['SELECT SINGLE', 'DROP DOWN SINGLE SELECT', 'SELECT MULTIPLE', 'select single'].forEach((rt) => {
+      it(`should return true for "${rt}"`, () => {
+        expect(service.setValueUsesDictionaryLookup(rt)).toBeTrue();
+      });
+    });
+
+    it('should return false for a non-SELECT response type', () => {
+      expect(service.setValueUsesDictionaryLookup('TEXT')).toBeFalse();
+    });
+
+    it('should return false for null', () => {
+      expect(service.setValueUsesDictionaryLookup(null as any)).toBeFalse();
+    });
+  });
+
+  describe('getSubCriteriaOptions', () => {
+    const term = (OID: number, Name: string) => ({ SubCriteria: { OID, Code: '', Name } as DictTerm });
+
+    it('should map SubCriteria terms to {key: OID, text: Name}', () => {
+      const criteria = [makeCriteria(1, 'F', 'SELECT SINGLE', { SubCriteria: [term(10, 'A'), term(11, 'B')] } as any)];
+      expect(service.getSubCriteriaOptions(1, criteria)).toEqual([
+        { key: '10', text: 'A' },
+        { key: '11', text: 'B' },
+      ]);
+    });
+
+    it('should skip terms whose OID is 0 or missing', () => {
+      const criteria = [
+        makeCriteria(1, 'F', 'SELECT SINGLE', {
+          SubCriteria: [term(0, 'Zero'), { SubCriteria: null }, term(12, 'C')],
+        } as any),
+      ];
+      expect(service.getSubCriteriaOptions(1, criteria)).toEqual([{ key: '12', text: 'C' }]);
+    });
+
+    it('should de-duplicate terms by name, keeping the first', () => {
+      const criteria = [makeCriteria(1, 'F', 'SELECT SINGLE', { SubCriteria: [term(10, 'A'), term(20, 'A')] } as any)];
+      expect(service.getSubCriteriaOptions(1, criteria)).toEqual([{ key: '10', text: 'A' }]);
+    });
+
+    it('should accept a bare term (no SubCriteria wrapper)', () => {
+      const criteria = [
+        makeCriteria(1, 'F', 'SELECT SINGLE', { SubCriteria: [{ OID: 7, Code: '', Name: 'Bare' }] } as any),
+      ];
+      expect(service.getSubCriteriaOptions(1, criteria)).toEqual([{ key: '7', text: 'Bare' }]);
+    });
+
+    it('should use an empty name when the term has no Name', () => {
+      const criteria = [makeCriteria(1, 'F', 'SELECT SINGLE', { SubCriteria: [{ SubCriteria: { OID: 8 } }] } as any)];
+      expect(service.getSubCriteriaOptions(1, criteria)).toEqual([{ key: '8', text: '' }]);
+    });
+
+    it('should return empty when the field has no SubCriteria', () => {
+      expect(service.getSubCriteriaOptions(1, [makeCriteria(1, 'F')])).toEqual([]);
+    });
+
+    it('should return empty when the field is not found, fieldId is falsy, or criteria is null', () => {
+      expect(service.getSubCriteriaOptions(9, [makeCriteria(1, 'F')])).toEqual([]);
+      expect(service.getSubCriteriaOptions(null as any, null as any)).toEqual([]);
+    });
+
+    it('should use the default criteria param when omitted', () => {
+      expect(service.getSubCriteriaOptions(1)).toEqual([]);
+    });
+  });
+
+  // =========================================================================
+  // REMAINING BRANCHES
+  // =========================================================================
+
+  describe('getCategoricalValueOptions — one-sided values', () => {
+    it('should fall back to DisplayValue for the key when CodedValue is missing', () => {
+      const criteria = [{ FieldID: 1, CategoricalFields: [{ DisplayValue: 'Shown' }] } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: 'Shown', text: 'Shown' }]);
+    });
+
+    it('should fall back to CodedValue for the text when DisplayValue is missing', () => {
+      const criteria = [{ FieldID: 1, CategoricalFields: [{ CodedValue: 'C1' }] } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: 'C1', text: 'C1' }]);
+    });
+
+    it('should fall back to the Radio Button label when the value is missing', () => {
+      const criteria = [{ FieldID: 1, RadioGroups: [{ RadioButtonLabel: 'Yes' }] } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: 'Yes', text: 'Yes' }]);
+    });
+
+    it('should skip an inactive Radio Button', () => {
+      const criteria = [{ FieldID: 1, RadioGroups: [{ RadioButtonValue: 'N', RadioButtonActive: false }] } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([]);
+    });
+  });
+
+  describe('condDbFieldsToCriteria — Dictionaries guard', () => {
+    it('should skip a dictionary field whose term has no OID', () => {
+      service.setCondComparisonFields({ Dictionaries: [{ Dictionary: { OID: 0, Code: '', Name: 'D' } }] } as any);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+
+    it('should skip a dictionary field whose term has no Name', () => {
+      service.setCondComparisonFields({ Dictionaries: [{ Dictionary: { OID: 3, Code: '', Name: '' } }] } as any);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+
+    it('should skip a dictionary entry with no term', () => {
+      service.setCondComparisonFields({ Dictionaries: [{}] } as any);
+      expect(service.condComparisonFields().length).toBe(0);
+    });
+  });
+
+  describe('ruleHasRealConditions — group without Conditions', () => {
+    it('should return false for a Group condition whose Conditions is null', () => {
+      const row = new FormGroup({
+        RootCondition: new FormControl({ Conditions: [{ Operator: RuleOperator.Group, Conditions: null }] }),
+      });
+      expect(service.ruleHasRealConditions(row)).toBeFalse();
+    });
+  });
+
 });
