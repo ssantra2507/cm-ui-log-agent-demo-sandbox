@@ -12,14 +12,12 @@ import {
 } from '@angular/core';
 import { AbstractControl, AsyncValidatorFn, FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, of, timer } from 'rxjs';
-import { map, catchError, debounceTime, switchMap, take } from 'rxjs/operators';
+import { forkJoin, Observable, of, timer } from 'rxjs';
+import { catchError, debounceTime, filter, map, switchMap, take } from 'rxjs/operators';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin, of } from 'rxjs';
-import { catchError, filter, map } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
