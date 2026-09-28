@@ -1132,12 +1132,6 @@ export class FieldsTabComponent
     return status;
   }
 
-  /** Whether `rowData`'s Member Of container is a GRID — drives dropping Explorer from the Yes/No
-   * family's Customizations tab set. See `ResponseTypeSubtabConfigComponent.isMemberOfGrid`. */
-  public isMemberOfGrid(rowData): boolean {
-    return this.isSelectedMemberOfIsGrid(rowData?.get('MemberOf')?.get('Name')?.value, 'GRID');
-  }
-
   disableTooltip(elementRef) {
     this.disableTooltipStatus = this.fieldTabService.disableTooltip(elementRef);
   }
