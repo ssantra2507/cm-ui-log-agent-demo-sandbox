@@ -857,34 +857,26 @@ describe('CriticalCareComponent', () => {
       expect((component as any).theData.EncounterOID).toBe(888);
     });
 
-    // ===== CF-024 variant (b): NEW ENTRY UNDER CONTENTION =====
-    // The discriminator is LockMessage, NOT LockID. Legacy's HandleLockInfo gates the whole branch on
-    // `If sLockMsg <> String.Empty`, and its own comment says the uncontended case has no message.
-    it('should refuse the load for a NEW episode when the payload carries a LockMessage', () => {
+    // ===== NEW ENTRY UNDER CONTENTION =====
+    // THE BUG: a second user clicking Add while the first user has a new entry open got the server's
+    // "Record currently being processed by <user>." on a Record-is-Locked / Ok modal and was thrown off
+    // the form. Adding an episode is not exclusive access (the server allocates a fresh OID per save),
+    // and Surgery — same lock model, no defect — honours lock info only once the record exists
+    // (surgery.component.ts:526). Critical Care now matches: NO refusal on a new episode, ever.
+    it('should load a NEW episode normally when another user holds the lock', () => {
       const payload = mockCriticalCare();
       payload.OID = 0;
+      payload.LockID = 0;
       payload.LockMessage = 'Record currently being processed by SMITH.';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      expect((component as any).openMessage).toHaveBeenCalled();
-      expect((component as any).leavePage).toHaveBeenCalled();
-      // Early return: the blank form is never built.
-      expect((component as any).assignFields).not.toHaveBeenCalled();
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).leavePage).not.toHaveBeenCalled();
+      expect((component as any).assignFields).toHaveBeenCalledWith(false);
     });
 
-    it('should show the server LockMessage on the refusal when one was sent', () => {
-      const payload = mockCriticalCare();
-      payload.OID = 0;
-      payload.LockMessage = 'Record currently being processed by SMITH.';
-      mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
-      component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[0]).toBe('Record is Locked');
-      expect(args[1]).toBe('Record currently being processed by SMITH.');
-    });
-
-    // THE REGRESSION. The pre-fix code keyed on LockID === 0 and so refused EVERY new episode — the
-    // normal, uncontended path — with "Data cannot be entered at this time."
+    // The uncontended new-episode path — kept as a guard against any future re-introduction of a
+    // new-entry block (an earlier revision keyed on LockID === 0 and so refused EVERY new episode).
     it('should load a NEW episode normally when the LockMessage is empty, even with LockID 0', () => {
       const payload = mockCriticalCare();
       payload.OID = 0;
@@ -929,7 +921,8 @@ describe('CriticalCareComponent', () => {
     // arm), then this one, then the base class's own showRecordLockedOnLoadMessage() reached through
     // assignFields() -> setInquiryMode() -> forceInquiry on that same LockMessage. Blood Bank removed its
     // equivalent (surfaceLockMessage) for exactly this reason; Critical Care now matches it and opens no
-    // lock modal of its own. Only the NEW-EPISODE refusal above is the component's, and legacy grounds it.
+    // lock modal of its own at all — every announcement comes from the pre-navigation gate or the base
+    // class, and a new episode is not announced by anyone (see applyLockGating below).
     it('should NOT open a lock modal when a LockMessage came back on an existing record', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
@@ -1699,6 +1692,59 @@ describe('CriticalCareComponent', () => {
       (component as any).onAssignedField(false);
       expect(component.theForm.get('Room').value).toBe('ICU-4');
       expect(component.theForm.pristine).toBeTrue();
+    });
+  });
+
+  // THE SECOND HALF OF THE ADD-UNDER-CONTENTION BUG. Dropping the component's own refusal is not enough:
+  // the base class's forceInquiry arm flips a form read-only on `LockID === 0` ALONE
+  // (modulecomponent.ts:652), and LockID 0 is exactly what the server returns for a NEW entry whose
+  // new-entry lock another user already holds — so the second user would have got a blank read-only form
+  // plus "Data cannot be entered at this time." instead. A new episode never reaches that arm now
+  // (Surgery's shape: surgery.component.ts:526 gates the whole lock block on surgeryOID !== 0).
+  describe('applyLockGating', () => {
+    let inquirySpy: jasmine.Spy;
+
+    beforeEach(() => {
+      inquirySpy = spyOn(component as any, 'setInquiryMode');
+      component.functionCode = CMFunctionsTree.CriticalCare.IDEdit;
+      (component as any).isInquiryMode = false;
+    });
+
+    it('should NOT route a NEW episode through setInquiryMode, even under contention', () => {
+      (component as any).theData = {
+        ...mockCriticalCare(),
+        OID: 0,
+        LockID: 0,
+        LockMessage: 'Record currently being processed by SMITH.',
+      };
+      (component as any).onAssignedField(false);
+      expect(inquirySpy).not.toHaveBeenCalled();
+      expect((component as any).isInquiryMode).toBeFalse();
+      expect(component.theForm.enabled).toBeTrue();
+    });
+
+    it('should hand an EXISTING record to setInquiryMode — the base class still owns contention', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500, LockID: 0 };
+      (component as any).onAssignedField(false);
+      expect(inquirySpy).toHaveBeenCalled();
+    });
+
+    it('should disable a NEW episode launched read-only and release any lock the server handed back', () => {
+      component.functionCode = CMFunctionsTree.CriticalCare.IDView;
+      (component as any).isInquiryMode = true;
+      (component as any).theData = { ...mockCriticalCare(), OID: 0, LockID: 77 };
+      (component as any).onAssignedField(false);
+      expect(component.theForm.disabled).toBeTrue();
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(77);
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({ name: 'Critical Care - Read-Only' });
+      expect(inquirySpy).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing at all while theData has not arrived yet', () => {
+      (component as any).theData = undefined;
+      (component as any).onAssignedField(false);
+      expect(inquirySpy).not.toHaveBeenCalled();
+      expect((component as any).updateMyFooter).not.toHaveBeenCalled();
     });
   });
 
