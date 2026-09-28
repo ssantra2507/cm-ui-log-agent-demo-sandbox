@@ -2,12 +2,14 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   Input,
   OnChanges,
   Output,
   signal,
+  SimpleChanges,
 } from '@angular/core';
 import { TreeNode } from 'primeng/api';
 import { TreeModule } from 'primeng/tree';
@@ -103,6 +105,21 @@ export class SystemSecurityTreeComponent implements OnChanges {
   protected readonly nodes = signal<TreeNode[]>([]);
   protected readonly selection = signal<TreeNode[]>([]);
 
+  /** `sympl-search-box` term, filtered client-side — see {@link filteredNodes}. */
+  protected readonly search = signal('');
+
+  /**
+   * Nodes matching the search term, ancestors of a match included and force-expanded so the match is
+   * visible. Filtering here, over a plain Alloy `sympl-search-box`, rather than `p-tree`'s own
+   * `[filter]`/`filterPlaceholder` (a native, un-skinned input) keeps this tree's search box looking
+   * like every other Alloy search box in the product (`cm-access-grid`'s "Search roles" etc.).
+   */
+  protected readonly filteredNodes = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const roots = this.nodes();
+    return term ? this.filterByLabel(roots, term) : roots;
+  });
+
   /**
    * Each security's `SubLevelSecurity` as loaded, so the save can write back the value the record
    * already had. The web UI has no editor for it (see the class doc), and re-emitting `'0'` for
@@ -110,12 +127,55 @@ export class SystemSecurityTreeComponent implements OnChanges {
    */
   private readonly subLevelSecurityByOID = new Map<number, UserDefnSystemSecurity>();
 
-  /** Node lookup by security OID, so an incoming selection can be resolved without re-walking. */
-  private nodesByOID = new Map<number, TreeNode>();
+  /**
+   * Node instances by security OID. A security can render at more than one tree position — the server's
+   * own tree definitions duplicate some branches wholesale under two different parents (e.g. "Focus
+   * Study" exists as two distinct OIDs, each with the identical child edges) — so a given OID can map to
+   * more than one node object. See {@link buildTree}.
+   */
+  private nodesByOID = new Map<number, TreeNode[]>();
 
+  /**
+   * Always rebuilds, on every Input change including a `selectedSecurityOIDs`-only round-trip from a
+   * checkbox click.
+   *
+   * An earlier version tried to skip the rebuild for a selection-only change and let PrimeNG keep
+   * mutating the *same* live node objects across clicks (via its own `propagateDown`/`propagateUp`)
+   * while this component's own `applySelection()` also recomputed `partialSelected` on those same
+   * objects from `selectedSecurityOIDs` independently. Two different systems mutating the same mutable
+   * objects from two different sources of truth is exactly the kind of thing that produces "first click
+   * does something wrong, second click does nothing" — a stale flag one pass leaves behind that the
+   * other never clears. Rebuilding fresh node objects every time removes that: `applySelection()` is
+   * always the only thing that ever sets `partialSelected`, computed from `selectedSecurityOIDs` alone,
+   * on objects nothing else has touched. `buildTree()` preserves each node's `expanded` flag across the
+   * rebuild (see its own comment) so this does not reintroduce the "click collapses the branch" bug.
+   */
   ngOnChanges(): void {
     this.buildTree();
     this.applySelection();
+  }
+
+  protected onSearch(event: Event | CustomEvent): void {
+    const detail = (event as CustomEvent)?.detail;
+    const value = typeof detail === 'string' ? detail : (detail?.value ?? (event.target as HTMLInputElement | null)?.value ?? '');
+    this.search.set(value ?? '');
+  }
+
+  /** Ancestor-inclusive label filter, deepest match first, ancestors force-expanded to reveal it. */
+  private filterByLabel(nodes: TreeNode[], term: string): TreeNode[] {
+    const result: TreeNode[] = [];
+    for (const node of nodes) {
+      const children = node.children ? this.filterByLabel(node.children, term) : [];
+      const selfMatches = (node.label ?? '').toLowerCase().includes(term);
+      if (selfMatches || children.length) {
+        result.push({
+          ...node,
+          children: children.length ? children : node.children,
+          expanded: children.length > 0 || node.expanded,
+        });
+      }
+    }
+    return result;
   }
 
   /** The loaded security for an OID, for the host's save mapping. Never invents a `SubLevelSecurity`. */
@@ -123,19 +183,45 @@ export class SystemSecurityTreeComponent implements OnChanges {
     return this.subLevelSecurityByOID.get(oid);
   }
 
+  /**
+   * A security can render as more than one node OBJECT (see {@link buildTree}'s per-edge instancing), and
+   * `applySelection()` puts every instance of a granted OID into {@link selection}. `[selection]` below is
+   * a ONE-WAY binding, so `selected` here is PrimeNG's proposed array after propagating a single click on
+   * top of the `this.selection()` snapshot we gave it — that click only ever touches the ONE node object
+   * the user actually clicked (plus its own ancestor/descendant chain); any other duplicate instance of
+   * the same OID sitting elsewhere in the tree was never touched and simply carries over into `selected`
+   * unchanged. Deriving the new granted set by re-scanning `selected` for OIDs (the old approach) means an
+   * OID with a duplicate branch could never be revoked by unchecking the one instance the user can see —
+   * the untouched duplicate kept it in the list forever, the "unchecking does nothing" bug.
+   *
+   * Instead, diff node OBJECT IDENTITY between the previous `this.selection()` and the new `selected`
+   * array to find which specific node instances actually flipped, then apply that toggle to the OID
+   * itself (granting/revoking it everywhere) rather than trusting whichever instances merely still
+   * happen to appear in the new array.
+   */
   protected onSelectionChange(selected: TreeNode[]): void {
     if (this.disabled) {
       return;
     }
-    this.selection.set(selected ?? []);
+    const previous = new Set(this.selection());
+    const next = new Set(selected ?? []);
 
-    const oids = (selected ?? [])
-      .map((node) => node.data as number)
+    const granted = new Set(this.selectedSecurityOIDs ?? []);
+    for (const node of next) {
       // Only nodes that carry a real security OID. A grouping node has `data` undefined and must not
       // contribute a grant of its own — see the class doc.
-      .filter((oid): oid is number => typeof oid === 'number' && oid > 0);
+      if (!previous.has(node) && typeof node.data === 'number' && node.data > 0) {
+        granted.add(node.data);
+      }
+    }
+    for (const node of previous) {
+      if (!next.has(node) && typeof node.data === 'number' && node.data > 0) {
+        granted.delete(node.data);
+      }
+    }
 
-    this.selectedSecurityOIDsChange.emit(Array.from(new Set(oids)));
+    this.selection.set(selected ?? []);
+    this.selectedSecurityOIDsChange.emit(Array.from(granted));
   }
 
   /**
@@ -148,6 +234,19 @@ export class SystemSecurityTreeComponent implements OnChanges {
   private buildTree(): void {
     const definitions = this.treeDefinitions ?? [];
 
+    // Expansion is remembered per tree POSITION (parent/child pair), not per security OID: the server's
+    // own tree definitions duplicate some branches wholesale under more than one parent (see below), so
+    // the same OID can legitimately render at two spots, each with its own expand state.
+    const previousExpansion = new Map<string, boolean>();
+    for (const nodes of this.nodesByOID.values()) {
+      for (const node of nodes) {
+        const positionKey = (node as { __positionKey?: string }).__positionKey;
+        if (positionKey) {
+          previousExpansion.set(positionKey, !!node.expanded);
+        }
+      }
+    }
+
     this.subLevelSecurityByOID.clear();
     for (const security of this.securities ?? []) {
       const oid = security?.Security?.OID ?? 0;
@@ -156,57 +255,115 @@ export class SystemSecurityTreeComponent implements OnChanges {
       }
     }
 
-    const byChildOID = new Map<number, TreeNode>();
-    const roots: TreeNode[] = [];
-    const excluded = new Set<number>();
-
-    // Pass 1 — a node per edge, in the server's own order.
     const ordered = [...definitions].sort((a, b) => (a?.Order ?? 0) - (b?.Order ?? 0));
+
+    // Exclusion is decided per EDGE, not per OID: a duplicated child can have one legitimate edge and
+    // another that only exists inside the excluded Seeker branch (e.g. "User Fields Definition" sits
+    // once under Care Management's own "Focus Study" and again under Seeker's own separate "Focus
+    // Study" — only the second edge should drop). An edge is excluded when its own child's name matches
+    // (or is the System Manager security), or when its parent OID has NO surviving, non-excluded edge of
+    // its own anywhere — i.e. that parent never gets a node to attach to along that lineage. Iterated to
+    // a fixed point since the cascade can be more than one level deep.
+    const edgesByChildOID = new Map<number, UserDefnTreeNodeDefinition[]>();
+    for (const definition of ordered) {
+      const childOID = definition?.ChildOID ?? 0;
+      if (childOID > 0) {
+        const edges = edgesByChildOID.get(childOID) ?? [];
+        edges.push(definition);
+        edgesByChildOID.set(childOID, edges);
+      }
+    }
+
+    const excludedEdges = new Set<string>();
+    const edgeKey = (definition: UserDefnTreeNodeDefinition) => `${definition?.ParentOID ?? 0}>${definition?.ChildOID ?? 0}`;
+    for (const definition of ordered) {
+      const childOID = definition?.ChildOID ?? 0;
+      if (childOID > 0 && (childOID === SYSTEM_MANAGER_SECURITY_OID || this.isExcluded(definition.ChildName))) {
+        excludedEdges.add(edgeKey(definition));
+      }
+    }
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const definition of ordered) {
+        const childOID = definition?.ChildOID ?? 0;
+        const parentOID = definition?.ParentOID ?? 0;
+        const key = edgeKey(definition);
+        if (childOID <= 0 || parentOID <= 0 || parentOID === childOID || excludedEdges.has(key)) {
+          continue;
+        }
+        const parentEdges = edgesByChildOID.get(parentOID) ?? [];
+        const parentSurvives = parentEdges.some((edge) => !excludedEdges.has(edgeKey(edge)));
+        if (parentEdges.length > 0 && !parentSurvives) {
+          excludedEdges.add(key);
+          grew = true;
+        }
+      }
+    }
+
+    // Pass 1 — one node PER EDGE (per distinct parent/child pair), not deduped per ChildOID. The
+    // server's own tree definitions genuinely repeat some branches wholesale under more than one parent
+    // — e.g. "Focus Study" exists as two distinct OIDs, each carrying the identical child edges ("User
+    // Fields Definition" among them). Reusing a single shared node object at both attachment points made
+    // PrimeNG's own upward propagation (`node.parent`) reach only one of the two parents, and made
+    // Angular render one shared object at two places in the DOM at once — the actual cause of a handful
+    // of leaves never rendering as checked despite being genuinely granted. `nodesByOID` now keeps every
+    // rendered instance of a given OID so {@link applySelection} ticks all of them together.
+    const nodesByOID = new Map<number, TreeNode[]>();
+    const nodesByPosition = new Map<string, TreeNode>();
 
     for (const definition of ordered) {
       const childOID = definition?.ChildOID ?? 0;
-      if (childOID <= 0 || byChildOID.has(childOID)) {
+      if (childOID <= 0 || excludedEdges.has(edgeKey(definition))) {
         continue;
       }
-      // Legacy skips the System Manager security when building the tree (`If Not
-      // tndef.UserSecurity.Security.OID = 1`) because it is the standalone checkbox above the tree.
-      if (childOID === SYSTEM_MANAGER_SECURITY_OID) {
+      const parentOID = definition?.ParentOID ?? 0;
+      const positionKey = `${parentOID}>${childOID}`;
+      if (nodesByPosition.has(positionKey)) {
+        // The exact same edge repeated verbatim in the server data — not a genuine second branch.
         continue;
       }
-      if (this.isExcluded(definition.ChildName)) {
-        excluded.add(childOID);
-        continue;
-      }
-      byChildOID.set(childOID, {
+      // Root ("Care Management") starts expanded by default so its main categories are visible without
+      // an extra click; every deeper level starts collapsed. Only the FIRST render falls back to this —
+      // `previousExpansion` wins once the user has actually toggled anything, root included.
+      const isRoot = parentOID <= 0 || parentOID === childOID;
+      const node: TreeNode = {
         label: definition.ChildName ?? '',
         data: this.subLevelSecurityByOID.has(childOID) ? childOID : undefined,
         key: `${childOID}`,
         children: [],
-        expanded: false,
+        expanded: previousExpansion.get(positionKey) ?? isRoot,
         selectable: !this.disabled,
-      });
+      };
+      (node as { __positionKey?: string }).__positionKey = positionKey;
+      nodesByPosition.set(positionKey, node);
+
+      const instances = nodesByOID.get(childOID) ?? [];
+      instances.push(node);
+      nodesByOID.set(childOID, instances);
     }
 
-    // Pass 2 — attach each node to its parent.
+    // Pass 2 — attach. A child attaches under every existing instance of its own parent OID: ordinarily
+    // exactly one (the parent is not itself duplicated), but if the parent OID is also a duplicated
+    // branch, this child correctly shows up wherever the parent does, each via its own node instance
+    // rather than one object shared across positions.
+    const roots: TreeNode[] = [];
     for (const definition of ordered) {
       const childOID = definition?.ChildOID ?? 0;
-      const node = byChildOID.get(childOID);
-      if (!node) {
+      if (childOID <= 0 || excludedEdges.has(edgeKey(definition))) {
         continue;
       }
       const parentOID = definition?.ParentOID ?? 0;
+      const node = nodesByPosition.get(`${parentOID}>${childOID}`);
+      if (!node) {
+        continue;
+      }
       if (parentOID <= 0 || parentOID === childOID) {
         roots.push(node);
         continue;
       }
-      if (excluded.has(parentOID)) {
-        // The whole branch is excluded, not just its root — drop the descendant too.
-        byChildOID.delete(childOID);
-        excluded.add(childOID);
-        continue;
-      }
-      const parent = byChildOID.get(parentOID);
-      if (!parent) {
+      const parentInstances = nodesByOID.get(parentOID);
+      if (!parentInstances?.length) {
         // Legacy's own failure case: the child exists but its parent does not, so part of the tree
         // cannot be shown. Announce it; do not quietly reparent to the root, which would show the user
         // a tree that looks complete and is not.
@@ -214,20 +371,28 @@ export class SystemSecurityTreeComponent implements OnChanges {
         roots.push(node);
         continue;
       }
-      parent.children = parent.children ?? [];
-      parent.children.push(node);
-      node.parent = parent;
+      parentInstances.forEach((parent, index) => {
+        const attached = index === 0 ? node : { ...node, children: [] as TreeNode[] };
+        parent.children = parent.children ?? [];
+        parent.children.push(attached);
+        attached.parent = parent;
+        if (index > 0) {
+          nodesByOID.get(childOID)!.push(attached);
+        }
+      });
     }
 
     // A node with no children must not render an expander.
-    for (const node of byChildOID.values()) {
-      if (!node.children?.length) {
-        node.children = undefined;
-        node.leaf = true;
+    for (const instances of nodesByOID.values()) {
+      for (const node of instances) {
+        if (!node.children?.length) {
+          node.children = undefined;
+          node.leaf = true;
+        }
       }
     }
 
-    this.nodesByOID = byChildOID;
+    this.nodesByOID = nodesByOID;
     this.nodes.set(roots);
   }
 
@@ -240,10 +405,12 @@ export class SystemSecurityTreeComponent implements OnChanges {
     const granted = new Set(this.selectedSecurityOIDs ?? []);
     const selected = new Set<TreeNode>();
 
-    for (const [oid, node] of this.nodesByOID) {
-      node.partialSelected = false;
-      if (granted.has(oid)) {
-        selected.add(node);
+    for (const [oid, nodes] of this.nodesByOID) {
+      for (const node of nodes) {
+        node.partialSelected = false;
+        if (granted.has(oid)) {
+          selected.add(node);
+        }
       }
     }
 

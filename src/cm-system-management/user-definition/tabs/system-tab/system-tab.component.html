@@ -4,22 +4,30 @@
   [attr.data-testid]="testIds.root"
 >
   <div class="user-definition-section">
-    <div class="row">
-      <div class="col-md-3">
-        <sympl-check-box
-          label="System Manager"
+    <div class="row"> 
+      <!-- Plain checkbox, same fix as the User tab / header's Locked Out — reuses .user-definition-checkbox from user-definition.component.scss. -->
+      <div class="col-auto user-definition-checkbox user-definition-checkbox--top">
+        <input
+          type="checkbox"
+          id="systemManager"
           formControlName="SystemManager"
           [disabled]="isInquiry || hasPasswordSecurityOnly"
           [attr.data-testid]="testIds.systemManager"
-        ></sympl-check-box>
+        />
+        <div class="check-box-text">
+          <label for="systemManager" class="check-box-label">System Manager</label>
+          <span class="check-box-hint">Grants access to all modules</span>
+        </div>
       </div>
-      <div class="col-md-3">
-        <sympl-check-box
-          label="Allow Emergency Access"
+      <div class="col-auto user-definition-checkbox">
+        <input
+          type="checkbox"
+          id="allowEmergencyAccess"
           formControlName="AllowEmergencyAccess"
           [disabled]="isInquiry"
           [attr.data-testid]="testIds.emergencyAccess"
-        ></sympl-check-box>
+        />
+        <label for="allowEmergencyAccess" class="check-box-label">Allow Emergency Access</label>
       </div>
     </div>
   </div>
@@ -35,8 +43,7 @@
       message="Your access to User Definition covers password maintenance only. This user's securities are shown to no one here and are left unchanged when you save."
     ></sympl-message-bar>
   } @else {
-    <div class="user-definition-section">
-      <div class="user-definition-section-title">Securities</div>
+    <div class="user-definition-section user-definition-section--tree">
       @if (theForm.get('SystemManager')?.value === true) {
         <!--
           The checkbox is a REPLACEMENT for the tree, not a select-all over it: when it is checked the
@@ -48,6 +55,9 @@
           message="System Manager grants every function. Individual securities do not apply while it is selected."
         ></sympl-message-bar>
       } @else {
+        <div class="user-definition-tree-hint">
+          Check the modules this user can access. Expand a section to grant access to individual sub-modules.
+        </div>
         <cm-system-security-tree
           [securities]="securities"
           [treeDefinitions]="treeDefinitions"

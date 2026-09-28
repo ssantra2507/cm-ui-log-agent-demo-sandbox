@@ -3,16 +3,16 @@
   [formGroup]="theForm"
   [attr.data-testid]="testIds.root"
 >
-  <div class="row">
+  <!-- <div class="row">
     <div class="col-md-12 basic-info-helper">
       <span class="text-nowrap">* Asterisks indicate required fields.</span>
       <span class="ms-3">Edits are not saved until you either 'Save' or 'Save &amp; close'.</span>
     </div>
-  </div>
+  </div> -->
 
   <div class="user-definition-section">
     <div class="user-definition-section-title">Account settings</div>
-    <div class="row">
+    <div class="row align-items-end">
       <div class="col-md-3 form-icon-wrapper">
         <label for="privacyProfile" class="pb-1">Privacy Profile</label>
         <cm-dictionary
@@ -37,21 +37,24 @@
           <span class="text-invalid pt-1">{{ validationError(theForm.get('EMailAddress'), 'E-mail Address') }}</span>
         }
       </div>
-      <div class="col-md-3 pt-4">
-        <sympl-check-box
-          label="User Can Change Password"
+      <!-- Shared inline checkbox from user-definition.component.scss, same fix as the header's Locked Out. -->
+      <div class="col-auto user-definition-checkbox">
+        <input
+          type="checkbox"
+          id="canChangePassword"
           formControlName="AllowUserToChangePassword"
-          [disabled]="isInquiry"
           [attr.data-testid]="testIds.canChangePassword"
-        ></sympl-check-box>
+        />
+        <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
       </div>
-      <div class="col-md-3 pt-4">
-        <sympl-check-box
-          label="Enable Patient Level Security"
+      <div class="col-auto user-definition-checkbox">
+        <input
+          type="checkbox"
+          id="patientLevelSecurity"
           formControlName="PatientLvlSecurity"
-          [disabled]="isInquiry"
           [attr.data-testid]="testIds.patientLevelSecurity"
-        ></sympl-check-box>
+        />
+        <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
       </div>
     </div>
   </div>

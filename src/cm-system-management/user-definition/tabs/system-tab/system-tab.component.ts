@@ -1,12 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { SystemSecurityTreeComponent } from 'src/cm-core/system-security/public_api';
 import {
   UserDefnRecord,
-  UserDefnSystemSecurity,
+  UserDefnSystemSecurity, 
   UserDefnTreeNodeDefinition,
 } from 'src/cm-model/user-definition';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
@@ -32,7 +31,8 @@ import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './system-tab.component.html',
-  imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, SystemSecurityTreeComponent],
+  styleUrls: ['./system-tab.component.scss'],
+  imports: [CommonModule, ReactiveFormsModule, SystemSecurityTreeComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefnRecord> {

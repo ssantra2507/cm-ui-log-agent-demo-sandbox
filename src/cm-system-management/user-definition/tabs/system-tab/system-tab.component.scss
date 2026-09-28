@@ -1,0 +1,32 @@
+/*
+ * Makes the Securities tree fill and scroll within THIS tab's own body — not a smaller, separately
+ * bordered box nested inside it (the "scroll within a scroll" look), and not the whole page. The
+ * checkbox/header section above stays sized to its content; only the tree section grows to fill
+ * whatever height the tab has left, and `cm-system-security-tree` (system-security-tree.component.scss)
+ * is the one that actually scrolls internally once it has a bounded height to scroll within.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  .container-fluid.form-section {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .user-definition-section--tree {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  cm-system-security-tree {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}

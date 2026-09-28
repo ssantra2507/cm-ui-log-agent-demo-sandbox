@@ -59,8 +59,8 @@
           right (`ms-auto` on the actions group) so they land on the SAME row as the fields instead of
           wrapping onto one of their own underneath.
         -->
-        <div class="d-flex flex-wrap align-items-start user-definition__header-row">
-        <div class="d-flex flex-wrap align-items-start gap-3 user-definition__header-fields">
+        <div class="d-flex flex-nowrap align-items-end user-definition__header-row">
+        <div class="d-flex flex-nowrap align-items-end gap-2 user-definition__header-fields">
         <div class="user-definition__header-field user-definition__header-field--name">
           <label for="userName" class="pb-1 required">Name</label>
           <cm-text
@@ -74,7 +74,7 @@
             <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
           }
         </div>
-        <div class="user-definition__header-field">
+        <div class="user-definition__header-field user-definition__header-field--userId">
           <label for="userId" class="pb-1 required">User ID</label>
           <cm-text
             id="userId"
@@ -88,7 +88,7 @@
             <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
           }
         </div>
-        <div class="user-definition__header-field">
+        <div class="user-definition__header-field user-definition__header-field--password">
           <label for="userPassword" class="pb-1">Password</label>
           <cm-password
             id="userPassword"
@@ -102,7 +102,7 @@
             <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
           }
         </div>
-        <div class="user-definition__header-field form-icon-wrapper">
+        <div class="user-definition__header-field form-icon-wrapper user-definition__header-field--employee">
           <label for="userEmployee" class="pb-1">Employee</label>
           <cm-dictionary
             id="userEmployee"
@@ -113,7 +113,7 @@
             [attr.data-testid]="testIds.employee"
           ></cm-dictionary>
         </div>
-        <div class="user-definition__header-field form-icon-wrapper">
+        <div class="user-definition__header-field form-icon-wrappe user-definition__header-field--provider">
           <label for="userProvider" class="pb-1">Provider</label>
           <cm-dictionary
             id="userProvider"
@@ -124,53 +124,41 @@
             [attr.data-testid]="testIds.provider"
           ></cm-dictionary>
         </div>
-        <!--
-          An invisible label spacer, matching the real labels' height, rather than a guessed `pt-*`: that
-          lines the checkbox up with the INPUT row (not the label row) exactly, however tall the label
-          font/line-height happens to be, instead of a fixed offset that only coincidentally matches it.
-        -->
-        <div class="user-definition__locked-out">
-          <label class="pb-1 invisible" aria-hidden="true">&nbsp;</label>
-          <sympl-check-box
-            label="Locked Out"
+        <!-- Plain input+label checkbox, per File Structure Explorer's filter checkboxes — sits on the input baseline, unlike sympl-check-box. -->
+        <div class="user-definition-checkbox">
+          <input
+            type="checkbox"
+            id="lockedOut"
             formControlName="LockedOut"
-            [disabled]="isInquiryMode"
             [attr.data-testid]="testIds.lockedOut"
-          ></sympl-check-box>
+          />
+          <label for="lockedOut" class="check-box-label">Locked Out</label>
         </div>
         </div>
-        <!--
-          Deactivate/Activate and Comments sit inline with the header fields, per the design (prototype
-          row: fields -> Locked Out -> Delete user -> Comments) rather than in cm-form-header's toolsEnd
-          slot. Deactivate is a soft delete (see the .ts doc comment), so its icon reads as a status
-          toggle rather than a bin.
-        -->
-        <div class="ms-auto d-flex flex-column user-definition__header-actions">
-          <label class="pb-1 invisible" aria-hidden="true">&nbsp;</label>
-          <div class="d-flex align-items-center gap-2">
+        <!-- Deactivate/Activate + Comments, inline with the fields per design; row's align-items-end already lines it up with the input baseline. -->
+        <div class="ms-auto d-flex align-items-center gap-1 user-definition__header-actions">
           @if (showDeactivate()) {
             <sympl-tertiary-button
-              icon="si-user-x"
+              icon="si-pause"
               text="Deactivate"
               (click)="onDeactivate()"
               [attr.data-testid]="testIds.deactivate"
             ></sympl-tertiary-button>
           } @else if (isDeactivated() && !isInquiryMode && !isNewRecord) {
             <sympl-tertiary-button
-              icon="si-user-check"
+              icon="si-play"
               text="Activate"
               (click)="onActivate()"
               [attr.data-testid]="testIds.activate"
             ></sympl-tertiary-button>
           }
-          <sympl-tertiary-button
+          <sympl-secondary-button
             icon="si-message-square"
             text="Comments"
             aria-label="Open Comments Panel"
             (click)="toggleCommentSidebar()"
             [attr.data-testid]="testIds.comments"
-          ></sympl-tertiary-button>
-          </div>
+          ></sympl-secondary-button>
         </div>
         </div>
       </div>

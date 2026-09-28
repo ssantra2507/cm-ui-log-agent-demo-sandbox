@@ -65,10 +65,40 @@
    * The design's search box is ~21rem, not a half-page Bootstrap column. Capped here rather than with a
    * `col-md-*` so the Create button stays hard against the trailing edge at every width.
    */
+  &__search-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 21rem;
+  }
+
   &__search {
     display: block;
     width: 100%;
-    max-width: 21rem;
+
+    /* Room for the static left icon below; `!important` beats the component's own inline padding. */
+    ::ng-deep input {
+      padding-left: 2rem !important;
+      border-radius: 0.25rem;
+    }
+  }
+
+  /*
+   * Static, always-left search icon — see template comment. The `si-*` icon font sizes itself via
+   * fixed `width`/`height` on the element and its `::before`, not `font-size`, so `si-xs` (not a
+   * font-size override) is what actually shrinks it; likewise its fill is a hardcoded
+   * `background-color` on `::before`, overridden here to match the input's subdued placeholder tone.
+   */
+  &__search-icon {
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+
+    &::before {
+      background-color: var(--alloy-alias-color-text-subtle, #5b6770) !important;
+    }
   }
 
   &__count {
@@ -117,8 +147,7 @@
    * the click target, so a real anchor would introduce a second, competing navigation with its own href.
    */
   &__link {
-    color: var(--alloy-alias-color-text-link, #00696b);
-    font-weight: 500;
+    color: var(--alloy-alias-color-text-primary-default);
   }
 }
 

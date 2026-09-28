@@ -1,18 +1,29 @@
 <!--
+  sympl-search-box, not p-tree's own [filter]/filterPlaceholder — that native input has no Alloy
+  styling. Filtering happens in the component (filteredNodes()) instead.
+-->
+<sympl-search-box
+  class="security-tree-search"
+  aria-label="Search securities"
+  placeholder="Search securities"
+  [disabled]="disabled"
+  (symplvalue)="onSearch($event)"
+  [attr.data-testid]="testId ? testId + '-search' : null"
+></sympl-search-box>
+
+<!--
   selectionMode stays "checkbox" even in read-only mode: PrimeNG's own input is not nullable, so the
   disabled path is enforced twice instead — every node is built with `selectable: !disabled`, and
   `onSelectionChange` returns early. Relying on CSS alone would leave the boxes clickable, which is one
   of the three independent inquiry-mode gaps CF-014 describes.
 -->
 <p-tree
-  [value]="nodes()"
+  [value]="filteredNodes()"
   styleClass="security-tree color-table"
   selectionMode="checkbox"
   [selection]="selection()"
   [propagateSelectionDown]="true"
   [propagateSelectionUp]="true"
-  [filter]="true"
-  filterPlaceholder="Search securities"
   emptyMessage="No securities to display."
   (selectionChange)="onSelectionChange($event)"
   [attr.data-testid]="testId || null"

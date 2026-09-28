@@ -3238,15 +3238,15 @@ export class CareManagementFunctions {
         // is a separate destination and gets its own leaf below.
         AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.DP],
         SubMenus: [
-          {
-            FunctionCode: MidasFunctions.SD,
-            AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
-          },
           // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code, and
           // Role Definition (ROLEDF, 18.22) will add a third leaf here rather than becoming an alternate
           // of this one: the two are different screens over the same UserDefn record.
           {
             FunctionCode: MidasFunctions.DP,
+          },
+          {
+            FunctionCode: MidasFunctions.SD,
+            AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
           },
         ],
       },

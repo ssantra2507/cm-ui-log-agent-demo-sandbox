@@ -26,16 +26,29 @@
 
           Width is capped in the .scss rather than by a Bootstrap column — the design's box is ~21rem,
           not half the page.
+
+          `[value]="search()"` keeps the input in sync with the restored pill state — without it,
+          switching pills back to this list re-set the `search` signal from session storage (see
+          ngOnInit) but the web component never picked the value back up, since `sympl-search-box`
+          only reads `value` as a bound input, never from its own `symplvalue` output.
+
+          The icon is a static left-side button, not `show-icon="true"`: the component's own icon
+          (sympl-search-box.js :332-344) only ever renders trailing, after the input, with no
+          position option — matching CPMS (cpms-mapping.component.html), which places its own
+          `.fa-search` button over the input's left padding instead of using the component's icon.
         -->
-        <sympl-search-box
-          id="userSearch"
-          class="user-definition-list__search"
-          aria-label="Search by name or user ID"
-          placeholder="Search by name or user ID"
-          show-icon="true"
-          (symplvalue)="onSearch($event)"
-          [attr.data-testid]="testIds.search"
-        ></sympl-search-box>
+        <div class="user-definition-list__search-wrapper">
+          <sympl-search-box
+            id="userSearch"
+            class="user-definition-list__search"
+            aria-label="Search by name, user ID, or employee..."
+            placeholder="Search by name, user ID, or employee..."
+            [value]="search()"
+            (symplvalue)="onSearch($event)"
+            [attr.data-testid]="testIds.search"
+          ></sympl-search-box>
+          <i class="si-search si-xs user-definition-list__search-icon" aria-hidden="true"></i>
+        </div>
 
         <sympl-primary-button
           text="Create user"
@@ -70,7 +83,7 @@
           [value]="rows()"
           [scrollable]="true"
           [virtualScroll]="true"
-          [virtualScrollItemSize]="40"
+          [virtualScrollItemSize]="38"
           scrollHeight="flex"
           styleClass="p-datatable-sm user-definition-list-grid"
           [attr.data-testid]="testIds.table"

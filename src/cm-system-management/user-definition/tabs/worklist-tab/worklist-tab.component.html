@@ -6,13 +6,17 @@
   <div class="row">
     <div class="col-md-7">
       <div class="user-definition-section">
-        <div class="user-definition-section-title">Worklist functions</div>
         @if (hasPasswordSecurityOnly) {
+          <div class="user-definition-section-title">Worklist functions</div>
           <sympl-message-bar
             type="info"
             message="Your access to User Definition covers password maintenance only. This user's worklist functions are left unchanged when you save."
           ></sympl-message-bar>
         } @else {
+          <div class="user-definition-tree-hint">
+            <div class="user-definition-tree-hint-title">Additional Worklist Security</div>
+            <div>All worklists are accessible by default. Uncheck to restrict access.</div>
+          </div>
           <cm-worklist-security-tree
             [securities]="securities"
             [treeDefinitions]="treeDefinitions"
