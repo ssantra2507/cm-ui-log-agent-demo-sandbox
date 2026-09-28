@@ -149,7 +149,7 @@
         type="button"
         size="xs"
         text="Change encounter"
-        [disabled]="!canPickKeeper()"
+        [disabled]="isInquiry"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.changeKeeperBtn"
       ></sympl-tertiary-button>
@@ -159,7 +159,7 @@
         size="sm"
         icon="si-search"
         text="Select encounter"
-        [disabled]="!canPickKeeper()"
+        [disabled]="isInquiry"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.selectKeeperBtn"
       ></sympl-secondary-button>

@@ -360,8 +360,10 @@ describe('PdmRecordCardComponent', () => {
       expect(component.cellTooltip('')).toBe('');
     });
 
-    it('returns the value for a real string (CF-022 truncation tooltip)', () => {
-      expect(component.cellTooltip('Midas Medical Center')).toBe('Midas Medical Center');
+    it('returns empty string for a real string (no truncation tooltip on Type/Facility/Diagnosis rows)', () => {
+      // Truncation tooltip suppressed by design — Type/Facility/Diagnosis are short lookup-payload
+      // values that do not need a hover tooltip. Only blocked values receive a tooltip ('Private').
+      expect(component.cellTooltip('Midas Medical Center')).toBe('');
     });
   });
 
