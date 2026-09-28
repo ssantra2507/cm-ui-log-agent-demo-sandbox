@@ -514,12 +514,12 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * The required marker on a column header (`Rule Name`, `Apply Rule`): red, appended by CSS so the caption
  * stays a clean string for the header template to print.
  */
-.rules-tab__header-required::after {
+.rules-tab__header-required::before {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
   position: relative;
-  padding-left: 0.1875rem;
+  padding-right: 0.313rem;
 }
 
 .rules-tab__actions {

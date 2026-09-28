@@ -35,7 +35,14 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
-import { ConditionValueKind, RuleMessages, RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import {
+  ConditionValueKind,
+  RULE_EVENT_ON_LOAD_CHANGE,
+  RULE_EVENT_ON_SAVE,
+  RuleMessages,
+  RuleOption,
+  RulesTabService,
+} from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -604,6 +611,20 @@ export class LogicBlockComponent implements OnChanges {
     // term's own OID — otherwise `cm-dictionary`'s value setter blanks any `OID === 0` term on the next
     // `[value]` bind (re-entering Edit after Done), so the field name "doesn't retain".
     const displayOid = fieldId || Number(term?.OID) || 0;
+    // A blank term against an already-held field is a clear (or a no-match blur, which `cm-dictionary` also
+    // reports as blank) — never a new pick, so it must not reach the discard-confirm below. Legacy
+    // `dicCondField_Validating` → `MandatoryCondValues(..., bRequireCond:=True)` (`UserFormDefinition.vb:22315`,
+    // :14732-14746) warns that the Field is mandatory and restores the previous field.
+    if (this.effectiveFieldId > 0 && !term?.OID && !term?.Name) {
+      if (this.eventType === RULE_EVENT_ON_SAVE || this.eventType === RULE_EVENT_ON_LOAD_CHANGE) {
+        this.showFieldMandatoryWarning()
+          .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+          .subscribe(() => this.revertFieldPick());
+      } else {
+        this.revertFieldPick();
+      }
+      return;
+    }
     // `cm-dictionary` emits `changed` when its `[value]` is first bound, so a hydrated condition entering
     // edit mode would otherwise re-run the full field-change cascade against the field it already holds —
     // and `resetValues()` would wipe the value the reload just restored. Bail when the re-bind echoes the
@@ -711,6 +732,31 @@ export class LogicBlockComponent implements OnChanges {
         modalRef?.hide();
         return confirmed;
       })
+    );
+  }
+
+  /** OK-only "A Field entry is mandatory for a Condition…" warning; emits once the user dismisses it. */
+  private showFieldMandatoryWarning(): Observable<void> {
+    const modalRef = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Field name',
+          message: RuleMessages.condFieldMandatoryDelete,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    if (!modalRef?.onHide) {
+      return of(undefined);
+    }
+    return modalRef.onHide.pipe(
+      take(1),
+      map((): void => undefined)
     );
   }
 
