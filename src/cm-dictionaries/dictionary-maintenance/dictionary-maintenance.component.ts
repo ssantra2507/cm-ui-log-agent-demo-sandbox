@@ -1812,6 +1812,12 @@ export class DictionaryMaintenanceComponent
     );
   }
 
+  /** A single async gate for the drawer: keep the fixed fields disabled until the lock check and
+   * field payload finish, and leave them read-only once the record is known to be inquiry-only. */
+  public get sidebarControlsDisabled(): boolean {
+    return this.sidebarLoading || !this.sidebarFields || !!this.sidebarFields?.inquiry;
+  }
+
   /** Read-only carries to the fixed three fields too, not only to the panel below them. */
   public get sidebarReadOnly(): boolean {
     return !!this.sidebarFields?.inquiry;
@@ -2834,10 +2840,14 @@ export class DictionaryMaintenanceComponent
 
   /** showRecordLockedModal displays a warning when the record is locked by another user. */
   private showRecordLockedModal(lockMessage: string): void {
+    const lockMessageWithNotice = lockMessage
+      ? `${lockMessage}<br>Function will be converted to inquiry mode.`
+      : 'Function will be converted to inquiry mode.';
+
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Record Locked',
-        message: lockMessage,
+        message: lockMessageWithNotice,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'OK', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
