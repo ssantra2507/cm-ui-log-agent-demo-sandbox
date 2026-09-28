@@ -233,6 +233,11 @@ export class FormDefinitionComponent
    * definition the user has already named.
    */
   private studyDetailsPrompted: boolean = false;
+  /**
+   * True once this page has *asked* for its Access row. `AccessLogID` only arrives with the POST's
+   * response, so it cannot gate a second call made while the first is still in flight.
+   */
+  private accessLogRequested: boolean = false;
   /** The open `Preview` modal, so a second click cannot stack a second one. */
   private previewRef: BsModalRef;
   /**
@@ -1532,9 +1537,10 @@ export class FormDefinitionComponent
    * mutation, because the save path rebuilds `theData` from the form itself (`:934`).
    */
   private logNewDefinitionAccess(): void {
-    if (this.AccessLogID || !this.isNewFormSlot) {
+    if (this.AccessLogID || this.accessLogRequested || !this.isNewFormSlot) {
       return;
     }
+    this.accessLogRequested = true;
     this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, {
       ...this.theData,
       Name: this.name,
@@ -2395,7 +2401,10 @@ export class FormDefinitionComponent
   /** onAssignedField sets the form field values from the data. */
   protected onAssignedField(fromStorage?: boolean): void {
     this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, this.formTitle + '- Read-Only');
-    if (!fromStorage) {
+    // Access records opening the page, so it is posted once per open — `AccessLogID` is set by that post.
+    // Without the guard the post-save re-read through `loadData` logged a second Access row per save.
+    if (!fromStorage && !this.AccessLogID && !this.accessLogRequested) {
+      this.accessLogRequested = true;
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
   }

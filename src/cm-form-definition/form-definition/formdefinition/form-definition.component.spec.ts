@@ -2246,6 +2246,17 @@ describe('FormDefinitionComponent', () => {
         expect(args[5]).toBeUndefined();
       });
 
+      // AccessLogID only arrives with the POST's response, so the flag is what covers an in-flight call.
+      it('posts once even if Apply is repeated before the first post returns', () => {
+        component.formOID = -1;
+        component.AccessLogID = 0;
+
+        component['onStudyDetailsSaved']({ name: 'NEW STUDY', type: 'Process' } as any);
+        component['onStudyDetailsSaved']({ name: 'NEW STUDY', type: 'Process' } as any);
+
+        expect(accessLogAdd).toHaveBeenCalledTimes(1);
+      });
+
       it('posts nothing on a rename — AccessLogID is already held', () => {
         component.formOID = -1;
         component.AccessLogID = 9001;
@@ -4101,6 +4112,48 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'accessLogAdd');
       component['onAssignedField'](true);
       expect(component['accessLogAdd']).not.toHaveBeenCalled();
+    });
+
+    // Access is posted once per page open; the post-save re-read goes through the same load path.
+    it('should not call accessLogAdd when an Access row already exists for this open', () => {
+      component.theData = {} as any;
+      component.functionCode = MidasFunctions.FD;
+      component.AccessLogID = 9001;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd');
+
+      component['onAssignedField'](false);
+
+      expect(component['accessLogAdd']).not.toHaveBeenCalled();
+    });
+
+    it('should call accessLogAdd once across a load followed by a post-save re-read', () => {
+      component.theData = {} as any;
+      component.functionCode = MidasFunctions.FD;
+      component.AccessLogID = 0;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd').and.callFake(() => {
+        component.AccessLogID = 9001; // what the real post's response seeds
+      });
+
+      component['onAssignedField'](false); // page load
+      component['onAssignedField'](false); // save & continue -> loadData
+
+      expect(component['accessLogAdd']).toHaveBeenCalledTimes(1);
+    });
+
+    // AccessLogID only arrives with the POST's response, so the flag is what covers an in-flight call.
+    it('should call accessLogAdd once even while the first post is still in flight', () => {
+      component.theData = {} as any;
+      component.functionCode = MidasFunctions.FD;
+      component.AccessLogID = 0;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd'); // never resolves, so AccessLogID stays 0
+
+      component['onAssignedField'](false);
+      component['onAssignedField'](false);
+
+      expect(component['accessLogAdd']).toHaveBeenCalledTimes(1);
     });
   });
 
