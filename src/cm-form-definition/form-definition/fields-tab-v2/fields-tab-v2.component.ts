@@ -467,6 +467,17 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   readonly hasNoFields = computed<boolean>(() => !this.isFieldsLoading() && this.rows().length === 0);
 
+  /**
+   * Whether all fields are inactive (hidden when displayDeactivatedItems is off). True when there are
+   * fields in the FormArray but none are visible because they're all deactivated.
+   */
+  readonly hasOnlyInactiveFields = computed<boolean>(() =>
+    !this.isFieldsLoading() &&
+    this.rows().length === 0 &&
+    (this.fieldsTab?.length ?? 0) > 0 &&
+    !this.displayDeactivatedItems()
+  );
+
   public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
   }
@@ -841,6 +852,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       (data?.LocationToStore && this.gridFieldNames.has(data?.MemberOf?.Name)) ||
       this.isInquiryMode()
     );
+  }
+
+  /** Whether `row`'s Member Of container is a GRID — the Customizations panel uses this to drop the
+   * Explorer tab for the Yes/No family (a GRID member's subcriteria are already covered by the GRID
+   * row's own Explorer, so a second one on the member is redundant). */
+  public isMemberOfGrid(row: FormGroup): boolean {
+    return this.gridFieldNames.has(row?.get('MemberOf')?.get('Name')?.value);
   }
 
   /** Mark rows that arrived invalid as touched so their inline errors show without a click. */

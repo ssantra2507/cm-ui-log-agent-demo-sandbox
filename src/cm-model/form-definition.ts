@@ -393,6 +393,10 @@ export const RDEResponseTypes = [
 
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
+/** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
+ * container — a GRID row's own subcriteria explorer already covers that field, so a second Explorer tab
+ * on the member itself would be redundant. */
+export const YesNoResponseTypes = ['YES/NO', 'YES/NO/BLANK', 'YES/NO/NA/BLANK', 'YES/NO/UNKNOWN', 'YES/NO/UNKNOWN/BLANK'];
 export const ExcludeGridFromListedResponseType = [
   'GRID',
   'TAB',
