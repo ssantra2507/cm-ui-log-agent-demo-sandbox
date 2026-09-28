@@ -1060,6 +1060,8 @@ export class UserDefinitionComponent
       ...base,
       OID: this.userOID,
       LockID: this.lockId,
+      // This screen only ever instantiates `ServerClasses.Context.User` (class doc, `Case "DP"`),
+      // whose enum value is 0 (`ServerClasses.vb:12260-12263`, unvalued VB Enum).
       Context: 0,
 
       Name: `${header.Name ?? ''}`,

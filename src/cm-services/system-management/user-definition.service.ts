@@ -1,11 +1,17 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { DictLookupResults } from 'projects/cm-midas-api';
+import {
+  DictLookupResults,
+  UserDefinitionLookup as ApiUserDefinitionLookup,
+  UserDefinitionService as UserDefinitionApiService,
+  UserDefn,
+} from 'projects/cm-midas-api';
+import { UserDefnSystemSecurities } from 'projects/cm-midas-api/model/userDefnSystemSecurities';
+import { UserDefnTreeNodeDefinitions } from 'projects/cm-midas-api/model/userDefnTreeNodeDefinitions';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import {
   DeactivateUserRequest,
+  DictTermRef,
   SaveUserDefinitionRequest,
   SaveUserDefinitionResult,
   UserDefinitionLookup,
@@ -21,12 +27,11 @@ import {
  *
  * Server side: `Midas.WebAPI/Controllers/UserDefinitionController.cs`.
  *
- * Hand-rolled on `HttpClient` rather than wrapping a generated client, for the reason
- * `src/cm-services/system-manager/system-manager.service.ts` and
- * `src/cm-services/system-management/display-jobs.service.ts` already document: the generated client is
- * produced by `projects/cm-midas-api/build.bat` (swagger-codegen, against a *running* WebAPI) and must
- * never be hand-edited, and there is no generated service for this controller. **Re-run `build.bat`
- * before merge**; the public surface of this service does not change when it lands.
+ * Wraps the generated `UserDefinitionService` client (`projects/cm-midas-api`, produced by
+ * `projects/cm-midas-api/build.bat`) rather than exposing it directly, so this file's own public
+ * surface — the one every component in this module imports — never has to change shape just because the
+ * generated client was regenerated. `SessionId` on the save/deactivate commands is populated server-side
+ * from the auth token (`UserDefinitionController.cs`); the client never sets it.
  *
  * One method per endpoint, no business logic. Deliberately **no `catchError` anywhere**: every call here
  * is either the record load, a write, or a pick list the screen is built around, and on each of them
@@ -38,12 +43,7 @@ import {
   providedIn: 'root',
 })
 export class UserDefinitionService {
-  private environmentService = inject(EnvironmentService);
-  private http = inject(HttpClient);
-
-  private get baseUrl(): string {
-    return `${this.environmentService?.Config?.ApiUrl ?? ''}/api/UserDefinition`;
-  }
+  private api = inject(UserDefinitionApiService);
 
   /**
    * Loads one user and **takes the record lock** — the lock rides the response as `LockID` /
@@ -60,8 +60,8 @@ export class UserDefinitionService {
    * is presentation and belongs to the component.
    */
   getUser(userOID: number): Observable<UserDefnRecord> {
-    return this.http.get<UserDefnRecord>(`${this.baseUrl}/${userOID ?? 0}`).pipe(
-      map((response) => this.normalizeUser(response))
+    return (this.api.getUserDefinition(userOID) as Observable<UserDefn>).pipe(
+      map(response => this.normalizeUser(response))
     );
   }
 
@@ -69,10 +69,18 @@ export class UserDefinitionService {
    * Saves the record. A refusal comes back as `Saved: false` with one reason member populated — callers
    * branch on `Saved`, never on whether a message string is empty (CF-008).
    */
-  saveUser(request: SaveUserDefinitionRequest): Observable<SaveUserDefinitionResult> {
-    return this.http
-      .post<SaveUserDefinitionResult>(`${this.baseUrl}/save`, request)
-      .pipe(map((response) => this.normalizeSaveResult(response)));
+  saveUser(
+    request: SaveUserDefinitionRequest
+  ): Observable<SaveUserDefinitionResult> {
+    return (this.api.saveUserDefinition({
+      User: request?.User as unknown as UserDefn,
+      NewPassword: request?.NewPassword,
+      IsDeactivating: request?.IsDeactivating === true,
+      ConfirmedNoSecurities: request?.ConfirmedNoSecurities === true,
+      ConfirmedBlankAccess: request?.ConfirmedBlankAccess === true,
+    }) as Observable<SaveUserDefinitionResult>).pipe(
+      map(response => this.normalizeSaveResult(response))
+    );
   }
 
   /**
@@ -83,28 +91,33 @@ export class UserDefinitionService {
    * exactly how legacy reactivates too.
    */
   deactivateUser(request: DeactivateUserRequest): Observable<SaveUserDefinitionResult> {
-    return this.http
-      .post<SaveUserDefinitionResult>(`${this.baseUrl}/deactivate`, request)
-      .pipe(map((response) => this.normalizeSaveResult(response)));
+    return (
+      this.api.deactivateUserDefinition({
+        User: request?.User as unknown as UserDefn,
+        DeleteReminderNotes: request?.DeleteReminderNotes === true,
+      }) as Observable<SaveUserDefinitionResult>
+    ).pipe(
+      map(response => this.normalizeSaveResult(response))
+    );
   }
 
   /** Releases the lock the GET acquired. Must run on every exit path or the next user is locked out. */
   releaseLock(lockId: number): Observable<boolean> {
-    return this.http
-      .post<boolean>(`${this.baseUrl}/releaselock/${lockId ?? 0}`, {})
-      .pipe(map((response) => response === true));
+    return (this.api.releaseUserDefinitionLock(lockId) as Observable<boolean>).pipe(
+      map(response => response === true)
+    );
   }
 
   /** Every security the site defines, with each one's loaded `SubLevelSecurity`. */
   getSecurities(): Observable<UserDefnSystemSecuritiesResult> {
-    return this.http.get<UserDefnSystemSecuritiesResult>(`${this.baseUrl}/securities`).pipe(
-      map((response) => ({
-        SystemSecurities: (response?.SystemSecurities ?? []).map((security) => ({
+    return (this.api.getUserDefinitionSecurities() as Observable<UserDefnSystemSecurities>).pipe(
+    map((response) => ({
+      SystemSecurities: (response.SystemSecurities ?? []).map((security) => ({
           IndependentNode: security?.IndependentNode ?? '',
           Security: {
-            Code: security?.Security?.Code ?? '',
-            Name: security?.Security?.Name ?? '',
-            OID: security?.Security?.OID ?? 0,
+          Code: security?.Security?.Code ?? '',
+          Name: security?.Security?.Name ?? '',
+          OID: security?.Security?.OID ?? 0,
           },
           SecurityCode: security?.SecurityCode ?? '',
           SubLevelSecurity: security?.SubLevelSecurity ?? '',
@@ -115,40 +128,45 @@ export class UserDefinitionService {
 
   /** The parent/child edges that give the securities their tree shape. */
   getTreeDefinitions(): Observable<UserDefnTreeNodeDefinitionsResult> {
-    return this.http.get<UserDefnTreeNodeDefinitionsResult>(`${this.baseUrl}/treedefinitions`).pipe(
-      map((response) => ({
-        TreeNodeDefinition: (response?.TreeNodeDefinition ?? []).map((definition) => ({
-          ActionContradictsLabel: definition?.ActionContradictsLabel ?? '',
-          ChildName: definition?.ChildName ?? '',
-          ChildOID: definition?.ChildOID ?? 0,
-          IndependentNode: definition?.IndependentNode ?? '',
-          Order: definition?.Order ?? 0,
-          ParentName: definition?.ParentName ?? '',
-          ParentOID: definition?.ParentOID ?? 0,
-          TreeBranchOIDs: definition?.TreeBranchOIDs ?? [],
-          UserSecurity: definition?.UserSecurity,
-        })),
+  return (
+    this.api.getUserDefinitionTreeDefinitions() as Observable<UserDefnTreeNodeDefinitions>
+  ).pipe(
+    map((response) => ({
+      TreeNodeDefinition: (response.TreeNodeDefinition ?? []).map((definition) => ({
+        ActionContradictsLabel: definition?.ActionContradictsLabel ?? '',
+        ChildName: definition?.ChildName ?? '',
+        ChildOID: definition?.ChildOID ?? 0,
+        IndependentNode: definition?.IndependentNode ?? '',
+        Order: definition?.Order ?? 0,
+        ParentName: definition?.ParentName ?? '',
+        ParentOID: definition?.ParentOID ?? 0,
+        TreeBranchOIDs: definition?.TreeBranchOIDs ?? [],
+        UserSecurity: {
+          IndependentNode: definition?.UserSecurity?.IndependentNode ?? '',
+          Security: this.term(definition?.UserSecurity?.Security),
+          SecurityCode: definition?.UserSecurity?.SecurityCode ?? '',
+          SubLevelSecurity: definition?.UserSecurity?.SubLevelSecurity ?? '',
+        },
+      })),
       }))
     );
   }
-
   /**
    * True when the signed-in user may only reach PASSWORD CHANGE/RESET here. When true the security trees
    * are not shown **and** the edited user's existing securities must be preserved untouched on save
    * (legacy UserDefinition.vb:3447-3449) — a narrower permission than the `DP` function code itself.
    */
   hasPasswordSecurityOnly(): Observable<boolean> {
-    return this.http
-      .get<boolean>(`${this.baseUrl}/haspasswordsecurityonly`)
-      .pipe(map((response) => response === true));
+    return (this.api.getUserDefinitionHasPasswordSecurityOnly() as Observable<boolean>).pipe(
+      map(response => response === true)
+    );
   }
 
   /** Reminder-note count, for the Deactivate prompt. */
   getReminderNoteCount(userOID: number): Observable<number> {
-    return this.http
-      .get<number>(`${this.baseUrl}/remindernotecount/${userOID ?? 0}`)
-      .pipe(map((response) => Number(response ?? 0)));
+    return this.api.getUserDefinitionReminderNoteCount(userOID) as Observable<number>;
   }
+
 
   /**
    * One dictionary-backed pick list, complete (the server asks for up to 9999 rows). Flattens
@@ -162,10 +180,14 @@ export class UserDefinitionService {
    * the two as the same field, so both are accepted here.
    */
   getLookup(lookup: UserDefinitionLookup, search?: string): Observable<UserDefinitionLookupItem[]> {
-    const query = search ? `?search=${encodeURIComponent(search)}` : '';
-    return this.http
-      .get<DictLookupResults>(`${this.baseUrl}/lookup/${lookup}${query}`)
-      .pipe(map((response) => this.parseLookup(response)));
+    return (
+      this.api.getUserDefinitionLookup(
+        lookup as unknown as ApiUserDefinitionLookup,
+        search
+      ) as Observable<DictLookupResults>
+    ).pipe(
+      map(response => this.parseLookup(response))
+    );
   }
 
   /**
@@ -200,12 +222,28 @@ export class UserDefinitionService {
    * `NullValueHandling.Ignore`, so a null string is ABSENT from the JSON and arrives as `undefined` — and
    * an undefined child collection posted back would be indistinguishable from a deliberately emptied one.
    */
-  private normalizeUser(response: UserDefnRecord): UserDefnRecord {
-    const term = (value: { OID?: number; Name?: string; Code?: string }) => ({
+  /** `DictTerm` (generated, every field optional) -> `DictTermRef` (app model, every field required). */
+  private term(value: { OID?: number; Name?: string; Code?: string } | undefined): DictTermRef {
+    return {
       Code: value?.Code ?? '',
       Name: value?.Name ?? '',
       OID: value?.OID ?? 0,
-    });
+    };
+  }
+
+  /**
+   * Re-keys an array of one-field `{ [key]: DictTerm }` wrappers (every generated child-collection
+   * shape below) onto the app model's `{ [key]: DictTermRef }` counterpart.
+   */
+  private mapTermList<K extends string>(
+    items: Array<Partial<Record<K, { OID?: number; Name?: string; Code?: string }>>> | undefined,
+    key: K
+  ): Array<Record<K, DictTermRef>> {
+    return (items ?? []).map((item) => ({ [key]: this.term(item?.[key]) }) as Record<K, DictTermRef>);
+  }
+
+  private normalizeUser(response: UserDefn): UserDefnRecord {
+    const term = (value: { OID?: number; Name?: string; Code?: string } | undefined) => this.term(value);
 
     return {
       Active: response?.Active === true,
@@ -219,23 +257,25 @@ export class UserDefinitionService {
       AllowUserToChangePassword: response?.AllowUserToChangePassword === true,
       AllReportingFacilities: response?.AllReportingFacilities === true,
       AllReportingOrganizations: response?.AllReportingOrganizations === true,
-      CommCaseMgmtRestrictions: response?.CommCaseMgmtRestrictions ?? [],
+      CommCaseMgmtRestrictions: this.mapTermList(response?.CommCaseMgmtRestrictions, 'CommCaseMgmtRestriction'),
       Comments: response?.Comments ?? '',
-      Context: response?.Context ?? 0,
-      Dashboards: response?.Dashboards ?? [],
+      // Wire `Context` is the generated string enum ('User'|'Role'); the app model keeps the legacy
+      // `ServerClasses.Context` ordinal (User=0, Role=1, unvalued VB Enum) it has always used.
+      Context: response?.Context === 'Role' ? 1 : 0,
+      Dashboards: this.mapTermList(response?.Dashboards, 'Dashboard'),
       DateCopyrightLastDisplayed: response?.DateCopyrightLastDisplayed ?? '',
       EMailAddress: response?.EMailAddress ?? '',
       Employee: term(response?.Employee),
-      EntryFacilities: response?.EntryFacilities ?? [],
-      EntryOrganizations: response?.EntryOrganizations ?? [],
-      EntryPayers: response?.EntryPayers ?? [],
+      EntryFacilities: this.mapTermList(response?.EntryFacilities, 'EntryFacilities'),
+      EntryOrganizations: this.mapTermList(response?.EntryOrganizations, 'EntryOrganizations'),
+      EntryPayers: this.mapTermList(response?.EntryPayers, 'EntryPayers'),
       FailedLoginAttempts: response?.FailedLoginAttempts ?? '',
-      FocusRestrictions: response?.FocusRestrictions ?? [],
+      FocusRestrictions: this.mapTermList(response?.FocusRestrictions, 'FocusRestrictions'),
       GraceLoginsUsed: response?.GraceLoginsUsed ?? '',
-      IndicatorRestrictions: response?.IndicatorRestrictions ?? [],
-      InquiryFacilities: response?.InquiryFacilities ?? [],
-      InquiryOrganizations: response?.InquiryOrganizations ?? [],
-      InquiryPayers: response?.InquiryPayers ?? [],
+      IndicatorRestrictions: this.mapTermList(response?.IndicatorRestrictions, 'IndicatorRestrictions'),
+      InquiryFacilities: this.mapTermList(response?.InquiryFacilities, 'InquiryFacilities'),
+      InquiryOrganizations: this.mapTermList(response?.InquiryOrganizations, 'InquiryOrganizations'),
+      InquiryPayers: this.mapTermList(response?.InquiryPayers, 'InquiryPayers'),
       InterqualSQLServerLoginID: response?.InterqualSQLServerLoginID ?? '',
       InterqualSQLServerPassword: response?.InterqualSQLServerPassword ?? '',
       LastLoginDate: response?.LastLoginDate ?? '',
@@ -248,7 +288,7 @@ export class UserDefinitionService {
       OID: response?.OID ?? 0,
       Password: '',
       PasswordBirthdate: response?.PasswordBirthdate ?? '',
-      PasswordGroups: response?.PasswordGroups ?? [],
+      PasswordGroups: this.mapTermList(response?.PasswordGroups, 'PasswordGroups'),
       PatientLvlSecurity: response?.PatientLvlSecurity === true,
       PrimaryCredOrg: term(response?.PrimaryCredOrg),
       PrimaryFacility: term(response?.PrimaryFacility),
@@ -256,17 +296,25 @@ export class UserDefinitionService {
       Product: response?.Product ?? '',
       Provider: term(response?.Provider),
       RDESystemPassword: response?.RDESystemPassword === true,
-      ReportingFacilities: response?.ReportingFacilities ?? [],
-      ReportingOrganizations: response?.ReportingOrganizations ?? [],
+      ReportingFacilities: this.mapTermList(response?.ReportingFacilities, 'ReportingFacilities'),
+      ReportingOrganizations: this.mapTermList(response?.ReportingOrganizations, 'ReportingOrganizations'),
       RoleDefinesEmergencyAccess: response?.RoleDefinesEmergencyAccess === true,
-      Roles: response?.Roles ?? [],
-      RoleUsers: response?.RoleUsers ?? [],
+      Roles: this.mapTermList(response?.Roles, 'Role'),
+      RoleUsers: this.mapTermList(response?.RoleUsers, 'User'),
       SSOID: response?.SSOID ?? '',
       SSOLogin: response?.SSOLogin ?? '',
-      SystemSecurity: response?.SystemSecurity ?? [],
+      SystemSecurity: (response?.SystemSecurity ?? []).map((security) => ({
+        IndependentNode: security?.IndependentNode ?? '',
+        Security: term(security?.Security),
+        SecurityCode: security?.SecurityCode ?? '',
+        SubLevelSecurity: security?.SubLevelSecurity ?? '',
+      })),
       UserID: response?.UserID ?? '',
-      WorklistAdditionalFunctions: response?.WorklistAdditionalFunctions ?? [],
-      WorklistReviewerRestrictions: response?.WorklistReviewerRestrictions ?? [],
+      WorklistAdditionalFunctions: (response?.WorklistAdditionalFunctions ?? []).map((entry) => ({
+        SubLevelSecurity: entry?.SubLevelSecurity ?? '',
+        WorklistAdditionalFunctions: term(entry?.WorklistAdditionalFunctions),
+      })),
+      WorklistReviewerRestrictions: this.mapTermList(response?.WorklistReviewerRestrictions, 'WorklistReviewerRestrictions'),
     };
   }
 
