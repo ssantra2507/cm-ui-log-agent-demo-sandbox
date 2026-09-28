@@ -380,16 +380,12 @@ cm-user-definition {
     }
 
     /*
-     * Worklist tab needs the same flex chain participation — it has the same security tree structure
-     * (via cm-worklist-security-tree wrapping cm-system-security-tree) that must scroll within a bounded
-     * height rather than expanding infinitely and pushing the Reviewer Restrictions grid off to the right.
+     * Worklist tab - NOT a single scroll container like System tab. Instead, it has TWO independent
+     * scrolling sections side-by-side (Security tree on the left, Reviewer grid on the right), each with
+     * its own scrollbar. The tab itself is static; only the content within each section scrolls.
      */
     cm-user-definition-worklist-tab {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow: hidden;
+      display: block;
     }
 
     button.sympl-tab__header {
@@ -450,12 +446,9 @@ cm-user-definition {
   }
 
   /*
-   * Worklist tab's two sections sit side-by-side (Bootstrap `.col-md-7`/`.col-md-5`), not stacked, so
-   * their divider is a vertical rule rather than a border-bottom. NOT a `border-right` on `.col-md-7`:
-   * that column is 7/12 of the row (58%) while the tree inside it is far narrower, so the column
-   * boundary sits almost flush against the Reviewer grid on the right, nowhere near the middle of the
-   * visual gap between the two sections. A pseudo-element pinned to the row's true horizontal center
-   * lands the line in the middle of that gap regardless of either side's content width.
+   * Worklist tab's two sections sit side-by-side (Bootstrap `.col-md-6`/`.col-md-6`), not stacked, so
+   * their divider is a vertical rule rather than a border-bottom. A pseudo-element pinned to the row's
+   * true horizontal center lands the line in the middle of the gap between the two sections.
    */
   cm-user-definition-worklist-tab .row {
     position: relative;
@@ -468,6 +461,34 @@ cm-user-definition {
     left: 50%;
     width: 1px;
     background-color: var(--alloy-alias-color-border-subtle);
+  }
+
+  /*
+   * Worklist tab sections need bounded heights so each scrolls independently. The tree section (left)
+   * and the Reviewer grid (right) each get their own scrollbar, with fixed headers.
+   */
+  cm-user-definition-worklist-tab .user-definition-section {
+    display: flex;
+    flex-direction: column;
+    max-height: 28rem; /* Bounded height so content scrolls within */
+  }
+
+  /*
+   * The tree hint (title + instructions) stays fixed at the top. The tree component below it scrolls.
+   */
+  cm-user-definition-worklist-tab .user-definition-tree-hint {
+    flex: 0 0 auto;
+  }
+
+  /*
+   * The tree wrapper needs to participate in the flex chain so it can scroll within the bounded section.
+   */
+  cm-user-definition-worklist-tab cm-worklist-security-tree {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .user-definition-section-title {

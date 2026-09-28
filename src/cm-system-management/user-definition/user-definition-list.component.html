@@ -41,8 +41,8 @@
           <sympl-search-box
             id="userSearch"
             class="user-definition-list__search"
-            aria-label="Search by name, user ID, or employee..."
-            placeholder="Search by name, user ID, or employee..."
+            aria-label="Search by name or user ID"
+            placeholder="Search by name or user ID"
             [value]="search()"
             (symplvalue)="onSearch($event)"
             [attr.data-testid]="testIds.search"
@@ -59,10 +59,10 @@
       </div>
 
       @if (loadFailed()) {
-        <sympl-message-bar
-          type="error"
-          message="The user list could not be loaded. Try again, or contact support."
-        ></sympl-message-bar>
+      <sympl-message-bar
+        type="error"
+        message="The user list could not be loaded. Try again, or contact support."
+      ></sympl-message-bar>
       }
 
       <!-- Result count, as in the design. Reads the filtered rows, not the raw payload. -->
