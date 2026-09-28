@@ -1117,7 +1117,11 @@ describe('MedicalRecordsComponent', () => {
 
     it('should re-check the ID at save and block it when the server now reports a duplicate', () => {
       component.duplicateFocusID = false;
-      component.medicalRecordsForm.get('FocusIDNumber').setValue('TAKEN', { emitEvent: false });
+      // Enabled explicitly: the blank-entry Structure gate leaves the ID box disabled, and the check
+      // skips a disabled control (same reason `blurWith` enables it).
+      const control = component.medicalRecordsForm.get('FocusIDNumber');
+      control.enable({ emitEvent: false });
+      control.setValue('TAKEN', { emitEvent: false });
       medicalRecordsServiceMock.checkForDuplicateFocusID.and.returnValue(of(true));
 
       component.saveForm(false);
