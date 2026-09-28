@@ -917,6 +917,82 @@ describe('MergeEncounterTabComponent', () => {
     });
   });
 
+  describe('clearPatient', () => {
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.patientOID.set(100);
+
+      component.clearPatient();
+
+      expect(component.patientOID()).toBe(100);
+    });
+
+    it('should reset the patient and both encounter picks to the empty state', () => {
+      component.patientOID.set(100);
+      component.duplicateEncounterOID.set(10);
+      component.keeperEncounterOID.set(20);
+
+      component.clearPatient();
+
+      expect(component.patientOID()).toBe(0);
+      expect(component.duplicateEncounterOID()).toBe(0);
+      expect(component.keeperEncounterOID()).toBe(0);
+    });
+
+    it('should release the merge lock when held', () => {
+      component.patientOID.set(100);
+      component.mergeLockHeld.set(true);
+
+      component.clearPatient();
+
+      expect(mockEncMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should NOT release the merge lock when none is held', () => {
+      component.patientOID.set(100);
+      component.mergeLockHeld.set(false);
+
+      component.clearPatient();
+
+      expect(mockEncMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should emit stateChange', () => {
+      const emissions: unknown[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+      component.patientOID.set(100);
+
+      component.clearPatient();
+
+      expect(emissions.length).toBe(1);
+    });
+  });
+
+  describe('TEMPLATE — "Clear" button beside "Change patient"', () => {
+    it('should render a "Clear" button and reset the tab when clicked', () => {
+      component.patientOID.set(100);
+      component.duplicateEncounterOID.set(10);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]');
+      expect(btn).toBeTruthy();
+
+      btn?.dispatchEvent(new Event('click'));
+
+      expect(component.patientOID()).toBe(0);
+      expect(component.duplicateEncounterOID()).toBe(0);
+    });
+
+    it('should disable the "Clear" button when isInquiry is true', () => {
+      component.patientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+  });
+
   describe('PATIENT EXPLORER LINK', () => {
     it('should navigate with the card own encounter OID', () => {
       component.patientOID.set(100);

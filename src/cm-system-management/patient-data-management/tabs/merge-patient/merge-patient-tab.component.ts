@@ -318,6 +318,27 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
+   * "Clear" — resets both cards back to the tab's own empty state, in one click.
+   *
+   * One button for the whole tab, not one per card: the pick order is not card-independent (destination
+   * can only be picked after source), so clearing the source card alone would either have to cascade into
+   * clearing destination too or leave an orphaned destination pick behind — simpler and less surprising
+   * to reset the pair together, matching the sibling Merge Encounter tab's own single "Clear".
+   *
+   * Nothing to release: unlike Merge Encounter's session-keyed lock, this screen's own lock check
+   * (`checkPatientLocks`) is never a take (see that method's own doc) — there is no held lock a clear
+   * could leave dangling.
+   */
+  clearPatients(): void {
+    if (this.isInquiry) {
+      return;
+    }
+    this.applyState(emptyMergePatientState());
+    this.emitState();
+    this.cd?.detectChanges();
+  }
+
+  /**
    * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
    * "Recent Patients" list on a later open — while picks made from patient-context modules did.
    * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`

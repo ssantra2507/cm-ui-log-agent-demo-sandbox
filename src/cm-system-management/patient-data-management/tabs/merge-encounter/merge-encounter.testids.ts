@@ -11,6 +11,7 @@ export const MergeEncounterTestIds = {
   /** Stage 0 — the patient picker, opened automatically on first entry (legacy's patient-first flow). */
   selectPatientBtn: 'merge-encounter-select-patient-btn',
   changePatientBtn: 'merge-encounter-change-patient-btn',
+  clearPatientBtn: 'merge-encounter-clear-patient-btn',
   /** The patient chip. Read-only once set; re-picking is an explicit *Change patient* click. */
   patientCard: 'merge-encounter-patient-card',
   patientExplorerLink: 'merge-encounter-patient-explorer-link',

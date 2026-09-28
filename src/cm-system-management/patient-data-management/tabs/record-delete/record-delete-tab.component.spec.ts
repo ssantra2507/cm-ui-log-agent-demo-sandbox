@@ -27,6 +27,7 @@ import {
   OTHER_WINDOWS_OPEN_MESSAGE,
   UNKNOWN_FAILURE_REASON,
   WORKLIST_OPEN_MESSAGE,
+  activeSiblingTabsMessage,
   deletionFailedMessage,
   messageToHtml,
 } from './record-delete.constants';
@@ -287,6 +288,43 @@ describe('RecordDeleteTabComponent — D-5 open-windows gate', () => {
     ]);
 
     expect(component.openWindowsRefusal()).toBe('');
+  });
+
+  // Step 5 — the sibling-tab gap the class doc describes: Change Encounter Facility, Move Encounter,
+  // Merge Patient and Merge Encounter share this shell's one pill, so the Step 1 route filter above
+  // always excludes them from the pill scan regardless of what state they hold. `activeSiblingTabNames`
+  // is the shell's own signal — the display name(s) of whichever of those four tabs still has a patient
+  // picked, empty when none does.
+  it('refuses with the named-tab message when a sibling tab has activity, even with no pill open', () => {
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.activeSiblingTabNames = ['Move Encounter'];
+
+    expect(component.openWindowsRefusal()).toBe(activeSiblingTabsMessage(['Move Encounter']));
+  });
+
+  it('names every active sibling tab in one message when more than one has activity', () => {
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.activeSiblingTabNames = ['Change Encounter Facility', 'Merge Encounter'];
+
+    expect(component.openWindowsRefusal()).toBe(
+      activeSiblingTabsMessage(['Change Encounter Facility', 'Merge Encounter'])
+    );
+  });
+
+  it('proceeds when no sibling tab has activity and no other pill is open', () => {
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.activeSiblingTabNames = [];
+
+    expect(component.openWindowsRefusal()).toBe('');
+  });
+
+  it('refuses on the Worklist message, not the sibling-tab message, when both conditions hold', () => {
+    // The worklist branch still runs first — sibling-tab activity is checked last (Step 5), only once
+    // the pill scan itself found nothing to refuse on.
+    mockOpenItems.getItemList.and.returnValue([pill({ componentKey: 'STW|999|0|0', route: '/smartrack/worklist' })]);
+    component.activeSiblingTabNames = ['Move Encounter'];
+
+    expect(component.openWindowsRefusal()).toBe(WORKLIST_OPEN_MESSAGE);
   });
 
   it('proceeds when the Home pill is open on the same patient', () => {
@@ -1055,6 +1093,70 @@ describe('RecordDeleteTabComponent — CF-008 confirmation read-back', () => {
     dismissConfirmWith('yes');
 
     expect(deleteCallCount()).toBe(0);
+  });
+});
+
+/**
+ * The "Clear" button beside "Change patient" — resets this tab back to its own default state, reachable
+ * directly by the user rather than only as a side effect of a successful whole-patient delete
+ * (`onDeleteSucceeded`'s own reset to the same `emptyRecordDeleteState()` target).
+ */
+describe('RecordDeleteTabComponent — clearPatient', () => {
+  let component: RecordDeleteTabComponent;
+
+  beforeEach(async () => {
+    resetMocks();
+    component = (await createTab()).componentInstance;
+    component.patientOID.set(THIS_PATIENT);
+    component.patientLabel.set('Doe, John');
+  });
+
+  it('should do nothing when isInquiry is true', () => {
+    component.isInquiry = true;
+
+    component.clearPatient();
+
+    expect(component.patientOID()).toBe(THIS_PATIENT);
+  });
+
+  it('should reset the patient fields to the empty state', () => {
+    component.clearPatient();
+
+    expect(component.patientOID()).toBe(0);
+    expect(component.patientLabel()).toBe('');
+  });
+
+  it('should clear the tree and details signals', () => {
+    component.tree.set({ Nodes: [] } as any);
+    component.details.set({ ColumnHeaders: [], Records: [] } as any);
+
+    component.clearPatient();
+
+    expect(component.tree()).toBeNull();
+    expect(component.details()).toBeNull();
+  });
+
+  it('should preserve deletionCount across the reset, so a later delete keeps chaining off the same entry log', () => {
+    component.deletionCount.set(2);
+
+    component.clearPatient();
+
+    expect(component.deletionCount()).toBe(2);
+  });
+
+  it('should release the session lock unconditionally', () => {
+    component.clearPatient();
+
+    expect(mockRecordDelete.releaseLock).toHaveBeenCalled();
+  });
+
+  it('should emit stateChange', () => {
+    const emissions: unknown[] = [];
+    component.stateChange.subscribe((state) => emissions.push(state));
+
+    component.clearPatient();
+
+    expect(emissions.length).toBe(1);
   });
 });
 

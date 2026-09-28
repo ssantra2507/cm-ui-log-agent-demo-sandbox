@@ -382,6 +382,23 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   }
 
   /**
+   * "Clear" — resets this tab back to its own empty state, releasing the merge lock first if held.
+   *
+   * No confirmation, matching "Change patient"'s own unconfirmed, immediate behaviour — clearing is
+   * non-destructive (nothing has been merged yet) and symmetric with `applyPatientPick`'s own reset of
+   * every downstream field on a re-pick.
+   */
+  clearPatient(): void {
+    if (this.isInquiry) {
+      return;
+    }
+    this.releaseMergeLock();
+    this.applyState(emptyMergeEncounterState());
+    this.emitState();
+    this.cd?.detectChanges();
+  }
+
+  /**
    * Applies a patient pick.
    *
    * ⚠ **Everything downstream is cleared.** Both encounter OIDs, both cards, the pre-check verdict, the

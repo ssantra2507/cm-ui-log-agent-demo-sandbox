@@ -181,6 +181,7 @@
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredRecordDeleteState"
                         [entryAccessLogID]="AccessLogID"
+                        [activeSiblingTabNames]="activePatientDataManagementTabNames()"
                         (stateChange)="onRecordDeleteStateChange($event)"
                         (deleteSucceeded)="onRecordDeleteSucceeded()"
                       ></cm-record-delete-tab>

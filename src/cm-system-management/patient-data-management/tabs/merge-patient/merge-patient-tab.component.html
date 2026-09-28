@@ -178,8 +178,21 @@
   <!--
     The screen's single mutating action, in the tab's own content area — disabled until both patients are
     picked from the lookup, and otherwise only by an in-flight operation or the shell's inquiry mode.
+
+    "Clear" sits beside it rather than beside either card's own "Change patient": the pair resets
+    together (see `clearPatients()`'s own doc for why), so one button for the whole tab, placed with the
+    tab's other whole-tab action, is the least surprising spot for it.
   -->
   <div class="merge-action-bar">
+    <sympl-tertiary-button
+      type="button"
+      size="sm"
+      text="Clear"
+      class="clear-patients-link"
+      [disabled]="isInquiry"
+      (click)="clearPatients()"
+      [attr.data-testid]="testIds.clearBtn"
+    ></sympl-tertiary-button>
     <sympl-primary-button
       type="button"
       text="Merge patient"

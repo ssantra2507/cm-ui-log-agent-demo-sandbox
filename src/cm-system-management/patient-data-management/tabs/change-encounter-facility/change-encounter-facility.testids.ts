@@ -9,6 +9,7 @@ export const ChangeEncounterFacilityTestIds = {
   sourcePatientCard: 'change-encounter-facility-source-patient-card',
   selectSourcePatientBtn: 'change-encounter-facility-select-source-patient-btn',
   changeSourcePatientBtn: 'change-encounter-facility-change-source-patient-btn',
+  clearSourcePatientBtn: 'change-encounter-facility-clear-source-patient-btn',
   patientExplorerLink: 'change-encounter-facility-patient-explorer-link',
   encountersHeading: 'change-encounter-facility-encounters-heading',
   encountersTable: 'change-encounter-facility-encounters-table',

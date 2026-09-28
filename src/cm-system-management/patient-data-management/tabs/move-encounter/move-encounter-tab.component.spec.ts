@@ -1443,6 +1443,29 @@ describe('MoveEncounterTabComponent', () => {
       expect(btn?.disabled).toBe(true);
     });
 
+    it('should render a "Clear" button beside "Change patient" and reset the tab when clicked', () => {
+      component.sourcePatientOID.set(100);
+      component.selectedEncounterOID.set(10);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]');
+      expect(btn).toBeTruthy();
+
+      btn?.dispatchEvent(new Event('click'));
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.selectedEncounterOID()).toBe(0);
+    });
+
+    it('should disable the "Clear" button when isInquiry is true', () => {
+      component.sourcePatientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+
     it('should render sympl-tertiary-button for "Move Encounter" in table rows', () => {
       component.sourcePatientOID.set(100);
       component.encounters.set([sourceRow]);

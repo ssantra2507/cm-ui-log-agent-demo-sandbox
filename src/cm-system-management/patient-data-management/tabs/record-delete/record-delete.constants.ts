@@ -343,6 +343,16 @@ export const DISCHARGE_NODE_NAME = 'DISCHARGE';
 export const OTHER_WINDOWS_OPEN_MESSAGE =
   'To protect against data corruption, please close all other Midas+ windows and forms.';
 
+/**
+ * Step 5 of `openWindowsRefusal()` — the sibling-tab gap `OTHER_WINDOWS_OPEN_MESSAGE` alone cannot name:
+ * Change Encounter Facility, Move Encounter, Merge Patient and Merge Encounter share this shell's own
+ * pill, so a patient/encounter picked on one of them is invisible to the open-pill scan above. Unlike
+ * that generic message, this one names the specific tab(s) so the user knows exactly what to clear,
+ * rather than being told to close "all other windows" when none are open.
+ */
+export const activeSiblingTabsMessage = (tabNames: string[]): string =>
+  `To protect against data corruption, please clear the following Patient Data Management tab(s) before deleting: ${tabNames.join(', ')}.`;
+
 /** The worklist branch's message. Note legacy says "Worklist", capitalised. */
 export const WORKLIST_OPEN_MESSAGE = 'Close the Worklist to continue.';
 
@@ -387,7 +397,9 @@ export const WORKLIST_FUNCTION_CODE = 'STW';
  * list is keyed on the form *name* — `htIgnoreForms.Add(Me.Name, …)` is `PatDelete` alone — so an open
  * Move Encounter (`EncMove.vb`) or either merge screen *would* trip the gate there. Here they are tabs
  * of one shell sharing one route prefix, one pill, one patient context and one `PatMergeLock`, so the
- * whole prefix is excluded and they do not block.
+ * whole prefix is excluded from *this* pill scan — but `openWindowsRefusal()`'s Step 5 checks those four
+ * tabs' own state directly, so the practical protection is restored through a different mechanism rather
+ * than left as a gap.
  */
 export const IGNORED_OPEN_ITEM_ROUTE = '/patient-data-management';
 

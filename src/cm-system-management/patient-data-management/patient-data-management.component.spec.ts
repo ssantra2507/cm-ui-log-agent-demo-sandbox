@@ -1124,6 +1124,75 @@ describe('PatientDataManagementComponent', () => {
     });
   });
 
+  describe('activePatientDataManagementTabNames', () => {
+    // Read by Record Delete's own `openWindowsRefusal()` gate — see that method's class doc for why
+    // Change Encounter Facility, Move Encounter, Merge Patient and Merge Encounter (this shell's other
+    // four tabs) need their own signal here at all: they share this shell's one pill, so the open-pill
+    // scan structurally cannot see them.
+    it('should be empty when no sibling tab has any activity', () => {
+      create();
+      component.ngOnInit();
+
+      expect(component.activePatientDataManagementTabNames()).toEqual([]);
+    });
+
+    it('should name Change Encounter Facility when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility']);
+    });
+
+    it('should name Move Encounter when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 100 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Move Encounter']);
+    });
+
+    it('should name Merge Patient when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component['mergePatientState'] = {
+        sourcePatientOID: 100,
+        sourcePatient: null,
+        destinationPatientOID: 0,
+        destinationPatient: null,
+        lockHeld: false,
+        lockMessage: '',
+      };
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Patient']);
+    });
+
+    it('should name Merge Encounter when it has a duplicate encounter picked', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { duplicateEncounterOID: 10, keeperEncounterOID: 0, patientOID: 0 } as any;
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Encounter']);
+    });
+
+    it('should name Merge Encounter when it has a keeper encounter picked', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { duplicateEncounterOID: 0, keeperEncounterOID: 20, patientOID: 0 } as any;
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Encounter']);
+    });
+
+    it('should name every active tab, in tab order, when more than one has activity', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 200 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility', 'Move Encounter']);
+    });
+  });
+
   describe('onMoveEncounterStateChange', () => {
     it('should mirror panelOpen onto moveEncounterPanelOpen', () => {
       create();
