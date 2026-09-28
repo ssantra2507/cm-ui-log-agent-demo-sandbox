@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitte
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { constantFocusDefinition } from 'src/cm-core/classes/constant';
+import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -81,6 +81,11 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   private lastCheckedName: string | null = null;
   /** A `Duplicate` click that arrived while a check was in flight, replayed when it settles. */
   private confirmAfterCheck = false;
+  /**
+   * Set by the first `Duplicate` click. `Required` is an on-demand message, not a greeting: an
+   * untouched modal shows no error, and the button stays enabled so the click asks for the verdict.
+   */
+  private confirmAttempted = false;
 
   constructor(
     public modalRef: BsModalRef,
@@ -92,6 +97,8 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
     // Same delimiter rule as the editor's `Focus Study detail` modal — `^ ~ \` are hard-rejected on a
     // definition name by legacy (`DictLU/DLUcontrol.vb:864-885`), and the copy's name is typed here.
     this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
+    // `addValidators` does not re-run validation on its own; explicit so the order here is not load-bearing.
+    this.nameControl.updateValueAndValidity();
     // The full proposed name, over-length or not (spec-02 §3a — never clip the prefill).
     this.nameControl.setValue((this.proposedName ?? '').toUpperCase());
     this.checkForDuplicate();
@@ -122,7 +129,8 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   /** The single message shown under the field — invalid characters, then length, then duplicate. */
   public get validationMessage(): string {
     if (this.isEmpty) {
-      return 'Name is required.';
+      // Withheld until Duplicate is clicked; wording is the app-wide `Required`.
+      return this.confirmAttempted ? constantRDE.required : '';
     }
     // Typing is not blocked: the module surfaces the characters instead (`fields-tab-v2` does the same).
     if (this.invalidCacheCharacters) {
@@ -135,9 +143,12 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   }
 
   /**
+   * The commit gate, **not** the button's `[disabled]` — `Duplicate` is always clickable so that
+   * clicking it is how an empty name gets told it is required. `confirm()` reads this and refuses.
+   *
    * Deliberately does **not** include `isCheckingName`: the blur that a `Duplicate` mousedown
-   * causes can start a check, and disabling the button in that same tick eats the click. A click
-   * landing mid-check is queued by `confirm()` instead.
+   * causes can start a check, and refusing in that same tick eats the click. A click landing
+   * mid-check is queued by `confirm()` instead.
    */
   public get isConfirmDisabled(): boolean {
     return this.isEmpty || !!this.invalidCacheCharacters || this.isTooLong || this.isDuplicateName;
@@ -162,6 +173,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   }
 
   public confirm(): void {
+    this.confirmAttempted = true;
     if (this.isConfirmDisabled) {
       return;
     }

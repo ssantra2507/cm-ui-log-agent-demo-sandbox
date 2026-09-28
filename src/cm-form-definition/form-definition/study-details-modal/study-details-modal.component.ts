@@ -81,6 +81,11 @@ export class StudyDetailsModalComponent implements OnInit {
   private confirmAfterCheck = false;
   /** Set once Save or Cancel has been handled, so a backdrop dismiss cannot emit twice. */
   private settled = false;
+  /**
+   * Set by the first `Apply` click. `Required` is an on-demand message, not a greeting: an untouched
+   * modal shows no error, and `Apply` stays enabled so the click is what asks for the verdict.
+   */
+  private saveAttempted = false;
 
   constructor(
     public modalRef: BsModalRef,
@@ -92,6 +97,8 @@ export class StudyDetailsModalComponent implements OnInit {
     // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
     // not in the field initializer, because `customValidators` is a constructor parameter property.
     this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
+    // `addValidators` does not re-run validation on its own; explicit so the order here is not load-bearing.
+    this.nameControl.updateValueAndValidity();
     this.nameControl.setValue((this.studyName ?? '').toUpperCase());
     this.typeControl.setValue(this.studyType ?? '');
     if (!this.isTypeEditable) {
@@ -159,7 +166,8 @@ export class StudyDetailsModalComponent implements OnInit {
   /** One message under the field — required, then invalid characters, then length, then duplicate. */
   public get validationMessage(): string {
     if (this.isEmpty) {
-      return `${this.nameLabel} is required.`;
+      // Withheld until Apply is clicked (rule 2); wording is the app-wide `Required` (rule 3).
+      return this.saveAttempted ? constantRDE.required : '';
     }
     // Typing is not blocked: the module surfaces the characters instead (`fields-tab-v2` does the same).
     if (this.invalidCacheCharacters) {
@@ -172,8 +180,19 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   /**
+   * `Required` under the Type dropdown. Only while Type is a choice at all — a locked Type keeps its
+   * `*` and its "cannot be changed" hint but can never be the thing blocking Apply.
+   */
+  public get typeValidationMessage(): string {
+    return this.isTypeEditable && !this.type && this.saveAttempted ? constantRDE.required : '';
+  }
+
+  /**
+   * The commit gate, **not** the button's `[disabled]` — `Apply` is always clickable so that clicking
+   * it is how an empty name gets told it is required. `save()` reads this and refuses silently.
+   *
    * Deliberately excludes `isCheckingName`: the blur a Save mousedown causes can start a check, and
-   * disabling the button on that same tick eats the click. A mid-check click is queued instead.
+   * refusing on that same tick would eat the click. A mid-check click is queued instead.
    */
   public get isSaveDisabled(): boolean {
     return (
@@ -208,6 +227,7 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   public save(): void {
+    this.saveAttempted = true;
     if (this.isSaveDisabled) {
       return;
     }

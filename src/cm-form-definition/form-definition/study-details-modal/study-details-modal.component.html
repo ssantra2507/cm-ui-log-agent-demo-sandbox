@@ -62,6 +62,10 @@
         (dropdownValueChanged)="onTypeChange($event)"
         [attr.data-testid]="testIds.cmStaticdropdown"
       ></cm-staticdropdown>
+      @if (typeValidationMessage) {
+      <span class="text-invalid">{{ typeValidationMessage }}</span>
+      }
+      <!-- Mutually exclusive with the message above: the hint only shows once Type is locked. -->
       @if (!isTypeEditable) {
       <span class="study-details-hint">{{ typeLabel }} cannot be changed after creation.</span>
       }
@@ -88,7 +92,6 @@
         id="study-details-save"
         type="button"
         text="Apply"
-        [disabled]="isSaveDisabled"
         (click)="save()"
         [attr.data-testid]="testIds.applyBtn"
       ></sympl-primary-button>
