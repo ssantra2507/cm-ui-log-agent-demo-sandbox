@@ -17,7 +17,7 @@
   max-width: 20rem;
 }
 
-::ng-deep .security-tree {
+::ng-deep p-tree {
   // `&`, not a nested `.p-tree { ... }` — PrimeNG puts `styleClass` ("security-tree") and its own
   // `p-tree` class on the SAME root element, so a descendant selector here never matched anything.
   //
@@ -26,7 +26,7 @@
   // "scroll within a scroll" nesting the tab is meant to avoid. `flex: 1 1 auto; min-height: 0` fills
   // whatever height the tab's flex chain hands this component, instead of a fixed `max-height`, so the
   // ONE scrollbar that appears is sized to the tab's real available space, not an arbitrary constant.
-  &.p-tree {
+  &.security-tree {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;

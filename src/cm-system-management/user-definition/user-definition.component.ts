@@ -19,7 +19,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, Dashboard, MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -31,6 +31,7 @@ import { SYSTEM_MANAGER_SECURITY_OID } from 'src/cm-core/system-security/public_
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import {
   DictTermRef,
   USER_DEFINITION_TABS,
@@ -278,7 +279,8 @@ export class UserDefinitionComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     toastService: ToastNotificationService,
-    private readonly userDefinitionService: UserDefinitionService
+    private readonly userDefinitionService: UserDefinitionService,
+    private readonly dashboardService: DashboardService
   ) {
     super(
       authenticationService,
@@ -559,12 +561,24 @@ export class UserDefinitionComponent
     const lookup = (which: UserDefinitionLookup) =>
       this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
 
+    // Dashboards use the dashboard service (cached from login), not a dictionary lookup
+    const dashboards$ = this.dashboardService.getDashboards().pipe(
+      map((dashboards: Dashboard[]) =>
+        dashboards.map((d) => ({
+          OID: d.ID ?? 0,
+          Code: d.Name ?? '',
+          Name: d.Title ?? d.Name ?? '',
+        } as UserDefinitionLookupItem))
+      ),
+      catchError(() => of([] as UserDefinitionLookupItem[]))
+    );
+
     this.subSink.sink = forkJoin({
       securities: this.userDefinitionService.getSecurities(),
       treeDefinitions: this.userDefinitionService.getTreeDefinitions(),
       passwordOnly: this.userDefinitionService.hasPasswordSecurityOnly().pipe(catchError(() => of(false))),
       roles: lookup(UserDefinitionLookup.Roles),
-      dashboards: lookup(UserDefinitionLookup.Dashboards),
+      dashboards: dashboards$,
       facilities: lookup(UserDefinitionLookup.Facilities),
       payers: lookup(UserDefinitionLookup.Payers),
       indicators: lookup(UserDefinitionLookup.Indicators),
