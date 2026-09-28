@@ -1,0 +1,388 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <cm-risk-mgmt-header
+      title="Claims Management"
+      [isInquiry]="isInquiryMode"
+      helpKey="ClaimsManagement_ClaimsMgmt"
+      [attachmentCount]="CountFiles()"
+      [documentLength]="documentLength"
+      [moduleInfo]="moduleInfo"
+      [showDocumentList]="true"
+      [showComments]="true"
+      [showClaimsHistory]="true"
+      [showDeleteButton]="showDeleteButton"
+      (attachFilesClick)="AttachFiles()"
+      (validateFormEmitter)="validateForm($event)"
+      (documentListToastEmitter)="documentListToast()"
+      (deleteEntryClick)="deleteEntry()"
+      (commentsSidebarClick)="toggleCommentSidebar()"
+      (claimsHistoryClick)="openClaimHistory()"
+      [attr.data-testid]="testIds.claimsManagement"
+    ></cm-risk-mgmt-header>
+    <!-- main form pane -->
+    <div #mainform class="container-fluid no-padding fill-available alloybody form-background claims-mgmt-form" [(appSelectFirstInvalid)]="focusInvalidField"
+      [delay]="100">
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area accordion-border">
+          <div class="pt-4 alloy-tabs-auto-height">
+            <sympl-tabs
+              has-separator="false"
+              active-index="0"
+              has-extended-separator="false"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
+            >
+              <!-- 1. Basic Info (consolidated: Event Overview, Location & Service, Involved Parties, Suit, Case Summary, Closing) -->
+              <sympl-tab
+                [name]="TabHeaders.BasicInfo"
+                disabled="false"
+                [selected]="selectedTabIndex === 1"
+                [icon]="isTabValid('BasicInfo') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab + '-' + (TabHeaders.BasicInfo)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <cm-claims-general
+                    [theForm]="claimsForm"
+                    [theModel]="claimsModel"
+                    [submittedInvalid]="submittedInvalid"
+                    [functionCode]="functionCode"
+                    [isInquiry]="isInquiryMode"
+                    [isNonPatient]="patientOID === 0"
+                    [secureAbstract]="secureAbstract"
+                    [secureLegalStatus]="secureLegalStatus"
+                    [secureOverride]="secureOverride"
+                    (claimDateChanged)="generateClaimNumber()"
+                    (addRow)="addRow($event)"
+                    (removeRow)="removeRow($event.arrayName, $event.index)"
+                    (duplicateRow)="duplicateRow($event.arrayName, $event.index)"
+                    [attr.data-testid]="testIds.cmClaimsGeneral"
+                  ></cm-claims-general>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus"></cm-claims-financial-status>
+                </div>
+              </sympl-tab>
+
+              <!-- 2. Co-Defendants (merged Providers + Others) -->
+              <sympl-tab
+                [name]="TabHeaders.CoDefendants"
+                disabled="false"
+                [selected]="selectedTabIndex === 2"
+                [icon]="isTabValid('CoDefendants') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.CoDefendants)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <cm-claims-codefendants-merged-grid
+                    [providerRows]="getArray('DefendantsProvider')"
+                    [otherRows]="getArray('DefendantsOther')"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [secureProviderNotes]="secureProviderNotes"
+                    [secureOtherNotes]="secureOtherNotes"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 2"
+                    (addProvider)="addRow('DefendantsProvider')"
+                    (addOther)="addRow('DefendantsOther')"
+                    (removeProvider)="removeRow('DefendantsProvider', $event)"
+                    (removeOther)="removeRow('DefendantsOther', $event)"
+                    (duplicateProvider)="duplicateRow('DefendantsProvider', $event)"
+                    (duplicateOther)="duplicateRow('DefendantsOther', $event)"
+                    [attr.data-testid]="testIds.cmClaimsCodefendantsMergedGrid"
+                  ></cm-claims-codefendants-merged-grid>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus2"></cm-claims-financial-status>
+                </div>
+              </sympl-tab>
+
+              <!-- 3. Expenses (two-grid master-detail) -->
+              <sympl-tab
+                [name]="TabHeaders.Expenses"
+                disabled="false"
+                [selected]="selectedTabIndex === 3"
+                [icon]="isTabValid('Expenses') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.Expenses)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <cm-claims-expense-grid
+                    [rows]="getArray('Expenses')"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    (addRow)="addRow('Expenses')"
+                    (removeRow)="removeRow('Expenses', $event)"
+                    (duplicateRow)="duplicateRow('Expenses', $event)"
+                    (addDetail)="addDetailRow($event)"
+                    (removeDetail)="removeDetailRow($event.expenseIndex, $event.detailIndex)"
+                    (duplicateDetail)="duplicateDetailRow($event.expenseIndex, $event.detailIndex)"
+                    [attr.data-testid]="testIds.cmClaimsExpenseGrid"
+                  ></cm-claims-expense-grid>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus3"></cm-claims-financial-status>
+                </div>
+              </sympl-tab>
+
+              <!-- 4. Reserve Hx (Indemnity + Expense reserve accordion grids) -->
+              <sympl-tab
+                [name]="TabHeaders.ReserveHistory"
+                disabled="false"
+                [selected]="selectedTabIndex === 4"
+                [icon]="isTabValid('ReserveHistory') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab4 + '-' + (TabHeaders.ReserveHistory)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <cm-claims-accordion-grid
+                    gridTitle="Indemnity Reserve History"
+                    entityLabel="reserve entry"
+                    emptyText="No indemnity reserve history has been added."
+                    [rows]="getArray('IndemnityReserveHistory')"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [tabIsSelected]="selectedTabIndex === 4"
+                    [columns]="[
+                      { prop: 'DateOfIndemnityReserve', name: 'Date', type: 'date' },
+                      { prop: 'IndemnityReserveAmount', name: 'Amount', type: 'currency' },
+                      { prop: 'IndemnityReserveComments', name: 'Comment', type: 'text' }
+                    ]"
+                    (addRow)="addRow('IndemnityReserveHistory')"
+                    (removeRow)="removeRow('IndemnityReserveHistory', $event)"
+                    (duplicateRow)="duplicateRow('IndemnityReserveHistory', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid"
+                  ></cm-claims-accordion-grid>
+                  <cm-claims-accordion-grid
+                    gridTitle="Expense Reserve History"
+                    entityLabel="reserve entry"
+                    emptyText="No expense reserve history has been added."
+                    [rows]="getArray('ExpenseReserveHistory')"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [tabIsSelected]="selectedTabIndex === 4"
+                    [columns]="[
+                      { prop: 'DateOfExpenseReserve', name: 'Date', type: 'date' },
+                      { prop: 'ExpenseReserveHistory', name: 'Amount', type: 'currency' },
+                      { prop: 'ExpenseReserveComments', name: 'Comment', type: 'text' }
+                    ]"
+                    (addRow)="addRow('ExpenseReserveHistory')"
+                    (removeRow)="removeRow('ExpenseReserveHistory', $event)"
+                    (duplicateRow)="duplicateRow('ExpenseReserveHistory', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid2"
+                  ></cm-claims-accordion-grid>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus4"></cm-claims-financial-status>
+                </div>
+              </sympl-tab>
+
+              <!-- 5. Interviews (accordion grid with Notes + Attachments) -->
+              <sympl-tab
+                [name]="TabHeaders.Interviews"
+                disabled="false"
+                [selected]="selectedTabIndex === 5"
+                [icon]="isTabValid('Interviews') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.Interviews)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <cm-claims-accordion-grid
+                    gridTitle="Interview Information"
+                    entityLabel="interview"
+                    emptyText="No interviews have been added."
+                    [hasAttachments]="true"
+                    [rows]="getArray('Interviews')"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 5"
+                    [columns]="[
+                      { prop: 'DateOfInterview', name: 'Date', type: 'date' },
+                      { prop: 'TimeOfInterview', name: 'Time', type: 'time' },
+                      { prop: 'PersonInterviewed', name: 'Person Interviewed', type: 'text', required: true },
+                      { prop: 'LocationOfInterview', name: 'Location', type: 'dictionary', dictionary: 'Locations' },
+                      { prop: 'InterviewNotes', name: 'Interview Notes', type: 'comment', collapsed: false, fullWidth: true, secure: secureInterviewNotes }
+                    ]"
+                    (addRow)="addRow('Interviews')"
+                    (removeRow)="removeRow('Interviews', $event)"
+                    (duplicateRow)="duplicateRow('Interviews', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid3"
+                  ></cm-claims-accordion-grid>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus5"></cm-claims-financial-status>
+                </div>
+              </sympl-tab>
+
+              <!-- 6. Referrals (accordion grid with detail fields) -->
+              <sympl-tab
+                [name]="TabHeaders.Referrals"
+                disabled="false"
+                [selected]="selectedTabIndex === 6"
+                [icon]="isTabValid('Referrals') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab6 + '-' + (TabHeaders.Referrals)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <cm-claims-accordion-grid
+                    gridTitle="Referral & Disposition"
+                    entityLabel="referral"
+                    emptyText="No referrals have been added."
+                    [hasAttachments]="true"
+                    [rows]="getArray('Referrals')"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 6"
+                    [columns]="[
+                      { prop: 'RefDepartment', name: 'Department Referred To', type: 'dictionary', dictionary: 'Departments' },
+                      { prop: 'Date', name: 'Referral Date', type: 'date' },
+                      { prop: 'Action', name: 'Action', type: 'dictionary', dictionary: 'Actions' },
+                      { prop: 'Disposition', name: 'Disposition', type: 'dictionary', dictionary: 'Dispositions' },
+                      { prop: 'Person', name: 'Person', type: 'text', collapsed: false },
+                      { prop: 'DateResponseExpected', name: 'Response Expected', type: 'date', collapsed: false },
+                      { prop: 'DateResponseReceived', name: 'Response Date', type: 'date', collapsed: false },
+                      { prop: 'Reason', name: 'Reason', type: 'comment', collapsed: false, fullWidth: true, secure: secureReferralReason },
+                      { prop: 'Comments', name: 'Comments', type: 'comment', collapsed: false, fullWidth: true, secure: secureReferralComments }
+                    ]"
+                    (addRow)="addRow('Referrals')"
+                    (removeRow)="removeRow('Referrals', $event)"
+                    (duplicateRow)="duplicateRow('Referrals', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid4"
+                  ></cm-claims-accordion-grid>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus6"></cm-claims-financial-status>
+                </div>
+              </sympl-tab>
+
+              <!-- Non-Patient: only shown when opened in non-patient context (patientOID === 0), before User Fields -->
+              @if (patientOID === 0) {
+              <sympl-tab
+                [name]="TabHeaders.NonPatient"
+                disabled="false"
+                [selected]="selectedTabIndex === 7"
+                [icon]="isTabValid('NonPatient') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab7 + '-' + (TabHeaders.NonPatient)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="{
+                    'form-section-nonmodal': !patientService.expanded,
+                    'form-section-nonmodal-expanded': patientService.expanded
+                  }"
+                >
+                  <!-- Claims has no ID field on its Non-Patient tab (legacy ClaimsMgmt.vb declares no ID
+                       control, and ClaimsManagement has no NonPTID member) - AB#1671231. -->
+                  <cm-tab-non-patient
+                    [theForm]="claimsForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="claimsModel"
+                    [disableNonpatientForm]="isInquiryMode"
+                    [showId]="false"
+                    [attr.data-testid]="testIds.cmTabNonPatient"
+                  ></cm-tab-non-patient>
+                </div>
+              </sympl-tab>
+              }
+
+              <!-- 7/8. User Fields -->
+              <sympl-tab
+                [name]="TabHeaders.UserFields"
+                disabled="false"
+                [selected]="selectedTabIndex === (patientOID === 0 ? 8 : 7)"
+                [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
+                [attr.data-testid]="testIds.symplTab8 + '-' + (TabHeaders.UserFields)"
+              >
+                <div
+                  class="container-fluid userfields-tab-overflow over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  @if (loadedUserFields) {
+                    <cm-tab-user-fields
+                      [formRawData]="extScreenData"
+                      [isInquiry]="isInquiryMode"
+                      [deferRenderUntilSelected]="true"
+                      [tabIsSelected]="selectedTabIndex === (patientOID === 0 ? 8 : 7)"
+                      [attr.data-testid]="testIds.cmTabUserFields"
+                    ></cm-tab-user-fields>
+                  }
+                </div>
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (page actions only — Financial Status lives inside each tab's white card) -->
+<div class="container-fluid bottom-buttons lower-button-bar global-actions fixed-footer-bar">
+  <div class="row mx-0">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right pe-0">
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'CMI'"
+          (click)="cancelForm(claimsForm, claimsEvent, accessLog)"
+          [attr.data-testid]="testIds.cancelBtn"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'CMI'"
+          (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap"
+          [hidden]="functionCode === 'CMI'"
+          (click)="saveForm(true)"
+          [attr.data-testid]="testIds.saveCloseBtn"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap"
+          [hidden]="functionCode !== 'CMI' || !isInquiryMode"
+          (click)="cancelForm(claimsForm, claimsEvent, accessLog)"
+          [attr.data-testid]="testIds.closeBtn"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    <div class="col d-sm-none d-xs-none d-md-flex p-0"></div>
+  </div>
+</div>

@@ -71,6 +71,12 @@ body.no-fixed-header-padding {
   height: 91dvh !important;
 }
 
+// Matches the .isHCM-active formula (form-footer's fixed 5.25rem band) — Critical Care renders in
+// document mode, so its sidebar sibling is .side-bar-document, not .side-bar.
+.left-container-document:has(cm-app-critical-care) + .side-bar-document {
+  height: calc(100% - 5.25rem) !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .rdeFormHeaderIpad {
     margin-left: -5px;
@@ -167,7 +173,14 @@ body.no-fixed-header-padding {
 }
 
 .sidebar-section-visible {
-  .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management) + .side-bar {
+  .left-container:has(
+      cm-risk-mgmt-patient-relations,
+      app-risk-event,
+      cm-quality-management,
+      cm-app-infection-result-entry,
+      cm-infection-ctrl
+    )
+    + .side-bar {
     height: calc(100dvh - 6.4rem) !important;
   }
 }
@@ -303,7 +316,11 @@ body.no-fixed-header-padding {
       cm-app-certification,
       cm-app-avoidable-denied,
       cm-app-discharge-planning,
-      cm-app-support-services-entry
+      cm-app-support-services-entry,
+      cm-registration-member-relations cm-app-obstetrics,
+      cm-drug-therapy,
+      cm-app-infection-result-entry,
+      cm-infection-ctrl
     )
     + .side-bar {
     height: calc(100dvh - 6.1rem) !important;
@@ -533,7 +550,14 @@ body.no-fixed-header-padding {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
     .sidebar-section-visible {
-      .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
+      .left-container:has(
+          cm-encounter-encounter,
+          cm-risk-mgmt-patient-relations,
+          app-risk-event,
+          cm-quality-management,
+          cm-app-blood-bank,
+          cm-app-critical-care
+        )
         + .side-bar {
         height: calc(50dvh - 1.75rem) !important;
       }

@@ -1,0 +1,157 @@
+<!-- Expenses (master grid). Ported onto cm-eh-expandable-grid — the same reusable chrome Employee
+     Health's grids use — so both grids on this tab share one implementation instead of a hand-rolled
+     accordion or a WC-specific fork. hideFiles=true — Expenses has no Files affordance of its own;
+     Expense Details (below) carries the per-line attachments. -->
+<cm-eh-expandable-grid
+  [theForm]="theForm"
+  arrayName="Expenses"
+  [isInquiry]="isInquiry"
+  titleValue="Expense"
+  entityLabel="Expense"
+  addButtonText="Add Expense"
+  emptyMessage="No expenses have been added."
+  [columnCount]="4"
+  [hideFiles]="true"
+  [hasDuplicate]="true"
+  [tabIsSelected]="tabIsSelected"
+  [rowBuilder]="expenseRowBuilder"
+  [headerTemplate]="expHeader"
+  [summaryTemplate]="expSummary"
+  [detailTemplate]="expDetail"
+  (rowExpanded)="onExpenseRowExpanded($event)"
+  (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.expense"
+></cm-eh-expandable-grid>
+
+<ng-template #expHeader>
+  <th>Expense</th>
+  <th>Source</th>
+  <th>Expense Amount</th>
+</ng-template>
+
+<ng-template #expSummary let-row let-i="i" let-expand="expand">
+  <td class="p-2 text-ellipsis" (click)="expand(i)">{{ row?.get('Item')?.value?.Name || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)">{{ row?.get('Source')?.value?.Name || '—' }}</td>
+  <td class="p-2" (click)="expand(i)">{{ expenseTotals()[i] | number : '1.2-2' }}</td>
+</ng-template>
+
+<ng-template #expDetail let-row let-i="i">
+  <form [formGroup]="row">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Expense</label>
+          <cm-dictionary
+            dictionary="WorkItems"
+            formControlName="Item"
+            fieldLabelText="Expense"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.item + '-' + i"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Source</label>
+          <cm-dictionary
+            dictionary="Payer"
+            formControlName="Source"
+            fieldLabelText="Source"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.source + '-' + i"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-4">
+          <label>Expense Amount</label>
+          <cm-text [value]="expenseTotals()[i] | number : '1.2-2'" [readonly]="true" [attr.data-testid]="testIds.cmText + '-' + i"></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+</ng-template>
+
+<!-- Total Expenses sits between the two grids per the Figma frame (2085:24267 / 814:36439),
+     flush against the row's right edge. No adjacent Files button — the episode-level Files button that
+     used to sit here duplicated the top-bar "Attachments (n)" the parent form
+     (workers-compensation.component.html) already renders against the same Files array. -->
+<div class="row pt-3 pb-1 summary-fields-row">
+  <div class="form-group col-md-3 offset-md-9">
+    <label>Total Expenses</label>
+    <cm-text [value]="totalExpenses() | number : '1.2-2'" [readonly]="true" [attr.data-testid]="testIds.cmText2"></cm-text>
+  </div>
+</div>
+
+<!-- Expense Details (child grid): the Amount[] rows of whichever Expenses row is currently selected.
+     Independent expand/collapse from the Expenses grid above — selecting an Expenses row keeps this
+     section's own accordion state untouched, and collapsing an Expenses row's editor no longer hides
+     this section. Always rendered (AB#1715142) — with no Expenses row selected it binds to
+     `emptyDetailsForm` (a static empty Amount[] group) so `emptyMessage` shows by default instead of
+     the whole grid disappearing; Add/Files/Actions are suppressed via the forced `isInquiry` override
+     since there's no row to add details against yet. `selectedExpenseIndex` self-heals to -1 in
+     recomputeTotals() if the selected row is deleted, so this also protects against rendering against
+     a stale/out-of-range row. Title = "Details for <expense>" (legacy grdDetails.Caption,
+     WorkersComp.vb:2813/3254/3263/3274), refreshed on selection change and on every recomputeTotals()
+     pass so an in-place Item edit relabels it live too. -->
+<cm-eh-expandable-grid
+  [theForm]="selectedExpenseIndex() >= 0 ? getArray('Expenses').at(selectedExpenseIndex()) : emptyDetailsForm"
+  arrayName="Amount"
+  [isInquiry]="isInquiry || selectedExpenseIndex() < 0"
+  [titleValue]="selectedExpenseTitle()"
+  entityLabel="Detail"
+  addButtonText="Add New Details"
+  emptyMessage="No detail amounts have been added."
+  [columnCount]="3"
+  fileTitle="Expense"
+  [hasDuplicate]="true"
+  [tabIsSelected]="tabIsSelected"
+  [rowBuilder]="detailRowBuilder"
+  [headerTemplate]="detailHeader"
+  [summaryTemplate]="detailSummary"
+  [detailTemplate]="detailDetail"
+  (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.detailsForGetArrayExpensesAtSelected"
+></cm-eh-expandable-grid>
+
+<ng-template #detailHeader>
+  <th>Date</th>
+  <th>Amount</th>
+</ng-template>
+
+<ng-template #detailSummary let-row let-i="i" let-expand="expand">
+  <td class="p-2 text-ellipsis" (click)="expand(i)">{{ row?.get('DateOfExpenditure')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)">{{ toNumber(row?.get('Amount')?.value) | number : '1.2-2' }}</td>
+</ng-template>
+
+<ng-template #detailDetail let-row>
+  <form [formGroup]="row">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfExpenditure"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('DateOfExpenditure'), 'Date')"
+            [cmclass]="hasError(row?.get('DateOfExpenditure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfExpenditure"
+          ></cm-date>
+          @if (hasError(row?.get('DateOfExpenditure'))) {
+          <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfExpenditure'), 'Date') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Amount</label>
+          <cm-text
+            formControlName="Amount"
+            currency="true"
+            [maxlength]="15"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(row?.get('Amount')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.amount"
+          ></cm-text>
+          @if (hasError(row?.get('Amount'))) {
+          <span class="text-invalid pt-1">{{ validationError(row?.get('Amount'), 'Amount') }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+</ng-template>

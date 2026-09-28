@@ -1,0 +1,477 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subject } from 'rxjs';
+import { Table } from 'primeng/table';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { ToastrModule } from 'ngx-toastr';
+import { AuthService, CoreService as ApiCoreService, HomeService } from 'projects/cm-midas-api';
+import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
+import { EhExpandableGridComponent } from './eh-expandable-grid.component';
+
+describe('EhExpandableGridComponent', () => {
+  let component: EhExpandableGridComponent;
+  let fixture: ComponentFixture<EhExpandableGridComponent>;
+  let fb: FormBuilder;
+  let httpMock: HttpTestingController;
+  let modalServiceMock: { show: jasmine.Spy; onHide: Subject<unknown> };
+  let modalRefStub: { content: { value?: string }; hide: jasmine.Spy };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [
+        HttpClientTestingModule,
+        EhExpandableGridComponent,
+        ReactiveFormsModule,
+        NgIdleKeepaliveModule.forRoot(),
+        ToastrModule.forRoot(),
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+      providers: [FormBuilder, HomeService, CoreService, ApiCoreService, AuthService, AuthenticationService],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(EhExpandableGridComponent);
+    component = fixture.componentInstance;
+    httpMock = TestBed.inject(HttpTestingController);
+    fb = new FormBuilder();
+    component.theForm = fb.group({
+      Immunizations: fb.array([]),
+    });
+    component.arrayName = 'Immunizations';
+    component.isInquiry = false;
+    component.columnCount = 5;
+    component.rowBuilder = () => fb.group({ Immunization: [{ OID: 0, Code: '', Name: '' }], Files: fb.array([]) });
+    // CmCoreModule imports ngx-bootstrap's ModalModule.forRoot(), which registers its own real
+    // BsModalService — assign a mock directly onto the component so confirmDeleteRow's modal-confirm
+    // flow (added since these tests were written) actually resolves in a test.
+    modalRefStub = { content: {}, hide: jasmine.createSpy('hide') };
+    modalServiceMock = { show: jasmine.createSpy('show').and.returnValue(modalRefStub as any), onHide: new Subject() } as any;
+    (component as unknown as { modalService: BsModalService }).modalService = modalServiceMock as unknown as BsModalService;
+  });
+
+  /** Simulates the user confirming the shared "Delete X?" modal (confirmDeleteRow resolves off
+   *  modalService.onHide, reading `confirmed` from the modal ref's own content.value). */
+  function confirmDelete(): void {
+    modalRefStub.content = { value: 'OK' };
+    modalServiceMock.onHide.next(null);
+  }
+
+  afterEach(() => {
+    httpMock?.match(() => true);
+    fixture?.destroy();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('INITIAL STATE', () => {
+    // no row starts expanded; the HCM Certification pattern tracks a single transient expanded index
+    it('should default expandedRowIndex to -1 (no row expanded)', () => {
+      expect(component.expandedRowIndex).toEqual(-1);
+    });
+  });
+
+  // verifies getArray resolves the FormArray named by the arrayName @Input off the parent-owned theForm
+  describe('getArray', () => {
+    it('should return the FormArray named by arrayName', () => {
+      expect(component.getArray()).toBe(component.theForm.get('Immunizations') as any);
+    });
+  });
+
+  // verifies rowExpand toggles the underlying p-table row and tracks the newly-expanded index, and
+  // emits rowExpanded so a tab (e.g. Interviews) can apply a row-level validator on expand
+  describe('rowExpand', () => {
+    it('should toggle the table row and set expandedRowIndex when the table has rows', () => {
+      const toggleRowSpy = jasmine.createSpy('toggleRow');
+      component.table = { value: [{}], toggleRow: toggleRowSpy } as any;
+
+      component.rowExpand(0);
+
+      expect(toggleRowSpy).toHaveBeenCalledWith({});
+      expect(component.expandedRowIndex).toEqual(0);
+    });
+
+    it('should not toggle when the table has no rows (value.length === 0)', () => {
+      const toggleRowSpy = jasmine.createSpy('toggleRow');
+      component.table = { value: [], toggleRow: toggleRowSpy } as any;
+
+      component.rowExpand(0);
+
+      expect(toggleRowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not toggle when the table ViewChild is not yet resolved', () => {
+      component.table = undefined;
+
+      expect(() => component.rowExpand(0)).not.toThrow();
+    });
+
+    it('should emit rowExpanded with the given index regardless of whether the table toggled', () => {
+      component.table = { value: [], toggleRow: jasmine.createSpy('toggleRow') } as any;
+      let emitted: number | null = null;
+      component.rowExpanded.subscribe((i: number) => (emitted = i));
+
+      component.rowExpand(2);
+
+      expect(emitted).toEqual(2);
+    });
+
+    // index 0 is falsy in JS — expanding the very first row must still work
+    it('should correctly expand row index 0 (falsy-index guard)', () => {
+      const toggleRowSpy = jasmine.createSpy('toggleRow');
+      component.table = { value: [{}, {}], toggleRow: toggleRowSpy } as any;
+
+      component.rowExpand(0);
+
+      expect(component.expandedRowIndex).toEqual(0);
+    });
+  });
+
+  // verifies expandCb (the bound callback exposed to projected summary templates, e.g. Immunizations'
+  // click-to-expand columns) delegates to rowExpand
+  describe('expandCb', () => {
+    it('should delegate to rowExpand with the given index', () => {
+      const rowExpandSpy = spyOn(component, 'rowExpand');
+
+      component.expandCb(3);
+
+      expect(rowExpandSpy).toHaveBeenCalledWith(3);
+    });
+  });
+
+  // verifies closeRowExpansion toggles the row back closed and resets expandedRowIndex to -1
+  describe('closeRowExpansion', () => {
+    it('should toggle the table row and reset expandedRowIndex to -1 when the table has rows', () => {
+      const toggleRowSpy = jasmine.createSpy('toggleRow');
+      component.table = { value: [{}], toggleRow: toggleRowSpy } as any;
+      component.expandedRowIndex = 0;
+
+      component.closeRowExpansion(0);
+
+      expect(toggleRowSpy).toHaveBeenCalledWith({});
+      expect(component.expandedRowIndex).toEqual(-1);
+    });
+
+    it('should not toggle or reset when the table has no rows', () => {
+      const toggleRowSpy = jasmine.createSpy('toggleRow');
+      component.table = { value: [], toggleRow: toggleRowSpy } as any;
+      component.expandedRowIndex = 0;
+
+      component.closeRowExpansion(0);
+
+      expect(toggleRowSpy).not.toHaveBeenCalled();
+      expect(component.expandedRowIndex).toEqual(0);
+    });
+  });
+
+  // verifies isNewRow reads the transient isNew flag stamped on a row by addRow (used to switch the
+  // expanded-row header text between "Add X" and "Edit X")
+  describe('isNewRow', () => {
+    it('should return true for a row flagged isNew', () => {
+      const row = component.rowBuilder();
+      row.addControl('isNew', fb.control(true));
+      component.getArray().push(row);
+
+      expect(component.isNewRow(0)).toBeTrue();
+    });
+
+    it('should return false for a row without the isNew flag (existing/loaded row)', () => {
+      component.getArray().push(component.rowBuilder());
+
+      expect(component.isNewRow(0)).toBeFalse();
+    });
+
+    it('should return false when there is no row at the given index', () => {
+      expect(component.isNewRow(0)).toBeFalse();
+    });
+  });
+
+  // verifies addRow appends a blank row stamped isNew=true, marks the array dirty, and auto-expands
+  // the new row for editing (per the spec-review "Add ..." button behavior)
+  describe('addRow', () => {
+    it('should append a new row stamped with isNew = true', () => {
+      component.addRow();
+
+      const row = component.getArray().at(0);
+      expect(row.get('isNew').value).toBeTrue();
+    });
+
+    it('should mark the array dirty', () => {
+      component.addRow();
+
+      expect(component.getArray().dirty).toBeTrue();
+    });
+
+    it('should auto-expand the newly-added row asynchronously', (done) => {
+      component.table = { value: [{}], toggleRow: jasmine.createSpy('toggleRow') } as any;
+      const rowExpandSpy = spyOn(component, 'rowExpand');
+
+      component.addRow();
+
+      setTimeout(() => {
+        expect(rowExpandSpy).toHaveBeenCalledWith(0);
+        done();
+      }, 10);
+    });
+  });
+
+  // verifies removeRow deletes the row at the given index (including index 0), marks the array dirty,
+  // and clears expandedRowIndex if the removed row was the one currently expanded
+  describe('removeRow', () => {
+    it('should remove the row at the given index once the delete is confirmed', () => {
+      component.addRow();
+      component.addRow();
+
+      component.removeRow(1);
+      confirmDelete();
+
+      expect(component.getArray().length).toEqual(1);
+    });
+
+    it('should remove index 0 correctly (falsy-index guard)', () => {
+      component.addRow();
+
+      component.removeRow(0);
+      confirmDelete();
+
+      expect(component.getArray().length).toEqual(0);
+    });
+
+    it('should mark the array dirty', () => {
+      component.addRow();
+
+      component.removeRow(0);
+      confirmDelete();
+
+      expect(component.getArray().dirty).toBeTrue();
+    });
+
+    it('should reset expandedRowIndex to -1 when removing the currently-expanded row', () => {
+      component.addRow();
+      component.expandedRowIndex = 0;
+
+      component.removeRow(0);
+      confirmDelete();
+
+      expect(component.expandedRowIndex).toEqual(-1);
+    });
+
+    it('should leave expandedRowIndex untouched when removing a row that is not the expanded one', () => {
+      component.addRow();
+      component.addRow();
+      component.expandedRowIndex = 1;
+
+      component.removeRow(0);
+      confirmDelete();
+
+      expect(component.expandedRowIndex).toEqual(1);
+    });
+  });
+
+  // verifies expandedColspan (the expanded-row/empty-row colspan) accounts for Files and Actions on
+  // top of the caller's own columnCount, each toggled independently by hideFiles / isInquiry
+  describe('expandedColspan', () => {
+    it('should add 1 for Files and 1 for Actions by default', () => {
+      expect(component.expandedColspan).toEqual(component.columnCount + 2);
+    });
+
+    it('should drop the Files column when hideFiles is set', () => {
+      component.hideFiles = true;
+
+      expect(component.expandedColspan).toEqual(component.columnCount + 1);
+    });
+
+    it('should drop the Actions column in inquiry mode', () => {
+      component.isInquiry = true;
+
+      expect(component.expandedColspan).toEqual(component.columnCount + 1);
+    });
+
+    it('should drop both Files and Actions when hideFiles and isInquiry are both set', () => {
+      component.hideFiles = true;
+      component.isInquiry = true;
+
+      expect(component.expandedColspan).toEqual(component.columnCount);
+    });
+  });
+
+  // verifies countRowFiles reports the file count for a specific row's own Files FormArray (each
+  // expandable-grid row owns an independent Files array, unlike the episode-level header attachments)
+  describe('countRowFiles', () => {
+    it('should return the file count for the row at the given index', () => {
+      component.getArray().push(component.rowBuilder());
+      const row = component.getArray().at(0);
+      (row.get('Files') as any).push(fb.control({ File: { OID: 5, Name: 'test.pdf', Code: '' } }));
+
+      expect(component.countRowFiles(0)).toEqual(1);
+    });
+
+    it('should return 0 when there is no row at the given index', () => {
+      expect(component.countRowFiles(0)).toEqual(0);
+    });
+  });
+
+  // verifies attachRowFiles opens the shared attach-files modal scoped to the given row's own Files array
+  describe('attachRowFiles', () => {
+    it('should call AttachFile with the target row when a row exists at the index', () => {
+      component.getArray().push(component.rowBuilder());
+      const attachFileSpy = spyOn(component, 'AttachFile');
+
+      component.attachRowFiles(0);
+
+      expect(attachFileSpy).toHaveBeenCalled();
+      expect(attachFileSpy.calls.mostRecent().args[0]).toBe(component.getArray().at(0));
+    });
+
+    it('should not call AttachFile when there is no row at the given index', () => {
+      const attachFileSpy = spyOn(component, 'AttachFile');
+
+      component.attachRowFiles(0);
+
+      expect(attachFileSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // verifies the invalid-row containment contract: an invalid open row can be neither collapsed nor
+  // swapped away from, and no fresh row can be stacked on top of it. Delete stays the escape hatch.
+  describe('invalid-row containment', () => {
+    let modalShowSpy: jasmine.Spy;
+
+    /** Row with a mandatory control, so a blank value makes it invalid immediately (the real Interviews
+     *  shape, where `personInterviewedRequired()` fires on a fresh row). */
+    function pushInvalidRow(): void {
+      const row = fb.group({ Immunization: ['', Validators.required], Files: fb.array([]) });
+      component.getArray().push(row);
+    }
+
+    function pushValidRow(): void {
+      const row = fb.group({ Immunization: ['BCG', Validators.required], Files: fb.array([]) });
+      component.getArray().push(row);
+    }
+
+    beforeEach(() => {
+      // modalService.show is already a jasmine spy (assigned in the outer beforeEach) — re-spying it
+      // would throw "already spied upon", so just reference/reset the existing spy.
+      modalShowSpy = modalServiceMock.show;
+      modalShowSpy.calls.reset();
+      component.table = { value: [{}, {}], toggleRow: jasmine.createSpy('toggleRow') } as unknown as Table;
+    });
+
+    it('should report gridInvalid when any row is invalid, even a collapsed one', () => {
+      pushValidRow();
+      pushInvalidRow();
+
+      expect(component.gridInvalid).toBeTrue();
+    });
+
+    it('should report hasHiddenInvalidRow only while nothing is open', () => {
+      pushInvalidRow();
+
+      expect(component.hasHiddenInvalidRow).toBeTrue();
+
+      component.expandedRowIndex = 0;
+
+      expect(component.hasHiddenInvalidRow).toBeFalse();
+    });
+
+    it('should refuse addRow while any row is invalid (the push must not happen)', () => {
+      pushInvalidRow();
+
+      component.addRow();
+
+      expect(component.getArray().length).toEqual(1);
+    });
+
+    it('should refuse addRow in inquiry mode', () => {
+      component.isInquiry = true;
+
+      component.addRow();
+
+      expect(component.getArray().length).toEqual(0);
+    });
+
+    it('should refuse to close an invalid open row and raise the shared modal', () => {
+      pushInvalidRow();
+      component.expandedRowIndex = 0;
+
+      component.closeRowExpansion(0);
+
+      expect(component.expandedRowIndex).toEqual(0);
+      expect(modalShowSpy).toHaveBeenCalledTimes(1);
+      expect(component.blockedRowErrors).toBeTrue();
+    });
+
+    it('should mirror blockedRowErrors onto the host tab via blockedRowErrorsChange', () => {
+      const emitted = jasmine.createSpy('blockedRowErrorsChange');
+      component.blockedRowErrorsChange.subscribe(emitted);
+      pushInvalidRow();
+      component.expandedRowIndex = 0;
+
+      component.closeRowExpansion(0);
+
+      expect(emitted).toHaveBeenCalledWith(true);
+    });
+
+    it('should close a valid open row and clear the blocked state', () => {
+      pushValidRow();
+      component.expandedRowIndex = 0;
+      component.blockedRowErrors = true;
+
+      component.closeRowExpansion(0);
+
+      expect(component.expandedRowIndex).toEqual(-1);
+      expect(component.blockedRowErrors).toBeFalse();
+    });
+
+    it('should refuse a swap to a DIFFERENT row and not emit rowExpanded', () => {
+      pushInvalidRow();
+      pushValidRow();
+      component.expandedRowIndex = 0;
+      const emitted = jasmine.createSpy('rowExpanded');
+      component.rowExpanded.subscribe(emitted);
+
+      component.rowExpand(1);
+
+      expect(component.expandedRowIndex).toEqual(0);
+      expect(emitted).not.toHaveBeenCalled();
+      expect(modalShowSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should allow re-expanding the SAME invalid row, so the offender stays reachable', () => {
+      pushInvalidRow();
+      component.expandedRowIndex = 0;
+      const emitted = jasmine.createSpy('rowExpanded');
+      component.rowExpanded.subscribe(emitted);
+
+      component.rowExpand(0);
+
+      expect(emitted).toHaveBeenCalledWith(0);
+      expect(modalShowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should allow expanding a collapsed invalid row when nothing is open', () => {
+      pushInvalidRow();
+
+      component.rowExpand(0);
+
+      expect(component.expandedRowIndex).toEqual(0);
+      expect(modalShowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should still remove an invalid row — Delete is never gated', () => {
+      pushInvalidRow();
+      component.expandedRowIndex = 0;
+      component.blockedRowErrors = true;
+
+      component.removeRow(0);
+      confirmDelete();
+
+      expect(component.getArray().length).toEqual(0);
+      expect(component.blockedRowErrors).toBeFalse();
+    });
+  });
+});

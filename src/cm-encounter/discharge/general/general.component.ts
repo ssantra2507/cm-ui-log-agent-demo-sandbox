@@ -21,6 +21,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { EncounterModel } from '../../classes/encounter-model';
+import { GeneralTestIds } from './general.testids';
 /** component declaration for discharge general */
 @Component({
   standalone: false,
@@ -34,6 +35,9 @@ export class DischargeGeneralComponent
   extends MidasTabComponent<EncounterModel>
   implements OnDestroy, OnInit, OnChanges, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   @HostListener('wheel')
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);

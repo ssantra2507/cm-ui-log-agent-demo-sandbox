@@ -182,6 +182,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
           localStorage.setItem('isLoggedInTab', 'y');
           this.sessionStorage.setItem('userType', 'ssouser');
           this.SessionIndex = queryparams.get('SessionIndex');
+          const SLO = queryparams.get('SLO') ?? '0';
+          this.sessionStorage.setItem('SLO', SLO);
           this.sessionStorage.setItem('NameID', this.NameID);
           this.sessionStorage.setItem('SessionIndex', this.SessionIndex);
         }

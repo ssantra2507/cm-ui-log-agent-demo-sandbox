@@ -626,21 +626,23 @@ describe('DictionaryMultRComponent', () => {
     });
 
     it('should use lastControl when item is null', () => {
+      const refOnHide = new Subject<void>();
       component['lastControl'] = component.fa.controls[0];
       spyOn(modalService, 'show').and.returnValue({
         content: { selectedData: [] },
+        onHide: refOnHide.asObservable(),
       } as any);
-      spyOn(modalService.onHide, 'subscribe').and.returnValue({ unsubscribe: () => {} } as any);
       component.openDictionarySearch(0, null);
       expect(modalService.show).toHaveBeenCalled();
     });
 
     it('should use dictDisplayValue as seed when dictKeyValue is falsy', () => {
+      const refOnHide = new Subject<void>();
       const emptyItem = component.fa.controls[component.fa.length - 1];
       spyOn(modalService, 'show').and.returnValue({
         content: { selectedData: [] },
+        onHide: refOnHide.asObservable(),
       } as any);
-      spyOn(modalService.onHide, 'subscribe').and.returnValue({ unsubscribe: () => {} } as any);
       component.openDictionarySearch(component.fa.length - 1, emptyItem);
       expect(modalService.show).toHaveBeenCalled();
     });
@@ -678,6 +680,34 @@ describe('DictionaryMultRComponent', () => {
       component.buildControl();
       const displayValue = component.fa.controls[0].get('ParameterName').value;
       expect(displayValue).toContain('Floor Wet');
+    });
+  });
+
+  describe('composeDisplayValue - repeated code dedup', () => {
+    // Dictionaries such as ICD9Diagnoses already prefix the Code onto the Name, so joining
+    // ['Code', 'Name'] would show the code twice (eq. '495.7 495.7 "VENTILATION" PNEUMONIT').
+    it('should drop the duplicated leading word on load', () => {
+      component.displayBoth = true;
+      component.displayFields = ['Code', 'Name'];
+      component.parentArray = [{ Parameter: { OID: 65, Code: '495.7', Name: '495.7 "VENTILATION" PNEUMONIT' } }];
+      component.buildControl();
+      expect(component.fa.controls[0].get('ParameterName').value).toEqual('495.7 "VENTILATION" PNEUMONIT');
+    });
+
+    it('should keep both fields when the code is not repeated in the name', () => {
+      component.displayBoth = true;
+      component.displayFields = ['Code', 'Name'];
+      component.parentArray = [{ Parameter: { OID: 65, Code: '60', Name: 'Floor Wet' } }];
+      component.buildControl();
+      expect(component.fa.controls[0].get('ParameterName').value).toEqual('60 Floor Wet');
+    });
+
+    it('should drop the duplicated leading word on typeahead select', () => {
+      component.displayBoth = true;
+      component.displayFields = ['Code', 'Name'];
+      const item = component.fa.controls[0];
+      component.onSelect({ item: { OID: 40, Code: 'G91.2', Name: 'G91.2 normal pressure hydrocephalus' } as any }, item);
+      expect(item.get('ParameterName').value).toEqual('G91.2 normal pressure hydrocephalus');
     });
   });
 
@@ -795,87 +825,69 @@ describe('DictionaryMultRComponent', () => {
   });
 
   describe('openDictionarySearch - modal onHide single selection', () => {
+    function makeRef(selectedData: any[]): { ref: any; hide: Subject<void> } {
+      const hide = new Subject<void>();
+      const ref = { content: { selectedData }, onHide: hide.asObservable() } as any;
+      return { ref, hide };
+    }
+
     it('should handle single item selection from modal', () => {
-      const onHideSubject = new Subject<void>();
-      const mockContent = { selectedData: [{ OID: 40, Name: 'Accidental', Code: '40' }] };
-      const mockRef = { content: mockContent } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref, hide } = makeRef([{ OID: 40, Name: 'Accidental', Code: '40' }]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       const item = component.fa.controls[0];
       component.openDictionarySearch(0, item);
 
-      onHideSubject.next(undefined);
-
+      hide.next();
       expect(item.get('Parameter').value.OID).toEqual(40);
     });
 
     it('should handle single item selection with displayBoth', () => {
       component.displayBoth = true;
       component.displayFields = ['Name', 'Code'];
-      const onHideSubject = new Subject<void>();
-      const mockContent = { selectedData: [{ OID: 40, Name: 'Accidental', Code: '40' }] };
-      const mockRef = { content: mockContent } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref, hide } = makeRef([{ OID: 40, Name: 'Accidental', Code: '40' }]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       const item = component.fa.controls[0];
       component.openDictionarySearch(0, item);
 
-      onHideSubject.next(undefined);
-
+      hide.next();
       expect(item.value.ParameterName).toContain('Accidental');
     });
 
     it('should handle multiple item selection from modal', () => {
-      const onHideSubject = new Subject<void>();
-      const mockContent = {
-        selectedData: [
-          { OID: 40, Name: 'Accidental', Code: '40' },
-          { OID: 53, Name: 'Activity Order', Code: '53' },
-        ],
-      };
-      const mockRef = { content: mockContent } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref, hide } = makeRef([
+        { OID: 40, Name: 'Accidental', Code: '40' },
+        { OID: 53, Name: 'Activity Order', Code: '53' },
+      ]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       // Open search on last (empty) item so selectionMode is 'multiple'
       const lastIndex = component.fa.length - 1;
       const item = component.fa.controls[lastIndex];
       component.openDictionarySearch(lastIndex, item);
 
-      onHideSubject.next(undefined);
-
+      hide.next();
       expect(component.fa.length).toBeGreaterThanOrEqual(2);
     });
 
     it('should handle multiple selection with displayBoth', () => {
       component.displayBoth = true;
       component.displayFields = ['Name', 'Code'];
-      const onHideSubject = new Subject<void>();
-      const mockContent = {
-        selectedData: [
-          { OID: 40, Name: 'Accidental', Code: '40' },
-        ],
-      };
-      const mockRef = { content: mockContent } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref, hide } = makeRef([{ OID: 40, Name: 'Accidental', Code: '40' }]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       const lastIndex = component.fa.length - 1;
       component.openDictionarySearch(lastIndex, component.fa.controls[lastIndex]);
 
-      onHideSubject.next(undefined);
-
+      hide.next();
       expect(component).toBeTruthy();
     });
 
     it('should set fieldLabelText from DOM when not provided', () => {
       component.fieldLabelText = null;
-      const onHideSubject = new Subject<void>();
-      const mockRef = { content: { selectedData: [] } } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref } = makeRef([]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       component.openDictionarySearch(0, component.fa.controls[0]);
       expect(modalService.show).toHaveBeenCalled();
@@ -884,23 +896,59 @@ describe('DictionaryMultRComponent', () => {
     it('should set filter and filterParameter when both are set', () => {
       component.filter = 'SomeFilter' as any;
       component.filterParameter = 'param1';
-      const onHideSubject = new Subject<void>();
-      const mockRef = { content: { selectedData: [] } } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref } = makeRef([]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       component.openDictionarySearch(0, component.fa.controls[0]);
       expect(modalService.show).toHaveBeenCalled();
     });
 
     it('should use seed parameter when provided', () => {
-      const onHideSubject = new Subject<void>();
-      const mockRef = { content: { selectedData: [] } } as any;
-      spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
+      const { ref } = makeRef([]);
+      spyOn(modalService, 'show').and.returnValue(ref);
 
       component.openDictionarySearch(0, component.fa.controls[0], 'mySeed');
       expect(modalService.show).toHaveBeenCalled();
+    });
+
+    // ── Regression tests for AB#1666936 ──────────────────────────────────────
+
+    it('should not respond to the global modalService.onHide', () => {
+      // The fix scopes onHide to bsModalRef.onHide so sibling-modal closes do
+      // not amplify and stale-fire our callback.
+      const globalOnHide = new Subject<void>();
+      Object.defineProperty(modalService, 'onHide', { get: () => globalOnHide, configurable: true });
+      const { ref, hide } = makeRef([{ OID: 40, Name: 'Accidental', Code: '40' }]);
+      spyOn(modalService, 'show').and.returnValue(ref);
+
+      const item = component.fa.controls[0];
+      component.openDictionarySearch(0, item);
+
+      // Sibling modal hide — must NOT update the item.
+      globalOnHide.next();
+      expect(item.get('Parameter').value?.OID ?? 0).not.toEqual(40);
+
+      // Our modal hide — must update the item.
+      hide.next();
+      expect(item.get('Parameter').value.OID).toEqual(40);
+    });
+
+    it('should not fire twice when the same modal ref emits onHide twice', () => {
+      const { ref, hide } = makeRef([{ OID: 40, Name: 'Accidental', Code: '40' }]);
+      spyOn(modalService, 'show').and.returnValue(ref);
+
+      const item = component.fa.controls[0];
+      const changedSpy = spyOn(component['changed'], 'emit');
+      component.openDictionarySearch(0, item);
+
+      hide.next();
+      const firstCallCount = changedSpy.calls.count();
+      expect(firstCallCount).toBeGreaterThan(0);
+
+      // Mutate selectedData and emit again — take(1) must keep us from re-firing.
+      ref.content.selectedData = [{ OID: 99, Name: 'Should not apply', Code: 'NO' }];
+      hide.next();
+      expect(changedSpy.calls.count()).toBe(firstCallCount);
     });
   });
 
@@ -1037,16 +1085,15 @@ describe('DictionaryMultRComponent', () => {
     it('should set empty composedValue when displayFields produce single space in single selection', () => {
       component.displayBoth = true;
       component.displayFields = ['Name'];
-      const onHideSubject = new Subject<void>();
+      const refOnHide = new Subject<void>();
       const mockContent = { selectedData: [{ OID: 40, Name: undefined }] };
-      const mockRef = { content: mockContent } as any;
+      const mockRef = { content: mockContent, onHide: refOnHide.asObservable() } as any;
       spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
 
       const item = component.fa.controls[0];
       component.openDictionarySearch(0, item);
 
-      onHideSubject.next(undefined);
+      refOnHide.next();
       expect(component).toBeTruthy();
     });
   });
@@ -1055,21 +1102,20 @@ describe('DictionaryMultRComponent', () => {
     it('should set empty composedValue when displayFields produce single space in multi selection', () => {
       component.displayBoth = true;
       component.displayFields = ['Name'];
-      const onHideSubject = new Subject<void>();
+      const refOnHide = new Subject<void>();
       const mockContent = {
         selectedData: [
           { OID: 40, Name: undefined },
           { OID: 53, Name: undefined },
         ],
       };
-      const mockRef = { content: mockContent } as any;
+      const mockRef = { content: mockContent, onHide: refOnHide.asObservable() } as any;
       spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
 
       const lastIndex = component.fa.length - 1;
       component.openDictionarySearch(lastIndex, component.fa.controls[lastIndex]);
 
-      onHideSubject.next(undefined);
+      refOnHide.next();
       expect(component.fa.length).toBeGreaterThanOrEqual(2);
     });
   });
@@ -1147,16 +1193,15 @@ describe('DictionaryMultRComponent', () => {
     it('should set empty composedValue when two displayFields produce single space in single selection', () => {
       component.displayBoth = true;
       component.displayFields = ['Code', 'Name'];
-      const onHideSubject = new Subject<void>();
+      const refOnHide = new Subject<void>();
       const mockContent = { selectedData: [{ OID: 40, Code: '', Name: '' }] };
-      const mockRef = { content: mockContent } as any;
+      const mockRef = { content: mockContent, onHide: refOnHide.asObservable() } as any;
       spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
 
       const item = component.fa.controls[0];
       component.openDictionarySearch(0, item);
 
-      onHideSubject.next(undefined);
+      refOnHide.next();
       expect(component).toBeTruthy();
     });
   });
@@ -1165,22 +1210,67 @@ describe('DictionaryMultRComponent', () => {
     it('should set empty composedValue when two displayFields produce single space in multi selection', () => {
       component.displayBoth = true;
       component.displayFields = ['Code', 'Name'];
-      const onHideSubject = new Subject<void>();
+      const refOnHide = new Subject<void>();
       const mockContent = {
         selectedData: [
           { OID: 40, Code: '', Name: '' },
           { OID: 53, Code: '', Name: '' },
         ],
       };
-      const mockRef = { content: mockContent } as any;
+      const mockRef = { content: mockContent, onHide: refOnHide.asObservable() } as any;
       spyOn(modalService, 'show').and.returnValue(mockRef);
-      Object.defineProperty(modalService, 'onHide', { get: () => onHideSubject, configurable: true });
 
       const lastIndex = component.fa.length - 1;
       component.openDictionarySearch(lastIndex, component.fa.controls[lastIndex]);
 
-      onHideSubject.next(undefined);
+      refOnHide.next();
       expect(component.fa.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  describe('modal dictSearchBy initialization', () => {
+    it('should set dictSearchBy to Code when searchIndices is Code', () => {
+      component.searchIndices = 'Code' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Code');
+    });
+
+    it('should set dictSearchBy to Code when searchIndices is CodeName', () => {
+      component.searchIndices = 'CodeName' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Code');
+    });
+
+    it('should set dictSearchBy to Description when searchIndices is Name', () => {
+      component.searchIndices = 'Name' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should default dictSearchBy to Description when searchIndices is null', () => {
+      component.searchIndices = null;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
     });
   });
 });

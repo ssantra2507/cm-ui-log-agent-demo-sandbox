@@ -1,0 +1,20 @@
+/** Test ids for encounter. Imported by the component and by its e2e page object. */
+export const EncounterTestIds = {
+  cmFieldRulesIcon: 'encounter-cm-field-rules-icon',
+  cmAppGenerateDocuments: 'encounter-cm-app-generate-documents',
+  symplTertiaryButton: 'encounter-sympl-tertiary-button',
+  symplTertiaryButton2: 'encounter-sympl-tertiary-button-2',
+  openCommentsPanelBtn: 'encounter-open-comments-panel-btn',
+  helpBtn: 'encounter-help-btn',
+  cmEncounterEncounterGeneral: 'encounter-cm-encounter-encounter-general',
+  cmEncounterOther: 'encounter-cm-encounter-other',
+  cmEncounterMedical: 'encounter-cm-encounter-medical',
+  cmEncounterHistory: 'encounter-cm-encounter-history',
+  cmEncounterDiagnosis: 'encounter-cm-encounter-diagnosis',
+  cmEncounterProceduresDrgs: 'encounter-cm-encounter-procedures-drgs',
+  cmTabUserFields: 'encounter-cm-tab-user-fields',
+  saveCloseBtn: 'encounter-save-close-btn',
+  saveBtn: 'encounter-save-btn',
+  cancelBtn: 'encounter-cancel-btn',
+  closeBtn: 'encounter-close-btn',
+} as const;

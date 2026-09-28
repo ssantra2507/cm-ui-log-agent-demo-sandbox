@@ -1,0 +1,107 @@
+<div class="grid-section claims-grid">
+  <div class="grid-title">Referrals</div>
+  <p-table [value]="rows.controls" styleClass="p-datatable-sm claims-grid-table">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Department Referred To</th>
+        <th>Referral Date</th>
+        <th>Action</th>
+        <th>Disposition</th>
+        <th class="grid-actions-col">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr
+        [formGroup]="asGroup(row)"
+        [class.expense-row-selected]="rowIndex === selectedIndex"
+        (click)="selectRow(rowIndex)"
+      >
+        <td>
+          <cm-dictionary formControlName="RefDepartment" dictionary="Departments" fieldLabelText="Department Referred To" [readonly]="isInquiry" [attr.data-testid]="testIds.refDepartment + '-' + rowIndex"></cm-dictionary>
+        </td>
+        <td>
+          <cm-date formControlName="Date" [readonly]="isInquiry" [attr.data-testid]="testIds.date + '-' + rowIndex"></cm-date>
+        </td>
+        <td>
+          <cm-dictionary formControlName="Action" dictionary="Actions" fieldLabelText="Action" [readonly]="isInquiry" [attr.data-testid]="testIds.action + '-' + rowIndex"></cm-dictionary>
+        </td>
+        <td>
+          <cm-dictionary formControlName="Disposition" dictionary="Dispositions" fieldLabelText="Disposition" [readonly]="isInquiry" [attr.data-testid]="testIds.disposition + '-' + rowIndex"></cm-dictionary>
+        </td>
+        <td class="grid-actions-col">
+          @if (!isInquiry) {
+          <sympl-tertiary-button icon="si-trash-2" (click)="$event.stopPropagation(); onRemoveRow(rowIndex)" aria-label="Remove referral" [attr.data-testid]="testIds.removeReferralBtn + '-' + rowIndex"></sympl-tertiary-button>
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="grid-empty">No records.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+  @if (!isInquiry) {
+  <sympl-secondary-button icon="si-plus" text="Add" (click)="addRow.emit()" [attr.data-testid]="testIds.addBtn"></sympl-secondary-button>
+  }
+</div>
+
+@if (selectedIndex >= 0) {
+<div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3" [formGroup]="asGroup(rows.at(selectedIndex))">
+  <span class="cm-twisty-icon" (click)="toggleDetail()">
+    <sympl-icon
+      [name]="detailExpanded ? 'si-chevron-down si-sm me-1' : 'si-chevron-right si-sm me-1'"
+      class="cm-twisty-backgroundcolor"
+    ></sympl-icon>
+    <span class="cm-row-position cm-twisty-backgroundcolor">
+      Details for {{ selectedDeptName || 'referral' }}
+    </span>
+  </span>
+  @if (detailExpanded) {
+  <div class="container-fluid form-section pt-2">
+    <div class="row pt-1">
+      <div class="col-md-3"><label>Person</label></div>
+      <div class="col-md-3">
+        <cm-text formControlName="Person" [readonly]="isInquiry" [attr.data-testid]="testIds.person"></cm-text>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-md-3"><label>Response Expected</label></div>
+      <div class="col-md-3 form-icon-wrapper">
+        <cm-date formControlName="DateResponseExpected" [readonly]="isInquiry" [attr.data-testid]="testIds.dateResponseExpected"></cm-date>
+      </div>
+      <div class="col-md-3"><label>Response Date</label></div>
+      <div class="col-md-3 form-icon-wrapper">
+        <cm-date formControlName="DateResponseReceived" [readonly]="isInquiry" [attr.data-testid]="testIds.dateResponseReceived"></cm-date>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-md-3"><label>Reason</label></div>
+      <div class="col-md-9">
+        <cm-comment
+          formControlName="Reason"
+          [secure]="secureReason"
+          [override]="secureOverride"
+          [viewonly]="isInquiry"
+          [inquire]="isInquiry"
+          [attr.data-testid]="testIds.reason"
+        ></cm-comment>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-md-3"><label>Comments</label></div>
+      <div class="col-md-9">
+        <cm-comment
+          formControlName="Comments"
+          [secure]="secureComments"
+          [override]="secureOverride"
+          [viewonly]="isInquiry"
+          [inquire]="isInquiry"
+          [attr.data-testid]="testIds.comments"
+        ></cm-comment>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+}

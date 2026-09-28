@@ -668,6 +668,25 @@ sympl-accordion-item.hydrated.midastab-invalid > button > span {
   padding: 0.5rem 0.5rem;
 }
 
+/* Module tabs sized to their label instead of stretched across the container
+   (matches Quality Management and the Figma markups). Opt in by omitting
+   `justified` on the <tabset> and adding this class. */
+.cm-module-tabs > ul.nav {
+  // Inset the strip from the card edge, matching the 1rem gutter in the markups.
+  padding-left: 1rem;
+
+  > li.nav-item > a.nav-link {
+    padding: 0.375rem 1rem;
+  }
+
+  // Inactive tabs carry a subtle rule. `:not(.active)` is required: this selector
+  // is more specific than the shared `.nav-link.active` underline, so without it
+  // the active tab would lose its heavier 0.125rem border.
+  > li.nav-item > a.nav-link:not(.active) {
+    border-bottom: 0.0625rem solid var(--alloy-alias-color-border-midtone);
+  }
+}
+
 /*  Theme for boostrap datepicker */
 .bs-datepicker-container {
   padding: 0rem;
@@ -1292,7 +1311,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .card-area {
-  height: calc(100% - 6.3rem);
+  height: calc(100dvh - 11.5rem);
   width: 100%;
   padding-top: 1.563rem;
   padding-left: 3.25rem;
@@ -1800,6 +1819,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .modal-title {
   @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
+.heading-small {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
 .heading-xsmall {
   @include typography-content(headingxs, --alloy-alias-color-text-strong);
 }
@@ -1893,7 +1915,9 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
     lib-focus-entry,
     app-risk-event,
     cm-risk-mgmt-patient-relations,
-    cm-quality-management
+    cm-quality-management,
+    cm-app-blood-bank,
+    cm-app-critical-care
   )
   + .side-bar {
   .sidenav-section,
@@ -1928,7 +1952,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
-.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management) + .side-bar {
+.left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, cm-quality-management, cm-app-blood-bank, cm-app-critical-care) + .side-bar {
   .sidenav-section,
   .sidenav-section-Document {
     height: calc(100dvh - 2.1rem);
@@ -1947,6 +1971,36 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 
 @media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
   .content-wrapper-sidebar-open > app-risk-event > .container-fluid > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-risk-mgmt-workers-compensation > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-workers-compensation > .container-fluid > .row > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-risk-mgmt-employee-health > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-employee-health > .container-fluid > .row > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-claims-mgmt > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-claims-mgmt > .container-fluid > .row > .lower-btn-row {
     padding-right: 0.6rem !important;
   }
 }
@@ -1978,7 +2032,7 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
+  .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management, cm-app-blood-bank, cm-app-critical-care)
     + .side-bar {
     .sidenav-section,
     .sidenav-section-Document {
@@ -2069,4 +2123,12 @@ body.timeline-sidebar-open .left-container {
       margin: 0 !important;
     }
   }
+}
+
+// Editable-grid invalid-row marker. Any inline-edit row whose FormGroup is invalid gets a red bar on
+// its first cell (leading edge only), so a disabled "Add ..." button or a failed Save points at the
+// offending row rather than only raising a generic message. AB#1705532: scoped to :first-child so only
+// one bar appears per row instead of one per cell. Global — shared invalid-row containment contract.
+.invalid-row > td:first-child {
+  box-shadow: inset 0.1875rem 0 0 0 var(--alloy-alias-color-status-critical-strong);
 }

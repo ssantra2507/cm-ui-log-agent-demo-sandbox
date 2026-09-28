@@ -51,8 +51,13 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
             {{ validationError(formControl, '', false) }}
           </span>
+          @if (!fieldData.inGrid) {
+          <div class="field-icons-overlay ps-3">
+            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+          </div>
+          }
         </div>
-        <div *ngIf="!fieldData.inGrid" class="col-3 ps-3">
+        <div *ngIf="!fieldData.inGrid && !to.hideIcons" class="col-3 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>
@@ -68,6 +73,15 @@ import { FormlyBaseComponent } from '../formly-base.component';
       }
       .form-icon-wrapper {
         position: relative;
+        contain: layout;
+      }
+      .field-icons-overlay {
+        position: absolute;
+        left: 100%;
+        top: 0;
+        display: flex;
+        align-items: flex-start;
+        white-space: nowrap;
       }
       .text-invalid {
         color: #dc3545;

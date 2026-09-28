@@ -577,6 +577,8 @@ export class FocusEntryComponent
     this.submittedInvalid = this.theForm.invalid;
     this.closeEvent = 'Save';
 
+    this.syncCompletedToRules();
+
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
@@ -953,7 +955,26 @@ export class FocusEntryComponent
   public toggleValue(event) {
     this.isCompletedStatus = event.detail;
     this.theForm.get('completed').setValue(this.isCompletedStatus);
+    this.syncCompletedToRules();
   }
+
+  /** Rules read Completed from appVarData snapshot taken at init, so push live toggles into that snapshot. */
+  private syncCompletedToRules(): void {
+    const completedAppVarOID = this.theData?.CompletedAppVarOID;
+    if (!completedAppVarOID || !this.child) {
+      return;
+    }
+    // Rule conditions compare the Completed appVar against 'Y'/'N'.
+    const completedValue = this.theForm.get('completed')?.value ? 'Y' : 'N';
+
+    const completedDataEntry = this.theData?.Data?.find((d) => d.ApplicationVariableOID === completedAppVarOID);
+    if (completedDataEntry) {
+      completedDataEntry.LogicalValue = completedValue;
+      completedDataEntry.DisplayValue = completedValue;
+    }
+    this.child.updateAppVarData(completedAppVarOID, completedValue);
+  }
+
   /** This asynchronous validator takes the entered value of the FocusID and makes sure it doesn't already exist.
    * @return Reference to async validator function
    */

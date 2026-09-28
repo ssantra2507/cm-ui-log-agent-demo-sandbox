@@ -1,0 +1,90 @@
+<!-- Interviews (expandable-row grid) -->
+<cm-eh-expandable-grid
+  [theForm]="theForm"
+  arrayName="Interviews"
+  [isInquiry]="isInquiry"
+  titleValue="Interviews"
+  entityLabel="interview"
+  addButtonText="Add interview"
+  emptyMessage="No interviews have been added."
+  [columnCount]="4"
+  fileTitle="Interview"
+  [hasDuplicate]="true"
+  [tabIsSelected]="tabIsSelected"
+  [rowBuilder]="interviewRowBuilder"
+  [headerTemplate]="intHeader"
+  [summaryTemplate]="intSummary"
+  [detailTemplate]="intDetail"
+  (rowExpanded)="onRowExpanded($event)"
+  (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.interviews"
+></cm-eh-expandable-grid>
+
+<ng-template #intHeader>
+  <th>Date</th><th>Time</th><th class="required-table-header">Person Interviewed</th>
+</ng-template>
+
+<ng-template #intSummary let-row let-i="i" let-expand="expand">
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('DateOfInterview')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfInterview')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('TimeOfInterview')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('TimeOfInterview')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('PersonInterviewed')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('PersonInterviewed')?.value || '—' }}</td>
+</ng-template>
+
+<ng-template #intDetail let-row>
+  <form [formGroup]="row">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      @if (row?.errors?.personInterviewedRequired) {
+      <span class="text-invalid pt-0 ps-0 prompt-required-error">Person Interviewed is required when a Date or Time is entered.</span>
+      }
+      <!-- Former collapsed-row columns — now editable here so they are not orphaned (r2 D3). The
+           conditional Person-Interviewed validator re-evaluates on each of these changes. -->
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfInterview"
+            [readonly]="isInquiry"
+            (changed)="onInterviewChange(row)"
+            [currentDateError]="validationError(row?.get('DateOfInterview'), 'Date')"
+            [cmclass]="hasError(row?.get('DateOfInterview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfInterview"
+          ></cm-date>
+          @if (hasError(row?.get('DateOfInterview'))) {
+          <span class="text-invalid">{{ validationError(row?.get('DateOfInterview'), 'Date') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Time</label>
+          <cm-time
+            formControlName="TimeOfInterview"
+            [readonly]="isInquiry"
+            (changed)="onInterviewChange(row)"
+            [cmclass]="hasError(row?.get('TimeOfInterview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.timeOfInterview"
+          ></cm-time>
+          @if (hasError(row?.get('TimeOfInterview'))) {
+          <span class="text-invalid">{{ validationError(row?.get('TimeOfInterview'), 'Time') }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4">
+          <label>Person Interviewed<span class="req">&nbsp;*</span></label>
+          <cm-text
+            formControlName="PersonInterviewed"
+            [maxlength]="40"
+            [readonly]="isInquiry"
+            (changed)="onInterviewChange(row)"
+            [cmclass]="hasError(row?.get('PersonInterviewed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.personInterviewed"
+          ></cm-text>
+          @if (hasError(row?.get('PersonInterviewed'))) {
+          <span class="text-invalid">{{ validationError(row?.get('PersonInterviewed'), 'Person Interviewed') }}</span>
+          }
+        </div>
+      </div>
+      <div class="row pt-2">
+        <label>Interview Notes</label>
+        <cm-comment fullheight="true" formControlName="InterviewNotes" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.interviewNotes"></cm-comment>
+      </div>
+    </div>
+  </form>
+</ng-template>

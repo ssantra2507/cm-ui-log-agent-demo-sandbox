@@ -1,0 +1,23 @@
+/** Test ids for exposures-tab. Imported by the component and by its e2e page object. */
+export const ExposuresTabTestIds = {
+  communicableExposures: 'exposures-tab-communicable-exposures',
+  type: 'exposures-tab-type',
+  dateOfExposure: 'exposures-tab-date-of-exposure',
+  result: 'exposures-tab-result',
+  followUpAction: 'exposures-tab-follow-up-action',
+  followUpDate: 'exposures-tab-follow-up-date',
+  patient: 'exposures-tab-patient',
+  test: 'exposures-tab-test',
+  location: 'exposures-tab-location',
+  testDate: 'exposures-tab-test-date',
+  resultDate: 'exposures-tab-result-date',
+  transmissionMode: 'exposures-tab-transmission-mode',
+  testResult: 'exposures-tab-test-result',
+  comments: 'exposures-tab-comments',
+  addEnvironmentalExposureBtn: 'exposures-tab-add-environmental-exposure-btn',
+  exposure: 'exposures-tab-exposure',
+  location2: 'exposures-tab-location-2',
+  dateFrom: 'exposures-tab-date-from',
+  dateTo: 'exposures-tab-date-to',
+  symplQuickMenu: 'exposures-tab-sympl-quick-menu',
+} as const;

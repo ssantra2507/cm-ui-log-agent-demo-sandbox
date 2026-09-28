@@ -1,8 +1,75 @@
 export type TabKey = 'GraphTab' | 'ProfileTab';
 
 import { BehaviorSubject } from 'rxjs';
-import { SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
+import { DictTerm, IndicatorValue, SmarTrackCompileCrossTab } from 'projects/cm-midas-api';
 import { CrossTabObj } from './sidebarComments';
+
+/** One category grid entry (Service/Specialty/Provider) persisted for the Manual Entry tab. */
+export interface ManualEntryCategoryState {
+  item: DictTerm;
+  values: IndicatorValue[];
+}
+
+/**
+ * Header criteria captured when a data-entry session was opened. The Manual Entry
+ * tab reverts to this snapshot when the user cancels the "Update Will Remove
+ * Existing Data" prompt, so it must survive tab/module navigation with the rest
+ * of the session state.
+ */
+export interface ManualEntrySavedFormValues {
+  indicator?: unknown;
+  startMonth?: unknown;
+  facility?: unknown;
+  selectAllFacilitiesCheckBox?: boolean;
+}
+
+/** Persisted state for the Manual Entry tab so grid data survives tab/module navigation. */
+export interface ManualEntryData {
+  // Header criteria
+  indicator?: unknown;
+  startMonth?: string;
+  facility?: unknown;
+  selectAllFacilitiesCheckBox?: boolean;
+
+  // Facility control visibility (Employee Health/Workers Comp indicators)
+  showFacilityControls?: boolean;
+  showAllFacilitiesCheckbox?: boolean;
+
+  // Facility dictionary disable state (Single facility site)
+  disableFacilityLookup?: boolean;
+
+  // Data-entry session
+  showDataEntry?: boolean;
+  activeDataTab?: 'Totals' | 'Service' | 'Specialty' | 'Provider';
+  totalMonths?: IndicatorValue[];
+  serviceEntries?: ManualEntryCategoryState[];
+  specialtyEntries?: ManualEntryCategoryState[];
+  providerEntries?: ManualEntryCategoryState[];
+  /**
+   * Raw cm-dictionarymultr rows (including any duplicate selections) for each
+   * category. Persisting these — not just the deduped *Entries — lets the multr
+   * rebuild duplicate rows on restore so the noDuplicateValidator re-fires and the
+   * inline "Duplicate entries found" error survives tab/module navigation.
+   */
+  serviceRows?: Record<string, unknown>[];
+  specialtyRows?: Record<string, unknown>[];
+  providerRows?: Record<string, unknown>[];
+  selectedServiceIndex?: number;
+  selectedSpecialtyIndex?: number;
+  selectedProviderIndex?: number;
+  providerValuesChanged?: boolean;
+
+  submittedMEForm?: boolean;
+  manualEntrySaved?: boolean;
+  /** Serialized clean grid baseline for dirty comparison; round-trips dirtiness across navigation. */
+  cleanGridSnapshot?: string | null;
+  /**
+   * Header criteria snapshot taken when the data-entry session was opened. Restored
+   * with the rest of the state so cancelling the "Update Will Remove Existing Data"
+   * prompt still reverts the header after returning from another module.
+   */
+  savedFormValues?: ManualEntrySavedFormValues | null;
+}
 
 export interface GraphTabPlaceholderMap {
   facility: BehaviorSubject<string>;
@@ -93,6 +160,8 @@ export interface IndicatorEntity {
   };
 
   crossTabData?: CrossTabObj;
+
+  manualEntryData?: ManualEntryData;
 
   profileTypeStorage?: {
     Service: {
@@ -242,6 +311,12 @@ export interface ProfileTableRow {
   isFirstCrossTabChild: boolean;
   facilityRowSpan: number;
   showFacilityName?: boolean;
+  /** True for a Numerator/Denominator row grouped under its parent rate row (indicator name ends in "(N)"/"(D)"). */
+  isNDChild?: boolean;
+  /** First N/D row directly following its parent — top of the group connector. */
+  isFirstNDChild?: boolean;
+  /** Last N/D row in the group — bottom of the group connector. */
+  isLastNDChild?: boolean;
   benchMark?: string;
   values: Record<string, string>;
   color?: string;

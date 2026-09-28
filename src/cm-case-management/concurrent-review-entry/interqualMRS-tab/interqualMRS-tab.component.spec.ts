@@ -594,6 +594,11 @@ describe('InterqualMRSTabComponent', () => {
         component.reviewMode = 'New';
         component.interQualMRSData = [];
         component.interQualMRSTemplate = { ...formGroupTemplate };
+        // Unsubscribe form subscription to prevent interference with test expectations
+        if (component['formValueSub']) {
+          component['formValueSub'].unsubscribe();
+          component['formValueSub'] = undefined;
+        }
       });
 
       it('should patch currentFormGroup with interQualData', () => {
@@ -674,6 +679,11 @@ describe('InterqualMRSTabComponent', () => {
 
   describe('deleteItem', () => {
     beforeEach(() => {
+      // Unsubscribe form subscription to prevent interference with test expectations
+      if (component['formValueSub']) {
+        component['formValueSub'].unsubscribe();
+        component['formValueSub'] = undefined;
+      }
       component.interQualMRSData = [
         { INTERQUALREVIEWID: 'REV1' },
         { INTERQUALREVIEWID: 'REV2' },
@@ -717,6 +727,7 @@ describe('InterqualMRSTabComponent', () => {
 
     it('should not change currentRow when index is 0 and no data remains', () => {
       component.interQualMRSData = [{ INTERQUALREVIEWID: 'ONLY' }] as any;
+      component.currentRow = 0; // Ensure currentRow starts at 0
       component.deleteItem(0);
       // interQualMRSData is now empty, so neither branch (index > 0 nor index === 0 && length > 0) is taken
       // currentRow was set to 0 by setCurrentRow(index) at the beginning of deleteItem
@@ -756,6 +767,46 @@ describe('InterqualMRSTabComponent', () => {
       component['interQualMRSSub'] = undefined;
       component.finishedSubscriber = new Subscription();
       expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should unsubscribe formValueSub when it exists', () => {
+      component['formValueSub'] = new Subscription();
+      const spy = spyOn(component['formValueSub'], 'unsubscribe');
+      component.ngOnDestroy();
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should subscribe to InterQualMRS form array valueChanges', () => {
+      component.ngAfterViewInit();
+      expect(component['formValueSub']).toBeDefined();
+      expect(component['formValueSub'] instanceof Subscription).toBeTrue();
+    });
+
+    it('should update interQualMRSData when form values change', () => {
+      component.theData = null;
+      component.theModel = null;
+      component.interQualMRSData = []; // Reset data
+      component.ngAfterViewInit();
+
+      const formArray = component.theForm.get('InterQualMRS') as UntypedFormArray;
+      formArray.at(0).patchValue({ INTERQUALREVIEWID: 'NEW-REV-001' });
+
+      expect(component.interQualMRSData.length).toBe(1);
+      expect((component.interQualMRSData[0] as any).INTERQUALREVIEWID).toBe('NEW-REV-001');
+    });
+
+    it('should filter out empty INTERQUALREVIEWID when form changes', () => {
+      component.interQualMRSData = []; // Reset data
+      component.ngAfterViewInit();
+
+      const formArray = component.theForm.get('InterQualMRS') as UntypedFormArray;
+      formArray.push(formBuilder.group({ INTERQUALREVIEWID: '' }));
+      formArray.at(0).patchValue({ INTERQUALREVIEWID: 'VALID-REV' });
+
+      expect(component.interQualMRSData.length).toBe(1);
+      expect((component.interQualMRSData[0] as any).INTERQUALREVIEWID).toBe('VALID-REV');
     });
   });
 });

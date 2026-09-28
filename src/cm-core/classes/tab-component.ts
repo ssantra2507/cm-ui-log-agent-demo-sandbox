@@ -9,6 +9,7 @@ import {
   QueryList,
   ViewChildren,
 } from '@angular/core';
+import type { ChangeDetectorRef } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -135,6 +136,15 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     return field?.invalid;
   }
 
+  /** Row-action menu shown by `sympl-quick-menu` — dynamically disables Duplicate when array is invalid
+   * (per `common-grid-pattern.md` §3). Delete is never disabled (escape hatch). */
+  public getRowMenuItems(arrayName: string) {
+    return [
+      { text: 'Duplicate row', icon: 'pi si-copy', key: 'Duplicate', disabled: this.isInquiry || this.isGridInvalid(arrayName) },
+      { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: this.isInquiry },
+    ];
+  }
+
   /** Get CSS classes for grid div wrapper */
   public getGridClasses(gridName: string): Object {
     return this.setClasses(
@@ -178,9 +188,17 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     return this.modalService.onHide as EventEmitter<void>;
   }
 
+  /** Forces `required`-class messages to render without waiting for a save attempt, for the case where an
+   * editable grid has just blocked the user from leaving / duplicating / collapsing an invalid row.
+   * `Utilities.hasError` hides a *lone* `required` / `conditionallyRequired` error until `submittedInvalid`,
+   * so a freshly-added row with a blank mandatory field would otherwise be blocked with no message
+   * anywhere on screen. Grids that own the block set this via their `blockedRowErrorsChange` output and
+   * clear it again as soon as the row validates. Default false: no behaviour change for tabs that don't. */
+  public blockedRowErrors = false;
+
   /** hasError determines if the field has an error. */
   public hasError(field: AbstractControl): boolean {
-    return Utilities.hasError(field, this.submittedInvalid);
+    return Utilities.hasError(field, this.submittedInvalid || this.blockedRowErrors);
   }
 
   /** validationError returns the error message for the field in error
@@ -191,7 +209,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param fieldLabel field label
    */
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
-    return Utilities.validationError(field, fieldLabel, this.submittedInvalid);
+    return Utilities.validationError(field, fieldLabel, this.submittedInvalid || this.blockedRowErrors);
   }
 
   /**
@@ -587,11 +605,12 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param modalRef is the modal reference being used to attach a file.
    * @param isViewOnly is set to true if the file upload is in view only mode
    * @param title is the form title so that the attachments form will say Attachments - title
-   * @param modalService is the bsModalservice used to host the modalRef
+   * @param fileControlToRefresh optional array of control names to refresh
+   * @param changeDetectorRef optional ChangeDetectorRef for triggering change detection
    */
-  AttachFile(item, modalRef: BsModalRef, isViewOnly: boolean, title: string, fileControlToRefresh?: []) {
+  AttachFile(item, modalRef: BsModalRef, isViewOnly: boolean, title: string, fileControlToRefresh?: [], changeDetectorRef?: ChangeDetectorRef) {
     const f = new Filefunctions();
-    f.AttachFile(item, modalRef, isViewOnly, title, this.modalService, fileControlToRefresh);
+    f.AttachFile(item, modalRef, isViewOnly, title, this.modalService, fileControlToRefresh, undefined, undefined, undefined, changeDetectorRef);
   }
 
   /** Count the number of files at the type-level.  This passthrough function is made in order to allow inheritance to commonly shared functionality.

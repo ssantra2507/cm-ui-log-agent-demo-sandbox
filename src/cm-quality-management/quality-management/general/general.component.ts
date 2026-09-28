@@ -529,6 +529,25 @@ export class GeneralComponent
   }
 
   /**
+   * Override AttachFile to pass ChangeDetectorRef for immediate view updates
+   * @param item is the object which the files are being attached to
+   * @param modalRef is the modal reference being used to attach a file
+   * @param isViewOnly is set to true if the file upload is in view only mode
+   * @param title is the form title so that the attachments form will say Attachments - title
+   * @param fileControlToRefresh optional array of control names to refresh
+   */
+  AttachFile(
+    item: UntypedFormGroup,
+    modalRef: BsModalRef,
+    isViewOnly: boolean,
+    title: string,
+    fileControlToRefresh?: []
+  ) {
+    // Pass ChangeDetectorRef to parent so it can trigger change detection after file operations complete
+    super.AttachFile(item, modalRef, isViewOnly, title, fileControlToRefresh, this.cdRef);
+  }
+
+  /**
    * showFileNumber - returns the number of files attached and also does an error check to update validation message
    * @param item Control used for file count
    */

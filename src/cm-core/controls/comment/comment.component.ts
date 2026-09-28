@@ -118,8 +118,16 @@ export class CommentComponent
 
   private EpisodeOID: string;
 
-  /** showNewCommentLabel value consider maintain old comments state when switch module to module  */
-  public showNewCommentLabel: boolean = false;
+  /**
+   * showNewCommentLabel value consider maintain old comments state when switch module to module.
+   *
+   * Also settable directly as an input: the setTemplateParams() path is a single BehaviorSubject, so a
+   * form with several inline comment fields can only ever register one of them — the rest fell back to
+   * the hardcoded "Add Comment" label. Declaring it an @Input lets a template opt in per control
+   * (alongside [templateText]); setTemplateParams() still overwrites it for registered ids, so every
+   * existing consumer is unaffected.
+   */
+  @Input() public showNewCommentLabel: boolean = false;
 
   public elemDetails;
 
@@ -486,14 +494,21 @@ export class CommentComponent
           const iframe = this.elementRef?.nativeElement.querySelector('.new-comment > iframe');
           const iframeDoc = iframe?.contentDocument || iframe?.contentWindow?.document;
           const editable = iframeDoc?.body;
-          editable?.focus();
 
-          const selection = iframeDoc?.getSelection();
-          const range = iframeDoc?.createRange();
-          range?.selectNodeContents(editable);
-          range?.collapse(false);
-          selection?.removeAllRanges();
-          selection?.addRange(range);
+          if (!editable || !iframeDoc) {
+            return;
+          }
+
+          editable.focus();
+
+          const selection = iframeDoc.getSelection();
+          const range = iframeDoc.createRange();
+          if (selection && range && editable) {
+            range.selectNodeContents(editable);
+            range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+          }
         });
       }
     }
@@ -627,6 +642,8 @@ export class CommentComponent
     }
     if (!fullText || fullText === '') {
       oldcommentref.clear();
+      // Also clear NewComment so InvisibleAndDelete leaves no residual comment text
+      this.commentForm.get('NewComment')?.setValue('', { emitEvent: false });
     }
     if (this.secure) {
       let newComment = '';

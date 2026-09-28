@@ -76,10 +76,12 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
   @Input() nonPatientName: string = null;
+  @Input() extID: string;
   // using these dummyvariables to show the behavior of grid data on search and clear action button
   // will be removed once we integrate actual api based on document, group document , function, patient and encounter
   @Input() docListUtilityPayload: ReporTrackDocumentListQuery;
   @Input() isDocListUtility: boolean = false;
+  discardCleanupFromUtility: boolean = false;
   @Input() styleGrid: boolean = false;
   @Input() typeOfSelection: string;
   @HostBinding('class.style-grid') get isStyleGrid() {
@@ -266,7 +268,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   ngOnInit(): void {
     this.storageKey = this.styleGrid
       ? `docList_CMDL`
-      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
+      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID || this.extID || 0}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
@@ -314,6 +316,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
         this.storeCurrentPageData();
+      }
+    });
+    this.subSink.sink = this.sidebarCommentService.getDocumentDetails().subscribe((details) => {
+      if (details && typeof details === 'object' && 'discardCleanup' in details) {
+        this.discardCleanupFromUtility = (details as { discardCleanup?: boolean }).discardCleanup ?? false;
       }
     });
 
@@ -872,10 +879,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       delete existingData.invalidPage;
       delete existingData.invalidDocumentOID;
     }
-
-    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+    if (!this.discardCleanupFromUtility) {
+      sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+    }
   }
-
   public saveDocumentList() {
     if (!this.storageKey) {
       return of(null);
@@ -984,7 +991,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const documentName = control.get('DocumentName')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID && !deleteOrSave) {
-        if (valuechange || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const liveFiles = ((files ?? []) as Array<any>).filter((f) => f?.File?.OID > 0);
+        if (valuechange || liveFiles.length > 0) {
           if (!valuechange) {
             control.get('Files').markAsDirty();
             control.get('Files').markAllAsTouched();
@@ -992,7 +1001,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           existingData[docOID] = {
             DocumentComment: comment,
             DocumentName: documentName,
-            Files: files,
+            Files: liveFiles,
+          };
+        } else if (existingData[docOID]) {
+          // every attachment was removed and the comment was not edited: clear the stored file
+          // snapshot (keeping any already-saved comment) so restorePageData cannot re-add a
+          // deleted file that the server no longer returns.
+          existingData[docOID] = {
+            ...existingData[docOID],
+            DocumentName: documentName,
+            Files: [],
           };
         }
       } else if (docOID === existingData.invalidDocumentOID && deleteOrSave) {

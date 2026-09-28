@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { NgZone } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AvoidableDeniedComponent, AppRouteReuseStrategy } from 'src/cm-case-management/avoidable-denied/avoidable-denied.component';
 import {
@@ -8,8 +7,6 @@ import {
   HelpService as ApiHelpService,
   PatientService as ApiPatientService,
   HomeService as ApiHomeService,
-  DictFilter,
-  Dictionary,
   SecureCommentInfo,
   WorklistService,
   DocumentViewerService,
@@ -40,12 +37,10 @@ import { CoreService, HomeService, PatientService } from 'src/cm-services/public
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { FormArray, FormControl, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { EntriesComponent } from './entries/entries.component';
 import { CmCaseManagementService } from '../cm-case-management.service';
-import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
-import { CMComponent } from 'src/cm-model/public-api';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 describe('AvoidableDeniedComponent', () => {
@@ -59,65 +54,24 @@ describe('AvoidableDeniedComponent', () => {
   // Saved references so sidebar tests can call the real methods
   let originalRegisterForSidebarDoc: () => void;
   let originalRegisterForSidebarComments: () => void;
-  let scrollbarDiv: HTMLElement;
-
-  beforeAll(() => {
-    // The component's loadTheData() schedules a setTimeout(..., 500) that calls
-    // scrollContainer.setAttribute(...). In tests the element doesn't exist, causing
-    // "Cannot read properties of undefined (reading 'setAttribute')" in afterAll.
-    // Providing the element for the whole suite prevents the crash.
-    scrollbarDiv = document.createElement('div');
-    scrollbarDiv.className = 'scrollbar';
-    document.body.appendChild(scrollbarDiv);
-  });
-
-  afterAll((done) => {
-    // Wait > 500 ms so the pending setTimeout from loadTheData() fires while
-    // scrollbarDiv is still present, then clean up.
-    setTimeout(() => {
-      if (scrollbarDiv?.parentNode) {
-        scrollbarDiv.parentNode.removeChild(scrollbarDiv);
-      }
-      done();
-    }, 600);
-  });
 
   afterEach(() => {
-    // Unsubscribe from all subscriptions in the component
+    try {
+      component?.ngOnDestroy();
+    } catch { }
+
     if (component?.['subSink']) {
       try {
         component['subSink'].unsubscribe();
-      } catch (e) {
-        // ignore unsubscribe errors
-      }
+      } catch { }
     }
 
-    // Drain any pending HTTP requests to prevent NG0205 (Injector already destroyed)
     try {
-      const pendingRequests = httpMock?.match(() => true) || [];
-      pendingRequests.forEach((req) => {
-        try {
-          req.flush(null);
-        } catch (e) {
-          // Request may have already been handled or injector destroyed
-        }
-      });
-    } catch (e) {
-      // Suppress all errors - injector may already be destroyed
-    }
-    
-    // Verify no outstanding requests remain (suppress error if there are unexpected ones)
-    try {
-      httpMock?.verify();
-    } catch (e) {
-      // Suppress verification errors - injector may be destroyed
-    }
-    
+      httpMock?.verify({ ignoreCancelled: true });
+    } catch { }
     try {
       fixture?.destroy();
-    } catch (e) {
-      // Suppress errors during fixture destruction
-    }
+    } catch { }
   });
 
   beforeEach(async () => {

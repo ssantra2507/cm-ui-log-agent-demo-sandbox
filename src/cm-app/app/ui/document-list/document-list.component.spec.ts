@@ -99,6 +99,9 @@ describe('DocumentListComponent', () => {
       getDocumentSidebarStatus: jasmine
         .createSpy('getDocumentSidebarStatus')
         .and.returnValue(sidebarStatusSubject.asObservable()),
+      getDocumentDetails: jasmine
+        .createSpy('getDocumentDetails')
+        .and.returnValue(new Subject<any>().asObservable()),
       doclistComments: new Subject<boolean>(),
     };
 
@@ -2175,6 +2178,34 @@ describe('DocumentListComponent', () => {
       );
       expect(savedArg.expandedDocumentOID).toEqual([-1, -1]);
     });
+
+    it('should not write to sessionStorage when discardCleanupFromUtility is true', () => {
+      component.discardCleanupFromUtility = true;
+      component.theForm = new FormArray([
+        fb.group({
+          DocumentComment: ['test'],
+          DocumentOID: [1],
+          DocumentName: ['Doc1'],
+          Files: fb.array([]),
+        }),
+      ]) as unknown as FormGroup;
+      component['storeCurrentPageData']();
+      expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    });
+
+    it('should write to sessionStorage when discardCleanupFromUtility is false', () => {
+      component.discardCleanupFromUtility = false;
+      component.theForm = new FormArray([
+        fb.group({
+          DocumentComment: ['test'],
+          DocumentOID: [1],
+          DocumentName: ['Doc1'],
+          Files: fb.array([]),
+        }),
+      ]) as unknown as FormGroup;
+      component['storeCurrentPageData']();
+      expect(sessionStorage.setItem).toHaveBeenCalled();
+    });
   });
 
   // ─── saveDocumentList ────────────────────────────────────────────
@@ -2407,6 +2438,152 @@ describe('DocumentListComponent', () => {
       const existingData: any = {};
       component.saveAndDeleteIterate(formArray, existingData, false);
       expect(Object.keys(existingData).length).toBe(0);
+    });
+
+    it('should clear stored Files when the last attachment was removed', () => {
+      const group = fb.group({
+        DocumentComment: [''],
+        DocumentOID: [7],
+        DocumentName: ['Doc7'],
+        Files: fb.array([]),
+      });
+      const formArray = new FormArray([group]);
+      const existingData: any = {
+        '7': { DocumentComment: '', DocumentName: 'Doc7', Files: [{ File: { OID: 9, Name: 'gone.pdf' } }] },
+      };
+      component.saveAndDeleteIterate(formArray, existingData, false);
+      expect(existingData['7'].Files).toEqual([]);
+    });
+
+    it('should keep an already-saved comment when clearing removed attachments', () => {
+      const group = fb.group({
+        DocumentComment: ['saved comment'],
+        DocumentOID: [7],
+        DocumentName: ['Doc7'],
+        Files: fb.array([]),
+      });
+      const formArray = new FormArray([group]);
+      const existingData: any = {
+        '7': {
+          DocumentComment: 'saved comment',
+          DocumentName: 'Doc7',
+          Files: [{ File: { OID: 9, Name: 'gone.pdf' } }],
+        },
+      };
+      component.saveAndDeleteIterate(formArray, existingData, false);
+      expect(existingData['7'].DocumentComment).toBe('saved comment');
+      expect(existingData['7'].Files).toEqual([]);
+    });
+
+    it('should not create an entry for an untracked row that has no files and no dirty comment', () => {
+      const group = fb.group({
+        DocumentComment: [''],
+        DocumentOID: [8],
+        DocumentName: ['Doc8'],
+        Files: fb.array([]),
+      });
+      const formArray = new FormArray([group]);
+      const existingData: any = {};
+      component.saveAndDeleteIterate(formArray, existingData, false);
+      expect(existingData['8']).toBeUndefined();
+    });
+
+    it('should store only files with OID > 0 when some attachments remain', () => {
+      const group = fb.group({
+        DocumentComment: [''],
+        DocumentOID: [9],
+        DocumentName: ['Doc9'],
+        Files: fb.array([
+          fb.group({ File: { OID: 5, Name: 'kept.pdf' } }),
+          fb.group({ File: { OID: 0, Name: 'placeholder' } }),
+        ]),
+      });
+      const formArray = new FormArray([group]);
+      const existingData: any = {};
+      component.saveAndDeleteIterate(formArray, existingData, false);
+      expect(existingData['9'].Files.length).toBe(1);
+      expect(existingData['9'].Files[0].File.OID).toBe(5);
+    });
+
+    it('should drop the stale file when only one of two attachments remains', () => {
+      const group = fb.group({
+        DocumentComment: [''],
+        DocumentOID: [10],
+        DocumentName: ['Doc10'],
+        Files: fb.array([fb.group({ File: { OID: 1, Name: 'kept.pdf' } })]),
+      });
+      const formArray = new FormArray([group]);
+      const existingData: any = {
+        '10': {
+          DocumentComment: '',
+          DocumentName: 'Doc10',
+          Files: [{ File: { OID: 1, Name: 'kept.pdf' } }, { File: { OID: 2, Name: 'gone.pdf' } }],
+        },
+      };
+      component.saveAndDeleteIterate(formArray, existingData, false);
+      expect(existingData['10'].Files.length).toBe(1);
+      expect(existingData['10'].Files[0].File.OID).toBe(1);
+    });
+  });
+
+  // ─── delete-attachment round trip (store → restore) ──────────────
+  describe('deleted attachment round trip', () => {
+    let store: Record<string, string>;
+
+    const buildRow = (files: Array<any>) =>
+      new FormArray([
+        fb.group({
+          DocumentComment: [''],
+          DocumentOID: [42],
+          DocumentName: ['Doc42'],
+          Files: fb.array(files.map((f) => fb.group({ File: f.File }))),
+        }),
+      ]) as unknown as FormGroup;
+
+    beforeEach(() => {
+      store = {};
+      component['storageKey'] = 'testKey';
+      component.discardCleanupFromUtility = false;
+      spyOn(sessionStorage, 'getItem').and.callFake((key: string) => store[key] ?? null);
+      spyOn(sessionStorage, 'setItem').and.callFake((key: string, value: string) => {
+        store[key] = value;
+      });
+    });
+
+    it('should not re-add a deleted attachment on restore', () => {
+      // 1. a row with one attachment is snapshotted into sessionStorage
+      component.theForm = buildRow([{ File: { OID: 9, Name: 'gone.pdf' } }]);
+      component['storeCurrentPageData']();
+      expect(JSON.parse(store['testKey'])['42'].Files.length).toBe(1);
+
+      // 2. the user deletes it via the Attachments modal, then the page is re-stored
+      ((component.theForm as unknown as FormArray).at(0).get('Files') as FormArray).clear();
+      component['storeCurrentPageData']();
+      expect(JSON.parse(store['testKey'])['42'].Files).toEqual([]);
+
+      // 3. paging/sorting reloads the row from the server (no files) and restores the snapshot
+      component.theForm = buildRow([]);
+      component['restorePageData']();
+      const filesArray = (component.theForm as unknown as FormArray).at(0).get('Files') as FormArray;
+      expect(filesArray.length).toBe(0);
+    });
+
+    it('should keep a surviving attachment through the same round trip', () => {
+      component.theForm = buildRow([
+        { File: { OID: 1, Name: 'kept.pdf' } },
+        { File: { OID: 2, Name: 'gone.pdf' } },
+      ]);
+      component['storeCurrentPageData']();
+
+      const filesControl = (component.theForm as unknown as FormArray).at(0).get('Files') as FormArray;
+      filesControl.removeAt(1);
+      component['storeCurrentPageData']();
+
+      component.theForm = buildRow([]);
+      component['restorePageData']();
+      const restored = (component.theForm as unknown as FormArray).at(0).get('Files') as FormArray;
+      expect(restored.length).toBe(1);
+      expect(restored.at(0).value.File.OID).toBe(1);
     });
   });
 

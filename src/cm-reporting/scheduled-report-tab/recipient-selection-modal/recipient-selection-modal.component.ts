@@ -9,6 +9,9 @@ export interface RecipientSelectionModalData {
   reportName: string;
   reportDate: Date;
   recipients: RecipientItem[];
+  title?: string;
+  description?: string;
+  submitLabel?: string;
 }
 
 export interface RecipientItem {
@@ -136,8 +139,7 @@ export class RecipientSelectionModalComponent implements OnInit, OnDestroy {
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit',
       hour12: true,
-    });
+    }).replace(',', '');
   }
 }

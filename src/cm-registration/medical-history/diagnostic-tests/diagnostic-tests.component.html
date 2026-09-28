@@ -1,0 +1,91 @@
+<cm-app-grid
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowTemplateRef]="diagnosticTestExpand"
+  [isInquiry]="isInquiry"
+  [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="true"
+  [requiredExpandRowValidation]="true"
+  [containRowErrors]="true"
+  (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+  [attr.data-testid]="testIds.cmAppGrid"
+></cm-app-grid>
+
+<!-- Inline errors are gated on `invalid && touched` (see the note in allergies.component.html) so a
+     freshly added row never renders red before the user has interacted with the field. -->
+<ng-template #diagnosticTestExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2 pb-4">
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper pr-3">
+          <label class="required">Diagnostic Test</label>
+          <cm-dictionarylocal
+            formControlName="DiagnosticTest"
+            container="body"
+            class="w-100"
+            fieldLabelText="Diagnostic Test"
+            lookuptitle="Diagnostic Tests"
+            [dictdata]="diagnosticTestDict"
+            [disabled]="isInquiry"
+            [id]="'cm_DiagnosticTest' + index"
+            [cmclass]="
+              grid?.get('DiagnosticTest')?.invalid && grid?.get('DiagnosticTest')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.diagnosticTest"
+          ></cm-dictionarylocal>
+          @if (grid?.get('DiagnosticTest')?.invalid && grid?.get('DiagnosticTest')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DiagnosticTest'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper pr-3">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfTest"
+            [disabled]="isInquiry"
+            [id]="'cm_DateOfTest' + index"
+            [cmclass]="
+              grid?.get('DateOfTest')?.invalid && grid?.get('DateOfTest')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.dateOfTest"
+          ></cm-date>
+          @if (grid?.get('DateOfTest')?.invalid && grid?.get('DateOfTest')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DateOfTest'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Results</label>
+          <cm-text
+            formControlName="TestResult"
+            [maxlength]="100"
+            [showMaxLengthError]="true"
+            [disabled]="isInquiry"
+            [id]="'cm_TestResult' + index"
+            [cmclass]="
+              grid?.get('TestResult')?.invalid && grid?.get('TestResult')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.testResult"
+          ></cm-text>
+          @if (grid?.get('TestResult')?.invalid && grid?.get('TestResult')?.touched) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('TestResult'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

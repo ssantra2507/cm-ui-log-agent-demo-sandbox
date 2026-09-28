@@ -28,6 +28,9 @@ describe('QMService', () => {
       'episodeHasReviews',
       'getQualityManagementSiteParameter',
       'getDefaultSignificance',
+      'getCriticalCare',
+      'setCriticalCare',
+      'getCriticalCareLockStatus',
     ]);
 
     apiRiskServiceMock = jasmine.createSpyObj('RiskService', ['deletePatientEpisode']);
@@ -212,6 +215,77 @@ describe('QMService', () => {
       apiQMServiceMock.getDefaultSignificance.and.returnValue(of({} as any));
       service.getDefaultSignificance(dictionary, 42);
       expect(apiQMServiceMock.getDefaultSignificance).toHaveBeenCalledWith(dictionary, 42);
+    });
+  });
+  // ===========================================================================
+  // Critical Care (CE / CI) — 7.9-QM-CriticalCare
+  // ===========================================================================
+
+  describe('getCriticalCare', () => {
+    // CriticalCareGet is EPISODE-keyed (ServerFactory.vb:2071 CriticalCareGet(EncOID, EpOID, …)), unlike
+    // BloodGet / OBGet which resolve from the encounter alone — so BOTH OIDs must go out.
+    it('should call getCriticalCare with the encounterOID, the episodeOID and inquiryMode', () => {
+      apiQMServiceMock.getCriticalCare.and.returnValue(of({} as any));
+      service.getCriticalCare(100, 500, false);
+      expect(apiQMServiceMock.getCriticalCare).toHaveBeenCalledWith(100, 500, false);
+    });
+
+    it('should pass inquiryMode true through for an inquiry launch', () => {
+      apiQMServiceMock.getCriticalCare.and.returnValue(of({} as any));
+      service.getCriticalCare(100, 500, true);
+      expect(apiQMServiceMock.getCriticalCare).toHaveBeenCalledWith(100, 500, true);
+    });
+
+    // A new episode has no OID yet; the server allocates it on save.
+    it('should pass an episodeOID of 0 through for a new episode', () => {
+      apiQMServiceMock.getCriticalCare.and.returnValue(of({} as any));
+      service.getCriticalCare(100, 0, false);
+      expect(apiQMServiceMock.getCriticalCare).toHaveBeenCalledWith(100, 0, false);
+    });
+
+    it('should return the Observable from the generated client unchanged', () => {
+      const mockObs = of({ Data: { OID: 500 } } as any);
+      apiQMServiceMock.getCriticalCare.and.returnValue(mockObs);
+      expect(service.getCriticalCare(100, 500, false)).toBe(mockObs);
+    });
+  });
+
+  describe('setCriticalCare', () => {
+    it('should call setCriticalCare with the tuple', () => {
+      const tuple = { Data: { OID: 0 }, ExtScreenData: {} } as any;
+      apiQMServiceMock.setCriticalCare.and.returnValue(of(500 as any));
+      service.setCriticalCare(tuple);
+      expect(apiQMServiceMock.setCriticalCare).toHaveBeenCalledWith(tuple);
+    });
+
+    // The return value is the OID of the saved episode, and the CALLER must adopt it — dropping it makes
+    // the next Save post a duplicate record (CriticalCare.vb:1320).
+    it('should return the Observable carrying the saved episode OID', () => {
+      const mockObs = of(777 as any);
+      apiQMServiceMock.setCriticalCare.and.returnValue(mockObs);
+      expect(service.setCriticalCare({} as any)).toBe(mockObs);
+    });
+  });
+
+  describe('getCriticalCareLockStatus', () => {
+    // D-16 change 3 — the encounter/episode-resolving MIDCC lock endpoint. Two path params, not one,
+    // because the record is episode-keyed. CF-024: the generic lockCheck would name the wrong record.
+    it('should call getCriticalCareLockStatus with BOTH OIDs', () => {
+      apiQMServiceMock.getCriticalCareLockStatus.and.returnValue(of({} as any));
+      service.getCriticalCareLockStatus(100, 500);
+      expect(apiQMServiceMock.getCriticalCareLockStatus).toHaveBeenCalledWith(100, 500);
+    });
+
+    it('should pass an episodeOID of 0 through for a new episode', () => {
+      apiQMServiceMock.getCriticalCareLockStatus.and.returnValue(of({} as any));
+      service.getCriticalCareLockStatus(100, 0);
+      expect(apiQMServiceMock.getCriticalCareLockStatus).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should return the Observable from the generated client unchanged', () => {
+      const mockObs = of({ Result: 'Not Locked' } as any);
+      apiQMServiceMock.getCriticalCareLockStatus.and.returnValue(mockObs);
+      expect(service.getCriticalCareLockStatus(100, 500)).toBe(mockObs);
     });
   });
 });

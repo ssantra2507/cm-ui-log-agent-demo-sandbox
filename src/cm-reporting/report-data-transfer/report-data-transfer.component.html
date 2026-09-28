@@ -9,7 +9,16 @@
   }
 
   @if (isMacroMode()) {
-    <h2 class="page-title">{{ pageTitle() }}</h2>
+    <div class="page-title-row d-flex align-items-center justify-content-between">
+      <h2 class="page-title">{{ pageTitle() }}</h2>
+      <sympl-tertiary-button
+        icon="si-help-circle"
+        text="Help"
+        class="help-action"
+        aria-label="Open Help Document"
+        (click)="loadHelpDocument()"
+      ></sympl-tertiary-button>
+    </div>
   }
 
   <div class="report-form-container" [formGroup]="reportForm" [class.standalone-mode]="isMacroMode()">
@@ -48,7 +57,7 @@
           [dpConfig]="monthYearConfig"
           [cmclass]="
             (reportForm.get('endMonth')?.invalid && submittedForm()) ||
-            (reportForm?.hasError('monthRange') &&
+            (reportForm?.hasError('invalidMonthRange') &&
               reportForm.get('startMonth')?.value &&
               reportForm.get('endMonth')?.value)
               ? 'form-icon-field-invalid'
@@ -60,7 +69,7 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
           } @else if (reportForm.get('endMonth')?.hasError('monthYearSyntax')) {
             <span class="text-invalid"> Invalid month format. Use MM/YYYY </span>
-          } @else if (reportForm?.hasError('monthRange') && reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value) {
+          } @else if (reportForm?.hasError('invalidMonthRange') && reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value) {
             <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month cannot be earlier than Start month.
             </div>
@@ -102,7 +111,7 @@
               class="form-check-input"
               formControlName="allFacilitiesCheckBox"
               (input)="onSelectAllChange($event)"
-              [disabled]="!hasAllFacilitiesPermission()"
+              [disabled]="!hasAllFacilitiesPermission() || isSingleFacilityMode()"
             />
             <label class="form-check-label facility-label" for="selectAllFacilitiesCheckBox">
               Select all facilities
@@ -117,9 +126,11 @@
             [templateItem]="{ facility: [''], facilityName: '' }"
             displayField="facility"
             fieldLabelText="Facility"
+            [disabled]="reportForm?.get('allFacilitiesCheckBox')?.value"
             [applyInvalidClass]="
               !reportForm?.get('allFacilitiesCheckBox')?.value &&
-              (reportForm?.get('facilities')?.invalid && submittedForm())
+              (reportForm?.get('facilities')?.hasError('duplicates') ||
+                (reportForm?.get('facilities')?.invalid && submittedForm()))
             "
             [filter]="'FacilitiesForUser'"
             [dictUserOID]="userOID"
@@ -127,10 +138,17 @@
           ></cm-dictionarymultr>
         </div>
       </div>
-      @if (!reportForm?.get('allFacilitiesCheckBox')?.value && reportForm?.get('facilities')?.invalid && submittedForm()) {
-        <div class="text-invalid pt-2 ps-0 prompt-required-error">
-          At least one facility must be selected
-        </div>
+      @if (!reportForm?.get('allFacilitiesCheckBox')?.value) {
+        <!-- Duplicate error shows live (matches Indicator Graph); required error only after submit. -->
+        @if (reportForm?.get('facilities')?.hasError('duplicates')) {
+          <div class="text-invalid pt-2 prompt-required-error facility-inline-error">
+            Duplicate entries found
+          </div>
+        } @else if (reportForm?.get('facilities')?.hasError('required') && submittedForm()) {
+          <div class="text-invalid pt-2 prompt-required-error facility-inline-error">
+            At least one facility must be selected
+          </div>
+        }
       }
     </div>
   </div>
@@ -141,12 +159,16 @@
   <!-- Form Actions (standalone Report Toolpack only; embedded tab uses Indicator Landing's bottom bar) -->
   @if (!embedded) {
     <div class="form-actions-row form-content">
+      <!-- CPT copyright notice sits on the same row as the action buttons, aligned left. -->
+      @if (isMacroMode() && (cptCopyright$ | async)) {
+        <div class="copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+      }
       <div class="button-group">
          <sympl-tertiary-button
-          text="Cancel"
+          text="Clear"
           [disabled]="isCompiling()"
-          (click)="onCancel()"
-          aria-label="Cancel"
+          (click)="onClear()"
+          aria-label="Clear"
         ></sympl-tertiary-button>
         <sympl-primary-button
           text="Compile"

@@ -1,0 +1,101 @@
+<form [formGroup]="theForm">
+  <div class="row pt-2">
+    <div class="form-group col-md-4 form-icon-wrapper">
+      <label>Date<span class="req">&nbsp;*</span></label>
+      <cm-date
+        formControlName="DateOfInjuryIllness"
+        [readonly]="isInquiry"
+        (onblur)="dateChanged.emit()"
+        [currentDateError]="validationError(theForm.get('DateOfInjuryIllness'), 'Date')"
+        [cmclass]="hasError(theForm.get('DateOfInjuryIllness')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.dateOfInjuryIllness"
+      ></cm-date>
+      @if (hasError(theForm.get('DateOfInjuryIllness'))) {
+      <span class="text-invalid">{{ validationError(theForm.get('DateOfInjuryIllness'), 'Date') }}</span>
+      }
+    </div>
+    <div class="form-group col-md-4 form-icon-wrapper">
+      <label>No.<span class="req">&nbsp;*</span></label>
+      <cm-text
+        formControlName="FileNo"
+        maxlength="20"
+        [readonly]="isInquiry"
+        (onblur)="fileNoChanged.emit()"
+        [cmclass]="hasError(theForm.get('FileNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.fileNo"
+      ></cm-text>
+      @if (hasError(theForm.get('FileNo'))) {
+      <span class="text-invalid">{{ validationError(theForm.get('FileNo'), 'No.') }}</span>
+      }
+    </div>
+    <div class="form-group col-md-4 form-icon-wrapper">
+      <label>Time</label>
+      <cm-time
+        formControlName="TimeOfInjuryIllness"
+        [readonly]="isInquiry"
+        [cmclass]="hasError(theForm.get('TimeOfInjuryIllness')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.timeOfInjuryIllness"
+      ></cm-time>
+      @if (hasError(theForm.get('TimeOfInjuryIllness'))) {
+      <span class="text-invalid">{{ validationError(theForm.get('TimeOfInjuryIllness'), 'Time') }}</span>
+      }
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Injury Type</label>
+      <cm-dictionary dictionary="WorkInjuryType" formControlName="InjuryType" fieldLabelText="Injury Type" [readonly]="isInquiry" [attr.data-testid]="testIds.injuryType"></cm-dictionary>
+    </div>
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Anatomic Site</label>
+      <cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry" [attr.data-testid]="testIds.anatomicSite"></cm-dictionary>
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Injury Location</label>
+      <cm-dictionary dictionary="WorkLocations" formControlName="LocationOfInjury" fieldLabelText="Injury Location" [readonly]="isInquiry" [attr.data-testid]="testIds.locationOfInjury"></cm-dictionary>
+    </div>
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Illness</label>
+      <cm-dictionary dictionary="WorkIllness" formControlName="Illness" fieldLabelText="Illness" [readonly]="isInquiry" [attr.data-testid]="testIds.illness"></cm-dictionary>
+    </div>
+  </div>
+  <div class="row align-items-end">
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>OSHA Type</label>
+      <cm-dictionary dictionary="WorkOSHAType" formControlName="OSHAType" fieldLabelText="OSHA Type" [readonly]="isInquiry" [attr.data-testid]="testIds.oshaType"></cm-dictionary>
+    </div>
+    <div class="form-group col-md-3">
+      <label class="form-check d-flex align-items-center mb-0 pt-0" style="height: 1.75rem">
+        <input type="checkbox" class="form-check-input mt-0" formControlName="OnDuty" [attr.data-testid]="testIds.onDuty" />
+        <span class="form-check-label ms-2">On Duty</span>
+      </label>
+    </div>
+    <div class="form-group col-md-3">
+      <label class="form-check d-flex align-items-center mb-0 pt-0" style="height: 1.75rem">
+        <input type="checkbox" class="form-check-input mt-0" formControlName="PrivacyCase" [attr.data-testid]="testIds.privacyCase" />
+        <span class="form-check-label ms-2">Privacy Case</span>
+      </label>
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-md-12 form-icon-wrapper">
+      <label>Object/Substance</label>
+      <cm-text
+        formControlName="ObjectSubstance"
+        maxlength="100"
+        [readonly]="isInquiry"
+        [cmclass]="hasError(theForm.get('ObjectSubstance')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.objectSubstance"
+      ></cm-text>
+      @if (hasError(theForm.get('ObjectSubstance'))) {
+      <span class="text-invalid">{{ validationError(theForm.get('ObjectSubstance'), 'Object/Substance') }}</span>
+      }
+    </div>
+  </div>
+  <div class="row pt-2">
+    <label>Description</label>
+    <cm-comment id="injury-illness-desc" formControlName="Description" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.description"></cm-comment>
+  </div>
+</form>

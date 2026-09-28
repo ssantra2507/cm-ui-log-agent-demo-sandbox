@@ -216,6 +216,20 @@
     <!-- Inquiry Mode Comment -->
     @if (getOldComment()?.length < 1 && (disabled || viewonly)) {
     <div class="h-100 default-inquiry-textarea">
+      @if (showNewCommentLabel) {
+        @if (templateText) {
+          <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{ templateText }}</label>
+        } @else {
+          <label
+            for="newComment_{{ this.id }}_{{ spellCheckID }}"
+            class="pb-1 pt-0"
+            [ngClass]="{ 'cust-mt': !showTemplateSelection }"
+            >Comments</label
+          >
+        }
+      } @else {
+        <span class="textboxlabel"></span>
+      }
       <textarea
         class="form-control w-100"
         [maxlength]="maxValue"

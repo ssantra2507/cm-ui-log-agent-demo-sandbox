@@ -1,5 +1,5 @@
 /* eslint-disable prefer-arrow/prefer-arrow-functions */
-import { Injectable } from '@angular/core';
+import { ElementRef, Injectable } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -183,6 +183,26 @@ export class Utilities {
         return this.validationError(controls[0], controls[0].errors?.fieldDisplayName, submittedInvalid);
       }
     }
+  }
+
+  /**
+   * Index of the row blocking a further Add on a grid FormArray — the first row flagged `isNew`
+   * (pushed this session, not loaded from the server) that is still invalid — or -1 if none.
+   *
+   * Deliberately NOT `hasError`-based: `hasError` suppresses a lone `required` error until the
+   * field is touched or a Save attempt has failed, so a row added and immediately left blank would
+   * never actually be caught. NOT `array?.invalid` for the whole array either: a pre-existing loaded
+   * row can be legitimately invalid forever (e.g. a field that was optional under legacy and only
+   * required going forward), and that would block Add for a record no single new entry can fix.
+   * Scoping to `isNew` rows and their raw validity catches exactly the entry just added, not a
+   * historical one.
+   *
+   * @param array the row FormArray; each row FormGroup is expected to carry an `isNew` control
+   */
+  public static blockingRowIndex(array: UntypedFormArray): number {
+    return (array?.controls ?? []).findIndex(
+      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
+    );
   }
 
   private static collectInvalidControls(
@@ -449,6 +469,34 @@ export class Utilities {
       }
     }
     return label$?.innerText;
+  }
+
+  /**
+   * Scrolls a freshly expanded accordion row fully into view and focuses its first editable control.
+   *
+   * Callers set their expansion state (`expandedIndex` / `expandedKey`) synchronously, but the expanded
+   * `<tr>` only exists after the next change-detection pass — hence the `requestAnimationFrame`. Mirrors
+   * the avoidable-denied grid's `scrollToTop()` (`cm-case-management/avoidable-denied/grid/grid.component.ts`).
+   *
+   * `block: 'center'` (not `'start'`) because the expanded editor is tall enough that top-aligning it still
+   * clips the lower fields. Focus is scoped to `.accordion-expanded-body` so the expanded header's
+   * Delete / Duplicate / Close buttons cannot win it.
+   *
+   * @param host the component's `ElementRef` (the grid root to search within)
+   * @returns the `requestAnimationFrame` handle, so the caller can cancel it on destroy
+   */
+  public static revealExpandedAccordionRow(host: ElementRef): number {
+    return requestAnimationFrame(() => {
+      const expandedCell: HTMLElement = host?.nativeElement?.querySelector('.expandedBackground');
+      if (!expandedCell) {
+        return;
+      }
+      expandedCell.scrollIntoView({ behavior: 'instant', block: 'center' });
+      const firstField: HTMLElement = expandedCell.querySelector(
+        '.accordion-expanded-body input:not([readonly]):not([disabled]), .accordion-expanded-body textarea:not([readonly]):not([disabled])'
+      );
+      firstField?.focus();
+    });
   }
 
   /**
@@ -929,7 +977,12 @@ export class Utilities {
           if (line !== '') {
             line += ',';
           }
-          line += row[property];
+          let value = String(row[property] || '');
+          // Escape quotes and wrap in quotes if value contains comma, newline, or quote
+          if (value.includes(',') || value.includes('\n') || value.includes('"')) {
+            value = '"' + value.replace(/"/g, '""') + '"';
+          }
+          line += value;
         }
       }
       str += line + '\r\n';
@@ -963,12 +1016,26 @@ export class Utilities {
    * @param items Array of data objects
    * @param fileTitle Name of the file
    * @param boldRows Array of row indices that should be bold (0-based)
+   * @param customizeFn Optional callback to further customize the worksheet
+   * @param forceTextFormat When true, all cell values are kept as text (numeric strings are
+   *        NOT converted to numbers and cells are formatted as TEXT). Matches the legacy
+   *        Report Data Transfer export where every column is TEXT so data is not altered.
+   * @param sheetName Optional worksheet tab name (defaults to "Sheet1"). Excel caps this at 31 chars.
    */
-  public static exportToExcelFile(items: Array<Object>, fileTitle: string, boldRows: number[] = [], customizeFn?: (worksheet: object) => void): void {
+  public static exportToExcelFile(
+    items: Array<Object>,
+    fileTitle: string,
+    boldRows: number[] = [],
+    customizeFn?: (worksheet: object) => void,
+    forceTextFormat = false,
+    sheetName = 'Sheet1'
+  ): void {
     // Dynamic import of exceljs to avoid bundle bloat
     import('exceljs').then(ExcelJS => {
       const workbook = new ExcelJS.default.Workbook();
-      const worksheet = workbook.addWorksheet('Sheet1');
+      // Excel worksheet names are limited to 31 chars and cannot contain : \ / ? * [ ]
+      const safeSheetName = (sheetName || 'Sheet1').replace(/[:\\/?*[\]]/g, '_').substring(0, 31) || 'Sheet1';
+      const worksheet = workbook.addWorksheet(safeSheetName);
 
       // Convert items to rows, converting numeric strings to numbers
       const rows: (string | number)[][] = items.map(item => {
@@ -977,16 +1044,18 @@ export class Utilities {
           if (item.hasOwnProperty(key)) {
             let value = item[key];
 
-            // Convert numeric strings to numbers (except those starting with ')
             if (typeof value === 'string') {
               // Remove leading apostrophe if present (used to force text in CSV)
               if (value.startsWith('\'')) {
                 value = value.substring(1);
               }
-              // Try to convert to number if it's a numeric string
-              const numValue = Number(value);
-              if (!isNaN(numValue) && value.trim() !== '') {
-                value = numValue;
+              // Convert numeric strings to numbers unless the caller wants everything
+              // kept as text (legacy Report Data Transfer keeps all columns TEXT).
+              if (!forceTextFormat) {
+                const numValue = Number(value);
+                if (!isNaN(numValue) && value.trim() !== '') {
+                  value = numValue;
+                }
               }
             }
 
@@ -1004,6 +1073,12 @@ export class Utilities {
         excelRow.eachCell((cell) => {
           // Left align all cells
           cell.alignment = { horizontal: 'left', vertical: 'top' };
+
+          // Force TEXT number format so Excel does not reinterpret values (e.g. drop
+          // leading zeros or convert to scientific notation) — matches legacy behavior.
+          if (forceTextFormat) {
+            cell.numFmt = '@';
+          }
 
           // Apply bold formatting to specified rows
           if (boldRows.includes(rowIndex)) {
@@ -1210,8 +1285,15 @@ export class Utilities {
       let bValue;
 
       if (config?.isDictionary) {
-        aValue = a instanceof FormGroup && a.get(field) ? a.get(field)?.value?.Name : a?.Name;
-        bValue = b instanceof FormGroup && b.get(field) ? b.get(field)?.value?.Name : b?.Name;
+        const aDict = a instanceof FormGroup && a.get(field) ? a.get(field)?.value : a;
+        const bDict = b instanceof FormGroup && b.get(field) ? b.get(field)?.value : b;
+        /* AB#1730xxx (Medications grid sort) - the collapsed cell shows `DisplayValue` ahead of `Name`
+         * whenever the column opts into `preferDisplayValue` (see `grid.component.html`'s cell template
+         * and `dictionarylocal.component.ts`'s `onSelect`/`writeValue`). Sorting by `Name` alone while
+         * the visible text is `DisplayValue` made the sort order look scrambled against what the user
+         * actually sees, so this mirrors that same precedence here. */
+        aValue = (config?.preferDisplayValue && aDict?.DisplayValue) || aDict?.Name;
+        bValue = (config?.preferDisplayValue && bDict?.DisplayValue) || bDict?.Name;
       } else {
         aValue = (a as FormGroup).get(field)?.value;
         bValue = (b as FormGroup).get(field)?.value;
@@ -1263,7 +1345,12 @@ export class Utilities {
       // b is null? last
       return -1;
     else {
-      return a.localeCompare(b);
+      /* AB#1730xxx (Medications grid sort) - plain lexicographic compare put '10mg' before '2mg' before
+       * '5mg' for free-text values like Dose that mix digits with units. `numeric: true` makes
+       * `localeCompare` treat embedded digit runs as numbers, so it sorts '2mg' < '5mg' < '10mg' - what
+       * a user scanning the column actually expects - while still sorting purely alphabetic values as
+       * before. */
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     }
   }
 

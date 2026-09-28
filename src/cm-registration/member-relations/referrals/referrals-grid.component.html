@@ -1,0 +1,211 @@
+<!-- A Member Relations referral tab on cm-app-grid.  Section heading + Add row, then the grid; the expansion
+     template below carries the full detail form.  Layout follows the Figma frames
+     (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-{DeptReferrals,AgencyReferrals}-*.png).
+     Every name here comes from [referralTab] - nothing in this template is specific to one tab. -->
+<div class="container-fluid form-section text-wrap pt-1 px-0 over-flow-x-hidden referrals-grid">
+  <div class="d-flex align-items-center gap-3 pt-2 pb-2">
+    <header class="section-heading mb-0">{{ referralTab?.sectionHeading }}</header>
+  </div>
+
+  @if (theForm) {
+  <cm-app-grid
+    [isInquiry]="readOnly"
+    [theForm]="theForm"
+    [tableInfo]="tableData"
+    [pTableParam]="tableParam"
+    [enableAddBtn]="true"
+    [expandedRowTemplateRef]="referralRow"
+    [expandedRowIndex]="expandedRowIndex"
+    (getExpandedRowIndexFromStore)="updateSelectedIndex($event)"
+    [attr.data-testid]="testIds.cmAppGrid"
+  ></cm-app-grid>
+  }
+</div>
+
+<ng-template #referralRow let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <!-- The key dictionary (Department / Agency / Provider): full width, and the row's key. -->
+      <div class="row">
+        <div class="form-group col-12 form-icon-wrapper">
+          <label class="pb-1">{{ referralTab?.keyColumnHeader }}</label>
+          <cm-dictionary
+            [name]="referralTab?.keyFieldName"
+            [dictionary]="referralTab?.keyDictionary"
+            [formControlName]="referralTab?.keyFieldName"
+            [readonly]="readOnly"
+            container="body"
+            autofocus="autofocus"
+            [fieldLabelText]="referralTab?.keyColumnHeader"
+            [cmclass]="hasError(grid?.get(referralTab?.keyFieldName)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [id]="'cm_' + referralTab?.keyFieldName + index"
+            [attr.data-testid]="testIds.cmDictionary + '-' + (referralTab?.keyFieldName)"
+          ></cm-dictionary>
+          @if (hasError(grid?.get(referralTab?.keyFieldName))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.keyFieldName), referralTab?.keyColumnHeader)
+          }}</span>
+          }
+        </div>
+      </div>
+
+      <!-- "Details for <key>" - the sub-heading the Figma frames put above the detail fields. -->
+      <header class="sub-heading pt-3 pb-2">{{ detailsHeading(grid) }}</header>
+
+      <!-- Person For | Date | Response Expected, three-up. -->
+      <div class="row">
+        <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
+          <label class="pb-1">Person For</label>
+          <cm-text
+            [formControlName]="referralTab?.fieldNames?.person"
+            [name]="referralTab?.fieldNames?.person"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            maxlength="30"
+            class="w-100"
+            [cmclass]="hasError(grid?.get(referralTab?.fieldNames?.person)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.cmText + '-' + (referralTab?.fieldNames?.person)"
+          ></cm-text>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.person))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.person), 'Person For')
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
+          <label class="pb-1">Date</label>
+          <cm-date
+            [formControlName]="referralTab?.fieldNames?.dateReferred"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            [cmclass]="
+              hasError(grid?.get(referralTab?.fieldNames?.dateReferred)) ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.cmDate + '-' + (referralTab?.fieldNames?.dateReferred)"
+          ></cm-date>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.dateReferred))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.dateReferred), 'Date')
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
+          <label class="pb-1">Response Expected</label>
+          <cm-date
+            [formControlName]="referralTab?.fieldNames?.dateResponseExpected"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            [cmclass]="
+              hasError(grid?.get(referralTab?.fieldNames?.dateResponseExpected)) ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.cmDate2 + '-' + (referralTab?.fieldNames?.dateResponseExpected)"
+          ></cm-date>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.dateResponseExpected))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.dateResponseExpected), 'Response Expected')
+          }}</span>
+          }
+        </div>
+      </div>
+
+      <!-- Reason: full-width comment.  Securable (MEMBERRELATIONS_<TAB>REFERRALS.<prefix>REASON), so it binds
+           both its own flag and the ESCM override. -->
+      <div class="row pt-2">
+        <div class="form-group col-12 form-icon-wrapper">
+          <label class="pb-1">Reason</label>
+          <cm-comment
+            [formControlName]="referralTab?.fieldNames?.reason"
+            [id]="referralTab?.fieldNames?.reason + '_' + index"
+            [disabled]="readOnly || !hasKeySelected(grid)"
+            [viewonly]="readOnly || !hasKeySelected(grid)"
+            [inquire]="isInquiry"
+            [secure]="secureReason"
+            [override]="secureOverride"
+            [attr.data-testid]="testIds.cmComment + '-' + (referralTab?.fieldNames?.reason)"
+          ></cm-comment>
+        </div>
+      </div>
+
+      <hr />
+
+      <!-- Response Received | Actions, two-up. -->
+      <div class="row">
+        <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
+          <label class="pb-1">Response Received</label>
+          <cm-date
+            [formControlName]="referralTab?.fieldNames?.dateResponseReceived"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            [cmclass]="
+              hasError(grid?.get(referralTab?.fieldNames?.dateResponseReceived)) ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.cmDate3 + '-' + (referralTab?.fieldNames?.dateResponseReceived)"
+          ></cm-date>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.dateResponseReceived))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.dateResponseReceived), 'Response Received')
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
+          <label class="pb-1">Actions</label>
+          <!-- Legacy's Ref*Action is a 30-char string on all three referral classes, not the Actions dictionary
+               array the Risk referral grid uses - so this stays a plain text field. -->
+          <cm-text
+            [formControlName]="referralTab?.fieldNames?.action"
+            [name]="referralTab?.fieldNames?.action"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            maxlength="30"
+            class="w-100"
+            [cmclass]="hasError(grid?.get(referralTab?.fieldNames?.action)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.cmText2 + '-' + (referralTab?.fieldNames?.action)"
+          ></cm-text>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.action))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.action), 'Actions')
+          }}</span>
+          }
+        </div>
+      </div>
+
+      <!-- Comments: full-width comment, securable (…<prefix>COMMENTS). -->
+      <div class="row pt-2">
+        <div class="form-group col-12 form-icon-wrapper">
+          <label class="pb-1">Comments</label>
+          <cm-comment
+            [formControlName]="referralTab?.fieldNames?.comments"
+            [id]="referralTab?.fieldNames?.comments + '_' + index"
+            [disabled]="readOnly || !hasKeySelected(grid)"
+            [viewonly]="readOnly || !hasKeySelected(grid)"
+            [inquire]="isInquiry"
+            [secure]="secureComments"
+            [override]="secureOverride"
+            [attr.data-testid]="testIds.cmComment2 + '-' + (referralTab?.fieldNames?.comments)"
+          ></cm-comment>
+        </div>
+      </div>
+
+      <!-- Disposition: aligned with the fields above, no bordered box. -->
+      <div class="row pt-2">
+        <div class="form-group col-12 form-icon-wrapper">
+          <label class="pb-1">Disposition</label>
+          <cm-dictionary
+            [name]="referralTab?.fieldNames?.disposition"
+            dictionary="MemRelDisposition"
+            [formControlName]="referralTab?.fieldNames?.disposition"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            container="body"
+            fieldLabelText="Disposition"
+            [cmclass]="
+              hasError(grid?.get(referralTab?.fieldNames?.disposition)) ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="testIds.memRelDisposition"
+          ></cm-dictionary>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.disposition))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.disposition), 'Disposition')
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

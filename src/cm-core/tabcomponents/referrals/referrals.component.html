@@ -12,6 +12,12 @@
         <div class="row grid-table m-0 p-0">
           <div class="col multiline-table-header pt-0">
             <div class="row mx-0">
+              @if (referralMode === 'MemberRelations') {
+              <!-- Single collapsed column per the collapsed-column contract: the key only.  Every other field lives
+                   in the expanded detail panel.  There is no Files column - legacy has no per-row files. -->
+              <div class="col grid-header py-1">{{ keyColumnHeader }}</div>
+              <div class="col-auto grid-header py-1 file-label">&nbsp;</div>
+              } @else {
               <div class="col grid-header py-1">Date</div>
               <div class="col grid-header py-1">From Department</div>
               <div class="col grid-header py-1">From Employee</div>
@@ -19,6 +25,7 @@
               <div class="col grid-header py-1">To Employee</div>
               <div class="col grid-header py-1">To Other Person</div>
               <div class="col-auto grid-header py-1 file-label">Files</div>
+              }
             </div>
           </div>
           <div
@@ -32,15 +39,30 @@
                 'ReferralsGrid'
               )
             "
-            formArrayName="Referrals"
+            [formArrayName]="arrayName"
           >
-            @for (item of this.getControls(theForm, 'Referrals'); track item; let i = $index) {
+            @for (item of this.getControls(theForm, arrayName); track item; let i = $index) {
             <div
               class="form-row row border-alloy-subtle border-top-0 border-start-0 border-end-0"
               [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
               formGroupName="{{ i }}"
               id="ReferralsGrid{{ i }}"
             >
+              @if (referralMode === 'MemberRelations') {
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
+                <cm-dictionary
+                  [name]="keyFieldName"
+                  [dictionary]="keyDictionary"
+                  [formControlName]="keyFieldName"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  (click)="setGridCurrentRow(i)"
+                  (changed)="fillLastItem(item, referralTemplate)"
+                  container="body"
+                  class="w-100"
+                  [fieldLabelText]="keyColumnHeader"
+                ></cm-dictionary>
+              </div>
+              } @else {
               <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <!-- can not set min-width on this due to IE rendering issues. -->
                 <cm-date
@@ -127,7 +149,9 @@
                   class="w-100"
                 ></cm-text>
               </div>
+              }
               <div class="col-auto ps-3 pe-2 my-1">
+                @if (referralMode !== 'MemberRelations') {
                 <span class="anchor">
                   <sympl-icon-button
                     icon="si-paperclip"
@@ -143,7 +167,7 @@
                         bsModalRef,
                         isInquiry || disableReferralsForm,
                         'Referrals: ' + item.get('DateReferred').value,
-                        ['Files', 'Referrals']
+                        ['Files', arrayName]
                       )
                     "
                     [disabled]="!hasValue(item)"
@@ -153,6 +177,7 @@
                     >{{ CountFiles(item) >= 10 ? '9+' : CountFiles(item) }}
                   </span>
                 </span>
+                }
                 <sympl-icon
                   id="referralMenu{{ i }}"
                   name="si-more-horizontal"
@@ -237,8 +262,8 @@
         </div>
       </div>
     </div>
-    <div formArrayName="Referrals">
-      @for (item of this.getControls(theForm, 'Referrals'); track item; let childi = $index) {
+    <div [formArrayName]="arrayName">
+      @for (item of this.getControls(theForm, arrayName); track item; let childi = $index) {
       <div formGroupName="{{ childi }}" [hidden]="childi !== this.currentRow">
         @if (isReferralsDependentFieldExpanded) {
         <div class="border-rounded border-alloy-subtle bg-white mt-2 ms-1 me-1 pe-3 ps-3">
@@ -247,6 +272,45 @@
               <sympl-icon name="si-chevron-down si-sm me-1" class="cm-twisty-backgroundcolor"></sympl-icon>
               <span class="cm-row-position cm-twisty-backgroundcolor" [innerText]="getRowDetailLabel()"></span>
             </span>
+            @if (referralMode === 'MemberRelations') {
+            <!-- Member Relations detail panel: Person and Date sit here rather than in the collapsed grid, and
+                 Action is a plain 30-char text field rather than the Actions dictionary array. -->
+            <div class="row mb-lg-2">
+              <div class="col-sm-6">
+                <div class="row">
+                  <div class="col-lg-3 col-md-12 control-line-height"><label class="mb-0">Person</label></div>
+                  <div class="col-lg-9 col-md-12 pe-2 form-icon-wrapper">
+                    <cm-text
+                      [formControlName]="fieldNames.person"
+                      [name]="fieldNames.person"
+                      [readonly]="isInquiry || disableReferralsForm"
+                      maxlength="30"
+                      class="w-100"
+                    ></cm-text>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="row">
+                  <div class="col-lg-3 col-md-12 control-line-height"><label class="mb-0">Date</label></div>
+                  <div class="col-lg-9 col-md-12 pe-2 form-icon-wrapper">
+                    <cm-date
+                      [formControlName]="fieldNames.dateReferred"
+                      [readonly]="isInquiry || disableReferralsForm"
+                      [cmclass]="
+                        isInquiry || disableReferralsForm || !hasError(item.get(fieldNames.dateReferred))
+                          ? 'form-icon-field'
+                          : 'form-icon-field-invalid'
+                      "
+                    ></cm-date>
+                    @if (hasError(item.get(fieldNames.dateReferred))) {
+                    <div class="text-invalid pt-1">{{ validationError(item.get(fieldNames.dateReferred), 'Date') }}</div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+            }
             <div class="row mb-lg-3">
               <div class="col-lg-1 col-md-12 control-line-height">
                 <label class="mb-0">Reason</label>
@@ -255,7 +319,7 @@
                 <span class="anchor">
                   <!-- this two disabled directive is causing warnings -->
                   <cm-comment
-                    formControlName="Reason"
+                    [formControlName]="fieldNames.reason"
                     id="Reason_{{ childi }}"
                     [disabled]="!hasValue(currentFormGroup) || isInquiry || disableReferralsForm"
                     [override]="secureOverride"
@@ -273,7 +337,7 @@
               <div class="col-lg-11 col-md-12 pe-3">
                 <span class="anchor">
                   <cm-comment
-                    formControlName="Comments"
+                    [formControlName]="fieldNames.comments"
                     id="ReferralsComments_{{ childi }}"
                     [disabled]="!hasValue(currentFormGroup) || isInquiry || disableReferralsForm"
                     [override]="secureOverride"
@@ -295,18 +359,18 @@
                   </div>
                   <div class="col-lg-8 col-md-12 cm-pl-sm-4 pe-1 form-icon-wrapper">
                     <cm-date
-                      formControlName="DateResponseExpected"
+                      [formControlName]="fieldNames.dateResponseExpected"
                       [readonly]="disableReferralsForm"
                       [currentDateError]="this.DateExpectedError"
                       [cmclass]="
-                        isInquiry || disableReferralsForm || !hasError(item.get('DateResponseExpected'))
+                        isInquiry || disableReferralsForm || !hasError(item.get(fieldNames.dateResponseExpected))
                           ? 'form-icon-field'
                           : 'form-icon-field-invalid'
                       "
                     ></cm-date>
-                    @if (hasError(item.get('DateResponseExpected'))) {
+                    @if (hasError(item.get(fieldNames.dateResponseExpected))) {
                     <div class="text-invalid pt-1">
-                      {{ validationError(item.get('DateResponseExpected'), 'Resp. Exp.') }}
+                      {{ validationError(item.get(fieldNames.dateResponseExpected), 'Resp. Exp.') }}
                     </div>
                     }
                   </div>
@@ -319,18 +383,18 @@
                   </div>
                   <div class="col-lg-8 col-md-12 cm-pl-sm-4 pe-1 form-icon-wrapper">
                     <cm-date
-                      formControlName="DateResponseReceived"
+                      [formControlName]="fieldNames.dateResponseReceived"
                       [readonly]="disableReferralsForm"
                       [currentDateError]="this.DateReceivedError"
                       [cmclass]="
-                        isInquiry || disableReferralsForm || !hasError(item.get('DateResponseReceived'))
+                        isInquiry || disableReferralsForm || !hasError(item.get(fieldNames.dateResponseReceived))
                           ? 'form-icon-field'
                           : 'form-icon-field-invalid'
                       "
                     ></cm-date>
-                    @if (hasError(item.get('DateResponseReceived'))) {
+                    @if (hasError(item.get(fieldNames.dateResponseReceived))) {
                     <div class="text-invalid pt-1">
-                      {{ validationError(item.get('DateResponseReceived'), 'Resp. Rec.') }}
+                      {{ validationError(item.get(fieldNames.dateResponseReceived), 'Resp. Rec.') }}
                     </div>
                     }
                   </div>
@@ -342,6 +406,16 @@
                     <label>Disposition</label>
                   </div>
                   <div class="col-lg-9 col-md-12 cm-pl-sm-4 pe-2 form-icon-wrapper">
+                    @if (referralMode === 'MemberRelations') {
+                    <cm-dictionary
+                      [readonly]="disableReferralsForm"
+                      [name]="fieldNames.disposition"
+                      dictionary="MemRelDisposition"
+                      [formControlName]="fieldNames.disposition"
+                      container="body"
+                      fieldLabelText="Disposition"
+                    ></cm-dictionary>
+                    } @else {
                     <cm-dictionarylocal
                       [readonly]="disableReferralsForm"
                       name="Disposition"
@@ -350,10 +424,27 @@
                       formControlName="Disposition"
                       fieldLabelText="Disposition"
                     ></cm-dictionarylocal>
+                    }
                   </div>
                 </div>
               </div>
             </div>
+            @if (referralMode === 'MemberRelations') {
+            <div class="row mb-lg-2">
+              <div class="col-lg-1 col-md-12 control-line-height">
+                <label class="mb-0">Action</label>
+              </div>
+              <div class="col-lg-5 col-md-6 form-icon-wrapper pe-1">
+                <cm-text
+                  [formControlName]="fieldNames.action"
+                  [name]="fieldNames.action"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  maxlength="30"
+                  class="w-100"
+                ></cm-text>
+              </div>
+            </div>
+            } @else {
             <div class="row">
               <div class="col-lg-1 col-md-12 control-line-height">
                 <label class="mb-0">Actions</label>
@@ -384,6 +475,7 @@
                 </div>
               </div>
             </div>
+            }
           </div>
           }
         </div>

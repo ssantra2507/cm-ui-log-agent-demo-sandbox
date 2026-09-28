@@ -647,16 +647,7 @@ describe('HeaderComponent', () => {
         expect(authServiceMock.logoutCheck).toHaveBeenCalled();
       });
 
-      it('should show toast for 1 dirty item when not logging out', () => {
-        authServiceMock.loggingOut = false;
-        openItemsServiceMock.getDirtyItemsCount.and.returnValue(1);
-        component.onAccountMenuClick('sign-out');
-        expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
-          'Unsaved Changes',
-          'A page has unsaved changes.',
-          'warning'
-        );
-      });
+      //removed the testcase since the conditional logic is handled in authentication service
 
       it('should show toast for multiple dirty items when not logging out', () => {
         authServiceMock.loggingOut = false;

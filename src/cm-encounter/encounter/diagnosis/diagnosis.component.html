@@ -15,6 +15,7 @@
           maxlength="75"
           (changed)="onUIControlValueChange('Complaints', $event)"
           (keydown)="onKeyPress($event)"
+          [attr.data-testid]="testIds.cmMultitext"
         ></cm-multitext>
       </div>
     </div>
@@ -70,6 +71,7 @@
                 [displayFields]="['Code', 'Name']"
                 fieldLabelText="Diagnosis"
                 (keydown)="onKeyPress($event)"
+                [attr.data-testid]="testIds.dx + '-' + $index"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -84,6 +86,7 @@
                 class="w-100"
                 fieldLabelText="Present On Admission"
                 (keydown)="onKeyPress($event)"
+                [attr.data-testid]="testIds.presentOnAdmission + '-' + $index"
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
@@ -96,6 +99,7 @@
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
+                [attr.data-testid]="testIds.siMoreHorizontal + '-' + $index"
               ></sympl-icon>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
@@ -159,6 +163,7 @@
               [text]="'View ' + (isDiagnosisTabBtnClicked ? 'Less' : 'More')"
               class="m-2"
               (click)="toggleViewMoreViewLess()"
+              [attr.data-testid]="testIds.symplTertiaryButton"
             ></sympl-tertiary-button>
           </div>
         </div>
@@ -183,6 +188,7 @@
           [displayBoth]="false"
           (changed)="onUIControlValueChange('DiagnosticOrders', $event)"
           (keydown)="onKeyPress($event)"
+          [attr.data-testid]="testIds.diagnosticTest"
         ></cm-dictionarymultr>
       </div>
     </div>

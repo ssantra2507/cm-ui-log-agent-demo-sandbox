@@ -1261,6 +1261,33 @@ describe('DocumentlistUtilityComponent', () => {
     });
   });
 
+  describe('updateTheFlagOnPage', () => {
+    it('should propagate forDocUtilityDiscard to documentListComponent.discardCleanupFromUtility', () => {
+      component.documentListComponent = { discardCleanupFromUtility: false } as any;
+      component.forDocUtilityDiscard = true;
+
+      component.updateTheFlagOnPage();
+
+      expect(component.documentListComponent.discardCleanupFromUtility).toBeTrue();
+    });
+
+    it('should propagate false when forDocUtilityDiscard is false', () => {
+      component.documentListComponent = { discardCleanupFromUtility: true } as any;
+      component.forDocUtilityDiscard = false;
+
+      component.updateTheFlagOnPage();
+
+      expect(component.documentListComponent.discardCleanupFromUtility).toBeFalse();
+    });
+
+    it('should not throw when documentListComponent is undefined', () => {
+      component.documentListComponent = undefined;
+      component.forDocUtilityDiscard = true;
+
+      expect(() => component.updateTheFlagOnPage()).not.toThrow();
+    });
+  });
+
   describe('patientLookupDetails subscription - Encounter scenario', () => {
     beforeEach(() => {
       component.docOptionSelection = 'Encounter';

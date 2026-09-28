@@ -1,0 +1,220 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden px-0"
+>
+  <div class="row">
+    <div class="col-md-12 basic-info-helper pt-3">
+      <p class="required pt-2 asterisk-text px-0">Asterisks indicate required fields.</p>
+      <p class="secure-header pt-1 pb-1">Edits are not saved until you either "Save" or "Save &amp; close".</p>
+    </div>
+  </div>
+
+  <!-- Case identity — two-column layout (D-1) -->
+  <div class="surgery-section">
+    <div class="row">
+      <!-- left column -->
+      <div class="col-md-6">
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="datSurg" class="pb-1 required">Date</label>
+            <cm-date
+              id="datSurg"
+              formControlName="DateOfSurgery"
+              [readonly]="isInquiry"
+              [currentDateError]="validationError(theForm.get('DateOfSurgery'), 'Date')"
+              [cmclass]="hasError(theForm.get('DateOfSurgery')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.dateOfSurgery"
+            ></cm-date>
+            @if (hasError(theForm.get('DateOfSurgery'))) {
+            <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('DateOfSurgery'), 'Date') }}</div>
+            }
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicPatientStatus" class="pb-1">Patient Status</label>
+            <cm-dictionary
+              id="dicPatientStatus"
+              formControlName="Status"
+              [dictionary]="patientStatusDictionary"
+              fieldLabelText="Patient Status"
+              container="body"
+              [readonly]="isInquiry"
+              (changed)="onNnisInputChanged()"
+              [attr.data-testid]="testIds.status"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicSurgeon" class="pb-1 required">Surgeon</label>
+            <cm-dictionary
+              id="dicSurgeon"
+              formControlName="Surgeon"
+              [dictionary]="providersDictionary"
+              fieldLabelText="Surgeon"
+              container="body"
+              [readonly]="isInquiry"
+              (changed)="onSurgeonChanged()"
+              [cmclass]="hasError(theForm.get('Surgeon')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.surgeon"
+            ></cm-dictionary>
+            @if (hasError(theForm.get('Surgeon'))) {
+            <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('Surgeon'), 'Surgeon') }}</div>
+            }
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicAnesthesiologist" class="pb-1">Anesthesiologist</label>
+            <cm-dictionary
+              id="dicAnesthesiologist"
+              formControlName="Anesthesiologist"
+              [dictionary]="providersDictionary"
+              fieldLabelText="Anesthesiologist"
+              container="body"
+              [readonly]="isInquiry"
+              [attr.data-testid]="testIds.anesthesiologist"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="txtDiagnosis" class="pb-1">Diagnosis</label>
+            <cm-text
+              id="txtDiagnosis"
+              formControlName="Diagnosis"
+              maxlength="600"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('Diagnosis')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.diagnosis"
+            ></cm-text>
+            @if (hasError(theForm.get('Diagnosis'))) {
+            <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('Diagnosis'), 'Diagnosis') }}</div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- right column -->
+      <div class="col-md-6">
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicOR" class="pb-1">OR Room</label>
+            <cm-dictionary
+              id="dicOR"
+              formControlName="ORRoom"
+              [dictionary]="orRoomDictionary"
+              fieldLabelText="OR Room"
+              container="body"
+              [readonly]="isInquiry"
+              [attr.data-testid]="testIds.orRoom"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicSurgClass" class="pb-1">Surgery Class</label>
+            <cm-dictionary
+              id="dicSurgClass"
+              formControlName="SurgClass"
+              [dictionary]="surgicalClassDictionary"
+              fieldLabelText="Surgery Class"
+              container="body"
+              [readonly]="isInquiry"
+              (changed)="onNnisInputChanged()"
+              [attr.data-testid]="testIds.surgClass"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicSpecialty" class="pb-1">Specialty</label>
+            <cm-dictionary
+              id="dicSpecialty"
+              formControlName="Specialty"
+              [dictionary]="specialtiesDictionary"
+              fieldLabelText="Specialty"
+              container="body"
+              [readonly]="isInquiry"
+              [attr.data-testid]="testIds.specialty"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicAnesType" class="pb-1">Anesthesia Type</label>
+            <cm-dictionary
+              id="dicAnesType"
+              formControlName="AnesType"
+              [dictionary]="anesthesiaTypesDictionary"
+              fieldLabelText="Anesthesia Type"
+              container="body"
+              [readonly]="isInquiry"
+              [attr.data-testid]="testIds.anesType"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-md-12 form-icon-wrapper">
+            <label for="dicAnesRisk" class="pb-1">Anesthesia Risk</label>
+            <cm-dictionary
+              id="dicAnesRisk"
+              formControlName="AnesRisk"
+              [dictionary]="anesthesiaRiskDictionary"
+              fieldLabelText="Anesthesia Risk"
+              container="body"
+              [readonly]="isInquiry"
+              (changed)="onNnisInputChanged()"
+              [attr.data-testid]="testIds.anesRisk"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Surgery Procedures grid (D-3: first column header is `Surgery`) -->
+  <cm-surgery-procedure-grid
+    [theForm]="theForm"
+    [isInquiry]="isInquiry"
+    [submittedInvalid]="submittedInvalid"
+    [functionCode]="functionCode"
+    arrayName="Procedures"
+    procedureCaption="Surgery"
+    [dictionaryKey]="surgeryProceduresDictionary"
+    scoreControl="NnisRiskFactor"
+    emptyText="No procedures have been added."
+    [gridReadOnly]="isInquiry"
+    [allowAdd]="!isInquiry"
+    [expandedRow]="customTableSelection?.Procedures"
+    (expandedRowChanged)="onGridExpandedRowChanged($event, 'Procedures')"
+    (procedureChanged)="onProcedureChanged($event)"
+    [attr.data-testid]="testIds.cmSurgeryProcedureGrid"
+  ></cm-surgery-procedure-grid>
+
+  <!-- Encounter Procedures grid (session-built lookup; Add disabled + grid read-only when bHasProcs
+       is false — D-13; kept separate from inquiry mode — CF-014) -->
+  <cm-surgery-procedure-grid
+    [theForm]="theForm"
+    [isInquiry]="isInquiry"
+    [submittedInvalid]="submittedInvalid"
+    [functionCode]="functionCode"
+    arrayName="EncounterProcedures"
+    procedureCaption="Procedure"
+    [dictionaryKey]="encounterProceduresDictionary"
+    scoreControl="NhsnScore"
+    emptyText="No encounters present."
+    [gridReadOnly]="encounterProcsReadOnly"
+    [allowAdd]="!encounterProcsReadOnly"
+    [hideDuplicate]="true"
+    [expandedRow]="customTableSelection?.EncounterProcedures"
+    (expandedRowChanged)="onGridExpandedRowChanged($event, 'EncounterProcedures')"
+    (procedureChanged)="onProcedureChanged($event)"
+    [attr.data-testid]="testIds.cmSurgeryProcedureGrid2"
+  ></cm-surgery-procedure-grid>
+</form>

@@ -1,0 +1,14 @@
+.actions-width {
+  width: 6rem;
+}
+
+// Own definitions (mirrors claims-mgmt/grids/grids.scss's widths, ported rather than shared since
+// this component's emulated encapsulation can't reach that Claims-scoped file).
+.quick-menu-col {
+  width: 1.5rem; // 25px
+  text-align: center;
+}
+
+td.form-icon-wrapper {
+  vertical-align: top;
+}

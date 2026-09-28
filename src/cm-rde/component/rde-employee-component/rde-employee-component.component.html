@@ -1,0 +1,87 @@
+<div class="form-row row">
+  <div class="col"></div>
+  <div [ngClass]="isIOSDevice() ? 'col-11 ps-0' : 'col-8'">
+    <div
+      class="container-fluid border-rounded border-alloy-subtle mt-2 ms-1 me-1"
+      [ngStyle]="{ 'padding-bottom': loading ? '15px' : '' }"
+    >
+      <span class="cm-feild-position ipad-ml-4 ps-2 pe-2 ipad-lbl-ml">Employees</span>
+      <p-table
+        [value]="employeeList"
+        [scrollable]="true"
+        [scrollHeight]="isIOSDevice() ? '520px' : '255px'"
+        [resizableColumns]="true"
+        [columns]="EmployeeColumnHeaders"
+        [(selection)]="selectedEmployee"
+        [selectionMode]="'single'"
+        [loading]="loading"
+      >
+        <ng-template pTemplate="colgroup" let-columns>
+          <colgroup>
+            @for (col of columns; track col) {
+            <col />
+            }
+          </colgroup>
+        </ng-template>
+        <ng-template pTemplate="header" let-columns>
+          @if (!loading) {
+          <tr class="employee-table-header-row">
+            @for (col of EmployeeColumnHeaders; track col) {
+            <th pResizableColumn>
+              {{ col }}
+            </th>
+            }
+          </tr>
+          }
+        </ng-template>
+        <ng-template pTemplate="body" let-employee let-rowIndex="rowIndex">
+          <tr class="employee-table-data-row tr-custom-border-bottom" [pSelectableRow]="employee">
+            <td>
+              <span
+                [ngClass]="employee?.Name === '<Blocked>' ? 'private' : 'employee-table-data__employee-name'"
+                [tooltip]="employee?.Name === '<Blocked>' ? 'Private' : employee?.Name"
+                [placement]="+rowIndex === 0 ? 'right' : 'top'"
+                container="body"
+                [adaptivePosition]="false"
+              >
+                {{ fieldMarkupText(employee.Name).replace(',', ', ') }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="employee.Code === '<Blocked>' ? 'private' : ''"
+                [tooltip]="employee.Code === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(employee.Code) }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="employee.Department === '<Blocked>' ? 'private' : ''"
+                [tooltip]="employee.Department === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(employee.Department) }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="employee.JobTitle === '<Blocked>' ? 'private' : ''"
+                [tooltip]="employee.JobTitle === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(employee.JobTitle) }}
+              </span>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <br />
+          <tr>
+            <td colspan="4" class="ml-2">No records found.</td>
+          </tr>
+          <br />
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+  <div class="col"></div>
+</div>

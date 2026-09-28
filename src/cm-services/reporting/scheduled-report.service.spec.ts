@@ -1,14 +1,19 @@
 /// <reference types="jasmine" />
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
-import { ScheduledReportService } from './scheduled-report.service';
+import { of, throwError, Subject } from 'rxjs';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { MaintenanceDeleteReport, ScheduledReportService } from './scheduled-report.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 describe('ScheduledReportService', () => {
   let service: ScheduledReportService;
   let mockScheduleReportingService: jasmine.SpyObj<ScheduleReportingService>;
   let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
+  let mockModalService: jasmine.SpyObj<BsModalService>;
+  let mockToastService: jasmine.SpyObj<ToastNotificationService>;
 
   beforeEach(() => {
     mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
@@ -17,14 +22,29 @@ describe('ScheduledReportService', () => {
       'schedReportExportExcel',
       'schedReportExportText',
       'serverTimeGet',
+      'schedReportsInFuture',
+      'reportRecurrenceGet',
+      'schedReportMaint',
+      'schedReportOpenGroup',
+      'schedReportGroupInfo',
+      'schedReportOpenGroupItem',
+      'reportRecurrenceSet',
+      'insertIndicatorGraphData',
+      'insertIndicatorProfileData',
+      'schedIndicatorGraphGet',
+      'schedIndicatorProfileGet',
     ]);
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getMidasUser']);
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+    mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
 
     TestBed.configureTestingModule({
       providers: [
         ScheduledReportService,
         { provide: ScheduleReportingService, useValue: mockScheduleReportingService },
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
+        { provide: BsModalService, useValue: mockModalService },
+        { provide: ToastNotificationService, useValue: mockToastService },
       ],
     });
 
@@ -382,6 +402,930 @@ describe('ScheduledReportService', () => {
       let reports: any[];
       service.getScheduledReports().subscribe((r) => (reports = r));
       expect(reports[0].scheduledStart).toBeInstanceOf(Date);
+    });
+  });
+
+  // ─── initiateEditFlow ──────────────────────────────────────────────────────
+
+  describe('initiateEditFlow', () => {
+    let mockModalService: jasmine.SpyObj<BsModalService>;
+    let mockLockingService: jasmine.SpyObj<LockingService>;
+    let mockModalRef: jasmine.SpyObj<BsModalRef>;
+
+    const makeReport = (overrides: object = {}) => ({
+      OID: '1001',
+      ProcessingStarted: ',',
+      LockID: 42,
+      RecurrencePatternOID: 6837,
+      Recipient: { OID: 1603, Name: 'Dinesh,V' },
+      RecipientList: [],
+      ...overrides,
+    });
+
+    const makeRecurrence = (overrides: object = {}) => ({
+      EndAfterOccurences: 1,
+      EndDate: null,
+      RecurrencePattern: 'Daily',
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide'], { content: {} });
+      mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+      mockModalService.show.and.returnValue(mockModalRef as any);
+      mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
+
+      // Rebuild the spy with the additional methods needed for initiateEditFlow
+      mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
+        'schedReportsPost',
+        'schedReportOpen',
+        'schedReportExportExcel',
+        'schedReportExportText',
+        'serverTimeGet',
+        'schedReportGet',
+        'reportRecurrenceGet',
+      ]);
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          ScheduledReportService,
+          { provide: ScheduleReportingService, useValue: mockScheduleReportingService },
+          { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
+          { provide: BsModalService, useValue: mockModalService },
+          { provide: LockingService, useValue: mockLockingService },
+        ],
+      });
+      service = TestBed.inject(ScheduledReportService);
+    });
+
+    it('should emit null and show compiling dialog when processingStarted length >= 2', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: '7/25/2026', LockID: 0 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(result).toBeNull();
+    });
+
+    it('should call removeLock when compiling and lockID > 0', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: '7/25/2026', LockID: 99 })) as any);
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(99);
+    });
+
+    it('should NOT call removeLock when compiling and lockID is 0', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: '7/25/2026', LockID: 0 })) as any);
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+
+      expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+    });
+
+    it('should emit null and show locked dialog when lockID === 0 and not compiling', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ ProcessingStarted: ',', LockID: 0 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(result).toBeNull();
+    });
+
+    it('should emit null when recurrencePatternOID is missing', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ RecurrencePatternOID: null })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result).toBeNull();
+    });
+
+    it('should emit this-occurrence mode when EndAfterOccurences === 1', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.mode).toBe('this-occurrence');
+    });
+
+    it('should emit this-occurrence mode when EndAfterOccurences === 0 and no EndDate', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 0, EndDate: null })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.mode).toBe('this-occurrence');
+    });
+
+    it('should show recurrence scope modal when EndAfterOccurences > 1', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+      (mockModalRef as any).content = { continueClicked: { subscribe: jasmine.createSpy() }, onHidden: of(null) };
+      mockModalRef.onHidden = of(null) as any;
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+
+      expect(mockModalService.show).toHaveBeenCalled();
+    });
+
+    it('should build recipientList from report.Recipient', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.recipientList.length).toBe(1);
+      expect(result?.recipientList[0].Recipient?.OID).toBe(1603);
+      expect(result?.recipientList[0].Recipient?.Name).toBe('Dinesh,V');
+    });
+
+    it('should build empty recipientList when report.Recipient is null', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ Recipient: null })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.recipientList.length).toBe(0);
+    });
+
+    it('should emit null on schedReportGet error', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(throwError(() => new Error('fail')) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result).toBeNull();
+    });
+
+    it('should emit null on reportRecurrenceGet error', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(throwError(() => new Error('fail')) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result).toBeNull();
+    });
+  });
+
+  // ─── getSchedReportsInFuture ───────────────────────────────────────────────
+
+  describe('getSchedReportsInFuture', () => {
+    it('should wrap the schedReport in a SchedReportes body and unwrap SchedReport from the response', () => {
+      const future = [{ OID: 'A' }, { OID: 'B' }];
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(of({ SchedReport: future }) as any);
+
+      let result: any[];
+      service.getSchedReportsInFuture({ OID: 'A' } as any).subscribe((r) => (result = r));
+
+      const body = mockScheduleReportingService.schedReportsInFuture.calls.mostRecent().args[0] as any;
+      expect(body.SchedReport).toEqual([{ OID: 'A' }]);
+      expect(result).toBe(future);
+    });
+
+    it('should default to an empty array when the response has no SchedReport', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(of({}) as any);
+
+      let result: any[];
+      service.getSchedReportsInFuture({ OID: 'A' } as any).subscribe((r) => (result = r));
+      expect(result).toEqual([]);
+    });
+  });
+
+  // ─── getScheduledReportsPaged ──────────────────────────────────────────────
+
+  describe('getScheduledReportsPaged', () => {
+    beforeEach(() => {
+      mockCommonPropertiesService.getMidasUser.and.returnValue({ OID: 7 } as any);
+    });
+
+    it('should map reports and derive totalCount/pageCount from the response', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(
+        of({
+          SchedReport: [{ OID: '1', Recipient: { OID: 1, Name: 'A' }, ScheduledStart: '5/21/2025,2:30 PM' }],
+          TotalCount: 51,
+          PageCount: 3,
+        }) as any
+      );
+
+      let result: any;
+      service.getScheduledReportsPaged().subscribe((r) => (result = r));
+
+      expect(result.reports.length).toBe(1);
+      expect(result.totalCount).toBe(51);
+      expect(result.pageCount).toBe(3);
+    });
+
+    it('should fall back to report length and computed pageCount when counts are missing', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(
+        of({ SchedReport: [{ OID: '1', Recipient: { OID: 1, Name: 'A' }, ScheduledStart: '' }] }) as any
+      );
+
+      let result: any;
+      service.getScheduledReportsPaged(false, undefined, undefined, 1, 25).subscribe((r) => (result = r));
+
+      expect(result.totalCount).toBe(1);
+      expect(result.pageCount).toBe(1);
+    });
+
+    it('should pass paging params, comp flag and Product in the payload', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(of({ SchedReport: [] }) as any);
+
+      service.getScheduledReportsPaged(false, undefined, undefined, 2, 10, 'No').subscribe();
+
+      const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0] as any;
+      expect(payload.CurPage).toBe(2);
+      expect(payload.PageSize).toBe(10);
+      expect(payload.Comp).toBe('No');
+      expect(payload.Product).toBe('Angular');
+    });
+
+    it('should use UserOID=0 when includeAllReports is true', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(of({ SchedReport: [] }) as any);
+
+      service.getScheduledReportsPaged(true).subscribe();
+
+      const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0] as any;
+      expect(payload.UserOID).toBe(0);
+    });
+
+    it('should format start/end dates when provided', () => {
+      mockScheduleReportingService.schedReportsPost.and.returnValue(of({ SchedReport: [] }) as any);
+
+      service.getScheduledReportsPaged(false, new Date(2025, 0, 5), new Date(2025, 11, 31)).subscribe();
+
+      const payload = mockScheduleReportingService.schedReportsPost.calls.mostRecent().args[0] as any;
+      expect(payload.StartDate).toBe('01/05/2025');
+      expect(payload.EndDate).toBe('12/31/2025');
+    });
+  });
+
+  // ─── report group passthroughs ─────────────────────────────────────────────
+
+  describe('report group passthroughs', () => {
+    it('openSchedReportGroup should delegate to schedReportOpenGroup', () => {
+      const resp = { Items: [] };
+      mockScheduleReportingService.schedReportOpenGroup.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.openSchedReportGroup('oid1').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedReportOpenGroup).toHaveBeenCalledWith('oid1');
+      expect(result).toBe(resp);
+    });
+
+    it('getSchedReportGroupInfo should delegate to schedReportGroupInfo', () => {
+      const resp = { Group: [] };
+      mockScheduleReportingService.schedReportGroupInfo.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.getSchedReportGroupInfo('oid2').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedReportGroupInfo).toHaveBeenCalledWith('oid2');
+      expect(result).toBe(resp);
+    });
+
+    it('openSchedReportGroupItem should delegate with the OID and index', () => {
+      const blob = new Blob(['x']);
+      mockScheduleReportingService.schedReportOpenGroupItem.and.returnValue(of(blob) as any);
+
+      let result: any;
+      service.openSchedReportGroupItem('oid3', 4).subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedReportOpenGroupItem).toHaveBeenCalledWith('oid3', 4);
+      expect(result).toBe(blob);
+    });
+  });
+
+  // ─── scheduleReport ────────────────────────────────────────────────────────
+
+  describe('scheduleReport', () => {
+    beforeEach(() => {
+      mockCommonPropertiesService.getMidasUser.and.returnValue({ SessionID: 555 } as any);
+      mockScheduleReportingService.reportRecurrenceSet.and.returnValue(of(6837) as any);
+    });
+
+    const baseRequest = (overrides: object = {}) => ({
+      reportName: 'MyReport',
+      userReportName: 'My Custom Report',
+      reportType: 'ReporTrack',
+      startDate: '7/27/2026',
+      startTime: '08:00',
+      recipients: [
+        { id: 10, name: 'A', sendEmail: true },
+        { id: 20, name: 'B', sendEmail: false },
+      ],
+      ...overrides,
+    });
+
+    it('should return the recurrence OID emitted by reportRecurrenceSet', () => {
+      let oid: number | undefined;
+      service.scheduleReport(baseRequest() as any).subscribe((o) => (oid = o));
+      expect(oid).toBe(6837);
+    });
+
+    it('should tilde-encode recipient OIDs and mail-alert flags, using the last OID as Recipient.OID', () => {
+      service.scheduleReport(baseRequest() as any).subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recipient.Name).toBe('10~20');
+      expect(body.Recipient.OID).toBe(20);
+      expect(body.MailAlert).toBe('True~False');
+    });
+
+    it('should drop recipients whose id is not greater than 0', () => {
+      service
+        .scheduleReport(baseRequest({ recipients: [{ id: 0, name: 'X', sendEmail: true }, { id: 10, name: 'A', sendEmail: true }] }) as any)
+        .subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recipient.Name).toBe('10');
+      expect(body.MailAlert).toBe('True');
+    });
+
+    it('should build a single-occurrence recurrence when none is supplied', () => {
+      service.scheduleReport(baseRequest() as any).subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recrobj.StartDate).toBe('7/27/2026');
+      expect(body.Recrobj.EndDate).toBe('7/27/2026');
+      expect(body.Recrobj.EndAfterOccurences).toBe(1);
+      expect(body.ListOfDates.Strings).toEqual(['7/27/2026']);
+    });
+
+    it('should use the supplied recurrence and schedule dates when provided', () => {
+      const recurrence = { StartDate: '7/27/2026', EndDate: '8/27/2026', EndAfterOccurences: 5 } as any;
+      service
+        .scheduleReport(baseRequest({ recurrence, scheduleDates: ['7/27/2026', '8/3/2026'] }) as any)
+        .subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.Recrobj).toBe(recurrence);
+      expect(body.ListOfDates.Strings).toEqual(['7/27/2026', '8/3/2026']);
+    });
+
+    it('should default SessionId to 0 when getMidasUser returns null', () => {
+      mockCommonPropertiesService.getMidasUser.and.returnValue(null);
+      service.scheduleReport(baseRequest() as any).subscribe();
+
+      const body = mockScheduleReportingService.reportRecurrenceSet.calls.mostRecent().args[0] as any;
+      expect(body.SessionId).toBe(0);
+    });
+  });
+
+  // ─── indicator scheduling passthroughs ─────────────────────────────────────
+
+  describe('indicator scheduling', () => {
+    it('insertIndicatorGraphData should append the scheduling fields to the payload', () => {
+      mockScheduleReportingService.insertIndicatorGraphData.and.returnValue(of({}) as any);
+
+      service.insertIndicatorGraphData({ Foo: 1 } as any, 6837, 'GraphName', 'IndGraph', true).subscribe();
+
+      const body = mockScheduleReportingService.insertIndicatorGraphData.calls.mostRecent().args[0] as any;
+      expect(body.Foo).toBe(1);
+      expect(body.SchedRecurrenceOID).toBe(6837);
+      expect(body.IndicatorDatesRelative).toBe(true);
+      expect(body.IndicatorReportName).toBe('GraphName');
+      expect(body.IndicatorReportType).toBe('IndGraph');
+    });
+
+    it('insertIndicatorProfileData should append the scheduling fields to the payload', () => {
+      mockScheduleReportingService.insertIndicatorProfileData.and.returnValue(of({}) as any);
+
+      service.insertIndicatorProfileData({ Bar: 2 } as any, 42, 'ProfileName', 'IndProfile', false).subscribe();
+
+      const body = mockScheduleReportingService.insertIndicatorProfileData.calls.mostRecent().args[0] as any;
+      expect(body.Bar).toBe(2);
+      expect(body.SchedRecurrenceOID).toBe(42);
+      expect(body.IndicatorDatesRelative).toBe(false);
+      expect(body.IndicatorReportName).toBe('ProfileName');
+      expect(body.IndicatorReportType).toBe('IndProfile');
+    });
+
+    it('getSchedIndicatorGraph should delegate to schedIndicatorGraphGet', () => {
+      const resp = { Indicators: [] };
+      mockScheduleReportingService.schedIndicatorGraphGet.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.getSchedIndicatorGraph('oid', 'name', 'type').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedIndicatorGraphGet).toHaveBeenCalledWith('oid', 'name', 'type');
+      expect(result).toBe(resp);
+    });
+
+    it('getSchedIndicatorProfile should delegate to schedIndicatorProfileGet', () => {
+      const resp = { Profile: {} };
+      mockScheduleReportingService.schedIndicatorProfileGet.and.returnValue(of(resp) as any);
+
+      let result: any;
+      service.getSchedIndicatorProfile('oid', 'name', 'type').subscribe((r) => (result = r));
+
+      expect(mockScheduleReportingService.schedIndicatorProfileGet).toHaveBeenCalledWith('oid', 'name', 'type');
+      expect(result).toBe(resp);
+    });
+  });
+
+  // ─── startMaintenanceDelete ────────────────────────────────────────────────
+
+  describe('startMaintenanceDelete', () => {
+    const makeReport = (overrides: Partial<MaintenanceDeleteReport> = {}): MaintenanceDeleteReport => ({
+      compress: false,
+      lockID: 0,
+      processingStarted: null,
+      recurrencePatternOID: '10',
+      reportName: 'ptr-ar-2026',
+      reportType: 'ReportTrack',
+      reportStyle: 1,
+      scheduledStart: new Date('2026-01-02T02:15:00'),
+      userReportName: 'Avoidable Days - HD',
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      ...overrides,
+    });
+
+    // schedReportMaint returns one index-aligned Item per requested occurrence on success.
+    const maintSuccess = (count: number) =>
+      of({ Items: Array.from({ length: count }, () => ({ Result: {} })) } as any);
+
+    // schedReportsInFuture response. Its ARRAY LENGTH gates the one-time check (length 1 → nothing
+    // to cascade → plain confirm) AND its records ARE the all-future delete payload. `singleFuture`
+    // is one occurrence; `multiFuture` is a two-occurrence recurring series (mirrors the real API).
+    const singleFuture = () =>
+      of({ SchedReport: [{ OID: 'future-x', ScheduledStart: '8/2/2026,9:04 PM', IsSchedReportInFuture: true }] }) as any;
+    const multiFuture = () =>
+      of({
+        SchedReport: [
+          { OID: '6023||28877', ScheduledStart: '8/2/2026,9:04 PM', IsSchedReportInFuture: true },
+          { OID: '6023||28878', ScheduledStart: '8/3/2026,9:04 PM', IsSchedReportInFuture: true },
+        ],
+      }) as any;
+
+    // reportRecurrenceGet is called AFTER schedReportsInFuture and ONLY decides the popup, mirroring
+    // the EDIT flow: one-time (EndAfterOccurences 1, or 0 with no EndDate) → plain confirm; otherwise
+    // (combined with a >1 future-occurrence response) → the this-occurrence vs all-future scope modal.
+    const recurringPattern = () => of({ EndAfterOccurences: 5, EndDate: null }) as any;
+    const oneTimePattern = () => of({ EndAfterOccurences: 1, EndDate: null }) as any;
+
+    beforeEach(() => {
+      // Default to a one-time pattern so the confirm-path tests only need to stub schedReportsInFuture.
+      // The scope-modal tests override this with recurringPattern() plus a multi-occurrence response.
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(oneTimePattern());
+    });
+
+    it('should confirm directly (no scope modal) when the recurrence pattern is one-time', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      const confirmRef = { content: { value: 'Delete' }, onHidden } as unknown as BsModalRef;
+      mockModalService.show.and.returnValue(confirmRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+
+      // Only the confirmation dialog is shown (no recurrence-scope modal).
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+      onHidden.next();
+
+      expect(mockScheduleReportingService.schedReportMaint).toHaveBeenCalled();
+      expect(emitted).toEqual(['sr-1']);
+    });
+
+    it('should include the report name and formatted date in the non-recurring confirmation message', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      const message: string = modalConfig.initialState.message;
+      // confirmationMessage + reportDate were previously undeclared — guard against regressions.
+      expect(message).not.toContain('undefined');
+      expect(message).toContain('Are you sure you want to delete this scheduled report?');
+      expect(message).toContain('Avoidable Days - HD');
+      expect(message).toContain('01/02/2026');
+      // Date is formatted without seconds (hh:mm AM/PM only).
+      expect(message).not.toMatch(/\d{1,2}:\d{2}:\d{2}/);
+      // The comma that toLocaleString inserts between date and time is stripped (.replace(',', '')).
+      expect(message).not.toContain('2026,');
+    });
+
+    it('should build the this-occurrence payload from the SELECTED recipient OIDs, not from the schedReportsInFuture output', () => {
+      // For this-occurrence the payload OIDs must be the recipient OIDs we passed in — never the
+      // future-occurrence OIDs the lookup returned. (All-future is the opposite; see its own test.)
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(3));
+
+      let emitted: string[] | undefined;
+      service
+        .startMaintenanceDelete(makeReport(), ['6853||36545', '6853||36546', '6853||36547'])
+        .subscribe((oids) => (emitted = oids));
+      continueClicked.next('this-occurrence');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
+      expect(oids).toEqual(['6853||36545', '6853||36546', '6853||36547']);
+      // The lookup's future-occurrence OIDs must NOT leak into the this-occurrence payload.
+      expect(oids).not.toContain('6023||28877');
+      expect(emitted).toEqual(['6853||36545', '6853||36546', '6853||36547']);
+    });
+
+    it('should build the all-future payload from the schedReportsInFuture response occurrences', () => {
+      // All-future sends the future occurrences the lookup returned (MOption 3), NOT the selected
+      // recipient OIDs — the backend deletes exactly the occurrences schedReportsInFuture resolved.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
+
+      service.startMaintenanceDelete(makeReport(), ['6853||36545']).subscribe();
+      continueClicked.next('all-future');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
+      expect(payload.MOption).toBe(3);
+      expect(oids).toEqual(['6023||28877', '6023||28878']);
+    });
+
+    it('should dedupe duplicate future OIDs into a single payload entry', () => {
+      // Guard: if two selected recipients resolve to the SAME future occurrence OID, sending it
+      // twice would target an already-deleted record on the duplicate. Expect one entry per OID.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        of({
+          SchedReport: [
+            { OID: 'sr-dup', ScheduledStart: '8/2/2026,9:04 PM', IsSchedReportInFuture: true },
+            { OID: 'sr-dup', ScheduledStart: '8/2/2026,9:04 PM', IsSchedReportInFuture: true },
+          ],
+        }) as any
+      );
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-dup']).subscribe((oids) => (emitted = oids));
+      continueClicked.next('all-future');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.SchobjList.length).toBe(1);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('sr-dup');
+      expect(emitted).toEqual(['sr-dup']);
+    });
+
+    it('should normalize each occurrence to the non-maintenance SchedReport shape', () => {
+      // The payload must carry only the non-maintenance SchedReport fields (report-row values +
+      // selected OID) and must not leak the extra fields toSchedReportPayload adds for the lookup
+      // input (ReportType, ReportGroupIdentifier, Recipient, …).
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      onHidden.next();
+
+      const entry = (mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(entry.OID).toBe('sr-1');
+      expect(entry.UserReportName).toBe('Avoidable Days - HD');
+      expect(entry.ReportName).toBe('ptr-ar-2026');
+      expect(entry.RecurrencePatternOID).toBe(10);
+      expect(entry.Recipient).toBeUndefined();
+      expect(entry.ReportType).toBeUndefined();
+      expect(entry.ReportGroupIdentifier).toBeUndefined();
+    });
+
+    it('should send ProcessingStarted null (never "NaN/NaN/NaN…") when the report has an Invalid Date', () => {
+      // parseApiDate can produce an Invalid Date from placeholder ProcessingStarted strings on
+      // future reports; formatting it must not emit a NaN-laden string into the payload.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service
+        .startMaintenanceDelete(makeReport({ processingStarted: new Date('not-a-date') }), ['sr-1'])
+        .subscribe();
+      onHidden.next();
+
+      const entry = (mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(entry.ProcessingStarted).toBeNull();
+    });
+
+    it('should send MOption 2 and one SchobjList entry per selected recipient for a non-recurring delete', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      onHidden.next();
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(2);
+      expect(payload.SchobjList.length).toBe(1);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('sr-1');
+    });
+
+    it('should send MOption 2 with one entry per recipient when multiple recipients are deleted (non-recurring)', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(3));
+
+      let emitted: string[] | undefined;
+      service
+        .startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2', 'sr-3'])
+        .subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(2);
+      expect(payload.SchobjList.length).toBe(3);
+      expect(payload.SchobjList.map((e: any) => e.SchedReport[0].OID)).toEqual(['sr-1', 'sr-2', 'sr-3']);
+      expect(emitted).toEqual(['sr-1', 'sr-2', 'sr-3']);
+    });
+
+    it('should raise a success toast when the delete succeeds', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      onHidden.next();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        jasmine.stringContaining('deleted successfully'),
+        'success'
+      );
+    });
+
+    it('should name every deleted recipient in the success toast when multiple recipients are deleted', () => {
+      // Regression: the maintenance toast used to read only 'Report "X" deleted successfully' even
+      // for multi-recipient deletes. It must now match the non-maintenance toast and list names.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
+
+      const recipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
+      service.startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2'], recipients).subscribe();
+      onHidden.next();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report "Avoidable Days - HD" deleted successfully for Alice, Bob.',
+        'success'
+      );
+    });
+
+    it('should use the simple success message (no recipient names) for a single-recipient direct delete', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service
+        .startMaintenanceDelete(makeReport(), ['sr-1'], [{ oid: 'sr-1', recipientName: 'Alice' }])
+        .subscribe();
+      onHidden.next();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report "Avoidable Days - HD" deleted successfully.',
+        'success'
+      );
+    });
+
+    it('should raise separate success/failure toasts naming the respective recipients on a partial failure', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      // First item fails, second succeeds — index-aligned with the selected OIDs.
+      mockScheduleReportingService.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: { MessageError: 'boom' } }, { Result: {} }] }) as any
+      );
+
+      const recipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
+      let emitted: string[] | undefined;
+      service
+        .startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2'], recipients)
+        .subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      // Only the succeeding recipient's OID is emitted.
+      expect(emitted).toEqual(['sr-2']);
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report "Avoidable Days - HD" deleted successfully for Bob.',
+        'success'
+      );
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        "Couldn't delete Alice. Please try again",
+        'error'
+      );
+    });
+
+    it('should complete without emitting when the confirmation is cancelled', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      const nextSpy = jasmine.createSpy('next');
+      const completeSpy = jasmine.createSpy('complete');
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe({ next: nextSpy, complete: completeSpy });
+      onHidden.next();
+
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+      expect(nextSpy).not.toHaveBeenCalled();
+      expect(completeSpy).toHaveBeenCalled();
+    });
+
+    it('should open the recurrence-scope modal when the pattern is recurring and >1 future occurrence exists', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+
+      // reportRecurrenceGet gates the popup — it must have been consulted after the future lookup.
+      expect(mockScheduleReportingService.reportRecurrenceGet).toHaveBeenCalled();
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      expect(modalConfig.initialState.modalData.titleLabel).toBe('Delete Scheduled Report');
+    });
+
+    it('should send MOption 2 (Delete) with the SELECTED occurrences when scope is this-occurrence', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2']).subscribe((oids) => (emitted = oids));
+      continueClicked.next('this-occurrence');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(2);
+      expect(payload.SchobjList.length).toBe(2);
+      // This-occurrence deletes the selected recipient OIDs as-is.
+      expect(payload.SchobjList.map((e: any) => e.SchedReport[0].OID)).toEqual(['sr-1', 'sr-2']);
+      expect(emitted).toEqual(['sr-1', 'sr-2']);
+    });
+
+    it('should send MOption 3 (DeleteAll) with the FUTURE occurrences from schedReportsInFuture when scope is all-future', () => {
+      // All-future differs from this-occurrence by MOption AND payload: the SchobjList is the future
+      // occurrences the lookup returned (the whole future series), not the selected recipient OIDs.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      continueClicked.next('all-future');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(3);
+      expect(payload.SchobjList.length).toBe(2);
+      expect(payload.SchobjList.map((e: any) => e.SchedReport[0].OID)).toEqual(['6023||28877', '6023||28878']);
+    });
+
+    it('should confirm directly (no scope modal) when a single future occurrence exists even for a recurring pattern', () => {
+      // The one-time gate also fires when schedReportsInFuture returns exactly one occurrence:
+      // there is nothing further to cascade, so no scope modal — just the plain confirm.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(2);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('sr-1');
+      expect(emitted).toEqual(['sr-1']);
+    });
+
+    it('should fall back to the confirm path when reportRecurrenceGet errors', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(throwError(() => new Error('pattern failed')));
+      spyOn(console, 'error');
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      expect(console.error).toHaveBeenCalled();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(2);
+      expect(emitted).toEqual(['sr-1']);
+    });
+
+    it('should confirm directly when the recurrence pattern is one-time (even if the future lookup is empty)', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(of({ SchedReport: [] }) as any);
+      // Default reportRecurrenceGet stub is one-time → confirm path, no scope modal.
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.MOption).toBe(2);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('sr-1');
+      expect(emitted).toEqual(['sr-1']);
+    });
+
+    it('should treat a failed future lookup as non-recurring and confirm directly', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        throwError(() => new Error('lookup failed'))
+      );
+      spyOn(console, 'error');
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      expect(console.error).toHaveBeenCalled();
+      expect(emitted).toEqual(['sr-1']);
+    });
+
+    it('should emit an empty array and raise a failure toast when schedReportMaint reports an error item', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: { MessageError: 'boom' } }] }) as any
+      );
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      expect(emitted).toEqual([]);
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        jasmine.stringContaining("Couldn't delete"),
+        'error'
+      );
+    });
+
+    it('should emit an empty array and raise a failure toast when schedReportMaint throws', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      spyOn(console, 'error');
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(throwError(() => new Error('server error')));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      onHidden.next();
+
+      expect(emitted).toEqual([]);
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        jasmine.stringContaining("Couldn't delete"),
+        'error'
+      );
     });
   });
 });

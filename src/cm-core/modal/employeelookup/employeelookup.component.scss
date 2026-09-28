@@ -1,0 +1,159 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+// Stretch the component host to fill the fixed-height `.modal-content` (a Bootstrap flex column) so the
+// inner flex layout below has a real height to divide between the scrolling list and the pinned footer.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#employeeLookupScreen {
+  padding: 16px;
+  width: 100%;
+  // Fill the (fixed-height) modal and lay out as a column so the results list scrolls internally and
+  // the footer stays pinned. `position: fixed` cannot be used for the footer: `.large-modal-content`
+  // applies a `transform`, which re-bases fixed positioning to the modal box, dropping the footer into
+  // the middle of the scrolled list (the flex column below is transform-safe).
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  .employeelookupHeader {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+
+    .headerContent {
+      .mainTitle {
+        @include typography-content(headingsm, --alloy-alias-color-text-strong);
+        margin: 0;
+      }
+    }
+
+    .header-modalActionbtns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+  }
+
+  .employeelookupMainContent {
+    padding-top: 16px;
+    // The content region takes the remaining height, but does NOT scroll itself — the search fields,
+    // search actions and status message stay static. Only `.employee-grid-wrapper` (the results grid)
+    // scrolls, via the flex column below.
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    // Wraps the results grid so it — and nothing else in the main content — scrolls.
+    .employee-grid-wrapper {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .lookup-tabs {
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+
+      .active-tab {
+        font-weight: 600;
+      }
+    }
+
+    // Gutters via `gap` (no negative margins) so the screen's horizontal padding is preserved.
+    .search-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+
+      .search-field {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+    }
+
+    // Right-justified action row, matching PatientLookup's `.patientdataFilteractionBtns`.
+    // The 2px padding leaves room for Alloy's focus ring: it is a box-shadow drawn OUTSIDE the border
+    // (with `border-color: transparent`), and this container's `overflow-y: auto` also clips
+    // horizontally — without the padding the ring looked cut off after clicking.
+    .search-actions {
+      display: flex;
+      align-items: center;
+      justify-content: end;
+      gap: spaceVal('xs');
+      padding: 2px;
+    }
+
+    // Status message (in-flight / no-results / error) — mirrors PatientLookup's `.patientmsg`/
+    // `.encountermsg` (patientlookup.component.scss:184-188): centered below the search actions, not
+    // inside the grid. Typography comes from the global `.happy-text`/`.unhappy-text` classes the
+    // template applies via `searchStatusClass`, same as PatientLookup's `getSearchStatusClass()`.
+    .employeeMsg {
+      margin: 2rem auto;
+      text-align: center;
+    }
+
+    .select-case-subheader {
+      color: var(--alloy-alias-color-text-subtle, #627388);
+      font-size: 14px;
+    }
+
+    .select-case-employee {
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    ::ng-deep .employee-results-table {
+      // No local `th` typography on purpose — the global grid styling in styles.scss
+      // (`.p-datatable-thead tr th` → `.ControlLabel`) is what every other grid renders with.
+
+      // Honour the percentage widths buildColumns emits. Under the default `auto` layout the browser
+      // re-sizes columns to fit content, which is what let Name run wide again; `fixed` makes the
+      // declared header widths authoritative.
+      table {
+        table-layout: fixed;
+      }
+
+      // With fixed layout a long value would otherwise overflow its cell.
+      td {
+        overflow-wrap: anywhere;
+      }
+
+      .p-highlight {
+        background: var(--alloy-alias-color-background-info-subtle, #e6f7fb) !important;
+      }
+
+      tr {
+        cursor: pointer;
+      }
+    }
+  }
+
+  .employeelookupFooter {
+    flex: 0 0 auto;
+    padding-bottom: 4px;
+    background: var(--alloy-alias-color-background-default, #ffffff);
+
+    .footerdiv {
+      display: flex;
+      align-items: center;
+      justify-content: end;
+      gap: 16px;
+      padding-top: 8px;
+
+      // Keep the pager on the left of the footer row; `margin-right: auto` pushes the
+      // Cancel/Confirm actions to the right and holds them there even when the pager is hidden.
+      .paging-group {
+        margin-right: auto;
+      }
+    }
+  }
+}

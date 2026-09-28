@@ -1,0 +1,171 @@
+<div class="grid-section claims-grid claims-accordion">
+  <div class="d-flex align-items-center justify-content-between gap-3 pt-2 pb-1">
+    <header class="heading-small">Co-Defendants</header>
+    @if (!isInquiry) {
+    <sympl-split-button
+      class="ms-auto"
+      [menuOptions]="addOptions"
+      text="Add Provider"
+      icon="si-plus"
+      (defaultButtonClick)="onAddProvider()"
+      (selected)="onAddSelected($event.detail)"
+      [disabled]="isInquiry || gridInvalid"
+      [attr.data-testid]="testIds.addProviderBtn"
+    ></sympl-split-button>
+    }
+  </div>
+  <!-- Add spans both backing arrays, so it can also be disabled by a row that arrived invalid from the
+       server with no editor open. Name the reason rather than leaving a dead button. -->
+  @if (hasHiddenInvalidRow && !isInquiry) {
+  <div class="text-invalid pb-1">{{ expandFirstInvalidRow() }}</div>
+  }
+  <p-table [value]="mergedRows" styleClass="p-datatable-sm claims-grid-table">
+    <ng-template pTemplate="header">
+      <tr>
+        <th class="accordion-chevron-col"></th>
+        <th>Defendant Type</th>
+        <th>Defendant</th>
+        <th>Insurer</th>
+        <th>Attorney</th>
+        <th>Law Firm</th>
+        <th>Client Relationship</th>
+        <th class="grid-actions-col">Files</th>
+        <th class="quick-menu-col">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      @if (!isExpanded(row)) {
+      <!-- Collapsed row: read-only -->
+      <tr class="accordion-row" (click)="toggleRow(row)">
+        <td class="accordion-chevron-col">
+          <sympl-icon name="si-chevron-right si-sm" class="cm-focus"></sympl-icon>
+        </td>
+        <td>{{ row.type }}</td>
+        <td>{{ defendantName(row) }}</td>
+        <td>{{ dictName(row, prop(row, 'Insurer')) }}</td>
+        <td>{{ dictName(row, prop(row, 'Attorney')) }}</td>
+        <td>{{ dictName(row, prop(row, 'LawFirm')) }}</td>
+        <td>{{ dictName(row, prop(row, 'ClientRelationship')) }}</td>
+        <td class="grid-actions-col" (click)="$event.stopPropagation()">
+          <sympl-icon-button
+            icon="si-paperclip"
+            size="sm"
+            text="{{ fileCount(row) > 0 ? fileCount(row) : '' }}"
+            (click)="attachFiles(row)"
+            [ngClass]="fileCount(row) > 0 ? 'attacment-icon' : ''"
+            aria-label="Open Attachments Modal"
+            [attr.data-testid]="testIds.fileCountRow0FileCountRowBtn"
+          ></sympl-icon-button>
+        </td>
+        <td class="quick-menu-align quick-menu-col" (click)="$event.stopPropagation()">
+          @if (!isInquiry) {
+          <sympl-quick-menu
+            [id]="'contextMenuSelector_' + keyFor(row)"
+            [items]="rowMenuItems"
+            (selected)="onRowMenuSelected($event.detail, row)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_' + keyFor(row))"
+          ></sympl-quick-menu>
+          }
+        </td>
+      </tr>
+      } @else {
+      <!-- Expanded row: edit sub-form + Notes -->
+      <tr class="accordion-expanded" [formGroup]="row.group">
+        <td colspan="9" class="expandedBackground">
+          <div class="accordion-expanded-header row mx-0 mt-1 align-items-center">
+            <div class="col-md-6 d-flex align-items-center ps-0">
+              <!-- Click stays bound while invalid so `toggleRow` can explain why it won't collapse. -->
+              <sympl-icon
+                name="si-chevron-down si-sm me-1"
+                [class.cm-focus]="!row.group.invalid"
+                (click)="toggleRow(row)"
+                [attr.tabindex]="row.group.invalid ? null : 0"
+                [attr.data-testid]="testIds.siChevronDownSiSmMe1"
+              ></sympl-icon>
+              <header class="ps-2 heading-xsmall">{{ row.type === 'Provider' ? 'Provider co-defendant' : 'Other co-defendant' }}</header>
+            </div>
+            <div class="col-md-6 d-flex justify-content-end pe-0">
+              @if (!isInquiry) {
+              <sympl-tertiary-button icon="si-trash-2" text="Delete" (click)="onRemove(row)" [attr.data-testid]="testIds.deleteBtn"></sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-copy"
+                text="Duplicate"
+                (click)="onDuplicate(row)"
+                [disabled]="isInquiry || row.group.invalid"
+                [attr.data-testid]="testIds.duplicateBtn"
+              ></sympl-tertiary-button>
+              }
+              <sympl-tertiary-button icon="si-paperclip" [text]="'Attachments (' + fileCount(row) + ')'" (click)="attachFiles(row)" [attr.data-testid]="testIds.symplTertiaryButton"></sympl-tertiary-button>
+              <sympl-secondary-button
+                icon="si-x"
+                size="sm"
+                text="Close"
+                (click)="toggleRow(row)"
+                [disabled]="row.group.invalid"
+                [attr.data-testid]="testIds.closeBtn"
+              ></sympl-secondary-button>
+            </div>
+          </div>
+
+          <div class="accordion-expanded-body container-fluid pt-2">
+            <div class="row">
+              <div class="col-md-6 pt-1">
+                <label class="pb-1">Defendant Type</label>
+                <cm-text [value]="row.type" [readonly]="true" [attr.data-testid]="testIds.cmText"></cm-text>
+              </div>
+              <div class="col-md-6 pt-1 form-icon-wrapper">
+                <label class="pb-1">Defendant</label>
+                @if (row.type === 'Provider') {
+                <cm-dictionary formControlName="ProviderDefendant" dictionary="Physicians" fieldLabelText="Defendant" [readonly]="isInquiry" [attr.data-testid]="testIds.providerDefendant"></cm-dictionary>
+                } @else {
+                <cm-text
+                  formControlName="OtherDefendant"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(row.group.get('OtherDefendant')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.otherDefendant"
+                ></cm-text>
+                @if (hasError(row.group.get('OtherDefendant'))) {
+                <span class="text-invalid">{{ validationError(row.group.get('OtherDefendant'), 'Defendant') }}</span>
+                }
+                }
+              </div>
+              <div class="col-md-6 pt-1 form-icon-wrapper">
+                <label class="pb-1">Insurer</label>
+                <cm-dictionary [formControlName]="prop(row, 'Insurer')" dictionary="ClaimsInsCompanies" fieldLabelText="Insurer" [readonly]="isInquiry" [attr.data-testid]="testIds.claimsInsCompanies"></cm-dictionary>
+              </div>
+              <div class="col-md-6 pt-1 form-icon-wrapper">
+                <label class="pb-1">Attorney</label>
+                <cm-dictionary [formControlName]="prop(row, 'Attorney')" dictionary="ClaimsAttorneys" fieldLabelText="Attorney" [readonly]="isInquiry" [attr.data-testid]="testIds.claimsAttorneys"></cm-dictionary>
+              </div>
+              <div class="col-md-6 pt-1 form-icon-wrapper">
+                <label class="pb-1">Law Firm</label>
+                <cm-dictionary [formControlName]="prop(row, 'LawFirm')" dictionary="ClaimsLawFirm" fieldLabelText="Law Firm" [readonly]="isInquiry" [attr.data-testid]="testIds.claimsLawFirm"></cm-dictionary>
+              </div>
+              <div class="col-md-6 pt-1 form-icon-wrapper">
+                <label class="pb-1">Client Relationship</label>
+                <cm-dictionary [formControlName]="prop(row, 'ClientRelationship')" dictionary="ClientRelationship" fieldLabelText="Client Relationship" [readonly]="isInquiry" [attr.data-testid]="testIds.clientRelationship"></cm-dictionary>
+              </div>
+              <div class="col-md-12 pt-1">
+                <label class="pb-1">Notes</label>
+                <cm-comment
+                  formControlName="Notes"
+                  [secure]="row.type === 'Provider' ? secureProviderNotes : secureOtherNotes"
+                  [override]="secureOverride"
+                  [viewonly]="isInquiry"
+                  [inquire]="isInquiry"
+                  [attr.data-testid]="testIds.notes"
+                ></cm-comment>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      }
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="9" class="grid-empty">No co-defendants have been added.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

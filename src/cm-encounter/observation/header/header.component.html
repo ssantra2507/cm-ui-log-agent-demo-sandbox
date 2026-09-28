@@ -1,0 +1,44 @@
+<div class="container-fluid form-top-bar">
+  <div class="col-md-12 main-title-container headerToolbar-adjust">
+    <div class="title title-container review-header">
+      <h1 class="page-title mt-0">Observation</h1>
+    </div>
+    <div class="button-group d-flex align-items-center">
+      <cm-app-generate-documents
+        [Inquiry]="isInquiry"
+        (isFormValid)="validateForm($event)"
+        [moduleInfo]="moduleInfo"
+        [GenerateDocument]="!isInquiry"
+        [attr.data-testid]="testIds.cmAppGenerateDocuments"
+      >
+      </cm-app-generate-documents>
+      <sympl-tertiary-button
+        icon="si-folder-open"
+        [text]="'Document list (' + documentLength + ')'"
+        class="mirror-sympl-tools-menu"
+        (click)="documentListToast()"
+        [attr.data-testid]="testIds.symplTertiaryButton"
+      >
+      </sympl-tertiary-button>
+      <sympl-tertiary-button
+        icon="si-message-square"
+        text="Comments"
+        [text]="'Comments'"
+        class="mirror-sympl-tools-menu -mx-1"
+        aria-label="Open Comments Panel"
+        (click)="emitSidebarChange()"
+        [attr.data-testid]="testIds.openCommentsPanelBtn"
+      >
+      </sympl-tertiary-button>
+      <sympl-tertiary-button
+        icon="si-help-circle"
+        text="Help"
+        class="mirror-sympl-tools-menu -mx-1"
+        aria-label="Open Help Document"
+        (click)="loadHelpDocument()"
+        [attr.data-testid]="testIds.helpBtn"
+      >
+      </sympl-tertiary-button>
+    </div>
+  </div>
+</div>

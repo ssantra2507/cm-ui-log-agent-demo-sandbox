@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, forwardRef, HostBinding, Input } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, forwardRef, HostBinding, Input, Output } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UIControlComponent } from '../uicontrol.component';
 
@@ -117,9 +117,25 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
   /**To display Maxlength Error or not */
   @Input() showMaxLengthError: boolean = true;
 
+  /** keydown event emitter - allows parent components to handle keydown events */
+  @Output() keyPressed: EventEmitter<KeyboardEvent> = new EventEmitter<KeyboardEvent>();
+
+  /** paste event emitter - allows parent components to handle paste events */
+  @Output() pasted: EventEmitter<ClipboardEvent> = new EventEmitter<ClipboardEvent>();
+
   /** control on change event */
   public onChange(event) {
     this.value = event.srcElement.value;
+  }
+
+  /** event handler for keydown event */
+  public onKeyDown(event: KeyboardEvent): void {
+    this.keyPressed.emit(event);
+  }
+
+  /** event handler for paste event */
+  public onPaste(event: ClipboardEvent): void {
+    this.pasted.emit(event);
   }
 
   /** value getter */

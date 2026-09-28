@@ -1,0 +1,76 @@
+<form [formGroup]="theForm">
+  <div class="row pt-2 align-items-end">
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Claim Status</label>
+      <cm-dictionary dictionary="ClaimsStatus" formControlName="ClaimStatus" fieldLabelText="Claim Status" [readonly]="isInquiry" [attr.data-testid]="testIds.claimStatus"></cm-dictionary>
+    </div>
+    <div class="form-group col-md-6">
+      <label class="form-check d-flex align-items-center mb-0 pt-0" style="height: 1.75rem">
+        <input type="checkbox" class="form-check-input mt-0" formControlName="OSHAReport" [attr.data-testid]="testIds.oshaReport" />
+        <span class="form-check-label ms-2">OSHA Report</span>
+      </label>
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Insurance Co.</label>
+      <cm-dictionary dictionary="WorkInsuranceCompanies" formControlName="InsuranceCompany" fieldLabelText="Insurance Co." [readonly]="isInquiry" [attr.data-testid]="testIds.insuranceCompany"></cm-dictionary>
+    </div>
+    <div class="form-group col-md-6 form-icon-wrapper">
+      <label>Tracer</label>
+      <cm-text
+        formControlName="Tracer"
+        maxlength="30"
+        [readonly]="isInquiry"
+        [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.tracer"
+      ></cm-text>
+      @if (hasError(theForm.get('Tracer'))) {
+      <span class="text-invalid">{{ validationError(theForm.get('Tracer'), 'Tracer') }}</span>
+      }
+    </div>
+  </div>
+  <div class="row pt-2">
+    <label>Comments</label>
+    <cm-comment id="claim-reserves-cmts" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.comments"></cm-comment>
+  </div>
+
+  <!-- Reserves group -->
+  <header class="heading-xsmall pt-2">Reserves</header>
+  <div class="expandedContainer p-3 m-2 mt-2">
+    <div class="row pt-2">
+      <div class="form-group col-md-4 form-icon-wrapper">
+        <label>Medical</label>
+        <cm-text
+          formControlName="MedicalReserves"
+          currency="true"
+          [maxlength]="15"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('MedicalReserves')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.medicalReserves"
+        ></cm-text>
+        @if (hasError(theForm.get('MedicalReserves'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('MedicalReserves'), 'Medical') }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4 form-icon-wrapper">
+        <label>Compensation</label>
+        <cm-text
+          formControlName="Compensation"
+          currency="true"
+          [maxlength]="15"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Compensation')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.compensation"
+        ></cm-text>
+        @if (hasError(theForm.get('Compensation'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('Compensation'), 'Compensation') }}</span>
+        }
+      </div>
+      <div class="form-group col-md-4">
+        <label>Total</label>
+        <cm-text [value]="totalReserves()" [readonly]="true" [attr.data-testid]="testIds.cmText"></cm-text>
+      </div>
+    </div>
+  </div>
+</form>

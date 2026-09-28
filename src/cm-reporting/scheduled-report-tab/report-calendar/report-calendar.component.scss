@@ -195,6 +195,8 @@ sympl-overlay-panel {
   font-size: 0.75rem;
   line-height: 1.25;
   overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .appointment-title {
@@ -246,6 +248,7 @@ sympl-overlay-panel {
     border: none !important;
     box-shadow: none !important;
     overflow: hidden !important;
+    pointer-events: none !important;
 
     &::before {
       content: none !important;
@@ -253,6 +256,21 @@ sympl-overlay-panel {
   }
 
   .dx-scheduler .dx-scheduler-date-table-cell {
+    transition: background-color 0.2s ease;
+    cursor: pointer;
+    position: relative;
+
+    // Remove default background for enabled dates
+    &:not(.dx-scheduler-date-table-other-month):not(.future-date-disabled) {
+      background: transparent !important;
+    }
+
+    // Hover effect - light blue background (for all dates except future dates)
+    // This works regardless of how many appointments are in the cell
+    &:hover:not(.future-date-disabled) {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    }
+
     &.dx-state-focused,
     &.dx-state-active {
       background: none !important;
@@ -271,6 +289,28 @@ sympl-overlay-panel {
     margin: 0.063rem 1rem !important;
     padding: 0 !important;
     height: unset !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    position: relative;
+  }
+
+  // Ensure cell hover works when it contains appointments or collectors
+  // This ensures hover works regardless of the number of reports (2+)
+  .dx-scheduler .dx-scheduler-date-table-cell:has(.dx-scheduler-appointment),
+  .dx-scheduler .dx-scheduler-date-table-cell:has(.dx-scheduler-appointment-collector) {
+    &:hover:not(.future-date-disabled) {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    }
+  }
+
+  // Date table wrapper - allow hover to pass through
+  .dx-scheduler-date-table-scrollable-content,
+  .dx-scheduler-date-table-container {
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
   }
 
   .dx-scheduler-appointment-collector {
@@ -280,14 +320,15 @@ sympl-overlay-panel {
     color: var(--alloy-alias-color-text-subtle) !important;
     font-size: 0.688rem !important;
     font-weight: 500 !important;
-    pointer-events: none !important;
-    cursor: default !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
     margin-top: -0.5rem !important;
 
     .dx-button-content {
       display: flex !important;
       justify-content: center !important;
       padding: 0 !important;
+      pointer-events: auto !important;
 
       &::after {
         display: none !important;
@@ -301,6 +342,8 @@ sympl-overlay-panel {
     font-size: 0.75rem !important;
     color: var(--alloy-alias-color-text-strong) !important;
     font-weight: 700 !important;
+    pointer-events: none !important;
+    position: relative;
   }
 
   .dx-scheduler-header-panel-cell {
@@ -321,9 +364,21 @@ sympl-overlay-panel {
     opacity: 0.5;
   }
 
-  .dx-scheduler-date-table-other-month,
-  .future-date-disabled {
+  // Default: Future dates (out of range) - ALWAYS grey, can't be clicked, never change color
+  .dx-scheduler .dx-scheduler-date-table-cell.future-date-disabled {
     background-color: var(--alloy-alias-color-background-subtle) !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+
+    // Keep grey even when selected
+    &.selected-date {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
+    }
+
+    // Keep grey even on hover
+    &:hover {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
+    }
   }
 
   // Hide the trailing 6th row when it contains only days from the next month
@@ -331,8 +386,136 @@ sympl-overlay-panel {
   .dx-scheduler-date-table-row:last-child:not(:has(.dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month))) {
     display: none !important;
   }
+}
 
-  .dx-scheduler .dx-scheduler-date-table-cell.selected-date {
-    background-color: var(--alloy-comp-color-action-secondarycta-background-hover, var(--alloy-alias-color-background-subtle)) !important;
+// ========================================
+// DEFAULT MODE (Non-Maintenance) Overrides
+// ========================================
+// Other month dates - grey by default, but can show light blue on hover/selection
+// This behavior ONLY applies when NOT in maintenance mode
+:host:not(.schedule-report-maintenance) ::ng-deep {
+  // Hover effect - light blue background (for all dates except future dates)
+  .dx-scheduler .dx-scheduler-date-table-cell:hover:not(.future-date-disabled) {
+    background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+  }
+
+  // Ensure cell hover works when it contains appointments or collectors
+  .dx-scheduler .dx-scheduler-date-table-cell:has(.dx-scheduler-appointment),
+  .dx-scheduler .dx-scheduler-date-table-cell:has(.dx-scheduler-appointment-collector) {
+    &:hover:not(.future-date-disabled) {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    }
+  }
+
+  // Selected date - light blue background (for enabled dates and other month dates, but NOT future dates)
+  .dx-scheduler .dx-scheduler-date-table-cell.selected-date:not(.future-date-disabled) {
+    background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    opacity: 1 !important;
+
+    // Show light blue on hover
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+      opacity: 1 !important;
+    }
+  }
+
+  // Ensure selected cells with appointments also show light blue
+  .dx-scheduler-date-table-cell.selected-date:not(.future-date-disabled):has(.dx-scheduler-appointment),
+  .dx-scheduler-date-table-cell.selected-date:not(.future-date-disabled):has(.dx-scheduler-appointment-collector) {
+    background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    opacity: 1 !important;
+  }
+
+  .dx-scheduler .dx-scheduler-date-table-cell.dx-scheduler-date-table-other-month:not(.future-date-disabled) {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    cursor: pointer !important;
+
+    // Light blue on hover
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+      opacity: 1 !important;
+    }
+
+    // When selected, keep grey background (only show light blue on hover)
+    &.selected-date {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
+      opacity: 1 !important;
+
+      // Show light blue on hover even when selected
+      &:hover {
+        background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+        opacity: 1 !important;
+      }
+    }
   }
 }
+
+:host(.schedule-report-maintenance) ::ng-deep {
+  .dx-scheduler .dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month):not(.future-date-disabled) {
+    background: transparent !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+
+    // Light blue on hover
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    }
+
+    // Light blue when selected
+    &.selected-date {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    }
+  }
+  .dx-scheduler .dx-scheduler-date-table-cell.future-date-disabled {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+      opacity: 1 !important;
+    }
+    &.selected-date {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+      opacity: 1 !important;
+    }
+  }
+
+  // Override: Hover works on current month cells with appointments (only if not disabled)
+  .dx-scheduler .dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month):not(.future-date-disabled):has(.dx-scheduler-appointment),
+  .dx-scheduler .dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month):not(.future-date-disabled):has(.dx-scheduler-appointment-collector) {
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    }
+  }
+
+  // Override: Selected current month dates with appointments show light blue (only if not disabled)
+  .dx-scheduler-date-table-cell.selected-date:not(.dx-scheduler-date-table-other-month):not(.future-date-disabled):has(.dx-scheduler-appointment),
+  .dx-scheduler-date-table-cell.selected-date:not(.dx-scheduler-date-table-other-month):not(.future-date-disabled):has(.dx-scheduler-appointment-collector) {
+    background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+    opacity: 1 !important;
+  }
+
+  // Override: ALL other-month dates (previous and future) are greyed out by default
+  // but hoverable — hover shows light blue (same as default mode behavior for previous dates)
+  .dx-scheduler .dx-scheduler-date-table-cell.dx-scheduler-date-table-other-month {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+
+    // Light blue on hover
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+      opacity: 1 !important;
+    }
+
+    // Light blue when selected
+    &.selected-date {
+      background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
+      opacity: 1 !important;
+    }
+  }
+}
+

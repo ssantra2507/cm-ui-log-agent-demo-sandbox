@@ -75,6 +75,7 @@ import {
   PatientService,
   WorklistService,
 } from 'src/cm-services/public-api';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { iif, Observable, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { BatchPayload, WorklistStorageEntity } from 'src/cm-model/worklist';
@@ -317,7 +318,8 @@ export class WorklistComponent
     private utils: Utilities,
     private commonPropertiesService: CommonPropertiesService,
     private hcmApiService: HCMService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private microbiologyService: MicrobiologyService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -707,7 +709,7 @@ export class WorklistComponent
         pColumns[i].Width = 100;
       }
       if (!pColumns[i].Visible) {
-        pColumns.splice(i);
+        pColumns.splice(i, 1);
       }
       if (i < nFrozenCols) {
         nFrozenColWidth += pColumns[i].Width;
@@ -1057,7 +1059,9 @@ export class WorklistComponent
     const pRule = worklistFunc ? worklistFunc : (this.worklists[index]?.Rule as MidasFunctions);
     const userOID = this.midasUser?.OID;
     //Episode OID for HCM Worklists will be OID2 - Episode ID
-    const episodeOID = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
+    // For microbiology worklists (MICE/MICI), the result OID is also stored in OID2
+    const isMicrobiologyRule = pRule === MidasFunctions.MICE || pRule === MidasFunctions.MICI;
+    const episodeOID = this.worklistService?.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID]) || isMicrobiologyRule
       ? this.worklists[index]?.OID2
       : this.worklists[index]?.EpisodeOID;
     this.worklistService.loadHCMFromWorklist = true;
@@ -1190,7 +1194,58 @@ export class WorklistComponent
       case FeatureLevel.Encounter:
         if (patientOID > 0) {
           if (encounterOID > 0) {
-            if (dbAccessReferenceArrayCondition) {
+            // For microbiology worklists (MICE/MICI), fetch micro results and show episode selection
+            const isMicrobiologyRule = pRule === MidasFunctions.MICE || pRule === MidasFunctions.MICI;
+            if (isMicrobiologyRule) {
+              this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
+                next: (response) => {
+                  const results = response?.Results || [];
+                  if (results.length > 0) {
+                    const episodeLUResults: EpisodeLUResults = {
+                      FunctionCode: pRule,
+                      PatientOID: patientOID,
+                      EncounterOID: encounterOID,
+                      Caption: 'Microbiology results',
+                      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status', 'Attach/Import'],
+                      Episodes: results.map((r) => ({
+                        OID: r.OID,
+                        Fields: [
+                          r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+                          r.DiagnosticTest?.Name || '',
+                          r.CultureSource?.Name || '',
+                          r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+                          r.ResultStatus || '',
+                          r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
+                          r.ResultReviewStatus?.Name || '',
+                          r.AttachImportFlag || '',
+                        ],
+                        IsSecured: false,
+                      } as EpisodeLUResultsEpisode)),
+                    };
+                    // Fetch patient info for episode lookup
+                    const tPayload: PatLUParams = {
+                      FunctionCode: pRule,
+                      MaxToReturn: 100,
+                      PatientOID: patientOID,
+                      UserOID: userOID,
+                    };
+                    this.subSink.sink = this.patientService.lookUp(tPayload).subscribe((patResponse) => {
+                      this.selectedPatient = patResponse.Patients[0];
+                      if (encounterOID && this.selectedPatient?.Encounters) {
+                        this.selectedEncounter = this.selectedPatient?.Encounters.find((data) => data.OID === encounterOID);
+                      }
+                      this.openEpisodeLookup(episodeLUResults, this.selectedEncounter, null, focusDefn);
+                    });
+                  } else {
+                    // No results found, create new
+                    this.loadFeature(patientOID, encounterOID, 0, focusDefn, pRule, '');
+                  }
+                },
+                error: () => {
+                  this.toastService.genericToast('Unable to get microbiology results.', '', 'warning');
+                },
+              });
+            } else if (dbAccessReferenceArrayCondition) {
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, null);
             } else {
               // For support service, need to check support service entries.
@@ -1310,6 +1365,41 @@ export class WorklistComponent
             this.getEpisodes(pRule, 0, 0, userOID, episodeOID, nonPatientID, nonPatientName, focusDefn, addlParams);
           }
         }
+        break;
+      case FeatureLevel.Employee:
+        if (patientOID > 0) {
+          // EmployeeOID already rides the patientOID slot (the worklist row resolves it server-side).
+          // Workers Comp's case OID rides the episodeOID slot (nonPatientOID, per legacy SmarTrackWorklist.vb:4440);
+          // Employee Health has no record OID in its route, so episodeOID stays 0 for EMHE/EMHI.
+          const employeeEpisodeOID = pRule === MidasFunctions.WKCPE || pRule === MidasFunctions.WKCPI ? nonPatientOID : 0;
+          if (dbAccessReferenceArrayCondition) {
+            this.loadFeature(patientOID, 0, employeeEpisodeOID, focusDefn, pRule, nonPatientName);
+          } else {
+            this.getEpisodes(
+              pRule,
+              0,
+              patientOID,
+              userOID,
+              employeeEpisodeOID,
+              nonPatientID,
+              nonPatientName,
+              focusDefn,
+              addlParams
+            );
+          }
+        } else {
+          this.openMessage('Unable to Open Item', 'The selected employee could not be found.', MessageIcon.warning, [
+            { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ]);
+        }
+        break;
+      default:
+        this.openMessage(
+          'Unable to Open Item',
+          'Worklist definition is incorrectly set up for opening this entry.',
+          MessageIcon.warning,
+          [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+        );
     }
   }
 
@@ -1444,6 +1534,7 @@ export class WorklistComponent
           if (epResponse.Episodes && epResponse.Episodes.length > 0) {
             // use later for the form which will allow users to open different events.
             this.episodes = epResponse.Episodes;
+            const isMicrobiologyRule = pRule === MidasFunctions.MICE || pRule === MidasFunctions.MICI;
             if (nonPatientID) {
               const nonPatient = {
                 OID: episodeOID,
@@ -1453,6 +1544,7 @@ export class WorklistComponent
               this.openEpisodeLookup(epResponse, null, nonPatient, focusDefn);
             } else if (
               episodeOID &&
+              !isMicrobiologyRule &&
               // addlParams?.MatchingAccessFunction && <--- This is necessary. Cannot open a feature if the trigger is patient and the access is encounter. Could refactor, but logic is needed
               this.episodes.find((data) => data.OID === episodeOID)
             ) {
@@ -1580,7 +1672,7 @@ export class WorklistComponent
                     : rule === 'RE' || rule === 'RI'
                     ? DictionaryEnum.RiskManagement
                     : rule === 'CME' || rule === 'CMI'
-                    ? DictionaryEnum.CommunityCaseMgmt
+                    ? DictionaryEnum.ClaimsManagement
                     : rule === 'EMHE' || rule === 'EMHI'
                     ? DictionaryEnum.EmployeeHealth
                     : DictionaryEnum.WorkersCompensation;

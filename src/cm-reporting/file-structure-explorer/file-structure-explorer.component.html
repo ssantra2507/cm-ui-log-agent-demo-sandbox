@@ -1,0 +1,224 @@
+<!-- Gated with @if, not `[open]`. LoaderComponent declares an `open` input but its template never
+     reads it (loader.component.html), so the overlay renders whenever it is in the DOM. The sibling
+     DataVision Navigator wraps it the same way (datavision-navigator.component.html:2-9). -->
+@if (isLoading()) {
+<!-- `[progress]="null"` suppresses the "0%" readout. `LoaderComponent` defaults `progress = 0`
+     (`loader.component.ts:14`) and `sympl-spinner` guards on
+     `!percentComplete && percentComplete !== 0` (`sympl-spinner.js:36`) — so 0 counts as a real
+     percentage and it renders "0%" instead of the symplr logo. There is no progress to report here:
+     the structure arrives in a single stream, so the spinner must be indeterminate. -->
+<app-loader
+  [open]="true"
+  [progress]="null"
+  title="Loading file structure"
+  subtitle="Please wait a while."
+></app-loader>
+}
+
+<div class="fse-page position-relative">
+  <div class="d-flex flex-column pt-4 pb-1 scrollbar fse-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <!-- Page title + Help live OUTSIDE the card (standard R2 shell — divergence D-5/D-13). No
+           spacer-column centring grid here — matching Avoidable/Denied Days
+           (avoidable-denied.component.html:14-28), the page's own `.padding-content` gutter (on the
+           flex column above) already supplies the horizontal margin, so header/card/footer all run
+           the full `col-md-12` width and their right edges coincide for free. -->
+      <div class="container-fluid form-top-bar fse-page-header">
+        <div class="main-title-container headerToolbar-adjust">
+          <div class="title title-container">
+            <h1 class="page-title mt-0">File Structure Explorer</h1>
+          </div>
+          <div class="button-group d-flex align-items-center">
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
+              [attr.data-testid]="testIds.helpBtn"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container-fluid no-padding alloybody form-background form-adjust fse-body">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border fse-card">
+          <!-- Figma's card (334:23930→203:11809;334:23773) is a uniform `p-[16px]` — Bootstrap
+               `p-3`, not the `pt-4 px-3 pb-3` mix that gave the top edge 24px instead of 16px. -->
+          <div class="p-3 fse-card-inner">
+            <!-- Filter row: picker first, then Modules, then Dictionaries (divergence D-18).
+                 One flex line, NOT a col-md-6 split: the design gives the picker a fixed ~236px and
+                 puts `Modules` immediately to its right, where halving the row stretched the input to
+                 ~560px and pushed the checkboxes out to the 50% mark. -->
+            <div class="row fse-filter-row">
+              <div class="col-md-12 d-flex align-items-end gap-3 fse-filter-line">
+                <div class="form-icon-wrapper fse-data-source">
+                  <label class="ControlLabel">Data Source</label>
+                  <cm-dictionarylocal
+                    name="DataSource"
+                    [dictdata]="pickerData()"
+                    [(ngModel)]="selectedDataSource"
+                    (changed)="onDataSourceChanged()"
+                    [forceLocalLookup]="true"
+                    [searchSelectors]="dataSourceSearchSelectors"
+                    lookuptitle="Data Sources"
+                    fieldLabelText="Data Source"
+                    class="w-100"
+                    [attr.data-testid]="testIds.dataSource"
+                  ></cm-dictionarylocal>
+                </div>
+                <!-- Plain `input[type=checkbox]` + label, not `sympl-check-box` — matching the
+                     Completed checkbox in support-services-entry/general-tab.component.html:216-217,
+                     styled globally by `controls.scss:926-984`. -->
+                <div class="d-flex fse-check-group">
+                  <div class="fse-checkbox">
+                    <input
+                      type="checkbox"
+                      name="Modules"
+                      id="fseModules"
+                      [checked]="includeModules()"
+                      (change)="onIncludeModulesChange($event)"
+                      [attr.data-testid]="testIds.modules"
+                    />
+                    <label for="fseModules" class="check-box-label">Modules</label>
+                  </div>
+                  <div class="fse-checkbox">
+                    <input
+                      type="checkbox"
+                      name="Dictionaries"
+                      id="fseDictionaries"
+                      [checked]="includeDictionaries()"
+                      (change)="onIncludeDictionariesChange($event)"
+                      [attr.data-testid]="testIds.dictionaries"
+                    />
+                    <label for="fseDictionaries" class="check-box-label">Dictionaries</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Separator between the filter row and the listing — drawn on all three design frames. -->
+            <div class="line-divider mt-3"></div>
+
+            @if (!showEmpty() && !hasError()) {
+            <!-- Single Back control, replacing the Back/Forward icon-button pair per the updated
+                 Figma (node 334:23930 → `766:57945`, "Quality Management" xs tertiary button with
+                 `si-chevron-left`): text = the previous step's listing title, not a bare icon. Sits
+                 directly below the separator and above the title — legacy's toolbar position — and
+                 is hidden with it on the empty state (D-17). Rendered only once there IS a previous
+                 step (`canGoBack()`); on the first drill-down there is nothing to go back to. -->
+            @if (canGoBack()) {
+            <div class="row mt-2 fse-nav-buttons">
+              <div class="col-md-12 fse-nav-col">
+                <sympl-tertiary-button
+                  icon="si-chevron-left"
+                  size="xs"
+                  type="button"
+                  [text]="backLabel()"
+                  (click)="back()"
+                  [attr.data-testid]="testIds.symplTertiaryButton"
+                ></sympl-tertiary-button>
+              </div>
+            </div>
+            }
+
+            <!-- Left-aligned in-card title (D-15). -->
+            <div class="row mt-2">
+              <div class="col-md-12 fse-title-col">
+                <span class="fse-listing-title">{{ structureTitle() }}</span>
+              </div>
+            </div>
+            }
+
+            @if (hasError()) {
+            <!-- Legacy discarded StreamValue.ErrorMessage silently; it is surfaced here (D-6). -->
+            <div class="row mt-2">
+              <div class="col-md-12">
+                <sympl-message-bar
+                  lang="en"
+                  icon-style="standard"
+                  message-bar-type="error"
+                  overlay="false"
+                  persistent="true"
+                  [message]="errorMessage()"
+                  [attr.data-testid]="testIds.symplMessageBar"
+                ></sympl-message-bar>
+                <div class="mt-2">
+                  <sympl-tertiary-button
+                    type="button"
+                    text="Try again"
+                    class="text-nowrap"
+                    (click)="retry()"
+                    [attr.data-testid]="testIds.tryAgainBtn"
+                  ></sympl-tertiary-button>
+                </div>
+              </div>
+            </div>
+            } @else if (showEmpty()) {
+            <!-- Deliberately blank until a data source is chosen (divergence D-17). -->
+            <div class="fse-empty"></div>
+            } @else {
+            <!-- Inline scroller: a large structure (a Dictionaries data source can run to hundreds
+                 of rows) must scroll WITHIN the card, keeping the filter row, Back/Forward and the
+                 footer actions on screen. The table's own header is sticky inside it. Height comes
+                 from the flex chain (`.fse-page` → `.fse-content` → … → here), never a viewport
+                 `calc()`, so it holds at any zoom. -->
+            <div class="row mt-2 fse-listing-row">
+              <div class="col-md-12 fse-listing-scroll fse-table-col">
+                <cm-app-fse-structure-table
+                  [rows]="rows()"
+                  [collapsed]="collapsedPaths()"
+                  (pointerSelected)="onPointerSelected($event)"
+                  (collapsedChanged)="onCollapsedChanged($event)"
+                  [attr.data-testid]="testIds.cmAppFseStructureTable"
+                ></cm-app-fse-structure-table>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer actions. Laid out with flexbox rather than the `float-end` + `button-pad` idiom the
+       save-form footers use: those sit inside a `.row`, which is a Bootstrap FLEX container, so
+       `float-end` on the section is ignored outright and the buttons' own floats then resolve inside
+       a content-sized block — which left Close and Download on different baselines and clipped
+       Download against the strip. `justify-content-end` + `align-items-center` is order-explicit
+       (Close left, Download right, per `MVP - Page Actions` 760:19548) and cannot collapse. -->
+  <div class="container-fluid bottom-buttons global-actions py-2 fse-footer">
+    <!-- Same `.padding-content` gutter as the header/card, no spacer-column grid — matching
+         Avoidable/Denied Days' footer (avoidable-denied/footer/footer.component.html:1-3). -->
+    <div class="padding-content">
+      <div class="row">
+        @let copyright = cptCopyright$ | async;
+        @if (copyright) {
+          <div class="col lower-btn-row">
+            <div class="cpt-copyright" [innerHtml]="copyright | sanitizeHtml"></div>
+          </div>
+        }
+        <div class="col">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center">
+            <sympl-tertiary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              (click)="close()"
+              [attr.data-testid]="testIds.closeBtn"
+            ></sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Download"
+              class="text-nowrap button-pad float-end"
+              [disabled]="!canDownload()"
+              (click)="download()"
+              [attr.data-testid]="testIds.downloadBtn"
+            ></sympl-secondary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

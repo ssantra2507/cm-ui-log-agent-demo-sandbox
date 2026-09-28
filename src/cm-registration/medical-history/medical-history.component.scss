@@ -1,0 +1,54 @@
+@use 'src/cm-app/variables' as *;
+
+#mh_history_ref  {
+  .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+  }
+  .sympl-tab--selected {
+    padding: 1rem 0.2rem;
+  }
+}
+
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* Exception A shell gutter. The template binds `padding-content`, but the class is not global - every
+   sibling shell (`avoidable-denied`, `certification`, `discharge-planning`) declares it in its own
+   `ViewEncapsulation.None` stylesheet. Without a local declaration the header, tab card and grids sat
+   flush at 0 while the footer kept its own `padding-right`, so the header/footer never lined up with the
+   body - and the gutter appeared or disappeared depending on whether a case-management screen had been
+   visited in the same session (their `None` styles leak globally). */
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+#mh_history_ref .patientdetails-expanded {
+  height: calc(100dvh - 13.9rem);
+}
+/* CF-021 - a row whose form group is invalid gets a left marker so an invalid row collapsed out of
+   view is still discoverable. Scoped to the first cell so the whole row is not re-bordered. */
+tr.invalid-row td:first-child {
+  border-left: 0.188rem solid var(--alloy-alias-color-graphic-critical);
+}
+
+
+
+#Allergies .p-datatable-table,
+#Immunizations .p-datatable-table,
+#PatientIdentifiedIllnesses .p-datatable-table,
+#Medications .p-datatable-table,
+#DiagnosticTests .p-datatable-table {
+.p-datatable-wrapper {
+ width: 100%;
+}
+}

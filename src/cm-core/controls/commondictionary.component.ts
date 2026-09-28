@@ -11,7 +11,15 @@ import {
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictFilter, DictLookupParameters, DictLookupResults, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  DictFilter,
+  DictLookupParameters,
+  DictLookupResults,
+  DictSearchIndices,
+  DictTerm,
+  MidasFunctions,
+  SortColumnDirection,
+} from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -21,6 +29,7 @@ import { getStyledText, Utilities } from '../classes/utilities';
 export interface DictTermItem extends DictTerm {
   label?: string;
   NonPatientName?: string;
+  DisplayValue?: string;
 }
 
 @Component({
@@ -55,6 +64,13 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   /** displayFields is used to compose the selected dictionary item before displaying it on input */
   @Input() public displayFields = ['Name'];
 
+  /** when true, prefer the dictionary entry's `DisplayValue` field over `Name` when composing the
+   *  display name - matches `cm-dictionarylocal`'s `preferDisplayValue`, for consumers of this
+   *  server-searched dictionary control that need the same precedence. */
+  @Input() public preferDisplayValue = false;
+
+  @Input() fetch; /** Fetch all data rather then search column code/description */
+  @Input() IndexExactMatch;
   /** getStyledText function to be local so that template can use it */
   protected getStyledText = getStyledText;
 
@@ -298,6 +314,34 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._functionCode;
   }
 
+  /** searchIndices attribute declaration */
+  @HostBinding('attr.searchIndices') protected _searchIndices: DictSearchIndices = null;
+
+  /** searchIndices setter */
+  @Input()
+  public set searchIndices(value: DictSearchIndices) {
+    this._searchIndices = value;
+  }
+
+  /** searchIndices getter */
+  public get searchIndices(): DictSearchIndices {
+    return this._searchIndices;
+  }
+
+  /** sortColumnDirection attribute declaration */
+  @HostBinding('attr.sortColumnDirection') protected _sortColumnDirection: SortColumnDirection = null;
+
+  /** sortColumnDirection setter */
+  @Input()
+  public set sortColumnDirection(value: SortColumnDirection) {
+    this._sortColumnDirection = value;
+  }
+
+  /** sortColumnDirection getter */
+  public get sortColumnDirection(): SortColumnDirection {
+    return this._sortColumnDirection;
+  }
+
   /** cmClass attribute declaration */
   @HostBinding('attr.cmclass') protected _cmclass: string = null;
 
@@ -425,7 +469,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
     this.columnWidths = dictionaryResponse.ColumnWidths;
 
-    let array = Dictionaries.parseDictionary(dictionaryResponse);
+    let array = Dictionaries.parseDictionary(dictionaryResponse, undefined, this.preferDisplayValue);
 
     if (this.oidIgnoreList?.length > 0) {
       array = array.filter((oid) => this.oidIgnoreList.indexOf(oid.OID) < 0);
@@ -460,7 +504,18 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     if (this.dictInput) {
       addlParams.Input = this.dictInput;
     }
-
+    if (this.searchIndices) {
+      addlParams.SearchIndices = this.searchIndices;
+    }
+    if (this.sortColumnDirection) {
+      addlParams.SortColumnDirection = this.sortColumnDirection;
+    }
+    if (this.fetch) {
+      addlParams.Fetch = this.fetch;
+    }
+    if (this.IndexExactMatch) {
+      addlParams.IndexExactMatch = this.IndexExactMatch;
+    }
     const maxToReturn = this.maxToReturn();
     if (maxToReturn != null) {
       addlParams.MaxToReturn = maxToReturn;
@@ -476,11 +531,15 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     const inputs = term ? { Input: '[' + term.trim() } : {};
     const filter = this.filter ? { Filter: this.filter, FilterParameter: this.filterParameter } : {};
     const functionCode = this.functionCode ? { FunctionCode: this.functionCode } : {};
+    const searchIndices = this.searchIndices ? { SearchIndices: this.searchIndices } : {};
+    const sortColumnDirection = this.sortColumnDirection ? { SortColumnDirection: this.sortColumnDirection } : {};
     let searchColumn = { SearchColumn: searchBy };
     return {
       ...inputs,
       ...filter,
       ...functionCode,
+      ...searchIndices,
+      ...sortColumnDirection,
       ...searchColumn,
       MaxToReturn: DictionaryConfigs?.MaxToReturn,
       ShowDeactivatedTerms: this.showDeactivate,
@@ -491,7 +550,14 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    * of dictionary responses for the typeahead.
    */
   protected getDictionaryAsObservable(term: string) {
-    const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, 'Both'));
+    const CODE_FIRST = new Set(['Code', 'CodeName']);
+    const NAME_FIRST = new Set(['Name', 'NameCode', 'NameCodeExternalCode']);
+    const searchBy = CODE_FIRST.has(this.searchIndices as string)
+      ? 'Code'
+      : NAME_FIRST.has(this.searchIndices as string)
+      ? 'Description'
+      : 'Both';
+    const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, searchBy));
     return this.dictionaryService
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
       .pipe(map((dict) => this.parseDictionary(dict)));

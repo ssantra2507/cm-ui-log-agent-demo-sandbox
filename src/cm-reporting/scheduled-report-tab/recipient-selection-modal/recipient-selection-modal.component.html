@@ -1,12 +1,12 @@
 <section id="recipientSelectionScreen" class="modal-container">
   <header class="popup-header d-flex justify-between align-center">
-    <p class="mainTitle">Delete report instances for {{ modalData?.reportName }}</p>
+    <p class="mainTitle">{{ modalData?.title ?? 'Delete report instances for ' + modalData?.reportName }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
   </header>
 
   <div class="document-body ms-3 mt-1 me-3">
     <p class="description">
-      Select the recipient(s) whose report instances you want to delete. This action cannot be undone.
+      {{ modalData?.description ?? 'Select the recipient(s) whose report instances you want to delete. This action cannot be undone.' }}
     </p>
 
     @if (modalData?.reportDate) {
@@ -86,7 +86,7 @@
   <footer class="popup-footer d-flex justify-end gap-3 mt-2 ms-3">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
     <sympl-primary-button
-      text="Delete"
+      [text]="modalData?.submitLabel ?? 'Delete'"
       size="sm"
       [disabled]="!hasSelection()"
       (click)="submitSelection()"

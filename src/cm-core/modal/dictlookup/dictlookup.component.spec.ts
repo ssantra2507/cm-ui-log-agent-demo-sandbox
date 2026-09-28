@@ -394,6 +394,68 @@ describe('DictLookupComponent', () => {
     }));
   });
 
+  describe('pageTotalBatchNUllorOne', () => {
+    it('should return true when TotalBatches is null', () => {
+      component.paging = { TotalBatches: null, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
+      expect(component.pageTotalBatchNUllorOne()).toBeTrue();
+    });
+
+    it('should return true when TotalBatches is undefined', () => {
+      component.paging = {} as any;
+      expect(component.pageTotalBatchNUllorOne()).toBeTrue();
+    });
+
+    it('should return true when TotalBatches is 0', () => {
+      component.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
+      expect(component.pageTotalBatchNUllorOne()).toBeTrue();
+    });
+
+    it('should return true when TotalBatches is 1', () => {
+      component.paging = { TotalBatches: 1, TotalCases: 10, WorkID: 1, BatchNumber: 1, SelectedBatch: 1 };
+      expect(component.pageTotalBatchNUllorOne()).toBeTrue();
+    });
+
+    it('should return false when TotalBatches is greater than 1', () => {
+      component.paging = { TotalBatches: 5, TotalCases: 50, WorkID: 1, BatchNumber: 1, SelectedBatch: 1 };
+      expect(component.pageTotalBatchNUllorOne()).toBeFalse();
+    });
+  });
+
+  describe('batchNumber getter/setter', () => {
+    it('getter should return 1 when paging has no batches', () => {
+      component.paging = { TotalBatches: null, TotalCases: 0, WorkID: null, BatchNumber: 7, SelectedBatch: null };
+      expect(component.batchNumber).toBe(1);
+    });
+
+    it('getter should return 1 when TotalBatches <= 1', () => {
+      component.paging = { TotalBatches: 1, TotalCases: 5, WorkID: 1, BatchNumber: 9, SelectedBatch: 1 };
+      expect(component.batchNumber).toBe(1);
+    });
+
+    it('getter should return paging.BatchNumber when paging is active', () => {
+      component.paging = { TotalBatches: 4, TotalCases: 40, WorkID: 1, BatchNumber: 3, SelectedBatch: 3 };
+      expect(component.batchNumber).toBe(3);
+    });
+
+    it('setter should update paging.BatchNumber when paging is active', () => {
+      component.paging = { TotalBatches: 4, TotalCases: 40, WorkID: 1, BatchNumber: 1, SelectedBatch: 1 };
+      component.batchNumber = 2;
+      expect(component.paging.BatchNumber).toBe(2);
+    });
+
+    it('setter should not update paging.BatchNumber when paging is not active', () => {
+      component.paging = { TotalBatches: 1, TotalCases: 1, WorkID: 1, BatchNumber: 1, SelectedBatch: 1 };
+      component.batchNumber = 5;
+      expect(component.paging.BatchNumber).toBe(1);
+    });
+
+    it('setter should not update paging.BatchNumber when TotalBatches is null', () => {
+      component.paging = { TotalBatches: null, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
+      component.batchNumber = 5;
+      expect(component.paging.BatchNumber).toBeNull();
+    });
+  });
+
   describe('onRowSelect', () => {
     it('should save on single selection mode', () => {
       component.selectionMode = 'single';

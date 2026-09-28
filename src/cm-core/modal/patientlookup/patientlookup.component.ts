@@ -10,6 +10,7 @@ import {
   EncounterSecurityMessage,
   EpisodeLUParameters,
   EpisodeLUResults,
+  EpisodeLUResultsEpisode,
   FunctionLevel,
   HCMService,
   MidasFunctions,
@@ -47,6 +48,9 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -209,7 +213,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public encounterTableHeight: number;
   /** recent table height */
   public recentTableHeight: number;
-  public params: PatLUParams;
+  public params :PatLUParams;
   /** Security Modal Options */
   private securityModalOptions = Utilities.getModalOptions<MessageComponent>(
     {
@@ -287,7 +291,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private microbiologyService: MicrobiologyService,
+    // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
+    // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
+    private qmService: QMService,
+    // Passed into Navigation so the Neonatal mother eligibility gate runs at the lookup, before the
+    // Neonatal form is opened (blocks navigation for a mother patient instead of opening + refusing).
+    private neonatalService: NeonatalService
   ) {
     super();
   }
@@ -307,11 +318,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.inquiryFunctionCode = accessRights.inquiryFunctionCode;
     this.hasEntryAccess = accessRights.hasEntryAccess;
     this.hasInquiryAccess = accessRights.hasInquiryAccess;
-    this.subSink.sink = this.coreService
-      .getFunctionDefn(this.hasEntryAccess ? this.entryFunctionCode : this.inquiryFunctionCode)
-      .subscribe((response) => {
-        this.functionDefn = response;
-      });
+    const defnFunctionCode = this.hasEntryAccess ? this.entryFunctionCode : this.inquiryFunctionCode;
+    if (defnFunctionCode) {
+      this.subSink.sink = this.coreService
+        .getFunctionDefn(defnFunctionCode)
+        .subscribe((response) => {
+          this.functionDefn = response;
+        });
+    }
     this.title = 'Patient lookup - ';
     if (this.enteringPatientOID) {
       this.selectCurrentPatient();
@@ -392,6 +406,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.showButtonCurrentEncounter = false;
         break;
       }
+      case MidasFunctions.BE:
+      case MidasFunctions.BI:
+      case MidasFunctions.DTE:
+      case MidasFunctions.DTI:
+      case MidasFunctions.OBE:
+      case MidasFunctions.OBI:
+      case MidasFunctions.NNE:
+      case MidasFunctions.NNI:
+        // QM sub-modules (Blood Bank/Drug Therapy/Obstetrics/Neonatal) search by Facility, not Event Number.
+        this.hideEventNumberField = true;
+        this.isFacilitySearchShown = true;
+        break;
     }
 
     this.centerButtons = !this.showAddToPatientTypeButtons;
@@ -1156,7 +1182,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.modalService,
                     this.openitemsService,
                     this.lockingService,
-                    this.encounterService
+                    this.encounterService,
+                    this.qmService,
+                    this.neonatalService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2304,7 +2332,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
-    // Use combineLatest to handle facility restriction and encounter security checks
+
+    // Bug #1668651: Check patient security first (similar to recent patient flow)
+    // This determines which function code to use for encounter security check
+    const patientOID = this.selectedPatient?.OID || 0;
+
+    // Use combineLatest to handle facility restriction, patient security, and encounter security checks
     combineLatest([
       this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
         catchError((error) => {
@@ -2312,33 +2345,95 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           return of(false);
         })
       ),
-      this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID, ''),
-    ]).subscribe(([isRestrictedFacility, securityResponse]) => {
-      // Handle facility restriction
-      if ((isRestrictedFacility && this.formLevel !== 'Patient') || (!hasEntryAccess && hasInquiryAccess)) {
+      this.checkPatientSecurity(
+        patientOID,
+        this.entryFunctionCode,
+        this.inquiryFunctionCode,
+        hasEntryAccess,
+        hasInquiryAccess
+      ),
+    ]).subscribe(([isRestrictedFacility, patientSecurityResult]) => {
+      // Check if user has any access at patient level
+      if (!patientSecurityResult.hasEntryAccess && !patientSecurityResult.hasInquiryAccess) {
+        this.hasSecurityForEncounter = false;
+        this.securityModalOptions.initialState.title =
+          patientSecurityResult.entrySecurityMessage || patientSecurityResult.inquirySecurityMessage;
+        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        this.opening = false;
+        return;
+      }
+
+      // Determine which function code to use based on patient security and facility restriction
+      // This matches the pattern in selectRecentPatient (recent patient flow)
+      if (hasEntryAccess && !patientSecurityResult.entrySecurityMessage && !(isRestrictedFacility && this.formLevel !== 'Patient')) {
+        // User has entry access at patient level and no facility restriction
+        this.cmFunction.FunctionCode = this.entryFunctionCode;
+        if (this.cmFunction?.LookupOptions?.ReadOnly) {
+          this.cmFunction.LookupOptions.ReadOnly = false;
+        }
+      } else if (!patientSecurityResult.inquirySecurityMessage && this.inquiryFunctionCode) {
+        // Entry failed or facility restricted - use inquiry fallback
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         if (this.cmFunction.LookupOptions) {
           this.cmFunction.LookupOptions.ReadOnly = true;
         }
+      } else {
+        // No access available
+        this.hasSecurityForEncounter = false;
+        this.securityModalOptions.initialState.title =
+          patientSecurityResult.entrySecurityMessage || patientSecurityResult.inquirySecurityMessage;
+        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        this.opening = false;
+        return;
       }
 
-      // Handle encounter security
-      if (
-        securityResponse?.EncounterInquiryOnly ||
-        (securityResponse?.FunctionOriginalInquireMode && securityResponse?.Message) ||
-        securityResponse?.FunctionOriginalAllowAddEpisode
-      ) {
-        // Security Message for Encounters needs to be displayed
-        this.hasSecurityForEncounter = false;
-        this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
-        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-      } else {
-        // No security issues - User has permissions for selected Encounter
-        this.entryResponse = undefined;
-        this.inquiryResponse = undefined;
-        this.hasSecurityForEncounter = true;
-        this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
-        this.subSink.sink = this.coreService
+      // Since we've already validated patient security and determined the correct function code,
+      // we can proceed directly to loading episodes
+      this.entryResponse = undefined;
+      this.inquiryResponse = undefined;
+      this.hasSecurityForEncounter = true;
+      this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
+
+      // Infection Control (MICE/MICI) - fetch micro results and show episode selection before navigating
+      if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
+        this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
+          next: (response) => {
+            const results = response?.Results || [];
+            if (results.length > 0) {
+              const episodeLUResults: EpisodeLUResults = {
+                FunctionCode: this.cmFunction.FunctionCode,
+                PatientOID: this.selectedPatient.OID,
+                EncounterOID: encounterOID,
+                Caption: 'Microbiology results',
+                ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status', 'Attach/Import'],
+                Episodes: results.map((r) => ({
+                  OID: r.OID,
+                  Fields: [
+                    r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+                    r.DiagnosticTest?.Name || '',
+                    r.CultureSource?.Name || '',
+                    r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+                    r.ResultStatus || '',
+                    r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
+                    r.ResultReviewStatus?.Name || '',
+                    r.AttachImportFlag || '',
+                  ],
+                  IsSecured: false,
+                } as EpisodeLUResultsEpisode)),
+              };
+              this.openEpisodeSelection(episodeLUResults);
+            } else {
+              this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+            }
+          },
+          error: () => {
+            this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+          },
+        });
+        return;
+      }
+
+      this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,
             encounterOID,
@@ -2399,10 +2494,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                this.functionDefn.AllowSelectEpisode &&
+                (this.functionDefn.AllowSelectEpisode &&
                 (this.functionDefn?.InquireMode ||
                   this.cmFunction.FunctionCode.endsWith('I') ||
-                  this.cmFunction.LookupOptions?.RequireEpisode)
+                  this.cmFunction.LookupOptions?.RequireEpisode))
+                  && (this.functionDefn?.EpisodeLURef)
               ) {
                 if (this.cmFunction.FunctionCode === 'URSI') {
                   let Newepisode;
@@ -2501,7 +2597,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               this.opening = false;
             }
           );
-      }
     });
   }
 
@@ -2595,21 +2690,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
           this.openModuleForm(encounterOID, patientOID, 0, nonPatientName);
         } else {
-          let functionCode = null;
-          functionCode = this.cmFunction?.LookupOptions?.ReadOnly
+          const functionCode = this.cmFunction?.LookupOptions?.ReadOnly
             ? this.inquiryFunctionCode
             : episodeModal.content.episoderesult.FunctionCode;
-          this.openModuleForm(
-            episodeModal.content.episoderesult.EncounterOID,
-            episodeModal.content.episoderesult.PatientOID || 0,
-            typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null,
-            nonPatientName,
-            functionCode
-          );
+          const selectedEpisodeOID = typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null;
+          const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
+          const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
+
+          this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
         }
       }
     });
   }
+
   isFutureDate(dateString: string): boolean {
     const today = new Date();
     const date = new Date(dateString);
@@ -2699,7 +2792,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.modalService,
       this.openitemsService,
       this.lockingService,
-      this.encounterService
+      this.encounterService,
+      this.qmService,
+      this.neonatalService
     );
 
     if (this.focusDefn) {
@@ -3025,7 +3120,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.modalService,
           this.openitemsService,
           this.lockingService,
-          this.encounterService
+          this.encounterService,
+          this.qmService,
+          this.neonatalService
         );
 
         this.navParams = episodeModal.content.formResult;

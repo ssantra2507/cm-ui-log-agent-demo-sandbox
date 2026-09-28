@@ -29,6 +29,20 @@ const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
+  {
+    path: 'observation/:FunctionCode/:PatientOID/:EncounterOID',
+    loadComponent: () => import('./observation/observation.component').then((m) => m.ObservationComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'emergencyroom/:FunctionCode/:PatientOID/:EncounterOID',
+    loadComponent: () => import('./emergency-room/emergency-room.component').then((m) => m.EmergencyRoomComponent),
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
 ];
 /** Encounter routing module declaration used for routing to items in the Encounter library */
 @NgModule({

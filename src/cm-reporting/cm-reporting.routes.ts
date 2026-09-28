@@ -69,8 +69,23 @@ export const REPORTS_ROUTES: Routes = [
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),
   },
   {
+    path: 'file-structure-explorer/:FunctionCode',
+    loadComponent: () =>
+      import('./file-structure-explorer/file-structure-explorer.component').then(
+        (c) => c.FileStructureExplorerComponent
+      ),
+  },
+  {
     path: 'report-data-transfer/:FunctionCode',
     loadComponent: () =>
       import('./report-data-transfer/report-data-transfer.component').then((c) => c.ReportDataTransferComponent),
+  },
+  {
+    path: 'crystalviewer/:reportInstance',
+    loadComponent: () => import('./crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
+  },
+  {
+    path: 'crystalviewer',
+    loadComponent: () => import('./crystal/crystal-viewer.component').then((m) => m.CrystalViewerComponent),
   },
 ];

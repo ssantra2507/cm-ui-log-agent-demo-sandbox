@@ -57,7 +57,7 @@ jobs:
         - name: npm qa-build
           shell: cmd
           env:
-            NPM_AUTH_TOKEN: ${{ secrets.AZURE_DEVOPS_PAT }}
+            NPM_AUTH_TOKEN: ${{ secrets.SHARED_ORG_ADO_WRITE_PACKAGE_TOKEN }}
           run: npm run qa-build
 
         # Step 5: Remove read-only attributes from json files
@@ -135,7 +135,7 @@ jobs:
         - name: PowerShell - Publish Az Artifacts
           shell: pwsh
           env:
-            AZURE_DEVOPS_EXT_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
+            AZURE_DEVOPS_EXT_PAT: ${{ secrets.SHARED_ORG_ADO_WRITE_PACKAGE_TOKEN }}
           run: |
             Write-Host "Upload to Az Artifacts Start"
 

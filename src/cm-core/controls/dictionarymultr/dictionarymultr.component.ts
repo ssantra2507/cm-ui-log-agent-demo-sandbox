@@ -1,12 +1,4 @@
-import {
-  Component,
-  ChangeDetectorRef,
-  HostBinding,
-  Input,
-  OnChanges,
-  AfterViewInit,
-  OnDestroy,
-} from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -24,6 +16,7 @@ import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
 import { Observable } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -48,9 +41,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent
-  extends CommonDictionaryComponent
-  implements OnChanges, AfterViewInit, OnDestroy {
+export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit, OnDestroy {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -178,6 +169,28 @@ export class DictionaryMultRComponent
     };
   }
 
+  /** composeDisplayValue builds the text shown in the input by joining the displayFields of a
+   * dictionary term.  Some dictionaries (eq. ICD9Diagnoses) already prefix the Code onto the Name,
+   * so joining ['Code', 'Name'] would repeat it - the duplicated leading word is dropped.  This is
+   * the same rule the single cm-dictionary control applies in its composeValue().
+   * @param source is the dictionary term the display value is composed from
+   * @return the composed display string
+   */
+  private composeDisplayValue(source): string {
+    let composed = this.displayFields.map((eachField) => source?.[eachField] as string).join(' ');
+    if (composed === ' ') {
+      composed = '';
+    }
+    const words = composed.split(' ');
+    if (words[0] && words[1] && words[0] === words[1]) {
+      composed = words.slice(1).join(' ');
+      if (composed === ' ') {
+        composed = '';
+      }
+    }
+    return composed;
+  }
+
   /** ngOnChanges method handles change events.
    * @param changes is an object which represents an array of property strings eq. {[property:'someproperty']}
    */
@@ -277,12 +290,7 @@ export class DictionaryMultRComponent
           }
         }
         // Concat displayFields into a single string to display in form field.
-        let concatValue = this.displayFields
-          .map((eachField) => this.fa.value[i][this.dictKeyValue][eachField] as string)
-          .join(' ');
-        if (concatValue === ' ') {
-          concatValue = '';
-        }
+        const concatValue = this.composeDisplayValue(this.fa.value[i][this.dictKeyValue]);
         if (this.displayBoth) {
           this.fa.controls[i].get(this.dictDisplayValue).setValue(concatValue);
         } else {
@@ -344,10 +352,7 @@ export class DictionaryMultRComponent
     if (control) {
       control.get(this.dictKeyValue).setValue(event.item);
       // Concatenate displayFields values into a single string.
-      let composedValue = this.displayFields.map((field) => event.item[field] as string).join(' ');
-      if (composedValue === ' ') {
-        composedValue = '';
-      }
+      const composedValue = this.composeDisplayValue(event.item);
       if (this.displayBoth) {
         control.get(this.dictDisplayValue).setValue(composedValue);
       } else {
@@ -366,12 +371,7 @@ export class DictionaryMultRComponent
    */
   public onBlur(item): void {
     // Concat displayFields into a single string to display in form field.
-    let concatValue = this.displayFields
-      .map((eachField) => item.value[this.dictKeyValue][eachField] as string)
-      .join(' ');
-    if (concatValue === ' ') {
-      concatValue = '';
-    }
+    const concatValue = this.composeDisplayValue(item.value[this.dictKeyValue]);
     if (item.value[this.dictKeyValue] === '') {
       // There are no matches
       if (this.searching) {
@@ -437,6 +437,8 @@ export class DictionaryMultRComponent
       if (this.fa.length < 1 || this.hasValue(this.fa.controls[this.fa.controls.length - 1] as UntypedFormControl)) {
         // Using spread operator to make sure we create a copy of the template
         this.fa.insert(this.fa.length, this.fb.group({ ...this.templateItem }));
+        // Trigger change detection for OnPush components (e.g., Emergency Room)
+        this.cdRef.markForCheck();
       }
     }
     this.onChangeFn(this.fa.value);
@@ -627,6 +629,8 @@ export class DictionaryMultRComponent
     const filter = this.filter && this.filterParameter ? this.filter : null;
     const filterParameter = this.filter && this.filterParameter ? this.filterParameter : null;
 
+    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
+    const initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -635,6 +639,7 @@ export class DictionaryMultRComponent
         selectionMode: index === this.fa.length - 1 ? 'multiple' : 'single',
         ignoreList: this.generateIgnoreList(this.fa, index),
         searchSelectors: ['Code', 'Description'],
+        dictSearchBy: initialSearchBy,
         addlParams: this.addPayerAndContext({}),
         fieldLabelText: this.fieldLabelText,
         filter,
@@ -647,41 +652,36 @@ export class DictionaryMultRComponent
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-
-      if (this.bsModalRef.content.selectedData.length === 1) {
+    const openedModalRef = this.bsModalRef;
+    openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      const selectedData = openedModalRef.content?.selectedData;
+      if (!selectedData) {
+        return;
+      }
+      if (selectedData.length === 1) {
         if (item) {
-          let composedValue = this.displayFields
-            .map((field) => this.bsModalRef.content.selectedData[0][field] as string)
-            .join(' ');
-          if (composedValue === ' ') {
-            composedValue = '';
-          }
+          const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[0]);
           item.get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[0]);
           item.value[this.dictDisplayValue] = this.displayBoth
             ? composedValue
-            : this.bsModalRef.content.selectedData[0]?.Name;
+            : selectedData[0]?.Name;
           item.controls[this.dictDisplayValue].value = item.value[this.dictDisplayValue];
         }
         this.fillLastItem();
         this.fa.markAsDirty();
-      } else if (this.bsModalRef.content.selectedData.length > 1) {
-        for (let i = 0; i < this.bsModalRef.content.selectedData.length; i++) {
+      } else if (selectedData.length > 1) {
+        for (let i = 0; i < selectedData.length; i++) {
           // Using spread operator to make sure we create a copy of the template
-          let composedValue = this.displayFields
-            .map((field) => this.bsModalRef.content.selectedData[i][field] as string)
-            .join(' ');
-          if (composedValue === ' ') {
-            composedValue = '';
-          }
+          const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[i]);
           this.fa.insert(index + i, this.fb.group({ ...this.templateItem }));
-          this.fa.controls[index + i].get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[i]);
+          this.fa.controls[index + i].get(this.dictKeyValue).setValue(selectedData[i]);
           this.fa.controls[index + i].value[this.dictDisplayValue] = this.displayBoth
             ? composedValue
-            : this.bsModalRef.content.selectedData[i]?.Name;
+            : selectedData[i]?.Name;
         }
         this.fa.markAsDirty();
+        // Trigger change detection for OnPush components (e.g., Emergency Room)
+        this.cdRef.markForCheck();
       }
       this.fa.patchValue(this.fa.value, { onlySelf: false, emitEvent: true });
       this.onChangeFn(this.fa.value);

@@ -259,9 +259,10 @@ describe('IndicatorWidgetComponent', () => {
       component.facilities = JSON.parse(component.gridsterItem.options).Facilities?.Facilities;
       const result = component['buildDataForCommonChart'](mockIndicatorData);
 
+      // Labels are returned in chronological order (Jan, Feb, Mar), not alphabetical
       expect(result.length).toBe(3);
-      expect(result[0]['label']).toBe('February 2024');
-      expect(result[1]['label']).toBe('January 2024');
+      expect(result[0]['label']).toBe('January 2024');
+      expect(result[1]['label']).toBe('February 2024');
       expect(result[2]['label']).toBe('March 2024');
     });
 
@@ -269,9 +270,10 @@ describe('IndicatorWidgetComponent', () => {
       component.facilities = JSON.parse(component.gridsterItem.options).Facilities?.Facilities;
       const result = component['buildDataForCommonChart'](mockIndicatorData);
 
+      // Values follow the chronological label order: Jan=10, Feb=20, Mar=30
       const seriesKey = component.getSeriesOid(component.indicators[0], component.facilities[0]);
-      expect(result[0][seriesKey]).toBe(20);
-      expect(result[1][seriesKey]).toBe(10);
+      expect(result[0][seriesKey]).toBe(10);
+      expect(result[1][seriesKey]).toBe(20);
       expect(result[2][seriesKey]).toBe(30);
     });
 
@@ -319,6 +321,46 @@ describe('IndicatorWidgetComponent', () => {
       // Should have keys for both indicator-facility combinations
       expect(result[0]['val1-1']).toBe(10);
       expect(result[0]['val2-2']).toBe(20);
+    });
+  });
+
+  describe('Chronological ordering - buildDataForCommonChart', () => {
+    const buildData = (labels: string[]): SmarTrackCompileGINDIndicator[] => [
+      {
+        Indicator: { OID: 1, Name: 'Indicator 1' } as DictTerm,
+        Facility: { OID: 1, Name: 'Facility 1' } as DictTerm,
+        Labels: labels.map((Label) => ({ Label })),
+        Values: labels.map((_, i) => ({ Value: String(i) })),
+      } as any,
+    ];
+
+    const orderedLabels = (labels: string[]): string[] =>
+      component['buildDataForCommonChart'](buildData(labels)).map((r: any) => r.label);
+
+    it('orders Monthly labels chronologically across year boundaries (not alphabetically)', () => {
+      // Alphabetical would give Apr, Aug, Dec, Feb, Jan...; chronological must respect month + year.
+      const input = ['Aug 2024', 'Apr 2025', 'Jan 2025', 'Dec 2024', 'Apr 2026'];
+      expect(orderedLabels(input)).toEqual(['Aug 2024', 'Dec 2024', 'Jan 2025', 'Apr 2025', 'Apr 2026']);
+    });
+
+    it('orders Quarterly labels chronologically (including (FY) suffix)', () => {
+      const input = ['Q4 2024', 'Q1 2025', 'Q2 2024 (FY)', 'Q3 2024'];
+      expect(orderedLabels(input)).toEqual(['Q2 2024 (FY)', 'Q3 2024', 'Q4 2024', 'Q1 2025']);
+    });
+
+    it('orders Semiannually labels chronologically', () => {
+      const input = ['Second Half 2024', 'First Half 2025', 'First Half 2024'];
+      expect(orderedLabels(input)).toEqual(['First Half 2024', 'Second Half 2024', 'First Half 2025']);
+    });
+
+    it('orders Annually (bare year) labels chronologically', () => {
+      const input = ['2025', '2023', '2024'];
+      expect(orderedLabels(input)).toEqual(['2023', '2024', '2025']);
+    });
+
+    it('preserves chronological order for Daily/Weekly yyyy/mm/dd labels (no regression)', () => {
+      const input = ['2025/04/17', '2024/12/01', '2025/04/03', '2025/01/09'];
+      expect(orderedLabels(input)).toEqual(['2024/12/01', '2025/01/09', '2025/04/03', '2025/04/17']);
     });
   });
 

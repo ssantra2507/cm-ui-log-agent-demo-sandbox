@@ -1,0 +1,63 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+/* Shared styles for the five Medical History grid wrappers. */
+.expandedContainer {
+  .required::before {
+    margin-left: 0 !important;
+  }
+  .p-inputwrapper-focus {
+    border: none !important;
+  }
+}
+
+.mh-col-15 {
+  width: 15%;
+}
+
+.mh-col-20 {
+  width: 20%;
+}
+
+.mh-col-25 {
+  width: 25%;
+}
+
+.mh-col-40 {
+  width: 40%;
+}
+.mh-col-50 {
+  width: 50%;
+}
+.mh-col-60 {
+  width: 60%;
+}
+
+.mh-col-33 {
+  width: 33.33%;
+}
+
+/* Medical History grids all render a single expanded row (never both a collapsed row and the
+   expanded row at once), so PrimeNG's `table-layout: auto` has nothing but the wide, single-colspan
+   expansion cell to size against once the collapsed row is `d-none` — the table shrinks to fit that
+   cell instead of honoring the header's `mh-col-*` percentages, narrowing the row on add/edit and
+   leaving the chevron column's width unstable. `table-layout: fixed` locks column widths to the
+   header row regardless of which row is currently visible. */
+#Allergies .p-datatable-table,
+#Immunizations .p-datatable-table,
+#PatientIdentifiedIllnesses .p-datatable-table,
+#Medications .p-datatable-table,
+#DiagnosticTests .p-datatable-table {
+  .p-datatable-wrapper {
+    width: 100%;
+  }
+  width: 100% !important;
+  table-layout: fixed !important;
+
+  /* Chevron column - fixed, icon-sized, not a share of the `mh-col-*` percentages. */
+  .first-width {
+    width: 2.5rem !important;
+  }
+}

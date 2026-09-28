@@ -455,9 +455,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'sign-out':
         this.authenticationService.logoutCheck();
         if (this.authenticationService.loggingOut === false) {
-          if (this.openItemsService.getDirtyItemsCount() === 1) {
-            this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
-          } else if (this.openItemsService.getDirtyItemsCount() > 1) {
+          // dirty items count === 1 condition is handled in authentication service
+        if (this.openItemsService.getDirtyItemsCount() > 1) {
             this.toastService.genericToast('Unsaved Changes', 'Multiple pages have unsaved changes.', 'warning');
           }
         }

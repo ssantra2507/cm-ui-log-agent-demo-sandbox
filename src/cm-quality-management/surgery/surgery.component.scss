@@ -1,0 +1,80 @@
+// Surgery form shell — mirrors the QM sibling (obstetrics) chrome. Section cards and grid styling
+// are supplied by the shared cm-core / p-table styles; only form-local spacing lives here.
+.surgery-form {
+  .surgery-section {
+    margin-top: 16px;
+
+    .surgery-section-title {
+      font-weight: 600;
+      padding-bottom: 8px;
+    }
+  }
+}
+
+// --- Container / positioning chrome ---------------------------------------------------------------
+// These layout classes are referenced by surgery.component.html but are NOT defined globally in
+// styles.scss — they live in each QM sibling's own SCSS (obstetrics, avoidable-denied, ...) which,
+// with ViewEncapsulation.None, only apply while that component is loaded. Ported here so Surgery
+// gets the same padded card layout as its siblings instead of stretching full-width with no card.
+
+// Header/content wrapper padding — matches obstetrics/avoidable-denied.
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+// Page-level scroll — the outer container (patientdetails-* fixed height) is the only scroll region;
+// the form content flows naturally inside it so the scrollbar sits on the page, not inside the card.
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// Let the tab content flow with the page instead of scrolling internally (drop the fixed-height flex
+// shell that would clip the card and put the scrollbar inside it).
+.form-section-nonmodal,
+.form-section-nonmodal-expanded {
+  height: auto !important;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: 2rem; // clear the fixed footer band
+}
+
+// Pill tabs sized to content (left-aligned), matching QM siblings. Without these, justified="true"
+// stretches each pill to fill the row.
+.qmmidas-main {
+  max-width: 100%;
+ > ul.nav.nav-pills {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+    width: fit-content;
+    align-self: flex-start;
+  }
+}
+
+// Target only the tab navigation li elements, not quick menu items
+.qmmidas-main > ul.nav.nav-pills > li {
+  background: none !important;
+  max-width: 45%;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+.qmmidas-main > ul.nav.nav-pills > li a {
+  padding: 5px 25px !important;
+}
+
+// Outer container height — matches obstetrics (override of the global patientdetails-* heights).
+:host .patientdetails-collapsed {
+  height: calc(100dvh - 14.2rem);
+}
+
+:host .patientdetails-expanded {
+  height: calc(100dvh - 20rem);
+}
+
+// Card border/radius — matches obstetrics.
+.bord {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}

@@ -418,7 +418,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
             this.value = this.inp.nativeElement.value;
           }
           if (current === 't') {
-            // t or T is today
+            // t/T fills today's date
             this.value = this.formatDate(event, today);
           } else if (RegExp('^[t]?[+-]{1}[0-9]*$').test(current)) {
             // +n is n days after today, -n = n days before today

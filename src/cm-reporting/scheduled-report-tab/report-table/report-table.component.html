@@ -19,7 +19,18 @@
               <span class="border-space-between"></span>
             </th>
           }
-          <th class="position-relative" style="width:10%">
+          @if (isMaintenanceMode()) {
+            <th pSortableColumn="message" class="border-gap position-relative" style="width:18%">
+              Message
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== 'message',
+                'si-arrow-up':      sortField === 'message' && sortOrder === 1,
+                'si-arrow-down':    sortField === 'message' && sortOrder === -1
+              }"></i>
+              <span class="border-space-between"></span>
+            </th>
+          }
+          <th class="actions-col position-relative" style="width:10%">
             <span class="border-space-between"></span>
           </th>
         </tr>
@@ -27,7 +38,15 @@
 
       <ng-template pTemplate="body" let-report>
         <tr>
-          <td style="width:22%">{{ report.userReportName || report.reportName }}</td>
+          <td style="width:22%">
+            @let reportNameValue = report.userReportName || report.reportName;
+            @if (reportNameValue && reportNameValue.length > 25) {
+              {{ reportNameValue | slice: 0 : 25 }}...
+              <sympl-tooltip direction="top" [distance]="2" [text]="reportNameValue"></sympl-tooltip>
+            } @else {
+              {{ reportNameValue }}
+            }
+          </td>
           <td style="width:18%">{{ report.reportName }}</td>
           <td style="width:20%">
             <span class="date-primary">{{ formatServerDate(report.compiledLocalDate) }}</span>
@@ -55,7 +74,17 @@
             }
           </td>
           }
-          <td style="width:10%">
+          @if (isMaintenanceMode()) {
+          <td class="message-cell" style="width:18%">
+            @if (report.message && report.message.length > 40) {
+              {{ report.message | slice: 0 : 40 }}...
+              <sympl-tooltip direction="top" [distance]="2" [text]="report.message"></sympl-tooltip>
+            } @else {
+              {{ report.message }}
+            }
+          </td>
+          }
+          <td class="actions-col" style="width:10%">
             @if (isMaintenanceMode()) {
               <div class="d-flex">
                 <sympl-tertiary-button
@@ -72,57 +101,25 @@
                 ></sympl-tertiary-button>
               </div>
             } @else {
-              <sympl-quick-menu
-                [items]="reportMenuItemsCache.get(report.oid)"
-                directional-hint="bottom-end"
-                (selected)="onReportMenu($event, report)"
-                (menuOpen)="portalMenu($event)"
-                (menuClose)="unportalMenu($event)"
-              ></sympl-quick-menu>
+              <cm-report-quick-menu
+                [report]="report"
+                [menuItems]="reportMenuItemsCache.get(report.oid)"
+                (menuSelected)="onReportMenu($event, report)"
+                (menuOpened)="portalMenu($event)"
+                (menuClosed)="unportalMenu($event)"
+              ></cm-report-quick-menu>
             }
           </td>
         </tr>
         @if (activeDelimiterReport === report) {
         <tr class="delimiter-row">
-          <td class="delimiter-cell" [attr.colspan]="includeAllReports() ? 6 : 5">
-            <div class="delimiter-section">
-              <sympl-radio-group
-                [label]="'Delimiter'"
-                required
-                [options]="delimiterOptions"
-                [value]="selectedDelimiter()"
-                inline="false"
-                class="vertical-radio-group"
-                (symplvalue)="onDelimiterChange($event)"
-              ></sympl-radio-group>
-              @if (isOtherDelimiter()) {
-              <div class="custom-delimiter-section">
-                <input
-                  type="text"
-                  class="form-control"
-                  maxlength="5"
-                  placeholder="Enter custom delimiter"
-                  [value]="customDelimiter()"
-                  (input)="customDelimiter.set($any($event.target).value)"
-                />
-              </div>
-              }
-              <div class="delimiter-actions">
-                <sympl-secondary-button
-                  type="button"
-                  text="Cancel"
-                  size="sm"
-                  (click)="cancelDelimiter()"
-                ></sympl-secondary-button>
-                <sympl-primary-button
-                  type="button"
-                  text="Save as text file"
-                  size="sm"
-                  [disabled]="!isDelimiterValid()"
-                  (click)="downloadText(report)"
-                ></sympl-primary-button>
-              </div>
-            </div>
+          <td [attr.colspan]="includeAllReports() ? 6 : 5">
+            <cm-report-quick-menu
+              [report]="report"
+              [showDelimiter]="true"
+              (delimiterCancelled)="cancelDelimiter()"
+              (textDownload)="downloadTextWithDelimiter($event, report)"
+            ></cm-report-quick-menu>
           </td>
         </tr>
         }
@@ -130,7 +127,7 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td [attr.colspan]="includeAllReports() ? 6 : 5" class="text-center">No scheduled reports found.</td>
+          <td [attr.colspan]="(includeAllReports() ? 6 : 5) + (isMaintenanceMode() ? 1 : 0)" class="text-center">No scheduled reports found.</td>
         </tr>
       </ng-template>
     </p-table>

@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { PatientService } from 'src/cm-services/public-api';
 import { EncounterModel } from '../../classes/encounter-model';
+import { OtherTestIds } from './other.testids';
 
 /** Other tab component declarator */
 @Component({
@@ -19,6 +20,9 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** CM Encounter Other Component Class Definition */
 export class CMEncounterOtherComponent extends MidasTabComponent<EncounterModel> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = OtherTestIds;
+
+
   /** complaintsError holds the complaint error for the complaint multi-text control */
   complaintError = '';
   /** complaint template holds the template for new complaints for the multitext control */

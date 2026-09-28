@@ -9,14 +9,21 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { RiskMgmtHeaderComponent } from './header/header.component';
 import { PatientRelationsComponent } from './patient-relations/patient-relations.component';
 import { PatientRelationsGeneralComponent } from './patient-relations/general/general.component';
 import { GeneralComponent } from './risk-event/general/general.component';
 import { RiskEventComponent } from './risk-event/risk-event.component';
 import { RiskMgmtRoutingModule } from './risk-mgmt-routing.module';
+import { ClaimsMgmtComponent } from './claims-mgmt/claims-mgmt.component';
 
 @NgModule({
-  declarations: [RiskEventComponent, GeneralComponent, PatientRelationsComponent, PatientRelationsGeneralComponent],
+  declarations: [
+    RiskEventComponent,
+    GeneralComponent,
+    PatientRelationsComponent,
+    PatientRelationsGeneralComponent,
+  ],
   imports: [
     CommonModule,
     RiskMgmtRoutingModule,
@@ -29,6 +36,8 @@ import { RiskMgmtRoutingModule } from './risk-mgmt-routing.module';
     CmCoreModule,
     NgxSpinnerModule,
     GenerateDocumentsComponent,
+    RiskMgmtHeaderComponent,
+    ClaimsMgmtComponent,
   ],
   providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

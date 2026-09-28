@@ -234,6 +234,25 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                     }
                   });
                 break;
+              case FeatureLevel.Employee:
+                // EmployeeOID rides the patientOID slot (see CMFunctionsTree.EmployeeHealth/WorkersComp).
+                // There is no userHasSecurityForEmployee endpoint — intentionally reuse the patient security
+                // check with the EmployeeOID; do not add an Encounter/Episode lookup for this FeatureLevel.
+                this.subSink.sink = this.coreService
+                  .userHasSecurityForPatient(guidHyperlinkObject.functionCode, guidHyperlinkObject.patientOID)
+                  .subscribe((response) => {
+                    // eslint-disable-next-line no-extra-boolean-cast
+                    if (!!response) {
+                      const errMessage =
+                        response === 'Invalid patient.'
+                          ? 'The item has been deleted or you do not have security to access it.'
+                          : response;
+                      this.showGUIDLoadError('Cannot Access Link', errMessage ?? 'The item has been deleted.');
+                    } else {
+                      this.launchFeature(guidHyperlinkObject);
+                    }
+                  });
+                break;
               case FeatureLevel.Episode:
                 {
                   // Set additional properties for episode lookup
@@ -274,7 +293,10 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                     }
                   } else {
                     if (
-                      (guidHyperlinkObject.functionCode === 'URSE' || guidHyperlinkObject.functionCode === 'URSI') &&
+                      (guidHyperlinkObject.functionCode === 'URSE' ||
+                        guidHyperlinkObject.functionCode === 'URSI' ||
+                        guidHyperlinkObject.functionCode === 'BE' ||
+                        guidHyperlinkObject.functionCode === 'BI') &&
                       accessGUID
                     ) {
                       this.launchFeature(guidHyperlinkObject);

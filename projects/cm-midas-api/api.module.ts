@@ -10,15 +10,19 @@ import { CoreService } from './api/core.service';
 import { DashboardService } from './api/dashboard.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
+import { EmployeeService } from './api/employee.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
+import { InfectionControlService } from './api/infectionControl.service';
 import { IndicatorProfileService } from './api/indicatorProfile.service';
+import { InfectionService } from './api/infection.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
+import { NeonatalService } from './api/neonatal.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
@@ -27,6 +31,7 @@ import { RegistrationService } from './api/registration.service';
 import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
 import { ScheduleReportingService } from './api/scheduleReporting.service';
+import { StandardReportService } from './api/standardReport.service';
 import { WorklistService } from './api/worklist.service';
 
 @NgModule({
@@ -41,15 +46,19 @@ import { WorklistService } from './api/worklist.service';
     DashboardService,
     DocumentListService,
     DocumentViewerService,
+    EmployeeService,
     EncounterService,
     FocusService,
     HCMService,
     HelpService,
     HomeService,
+    InfectionControlService,
     IndicatorProfileService,
+    InfectionService,
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,
+    NeonatalService,
     PatientService,
     QMService,
     RDEService,
@@ -58,6 +67,7 @@ import { WorklistService } from './api/worklist.service';
     ReporTrackService,
     RiskService,
     ScheduleReportingService,
+    StandardReportService,
     WorklistService ]
 })
 export class ApiModule {

@@ -1,0 +1,165 @@
+<!-- Spinner must exist in the template — ngOnInit calls this.spinner.show(); without it the load never
+     shows and the form appears empty while getCriticalCare is in flight. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column pt-4 pb-1 scrollbar"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column padding-content">
+    <!-- Top button bar — shared cm-form-header (src/cm-core/layout), not a per-module header copy.
+         Tools bar, left->right per the design's four items. NO Delete (legacy has none and the design
+         shows none), and no Print / Letter / Navigate (D-5).
+         Document list and Help are declarative; Help resolves its own topic via helpDocumentKey.
+         D-3: the comment left the tabset for the sidebar sheet, so [showComments] is now the ONLY way
+         to reach the Comments field. Comments is not required, but an invalid save (e.g. maxLength)
+         still force-opens the sheet (see processInvalidSaveForCriticalCare).
+         cm-app-generate-documents is PROJECTED via [toolsMain] — it lives in cm-app, above cm-core, so
+         the header cannot import it. -->
+    <cm-form-header
+      [title]="'Critical Care'"
+      [documentLength]="documentLength || 0"
+      [showComments]="true"
+      [showHelp]="true"
+      helpDocumentKey="CriticalCare_CC"
+      (documentList)="documentListToast()"
+      (toggleComments)="toggleCommentSidebar()"
+      [attr.data-testid]="testIds.cmFormHeader"
+    >
+      <cm-app-generate-documents
+        toolsMain
+        [Inquiry]="isInquiryMode"
+        [moduleInfo]="moduleInfo"
+        [GenerateDocument]="isInquiryMode"
+        (isFormValid)="validateForm($event)"
+        [attr.data-testid]="testIds.cmAppGenerateDocuments"
+      >
+      </cm-app-generate-documents>
+    </cm-form-header>
+
+    <!-- Main form pane — the alloybody/form-background container plus the form-area card give the screen
+         its white surface and its height constraint (sibling shell parity). -->
+    <div #mainform class="no-padding fill-available alloybody form-background">
+      <div class="row h-100 mx-0">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area form-pane-border">
+          <!-- No `justified`: it makes ngx-bootstrap add `nav-justified` to the <ul>, which sets
+               flex-grow:1 on every <li>, so each tab stretches to a share of the whole row and the active
+               underline stretches with it. The design's tabs are sized to their labels. Reasoning already
+               recorded in-code at blood-bank.component.html:56-59. -->
+          <tabset type="pills" #formTabs class="tabset-wrapper">
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-cc-general-tab
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [isInquiry]="isInquiryMode"
+                  [functionCode]="functionCode"
+                  [submittedInvalid]="submittedInvalid"
+                  (admitOrDischargeChanged)="onAdmitOrDischargeChanged()"
+                  [attr.data-testid]="testIds.cmCcGeneralTab"
+                ></cm-cc-general-tab>
+              </div>
+            </tab>
+
+            <tab
+              heading="Consultants / Admit Reasons"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Consultants') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-cc-consultants-tab
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [isInquiry]="isInquiryMode"
+                  [functionCode]="functionCode"
+                  [encounterOID]="encounterOID"
+                  [submittedInvalid]="submittedInvalid"
+                  [attr.data-testid]="testIds.cmCcConsultantsTab"
+                ></cm-cc-consultants-tab>
+              </div>
+            </tab>
+
+            <tab
+              heading="Support Systems / Monitors"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Support') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-cc-support-monitors-tab
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [isInquiry]="isInquiryMode"
+                  [functionCode]="functionCode"
+                  [submittedInvalid]="submittedInvalid"
+                  [selectedSupportIndex]="selectedSupportIndex"
+                  [selectedMonitorIndex]="selectedMonitorIndex"
+                  [supportsExpandedRow]="supportsExpandedRow"
+                  [monitorsExpandedRow]="monitorsExpandedRow"
+                  (supportRowSelected)="onSupportRowSelected($event)"
+                  (monitorRowSelected)="onMonitorRowSelected($event)"
+                  (supportsExpandedRowChanged)="onSupportsExpandedRowChanged($event)"
+                  (monitorsExpandedRowChanged)="onMonitorsExpandedRowChanged($event)"
+                  (supportsCollapseAttempted)="onSupportsCollapseAttempted()"
+                  (monitorsCollapseAttempted)="onMonitorsCollapseAttempted()"
+                  [attr.data-testid]="testIds.cmCcSupportMonitorsTab"
+                ></cm-cc-support-monitors-tab>
+              </div>
+            </tab>
+
+            <!-- User Fields LAST. @if + [deferRenderUntilSelected] — NEVER Angular @defer, which bypasses
+                 cm-tab-user-fields' own coordination and breaks @ViewChild resolution and the
+                 mandatory-field checks. -->
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
+            >
+              <div
+                class="container-fluid userfields-tab-overflow over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                @if (loadedUserFields && extScreenData?.RootField) {
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
+                ></cm-tab-user-fields>
+                }
+              </div>
+            </tab>
+          </tabset>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom bar — shared cm-form-footer (src/cm-core/layout). Edit mode: Cancel -> Save -> Save & close;
+     inquiry: Close. NO Delete — this form has none. save(true) = Save & close, save(false) = Save.
+     [mode] is gated on the EFFECTIVE isInquiryMode, not on functionCode: a lock-forced read-only load
+     keeps the entry code, so a functionCode gate would leave Cancel/Save visible (CF-024).
+     [disabled] is deliberately left at its default false: gating goes through updateFormValidity ->
+     processInvalidSave + submittedInvalid, which names the failing tab and field. A disabled Save gives
+     the user nothing to act on.
+     One `cancelled` output covers both Cancel and Close, so onFooterCancel() picks the right path. -->
+<cm-form-footer
+  [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+  (save)="saveForm($event === true)"
+  (cancelled)="onFooterCancel()"
+  [attr.data-testid]="testIds.cmFormFooter"
+></cm-form-footer>

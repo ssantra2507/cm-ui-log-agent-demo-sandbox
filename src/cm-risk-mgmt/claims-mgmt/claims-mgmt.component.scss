@@ -1,0 +1,26 @@
+// Import shared form-with-outer-scroll pattern
+@use 'src/cm-app/form-tabs-alloy-migration' as form-scroll;
+
+// Apply shared outer-scroll pattern for Claims Management
+.claims-mgmt-form {
+  @include form-scroll.form-with-outer-scroll('cm-claims-mgmt');
+}
+
+// ============================================================================
+// Claims Management specific styling (not shared with other Risk forms)
+// ============================================================================
+
+// Group the bottom summary fields (Settled, Indemnity Reserve, Status, Expenses,
+// Expense Reserve) inside a bordered box so they read as one unit, and nudge it
+// right (margin-left) to line up with the tab card above.
+.summary-fields-row {
+  padding-left: 4.5rem;
+}
+
+.summary-fields-group {
+  margin-left: 3rem;
+  margin-right: 0.75rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle, #d0d5dd);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+}

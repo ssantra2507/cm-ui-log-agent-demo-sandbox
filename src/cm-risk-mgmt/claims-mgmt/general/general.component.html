@@ -1,0 +1,423 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden claims-basic-info"
+>
+  <!-- Helper text + asterisk legend -->
+  <div class="row">
+    <div class="col-md-12 basic-info-helper">
+      <span class="text-nowrap">* Asterisks indicate required fields.</span>
+      <span class="ms-3">Edits are not saved until you either 'Save' or 'Save &amp; close'.</span>
+    </div>
+  </div>
+
+  <!-- Section 1: Event Overview -->
+  <div class="claims-section">
+    <div class="claims-section-title">Event Overview</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="datEntered" class="pb-1">Date Entered<span class="req">&nbsp;*</span></label>
+        <cm-date
+          formControlName="DateEntered"
+          [readonly]="isInquiry"
+          [currentDateError]="validationError(theForm.get('DateEntered'), 'Date Entered')"
+          [cmclass]="hasError(theForm.get('DateEntered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          (changed)="onClaimDateChange()"
+          [attr.data-testid]="testIds.dateEntered"
+        ></cm-date>
+        @if (hasError(theForm.get('DateEntered'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('DateEntered'), 'Date Entered') }}</span>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="datIncident" class="pb-1">Event Date</label>
+        <cm-date
+          formControlName="DateOfEvent"
+          [readonly]="isInquiry"
+          [currentDateError]="validationError(theForm.get('DateOfEvent'), 'Event Date')"
+          [cmclass]="hasError(theForm.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfEvent"
+        ></cm-date>
+        @if (hasError(theForm.get('DateOfEvent'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}</span>
+        }
+      </div>
+      <div class="col-md-3">
+        <label for="txtIncidentNo" class="pb-1">Event No.</label>
+        <cm-text
+          formControlName="EventNo"
+          maxlength="10"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.eventNo"
+        ></cm-text>
+        @if (hasError(theForm.get('EventNo'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('EventNo'), 'Event No.') }}</span>
+        }
+      </div>
+      <div class="col-md-3">
+        <label for="txtQMNo" class="pb-1">QM No.</label>
+        <cm-text
+          formControlName="QMNo"
+          maxlength="10"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('QMNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.qmNo"
+        ></cm-text>
+        @if (hasError(theForm.get('QMNo'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('QMNo'), 'QM No.') }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Location & Service Context -->
+  <div class="claims-section">
+    <div class="claims-section-title">Location &amp; Service Context</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="dicService" class="pb-1">Service</label>
+        <cm-dictionary
+          formControlName="Service"
+          dictionary="Services"
+          fieldLabelText="Service"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.service"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="dicDepartment" class="pb-1">Department</label>
+        <cm-dictionary
+          formControlName="Department"
+          dictionary="Departments"
+          fieldLabelText="Department"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.department"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="dicFacility" class="pb-1">Facility@if (isNonPatient) {<span class="req">&nbsp;*</span>}</label>
+        <cm-dictionary
+          formControlName="Facility"
+          dictionary="Facilities"
+          fieldLabelText="Facility"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.facility"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('Facility'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('Facility'), 'Facility') }}</span>
+        }
+      </div>
+      <div class="col-md-3">
+        <label for="txtClaimNumber" class="pb-1 required">Claim No.</label>
+        <cm-text
+          formControlName="ClaimNo"
+          maxlength="22"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('ClaimNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.claimNo"
+        ></cm-text>
+        @if (hasError(theForm.get('ClaimNo'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('ClaimNo'), 'Claim No.') }}</span>
+        }
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="dicClaimType" class="pb-1">Claim Type</label>
+        <cm-dictionary
+          formControlName="ClaimType"
+          dictionary="ClaimsType"
+          fieldLabelText="Claim Type"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.claimType"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <!-- Label is "Injury Type" per legacy dicInjuryType / the "Claims-Injury Type" dictionary; the Figma label was a typo (AB#1705835) -->
+        <label for="dicInjuryType" class="pb-1">Injury Type</label>
+        <cm-dictionary
+          formControlName="InjuryType"
+          dictionary="ClaimsInjuryType"
+          fieldLabelText="Injury Type"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.injuryType"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="dicLegalType" class="pb-1">Legal Type</label>
+        <cm-dictionary
+          formControlName="LegalType"
+          dictionary="ClaimsLegalType"
+          fieldLabelText="Legal Type"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.legalType"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Involved Parties -->
+  <div class="claims-section">
+    <div class="claims-section-title">Involved Parties</div>
+    <div class="row">
+      <div class="col-md-4">
+        <label for="txtPlaintiff" class="pb-1">Plaintiff</label>
+        <cm-text
+          formControlName="Plaintiff"
+          maxlength="40"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Plaintiff')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.plaintiff"
+        ></cm-text>
+        @if (hasError(theForm.get('Plaintiff'))) {
+        <span class="text-invalid">{{ validationError(theForm.get('Plaintiff'), 'Plaintiff') }}</span>
+        }
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="dicRespInsuranceCo" class="pb-1">Responsible Insurance Co.</label>
+        <cm-dictionary
+          formControlName="InsuranceCompany"
+          dictionary="ClaimsInsCompanies"
+          fieldLabelText="Responsible Insurance Co."
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.insuranceCompany"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="dicManager" class="pb-1">Manager</label>
+        <cm-dictionary
+          formControlName="Manager"
+          dictionary="ClaimsManagers"
+          fieldLabelText="Manager"
+          [readonly]="isInquiry"
+          [attr.data-testid]="testIds.manager"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4: Suit Information (collapsible) -->
+  <div class="claims-section">
+    <div class="claims-section-title collapsible" (click)="suitOpen = !suitOpen">
+      <sympl-icon [name]="suitOpen ? 'si-chevron-down' : 'si-chevron-right'" size="sm" class="me-1"></sympl-icon>
+      Suit Information
+    </div>
+    @if (suitOpen) {
+    <div class="claims-section-body">
+      <div class="row pt-1">
+        <div class="col-md-3 form-icon-wrapper">
+          <label for="datSuitFiled" class="pb-1">Date Suit Filed</label>
+          <cm-date
+            formControlName="DateSuitFiled"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(theForm.get('DateSuitFiled'), 'Date Suit Filed')"
+            [cmclass]="hasError(theForm.get('DateSuitFiled')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateSuitFiled"
+          ></cm-date>
+          @if (hasError(theForm.get('DateSuitFiled'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('DateSuitFiled'), 'Date Suit Filed') }}</span>
+          }
+        </div>
+        <div class="col-md-3 form-icon-wrapper">
+          <label for="datSuitServed" class="pb-1">Date Suit Served</label>
+          <cm-date
+            formControlName="DateSuitServed"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(theForm.get('DateSuitServed'), 'Date Suit Served')"
+            [cmclass]="hasError(theForm.get('DateSuitServed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateSuitServed"
+          ></cm-date>
+          @if (hasError(theForm.get('DateSuitServed'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('DateSuitServed'), 'Date Suit Served') }}</span>
+          }
+        </div>
+      </div>
+
+      <cm-claims-accordion-grid
+        gridTitle="Plaintiff Representation"
+        headingClass="heading-xsmall"
+        entityLabel="entry"
+        emptyText="No plaintiff representation has been added."
+        [rows]="getArray('PlaintiffAttorneys')"
+        [isInquiry]="isInquiry"
+        [submittedInvalid]="submittedInvalid"
+        [columns]="[
+          { prop: 'PlaintiffAttorney', name: 'Attorney', type: 'dictionary', dictionary: 'ClaimsAttorneys' },
+          { prop: 'PlaintiffLawFirm', name: 'Law Firm', type: 'dictionary', dictionary: 'ClaimsLawFirm' }
+        ]"
+        (addRow)="addRow.emit('PlaintiffAttorneys')"
+        (removeRow)="removeRow.emit({ arrayName: 'PlaintiffAttorneys', index: $event })"
+        (duplicateRow)="duplicateRow.emit({ arrayName: 'PlaintiffAttorneys', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid"
+      ></cm-claims-accordion-grid>
+
+      <cm-claims-accordion-grid
+        gridTitle="Defendant Representation"
+        headingClass="heading-xsmall"
+        entityLabel="entry"
+        emptyText="No defendant representation has been added."
+        [rows]="getArray('HospitalAttorneys')"
+        [isInquiry]="isInquiry"
+        [submittedInvalid]="submittedInvalid"
+        [columns]="[
+          { prop: 'HospitalAttorney', name: 'Attorney', type: 'dictionary', dictionary: 'ClaimsAttorneys' },
+          { prop: 'HospitalLawFirm', name: 'Law Firm', type: 'dictionary', dictionary: 'ClaimsLawFirm' }
+        ]"
+        (addRow)="addRow.emit('HospitalAttorneys')"
+        (removeRow)="removeRow.emit({ arrayName: 'HospitalAttorneys', index: $event })"
+        (duplicateRow)="duplicateRow.emit({ arrayName: 'HospitalAttorneys', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid2"
+      ></cm-claims-accordion-grid>
+
+      <header class="heading-small pt-3">Proceedings</header>
+      <cm-claims-accordion-grid
+        gridTitle="Deposition Information"
+        headingClass="heading-xsmall"
+        entityLabel="deposition"
+        emptyText="No depositions have been added."
+        [rows]="getArray('Deposition')"
+        [isInquiry]="isInquiry"
+        [submittedInvalid]="submittedInvalid"
+        [columns]="[
+          { prop: 'DateOfDeposition', name: 'Deposition Date', type: 'date' },
+          { prop: 'DeposedPerson', name: 'Deposed Person', type: 'text' }
+        ]"
+        (addRow)="addRow.emit('Deposition')"
+        (removeRow)="removeRow.emit({ arrayName: 'Deposition', index: $event })"
+        (duplicateRow)="duplicateRow.emit({ arrayName: 'Deposition', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid3"
+      ></cm-claims-accordion-grid>
+
+      <cm-claims-accordion-grid
+        gridTitle="Court Information"
+        headingClass="heading-xsmall"
+        entityLabel="court entry"
+        emptyText="No court information has been added."
+        [rows]="getArray('Trial')"
+        [isInquiry]="isInquiry"
+        [submittedInvalid]="submittedInvalid"
+        [columns]="[
+          { prop: 'TrialDate', name: 'Trial Date', type: 'date' },
+          { prop: 'Court', name: 'Court', type: 'text' }
+        ]"
+        (addRow)="addRow.emit('Trial')"
+        (removeRow)="removeRow.emit({ arrayName: 'Trial', index: $event })"
+        (duplicateRow)="duplicateRow.emit({ arrayName: 'Trial', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid4"
+      ></cm-claims-accordion-grid>
+
+      <cm-claims-accordion-grid
+        gridTitle="Allegation & Documentation"
+        headingClass="heading-xsmall"
+        entityLabel="allegation"
+        emptyText="No allegations have been added."
+        [hasAttachments]="true"
+        [rows]="getArray('Allegations')"
+        [isInquiry]="isInquiry"
+        [submittedInvalid]="submittedInvalid"
+        [columns]="[{ prop: 'Allegations', name: 'Allegation', type: 'dictionary', dictionary: 'ClaimsAllegation' }]"
+        (addRow)="addRow.emit('Allegations')"
+        (removeRow)="removeRow.emit({ arrayName: 'Allegations', index: $event })"
+        (duplicateRow)="duplicateRow.emit({ arrayName: 'Allegations', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid5"
+      ></cm-claims-accordion-grid>
+    </div>
+    }
+  </div>
+
+  <!-- Section 5: Case Summary (collapsible) -->
+  <div class="claims-section">
+    <div class="claims-section-title collapsible" (click)="caseSummaryOpen = !caseSummaryOpen">
+      <sympl-icon [name]="caseSummaryOpen ? 'si-chevron-down' : 'si-chevron-right'" size="sm" class="me-1"></sympl-icon>
+      Case Summary
+    </div>
+    @if (caseSummaryOpen) {
+    <div class="claims-section-body">
+      <div class="row pt-1">
+        <div class="col-md-6">
+          <label>Abstract</label>
+          <cm-comment
+            formControlName="_Abstract"
+            [secure]="secureAbstract"
+            [override]="secureOverride"
+            [viewonly]="isInquiry"
+            [inquire]="isInquiry"
+            fullheight="true"
+            id="claimsAbstract"
+            [attr.data-testid]="testIds.abstract"
+          ></cm-comment>
+        </div>
+        <div class="col-md-6">
+          <label>Legal Status</label>
+          <cm-comment
+            formControlName="LegalStatus"
+            [secure]="secureLegalStatus"
+            [override]="secureOverride"
+            [viewonly]="isInquiry"
+            [inquire]="isInquiry"
+            fullheight="true"
+            id="claimsLegalStatus"
+            [attr.data-testid]="testIds.legalStatus"
+          ></cm-comment>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- Section 6: Closing Information (collapsible) -->
+  <div class="claims-section">
+    <div class="claims-section-title collapsible" (click)="closingOpen = !closingOpen">
+      <sympl-icon [name]="closingOpen ? 'si-chevron-down' : 'si-chevron-right'" size="sm" class="me-1"></sympl-icon>
+      Closing Information
+    </div>
+    @if (closingOpen) {
+    <div class="claims-section-body">
+      <div class="row pt-1">
+        <div class="col-md-4 form-icon-wrapper">
+          <label for="datClosed" class="pb-1">Date Closed</label>
+          <cm-date
+            formControlName="DateSuitClaimClosed"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(theForm.get('DateSuitClaimClosed'), 'Date Closed')"
+            [cmclass]="hasError(theForm.get('DateSuitClaimClosed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateSuitClaimClosed"
+          ></cm-date>
+          @if (hasError(theForm.get('DateSuitClaimClosed'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('DateSuitClaimClosed'), 'Date Closed') }}</span>
+          }
+        </div>
+        <div class="col-md-4">
+          <label class="pb-1">Settled</label>
+          <cm-text
+            formControlName="AmtSettled"
+            currency="true"
+            [maxlength]="18"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(theForm.get('AmtSettled')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.amtSettled"
+          ></cm-text>
+          @if (hasError(theForm.get('AmtSettled'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('AmtSettled'), 'Settled') }}</span>
+          }
+        </div>
+        <div class="col-md-4 form-icon-wrapper">
+          <label for="dicStatus" class="pb-1">Status</label>
+          <cm-dictionary
+            formControlName="Status"
+            dictionary="ClaimsStatus"
+            fieldLabelText="Status"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.status"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+    }
+  </div>
+</form>

@@ -102,7 +102,7 @@
         [ngClass]="
           !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
         "
-        [ngStyle]="{ height: getScrollHeight() }"
+        [ngStyle]="{ 'max-height': getScrollHeight() }"
       >
         <p-table
           #lookupGrid
@@ -147,7 +147,7 @@
     </div>
     <!-- bottom bar for paging -->
     <div class="row mx-0 mb-3">
-      <div class="col-12 px-0 mt-3" [hidden]="data?.PageCount<=1 || paging.TotalBatches <= 1 || paging.TotalBatches === null">
+      <div class="col-12 px-0 mt-3" [hidden]="(data && data?.PageCount <= 1) || paging.TotalBatches <= 1 || paging.TotalBatches === null">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"

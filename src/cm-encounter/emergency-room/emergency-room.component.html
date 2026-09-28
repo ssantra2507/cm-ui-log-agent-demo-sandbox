@@ -1,0 +1,98 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!-- Outer form owns the module FormGroup. position-relative establishes the positioning context for the
+     absolutely-positioned footer; ipad-form-mb adds the bottom clearance the fixed iPad button bar needs. -->
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb position-relative"
+>
+  <!-- Inner wrapper fills the available viewport height so the form reaches the fixed bottom button bar
+       (the button bar is position:absolute at the bottom; without this the body sizes to content
+       and leaves a gap). Padding wrapper carries the side/top padding. -->
+  <div
+    class="d-flex flex-column pt-4 pb-1 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  >
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
+      <cm-app-header
+        [isInquiry]="isInquiryMode"
+        [moduleInfo]="moduleInfo"
+        [documentLength]="documentLength"
+        (validateFormEvent)="validateForm($event)"
+        (documentListToastEmitter)="documentListToast()"
+        [attr.data-testid]="testIds.cmAppHeader"
+      ></cm-app-header>
+
+      <!-- Main form area -->
+      <div class="container-fluid no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+          <tabset type="pills" #formTabs class="cm-module-tabs">
+            <tab
+              id="GeneralTab"
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              @if (theData) {
+              <cm-emergency-room-general
+                [theForm]="theForm.get('GeneralTab')"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                [functionCode]="functionCode"
+                (dateTimeChanged)="recomputeElapsedTime()"
+                [attr.data-testid]="testIds.cmEmergencyRoomGeneral"
+              ></cm-emergency-room-general>
+              }
+            </tab>
+
+            <tab
+              id="DischargeDiagnosesTab"
+              heading="Discharge Diagnosis"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('DischargeDiagnoses') ? 'midastab' : 'midastab-invalid'"
+            >
+              @if (theData) {
+              <cm-emergency-room-diagnosis
+                [theForm]="theForm.get('DischargeDiagnosesTab')"
+                [multiSelect]="multiSelectData.DischargeDiagnosis"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                [attr.data-testid]="testIds.cmEmergencyRoomDiagnosis"
+              ></cm-emergency-room-diagnosis>
+              }
+            </tab>
+
+            @if (loadedUserFields && extScreenData && extScreenData.RootField) {
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
+            >
+              <cm-tab-user-fields
+                [formRawData]="extScreenData"
+                [isInquiry]="isInquiryMode"
+                [deferRenderUntilSelected]="true"
+                [tabIsSelected]="activeTabHeading === 'User Fields'"
+                #UserFieldsTab
+                [attr.data-testid]="testIds.userFieldsTab"
+              ></cm-tab-user-fields>
+            </tab>
+            }
+          </tabset>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <cm-app-footer
+    (saveCallback)="saveForm($event)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [isInquiry]="isInquiryMode"
+    [attr.data-testid]="testIds.cmAppFooter"
+  ></cm-app-footer>
+</form>

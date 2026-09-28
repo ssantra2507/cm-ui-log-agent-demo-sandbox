@@ -104,6 +104,7 @@ const makeReport = (
   recipientOID: "",
   resultDataFile: "",
   recipientList: [],
+  message: '',
   ...overrides,
 });
 

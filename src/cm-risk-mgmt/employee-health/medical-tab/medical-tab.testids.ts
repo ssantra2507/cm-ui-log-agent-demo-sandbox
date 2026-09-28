@@ -1,0 +1,21 @@
+/** Test ids for medical-tab. Imported by the component and by its e2e page object. */
+export const MedicalTabTestIds = {
+  addMedicationBtn: 'medical-tab-add-medication-btn',
+  medication: 'medical-tab-medication',
+  symplQuickMenu: 'medical-tab-sympl-quick-menu',
+  addAllergyBtn: 'medical-tab-add-allergy-btn',
+  allergy: 'medical-tab-allergy',
+  symplQuickMenu2: 'medical-tab-sympl-quick-menu-2',
+  immunizations: 'medical-tab-immunizations',
+  immunization: 'medical-tab-immunization',
+  dateOfImmunization: 'medical-tab-date-of-immunization',
+  followUpAction: 'medical-tab-follow-up-action',
+  followUpDate: 'medical-tab-follow-up-date',
+  administeredBy: 'medical-tab-administered-by',
+  route: 'medical-tab-route',
+  site: 'medical-tab-site',
+  manufacturer: 'medical-tab-manufacturer',
+  lotNo: 'medical-tab-lot-no',
+  expirationDate: 'medical-tab-expiration-date',
+  comments: 'medical-tab-comments',
+} as const;

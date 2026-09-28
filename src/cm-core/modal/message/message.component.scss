@@ -12,4 +12,8 @@
 }
 .warning-text {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
+  // Wrap long, unbroken content (e.g. user-entered report names) inside the dialog
+  // instead of letting it overflow the box.
+  overflow-wrap: break-word;
+  word-break: break-word;
 }

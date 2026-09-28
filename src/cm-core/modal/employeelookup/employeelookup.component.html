@@ -1,0 +1,179 @@
+<section id="employeeLookupScreen">
+  <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+  <header class="employeelookupHeader">
+    <div class="headerContent">
+      <p class="mainTitle">{{ title }}</p>
+    </div>
+    <div class="header-modalActionbtns">
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelp()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="cancel()"></sympl-icon>
+    </div>
+  </header>
+
+  <main class="employeelookupMainContent">
+    <!-- search form -->
+    <!-- Begins With / Contains / Search By — the same controls the generic dictionary lookup uses
+         (dictlookup.component.html:20-77). Plain flex row, not Bootstrap `.row`: its negative gutter
+         margins made this block overhang the screen padding. -->
+    <div class="search-form pb-3">
+      <div class="search-field">
+        <div class="ControlLabel">
+          <p>Begins With</p>
+        </div>
+        <div class="form-icon-wrapper">
+          <cm-text
+            [(ngModel)]="dictBeginsWith"
+            name="dictBeginsWith"
+            (keyup)="searchOnEnter($event)"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          ></cm-text>
+        </div>
+      </div>
+      <div class="search-field">
+        <div class="ControlLabel">
+          <p>Contains</p>
+        </div>
+        <div class="form-icon-wrapper">
+          <cm-text
+            [(ngModel)]="dictContains"
+            name="dictContains"
+            (keyup)="searchOnEnter($event)"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          ></cm-text>
+        </div>
+      </div>
+      <div class="search-field">
+        <div class="ControlLabel">
+          <p>Search By</p>
+        </div>
+        <ng-select
+          [searchable]="false"
+          [clearable]="false"
+          id="ddlEmployeeSearchBy"
+          [(ngModel)]="dictSearchBy"
+          name="dictSearchBy"
+          [tooltip]="dictSearchBy"
+        >
+          @for (selector of searchSelectors; track selector) {
+          <ng-option [value]="selector">{{ selector }}</ng-option>
+          }
+        </ng-select>
+      </div>
+      @if (hasCaseStep) {
+      <div class="search-field">
+        <div class="ControlLabel">
+          <p>File No.</p>
+        </div>
+        <div class="form-icon-wrapper">
+          <cm-text [(ngModel)]="fileNo" name="fileNo" (keyup)="searchOnEnter($event)"></cm-text>
+        </div>
+      </div>
+      }
+    </div>
+    <!-- Action row mirrors PatientLookup (patientlookup.component.html:286-310): primary Search at the
+         far right, secondary actions as text-style tertiary buttons to its left. -->
+    <div class="search-actions pb-3">
+      <sympl-tertiary-button size="sm" type="button" text="Reset" icon="" (click)="resetSearch()"></sympl-tertiary-button>
+      <sympl-primary-button
+        size="sm"
+        type="button"
+        text="Search"
+        icon=""
+        [disabled]="searchDisabled"
+        (click)="search()"
+      ></sympl-primary-button>
+    </div>
+
+    <!-- Status message — mirrors PatientLookup's `.patientmsg` block (patientlookup.component.html:485-486):
+         a plain centered line below the search actions, not inside the grid, while a fetch is in flight or
+         it matched nothing. The grid itself only renders once there are rows. -->
+    @if (!results().length) {
+    <div class="employeeMsg">
+      <p [ngClass]="searchStatusClass">{{ statusMessage() }}</p>
+    </div>
+    } @else {
+    <!-- results grid — the only part of the modal that scrolls; the search controls above and the
+         footer below stay put (employee-grid-wrapper carries the overflow, not employeelookupMainContent). -->
+    <div class="employee-grid-wrapper">
+      <p-table
+        [value]="results()"
+        selectionMode="single"
+        [(selection)]="selectedEmployeeModel"
+        dataKey="OID"
+        styleClass="employee-results-table"
+      >
+        <!-- Columns are server-driven (columnDefs from the response's ColumnHeaders/ColumnWidths), as the
+             generic dictionary lookup renders them — nothing hardcoded. -->
+        <ng-template pTemplate="header">
+          <tr>
+            @for (column of columnDefs(); track column.field) {
+            <!-- Name is sized as a share of the table (`widthPercent`); every other column keeps the
+                 server's pixel width, or none at all. -->
+            <th [style.width]="column.widthPercent ? column.widthPercent + '%' : column.width ? column.width + 'px' : null">
+              {{ column.header }}
+            </th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr [pSelectableRow]="row" (click)="selectEmployee(row)">
+            @for (column of columnDefs(); track column.field) {
+            <td>{{ row[column.field] }}</td>
+            }
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+    }
+  </main>
+
+  <footer class="employeelookupFooter">
+    <div class="symplr-separator">
+      <sympl-separator type="horizontal"></sympl-separator>
+    </div>
+    <div class="footerdiv">
+      <!-- paging control — server-side pages of the Employees dictionary (mirrors focus-search's use of
+           sympl-paginator over the same WorkID batch cursor). Pinned in the footer, left of the actions;
+           shown only for multi-page results.
+           NOTE: use @if (not [hidden]). sympl-paginator snapshots current/total into its internal
+           pageState in componentWillLoad, so it must be CREATED after a search has populated paging() —
+           otherwise it initialises against zeros (totalPages 0), clamps current, and freezes on "1 of N".
+           Drive the page count off the server's authoritative TotalBatches: the compact jumper renders
+           "<page> of <totalPages>" where totalPages = ceil(total / pageSize), so feeding
+           TotalBatches * pageSize makes the displayed "of N" equal the server's batch count exactly,
+           independent of whether TotalCases/NumResults is populated. -->
+      @if (paging().TotalBatches > 1) {
+      <div class="paging-group">
+        <sympl-paginator
+          [current]="paging().BatchNumber || 1"
+          [pageSize]="pageSize"
+          [total]="paging().TotalBatches * pageSize"
+          [compact]="true"
+          [showTotal]="false"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
+      </div>
+      }
+      <sympl-secondary-button size="sm" type="button" text="Cancel" (click)="cancel()"></sympl-secondary-button>
+      <sympl-primary-button
+        size="sm"
+        type="button"
+        text="Confirm"
+        [disabled]="confirmDisabled || opening()"
+        (click)="confirm()"
+      ></sympl-primary-button>
+    </div>
+  </footer>
+</section>

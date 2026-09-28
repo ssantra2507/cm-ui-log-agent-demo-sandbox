@@ -267,8 +267,8 @@ describe('FormlyDictionaryComponent', () => {
 
     it('should call overrideDictionarySearch when isMultiSelect is true', () => {
       component.field.props = { label: 'Test', dictionary: 'Facilities', multiple: true };
-      component.dictControl = { openDictionarySearch: jasmine.createSpy() } as any;
-      const originalFn = component.dictControl.openDictionarySearch;
+      const originalFn = jasmine.createSpy();
+      component.dictControl = { openDictionarySearch: originalFn } as any;
       component.ngAfterViewInit();
       expect(component.dictControl.openDictionarySearch).not.toBe(originalFn);
     });
@@ -289,7 +289,7 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should open modal with selectionMode multiple when overridden search is called', () => {
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
       component['bsModalRef'] = mockModalRef;
 
@@ -303,7 +303,7 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should pass seed value to modal options', () => {
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
@@ -314,7 +314,7 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should pass null seedValue when seed is undefined', () => {
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
@@ -325,7 +325,7 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should pass dictionary from props to modal', () => {
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
@@ -336,7 +336,7 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should pass fieldLabelText from props.label', () => {
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
@@ -351,14 +351,15 @@ describe('FormlyDictionaryComponent', () => {
         { OID: 1, Name: 'Item 1', Code: 'I1' },
         { OID: 2, Name: 'Item 2', Code: 'I2' },
       ];
-      const mockModalRef = { content: { selectedData: selectedItems } } as BsModalRef;
+      const refOnHide = new Subject<void>();
+      const mockModalRef = { content: { selectedData: selectedItems }, onHide: refOnHide.asObservable() } as any;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
       component.dictControl.openDictionarySearch();
 
       const setValueSpy = spyOn(component.formControl, 'setValue');
-      onHideSubject.next(undefined);
+      refOnHide.next();
 
       expect(setValueSpy).toHaveBeenCalledTimes(2);
       expect(setValueSpy).toHaveBeenCalledWith({ OID: 1, Name: 'Item 1', Code: 'I1' });
@@ -366,53 +367,125 @@ describe('FormlyDictionaryComponent', () => {
     });
 
     it('should not set formControl value when selectedData is empty', () => {
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const refOnHide = new Subject<void>();
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
       component.dictControl.openDictionarySearch();
 
       const setValueSpy = spyOn(component.formControl, 'setValue');
-      onHideSubject.next(undefined);
+      refOnHide.next();
 
       expect(setValueSpy).not.toHaveBeenCalled();
     });
 
     it('should not set formControl value when selectedData is null', () => {
-      const mockModalRef = { content: { selectedData: null } } as BsModalRef;
+      const refOnHide = new Subject<void>();
+      const mockModalRef = { content: { selectedData: null }, onHide: refOnHide.asObservable() } as any;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
       component.dictControl.openDictionarySearch();
 
       const setValueSpy = spyOn(component.formControl, 'setValue');
-      onHideSubject.next(undefined);
+      refOnHide.next();
 
       expect(setValueSpy).not.toHaveBeenCalled();
     });
 
-    it('should unsubscribe from onHide after modal closes', () => {
+    it('should not ignore selection just because the global modalService.onHide fired', () => {
+      // Regression guard for AB#1666936: production used to subscribe to the global
+      // modalService.onHide subject, which fires for ANY modal close anywhere in the
+      // app and accumulated subscribers. The fix scopes onHide to bsModalRef.onHide
+      // so a sibling modal closing must NOT trigger our callback.
       const selectedItems: DictTerm[] = [{ OID: 1, Name: 'Item 1', Code: 'I1' }];
-      const mockModalRef = { content: { selectedData: selectedItems } } as BsModalRef;
+      const refOnHide = new Subject<void>();
+      const mockModalRef = { content: { selectedData: selectedItems }, onHide: refOnHide.asObservable() } as any;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
       component.dictControl.openDictionarySearch();
 
       const setValueSpy = spyOn(component.formControl, 'setValue');
-      onHideSubject.next(undefined);
+      onHideSubject.next(undefined); // sibling modal closing — must be ignored
+      expect(setValueSpy).not.toHaveBeenCalled();
+
+      refOnHide.next(); // our modal closing — must fire
+      expect(setValueSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should auto-complete after a single onHide via take(1)', () => {
+      // Regression guard: the previous implementation relied on
+      // finishedSubscriber.unsubscribe() inside the callback which fired AFTER
+      // duplicates already executed. take(1) guarantees the callback runs once.
+      const selectedItems: DictTerm[] = [{ OID: 1, Name: 'Item 1', Code: 'I1' }];
+      const refOnHide = new Subject<void>();
+      const mockModalRef = { content: { selectedData: selectedItems }, onHide: refOnHide.asObservable() } as any;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      component.dictControl.openDictionarySearch();
+
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+      refOnHide.next();
       expect(setValueSpy).toHaveBeenCalledTimes(1);
 
-      // Second emission should not trigger setValue again
+      // Second emission on the same ref must NOT trigger setValue again.
       setValueSpy.calls.reset();
-      onHideSubject.next(undefined);
+      refOnHide.next();
       expect(setValueSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not stack subscriptions when overrideDictionarySearch is called twice (tab re-activation)', () => {
+      // Regression guard: when the User Fields tab is re-activated, the formly
+      // component is recreated and ngAfterViewInit re-runs. The override is now
+      // guarded so it stays a single, stable function reference and a single
+      // lookup click subscribes to onHide exactly once.
+      const refOnHide = new Subject<void>();
+      const mockModalRef = { content: { selectedData: [{ OID: 1, Name: 'A', Code: 'A' }] }, onHide: refOnHide.asObservable() } as any;
+      modalServiceMock.show.and.returnValue(mockModalRef);
+
+      component.ngAfterViewInit();
+      const overriddenFn = component.dictControl.openDictionarySearch;
+      component.ngAfterViewInit(); // simulated tab re-activation
+      expect(component.dictControl.openDictionarySearch).toBe(overriddenFn);
+
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+      component.dictControl.openDictionarySearch();
+      refOnHide.next();
+      expect(setValueSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should capture the modal ref locally so a fast re-open does not race', () => {
+      // Regression guard: the previous implementation read this.bsModalRef inside
+      // the callback. If a second open replaced it before the first fired, the
+      // first close would read the WRONG content. The fix captures openedModalRef
+      // locally per-call so each subscription resolves against its own modal.
+      const firstOnHide = new Subject<void>();
+      const secondOnHide = new Subject<void>();
+      const firstRef = { content: { selectedData: [{ OID: 1, Name: 'First', Code: '1' }] }, onHide: firstOnHide.asObservable() } as any;
+      const secondRef = { content: { selectedData: [{ OID: 2, Name: 'Second', Code: '2' }] }, onHide: secondOnHide.asObservable() } as any;
+      modalServiceMock.show.and.returnValues(firstRef, secondRef);
+
+      component.ngAfterViewInit();
+      const setValueSpy = spyOn(component.formControl, 'setValue');
+
+      component.dictControl.openDictionarySearch(); // first open
+      component.dictControl.openDictionarySearch(); // second open replaces bsModalRef
+
+      // First modal closes — must use the FIRST ref's content, not the latest.
+      firstOnHide.next();
+      expect(setValueSpy).toHaveBeenCalledWith({ OID: 1, Name: 'First', Code: '1' });
+
+      secondOnHide.next();
+      expect(setValueSpy).toHaveBeenCalledWith({ OID: 2, Name: 'Second', Code: '2' });
     });
 
     it('should resolve dictionary from field props', () => {
       component.field.props = { label: 'Test', dictionary: 'Statuses', multiple: true };
       component.field.templateOptions = { label: 'Test', dictionary: 'Statuses', multiple: true };
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();
@@ -425,7 +498,7 @@ describe('FormlyDictionaryComponent', () => {
     it('should resolve fieldLabelText from field props label', () => {
       component.field.props = { label: 'Custom Label', dictionary: 'Facilities', multiple: true };
       component.field.templateOptions = { label: 'Custom Label', dictionary: 'Facilities', multiple: true };
-      const mockModalRef = { content: { selectedData: [] } } as BsModalRef;
+      const mockModalRef = { content: { selectedData: [] }, onHide: new Subject<void>().asObservable() } as any as BsModalRef;
       modalServiceMock.show.and.returnValue(mockModalRef);
 
       component.ngAfterViewInit();

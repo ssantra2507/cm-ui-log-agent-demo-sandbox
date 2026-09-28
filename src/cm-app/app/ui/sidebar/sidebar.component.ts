@@ -52,6 +52,7 @@ import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   AuthenticationService,
   DictionaryService,
@@ -83,7 +84,6 @@ import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ToastrService } from 'ngx-toastr';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 import {
@@ -283,6 +283,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public commentsDetails: CommentsObj;
   public spellCheckerInit = false;
+
+  /**
+   * Whether the sheet must show the "<label> is required" message (CF-001).
+   *
+   * Opt-in per host via `commentsDetails.isMandatory` — no existing consumer sets it, so nothing changes
+   * for them. Read off `commentsForm.value` rather than a validator so the message clears as the user
+   * types and, critically, so `closeSideBar()` (which requires `commentsForm.valid`) still lets the user
+   * out of the panel; blocking save is the host form's job, not this sheet's.
+   */
+  public get commentIsMissing(): boolean {
+    if (!this.commentsDetails?.isMandatory) return false;
+    if (this.commentsDetails?.isInquiryMode || this.commentsDetails?.disableFields) return false;
+    return !((this.commentsForm?.value ?? '') as string).trim();
+  }
 
   public sidebarState: boolean = false;
   public takeChange: boolean = true;
@@ -695,6 +709,33 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         }
         case 'openDefaultRouteFunction': {
           this.menuService.openDefaultRouteFunction(args);
+          break;
+        }
+        case 'openEmployeeLookup': {
+          // Employee-keyed Risk forms (Workers Comp / Employee Health) - opens the employee lookup
+          this.menuService.openEmployeeLookup(args, event);
+          break;
+        }
+        case 'openSmartReport': {
+          this.menuService.openSmartReport();
+          break;
+        }
+        default: {
+          // Mirrors the mega menu's dynamic dispatch (menu.service.ts buildMenuItem) so a favorite
+          // whose ClickAction has no explicit case above still launches - and fails loudly if the
+          // named MenuService method does not exist, rather than silently doing nothing.
+          // ClickAction is server-supplied data, so Object.prototype members
+          // (toString/valueOf/hasOwnProperty/constructor) are excluded: they are functions on every
+          // object and would otherwise be dispatched as silent no-ops instead of surfacing the
+          // warning toast. Real MenuService methods live on its prototype, so an own-property check
+          // cannot be used here.
+          const isObjectMember = method === 'constructor' || method in Object.prototype;
+          const handler = isObjectMember ? undefined : this.menuService[method];
+          if (typeof handler === 'function') {
+            handler.call(this.menuService, args, event);
+          } else {
+            this.toastNotificationService.genericToast(`${method} is not a valid function.`, '', 'warning');
+          }
           break;
         }
       }
