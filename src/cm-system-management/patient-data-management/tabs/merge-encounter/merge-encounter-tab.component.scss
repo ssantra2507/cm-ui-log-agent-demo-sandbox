@@ -37,8 +37,9 @@
   }
 
   .instruction-text {
-    color: #6c757d;
-    margin-bottom: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+    margin-bottom: 1.5rem;
+    font-size: 0.815rem;
   }
 }
 
@@ -104,6 +105,27 @@
     font-size: 0.65rem;
     color: var(--alloy-alias-color-text-subtle);
   }
+
+  /*
+   * AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so `flex-wrap` on
+   * `.patient-info-card` alone does not stop it growing past the card. Bounded to a share of the
+   * card's own width, with `.patient-info-mrn-value` (below) doing the actual ellipsis — the tooltip on
+   * that element carries the untruncated value. Mirrors move-encounter-tab.component.scss's identical
+   * fix.
+   */
+  &--mrn {
+    min-width: 0;
+    max-width: 12rem;
+  }
+}
+
+.patient-info-mrn-value {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 /*
@@ -120,6 +142,10 @@
 ::ng-deep .patient-info-link .sympl-tertiary-button--xs,
 .change-patient-link .sympl-tertiary-button--xs {
   padding: 0px;
+}
+
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
 }
 
 /* ── The irreversibility warning (no longer rendered; styles kept for reference) ─────────────── */

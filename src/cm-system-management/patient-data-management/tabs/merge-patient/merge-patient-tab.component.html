@@ -11,9 +11,10 @@
   `PatMergePatInfoGet`'s `Items` list, which does not compose those two fields (confirmed against the
   Merge Encounter sibling's identical chip, which sources them the same way).
 
-  The Merge action lives in this tab's own content area (bottom-right), not a docked sidebar — there is
-  no confirmation panel; clicking Merge patient opens the confirm modal directly and, on confirmation,
-  performs the merge. The page footer carries the exit action only.
+  The Merge action lives in the page footer (the "Merge patient" button in the saveClose slot), not
+  in this tab's content area. The button is always enabled in edit mode (disabled only by inquiry mode
+  for READ-ONLY), with validation happening at click time. Clicking Merge patient opens the confirm
+  modal directly and, on confirmation, performs the merge.
 
   Every demographic value goes through `cellText`/`cellTooltip`/`isBlocked`, because ANY of them can
   arrive as the `<Blocked>` sentinel under a privacy profile: the text is dropped, the shared lock glyph
@@ -21,15 +22,10 @@
   would print (CF-025). The tooltip also carries the full value so a long name truncates without
   becoming unreadable (CF-022).
 
-  "Change patient" is deliberately never disabled by merge-lock contention (only by the shell's own
-  inquiry mode) — a user must be able to pick a different patient even while the current pair is locked
-  by another session, so they can back out of the contended pair instead of being stuck looking at it.
-
-  Pick order is NOT fully card-independent: "Select patient" on "Record to keep" starts disabled and only
-  enables once a Duplicate record patient is picked — the Duplicate side must be chosen first. This is a
-  deliberate requirement change (the tabs still model the two OIDs identically, `FromPatOID`/`ToPatOID`
-  semantics are unaffected); only the ENABLE CHAIN moved, not the contract. "Select patient" on the
-  Duplicate side has no such gate.
+  "Change patient" and "Select patient" buttons are never disabled by validation or state checks,
+  only by the shell's inquiry mode (READ-ONLY functionality). Users can select patients in any order
+  (source first, destination first, or change either one at any time). Both buttons always work when
+  not in inquiry mode.
 -->
 <div class="merge-patient-content-area" [attr.data-testid]="testIds.tab">
   <p class="instruction-text">
@@ -76,7 +72,6 @@
                 size="xs"
                 text="Change patient"
                 class="patient-card-link"
-                [disabled]="isInquiry"
                 (click)="openDestinationPatientLookup()"
                 [attr.data-testid]="testIds.changeDestinationBtn"
               ></sympl-tertiary-button>
@@ -87,7 +82,6 @@
               size="sm"
               icon="si-search"
               text="Select patient"
-              [disabled]="isInquiry || !(sourcePatientOID() > 0)"
               (click)="openDestinationPatientLookup()"
               [attr.data-testid]="testIds.selectDestinationBtn"
             ></sympl-secondary-button>
@@ -134,7 +128,6 @@
                 size="xs"
                 text="Change patient"
                 class="patient-card-link"
-                [disabled]="isInquiry"
                 (click)="openSourcePatientLookup()"
                 [attr.data-testid]="testIds.changeSourceBtn"
               ></sympl-tertiary-button>
@@ -145,7 +138,6 @@
               size="sm"
               icon="si-search"
               text="Select patient"
-              [disabled]="isInquiry"
               (click)="openSourcePatientLookup()"
               [attr.data-testid]="testIds.selectSourceBtn"
             ></sympl-secondary-button>
@@ -153,19 +145,5 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!--
-    The screen's single mutating action, in the tab's own content area — disabled until both patients are
-    picked from the lookup, and otherwise only by an in-flight operation or the shell's inquiry mode.
-  -->
-  <div class="merge-action-bar">
-    <sympl-primary-button
-      type="button"
-      text="Merge patient"
-      [disabled]="!canMerge()"
-      (click)="mergePatient()"
-      [attr.data-testid]="testIds.mergeBtn"
-    ></sympl-primary-button>
   </div>
 </div>

@@ -1,13 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-  AfterViewInit,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  ElementRef,
-  HostListener,
-  Input,
-  signal,
-} from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, signal } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { ProcStatusDrive } from 'projects/cm-midas-api';
 
@@ -44,18 +36,8 @@ import { ProcStatusDrive } from 'projects/cm-midas-api';
   imports: [CommonModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class DisksTabComponent implements AfterViewInit {
+export class DisksTabComponent {
   @Input() disks: ProcStatusDrive[] = [];
-
-  /**
-   * Exact remaining space between this component's own top edge and the bottom of the `sympl-tabs`
-   * shell's scrollable content area (`.sympl-tabs__content`), measured at runtime — mirrors
-   * `FileManagerComponent.recalculateMaxHeight` (files-interfaces/file-manager/file-manager.component
-   * .ts); see {@link ProcessorsTabComponent.maxHeightPx} for why a CSS percentage/estimate can't do
-   * this on its own. `null` until the first measurement, so the CSS fallback `height` in
-   * disks-tab.component.scss governs the very first paint.
-   */
-  public maxHeightPx: number | null = null;
 
   protected readonly emptyPlaceholder = '—';
 
@@ -66,35 +48,6 @@ export class DisksTabComponent implements AfterViewInit {
    */
   protected readonly sortField = signal('');
   protected readonly sortOrder = signal(1);
-
-  constructor(private hostElementRef: ElementRef<HTMLElement>) {}
-
-  ngAfterViewInit(): void {
-    this.recalculateMaxHeight();
-  }
-
-  /**
-   * Re-measures on every resize (window resize, zoom, or a sidebar/panel elsewhere on the page changing
-   * size) — a static estimate would drift the moment any of those changes.
-   */
-  @HostListener('window:resize')
-  public recalculateMaxHeight(): void {
-    const hostElement = this.hostElementRef?.nativeElement;
-    const scrollAncestor = hostElement?.closest('.sympl-tabs__content') as HTMLElement | null;
-
-    if (!hostElement || !scrollAncestor) {
-      // Not hosted inside the expected shell (e.g. a unit test) — leave the CSS fallback max-height in
-      // disks-tab.component.scss in charge rather than guessing.
-      return;
-    }
-
-    const hostTop = hostElement.getBoundingClientRect().top;
-    const ancestorBottom = scrollAncestor.getBoundingClientRect().bottom;
-    // A little breathing room at the very bottom, matching FileManagerComponent's own allowance.
-    const bottomAllowance = 8;
-
-    this.maxHeightPx = Math.max(0, ancestorBottom - hostTop - bottomAllowance);
-  }
 
   /** `pSortableColumn`'s own emit on header click — mirrors `JobsTabComponent.onSort` verbatim. */
   protected onSort(event: { field: string; order: number }): void {

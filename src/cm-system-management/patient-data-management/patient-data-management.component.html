@@ -76,7 +76,12 @@
                   (selectedTabWithInfo)="onTabSelect($event)"
                   [attr.data-testid]="testIds.tabs"
                 >
-                  <!-- Tab 1 — Change Encounter Facility (18.28). Reserved scaffolding (D-2). -->
+                  <!-- Tab 1 — Change Encounter Facility (CFAC, legacy SystemManager/EncFacilityChange.vb).
+                       Implemented by task 18.28. Same state contract as Move Encounter — [restoredState]
+                       in, (stateChange) out, the shell persisting it into the pill and releasing the
+                       encounter record lock on teardown — and the same docked-panel arrangement: the
+                       facility field, the Caution block and the Change Facility action all live in
+                       <cm-change-encounter-facility-sidebar>, mounted at shell level below. -->
                   @if (isTabRendered(TabId.ChangeEncounterFacility)) {
                     <sympl-tab
                       [name]="tabLabel(TabId.ChangeEncounterFacility)"
@@ -84,9 +89,13 @@
                       [selected]="isTabActive(TabId.ChangeEncounterFacility)"
                       [attr.data-testid]="testIds.tab + '-' + TabId.ChangeEncounterFacility"
                     >
-                      <cm-pdm-reserved-tab
-                        [tabLabel]="tabLabel(TabId.ChangeEncounterFacility)"
-                      ></cm-pdm-reserved-tab>
+                      <cm-change-encounter-facility-tab
+                        [functionCode]="tabDescriptor(TabId.ChangeEncounterFacility)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredEncFacilityChangeState"
+                        (stateChange)="onEncFacilityChangeStateChange($event)"
+                        (changeSucceeded)="onEncFacilityChangeSucceeded()"
+                      ></cm-change-encounter-facility-tab>
                     </sympl-tab>
                   }
 
@@ -228,8 +237,17 @@
         Its single mutating action lives in the tab's own content area (not the sidebar, not the footer), so
         `[showSaveClose]` stays `false` for it exactly as it does for Move Encounter — this footer carries
         only the page exit (Cancel / Close) for that tab.
+
+        **Change Encounter Facility (18.28) shares it on Move Encounter's terms too (divergence D-8).** Its
+        Change Facility action lives in its own docked panel's footer, next to the facility it acts on, so
+        this footer carries only that tab's page exit — the panel's footer has exactly one button and no
+        Cancel of its own, which is why Cancel has to render here for it.
       -->
-      @if (isTabActive(TabId.MoveEncounter) || isTabActive(TabId.MergeEncounter) || isTabActive(TabId.MergePatient)) {
+      @if (
+        isTabActive(TabId.ChangeEncounterFacility) ||
+        isTabActive(TabId.MoveEncounter) ||
+        isTabActive(TabId.MergeEncounter)
+      ) {
         <cm-form-footer
           [mode]="isInquiryMode ? 'inquiry' : 'edit'"
           [showSave]="false"
@@ -256,6 +274,23 @@
         ViewChild alone was enough while one tab owned the only sidebar; now that the wrapper is shared,
         the active-tab test is what guarantees exactly one panel can ever be inside it.
       -->
+      @if (changeEncounterFacilityTabComponent && isTabActive(TabId.ChangeEncounterFacility)) {
+        <cm-change-encounter-facility-sidebar
+          [panelTitle]="changeEncounterFacilityTabComponent.panelTitle"
+          [lockBanner]="changeEncounterFacilityTabComponent.lockBanner()"
+          [warningMessageHeader]="changeEncounterFacilityTabComponent.warningMessageHeader"
+          [warningMessage]="changeEncounterFacilityTabComponent.warningMessage"
+          [currentFacilityName]="changeEncounterFacilityTabComponent.currentFacilityName()"
+          [theForm]="changeEncounterFacilityTabComponent.theForm"
+          [newFacilityError]="changeEncounterFacilityTabComponent.newFacilityError()"
+          [isPanelInquiry]="changeEncounterFacilityTabComponent.isPanelInquiry()"
+          (closed)="changeEncounterFacilityTabComponent.closePanel()"
+          (facilityChanged)="changeEncounterFacilityTabComponent.onNewFacilityChanged($event)"
+          (facilityCleared)="changeEncounterFacilityTabComponent.onNewFacilityCleared()"
+          (changeFacility)="changeEncounterFacilityTabComponent.changeFacility()"
+        ></cm-change-encounter-facility-sidebar>
+      }
+
       @if (moveEncounterTabComponent && isTabActive(TabId.MoveEncounter)) {
         <cm-move-encounter-sidebar
           [panelTitle]="moveEncounterTabComponent.panelTitle"
@@ -312,5 +347,24 @@
         [attr.data-testid]="testIds.footer"
       ></cm-form-footer>
     </div>
+  }
+
+  <!-- 
+  **Merge Patient (18.26a) shares this footer with its own configuration.** Like Merge Encounter,
+  its action has no sidebar, so the footer IS its trigger: `[showSaveClose]="true"` with the caption
+  "Merge patient". The button is always enabled in edit mode (disabled only by inquiry mode for READ-ONLY),
+  with validation happening at click time rather than disabling the button. Still no plain Save
+  (`[showSave]="false"`) — the merge is atomic and irreversible.
+  -->
+  @if (isTabActive(TabId.MergePatient)) {
+    <cm-form-footer
+      [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+      [showSave]="false"
+      [showSaveClose]="true"
+      [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      [attr.data-testid]="testIds.footer"
+    ></cm-form-footer>
   }
 </div>

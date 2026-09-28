@@ -64,8 +64,21 @@
         ><span class="fw-bold patient-info-key">DOB: </span> {{ pickedPatientDOB() || '—' }}</span
       >
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ pickedPatientMRN() || '—' }}</span
+      <!--
+        AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so it could grow
+        past the card even with the row's own `flex-wrap` — truncate with an ellipsis and carry the
+        full value in a tooltip (same treatment as Move Encounter's own source card).
+      -->
+      <span class="patient-info-field patient-info-field--mrn"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span
+          class="patient-info-mrn-value"
+          [tooltip]="pickedPatientMRN() || ''"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ pickedPatientMRN() || '—' }}</span
+        ></span
       >
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
@@ -88,7 +101,7 @@
     ></sympl-tertiary-button>
   </div>
   } @else {
-  <div class="mb-3">
+  <div class="adjust-btm-margin">
     <sympl-primary-button
       type="button"
       size="sm"

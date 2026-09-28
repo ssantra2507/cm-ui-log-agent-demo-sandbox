@@ -52,10 +52,16 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       skipPreNavigationLockCheck: true,
     },
     {
-      // Patient / Encounter Data. Three codes — MVENC (Move Encounter, 18.27), MG (Merge, 18.26a/b),
-      // and PTDEL (Record Delete, 18.25). Merge Encounter shares MG and has no separate Favorites route.
+      // Patient / Encounter Data. Four codes — CFAC (Change Encounter Facility, 18.28), MVENC (Move
+      // Encounter, 18.27), MG (Merge, 18.26a/b) and PTDEL (Record Delete, 18.25). Merge Encounter shares MG
+      // and has no separate Favorites route.
+      //
+      // CFAC belongs here for the same reason MVENC does: it is a `FeatureLevel.System` shell with no record
+      // OID at page load, so the pre-navigation `lockCheck` has nothing to check, and the encounter lock is
+      // taken later — by the row selection — which makes this shell the only place contention can be
+      // detected and surfaced (it does so from its own GET's `LockMessage`, CF-024).
       shell: 'PatientDataManagement',
-      codes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
+      codes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
       mountedRoutePrefix: '/patient-data-management',
       skipPreNavigationLockCheck: true,
     },

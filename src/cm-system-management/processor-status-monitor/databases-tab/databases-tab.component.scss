@@ -1,53 +1,43 @@
+@use 'src/cm-app/commonmixins' as *;
+
 /*
-  Vertical scroll ownership, mirroring FileManagerComponent (file-manager.component.ts/.scss): the grid
-  scrolls in its own bounded region instead of `.sympl-tabs__content` (or the page) growing to fit every
-  row. `.psm-grid-viewport`'s height is set at runtime by DatabasesTabComponent.recalculateMaxHeight —
-  see that method's doc comment for why a CSS percentage/estimate can't do this on its own (the
-  `sympl-tab` ancestor has no real height for a percentage to resolve against). The `calc()` below is
-  only the first-paint fallback, before that measurement has run once.
+  Vertical scroll ownership, mirroring JobsTabComponent (display-jobs/jobs-tab.component.ts/.scss): a
+  pure-CSS flex chain, no runtime height measurement. `height: 100%` resolves because
+  processor-status-monitor.component.scss extends the same chain into the Alloy `.sympl-tab--selected`
+  wrapper this component is projected into (that wrapper is otherwise a plain `display: block` box with
+  no height of its own).
 */
-.psm-grid-viewport {
-  height: calc(100vh - 380px);
-  overflow: hidden;
+:host {
   display: flex;
   flex-direction: column;
-}
-
-.psm-table-wrapper {
   flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
+}
+
+.psm-tab {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
 
-  /*
-    Forces PrimeNG's `scrollHeight="flex"` to measure the scrollable body against THIS wrapper's real,
-    runtime-bounded height rather than floating free of it — see file-manager.component.scss's
-    `.fm-table-wrapper` for the full explanation. `!important` matches PrimeNG's own
-    `.p-datatable-flex-scrollable` rule specificity, the same reason that file uses it.
-  */
-  p-table {
-    display: flex !important;
-    flex-direction: column !important;
-    height: 100% !important;
-    min-height: 0 !important;
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
   }
+}
 
-  ::ng-deep .p-datatable {
-    display: flex !important;
-    flex-direction: column !important;
-    height: 100% !important;
-    min-height: 0 !important;
-  }
-
-  ::ng-deep .p-datatable-wrapper {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 1 auto !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-  }
+// Base scrollable grid layout (flex/height chain for scrollHeight="flex"). No virtual scroll, so
+// scrollableGrid, not virtualScrollGrid.
+.psm-tab__grid {
+  @include scrollableGrid('psm-grid');
 }
 
 // Clickable column headers drive a server-side re-sort (not PrimeNG's client sort).

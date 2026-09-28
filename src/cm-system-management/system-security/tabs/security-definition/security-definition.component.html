@@ -16,7 +16,7 @@
         <div class="security-section-title">Password Complexity</div>
         <div class="row">
           <div class="col-md-6 form-icon-wrapper">
-            <div class="d-flex align-items-center pb-1">
+            <div class="d-flex align-items-center pb-1" style="min-height: 40px">
               <label [attr.for]="controls.minNumberChars" class="required">{{ labels[controls.minNumberChars] }}</label>
               <sympl-icon
                 name="si-info-square"
@@ -42,7 +42,7 @@
             }
           </div>
           <div class="col-md-6 form-icon-wrapper">
-            <div class="d-flex align-items-center pb-1">
+            <div class="d-flex align-items-center pb-1" style="min-height: 40px">
               <label [attr.for]="controls.maxNumberChars" class="required">{{ labels[controls.maxNumberChars] }}</label>
               <sympl-icon
                 name="si-info-square"
@@ -101,7 +101,7 @@
         <div class="security-section-title">Login Security</div>
         <div class="row">
           <div class="col-md-6">
-            <div class="d-flex align-items-center pb-1">
+            <div class="d-flex align-items-center pb-1" style="min-height: 40px">
               <label [attr.for]="controls.numberGraceLogins" class="required">{{
                 labels[controls.numberGraceLogins]
               }}</label>
@@ -118,7 +118,7 @@
             </div>
           </div>
           <div class="col-md-6">
-            <div class="d-flex align-items-center pb-1">
+            <div class="d-flex align-items-center pb-1" style="min-height: 40px">
               <label [attr.for]="controls.numberPasswordAttempts" class="required">{{
                 labels[controls.numberPasswordAttempts]
               }}</label>

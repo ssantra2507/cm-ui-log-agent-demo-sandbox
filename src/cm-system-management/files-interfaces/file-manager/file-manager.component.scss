@@ -97,7 +97,10 @@
     height: 100%;
     border: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
     border-radius: 4px;
-    overflow: hidden;
+    overflow-x: hidden;
+    /* overflow-y deliberately omitted (defaults to visible) to allow Bootstrap dropdown menus
+       to escape vertically without being clipped. The inner .fm-table-wrapper maintains
+       overflow: hidden to preserve PrimeNG's scrollHeight="flex" virtual scroll behavior. */
   }
 
   .fm-pane-header {

@@ -20,6 +20,7 @@ describe('LayoutComponent', () => {
   const crossTabSidebar$ = new BehaviorSubject<boolean>(false);
   const scheduleSidebar$ = new BehaviorSubject<boolean>(false);
   const moveEncounterSidebar$ = new BehaviorSubject<boolean>(false);
+  const encFacilityChangeSidebar$ = new BehaviorSubject<boolean>(false);
   const displayJobsSessionSidebar$ = new BehaviorSubject<boolean>(false);
   const messageBoardSidebar$ = new BehaviorSubject<boolean>(false);
 
@@ -65,6 +66,11 @@ describe('LayoutComponent', () => {
       .and.returnValue(moveEncounterSidebar$.asObservable()),
     setMoveEncounterSidebarStatus: jasmine.createSpy('setMoveEncounterSidebarStatus'),
     requestCloseMoveEncounterSidebar: jasmine.createSpy('requestCloseMoveEncounterSidebar'),
+    getEncFacilityChangeSidebarStatus: jasmine
+      .createSpy('getEncFacilityChangeSidebarStatus')
+      .and.returnValue(encFacilityChangeSidebar$.asObservable()),
+    setEncFacilityChangeSidebarStatus: jasmine.createSpy('setEncFacilityChangeSidebarStatus'),
+    requestCloseEncFacilityChangeSidebar: jasmine.createSpy('requestCloseEncFacilityChangeSidebar'),
     getDisplayJobsSessionSidebarStatus: jasmine
       .createSpy('getDisplayJobsSessionSidebarStatus')
       .and.returnValue(displayJobsSessionSidebar$.asObservable()),
@@ -108,6 +114,8 @@ describe('LayoutComponent', () => {
     sidebarCommentServiceMock.requestCloseScheduleSidebar.calls.reset();
     sidebarCommentServiceMock.setMoveEncounterSidebarStatus.calls.reset();
     sidebarCommentServiceMock.requestCloseMoveEncounterSidebar.calls.reset();
+    sidebarCommentServiceMock.setEncFacilityChangeSidebarStatus.calls.reset();
+    sidebarCommentServiceMock.requestCloseEncFacilityChangeSidebar.calls.reset();
     sidebarCommentServiceMock.setDisplayJobsSessionSidebarStatus.calls.reset();
     sidebarCommentServiceMock.requestCloseDisplayJobsSessionSidebar.calls.reset();
     sidebarCommentServiceMock.setMessageBoardSidebarStatus.calls.reset();
@@ -119,6 +127,7 @@ describe('LayoutComponent', () => {
     crossTabSidebar$.next(false);
     scheduleSidebar$.next(false);
     moveEncounterSidebar$.next(false);
+    encFacilityChangeSidebar$.next(false);
     displayJobsSessionSidebar$.next(false);
     messageBoardSidebar$.next(false);
 
@@ -171,6 +180,10 @@ describe('LayoutComponent', () => {
 
     it('should have moveEncounterEnabled as false', () => {
       expect(component.moveEncounterEnabled).toBeFalse();
+    });
+
+    it('should have encFacilityChangeEnabled as false', () => {
+      expect(component.encFacilityChangeEnabled).toBeFalse();
     });
 
     it('should have isQualityManagementRoute as false', () => {
@@ -459,6 +472,56 @@ describe('LayoutComponent', () => {
       });
     });
 
+    describe('encFacilityChange sidebar subscription (task 18.28)', () => {
+      // Mirrors the moveEncounter sidebar subscription above exactly — same Favorites-arbitration
+      // rules, applied to `encFacilityChangeEnabled` instead of `moveEncounterEnabled`.
+      beforeEach(fakeAsync(() => {
+        spyOnProperty(document.documentElement, 'clientWidth', 'get').and.returnValue(1024);
+        component.ngOnInit();
+        tick(10);
+        authServiceMock.setSideBarState.calls.reset();
+      }));
+
+      it('should set encFacilityChangeEnabled when status is true', () => {
+        encFacilityChangeSidebar$.next(true);
+        expect(component.encFacilityChangeEnabled).toBeTrue();
+      });
+
+      it('should close sidebar without touching sidebarPrevEnabled when the panel opens and sidebar is open', () => {
+        component['sidebarPrevEnabled'] = true;
+        authServiceMock.getSideBarState.and.returnValue(true);
+        encFacilityChangeSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+      });
+
+      it('should NOT close sidebar when the panel opens but sidebar is already closed', () => {
+        authServiceMock.getSideBarState.and.returnValue(false);
+        encFacilityChangeSidebar$.next(true);
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
+      });
+
+      it('should close sidebar when the panel closes and sidebarPrevEnabled is false', () => {
+        component['sidebarPrevEnabled'] = false;
+        encFacilityChangeSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
+      });
+
+      it('should reopen favourites when the panel closes on its own and sidebarPrevEnabled is true', () => {
+        component['sidebarPrevEnabled'] = true;
+        encFacilityChangeSidebar$.next(false);
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should reopen favourites when the panel closes after a pending favourites-open request', () => {
+        component['pendingFavouritesOpen'] = true;
+        encFacilityChangeSidebar$.next(false);
+        expect(component['pendingFavouritesOpen']).toBeFalse();
+        expect(component['sidebarPrevEnabled']).toBeTrue();
+        expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+    });
+
     describe('updateRouteFlags on init and navigation', () => {
       it('should set isQualityManagementRoute when URL includes qualitymanagement', fakeAsync(() => {
         routerMock.url = '/qualitymanagement/review';
@@ -717,6 +780,19 @@ describe('LayoutComponent', () => {
       component.onSidebarTogglerClicked();
       expect(component['pendingFavouritesOpen']).toBeTrue();
       expect(sidebarCommentServiceMock.requestCloseMoveEncounterSidebar).toHaveBeenCalled();
+    });
+
+    it('should request-close the Change Encounter Facility panel when it is enabled and no earlier sidebar is', () => {
+      component.commentsEnabled = false;
+      component.documentEnabled = false;
+      component.crossTabEnabled = false;
+      component['scheduleEnabled'] = false;
+      component.moveEncounterEnabled = false;
+      component.encFacilityChangeEnabled = true;
+      component['sidebarPrevEnabled'] = false;
+      component.onSidebarTogglerClicked();
+      expect(component['pendingFavouritesOpen']).toBeTrue();
+      expect(sidebarCommentServiceMock.requestCloseEncFacilityChangeSidebar).toHaveBeenCalled();
     });
 
     it('should call toggleSideNav and flip sidebarPrevEnabled when no sidebars are enabled', () => {

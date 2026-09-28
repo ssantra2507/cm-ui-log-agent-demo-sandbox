@@ -411,7 +411,7 @@ describe('MoveEncounterSidebarComponent', () => {
   describe('TEMPLATE — panel footer (Move Encounter)', () => {
     // The panel owns the screen's one mutating action; the page exit (Cancel/Close) stays in the shell's
     // `cm-form-footer`, so this footer renders exactly one button.
-    it('should render the Move Encounter button as the footer\'s only button', () => {
+    it("should render the Move Encounter button as the footer's only button", () => {
       fixture.detectChanges();
 
       const footer = (fixture.nativeElement as HTMLElement).querySelector('.sidebar-footer');
@@ -420,7 +420,7 @@ describe('MoveEncounterSidebarComponent', () => {
       const moveBtn = byTestId(MoveEncounterTestIds.moveBtn);
       expect(moveBtn?.tagName.toLowerCase()).toBe('sympl-primary-button');
       expect((moveBtn as HTMLElement & { text?: string })?.text ?? moveBtn?.getAttribute('text')).toBe(
-        'Move Encounter'
+        'Move encounter'
       );
     });
 

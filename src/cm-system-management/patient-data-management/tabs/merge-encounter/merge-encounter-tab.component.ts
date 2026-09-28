@@ -32,6 +32,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
+import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { PdmRecordCardComponent } from '../../components/pdm-record-card.component';
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
@@ -184,6 +185,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
   private readonly router = inject(Router);
   private readonly encMerge = inject(EncMergeDataService);
+  private readonly encMove = inject(EncMoveDataService);
   private readonly patientService = inject(PatientService);
   private readonly openItemsService = inject(OpenitemsService);
   private readonly accessLogService = inject(AccessLogService);
@@ -201,6 +203,13 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * so it can arm **four** times in one session. Unsubscribing before arming keeps at most one live.
    */
   private lookupResultSubscription?: Subscription;
+
+  /**
+   * The one live real-MRN fetch, if any (AB#1763182 reopened). Dropped before arming a new one so a
+   * previously-picked patient's late-arriving response can never overwrite a later pick's MRN — the
+   * same reasoning {@link lookupResultSubscription} documents, applied to `getDestinationPatient`.
+   */
+  private mrnSubscription?: Subscription;
 
   // ---------------------------------------------------------------------------
   // State
@@ -349,6 +358,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   override ngOnDestroy(): void {
     this.releaseMergeLock();
     this.lookupResultSubscription?.unsubscribe();
+    this.mrnSubscription?.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -393,7 +403,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.patientOID.set(patientOID);
     this.pickedPatientName.set(details?.Name ?? '');
     this.pickedPatientDOB.set(details?.BirthDate ?? '');
-    this.pickedPatientMRN.set(details?.IDNumber1 ?? '');
+    // AB#1763182: IDNumber1 is whatever the site configured as its first ID slot (could be SSN).
+    // Blank it here — the real MRN arrives from EncMoveGetPatData via loadMrn().
+    this.pickedPatientMRN.set('');
     this.encounterPatient.set(null);
     this.duplicateEncounterOID.set(0);
     this.duplicateEncounter.set(null);
@@ -407,6 +419,55 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.reconciliationNotice.set('');
     this.emitState();
     this.cd?.detectChanges();
+
+    this.refreshPickedPatientMRN(patientOID);
+    this.registerRecentPatientAccess(patientOID);
+  }
+
+  /**
+   * Fetches the patient's real MRN — `EncMoveController.GetDestinationPatient` (`GET
+   * /api/EncMove/patient/{patientOID}`, legacy `EncMoveGetPatData`), the same call `move-encounter-tab`,
+   * `record-delete-tab` and `merge-patient-tab` all use for the identical AB#1763182 fix. `PatMergePatInfoGet`
+   * (`encounterPatient`'s payload) carries no MRN field, so this tab needs the same cross-domain call —
+   * it takes no lock, so browsing here has no side effect on the shared merge lock.
+   *
+   * Re-emits state once the response lands: `applyPatientPick` above already emitted with a blank MRN
+   * before this async call resolves, so a pill saved in that window would otherwise persist the
+   * pre-fetch blank instead of the real value.
+   *
+   * Any still-armed subscription from a previous pick is dropped first — see {@link mrnSubscription}.
+   */
+  private refreshPickedPatientMRN(patientOID: number): void {
+    this.mrnSubscription?.unsubscribe();
+    this.mrnSubscription = this.encMove.getDestinationPatient(patientOID).subscribe({
+      next: (payload) => {
+        this.pickedPatientMRN.set(payload?.MRNTo ?? '');
+        this.emitState();
+        this.cd?.detectChanges();
+      },
+      // No `err` in the log: the error body/URL can carry PHI (patient name, MRN, OID). This is a
+      // display-only fetch failure, not a merge failure, so leaving the MRN blank is a safe outcome.
+      error: () => console.error('Unable to load the real MRN for the picked patient'),
+    });
+  }
+
+  /**
+   * AB#1763182 (reopened): a patient picked here never showed up in the patient-lookup modal's own
+   * "Recent Patients" list on a later open — while picks made from patient-context modules did.
+   * `ModuleComponent.beforeOnInit()` calls `patientService.getPatDemo(patientOID, encounterOID)`
+   * (`GET /api/Patient/patientdemographics/{oid}/{oid}`) for every navigating module — this shell is
+   * `FeatureLevel.System` and deliberately skips `beforeOnInit()` entirely (no patient context of its
+   * own), so that call, which the server-side "recent" cache is keyed off, never fires for a patient
+   * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
+   * fix — the response is not needed and a failure must not block the pick itself.
+   */
+  private registerRecentPatientAccess(patientOID: number): void {
+    if (!(patientOID > 0)) {
+      return;
+    }
+    this.patientService.getPatDemo(patientOID, 0).subscribe({
+      error: (err) => console.error('Unable to register recent patient access', err),
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -418,7 +479,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     if (!this.canPickDuplicate()) {
       return;
     }
-    this.openPatientLookup('Encounter', DUPLICATE_LOOKUP_TITLE, (details) => this.applyDuplicatePick(details));
+    this.openPatientLookup('Encounter', DUPLICATE_LOOKUP_TITLE, (details) => this.applyDuplicatePick(details), 0, 0, this.patientOID());
   }
 
   /** Opens the encounter-level lookup for the keeper, but only once the pre-check has passed. */
@@ -426,7 +487,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     if (!this.canPickKeeper()) {
       return;
     }
-    this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details));
+    this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details), this.duplicateEncounterOID(), 0, this.patientOID());
   }
 
   /**
@@ -453,6 +514,15 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     const pickedPatientOID = Number(details?.OID) > 0 ? Number(details.OID) : 0;
     if (pickedPatientOID > 0 && this.patientOID() > 0 && pickedPatientOID !== this.patientOID()) {
       this.openMessage(MERGE_ENCOUNTER_TITLE, DIFFERENT_PATIENT_MESSAGE, MessageIcon.error);
+      return;
+    }
+
+    // Encounter-level lookup (FormLevel: 'Encounter') returns the full Encounters[] for the patient
+    // via api/Patient/lookup. A merge needs at least a duplicate and a keeper, so fewer than 2
+    // encounters means no merge is possible (mirrors legacy PatEncMerge.vb:1883-1889).
+    const encounters = details?.Encounters ?? [];
+    if (encounters.length < 2) {
+      this.openMessage(MERGE_ENCOUNTER_TITLE, NO_MERGEABLE_ENCOUNTER_MESSAGE, MessageIcon.warning);
       return;
     }
 
@@ -571,22 +641,30 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    *
    * Acts as a **gate only** — exactly as in legacy, where a `false` result causes `Exit Sub` before
    * `EncounterDataLoad` is reached, and a `true` result simply allows `EncounterDataLoad` to proceed.
-   * The keeper button is NOT enabled here. It is enabled inside `loadCard`'s success callback
-   * (mirroring `btnCorrectEncounter.Enabled = True` at `PatEncMerge.vb:1925`) when BOTH this gate
-   * has passed AND `PatMergeEncInfoGet` has succeeded.
+   * The keeper button is normally enabled inside `loadCard`'s success callback (mirroring
+   * `btnCorrectEncounter.Enabled = True` at `PatEncMerge.vb:1925`) when BOTH this gate has passed AND
+   * `PatMergeEncInfoGet` has succeeded. However, because both calls are fired concurrently, `loadCard`
+   * may return BEFORE this gate resolves — in that case `_eligibilityGatePassed` is still `false` inside
+   * the `loadCard` callback and `keeperPickAllowed` is never set. The guard below closes that race: if
+   * `duplicateEncounter` is already populated when this gate resolves as `true`, set `keeperPickAllowed`
+   * here instead.
    */
   private checkEligibility(encounterOID: number): void {
     this.subSink.sink = this.encMerge.checkEligible(encounterOID).subscribe({
       next: (eligible) => {
         this._eligibilityGatePassed = !!eligible;
         if (!eligible) {
-          // Gate failed — show the standing refusal banner (legacy's MessageBox, surfaced as a bar
-          // so it stays visible for as long as this selection does).
+          // Gate failed — mirror legacy's MessageBox (`PatEncMerge.vb:1887`) with a modal, then
+          // keep the message visible as a standing bar for as long as this selection does.
           this.refusalMessage.set(NO_MERGEABLE_ENCOUNTER_MESSAGE);
           this.keeperPickAllowed.set(false);
           this.emitState();
+          this.openMessage(MERGE_ENCOUNTER_TITLE, NO_MERGEABLE_ENCOUNTER_MESSAGE, MessageIcon.warning);
+        } else if (this.duplicateEncounter() !== null) {
+          // loadCard already completed before this gate resolved — enable the keeper pick now.
+          this.keeperPickAllowed.set(true);
+          this.emitState();
         }
-        // If eligible = true, gate is open. keeperPickAllowed will be set inside loadCard callback.
         this.cd?.detectChanges();
       },
       error: (err) => {
@@ -608,6 +686,15 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.subSink.sink = this.encMerge.getEncounterPatientInfo(patientOID).subscribe({
       next: (info) => {
         this.encounterPatient.set(info ?? null);
+        // AB#1763182: IDNumber1 from the lookup payload can be SSN on some sites. Extract the
+        // real MRN from PatMergePatInfoGet.Items — the server composes this list and includes
+        // the patient's MRN/ID as one of the displayed rows.
+        const mrnItem = (info?.Items ?? []).find(
+          (item) => /mrn|medical.?record/i.test(item?.Prompt ?? '')
+        );
+        if (mrnItem?.Value && mrnItem.Value !== '<Blocked>') {
+          this.pickedPatientMRN.set(mrnItem.Value);
+        }
         this.cd?.detectChanges();
       },
       error: (err) => {
@@ -676,11 +763,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * - `FunctionCode: 'CMDL'` + `ClickAction: 'reportEncounterLookup'` is what makes `okButtonFunction()`
    *   take the *return the selection* branch instead of the default one, which **navigates away** to the
    *   encounter screen and would abandon this tab mid-merge.
-   * - `'CMDL'` rather than `MGENC`, because the modal runs its own `userHasSecurityForPatient` check
-   *   against whatever code it is handed, and a `FeatureLevel.System` code has no patient-level security
-   *   configuration for that check to succeed against. `MGENC`'s real gate is the
-   *   `[RequiredPermissions(MidasFunctions.MGENC)]` on every endpoint plus the shell's own tab-access
-   *   check — this lookup is a search affordance, not the authorisation boundary.
+   * - `MidasFunctions.MG` matches legacy's `FunctionInfo("MG")` (`PatEncMerge.vb:1839-1844`,
+   *   `:1886+`) — `MG` is the patient-level merge function code the lookup uses, matching the
+   *   `FunctionCode: MG` the legacy `PatientLookup` API call carries.
    *
    * `skip(1)` steps over the `BehaviorSubject`'s current value (a previous result, or the initial
    * `null`); `take(1)` after the emptiness filter disarms as soon as a real selection arrives. See
@@ -694,12 +779,15 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   private openPatientLookup(
     formLevel: 'Patient' | 'Encounter',
     lookupTitle: string,
-    onSelected: (details: PatientLookupDetails) => void
+    onSelected: (details: PatientLookupDetails) => void,
+    incorrectEncounterOID = 0,
+    enteringPatientOID = 0,
+    autoLoadPatientOID = 0
   ): void {
     this.lookupResultSubscription?.unsubscribe();
 
     const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
+      FunctionCode: MidasFunctions.MG,
       ClickAction: 'reportEncounterLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
@@ -707,10 +795,20 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
         FormLevel: formLevel,
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
+        ...(incorrectEncounterOID > 0 ? { IncorrectEncounterOID: incorrectEncounterOID } : {}),
+        // Auto-load the patient's data and encounters on open while keeping the search form
+        // visible — used by the keeper lookup to pre-show the already-selected patient
+        // (legacy `ptluparams.PatientOID`, PatEncMerge.vb:1855).
+        ...(autoLoadPatientOID > 0 ? { AutoLoadPatientOID: autoLoadPatientOID } : {}),
+        // Pre-fill last/first name search fields from the picked patient name (LAST,FIRST format).
+        ...this.buildInitialNameOptions(autoLoadPatientOID),
       },
     };
 
-    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      { cmFunction, ...(enteringPatientOID > 0 ? { enteringPatientOID } : {}) },
+      'patient-lookup-modal'
+    );
     this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.lookupResultSubscription = this.patientService.patientLookupDetails
@@ -1167,6 +1265,28 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * `txtFacility` textbox shown above the encounter grid (`PatEncMerge.vb:1560`). Falls back to the
    * encounter OID so the lead is never silently empty.
    */
+  /**
+   * Parses `pickedPatientName` ("LAST,FIRST" format) into `InitialLastName` / `InitialFirstName`
+   * options for the keeper lookup search fields. Only populated when `autoLoadPatientOID > 0`.
+   */
+  private buildInitialNameOptions(autoLoadPatientOID: number): { InitialLastName?: string; InitialFirstName?: string } {
+    if (!(autoLoadPatientOID > 0)) {
+      return {};
+    }
+    const name = this.pickedPatientName();
+    if (!name) {
+      return {};
+    }
+    const commaIndex = name.indexOf(',');
+    if (commaIndex < 0) {
+      return { InitialLastName: name.trim() };
+    }
+    return {
+      InitialLastName: name.slice(0, commaIndex).trim(),
+      InitialFirstName: name.slice(commaIndex + 1).trim(),
+    };
+  }
+
   private leadOf(info: PatMergeInfo | null): string {
     if (!info) {
       return '';
