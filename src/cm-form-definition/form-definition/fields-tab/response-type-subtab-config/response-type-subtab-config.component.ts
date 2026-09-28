@@ -20,9 +20,10 @@ import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { YesNoResponseTypes } from 'src/cm-model/form-definition';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { ResponseTypeSubtabConfigTestIds } from './response-type-subtab-config.testids';
-import { YesNoResponseTypes } from 'src/cm-model/form-definition';
+
 export interface TabConfig {
   tabTitle: string;
   id: number;
