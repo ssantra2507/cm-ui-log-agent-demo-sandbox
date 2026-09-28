@@ -107,114 +107,105 @@ cm-user-definition {
   }
 
   /*
-   * The header row is two flex groups, not a 12-unit Bootstrap grid: `col-md-*` sizes a field to a
-   * PERCENTAGE of the full row width, which is what stretched every input to a quarter of the page
-   * (~400px) instead of the design's compact box. A fixed `width` sizes the field to content instead, and
-   * the row's remaining space is free for Deactivate/Comments to land on the same line via `ms-auto`
-   * below, rather than wrapping onto their own line underneath.
+   * CSS Grid layout for header fields. Each input and its error message occupy the same column, ensuring
+   * error text appears directly below its corresponding input. The checkbox and action buttons span both
+   * rows (inputs + errors) and align with the input baselines.
+   *
+   * Grid structure:
+   * - Columns: name | userId | password | employee | provider | checkbox | actions
+   * - Row 1: input fields (label + input)
+   * - Row 2: error messages (or empty space to maintain alignment)
+   * - Checkbox and actions span rows 1-2
    */
-  .user-definition__header-row {
-    width: 100%;
-    gap: 0.75rem;
-  }
-
-  /* Grows to fill whatever room the row actually has (more with the Favorites rail closed, less with it open) instead of two hardcoded widths, so it can never push the actions group past the visible body content. */
-  .user-definition__header-fields {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  /*
-   * Input row - aligns all inputs, checkbox, and action buttons at their bottom edges. Each input-container
-   * is label+input stacked vertically. The checkbox and buttons participate in the same bottom alignment.
-   */
-  .user-definition__header-inputs {
-    flex: 1 1 auto;
-    min-width: 0;
+  .user-definition__header-grid {
+    display: grid;
+    grid-template-columns:
+      [name-start] minmax(10rem, 15rem) [name-end userId-start] minmax(6.5rem, 9rem) [userId-end password-start]
+      minmax(8rem, 10rem) [password-end employee-start] minmax(9rem, 12rem) [employee-end provider-start]
+      minmax(8rem, 10rem) [provider-end checkbox-start] auto [checkbox-end actions-start] 1fr [actions-end];
+    grid-template-rows: [inputs] auto [errors] auto;
+    column-gap: 0.75rem;
+    align-items: end; /* Aligns all row 1 items (inputs, checkbox, buttons) at their bottom edge */
   }
 
   /*
-   * Wrapper for label+input. Participates in the row's align-items-end so this container's bottom edge
-   * (= the input's bottom edge) aligns with other inputs, the Locked Out checkbox, and action buttons.
-   * min-width/max-width per field type confirmed to fit alongside an open Favorites rail without wrapping.
+   * Grid field (label + input) - sits in row 1. Each field is a column, label above input.
    */
-  .user-definition__input-container {
+  .user-definition__grid-field {
     display: flex;
     flex-direction: column;
-    flex: 1 1 0;
-    min-width: 6.5rem;
-    max-width: 9rem;
+    grid-row: inputs;
 
     &--name {
-      min-width: 10rem;
-      max-width: 15rem;
+      grid-column: name;
     }
     &--userId {
-      min-width: 6.5rem;
-      max-width: 9rem;
+      grid-column: userId;
     }
     &--password {
-      min-width: 8rem;
-      max-width: 10rem;
+      grid-column: password;
     }
     &--employee {
-      min-width: 9rem;
-      max-width: 12rem;
+      grid-column: employee;
     }
     &--provider {
-      min-width: 8rem;
-      max-width: 10rem;
+      grid-column: provider;
     }
   }
 
   /*
-   * Error row - sits below the input row. Each error-space matches the width of its corresponding
-   * input-container above via the same modifier classes (--name, --userId, etc.).
+   * Grid error - sits in row 2, same column as its corresponding field. Always present (even when empty)
+   * so error text appearing/disappearing never shifts the input controls. Height matches one line of
+   * .text-invalid + its pt-1 top padding.
    */
-  .user-definition__header-errors {
-    /* No flex-grow so it stays flush left, matching the inputs row above */
-    flex: 0 1 auto;
-  }
-
-  /*
-   * Reserved space for validation error messages below each input. Always present (even when empty) so
-   * error text appearing/disappearing never shifts the input controls. Height matches one line of
-   * .text-invalid + its pt-1 top padding (0.25rem + ~1.2rem line-height at 0.875rem font-size).
-   * Width matches the input-container above via matching modifier classes.
-   */
-  .user-definition__error-space {
+  .user-definition__grid-error {
+    display: flex;
+    flex-direction: column;
+    grid-row: errors;
     min-height: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-width: 6.5rem;
-    max-width: 9rem;
 
     &--name {
-      min-width: 10rem;
-      max-width: 15rem;
+      grid-column: name;
     }
     &--userId {
-      min-width: 6.5rem;
-      max-width: 9rem;
+      grid-column: userId;
     }
     &--password {
-      min-width: 8rem;
-      max-width: 10rem;
+      grid-column: password;
     }
     &--employee {
-      min-width: 9rem;
-      max-width: 12rem;
+      grid-column: employee;
     }
     &--provider {
-      min-width: 8rem;
-      max-width: 10rem;
+      grid-column: provider;
     }
   }
 
-  /* Pushed to the row's trailing edge; icon/label gap and padding tightened on the Alloy button's own --sm class (light DOM, no ::ng-deep needed) to save row width. */
+  /*
+   * Checkbox - sits in row 1 (inputs row), aligns with input baselines via grid's align-items: end.
+   */
+  .user-definition__grid-checkbox {
+    grid-column: checkbox;
+    grid-row: inputs;
+  }
+
+  /*
+   * Action buttons - sit in row 1 (inputs row), pushed to the right via 1fr column, align with input baselines.
+   */
+  .user-definition__grid-actions {
+    grid-column: actions;
+    grid-row: inputs;
+    justify-self: end; /* Push buttons to the right edge of the 1fr column */
+  }
+
+  /*
+   * Action buttons (Deactivate/Comments). Icon/label gap and padding tightened on the Alloy button's own
+   * --sm class (light DOM, no ::ng-deep needed) to save horizontal space.
+   */
   .user-definition__header-actions {
-    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     white-space: nowrap;
 
     .sympl-tertiary-button--sm,
