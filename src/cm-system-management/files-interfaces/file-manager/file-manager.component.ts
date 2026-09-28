@@ -1124,9 +1124,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
         next: (isReferenced) => {
-          if (isReferenced) {
+          // AB#1764352: Strict equality check for fail-safe behavior.
+          // null/undefined/0 treated as "referenced" (block operation) rather than "safe to proceed".
+          if (isReferenced !== false) {
             // Legacy's verbatim refusal (:1471), then on to the next file.
-            // AB#1764352: Message handled client-side to keep WebAPI simple.
             this.showMessage(
               'This file is referenced by a User Defined Report.  You may not delete it.',
               MessageIcon.error
@@ -1217,9 +1218,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
         next: (isReferenced) => {
-          if (isReferenced) {
+          // AB#1764352: Strict equality check for fail-safe behavior.
+          // null/undefined/0 treated as "referenced" (block operation) rather than "safe to proceed".
+          if (isReferenced !== false) {
             // Legacy's verbatim refusal (:1774).
-            // AB#1764352: Message handled client-side to keep WebAPI simple.
             this.showMessage(
               'This file is referenced by a User Defined Report.  You may not rename it.',
               MessageIcon.error
