@@ -45,8 +45,13 @@
   max-height: 4.125rem;
 }
 
+// Fixed height + PrimeNG's default overflow:auto on .p-datatable-wrapper makes it the
+// clipping/positioning boundary for the quick-menu's Floating UI dropdown, hiding
+// "Delete row" etc. behind subsequent rows (see computed-tab.component.scss for the same fix).
 #tblRadiotab .p-datatable > .p-datatable-wrapper {
-  height: 14.3rem !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .sympl-list-item__content--expanded {
@@ -89,7 +94,9 @@
 }
 
 .p-datatable > .p-datatable-wrapper {
-  height: 13rem !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 //----------------
