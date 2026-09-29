@@ -7,11 +7,12 @@ import {
   Input,
   Output,
 } from '@angular/core';
-import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRuleCondition } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { LOGICAL_AND, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { LogicBlockComponent } from '../logic-block/logic-block.component';
@@ -98,6 +99,11 @@ export class LogicGroupComponent {
 
   public groupNameOf(node: FormGroup): string {
     return (node?.get('GroupName')?.value as string) || 'Group condition';
+  }
+
+  /** Message for a control's first error (e.g. `GroupName`'s `invalidCacheCharacters`), same as logic-block. */
+  public validationError(field: AbstractControl | null): string | boolean {
+    return field ? Utilities.validationError(field) : '';
   }
 
   /** Read-only header summary: `n conditions`. */
