@@ -3,7 +3,7 @@
   path gets its own from `.payer-info-inner-modal`. `h-100` is deliberately *not* here (AB#1765031) —
   a full-height column defeats the content-sized modal.
 -->
-<div class="p-0 m-0" class="d-flex flex-column flex-grow-1" [ngClass]="{ 'qc-modal': !payerStatus }">
+<div class="p-0 m-0 d-flex flex-column flex-grow-1" [ngClass]="{ 'qc-modal': !payerStatus }">
   <div class="text-wrap ml-5 mr-5">
     <div class="row my-2">
       <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">
