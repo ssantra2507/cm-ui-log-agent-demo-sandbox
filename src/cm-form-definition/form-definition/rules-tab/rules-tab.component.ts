@@ -499,12 +499,13 @@ export class RulesTabComponent
       return;
     }
     if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
-      this.blockedRowErrors = true;
-      this.rulesArray?.at(this.selectedIndex)?.markAllAsTouched();
-      this.syncGridSelection();
-      this.detectChanges();
-      this.scrollRuleRowIntoView(this.selectedIndex);
-      this.focusFirstError();
+      // DevExtreme has already moved its own highlight to the clicked row before this handler runs, and
+      // `[selectedRowKeys]` won't re-push because `selectedKeys()` never changed — so put the highlight
+      // back on the invalid rule explicitly, or the grid and the builder show different rules (AB#1765473).
+      this.grid?.instance?.selectRows([this.rowKey(this.selectedRule)], false);
+      // Row-click variant: the builder mode is left as the user had it, and focus lands on the invalid
+      // row's own error cell (Rule Name / Apply Rule) before falling back to the builder.
+      this.blockOnInvalidRow(this.selectedIndex, true);
       return;
     }
     this.selectedIndex = index;
@@ -1035,12 +1036,17 @@ export class RulesTabComponent
   /** Shared blocked-row handling for the add / copy paths: surface the offending row's inline errors,
    * select it, open it in Edit mode so the builder expands, scroll it into view, and focus the first error
    * field in the builder. A "Cannot Save Form" error toast reads "A problem was found" or "Multiple
-   * problems found" by the number of inline errors shown. */
-  private blockOnInvalidRow(index: number): void {
+   * problems found" by the number of inline errors shown.
+   *
+   * @param fromRowClick The refused grid row-click path: the builder keeps its current mode (a refused swap
+   *   only holds the selection, it doesn't open the rule in Edit), and focus tries the row's own error cell
+   *   before the builder's. Either way the other surface is the focus fallback, so a rule whose only error
+   *   is on the grid row still gets focus. */
+  private blockOnInvalidRow(index: number, fromRowClick: boolean = false): void {
     this.blockedRowErrors = true;
     this.rulesArray?.at(index)?.markAllAsTouched();
     this.selectedIndex = index;
-    if (!this.isRowReadOnly(index)) {
+    if (!fromRowClick && !this.isRowReadOnly(index)) {
       this.builderMode = 'edit';
     }
     this.scrollRuleRowIntoView(index);
@@ -1048,7 +1054,7 @@ export class RulesTabComponent
     this.detectChanges();
     // Deferred a tick so the builder has rendered the row's inline errors before they are counted.
     setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.elementRef.nativeElement)));
-    this.focusFirstErrorInBuilder();
+    this.focusFirstInvalidField(index, fromRowClick);
   }
 
   /** Brings a specific rule row into view via the grid's own navigation. Deferred a frame so a
@@ -1070,28 +1076,33 @@ export class RulesTabComponent
     '.ng-invalid input, .ng-invalid select, ' +
     'input.ng-invalid, select.ng-invalid';
 
-  /** Focuses the first invalid input/select across the grid row and the builder pane. */
-  private focusFirstError(): void {
-    setTimeout(() => {
-      const wrapper = document.querySelector('.rules-tab-split');
-      if (!wrapper) {
-        return;
-      }
-      const invalidEl = wrapper.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR);
-      invalidEl?.focus();
-    }, 150);
-  }
+  /**
+   * The grid row's own error cells: `cm-text` stamps `form-icon-field-invalid` on its input and
+   * `cm-staticdropdown` on its `sympl-dropdown` host, both only while `hasError()` is true. Deliberately
+   * narrower than `INVALID_SELECTOR`: its `.ng-invalid input` branch also matches through the tab's
+   * `<form [formGroup]>`, which is `ng-invalid` whenever *any* rule is, so it would match every row's input.
+   */
+  private static readonly ROW_INVALID_SELECTOR =
+    'input.form-icon-field-invalid, .form-icon-field-invalid input:not([type="hidden"])';
 
-  /** Focuses the first invalid input/select inside the rule builder pane. Deferred so that the builder
-   * has rendered in edit mode and Angular has applied the error classes before the DOM query runs. */
-  private focusFirstErrorInBuilder(): void {
+  /** Focuses the first invalid field of the blocked rule — in the rule builder pane and/or on the rule's
+   * grid row, in the order `rowFirst` picks, falling back to the other when the first has none. Deferred
+   * so that the builder has rendered in edit mode, the row has been navigated into the grid's render
+   * window, and Angular has applied the error classes before the DOM queries run. */
+  private focusFirstInvalidField(index: number, rowFirst: boolean): void {
     setTimeout(() => {
-      const builderEl = document.querySelector('.rules-tab-builder');
-      if (!builderEl) {
-        return;
-      }
-      const invalidEl = builderEl.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR);
-      invalidEl?.focus();
+      const inBuilder = (): HTMLElement | null =>
+        document.querySelector('.rules-tab-builder')?.querySelector<HTMLElement>(RulesTabComponent.INVALID_SELECTOR) ??
+        null;
+      const inRow = (): HTMLElement | null => {
+        const instance = this.grid?.instance;
+        const key = this.rowKey(this.rulesArray?.at(index) as FormGroup);
+        const rowIndex = instance && key !== undefined ? instance.getRowIndexByKey(key) : -1;
+        const rowElement = rowIndex >= 0 ? (instance.getRowElement(rowIndex)?.[0] as HTMLElement) : undefined;
+        return rowElement?.querySelector<HTMLElement>(RulesTabComponent.ROW_INVALID_SELECTOR) ?? null;
+      };
+      const target = rowFirst ? inRow() ?? inBuilder() : inBuilder() ?? inRow();
+      target?.focus();
     }, 150);
   }
 }

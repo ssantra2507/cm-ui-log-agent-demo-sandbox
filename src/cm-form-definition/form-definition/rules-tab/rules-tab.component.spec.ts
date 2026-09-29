@@ -126,6 +126,9 @@ describe('RulesTabComponent', () => {
     spyOn(component, 'detectChanges' as any).and.stub();
     spyOn(component, 'updateFormValidity' as any).and.stub();
     spyOn(component, 'openMessage' as any).and.returnValue(of(null));
+    // Deferred focus touches the DevExtreme instance; most suites mock only part of it, so a timer that
+    // outlives its test would throw. Its own describe restores the real implementation.
+    spyOn(component, 'focusFirstInvalidField' as any).and.stub();
   });
 
   afterEach(() => fixture?.destroy());
@@ -1564,82 +1567,255 @@ describe('RulesTabComponent', () => {
   });
 
   // =========================================================================
-  // focusFirstError (private)
+  // focusFirstInvalidField (private) — AB#1765473
   // =========================================================================
 
-  describe('focusFirstError (private)', () => {
-    it('should not throw when wrapper element does not exist', fakeAsync(() => {
-      spyOn(document, 'querySelector').and.returnValue(null);
+  describe('focusFirstInvalidField (private)', () => {
+    let builderInput: { focus: jasmine.Spy };
+    let rowInput: { focus: jasmine.Spy };
+    let builderEl: { querySelector: jasmine.Spy };
+    let rowEl: { querySelector: jasmine.Spy };
+    let gridInstance: { getRowIndexByKey: jasmine.Spy; getRowElement: jasmine.Spy };
+    let row: FormGroup;
+
+    /** Wires a builder pane and a grid row, each holding (or not) an invalid field. */
+    function arrange(opts: { builderHasError: boolean; rowHasError: boolean }): void {
+      builderInput = { focus: jasmine.createSpy('builderFocus') };
+      rowInput = { focus: jasmine.createSpy('rowFocus') };
+      builderEl = {
+        querySelector: jasmine.createSpy('builderQuery').and.returnValue(opts.builderHasError ? builderInput : null),
+      };
+      rowEl = { querySelector: jasmine.createSpy('rowQuery').and.returnValue(opts.rowHasError ? rowInput : null) };
+      spyOn(document, 'querySelector').and.callFake(((sel: string) =>
+        sel === '.rules-tab-builder' ? builderEl : null) as any);
+      gridInstance = {
+        getRowIndexByKey: jasmine.createSpy('getRowIndexByKey').and.returnValue(2),
+        getRowElement: jasmine.createSpy('getRowElement').and.returnValue([rowEl]),
+      };
+      component['grid'] = { instance: gridInstance } as any;
+      row = makeRuleGroup({ Name: '' });
+      component.theForm = makeForm([row]);
+    }
+
+    beforeEach(() => (component['focusFirstInvalidField'] as unknown as jasmine.Spy).and.callThrough());
+
+    it('should do nothing until the render delay has elapsed', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      component['focusFirstInvalidField'](0, true);
+      tick(149);
+      expect(rowInput.focus).not.toHaveBeenCalled();
+      expect(builderInput.focus).not.toHaveBeenCalled();
+      tick(1);
+      expect(rowInput.focus).toHaveBeenCalled();
+    }));
+
+    it('rowFirst: should focus the row error cell rather than the builder when both have errors', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      component['focusFirstInvalidField'](0, true);
+      tick(150);
+      expect(rowInput.focus).toHaveBeenCalled();
+      expect(builderInput.focus).not.toHaveBeenCalled();
+    }));
+
+    it('rowFirst: should fall back to the builder when the row has no error cell', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: false });
+      component['focusFirstInvalidField'](0, true);
+      tick(150);
+      expect(builderInput.focus).toHaveBeenCalled();
+    }));
+
+    it('builder-first: should focus the builder error rather than the row when both have errors', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      component['focusFirstInvalidField'](0, false);
+      tick(150);
+      expect(builderInput.focus).toHaveBeenCalled();
+      expect(rowInput.focus).not.toHaveBeenCalled();
+    }));
+
+    it('builder-first: should fall back to the row when the builder has no error (Rule Name only invalid)', fakeAsync(() => {
+      arrange({ builderHasError: false, rowHasError: true });
+      component['focusFirstInvalidField'](0, false);
+      tick(150);
+      expect(rowInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should not throw and focus nothing when neither surface has an error', fakeAsync(() => {
+      arrange({ builderHasError: false, rowHasError: false });
       expect(() => {
-        component['focusFirstError']();
-        tick(200);
+        component['focusFirstInvalidField'](0, true);
+        tick(150);
       }).not.toThrow();
+      expect(rowInput.focus).not.toHaveBeenCalled();
+      expect(builderInput.focus).not.toHaveBeenCalled();
     }));
 
-    it('should focus the first invalid input when found', fakeAsync(() => {
-      const mockInput = { focus: jasmine.createSpy('focus') } as any;
-      const mockWrapper = {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockInput),
-      } as any;
-      spyOn(document, 'querySelector').and.returnValue(mockWrapper);
-
-      component['focusFirstError']();
-      tick(200);
-
-      expect(mockInput.focus).toHaveBeenCalled();
+    it('should look the row up by its grid key and query it with the narrow row selector', fakeAsync(() => {
+      arrange({ builderHasError: false, rowHasError: true });
+      component['focusFirstInvalidField'](0, true);
+      tick(150);
+      expect(gridInstance.getRowIndexByKey).toHaveBeenCalledWith(component.rowKey(row));
+      expect(gridInstance.getRowElement).toHaveBeenCalledWith(2);
+      expect(rowEl.querySelector).toHaveBeenCalledWith((RulesTabComponent as any).ROW_INVALID_SELECTOR);
     }));
 
-    it('should not throw when no invalid input is found inside wrapper', fakeAsync(() => {
-      const mockWrapper = {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
-      } as any;
-      spyOn(document, 'querySelector').and.returnValue(mockWrapper);
+    it('should query the builder pane with the full invalid selector', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: false });
+      component['focusFirstInvalidField'](0, false);
+      tick(150);
+      expect(builderEl.querySelector).toHaveBeenCalledWith((RulesTabComponent as any).INVALID_SELECTOR);
+    }));
 
+    it('row selector should not match through an ng-invalid ancestor (only form-icon-field-invalid)', () => {
+      const selector: string = (RulesTabComponent as any).ROW_INVALID_SELECTOR;
+      expect(selector).toContain('form-icon-field-invalid');
+      expect(selector).not.toContain('ng-invalid');
+    });
+
+    it('should skip the row lookup when the row is not rendered in the grid (index -1)', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      gridInstance.getRowIndexByKey.and.returnValue(-1);
+      component['focusFirstInvalidField'](0, true);
+      tick(150);
+      expect(gridInstance.getRowElement).not.toHaveBeenCalled();
+      expect(builderInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should fall back to the builder when getRowElement returns nothing', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      gridInstance.getRowElement.and.returnValue(undefined);
+      component['focusFirstInvalidField'](0, true);
+      tick(150);
+      expect(builderInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should skip the row lookup when the index has no rule (no key)', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      component['focusFirstInvalidField'](5, true);
+      tick(150);
+      expect(gridInstance.getRowIndexByKey).not.toHaveBeenCalled();
+      expect(builderInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should use the builder only when the grid is not available', fakeAsync(() => {
+      arrange({ builderHasError: true, rowHasError: true });
+      component['grid'] = undefined as any;
+      component['focusFirstInvalidField'](0, true);
+      tick(150);
+      expect(builderInput.focus).toHaveBeenCalled();
+    }));
+
+    it('should not throw when neither the builder pane nor the grid exist', fakeAsync(() => {
+      spyOn(document, 'querySelector').and.returnValue(null);
+      component['grid'] = undefined as any;
       expect(() => {
-        component['focusFirstError']();
-        tick(200);
+        component['focusFirstInvalidField'](0, false);
+        tick(150);
       }).not.toThrow();
     }));
   });
 
   // =========================================================================
-  // focusFirstErrorInBuilder (private)
+  // blockOnInvalidRow — fromRowClick variant (AB#1765473)
   // =========================================================================
 
-  describe('focusFirstErrorInBuilder (private)', () => {
-    it('should not throw when builder element does not exist', fakeAsync(() => {
-      spyOn(document, 'querySelector').and.returnValue(null);
-      expect(() => {
-        component['focusFirstErrorInBuilder']();
-        tick(200);
-      }).not.toThrow();
-    }));
+  // =========================================================================
+  // validateForSave — Save path keeps the builder-first / Edit treatment (AB#1765473 regression guard)
+  // =========================================================================
 
-    it('should focus the first invalid input when found', fakeAsync(() => {
-      const mockInput = { focus: jasmine.createSpy('focus') } as any;
-      const mockBuilder = {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(mockInput),
-      } as any;
-      spyOn(document, 'querySelector').and.returnValue(mockBuilder);
+  describe('validateForSave', () => {
+    // Verifies a fully valid tab passes the save gate and refreshes tab validity.
+    it('should return true and refresh tab validity when every rule is complete', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' })]);
+      const validitySpy = spyOn<any>(component, 'updateTabValidity').and.stub();
+      expect(component.validateForSave()).toBeTrue();
+      expect(validitySpy).toHaveBeenCalled();
+      expect(svc.setTabValid).not.toHaveBeenCalledWith(false);
+    });
 
-      component['focusFirstErrorInBuilder']();
-      tick(200);
+    // Verifies the first blocked rule fails the gate, is selected, opened in Edit, and focused builder-first.
+    it('should return false, select the first invalid rule in Edit and focus builder-first', () => {
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' }), invalidRow]);
+      component.selectedIndex = 0;
+      component.builderMode = 'view';
+      const focusSpy = component['focusFirstInvalidField'] as unknown as jasmine.Spy;
 
-      expect(mockInput.focus).toHaveBeenCalled();
-    }));
+      expect(component.validateForSave()).toBeFalse();
+      expect(svc.setTabValid).toHaveBeenCalledWith(false);
+      expect(component.selectedIndex).toBe(1);
+      expect(component.builderMode).toBe('edit');
+      expect(focusSpy).toHaveBeenCalledWith(1, false);
+    });
+  });
 
-    it('should not throw when no invalid input is found', fakeAsync(() => {
-      const mockBuilder = {
-        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
-      } as any;
-      spyOn(document, 'querySelector').and.returnValue(mockBuilder);
+  // =========================================================================
+  // syncRowLockStates (private) — remaining branches
+  // =========================================================================
 
-      expect(() => {
-        component['focusFirstErrorInBuilder']();
-        tick(200);
-      }).not.toThrow();
+  describe('syncRowLockStates (private)', () => {
+    it('should re-enable Name / Active once a previously locked row is no longer read-only', () => {
+      const row = makeRuleGroup({ Name: 'R1' });
+      row.get('Name')!.disable();
+      row.get('Active')!.disable();
+      component.theForm = makeForm([row]);
+      svc.isRuleReadOnly.and.returnValue(false);
+      component['syncRowLockStates']();
+      expect(row.get('Name')!.enabled).toBeTrue();
+      expect(row.get('Active')!.enabled).toBeTrue();
+    });
+
+    it('should skip a row that has no Name / Active control', () => {
+      const bare = new FormGroup({ EventType: new FormControl('OnSave') });
+      component.theForm = makeForm([bare]);
+      svc.isRuleReadOnly.and.returnValue(true);
+      expect(() => component['syncRowLockStates']()).not.toThrow();
+    });
+
+    it('should do nothing when the rules array is not available', () => {
+      component.theForm = new FormGroup({}) as any;
+      expect(() => component['syncRowLockStates']()).not.toThrow();
+    });
+  });
+
+  describe('blockOnInvalidRow (private) — fromRowClick', () => {
+    beforeEach(() => {
+      const invalidRow = makeRuleGroup({ Name: '' });
+      invalidRow.get('Name')!.setErrors({ required: true });
+      component.theForm = makeForm([makeRuleGroup({ Name: 'Valid' }), invalidRow]);
+    });
+
+    it('should keep the builder mode (View stays View) when fromRowClick is true', () => {
+      component.builderMode = 'view';
+      component['blockOnInvalidRow'](1, true);
+      expect(component.builderMode).toBe('view');
+      expect(component.selectedIndex).toBe(1);
+      expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    it('should still open the rule in Edit when fromRowClick is omitted (Add / Copy / Save paths)', () => {
+      component.builderMode = 'view';
+      component['blockOnInvalidRow'](1);
+      expect(component.builderMode).toBe('edit');
+    });
+
+    it('should pass fromRowClick through as the focus order', () => {
+      const focusSpy = component['focusFirstInvalidField'] as unknown as jasmine.Spy;
+      component['blockOnInvalidRow'](1, true);
+      expect(focusSpy).toHaveBeenCalledWith(1, true);
+      focusSpy.calls.reset();
+      component['blockOnInvalidRow'](1);
+      expect(focusSpy).toHaveBeenCalledWith(1, false);
+    });
+
+    it('should show the "Cannot Save Form" toast on the row-click path too', fakeAsync(() => {
+      const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+      component['blockOnInvalidRow'](1, true);
+      flush();
+      expect(toastSpy).toHaveBeenCalled();
     }));
   });
+
 
   // =========================================================================
   // addDuplicateNameValidator integration (via onAddRuleMenu / duplicateRow)
@@ -2505,15 +2681,73 @@ describe('RulesTabComponent', () => {
       expect(scrollSpy).toHaveBeenCalledWith(0);
     });
 
-    it('should call focusFirstError to navigate to the error field', () => {
+    it('should focus the invalid row first (row-first order) to navigate to the error field', () => {
       const row1 = makeRuleGroup({ Name: '' });
       row1.get('Name')!.setErrors({ required: true });
       const row2 = makeRuleGroup({ Name: 'R2' });
       component.theForm = makeForm([row1, row2]);
       component.selectedIndex = 0;
-      const focusSpy = spyOn<any>(component, 'focusFirstError').and.stub();
+      const focusSpy = component['focusFirstInvalidField'] as unknown as jasmine.Spy;
       component.onRowClick({ rowType: 'data', data: row2 });
-      expect(focusSpy).toHaveBeenCalled();
+      expect(focusSpy).toHaveBeenCalledWith(0, true);
+    });
+
+    // AB#1765473: DevExtreme moves its highlight before onRowClick runs; the blocked branch must move it back.
+    it('should restore the grid highlight onto the invalid rule when the switch is blocked', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      const selectRows = jasmine.createSpy('selectRows');
+      component['grid'] = { instance: { selectRows, navigateToRow: jasmine.createSpy('navigateToRow') } } as any;
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(selectRows).toHaveBeenCalledWith([component.rowKey(row1)], false);
+    });
+
+    it('should select the clicked rule without blocking when nothing was selected yet', () => {
+      const row1 = makeRuleGroup({ Name: 'R1' });
+      component.theForm = makeForm([row1]);
+      component.selectedIndex = -1;
+      const selectRows = jasmine.createSpy('selectRows');
+      component['grid'] = { instance: { selectRows } } as any;
+      component.onRowClick({ rowType: 'data', data: row1 });
+      expect(selectRows).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should not re-select rows when the switch is allowed', () => {
+      const row1 = makeRuleGroup({ Name: 'R1' });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      const selectRows = jasmine.createSpy('selectRows');
+      component['grid'] = { instance: { selectRows } } as any;
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(selectRows).not.toHaveBeenCalled();
+    });
+
+    it('should not throw restoring the highlight when the grid is not available', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      component['grid'] = undefined as any;
+      expect(() => component.onRowClick({ rowType: 'data', data: row2 })).not.toThrow();
+      expect(component.selectedIndex).toBe(0);
+    });
+
+    it('should keep View mode when an invalid rule in View blocks the switch', () => {
+      const row1 = makeRuleGroup({ Name: '' });
+      row1.get('Name')!.setErrors({ required: true });
+      const row2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([row1, row2]);
+      component.selectedIndex = 0;
+      component.builderMode = 'view';
+      component.onRowClick({ rowType: 'data', data: row2 });
+      expect(component.builderMode).toBe('view');
     });
   });
 

@@ -57,7 +57,13 @@
   }
 }
 
+/* Positioned so the condition kebab's `sympl-contextual-menu` (Floating UI, `absolute` strategy) takes its
+   containing block from *inside* the builder's scroll container (`.cm-fd-builder-body`, which is not
+   positioned). Otherwise the menu anchors to an ancestor outside that scroller: it neither scrolls with its
+   condition nor is bounded by the Rule Details panel, so once the panel was scrolled it opened over the
+   builder header instead of beside its kebab (AB#1765473). */
 .cm-fd-menu-strip {
+  position: relative;
   border-left: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
