@@ -90,10 +90,6 @@ describe('SidebarComponent', () => {
     openSmartReport: jasmine.createSpy('openSmartReport'),
   };
 
-  const toastServiceMock = {
-    genericToast: jasmine.createSpy('genericToast'),
-  };
-
   const helpServiceMock = {
     loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
   };
@@ -236,6 +232,7 @@ describe('SidebarComponent', () => {
     ErrorToast: jasmine.createSpy('ErrorToast'),
     warningToast: jasmine.createSpy('warningToast'),
     infoToast: jasmine.createSpy('infoToast'),
+    genericToast: jasmine.createSpy('genericToast'),
   };
 
   const dashboardSidebarStatusSubject = new BehaviorSubject<boolean>(false);
@@ -269,7 +266,7 @@ describe('SidebarComponent', () => {
     });
     Object.values(routerMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     Object.values(menuServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
-    Object.values(toastServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
+    Object.values(toastNotificationServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     // rendererSpies will be set up after fixture creation
 
     authServiceMock.getUser.and.returnValue(mockMidasUser);
@@ -1089,12 +1086,12 @@ describe('SidebarComponent', () => {
       component.clickEventHandler('checkFooterTabsItem', event, mockArgs);
       // once for the isNewTabItem guard, once via the default delegation arm
       expect(menuServiceMock.checkFooterTabsItem).toHaveBeenCalledTimes(2);
-      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
+      expect(toastNotificationServiceMock.genericToast).not.toHaveBeenCalled();
     });
 
     it('should warn via toast when the ClickAction names no MenuService method', () => {
       component.clickEventHandler('openNotARealThing', event, mockArgs);
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith(
         'openNotARealThing is not a valid function.',
         '',
         'warning'
@@ -1102,9 +1099,9 @@ describe('SidebarComponent', () => {
     });
 
     it('should refuse to dispatch Object.prototype members named by a ClickAction', () => {
-      toastServiceMock.genericToast.calls.reset();
+      toastNotificationServiceMock.genericToast.calls.reset();
       component.clickEventHandler('toString', event, mockArgs);
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('toString is not a valid function.', '', 'warning');
+      expect(toastNotificationServiceMock.genericToast).toHaveBeenCalledWith('toString is not a valid function.', '', 'warning');
     });
   });
 
