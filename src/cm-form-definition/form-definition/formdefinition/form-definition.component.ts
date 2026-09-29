@@ -2689,6 +2689,18 @@ export class FormDefinitionComponent
         // record the OID on the singleton service *before* `closePill` navigates, because that
         // navigation is what rebuilds the listing and makes it read the set.
         this.formDefinitionService.markDefinitionStale(this.formOID);
+        // Raised BEFORE `closePill` for the same reason the audit row is issued early: this component is
+        // destroyed by the navigation. The toast host is `<cm-app-toast>` in the app shell
+        // (`app.component.html:12`), so the notification outlives this pill — but the `next()` that feeds
+        // it has to happen while we are still alive. `this.name` is the same source the confirm modal
+        // (`handleCaseCount`) and the delete audit row (`logDeleteAccess`) read (AB#1765616).
+        //
+        // Scoped to `FD`: this editor is shared with the User Field (`ESD`) and RDE definition screens,
+        // and "Focus study" is not what those records are called. No wording has been directed for them,
+        // so they keep their existing (silent) behaviour rather than inherit a wrong noun.
+        if (this.functionCode === MidasFunctions.FD) {
+          this.toastService?.genericToast(`Focus study ${this.name} deleted`, '', 'success');
+        }
         this.openItemsService?.closePill(this.footerItemIndex);
         this.deleteDataFromStorage();
       });

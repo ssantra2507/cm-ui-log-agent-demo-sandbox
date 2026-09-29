@@ -375,7 +375,11 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     {
       id: 'export',
       text: 'Export',
-      icon: 'si-download',
+      // `si-export`, not `si-download`: the design's glyph is the tray with a **gapped top edge** and
+      // the arrow pointing **up out of** it. `si-download` is the same tray with the arrow pointing
+      // down *into* it, which reads as "save a file here" rather than "send this out of the system".
+      // `si-upload`/`si-share` draw an unbroken tray and do not match the design either (AB#1765616).
+      icon: 'si-export',
       hidden: () => !this.canExport(),
       disabled: (row: unknown) => !this.isExportable(row as FocusDefnRow),
     },
