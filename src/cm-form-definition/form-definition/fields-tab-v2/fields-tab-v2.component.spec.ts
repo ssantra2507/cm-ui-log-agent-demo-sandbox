@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -132,6 +132,14 @@ describe('FieldsTabV2Component', () => {
             // the set of deactivated field names rather than letting each call rescan the whole field set.
             isParentDeactivated: (row: FormGroup, fieldsTab: FormArray, deactivatedFieldNames?: Set<string>) =>
               !!deactivatedFieldNames && deactivatedFieldNames.has(row?.get('MemberOf')?.get('Name')?.value),
+            // Mirrors the real service: a row is a container when some other row's MemberOf names it.
+            isItContainerField: (selectedField: FormGroup, memberOfData: AbstractControl[]) =>
+              (memberOfData ?? []).some(
+                (data) =>
+                  data?.get('MemberOf')?.get('Name')?.value !== '' &&
+                  selectedField?.get('Criteria')?.value !== '' &&
+                  data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
+              ),
             isResponseTypeDisabled: () => false,
             fieldFacilityCheckForRDE: () => false,
             // Panel-only validity: the real service clones the row through populateFieldTable and drops
@@ -1778,8 +1786,10 @@ describe('FieldsTabV2Component', () => {
     it(
       'leaves the panel closed for a type that configures itself',
       fakeAsync(() => {
-        // DATE needs nothing from the panel, and SELECT MULTIPLE gets a default dictionary written by
-        // `syncDefaultDictionary` — opening for either would just be in the user's way.
+        // DATE needs nothing from the panel, and DROP DOWN SINGLE SELECT gets a default dictionary written
+        // by `syncDefaultDictionary` — opening for either would just be in the user's way. (SELECT SINGLE /
+        // SELECT MULTIPLE are *not* defaulted, so their panel is mandatory — see
+        // `MANDATORY_DICTIONARY_RESPONSE_TYPES`.)
         const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
 
         component.onResponseTypeChange(row, 'DATE');
@@ -1787,7 +1797,7 @@ describe('FieldsTabV2Component', () => {
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();
 
-        component.onResponseTypeChange(row, 'SELECT MULTIPLE');
+        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
         grid = stubGrid();
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();

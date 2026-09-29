@@ -50,7 +50,9 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
       this.qualifyingComment.spellCheckerInit = true;
     }
     if (this.active) {
-      setTimeout(() => this.qualifyingComment?.inp?.nativeElement?.focus());
+      setTimeout(() => {
+        this.qualifyingComment?.inp?.nativeElement?.focus();
+      });
     }
   }
 
