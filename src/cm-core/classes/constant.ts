@@ -169,7 +169,8 @@ export class warningMessages {
   static nonDraftModeWarning =
     'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
-  static savedFieldGridWarning = 'A saved Field Name cannot be added to a Grid Response Type.';
+  static savedFieldMemberOfStart = 'A saved Field Name cannot be added to a ';
+  static savedFieldMemberOfEnd = ' Response Type.';
   static selectTermChange = 'If you change the Terms Radio Button value, current Subcriteria data will be deleted.';
   static PatientExplorerWarningMessage =
     'No more than three fields may be saved as Patient Explorer <br/> display fields. Only the following will be saved:';

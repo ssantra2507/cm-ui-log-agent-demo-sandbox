@@ -157,16 +157,23 @@
       @if (readOnly) {
         <span class="cm-fd-group-name">{{ groupNameOf(node) }}</span>
       } @else {
-        <cm-text
-          type="text"
-          formControlName="GroupName"
-          [attr.data-testid]="testIds.groupName + '-' + index"
-          [placeholder]="'Group name'"
-          maxlength="100"
-          [showMaxLengthError]="false"
-          [setTooltip]="false"
-          class="inputstyle cm-fd-group-name-input"
-        ></cm-text>
+        <div class="d-flex flex-column">
+          <cm-text
+            type="text"
+            formControlName="GroupName"
+            [attr.data-testid]="testIds.groupName + '-' + index"
+            [placeholder]="'Group name'"
+            maxlength="100"
+            [showMaxLengthError]="false"
+            [setTooltip]="false"
+            class="inputstyle cm-fd-group-name-input"
+            [cmclass]="node.get('GroupName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          <!-- `noInvalidCacheCharacters()` on GroupName (rules-tab.service) flags ~ ^ \ — surface it. -->
+          @if (node.get('GroupName')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(node.get('GroupName')) }}</span>
+          }
+        </div>
       }
 
       <!-- Collapsed groups must still say what is inside them: a collapsed node with no summary is a

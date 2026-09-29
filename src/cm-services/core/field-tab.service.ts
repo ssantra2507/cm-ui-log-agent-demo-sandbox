@@ -7,7 +7,7 @@ import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { constantSubTabs, warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
+import { constantSubTabs, warningMessages } from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 @Injectable({
@@ -192,12 +192,7 @@ export class FieldTabService {
       StartTimeFieldID: new FormControl(''),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
-      MidicDictionary: new FormControl('', {
-        validators: [
-          this.customValidators.dictionaryRequiredValidator(),
-          this.dictionaryRequiredForDictionaryTypes(),
-        ],
-      }),
+      MidicDictionary: new FormControl('', { validators: [this.customValidators.dictionaryRequiredValidator()] }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
@@ -214,7 +209,6 @@ export class FieldTabService {
     // exists to be their `parent` — so categoricalSourceFieldRequired's first pass always
     // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
     fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
-    fieldFormGroup.get('MidicDictionary')?.updateValueAndValidity({ onlySelf: true });
     return fieldFormGroup;
   }
 
@@ -253,28 +247,6 @@ export class FieldTabService {
     return (control) => {
       const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
       if (responseType !== constantSubTabs.categorical) {
-        return null;
-      }
-      const term = control?.value;
-      return term?.Name || +term?.OID > 0 ? null : { required: true };
-    };
-  }
-
-  /**
-   * `MidicDictionary`'s own `dictionaryRequiredValidator` only objects to an explicitly empty term
-   * (`OID: 0`) — it treats the field's initial `''` as valid, so the field was never actually required in
-   * practice. For every dictionary-backed type the dictionary drives the field's whole option list, so all
-   * three get a real required check, and the `Single/Multi-Select` panel marks the label accordingly.
-   *
-   * `FieldsTabV2Component.syncDefaultDictionary` pre-fills a default dictionary for these types (and opens
-   * the panel so it is visible), which means a new row starts out satisfying this validator. The check still
-   * earns its keep on the paths that leave the control empty: a row hydrated from a definition saved with
-   * `Dictionary: 'None'`, and a user who clears the picker.
-   */
-  private dictionaryRequiredForDictionaryTypes(): ValidatorFn {
-    return (control) => {
-      const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
-      if (!DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
         return null;
       }
       const term = control?.value;

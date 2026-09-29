@@ -889,6 +889,29 @@ export class CMValidators {
       return message.length > 0 ? { invalidCacheCharacters: message } : null;
     };
   }
+  /** noInvalidGroupNameCharacters Validator checks to see if a rule Group Name contains @, =, \, ^, ` or ~.
+   * Reuses the `invalidCacheCharacters` error key so `Utilities.validationError` surfaces "Cannot contain ...".
+   * @return a JSON object with the validation error ({invalidCacheCharacters: string}) or null
+   */
+  noInvalidGroupNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = ['@', '=', '\\', '^', '`', '~'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message =
+        found.length === 1
+          ? found[0]
+          : found.length === 2
+            ? `${found[0]} or ${found[1]}`
+            : `${found.slice(0, -1).join(', ')}, or ${found[found.length - 1]}`;
+      return { invalidCacheCharacters: message };
+    };
+  }
   /** noInvalidFieldNameCharacters Validator checks to see if Field (Criteria) names contain a backtick,
    * tilde, backslash or pipe; all cause downstream lookup/delimiter failures.
    * @return a JSON object with the validation error ({invalidFieldNameCharacter: string}) or null

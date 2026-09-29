@@ -36,7 +36,10 @@
         >
         </sympl-tertiary-button>
         }
+        <!-- Hidden when the host blocks rules (`Display rules in preview` off): there are no rules to show. -->
+        @if (!blockRules) {
         <cm-field-rules-icon cmclass="mt-1" [attr.data-testid]="testIds.fieldRulesIcon"></cm-field-rules-icon>
+        }
       </div>
     </div>
     <div class="row focus-card" [ngClass]="embedded ? 'focus-card-embedded' : ''">

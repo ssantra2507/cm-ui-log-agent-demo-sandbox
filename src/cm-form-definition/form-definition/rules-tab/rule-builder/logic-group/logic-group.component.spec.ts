@@ -4,6 +4,7 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { LogicGroupComponent } from './logic-group.component';
 import { RulesTabService, LOGICAL_AND, LOGICAL_OR } from 'src/cm-services/core/rules-tab.service';
 import { RuleOperator } from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -174,6 +175,35 @@ describe('LogicGroupComponent', () => {
 
     it('should return "Group condition" when node is null', () => {
       expect(component.groupNameOf(null as any)).toBe('Group condition');
+    });
+  });
+
+  describe('validationError', () => {
+    // Same validator the service puts on GroupName (`rules-tab.service.ts` buildConditionGroup).
+    const groupNameControl = (value: string) =>
+      new FormControl(value, { validators: [new CMValidators().noInvalidGroupNameCharacters()] });
+
+    it('should return the invalid-character message when GroupName contains ~', () => {
+      expect(component.validationError(groupNameControl('New Group Condition 1 ~'))).toBe('Cannot contain ~');
+    });
+
+    ['@', '=', '\\', '^', '`', '~'].forEach((char) => {
+      it(`should flag ${char} as invalid in GroupName`, () => {
+        expect(component.validationError(groupNameControl(`Group ${char} 1`))).toBe(`Cannot contain ${char}`);
+      });
+    });
+
+    it('should name every invalid character present', () => {
+      expect(component.validationError(groupNameControl('a^b~c'))).toBe('Cannot contain ^ or ~');
+      expect(component.validationError(groupNameControl('a@b=c`d'))).toBe('Cannot contain @, =, or `');
+    });
+
+    it('should return no message for a valid GroupName', () => {
+      expect(component.validationError(groupNameControl('New Group Condition 1'))).toBeFalsy();
+    });
+
+    it('should return empty string when the control is null', () => {
+      expect(component.validationError(null)).toBe('');
     });
   });
 

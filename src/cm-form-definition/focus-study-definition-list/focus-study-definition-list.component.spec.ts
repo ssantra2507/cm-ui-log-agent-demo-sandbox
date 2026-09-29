@@ -870,6 +870,102 @@ describe('FocusStudyDefinitionListComponent', () => {
       const payload = focusService.setUserFormDefinition.calls.mostRecent().args[0] as FocusCriteriaDefn;
       expect(payload.Name).toBe('');
     });
+
+    // ── the toggle's audit row ──────────────────────────────────────────────────────────────────
+    //
+    // Activate/Deactivate is the same write a save inside the editor performs, so it posts the same
+    // `Modify` row. Legacy has no headless toggle — `btnAddActDeact_Click` only flips the `@` and
+    // marks the form dirty — so legacy's row is the editor's ordinary save row, and moving the
+    // toggle to the listing dropped it.
+
+    describe('audit row', () => {
+      const postedLog = (): AccessLog => accesslogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+
+      it('posts exactly one Modify entry row on deactivate', () => {
+        component.onRowMenu({ id: 'toggle-active', row: activeRow() });
+        expect(accesslogService.addAuditLog).toHaveBeenCalledTimes(1);
+        const log = postedLog();
+        expect(log.Action).toBe(AccessLogAction.Modify);
+        expect(log.DataSaved).toBe(true);
+        // Never `false`: Cache reads OID on an exit row as a raw ^MPLOG subscript and rewrites that
+        // row instead of appending, which is what made repeat saves invisible in the audit report.
+        expect(log.EntryLog).toBe(true);
+        expect(log.OID).toBe(11);
+        expect(log.FunctionCode).toBe(MidasFunctions.FD);
+        expect(log.Application).toBe(AccessLogApplication.Web);
+      });
+
+      it('posts exactly one Modify entry row on activate too', () => {
+        focusService.getUserFormDefinition.and.returnValue(of(activeRow({ Name: 'ALPHA@', LockID: 77 }) as never) as never);
+        component.onRowMenu({ id: 'toggle-active', row: activeRow({ Name: 'ALPHA@' }) });
+        expect(accesslogService.addAuditLog).toHaveBeenCalledTimes(1);
+        expect(postedLog().Action).toBe(AccessLogAction.Modify);
+      });
+
+      // The name as *saved*, not as listed — the row has to show the `@` state the action produced.
+      it('logs the post-mutation name, with the @ appended, on deactivate', () => {
+        component.onRowMenu({ id: 'toggle-active', row: activeRow({ Name: 'ALPHA STUDY' }) });
+        expect(postedLog().FocusName).toBe('ALPHA STUDY@');
+      });
+
+      it('logs the post-mutation name, with the @ stripped, on activate', () => {
+        focusService.getUserFormDefinition.and.returnValue(of(activeRow({ Name: 'ALPHA@@', LockID: 77 }) as never) as never);
+        component.onRowMenu({ id: 'toggle-active', row: activeRow({ Name: 'ALPHA@' }) });
+        expect(postedLog().FocusName).toBe('ALPHA');
+      });
+
+      it('logs an empty name rather than undefined when the saved payload has none', () => {
+        focusService.getUserFormDefinition.and.returnValue(of({ OID: 11, LockID: 77 } as never) as never);
+        component['activate'](activeRow({ OID: 11, Name: 'ALPHA@' }));
+        expect(postedLog().FocusName).toBe('');
+      });
+
+      it('posts before the toast and the refetch', () => {
+        focusService.getFocusCriteriaDefnList.calls.reset();
+        toastService.genericToast.calls.reset();
+        const order: string[] = [];
+        accesslogService.addAuditLog.and.callFake(() => {
+          order.push('audit');
+          return of(1) as never;
+        });
+        toastService.genericToast.and.callFake(() => order.push('toast'));
+        focusService.getFocusCriteriaDefnList.and.callFake(() => {
+          order.push('reload');
+          return listOf(activeRow()) as never;
+        });
+        component.onRowMenu({ id: 'toggle-active', row: activeRow() });
+        expect(order).toEqual(['audit', 'toast', 'reload']);
+      });
+
+      // Posted from the save's `next`, not before it: a toggle the lock rejected made no change and
+      // must not be audited as one.
+      it('posts no row when the toggle aborts on LockMessage', () => {
+        focusService.getUserFormDefinition.and.returnValue(
+          of(activeRow({ LockID: 77, LockMessage: 'Locked by SMITH' }) as never) as never
+        );
+        component.onRowMenu({ id: 'toggle-active', row: activeRow() });
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('posts no row when the save fails', () => {
+        focusService.setUserFormDefinition.and.returnValue(throwError(() => new Error('nope')) as never);
+        component.onRowMenu({ id: 'toggle-active', row: activeRow() });
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('posts no row when the OID is non-positive and nothing is fetched', () => {
+        component.onRowMenu({ id: 'toggle-active', row: activeRow({ OID: 0 }) });
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('survives an audit POST failure — the toggle still completes', () => {
+        accesslogService.addAuditLog.and.returnValue(throwError(() => new Error('audit down')) as never);
+        const consoleError = spyOn(console, 'error');
+        expect(() => component.onRowMenu({ id: 'toggle-active', row: activeRow() })).not.toThrow();
+        expect(consoleError).toHaveBeenCalled();
+        expect(toastService.genericToast).toHaveBeenCalledWith('Focus study deactivated', '', 'success');
+      });
+    });
   });
 
   // ── 9. duplicate ───────────────────────────────────────────────────────────────────────────
@@ -1105,6 +1201,18 @@ describe('FocusStudyDefinitionListComponent', () => {
       component.onRowMenu({ id: 'export', row: activeRow({ OID: 0 }) });
       component.onRowMenu({ id: 'export', row: activeRow({ Name: '' }) });
       expect(focusService.focusExport).not.toHaveBeenCalled();
+    });
+
+    /**
+     * `si-export`, not `si-download` (AB#1765616). The design's glyph is the tray with a gapped top
+     * edge and the arrow pointing *up out of* it; `si-download` is the same tray with the arrow
+     * pointing down *into* it, which reads as "save a file here" rather than "send this out of the
+     * system". `si-upload`/`si-share` draw an unbroken tray and do not match either.
+     */
+    it('uses the si-export glyph, not si-download', () => {
+      const exportItem = component.rowMenu().find((i) => i.id === 'export');
+      expect(exportItem.icon).toBe('si-export');
+      expect(exportItem.icon).not.toBe('si-download');
     });
   });
 

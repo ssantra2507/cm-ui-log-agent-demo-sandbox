@@ -2098,6 +2098,121 @@ describe('FieldsTabV2Component', () => {
 
       expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('12');
     });
+
+    /**
+     * Bug 1765430 - the dropdown echoes every `[value]` write back as a change, so the post-save re-render of
+     * an edited row calls in with the type the row already has. That must not re-dirty the saved form.
+     */
+    describe('echo guard (Bug 1765430)', () => {
+      it('ignores an echo of the type the row already has', () => {
+        component.responseTypes.set([{ DisplayValue: 'TEXT', OID: '12', Code: 'TXT' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'TEXT' });
+        component.fieldsTab.markAsPristine();
+
+        component.onResponseTypeChange(row, 'TEXT');
+
+        expect(row.get('Edited')?.value).toBeFalse();
+        expect(row.dirty).toBeFalse();
+        expect(component.fieldsTab.dirty).toBeFalse();
+        // Returned before the option lookup, so nothing was patched back either.
+        expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('');
+      });
+
+      // The guard only swallows a non-empty echo: an explicit '' is written through as a change, even onto a
+      // row whose type is still null.
+      it('does not guard an empty value, even onto a null type', () => {
+        const [row] = seedRows({ Criteria: 'A' });
+        row.get('ResponseValidation')?.get('Name')?.setValue(null);
+        component.fieldsTab.markAsPristine();
+
+        component.onResponseTypeChange(row, '');
+
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('');
+        expect(row.get('Edited')?.value).toBeTrue();
+        expect(row.dirty).toBeTrue();
+      });
+
+      it('still flags the row edited and dirty for a real type change', () => {
+        component.responseTypes.set([
+          { DisplayValue: 'TEXT', OID: '12', Code: 'TXT' },
+          { DisplayValue: 'NUMERIC', OID: '13', Code: 'NUM' },
+        ]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'TEXT' });
+        component.fieldsTab.markAsPristine();
+
+        component.onResponseTypeChange(row, 'NUMERIC');
+
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('NUMERIC');
+        expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('13');
+        expect(row.get('Edited')?.value).toBeTrue();
+        expect(row.dirty).toBeTrue();
+        expect(component.fieldsTab.dirty).toBeTrue();
+      });
+    });
+
+    /**
+     * Bug 1765555 — `syncDefaultDictionary` must not clobber a DataVision dictionary
+     * (`{OID: 0, Name: 'ANTIBIOTICS'}`) when a response-type change leaves the row on a
+     * dictionary-backed type. Legacy keeps the named dictionary; only a completely empty term
+     * should be replaced with the FOCUS-SUBCRITERIA default
+     * (`Focus/UserFormDefinition.vb:7712-7718`).
+     */
+    describe('syncDefaultDictionary keeps DataVision dictionaries (Bug 1765555)', () => {
+      /** Build a row with `MidicDictionary` and `DictTermsToUse` controls attached. */
+      const rowWithDict = (responseType: string, dict: unknown, terms: unknown = null): FormGroup => {
+        const row = realRow({ Criteria: 'A', FieldID: 1, ResponseType: responseType });
+        row.addControl('MidicDictionary', new FormControl(dict));
+        row.addControl('DictTermsToUse', new FormControl(terms));
+        component.fieldsTab.push(row);
+        return row;
+      };
+
+      it('does not replace a DataVision dictionary when the type stays dictionary-backed', () => {
+        // e.g. FD 76 — SELECT SINGLE row with {OID: 0, Name: 'ANTIBIOTICS'} loaded from legacy.
+        // Switching to SELECT MULTIPLE must not discard it.
+        const row = rowWithDict('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+        component.responseTypes.set([{ DisplayValue: 'SELECT MULTIPLE', OID: '9', Code: 'SM' }]);
+
+        component.onResponseTypeChange(row, 'SELECT MULTIPLE');
+
+        expect(row.get('MidicDictionary')?.value?.Name).toBe('ANTIBIOTICS');
+        expect(row.get('MidicDictionary')?.value?.OID).toBe(0);
+      });
+
+      it('defaults an empty dictionary to FOCUS-SUBCRITERIA when the type is dictionary-backed', () => {
+        // The row has never had a dictionary set: syncDefaultDictionary must supply the default.
+        // DROP DOWN SINGLE SELECT is the one dictionary type that is defaulted rather than mandatory.
+        const row = rowWithDict('TEXT', '');
+        component.responseTypes.set([{ DisplayValue: 'DROP DOWN SINGLE SELECT', OID: '7', Code: 'DD' }]);
+
+        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
+
+        const dict = row.get('MidicDictionary')?.value;
+        expect(dict?.OID).toBe(236);
+        expect(dict?.Name).toBe('FOCUS-SUBCRITERIA');
+        expect(row.get('DictTermsToUse')?.value).toBe('All');
+      });
+
+      it('leaves an empty dictionary empty for SELECT SINGLE, which requires the user to pick one', () => {
+        const row = rowWithDict('TEXT', '');
+        component.responseTypes.set([{ DisplayValue: 'SELECT SINGLE', OID: '8', Code: 'SS' }]);
+
+        component.onResponseTypeChange(row, 'SELECT SINGLE');
+
+        expect(row.get('MidicDictionary')?.value).toBe('');
+        expect(row.get('DictTermsToUse')?.value).toBeNull();
+      });
+
+      it('clears the dictionary when switching away from a dictionary-backed type', () => {
+        const row = rowWithDict('SELECT SINGLE', { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }, 'All');
+        component.responseTypes.set([{ DisplayValue: 'TEXT', OID: '2', Code: 'TX' }]);
+
+        component.onResponseTypeChange(row, 'TEXT');
+
+        expect(row.get('MidicDictionary')?.value).toBe('');
+        expect(row.get('DictTermsToUse')?.value).toBeNull();
+      });
+    });
   });
 
   describe('toolbar add row button', () => {
@@ -2274,6 +2389,125 @@ describe('FieldsTabV2Component', () => {
       component['memberOfNames'] = [];
 
       expect(component.memberOfOptionsFor(row)).toEqual([]);
+    });
+  });
+
+  /**
+   * AB#1760409 — legacy `UserFormDefinition.vb` `BeforeColUpdate` (`MEMBEROF_COLIDX`) refuses a field saved to
+   * ^DD (`LocationToStore` stamped) being added to a GRID; extended here to TAB and GROUP. The refusal shows a
+   * modal and puts Member Of back on the next tick, so the `[value]` binding actually changes and resets the
+   * dropdown.
+   */
+  describe('member of — saved field added to a container', () => {
+    let formDefinitionService: FormDefinitionService;
+
+    beforeEach(() => {
+      formDefinitionService = TestBed.inject(FormDefinitionService);
+      spyOn(formDefinitionService, 'modalWindowConfig').and.callThrough();
+      modalService.show.calls.reset();
+    });
+
+    const saved = (row: FormGroup): FormGroup => {
+      row.get('LocationToStore')?.setValue('^DD(1)');
+      return row;
+    };
+
+    for (const [responseType, label] of [
+      ['GRID', 'Grid'],
+      ['TAB', 'Tab'],
+      ['GROUP', 'Group'],
+    ]) {
+      it(`refuses a saved field joining a ${responseType} and reverts Member Of`, fakeAsync(() => {
+        const [, child] = seedRows(
+          { Criteria: 'Container', FieldID: 9, ResponseType: responseType },
+          { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX' },
+        );
+        saved(child);
+
+        component.onMemberOfChange(child, 'Container');
+
+        expect(formDefinitionService.modalWindowConfig).toHaveBeenCalledWith(
+          `A saved Field Name cannot be added to a ${label} Response Type.`,
+          false,
+          false,
+        );
+        expect(modalService.show).toHaveBeenCalled();
+        // The refused pick is never bound to the container.
+        expect(child.get('MemberOf')?.get('OID')?.value).not.toBe(9);
+
+        tick();
+
+        expect(child.get('MemberOf')?.get('Name')?.value).toBe('');
+        expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+      }));
+    }
+
+    it('reverts to the container the saved field already had, not to blank', fakeAsync(() => {
+      const [, , child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'Tab B', FieldID: 10, ResponseType: 'TAB' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX', MemberOf: 'Tab A' },
+      );
+      child.get('MemberOf')?.get('OID')?.setValue(9);
+      saved(child);
+
+      component.onMemberOfChange(child, 'Tab B');
+      tick();
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('Tab A');
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe(9);
+    }));
+
+    it('lets a new (unsaved) field join a GRID without a modal', fakeAsync(() => {
+      const [, child] = seedRows(
+        { Criteria: 'Grid', FieldID: 9, ResponseType: 'GRID' },
+        { Criteria: 'comment', FieldID: 2, ResponseType: 'COMMENTS' },
+      );
+
+      component.onMemberOfChange(child, 'Grid');
+      tick();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('Grid');
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe(9);
+    }));
+
+    it('lets a saved field clear its Member Of without a modal', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX', MemberOf: 'Tab A' },
+      );
+      child.get('MemberOf')?.get('OID')?.setValue(9);
+      saved(child);
+
+      component.onMemberOfChange(child, '');
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    it('does not refuse the container a saved field already belongs to', () => {
+      const [container, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX', MemberOf: 'Tab A' },
+      );
+      // The server may hand the OID back as a string; the comparison must not be type-sensitive.
+      child.get('MemberOf')?.get('OID')?.setValue('9');
+      saved(child);
+
+      expect(component['isSavedFieldBlockedFromContainer'](child, container.getRawValue())).toBeFalse();
+    });
+
+    it('does not refuse a saved field joining a non-container row', () => {
+      const [other, child] = seedRows(
+        { Criteria: 'Date', FieldID: 9, ResponseType: 'DATE' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX' },
+      );
+      saved(child);
+
+      expect(component['isSavedFieldBlockedFromContainer'](child, other.getRawValue())).toBeFalse();
     });
   });
 

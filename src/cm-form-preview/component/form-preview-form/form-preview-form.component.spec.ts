@@ -956,6 +956,14 @@ describe('FormPreviewFormComponent', () => {
       expect(byTestId(FormPreviewFormTestIds.fieldRulesIcon)).not.toBeNull();
       expect(byTestId(FormPreviewFormTestIds.focusName)).not.toBeNull();
     });
+
+    it('should not render the field rules icon when rules are blocked', () => {
+      component.blockRules = true;
+      renderToolsRow(true);
+      expect(
+        fixture.nativeElement.querySelector(`[data-testid="${FormPreviewFormTestIds.fieldRulesIcon}"]`)
+      ).toBeNull();
+    });
   });
 
   describe('hasError', () => {
