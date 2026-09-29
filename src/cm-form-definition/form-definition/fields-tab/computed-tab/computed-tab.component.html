@@ -19,14 +19,16 @@
       <ng-template pTemplate="body" let-ComputedGridData let-index="rowIndex" formArrayName="ComputedFields">
         <tr formGroupName="{{ index }}" class="computed-tab-row-width">
           <td class="computed-tab-col-width">
-            <cm-dictionary
-              dictionary="FocusDefnComputedFields"
-              [removeCodeDiscribe]="true"
-              [dictLookupID]="lookUpID"
-              [detachFromBody]="true"
-              formControlName="ReferenceField"
-              [attr.data-testid]="testIds.referenceField + '-' + index"
-            ></cm-dictionary>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                dictionary="FocusDefnComputedFields"
+                [removeCodeDiscribe]="true"
+                [dictLookupID]="lookUpID"
+                [detachFromBody]="true"
+                formControlName="ReferenceField"
+                [attr.data-testid]="testIds.referenceField + '-' + index"
+              ></cm-dictionary>
+            </div>
             <span
               class="d-block hasTexError text-invalid"
               [class.invisible]="!ComputedGridData?.get('ReferenceField')?.invalid"

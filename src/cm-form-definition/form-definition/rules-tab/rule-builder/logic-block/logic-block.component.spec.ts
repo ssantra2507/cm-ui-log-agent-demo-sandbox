@@ -254,6 +254,85 @@ describe('LogicBlockComponent', () => {
     });
   });
 
+  // `cm-dictionary`'s `[value]` setter re-runs on every new reference and blanks the typed text for an
+  // empty term, so the getter must hand back the same object while the resolved term is unchanged.
+  describe('fieldTerm getter — stable reference', () => {
+    beforeEach(() => {
+      // A fresh object per call, exactly as the real `fieldTermForId` (`{ ...EMPTY_DICT }`) returns.
+      svc.fieldTermForId.and.callFake(() => ({ OID: 0, Code: '', Name: '' }));
+    });
+
+    it('should return the same empty term reference across reads for a new condition', () => {
+      component.condition = makeCondition();
+      const first = component.fieldTerm;
+      const second = component.fieldTerm;
+      expect(second).toBe(first);
+      expect(first).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should return the same reference for an unchanged backfilled term', () => {
+      component.condition = makeCondition({ FieldID: 7, FieldTerm: { OID: 0, Code: 'C', Name: 'MyField' } });
+      const first = component.fieldTerm;
+      expect(component.fieldTerm).toBe(first);
+      expect(first.OID).toBe(7);
+    });
+
+    it('should return the same reference for a partial term missing Name and Code', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 5 } });
+      const first = component.fieldTerm;
+      component.condition.get('FieldTerm')!.setValue({ OID: 5 });
+      expect(component.fieldTerm).toBe(first);
+    });
+
+    it('should return the new term when the OID changes', () => {
+      component.condition = makeCondition();
+      const empty = component.fieldTerm;
+      const picked = { OID: 9, Code: '', Name: 'Picked' };
+      component.condition.get('FieldTerm')!.setValue(picked);
+      expect(component.fieldTerm).not.toBe(empty);
+      expect(component.fieldTerm).toBe(picked);
+    });
+
+    it('should return the new term when only the Name changes', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 9, Code: '', Name: 'Before' } });
+      const before = component.fieldTerm;
+      const after = { OID: 9, Code: '', Name: 'After' };
+      component.condition.get('FieldTerm')!.setValue(after);
+      expect(component.fieldTerm).not.toBe(before);
+      expect(component.fieldTerm).toBe(after);
+    });
+
+    it('should return the new term when only the Code changes', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 9, Code: 'A', Name: 'F' } });
+      const before = component.fieldTerm;
+      const after = { OID: 9, Code: 'B', Name: 'F' };
+      component.condition.get('FieldTerm')!.setValue(after);
+      expect(component.fieldTerm).not.toBe(before);
+      expect(component.fieldTerm).toBe(after);
+    });
+
+    it('should return a new empty reference after a field is cleared', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 9, Code: '', Name: 'F' } });
+      const picked = component.fieldTerm;
+      component.condition.get('FieldTerm')!.setValue(null);
+      const cleared = component.fieldTerm;
+      expect(cleared).not.toBe(picked);
+      expect(cleared.OID).toBe(0);
+      expect(component.fieldTerm).toBe(cleared);
+    });
+
+    it('should tolerate an undefined resolved term', () => {
+      svc.fieldTermForId.and.returnValue(undefined as unknown as DictTerm);
+      component.condition = makeCondition();
+      expect(component.fieldTerm).toBeUndefined();
+      // With a cached empty term, an undefined resolution compares equal (all fields default) — no churn.
+      svc.fieldTermForId.and.callFake(() => ({ OID: 0, Code: '', Name: '' }));
+      const empty = component.fieldTerm;
+      svc.fieldTermForId.and.returnValue(undefined as unknown as DictTerm);
+      expect(component.fieldTerm).toBe(empty);
+    });
+  });
+
   describe('hasFieldSelected getter', () => {
     it('should return true when FieldID is set', () => {
       component.condition = makeCondition({ FieldID: 1 });

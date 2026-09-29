@@ -2971,14 +2971,102 @@ describe('FieldsTabV2Component', () => {
   });
 
   describe('response type lock', () => {
-    it('defers entirely to FieldTabService.isResponseTypeDisabled', () => {
+    it('defers to FieldTabService.isResponseTypeDisabled when a type is set', () => {
       const isResponseTypeDisabled = spyOn(TestBed.inject(FieldTabService), 'isResponseTypeDisabled').and.returnValue(
         true as never,
       );
-      const [row] = seedRows({ Criteria: 'A' });
+      const [row] = seedRows({ Criteria: 'A', ResponseType: 'TEXT' });
 
       expect(component.isResponseTypeLocked(row)).toBeTrue();
       expect(isResponseTypeDisabled).toHaveBeenCalledWith(row, false, false);
+    });
+
+    /**
+     * A saved single-select row the user blanked: the service would lock it (`''` is not on its changeable
+     * list), leaving no way to pick a type again. A blank type only takes the row-level locks.
+     */
+    it('does not lock a cleared type through the response-type rule', () => {
+      const service = TestBed.inject(FieldTabService);
+      const isResponseTypeDisabled = spyOn(service, 'isResponseTypeDisabled').and.returnValue(true as never);
+      const fieldDisableCheck = spyOn(service, 'fieldDisableCheck').and.returnValue(false as never);
+      const [row] = seedRows({ Criteria: 'A', ResponseType: 'SELECT SINGLE' });
+      row.get('LocationToStore')?.setValue('STORED');
+      row.get('ResponseValidation')?.get('Name')?.setValue('');
+
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+      expect(isResponseTypeDisabled).not.toHaveBeenCalled();
+      expect(fieldDisableCheck).toHaveBeenCalledWith(row, false, false);
+    });
+
+    it('still applies the row-level locks to a cleared type', () => {
+      spyOn(TestBed.inject(FieldTabService), 'fieldDisableCheck').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A' });
+
+      expect(component.isResponseTypeLocked(row)).toBeTrue();
+    });
+
+    it('treats a null response type name as cleared', () => {
+      const fieldDisableCheck = spyOn(TestBed.inject(FieldTabService), 'fieldDisableCheck').and.returnValue(
+        false as never,
+      );
+      const [row] = seedRows({ Criteria: 'A' });
+      row.get('ResponseValidation')?.get('Name')?.setValue(null);
+
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+      expect(fieldDisableCheck).toHaveBeenCalled();
+    });
+
+    it('does not lock and does not throw for a null row', () => {
+      expect(component.isResponseTypeLocked(null as never)).toBeFalse();
+    });
+
+    it('is not locked when the service is absent', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      (component as unknown as { fieldTabService: unknown }).fieldTabService = undefined;
+
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+      row.get('ResponseValidation')?.get('Name')?.setValue('TEXT');
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+    });
+  });
+
+  describe('response type options for a stored row the user cleared', () => {
+    beforeEach(() => {
+      component.singleResponseTypes.set([{ DisplayValue: 'SELECT SINGLE' }]);
+      component.responseTypes.set([{ DisplayValue: 'TEXT' }]);
+    });
+
+    /** Re-picking a type must not widen a saved single-select row to one that orphans the stored value. */
+    it('keeps a cleared stored row on the single-select list', () => {
+      const row = realRow({ ResponseType: 'SELECT SINGLE' });
+      row.get('LocationToStore')?.setValue('STORED');
+      row.get('ResponseValidation')?.get('Name')?.setValue('');
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.singleResponseTypes());
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'SELECT SINGLE', text: 'SELECT SINGLE' }]);
+    });
+
+    it('keeps a stored row with a null type on the single-select list', () => {
+      const row = realRow();
+      row.get('LocationToStore')?.setValue('STORED');
+      row.get('ResponseValidation')?.get('Name')?.setValue(null);
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.singleResponseTypes());
+    });
+
+    it('offers the full list to a cleared row that was never stored', () => {
+      const row = realRow();
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.responseTypes());
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
+    });
+
+    it('offers the full list to a stored row of a non-single type', () => {
+      const row = realRow({ ResponseType: 'TEXT' });
+      row.get('LocationToStore')?.setValue('STORED');
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.responseTypes());
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
     });
   });
 

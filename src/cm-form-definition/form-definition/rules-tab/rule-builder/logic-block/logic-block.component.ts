@@ -367,6 +367,31 @@ export class LogicBlockComponent implements OnChanges {
    * rather than in `FieldTerm` — `UserFormDefinition.vb:12854-12861`), or one resolved from `FieldID`
    * when only the id is present (a hydrated rule). */
   public get fieldTerm(): DictTerm {
+    return this.stableFieldTerm(this.resolveFieldTerm());
+  }
+
+  /** Last term handed to the picker's `[value]` — see {@link stableFieldTerm}. */
+  private lastFieldTerm: DictTerm | null = null;
+
+  /** Returns the previous term object when the resolved term is unchanged. `cm-dictionary`'s `value`
+   * setter re-runs on every new reference and blanks `valueName` for an empty term, so a fresh
+   * `{ OID: 0, Name: '' }` per change detection (a new condition) wiped what the user was typing before
+   * the typeahead debounce fired — the lookup then went out with the default `Input: '?'`. */
+  private stableFieldTerm(next: DictTerm): DictTerm {
+    const prev = this.lastFieldTerm;
+    if (
+      prev &&
+      (prev.OID ?? 0) === (next?.OID ?? 0) &&
+      (prev.Name ?? '') === (next?.Name ?? '') &&
+      (prev.Code ?? '') === (next?.Code ?? '')
+    ) {
+      return prev;
+    }
+    this.lastFieldTerm = next;
+    return next;
+  }
+
+  private resolveFieldTerm(): DictTerm {
     const term = this.condition?.get('FieldTerm')?.value as DictTerm;
     if (term?.OID) {
       return term;
