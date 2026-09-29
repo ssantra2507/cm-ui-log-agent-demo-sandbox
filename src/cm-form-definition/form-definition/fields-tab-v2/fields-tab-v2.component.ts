@@ -88,9 +88,6 @@ type ResponseTypeMap = Record<string, ResponseTypeOption[]>;
  */
 const GRID_ROW_KEY = '__gridRowKey' as const;
 
-/** Default dictionary for the dictionary types — mirrors `ResponseSelectMultipleComponent.defaultValue`. */
-const DEFAULT_FOCUS_DICTIONARY = { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' };
-
 /**
  * Response types that are incomplete until their Customizations panel is filled in: the Categorical /
  * Radio Group tables, the Elapsed family's start/end fields, and the dictionary types' dictionary. Picking
@@ -782,6 +779,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     row.get('Edited')?.setValue(data?.Edited, { emitEvent: false });
     row.get('isCustomize')?.setValue(!!data?.isCustomize, { emitEvent: false });
     row.get('MemberOfDisabled')?.setValue(this.isMemberOfDisabled(data), { emitEvent: false });
+    // A dictionary-backed row saved before the dictionary was required carries no dictionary at all
+    // (`Dictionary: 'None'`), and `dictionaryRequiredForDictionaryTypes` would fail it the moment it
+    // loaded — a definition that used to save cleanly arriving invalid, with the only way back being to
+    // open every such row's Customizations panel so `ResponseSelectMultipleComponent` fills the default
+    // in. It is filled in here instead, so the row loads with the same working default a newly typed row
+    // gets and the save gate is never blocked by data the user never had a chance to fix.
+    this.fieldTabService?.applyDefaultDictionary(row, { emitEvent: false });
     this.applyActiveEnablement(row, deactivatedNames);
     this.applyMandatoryEnablement(row);
   }
@@ -1831,6 +1835,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           return;
         }
         row.patchValue(data);
+        // Same heal as `applyStoredValues`: the definition being copied from can be as old as any other.
+        this.fieldTabService?.applyDefaultDictionary(row);
         const fieldId = this.nextFieldId();
         this.fieldsTab?.push(row);
         row.get('FieldID')?.setValue(fieldId);
@@ -2051,6 +2057,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * (`FieldTabService.dictionaryRequiredForDictionaryTypes`), so clearing the dictionary still invalidates
    * the row while a freshly typed row starts from a working dictionary instead of an empty one — and
    * `CONFIG_REQUIRED_RESPONSE_TYPES` opens their panel so the default is visible, not silent.
+   *
+   * The fill itself is `FieldTabService.applyDefaultDictionary`, shared with the hydration paths
+   * (`applyStoredValues`, `appendCopiedFields`) so a row that arrives from storage without a dictionary is
+   * healed the same way a row that has just been typed is.
    */
   private syncDefaultDictionary(row: FormGroup, responseType: string | undefined, previous: string | undefined): void {
     const dictionary = row?.get('MidicDictionary');
@@ -2066,16 +2076,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       return;
     }
-    if (dictionary && !(+dictionary.value?.OID > 0)) {
-      this.suppressRowEvents++;
-      try {
-        dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY });
-        if (!row.get('DictTermsToUse')?.value) {
-          row.get('DictTermsToUse')?.setValue('All');
-        }
-      } finally {
-        this.suppressRowEvents--;
-      }
+    this.suppressRowEvents++;
+    try {
+      this.fieldTabService?.applyDefaultDictionary(row);
+    } finally {
+      this.suppressRowEvents--;
     }
   }
 

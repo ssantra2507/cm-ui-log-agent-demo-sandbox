@@ -7,7 +7,12 @@ import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { constantSubTabs, warningMessages } from 'src/cm-core/classes/constant';
+import {
+  constantSubTabs,
+  warningMessages,
+  DICTIONARY_BACKED_RESPONSE_TYPES,
+  DEFAULT_FOCUS_DICTIONARY,
+} from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 @Injectable({
@@ -192,7 +197,12 @@ export class FieldTabService {
       StartTimeFieldID: new FormControl(''),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
-      MidicDictionary: new FormControl('', { validators: [this.customValidators.dictionaryRequiredValidator()] }),
+      MidicDictionary: new FormControl('', {
+        validators: [
+          this.customValidators.dictionaryRequiredValidator(),
+          this.dictionaryRequiredForDictionaryTypes(),
+        ],
+      }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
@@ -209,6 +219,7 @@ export class FieldTabService {
     // exists to be their `parent` — so categoricalSourceFieldRequired's first pass always
     // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
     fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('MidicDictionary')?.updateValueAndValidity({ onlySelf: true });
     return fieldFormGroup;
   }
 
@@ -252,6 +263,60 @@ export class FieldTabService {
       const term = control?.value;
       return term?.Name || +term?.OID > 0 ? null : { required: true };
     };
+  }
+
+  /**
+   * `MidicDictionary`'s own `dictionaryRequiredValidator` only objects to an explicitly empty term
+   * (`OID: 0`) — it treats the field's initial `''` as valid, so the field was never actually required in
+   * practice. For every dictionary-backed type the dictionary drives the field's whole option list, so all
+   * three get a real required check, and the `Single/Multi-Select` panel marks the label accordingly.
+   *
+   * A row only ever reaches the user already satisfying this check: `applyDefaultDictionary` below supplies
+   * the default on every path that produces a dictionary-backed row — a response-type change
+   * (`FieldsTabV2Component.syncDefaultDictionary`), hydration from a stored definition, and fields copied
+   * from another definition — so a definition saved before this check existed with `Dictionary: 'None'` is
+   * healed as it loads rather than arriving invalid with no way back. What the check catches is the user
+   * clearing the picker themselves, which is the one empty dictionary nothing should silently refill.
+   */
+  private dictionaryRequiredForDictionaryTypes(): ValidatorFn {
+    return (control) => {
+      const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
+      if (!DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
+        return null;
+      }
+      const term = control?.value;
+      return term?.Name || +term?.OID > 0 ? null : { required: true };
+    };
+  }
+
+  /**
+   * Give a dictionary-backed row the `FOCUS-SUBCRITERIA` / `All` default when it has no dictionary of its
+   * own, and report whether it needed one. A no-op on every other response type, and on a row that already
+   * names a dictionary.
+   *
+   * The "already has one" test matches `dictionaryRequiredForDictionaryTypes` exactly — `Name` counts as
+   * well as `OID`, since a lookup can hand back a code-only term — so the two can never disagree and write
+   * a default over a dictionary the validator was happy with.
+   *
+   * `emitEvent: false` is for the hydration callers, which fill a whole definition in and then bring the
+   * `FormArray` back in step once.
+   */
+  public applyDefaultDictionary(row, options: { emitEvent?: boolean } = {}): boolean {
+    const dictionary = row?.get('MidicDictionary');
+    const responseType = row?.get('ResponseValidation')?.get('Name')?.value;
+    if (!dictionary || !DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
+      return false;
+    }
+    const term = dictionary.value;
+    if (term?.Name || +term?.OID > 0) {
+      return false;
+    }
+    dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY }, options);
+    const termsToUse = row.get('DictTermsToUse');
+    if (!termsToUse?.value) {
+      termsToUse?.setValue('All', options);
+    }
+    return true;
   }
 
   getCategoricalGroup(subItem): FormGroup {

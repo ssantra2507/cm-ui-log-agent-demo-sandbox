@@ -183,6 +183,13 @@ describe('ResponseSelectMultipleComponent', () => {
           }),
         ]),
         MidicDictionary: new FormControl(''),
+        // The panel only ever opens on a dictionary-backed row, and the fill is now the service's
+        // `applyDefaultDictionary`, which reads the row's response type before writing anything.
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('SELECT MULTIPLE'),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
       });
 
       component.definitionGridData = mockFormGroup;
@@ -191,8 +198,41 @@ describe('ResponseSelectMultipleComponent', () => {
 
       component.ngOnInit();
 
+      // `as unknown`: the control was built from `''`, so its inferred type is `string`.
+      expect(mockFormGroup.get('MidicDictionary').value as unknown).toEqual({
+        OID: 236,
+        Name: 'FOCUS-SUBCRITERIA',
+        Code: '',
+      });
       expect(mockFormGroup.get('DictTermsToUse').value).toBe('All');
       expect(component.previousValue).toBe('All');
+    });
+
+    it('leaves a dictionary the row already has, and the term subset with it', () => {
+      // Re-opening the panel must not re-run the default over the user's own pick — and a DataVision
+      // dictionary (`OID: 0`, Bug 1765555) counts as the user's own pick.
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({}) })]),
+        SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl({}) })]),
+        SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl({ Name: 'Term' }) })]),
+        MidicDictionary: new FormControl({ OID: 0, Name: 'ANTIBIOTICS', Code: '' }),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('SELECT MULTIPLE'),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      spyOn(fieldTabService.selectTerm, 'next');
+      spyOn(component, 'procedureChanged');
+
+      component.ngOnInit();
+
+      expect(mockFormGroup.get('MidicDictionary').value?.Name).toBe('ANTIBIOTICS');
+      expect(mockFormGroup.get('DictTermsToUse').value).toBe('Selected');
+      expect(component.previousValue).toBe('Selected');
     });
   });
 

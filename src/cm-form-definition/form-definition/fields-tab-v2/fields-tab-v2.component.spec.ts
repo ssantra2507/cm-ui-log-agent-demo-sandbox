@@ -10,6 +10,7 @@ import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
+import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -148,6 +149,27 @@ describe('FieldsTabV2Component', () => {
               ),
             isResponseTypeDisabled: () => false,
             fieldFacilityCheckForRDE: () => false,
+            // Mirrors the real service: the FOCUS-SUBCRITERIA default for a dictionary-backed row that
+            // names no dictionary of its own, and a no-op everywhere else. The component calls this from
+            // both the response-type change and the two hydration paths, so the stub has to behave rather
+            // than just exist.
+            applyDefaultDictionary: (row: FormGroup, options: { emitEvent?: boolean } = {}) => {
+              const dictionary = row?.get('MidicDictionary');
+              const responseType = row?.get('ResponseValidation')?.get('Name')?.value as string;
+              if (!dictionary || !DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
+                return false;
+              }
+              const term = dictionary.value as { Name?: string; OID?: number } | string;
+              if (typeof term === 'object' && (term?.Name || +term?.OID > 0)) {
+                return false;
+              }
+              dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY }, options);
+              const termsToUse = row.get('DictTermsToUse');
+              if (!termsToUse?.value) {
+                termsToUse?.setValue('All', options);
+              }
+              return true;
+            },
             // Panel-only validity: the real service clones the row through populateFieldTable and drops
             // `Criteria`, so the customize panel's own fields are all that is left. The seeded clone
             // carries no validators, i.e. "panel valid" — tests that need a blocked panel reassign this.
@@ -2158,11 +2180,16 @@ describe('FieldsTabV2Component', () => {
      * (`Focus/UserFormDefinition.vb:7712-7718`).
      */
     describe('syncDefaultDictionary keeps DataVision dictionaries (Bug 1765555)', () => {
-      /** Build a row with `MidicDictionary` and `DictTermsToUse` controls attached. */
+      /**
+       * Build a row holding `dict` / `terms`.
+       *
+       * Written, not `addControl`ed: `realRow` already carries both controls, and `FormGroup.addControl`
+       * hands back the existing control rather than replacing it — so adding them here left every row on
+       * the empty dictionary `realRow` built, and the seeded dictionary this suite is about never arrived.
+       */
       const rowWithDict = (responseType: string, dict: unknown, terms: unknown = null): FormGroup => {
-        const row = realRow({ Criteria: 'A', FieldID: 1, ResponseType: responseType });
-        row.addControl('MidicDictionary', new FormControl(dict));
-        row.addControl('DictTermsToUse', new FormControl(terms));
+        const row = realRow({ Criteria: 'A', FieldID: 1, ResponseType: responseType, MidicDictionary: dict });
+        row.get('DictTermsToUse')?.setValue(terms);
         component.fieldsTab.push(row);
         return row;
       };
@@ -2179,29 +2206,27 @@ describe('FieldsTabV2Component', () => {
         expect(row.get('MidicDictionary')?.value?.OID).toBe(0);
       });
 
-      it('defaults an empty dictionary to FOCUS-SUBCRITERIA when the type is dictionary-backed', () => {
-        // The row has never had a dictionary set: syncDefaultDictionary must supply the default.
-        // DROP DOWN SINGLE SELECT is the one dictionary type that is defaulted rather than mandatory.
-        const row = rowWithDict('TEXT', '');
-        component.responseTypes.set([{ DisplayValue: 'DROP DOWN SINGLE SELECT', OID: '7', Code: 'DD' }]);
+      // All three dictionary types get the default, not just DROP DOWN SINGLE SELECT: the dictionary is
+      // required on all three (`dictionaryRequiredForDictionaryTypes`), so a row left with an empty picker
+      // would be born invalid.
+      for (const [responseType, oid, code] of [
+        ['DROP DOWN SINGLE SELECT', '7', 'DD'],
+        ['SELECT SINGLE', '8', 'SS'],
+        ['SELECT MULTIPLE', '9', 'SM'],
+      ]) {
+        it(`defaults an empty dictionary to FOCUS-SUBCRITERIA on ${responseType}`, () => {
+          // The row has never had a dictionary set: syncDefaultDictionary must supply the default.
+          const row = rowWithDict('TEXT', '');
+          component.responseTypes.set([{ DisplayValue: responseType, OID: oid, Code: code }]);
 
-        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
+          component.onResponseTypeChange(row, responseType);
 
-        const dict = row.get('MidicDictionary')?.value;
-        expect(dict?.OID).toBe(236);
-        expect(dict?.Name).toBe('FOCUS-SUBCRITERIA');
-        expect(row.get('DictTermsToUse')?.value).toBe('All');
-      });
-
-      it('leaves an empty dictionary empty for SELECT SINGLE, which requires the user to pick one', () => {
-        const row = rowWithDict('TEXT', '');
-        component.responseTypes.set([{ DisplayValue: 'SELECT SINGLE', OID: '8', Code: 'SS' }]);
-
-        component.onResponseTypeChange(row, 'SELECT SINGLE');
-
-        expect(row.get('MidicDictionary')?.value).toBe('');
-        expect(row.get('DictTermsToUse')?.value).toBeNull();
-      });
+          const dict = row.get('MidicDictionary')?.value;
+          expect(dict?.OID).toBe(236);
+          expect(dict?.Name).toBe('FOCUS-SUBCRITERIA');
+          expect(row.get('DictTermsToUse')?.value).toBe('All');
+        });
+      }
 
       it('clears the dictionary when switching away from a dictionary-backed type', () => {
         const row = rowWithDict('SELECT SINGLE', { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }, 'All');
@@ -2539,6 +2564,46 @@ describe('FieldsTabV2Component', () => {
        */
       expect((component.fieldsTab.value as { Criteria: string }[]).map((row) => row.Criteria)).toEqual(['A', 'B']);
       expect(component.fieldsTab.valid).toBeTrue();
+    });
+
+    /**
+     * A definition saved before the dictionary became required carries `Dictionary: 'None'` on its
+     * dictionary-backed rows, which `dictionaryRequiredForDictionaryTypes` fails. Nothing opens those rows'
+     * panels on load, so without the heal the definition would open invalid and stay unsaveable until the
+     * user had visited every one of them — so the default is applied as the row hydrates.
+     */
+    it('gives a stored dictionary-backed row the default dictionary it was saved without', () => {
+      hydrate(
+        { Criteria: 'Old drop down', FieldID: 1, Active: true, ResponseValidation: { Name: 'DROP DOWN SINGLE SELECT' } },
+        { Criteria: 'Old select', FieldID: 2, Active: true, ResponseValidation: { Name: 'SELECT MULTIPLE' } },
+      );
+
+      [0, 1].forEach((index) => {
+        expect(component.fieldsTab.at(index).get('MidicDictionary')?.value).toEqual({ ...DEFAULT_FOCUS_DICTIONARY });
+        expect(component.fieldsTab.at(index).get('DictTermsToUse')?.value).toBe('All');
+      });
+      expect(component.fieldsTab.valid).toBeTrue();
+    });
+
+    it('keeps the dictionary a stored row already has', () => {
+      // Including a DataVision dictionary, whose OID is legitimately 0 (Bug 1765555) — the heal must read
+      // it as "already has one" exactly as the validator does.
+      hydrate({
+        Criteria: 'Antibiotics',
+        FieldID: 1,
+        Active: true,
+        ResponseValidation: { Name: 'SELECT SINGLE' },
+        MidicDictionary: { OID: 0, Name: 'ANTIBIOTICS', Code: '' },
+      });
+
+      expect(component.fieldsTab.at(0).get('MidicDictionary')?.value?.Name).toBe('ANTIBIOTICS');
+      expect(component.fieldsTab.at(0).get('DictTermsToUse')?.value).toBeNull();
+    });
+
+    it('leaves a stored row that takes no dictionary alone', () => {
+      hydrate({ Criteria: 'Notes', FieldID: 1, Active: true, ResponseValidation: { Name: 'TEXT' } });
+
+      expect(component.fieldsTab.at(0).get('MidicDictionary')?.value).toBe('');
     });
 
     it('locks the Active box of a container whose own container is switched off', () => {

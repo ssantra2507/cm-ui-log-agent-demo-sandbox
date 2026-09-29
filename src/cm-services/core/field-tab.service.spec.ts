@@ -203,6 +203,77 @@ describe('FieldTabService', () => {
     });
   });
 
+  // ─── applyDefaultDictionary ───────────────────────────────────────────────
+
+  /**
+   * The other half of the required check above: every path that produces a dictionary-backed row runs this,
+   * so the check only ever fires on a dictionary the *user* cleared. Without it a definition saved with
+   * `Dictionary: 'None'` would load invalid — the row's panel is the only other thing that fills the
+   * default in, and nothing opens it on load.
+   */
+  describe('applyDefaultDictionary', () => {
+    const rowFor = (responseType: string, dictionary: unknown = '', terms: unknown = null): FormGroup => {
+      const row = service.populateFieldTable(null);
+      row.patchValue({ ResponseValidation: { Name: responseType } });
+      row.get('MidicDictionary')?.setValue(dictionary);
+      row.get('DictTermsToUse')?.setValue(terms);
+      return row;
+    };
+
+    for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
+      it(`fills the default in, and reports that it did, on an empty ${responseType} row`, () => {
+        const row = rowFor(responseType);
+
+        expect(service.applyDefaultDictionary(row)).toBeTrue();
+        expect(row.get('MidicDictionary')?.value).toEqual({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' });
+        expect(row.get('DictTermsToUse')?.value).toBe('All');
+        // The whole point: the row is saveable the moment it loads.
+        expect(row.get('MidicDictionary')?.valid).toBeTrue();
+      });
+    }
+
+    it('does not touch a row that already names a dictionary', () => {
+      // A DataVision dictionary's OID is legitimately 0 (Bug 1765555), so `Name` is what makes it a
+      // dictionary — the same test the validator applies.
+      const row = rowFor('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+
+      expect(service.applyDefaultDictionary(row)).toBeFalse();
+      expect(row.get('MidicDictionary')?.value?.Name).toBe('ANTIBIOTICS');
+      expect(row.get('DictTermsToUse')?.value).toBeNull();
+    });
+
+    it('keeps a term subset the row was saved with', () => {
+      const row = rowFor('SELECT MULTIPLE', '', 'Selected');
+
+      expect(service.applyDefaultDictionary(row)).toBeTrue();
+      expect(row.get('DictTermsToUse')?.value).toBe('Selected');
+    });
+
+    it('is a no-op on a response type that takes no dictionary', () => {
+      const row = rowFor('DATE');
+
+      expect(service.applyDefaultDictionary(row)).toBeFalse();
+      expect(row.get('MidicDictionary')?.value).toBe('');
+      expect(row.get('DictTermsToUse')?.value).toBeNull();
+    });
+
+    it('survives a row that has no dictionary controls at all', () => {
+      expect(service.applyDefaultDictionary(new FormGroup({}))).toBeFalse();
+      expect(service.applyDefaultDictionary(null)).toBeFalse();
+    });
+
+    it('writes without emitting when the caller is filling a whole definition in', () => {
+      const row = rowFor('SELECT SINGLE');
+      const seen: unknown[] = [];
+      row.get('MidicDictionary')?.valueChanges?.subscribe((value) => seen.push(value));
+
+      service.applyDefaultDictionary(row, { emitEvent: false });
+
+      expect(seen).toEqual([]);
+      expect(row.get('MidicDictionary')?.value?.OID).toBe(236);
+    });
+  });
+
   // ─── getSubCriteria ───────────────────────────────────────────────────────
 
   describe('getSubCriteria', () => {

@@ -142,6 +142,20 @@ export const DICTIONARY_BACKED_RESPONSE_TYPES: ReadonlySet<string> = new Set([
   constantSubTabs.selectMultiple,
 ]);
 
+/**
+ * The dictionary a dictionary-backed row starts from when it has none of its own — written by
+ * `FieldTabService.applyDefaultDictionary`, which is the single place that decides a row needs it.
+ * Lives here rather than in one of its three callers (`FieldsTabV2Component`, the legacy
+ * `FieldsTabComponent`, `ResponseSelectMultipleComponent`) because all three used to hold their own copy
+ * of the literal, and a default that disagrees between the grid and its panel reads as the panel having
+ * changed the user's dictionary.
+ */
+export const DEFAULT_FOCUS_DICTIONARY: Readonly<{ OID: number; Name: string; Code: string }> = {
+  OID: 236,
+  Name: 'FOCUS-SUBCRITERIA',
+  Code: '',
+};
+
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
 }
