@@ -430,7 +430,7 @@ cm-app-fields-tab-v2 {
   // `opacity: .5` is Alloy's disabled cue — the same one the row's disabled Active/Required boxes get.
   &__drag-handle--disabled {
     opacity: 0.5;
-    cursor: not-allowed;
+    cursor: default;
   }
 
   /**
