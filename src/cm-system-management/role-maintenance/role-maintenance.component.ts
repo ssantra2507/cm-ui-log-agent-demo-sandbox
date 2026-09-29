@@ -51,9 +51,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   sortField = '';
   sortOrder: number | null = 1;
 
-  /** Tracks whether the user has ever selected a role (for toast on full deselection) */
-  hadSelection = false;
-
   /** Loading state */
   loading = true;
 
@@ -284,7 +281,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       this.selectedRoleIDs.delete(roleID);
     } else {
       this.selectedRoleIDs.add(roleID);
-      this.hadSelection = true;
     }
   }
 
@@ -299,7 +295,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       this.filteredRoles.forEach((r) => this.selectedRoleIDs.delete(r.RoleID));
     } else {
       this.filteredRoles.forEach((r) => this.selectedRoleIDs.add(r.RoleID));
-      this.hadSelection = true;
     }
   }
 
@@ -354,9 +349,7 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   /** Open confirmation modal for the reset action */
   confirmReset(): void {
     if (this.selectedCount === 0) {
-      if (this.hadSelection) {
-        this.toastService.genericToast('No roles selected.', '', 'warning');
-      }
+      this.toastService.genericToast('No roles selected.', '', 'warning');
       return;
     }
 
@@ -384,6 +377,11 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
         this.spinner?.hide();
         // Legacy writes no row at save time — the reset is recorded as DataSaved on the exit log
         this.dataSaved = true;
+        // RoleMaintenanceClear releases the lock server-side; the backend re-acquires it
+        // and returns the new LockID so the form stays protected while still open.
+        if (response.LockID) {
+          this.lockID = response.LockID;
+        }
         this.toastService.genericToast(
           'Security reset complete',
           `Security reset for ${response.AffectedRoleCount} role(s).`,

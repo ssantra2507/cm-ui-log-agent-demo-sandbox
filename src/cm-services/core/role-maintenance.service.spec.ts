@@ -243,6 +243,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 3,
         AffectedUserCount: 25,
         ResetTimestamp: '2026-09-24T15:45:00Z',
+        LockID: 12346,
       };
 
       service.resetRoleSecurity(roleIDs).subscribe((response) => {
@@ -264,6 +265,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 1,
         AffectedUserCount: 8,
         ResetTimestamp: '2026-09-24T16:00:00Z',
+        LockID: 12346,
       };
 
       service.resetRoleSecurity(roleIDs).subscribe((response) => {
@@ -283,6 +285,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 0,
         AffectedUserCount: 0,
         ResetTimestamp: '2026-09-24T16:10:00Z',
+        LockID: 12346,
       };
 
       service.resetRoleSecurity(roleIDs).subscribe((response) => {
@@ -301,6 +304,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 50,
         AffectedUserCount: 500,
         ResetTimestamp: '2026-09-24T16:20:00Z',
+        LockID: 12346,
       };
 
       service.resetRoleSecurity(roleIDs).subscribe((response) => {
@@ -350,6 +354,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 1,
         AffectedUserCount: 12,
         ResetTimestamp: '2026-09-24T17:00:00Z',
+        LockID: 12346,
       };
 
       service.resetSingleRoleSecurity(roleID).subscribe((response) => {
@@ -383,6 +388,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 0,
         AffectedUserCount: 0,
         ResetTimestamp: '2026-09-24T17:20:00Z',
+        LockID: 12346,
       };
 
       service.resetSingleRoleSecurity(roleID).subscribe((response) => {
@@ -509,6 +515,7 @@ describe('RoleMaintenanceService', () => {
         AffectedRoleCount: 2,
         AffectedUserCount: 20,
         ResetTimestamp: '2026-09-24T18:00:00Z',
+        LockID: 12346,
       };
 
       service.getRoles().subscribe((response) => {
