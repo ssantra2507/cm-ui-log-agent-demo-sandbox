@@ -426,6 +426,13 @@ cm-app-fields-tab-v2 {
     }
   }
 
+  // The open-config row's grip: shown so the row doesn't lose its affordance, but not draggable.
+  // `opacity: .5` is Alloy's disabled cue — the same one the row's disabled Active/Required boxes get.
+  &__drag-handle--disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   /**
    * The required marker on a column header, matching `.required-table-header-col` on the legacy tab:
    * red, and appended by CSS so the caption stays a clean string for the header template to print.

@@ -65,7 +65,10 @@
 
     <div *dxTemplate="let cell of 'dragCell'" class="fields-tab-v2__cell fields-tab-v2__drag">
  
-      @if (!isRowReadOnly(cell.data)) {
+      <!-- The open-config row keeps its grip, greyed out; without the handle class it cannot start a drag. -->
+      @if (isConfigOpen(cell.data) && !isRowLocked(cell.data)) {
+      <i class="si-grip-vertical fields-tab-v2__drag-handle--disabled" aria-hidden="true"></i>
+      } @else if (!isRowReadOnly(cell.data)) {
       <i class="si-grip-vertical fields-tab-v2__drag-handle" aria-hidden="true"></i>
       }
     </div>
