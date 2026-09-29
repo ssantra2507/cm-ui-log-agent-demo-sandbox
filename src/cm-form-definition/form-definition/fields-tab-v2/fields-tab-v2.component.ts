@@ -543,9 +543,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * restricted to the single-select list, because widening it would orphan the stored value.
    */
   public responseTypeOptionsFor(row: FormGroup): ResponseTypeOption[] {
-    const current = row?.get('ResponseValidation')?.get('Name')?.value;
-    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
-    if (row?.get('LocationToStore')?.value && isSingle) {
+    if (this.isStoredSingleSelectRow(row)) {
       return this.singleResponseTypes();
     }
     return this.isRdeForm ? this.rdeResponseTypes() : this.responseTypes();
@@ -553,12 +551,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /** `responseTypeOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. */
   public responseTypeItemsFor(row: FormGroup): ISymplDropdownOption[] {
-    const current = row?.get('ResponseValidation')?.get('Name')?.value;
-    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
-    if (row?.get('LocationToStore')?.value && isSingle) {
+    if (this.isStoredSingleSelectRow(row)) {
       return this.singleResponseTypeItems();
     }
     return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+  }
+
+  /**
+   * A saved (`LocationToStore`) row whose type is single-select — or has just been cleared. A saved row
+   * of any other storing type is locked (`isResponseTypeLocked`) and cannot be cleared, so a saved row
+   * the user *has* blanked was single-select; keeping it on the single-select list means re-picking a
+   * type cannot widen it to one that orphans the stored value.
+   */
+  private isStoredSingleSelectRow(row: FormGroup): boolean {
+    const current = row?.get('ResponseValidation')?.get('Name')?.value;
+    const isSingle = !current || current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
+    return !!row?.get('LocationToStore')?.value && isSingle;
   }
 
 
@@ -1299,8 +1307,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled;
   }
 
-  /** Response type is fixed once the field is stored in a way that makes the type load-bearing. */
+  /**
+   * Response type is fixed once the field is stored in a way that makes the type load-bearing.
+   *
+   * A cleared type is not a locking type: the service tests the *current* name against the changeable
+   * list, and `''` is not on it, so a saved single-select row the user blanked would lock itself on
+   * focus-out with no way to pick a type again (and fail the Required save gate). Only the row-level
+   * locks (inquiry, system field, RDE facility) apply to a blank type.
+   */
   public isResponseTypeLocked(row: AbstractControl): boolean {
+    if (!row?.get('ResponseValidation')?.get('Name')?.value) {
+      return !!this.fieldTabService?.fieldDisableCheck(row, this.isInquiryMode(), this.isRdeForm);
+    }
     return !!this.fieldTabService?.isResponseTypeDisabled(row, this.isInquiryMode(), this.isRdeForm);
   }
 

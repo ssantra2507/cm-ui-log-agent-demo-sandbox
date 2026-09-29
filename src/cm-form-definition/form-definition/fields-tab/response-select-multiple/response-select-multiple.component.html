@@ -3,17 +3,19 @@
     <div class="row col-sm-12 col-lg-12 mt-3">
       <div class="col-sm-6 col-lg-6">
         <label class="mb-0">Dictionary:</label>
-        <cm-dictionary
-          dictionary="MidsDictDirectory"
-          filter=""
-          name="localtions"
-          fieldLabelText="Dictionary: "
-          [detachFromBody]="true"
-          formControlName="MidicDictionary"
-          (changed)="procedureChanged()"
-          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
-          [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
-        ></cm-dictionary>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            dictionary="MidsDictDirectory"
+            filter=""
+            name="localtions"
+            fieldLabelText="Dictionary: "
+            [detachFromBody]="true"
+            formControlName="MidicDictionary"
+            (changed)="procedureChanged()"
+            [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+            [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
+          ></cm-dictionary>
+        </div>
         <div>
           @if (definitionGridData?.get('MidicDictionary')?.invalid) {
           <span class="d-block hasTexError text-invalid">

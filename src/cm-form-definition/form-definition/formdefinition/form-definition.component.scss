@@ -900,3 +900,40 @@ body .p-dropdown {
     }
   }
 }
+
+/*
+ * Clear ("x") button on every single-line control in the Focus Definition form.
+ *
+ * The global sheet (`cm-core/styles/controls.scss`) keeps `.form-icon.fa-times` at `display: none` and
+ * only reveals it under a `.form-icon-wrapper:focus-within` ancestor — which almost no control on the
+ * Fields / Rules tabs has (the Fields grid's Field name, the Prompt / Layout / Radio / Categorical /
+ * Computed inputs, the sub-tab dictionaries). Rather than wrapping every template, the control host
+ * itself is the focus scope here: the button is a direct child of the `cm-*` host, so `:focus-within`
+ * on the host shows it exactly while that control has focus, the same behaviour the wrapper gives
+ * elsewhere in the app.
+ *
+ * The controls' own `[hidden]` (empty value, `readonly`) still wins — Bootstrap's reboot makes
+ * `[hidden]` `display: none !important` — so read-only / inquiry mode stays x-free. `:host ::ng-deep`
+ * keeps it inside this form; modals render outside the host and are unaffected.
+ *
+ * Size: the glyph has no size of its own (Font Awesome 5 `.fa` sets none, and reboot gives `button`
+ * `font-size: inherit`), so it takes whatever its container sets — 12px inside the Rules builder and
+ * grid, 16px under the Fields sub-tabs' `.tab-container`. On Risk Event (e.g. Event No.) nothing between
+ * the control and `body` sets a size, so the x there is the body size; pinning it to the same
+ * `--bs-body-font-size` makes every x in this form match regardless of the container.
+ */
+:host ::ng-deep {
+  cm-text > button.fa-times,
+  cm-dictionary > button.fa-times,
+  cm-dictionarylocal > button.fa-times {
+    font-size: var(--bs-body-font-size);
+  }
+
+  cm-text:focus-within > button.fa-times,
+  cm-dictionary:focus-within > button.fa-times,
+  cm-dictionarylocal:focus-within > button.fa-times {
+    display: inline-block;
+    opacity: 1;
+    outline: 0;
+  }
+}
