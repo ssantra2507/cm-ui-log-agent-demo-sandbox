@@ -56,6 +56,7 @@ import {
   NO_DUPLICATE_SELECTED_MESSAGE,
   NO_KEEPER_SELECTED_MESSAGE,
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
+  NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
   PATIENT_LOOKUP_TITLE,
   SAME_ENCOUNTER_MESSAGE,
@@ -515,9 +516,16 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.openPatientLookup('Encounter', DUPLICATE_LOOKUP_TITLE, (details) => this.applyDuplicatePick(details), 0, 0, this.patientOID());
   }
 
-  /** Opens the encounter-level lookup for the keeper, but only once the pre-check has passed. */
+  /** Opens the encounter-level lookup for the keeper. */
   openKeeperLookup(): void {
-    if (!this.canPickKeeper()) {
+    if (this.isInquiry) {
+      return;
+    }
+    if (!(this.duplicateEncounterOID() > 0)) {
+      this.openMessage(MERGE_ENCOUNTER_TITLE, NO_DUPLICATE_SELECTED_MESSAGE, MessageIcon.error);
+      return;
+    }
+    if (!this.keeperPickAllowed()) {
       return;
     }
     this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details), this.duplicateEncounterOID(), 0, this.patientOID());
@@ -917,6 +925,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       return;
     }
     if (this.isInquiry) {
+      return;
+    }
+    if (!(this.patientOID() > 0)) {
+      this.openMessage(MERGE_ENCOUNTER_TITLE, NO_PATIENT_FOR_MERGE_MESSAGE, MessageIcon.error);
       return;
     }
     if (!(this.duplicateEncounterOID() > 0)) {
