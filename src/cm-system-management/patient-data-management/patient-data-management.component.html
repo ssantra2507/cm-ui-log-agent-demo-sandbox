@@ -135,6 +135,7 @@
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredMergePatientState"
                         [accessLogID]="AccessLogID"
+                        [siblingTabsUsingPatients]="siblingTabsUsingPatients.bind(this)"
                         (stateChange)="onMergePatientStateChange($event)"
                         (mergeSucceeded)="onMergePatientSucceeded()"
                       ></cm-merge-patient-tab>

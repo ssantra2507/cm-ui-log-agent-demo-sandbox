@@ -4,8 +4,10 @@ import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
-import { PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
+import { AccessLogAction, PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -111,6 +113,16 @@ describe('MergePatientTabComponent', () => {
     genericToast: jasmine.createSpy('genericToast'),
   };
 
+  const mockAccessLogService = {
+    setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({ Action: AccessLogAction.Access } as any),
+    addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+  };
+
+  const mockAuthenticationService = {
+    isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+    loggedIn: true,
+  };
+
   const mockBsModalService = {
     show: jasmine.createSpy('show').and.returnValue({ content: {} as { formsaved?: boolean; value?: string } }),
     onHide: new Subject<void>(),
@@ -186,6 +198,14 @@ describe('MergePatientTabComponent', () => {
     mockToastService.genericToast.calls.reset();
     mockRouter.navigate.calls.reset();
 
+    mockAccessLogService.setAccessLogAction.calls.reset();
+    mockAccessLogService.setAccessLogAction.and.returnValue({ Action: AccessLogAction.Access } as any);
+    mockAccessLogService.addAuditLog.calls.reset();
+    mockAccessLogService.addAuditLog.and.returnValue(of(1));
+
+    mockAuthenticationService.isUserLoggedIn.calls.reset();
+    mockAuthenticationService.isUserLoggedIn.and.returnValue(true);
+
     mockBsModalService.onHide = new Subject<void>();
     mockBsModalService.show.calls.reset();
     mockBsModalService.show.and.returnValue({ content: {} as { formsaved?: boolean; value?: string } });
@@ -200,6 +220,8 @@ describe('MergePatientTabComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
         { provide: BsModalService, useValue: mockBsModalService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -586,8 +608,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
       expect(lastMessageArgs().message).toBe(
-        'Close the other windows that are referencing Patient: Richards,Irving before attempting this ' +
-          'procedure. Data could be corrupted or lost permanently.'
+        'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: Richards,Irving before attempting this merge.'
       );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
       // Runs before any check that talks to the server — neither later gate should even start.
@@ -709,8 +730,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
       expect(lastMessageArgs().message).toBe(
-        'Close the other windows that are referencing Patient: Richards,Irving before attempting this ' +
-          'procedure. Data could be corrupted or lost permanently.'
+        'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: Richards,Irving before attempting this merge.'
       );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
@@ -730,7 +750,7 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      expect(lastMessageArgs().message).toContain('Close the other windows');
+      expect(lastMessageArgs().message).toContain('To protect against data corruption');
     });
 
     it('should NOT open the confirm modal when the lock check finds contention', () => {
