@@ -55,8 +55,12 @@ export const SAME_ENCOUNTER_MESSAGE = 'Correct Encounter may not be the same as 
  * shipped sibling's wording shape (`NO_ENCOUNTER_SELECTED_MESSAGE` = `'No Encounter has been
  * selected.'`) adapted to the two cards, so they are `Codebase standard` strings, not legacy quotes.
  */
-export const NO_DUPLICATE_SELECTED_MESSAGE = 'No duplicate encounter has been selected.';
+export const NO_DUPLICATE_SELECTED_MESSAGE = 'Please select one Encounter to merge';
 export const NO_KEEPER_SELECTED_MESSAGE = 'No encounter to keep has been selected.';
+/** Raised when the footer "Merge encounter" button is clicked before a patient has been selected. */
+export const NO_PATIENT_FOR_MERGE_MESSAGE = 'Please select a Patient and continue';
+/** Raised when e1 "Select encounter" is clicked before a duplicate encounter (d1) has been selected. */
+export const SELECT_DUPLICATE_FIRST_MESSAGE = 'Please select \'Encounter to keep\'';
 
 /**
  * D-12 — the Patient-Explorer-open gate.

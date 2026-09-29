@@ -24,8 +24,10 @@ import {
   NO_DUPLICATE_SELECTED_MESSAGE,
   NO_KEEPER_SELECTED_MESSAGE,
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
+  NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
   SAME_ENCOUNTER_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-encounter.constants';
 
 /**
@@ -621,13 +623,42 @@ describe('MergeEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toBe(SAME_ENCOUNTER_MESSAGE);
     });
 
-    it('should not open the keeper lookup at all while the pre-check has not passed', () => {
-      component.keeperPickAllowed.set(false);
+    it('should show SELECT_DUPLICATE_FIRST_MESSAGE when e1 is clicked with no d1 selected', () => {
+      // e1 button is always enabled — clicking it before d1 is selected shows a specific message
+      // "Please select 'Encounter to keep'" rather than silently doing nothing.
+      component.duplicateEncounterOID.set(0);
       mockBsModalService.show.calls.reset();
 
       component.openKeeperLookup();
 
-      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toBe(SELECT_DUPLICATE_FIRST_MESSAGE);
+    });
+
+    it('should surface the standing refusal message when eligibility pre-check failed', () => {
+      // keeperPickAllowed = false because PatMergeCheckEncounter returned false — the refusal
+      // message from that gate is already set. Clicking e1 should show it rather than silently
+      // returning, so the user understands why the lookup did not open.
+      component.keeperPickAllowed.set(false);
+      component.refusalMessage.set(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+      mockBsModalService.show.calls.reset();
+
+      component.openKeeperLookup();
+
+      expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should not open the keeper lookup when the eligibility pre-check has not passed and no refusal message', () => {
+      // keeperPickAllowed = false but no refusalMessage — silently return (e.g. async not yet resolved).
+      component.keeperPickAllowed.set(false);
+      component.refusalMessage.set('');
+      mockBsModalService.show.calls.reset();
+
+      component.openKeeperLookup();
+
+      // No message modal and no lookup modal opened.
+      const calls = mockBsModalService.show.calls.all();
+      const lookupCall = calls.find((c) => c.args[1]?.initialState?.cmFunction);
+      expect(lookupCall).toBeUndefined();
     });
   });
 
@@ -745,6 +776,15 @@ describe('MergeEncounterTabComponent', () => {
 
       expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
       expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should refuse with the patient message when no patient is selected', () => {
+      component.patientOID.set(0);
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toBe(NO_PATIENT_FOR_MERGE_MESSAGE);
     });
 
     it('should do nothing in inquiry mode', () => {

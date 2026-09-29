@@ -99,10 +99,10 @@
   }
 
   &--delete {
-    color: #c0392b;
+    color: var(--alloy-alias-color-status-critical-strong, #c0392b);
     font-weight: 700;
-    background-color: #fdf2f2;
-    border: 1px solid #f5c6c6;
+    background-color: var(--alloy-alias-color-status-critical-subtle, #fdf2f2);
+    border: 1px solid var(--alloy-alias-color-status-critical-default, #d9534f);
     border-radius: 1rem;
     padding: 0.0625rem 0.5rem;
   }

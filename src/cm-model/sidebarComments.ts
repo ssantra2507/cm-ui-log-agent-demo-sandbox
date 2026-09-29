@@ -93,4 +93,6 @@ export interface MessageBoardFormSnapshot {
   recipients: Array<MsgBoardMessageRecipient>;
   /** [resolved recipient OID, MsgBoardRecipients dictionary OID] pairs; the two are different OID spaces. */
   recipientDictOids?: Array<[number, number]>;
+  /** Whether a save had already been rejected, so the panel reopens still showing its errors. */
+  submittedInvalid?: boolean;
 }

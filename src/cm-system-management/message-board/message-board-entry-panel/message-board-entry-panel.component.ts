@@ -7,6 +7,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   OnInit,
@@ -17,6 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import moment from 'moment';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   AccessLogAction,
@@ -79,6 +81,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private uiControlService = inject(UIControlComponentService);
   private toastService = inject(ToastNotificationService);
+  private elementRef = inject(ElementRef);
 
   // Signal-based component state
   entryForm = signal<FormGroup>(null);
@@ -115,15 +118,34 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     return (this.entryForm()?.getError('dateRangeInvalid') as string) ?? '';
   }
   protected startDatePastError(): string {
-    return (this.entryForm()?.getError('startDatePast') as string) ?? '';
+    return this.pastError('startDatePast');
   }
   protected endDatePastError(): string {
-    return (this.entryForm()?.getError('endDatePast') as string) ?? '';
+    return this.pastError('endDatePast');
+  }
+  protected endTimePastError(): string {
+    return this.pastError('endTimePast');
+  }
+
+  // An existing message legitimately holds past dates - it may have been written before the
+  // no-past-dates rule, or simply have expired - so surfacing them on open would put the panel in
+  // an error state over data the user has not touched. Edit mode therefore withholds these three
+  // until a save is attempted; create mode, where any past value was just entered, shows them at
+  // once. The validator itself runs in both modes either way, so a past date always blocks the save.
+  private pastError(errorKey: string): string {
+    if (!this.isCreateMode() && !this.submittedInvalid()) {
+      return '';
+    }
+    return (this.entryForm()?.getError(errorKey) as string) ?? '';
   }
 
   // Feeds cm-dictionary's oidIgnoreList (drops them from the typeahead) and its dictionaryFilter
   // (greys them out in the lookup modal), so these must be dictionary OIDs, never resolved ones.
   selectedIds = computed(() => [...this.dictOidByRecipientOid().values(), ...this.pendingDictOids()]);
+
+  protected readonly noPastDatesDpConfig: Partial<BsDatepickerConfig> = {
+    minDate: moment().startOf('day').toDate(),
+  };
 
   constructor() {
     // Angular 21 effect - react to input changes (must be in injection context)
@@ -169,7 +191,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         'endDate',
         'endTime',
         'End date/time cannot be before start date/time.',
-        createMode
+        true
       ),
     ];
 
@@ -277,6 +299,11 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.recipientList.set(snapshot.recipients ? [...snapshot.recipients] : []);
     this.dictOidByRecipientOid.set(new Map(snapshot.recipientDictOids ?? []));
     this.sendToAll.set(snapshot.sendToAll);
+
+    if (snapshot.submittedInvalid) {
+      this.submittedInvalid.set(true);
+      this.entryForm().markAllAsTouched();
+    }
   }
 
   private pushSnapshot(): void {
@@ -298,6 +325,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       sendToAll: values.sendToAll ?? false,
       recipients: [...this.recipientList()],
       recipientDictOids: [...this.dictOidByRecipientOid().entries()],
+      submittedInvalid: this.submittedInvalid(),
     });
   }
 
@@ -389,6 +417,38 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.submitEntry();
   }
 
+  // Deferred a tick because submittedInvalid() is what makes the invalid classes appear - they are
+  // not in the DOM yet when the save is rejected. No detectChanges() to bring them forward: the
+  // signal write already marks the view dirty and that pass runs before this macrotask.
+  private revealFirstInvalid(): void {
+    setTimeout(() => this.focusFirstInvalidField(), 0);
+  }
+
+  // Every cm-text/cm-date/cm-time/cm-dictionary in this panel puts its invalid class on its own
+  // inner input, so one document-order query lands on the topmost offending field.
+  private focusFirstInvalidField(): void {
+    const field = (this.elementRef.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.form-icon-field-invalid'
+    );
+    if (!field) {
+      return;
+    }
+    // preventScroll so focus() does not pre-empt the centering below with a jump of its own.
+    field.focus({ preventScroll: true });
+    (field.closest('.date-field, .time-field, .mb-3') ?? field).scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }
+
+  // Implicit submission from a single-line input sends the message, so Enter pressed to commit a
+  // typed date was firing a real save. The message body and the Send button keep their native Enter.
+  protected onEnterKeydown(event: Event): void {
+    if ((event.target as HTMLElement)?.tagName === 'INPUT') {
+      event.preventDefault();
+    }
+  }
+
   // Returns false when validation kept the panel open.
   private submitEntry(): boolean {
     if (this.isSaving()) {
@@ -401,12 +461,17 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     if (form.invalid) {
       this.submittedInvalid.set(true);
       form.markAllAsTouched();
+      // A rejected save changes no value, so valueChanges won't re-push for us.
+      this.pushSnapshot();
+      this.revealFirstInvalid();
       return false;
     }
 
     // Validate recipients when sendToAll is unchecked
     if (!this.sendToAll() && this.recipientList().length === 0) {
       this.submittedInvalid.set(true);
+      this.pushSnapshot();
+      this.revealFirstInvalid();
       return false;
     }
 
@@ -433,7 +498,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         next: () => {
           this.isSaving.set(false);
           this.sidebarCommentsService.clearMessageBoardFormSnapshot();
-          this.toastService.successToast();
+          this.toastService.genericToast('Message Sent Successfully', '', 'success');
           this.logSendAccess(currentMessageData);
           this.saved.emit();
         },

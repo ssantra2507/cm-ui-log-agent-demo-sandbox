@@ -316,9 +316,12 @@ export class CMValidators {
    * @param endDateName control name of the end/to date
    * @param endTimeName control name of the end/to time (an "h:mm A" string, as cm-time emits)
    * @param label optional human label for the range (used in the error payload)
-   * @param allowToday when true, also validates that both start and end dates are not before today
-   *        (date-level comparison via toDateWithTimeOfDay — today is valid)
-   * @return a JSON object with the validation errors ({ dateRangeInvalid, startDatePast, endDatePast }) or null
+   * @param allowToday when true, also validates that neither side is in the past: both dates must be
+   *        today or later (date-level comparison, today is valid), and the end time must not already
+   *        have passed when the end date is today. The end-time check is skipped while the end time is
+   *        empty or unparseable, so the midnight degradation above can't read as a past time mid-entry.
+   * @return a JSON object with the validation errors
+   *         ({ dateRangeInvalid, startDatePast, endDatePast, endTimePast }) or null
    */
   startDateTimeNotAfterEndDateTimeValidator(
     startDateName: string,
@@ -335,7 +338,8 @@ export class CMValidators {
       const errors: ValidationErrors = {};
 
       if (allowToday) {
-        const today = this.toDateWithTimeOfDay(new Date(), null);
+        const now = new Date();
+        const today = this.toDateWithTimeOfDay(now, null);
         const startDate = this.toDateWithTimeOfDay(group.get(startDateName)?.value, null);
         const endDate = this.toDateWithTimeOfDay(group.get(endDateName)?.value, null);
         const pastMsg = today
@@ -349,6 +353,13 @@ export class CMValidators {
         }
         if (today && endDate && endDate < today) {
           errors.endDatePast = pastMsg;
+        } else if (end && this.hasParsableTime(group.get(endTimeName)?.value)) {
+          // Truncated to the minute so an end time equal to the current minute stays valid - the
+          // controls only carry h:mm, so comparing against seconds would reject the current minute.
+          const nowToMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+          if (end < nowToMinute) {
+            errors.endTimePast = `Time cannot be before ${moment(nowToMinute).format('h:mm A')}`;
+          }
         }
       }
 
@@ -358,6 +369,10 @@ export class CMValidators {
 
       return Object.keys(errors).length ? errors : null;
     };
+  }
+
+  private hasParsableTime(timeValue: unknown): boolean {
+    return !!timeValue && this.isTimeValid(timeValue);
   }
 
   /** private toDateWithTimeOfDay combines a date control value with an "h:mm A" time control value into

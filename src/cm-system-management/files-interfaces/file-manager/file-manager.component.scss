@@ -97,10 +97,7 @@
     height: 100%;
     border: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
     border-radius: 4px;
-    overflow-x: hidden;
-    /* overflow-y deliberately omitted (defaults to visible) to allow Bootstrap dropdown menus
-       to escape vertically without being clipped. The inner .fm-table-wrapper maintains
-       overflow: hidden to preserve PrimeNG's scrollHeight="flex" virtual scroll behavior. */
+    overflow: hidden;
   }
 
   .fm-pane-header {
@@ -242,5 +239,105 @@
     color: var(--sympl-color-text-subtle, #616161);
     font-size: 12px;
     text-align: center;
+  }
+}
+
+// AB#1763404: Row actions button styling - link appearance matching other kebab menus
+.file-manager-actions-btn {
+  color: var(--sympl-color-text-subtle, #616161);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--sympl-color-text-default, #000);
+  }
+
+  &:focus {
+    outline: 2px solid var(--sympl-color-border-focus, #005a9e);
+    outline-offset: 2px;
+  }
+}
+
+// AB#1763404: PrimeNG p-contextMenu styled to match Alloy design system (sympl-quick-menu appearance)
+// Using appendTo="body" so the menu escapes overflow:hidden containers, but needs custom styling
+// to match the Alloy components used elsewhere (Employee Health Immunizations, etc.)
+::ng-deep .p-contextmenu {
+  border: 1px solid var(--sympl-color-border-default, #bdbdbd);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 0;
+  background: var(--sympl-color-background-default, #fff);
+  min-width: 150px;
+
+  // Override Bootstrap's default ul styling that adds unwanted spacing
+  ul {
+    margin-bottom: 0;
+    padding-left: 0;
+  }
+
+  .p-menuitem-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    color: var(--sympl-color-text-default, #000);
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    // Match Alloy typography tokens from Employee Health
+    font-size: var(--alloy-alias-type-bodymd-size);
+    font-weight: var(--alloy-alias-type-bodymd-weight);
+    line-height: var(--alloy-alias-type-bodymd-line-height);
+
+    &:hover {
+      background-color: var(--sympl-color-background-hover, #d1fae5);
+    }
+
+    &:focus {
+      outline: 2px solid var(--sympl-color-border-focus, #005a9e);
+      outline-offset: -2px;
+    }
+
+    .p-menuitem-icon {
+      font-size: 16px;
+      color: var(--sympl-color-text-default, #000);
+    }
+
+    .p-menuitem-text {
+      flex: 1;
+    }
+  }
+
+  // Disabled menu item styling (when isLocked)
+  .p-menuitem.p-disabled .p-menuitem-link {
+    color: var(--sympl-color-text-disabled, #9e9e9e);
+    cursor: not-allowed;
+    pointer-events: none;
+
+    &:hover {
+      background-color: transparent;
+    }
+
+    .p-menuitem-icon {
+      color: var(--sympl-color-text-disabled, #9e9e9e);
+    }
+  }
+
+  .p-menuitem {
+    margin: 0;
+  }
+
+  // First and last items get border radius to match container
+  .p-menuitem:first-child .p-menuitem-link {
+    border-radius: 4px 4px 0 0;
+  }
+
+  .p-menuitem:last-child .p-menuitem-link {
+    border-radius: 0 0 4px 4px;
+  }
+
+  // Single item gets full border radius
+  .p-menuitem:only-child .p-menuitem-link {
+    border-radius: 4px;
   }
 }
