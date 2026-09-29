@@ -2,7 +2,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
-import { constantFocusDefinition } from 'src/cm-core/classes/constant';
+import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { DuplicateFocusStudyModalComponent } from './duplicate-focus-study-modal.component';
 
@@ -28,6 +29,7 @@ describe('DuplicateFocusStudyModalComponent', () => {
       providers: [
         { provide: BsModalRef, useValue: modalRef },
         { provide: FormDefinitionService, useValue: formDefinitionService },
+        CMValidators,
       ],
     }).compileComponents();
 
@@ -84,23 +86,44 @@ describe('DuplicateFocusStudyModalComponent', () => {
     });
 
     describe('validationMessage', () => {
-      it('reports required first, ahead of length or duplicate', () => {
+      it('returns empty string for an empty name before any confirm attempt', () => {
         component.nameControl.setValue('');
-        expect(component.validationMessage).toBe('Name is required.');
+        expect(component.validationMessage).toBe('');
       });
 
-      it('reports the length message once the name exceeds the cap', () => {
+      it('returns Required for an empty name after confirm is attempted', () => {
+        component.nameControl.setValue('');
+        component.confirm();
+        expect(component.validationMessage).toBe(constantRDE.required);
+      });
+
+      it('clears Required once a name is typed', () => {
+        component.nameControl.setValue('');
+        component.confirm();
+        expect(component.validationMessage).toBe(constantRDE.required);
+        component.nameControl.setValue('ALPHA');
+        expect(component.validationMessage).toBe('');
+      });
+
+      it('reports the length message without waiting for a confirm attempt', () => {
         component.nameControl.setValue('A'.repeat(component.maxLength + 1));
         expect(component.validationMessage).toBe(`Name must be ${component.maxLength} characters or fewer.`);
       });
 
-      it('reports the duplicate message only when flagged, and empty otherwise', () => {
+      it('reports the duplicate message only when flagged, without waiting for a confirm attempt', () => {
         component.nameControl.setValue('ALPHA');
         component.isDuplicateName = false;
         expect(component.validationMessage).toBe('');
         component.isDuplicateName = true;
         component.duplicateMessage = 'ALPHA is duplicate';
         expect(component.validationMessage).toBe('ALPHA is duplicate');
+      });
+
+      it('returns empty string for a valid prefilled name before any confirm attempt', () => {
+        component.proposedName = 'COPY OF VALID';
+        component.ngOnInit();
+        settle(false);
+        expect(component.validationMessage).toBe('');
       });
     });
 
@@ -125,6 +148,90 @@ describe('DuplicateFocusStudyModalComponent', () => {
         component.isDuplicateName = false;
         component.isCheckingName = true;
         expect(component.isConfirmDisabled).toBe(false);
+      });
+    });
+
+    // AB#1763977 — the same delimiter rule as the editor's `Focus Study detail` modal, so a copy's
+    // name cannot carry `^ ~ \` into `UserFormDefnCopy`.
+    describe('invalid Cache characters (AB#1763977)', () => {
+      // The validator is attached in ngOnInit, which the surrounding getter tests do not call.
+      beforeEach(() => component.ngOnInit());
+
+      it('attaches noInvalidCacheCharacters to the name control in ngOnInit', () => {
+        component.nameControl.setValue('COPY OF ALPHA~');
+        expect(component.nameControl.hasError('invalidCacheCharacters')).toBeTrue();
+      });
+
+      it('reports no offending characters for a clean name', () => {
+        component.nameControl.setValue('COPY OF ALPHA');
+        expect(component.invalidCacheCharacters).toBe('');
+        expect(component.validationMessage).toBe('');
+      });
+
+      it('does not block typing — the value is kept, not stripped', () => {
+        component.nameControl.setValue('COPY OF ALPHA~^\\');
+        expect(component.nameControl.value).toBe('COPY OF ALPHA~^\\');
+      });
+
+      it('surfaces the offending characters in the validator’s wording', () => {
+        component.nameControl.setValue('COPY OF ALPHA^');
+        expect(component.validationMessage).toBe('Cannot contain ^');
+
+        component.nameControl.setValue('COPY OF ALPHA~^\\');
+        expect(component.validationMessage).toBe('Cannot contain ^, ~, or \\');
+      });
+
+      it('ranks the character message above length and duplicate, below Required', () => {
+        component.nameControl.setValue('A'.repeat(component.maxLength + 1) + '~');
+        component.isDuplicateName = true;
+        component.duplicateMessage = 'dupe';
+        expect(component.validationMessage).toBe('Cannot contain ~');
+
+        component.nameControl.setValue('');
+        expect(component.validationMessage).toBe('');
+        component.confirm();
+        expect(component.validationMessage).toBe(constantRDE.required);
+      });
+
+      it('disables Duplicate while the name carries a delimiter, and re-enables it when removed', () => {
+        component.nameControl.setValue('COPY OF ALPHA\\');
+        expect(component.isConfirmDisabled).toBe(true);
+        component.nameControl.setValue('COPY OF ALPHA');
+        expect(component.isConfirmDisabled).toBe(false);
+      });
+
+      it('confirm() emits nothing while the name carries a delimiter', () => {
+        const confirmed = jasmine.createSpy('confirmed');
+        component.confirmed.subscribe(confirmed);
+        component.nameControl.setValue('COPY OF ALPHA^');
+        component.confirm();
+        expect(confirmed).not.toHaveBeenCalled();
+        expect(modalRef.hide).not.toHaveBeenCalled();
+      });
+
+      it('does not issue a duplicate check for a name that can never be saved', () => {
+        formDefinitionService.isRdeFormExist.calls.reset();
+        component.nameControl.setValue('COPY OF ALPHA^');
+        component.onNameBlur();
+        expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+      });
+
+      it('skips the init duplicate check when the prefilled name already carries a delimiter', () => {
+        formDefinitionService.isRdeFormExist.calls.reset();
+        component.proposedName = 'COPY OF ALPHA~';
+        component.ngOnInit();
+        expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+        expect(component.validationMessage).toBe('Cannot contain ~');
+      });
+
+      it('resumes duplicate checking once the delimiter is removed', () => {
+        formDefinitionService.isRdeFormExist.calls.reset();
+        component.nameControl.setValue('COPY OF ALPHA^');
+        component.onNameBlur();
+        component.nameControl.setValue('COPY OF ALPHA');
+        component.onNameInput();
+        component.onNameBlur();
+        expect(formDefinitionService.isRdeFormExist).toHaveBeenCalledWith('COPY OF ALPHA');
       });
     });
   });
@@ -166,6 +273,16 @@ describe('DuplicateFocusStudyModalComponent', () => {
       component.confirm();
       expect(emitted).toBe(false);
       expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('emits nothing when called with an empty name, and shows Required', () => {
+      component.nameControl.setValue('');
+      let emitted = false;
+      component.confirmed.subscribe(() => (emitted = true));
+      component.confirm();
+      expect(emitted).toBe(false);
+      expect(modalRef.hide).not.toHaveBeenCalled();
+      expect(component.validationMessage).toBe(constantRDE.required);
     });
 
     it('emits the normalised result and closes on confirm', () => {

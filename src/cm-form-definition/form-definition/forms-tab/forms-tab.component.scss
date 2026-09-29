@@ -10,13 +10,14 @@
 .text-size {
   @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }
-.req_field::after {
-  padding-left: 0.125rem;
+/* Before the label, matching the rule-builder's own copy of this class
+   (`rules-tab/rule-builder/logic-block/logic-block.component.scss`). */
+.req_field::before {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 0.125rem;
   position: relative;
+  padding-right: 0.313rem;
 }
 
 .checkboxinput {
