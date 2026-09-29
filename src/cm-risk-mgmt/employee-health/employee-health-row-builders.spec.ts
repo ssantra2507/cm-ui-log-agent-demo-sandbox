@@ -231,6 +231,41 @@ describe('employee-health-row-builders', () => {
         row.get('Comments').setValue('bad~comment');
         expect(row.get('Comments').valid).toBeFalse();
       });
+
+      // The tab-consolidation redesign cut this grid from 6 to 4 Figma-confirmed columns. ResultDate and
+      // FollowUpAction are dropped from the Angular model deliberately (the WebAPI DTO still carries them,
+      // so a save simply stops sending them). Asserted negatively because re-adding a control here would
+      // silently resurrect a column the design removed, and the positive shape spec above would still pass.
+      it('should NOT create the dropped ResultDate / FollowUpAction controls', () => {
+        const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
+        expect(row.get('ResultDate')).toBeNull();
+        expect(row.get('FollowUpAction')).toBeNull();
+      });
+
+      // Guards the save payload shape: getRawValue() is what the save mapper reads, so the dropped fields
+      // must be absent from the emitted value, not merely disabled.
+      it('should emit exactly the 4 test columns plus the detail fields and Files in getRawValue', () => {
+        const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
+        expect(Object.keys(row.getRawValue()).sort()).toEqual(
+          ['AnatomicSite', 'Comments', 'DateOfTest', 'Files', 'FinalResult', 'FollowUpDate', 'Test'].sort()
+        );
+      });
+
+      // FollowUpDate keeps its date-syntax validator after the column reduction (ResultDate carried one
+      // too and was removed — this confirms the surviving follow-up date still validates).
+      it('should flag an invalid FollowUpDate via the date-syntax validator', () => {
+        const row = buildEmployeeHealthRow('StdDxTests', fb, cv);
+        row.get('FollowUpDate').setValue('00001');
+        expect(row.get('FollowUpDate').valid).toBeFalse();
+      });
+
+      // Regression guard for the redesign's field drop: CommunicableExposures legitimately keeps both
+      // ResultDate and FollowUpAction, so a careless "remove these everywhere" edit would break it.
+      it('should leave CommunicableExposures ResultDate / FollowUpAction untouched', () => {
+        const row = buildEmployeeHealthRow('CommunicableExposures', fb, cv);
+        expect(row.get('ResultDate')).toBeTruthy();
+        expect(row.get('FollowUpAction')).toBeTruthy();
+      });
     });
 
     describe('Injuries', () => {
