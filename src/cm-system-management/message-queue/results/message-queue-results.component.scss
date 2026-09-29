@@ -1,0 +1,113 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* The host is a link in the page's flex chain, not a passive wrapper: an unstyled host is a
+   content-sized block, so `height: 100%` on anything inside it resolves against that content
+   height and the whole chain collapses. Same `:host` shape as cpms-mapping/term-list. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.message-queue-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.message-queue-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  @include border(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  overflow: hidden;
+  justify-content: space-between;
+
+  /* PrimeNG flex scrollable contract: `scrollHeight="flex"` (template) makes PrimeNG size the
+     wrapper to fill the parent and keep the header sticky. These rules establish the flex context. */
+  ::ng-deep .p-datatable {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+    max-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+  }
+
+  ::ng-deep .p-datatable-wrapper {
+    flex: 1 1 auto;
+    min-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+  }
+}
+
+:host ::ng-deep .message-queue-grid .p-datatable-thead > tr > th {
+  background-color: var(--alloy-comp-color-table-background-subtle);
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+}
+
+/* PrimeNG's `.p-datatable-table` defaults to `table-layout: auto`, under which the Type/Time
+   `<th>` pixel widths are only hints — a long, unbroken Message value (this screen's widest,
+   least-bounded column, cf. CF-022) stretches the table past its card and forces a horizontal
+   scrollbar, which reads as "the grid isn't displaying" rather than "the grid overflowed".
+   `fixed` makes the browser honor the declared widths so `.truncate`'s `max-width: 1px` +
+   `overflow: hidden` can actually clip the Message cell instead of being ignored (same pattern
+   as fse-structure-table.component.scss). */
+:host ::ng-deep .message-queue-results .p-datatable-table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: unset;
+}
+
+.mono {
+  font-family: 'Courier New', monospace;
+}
+
+.truncate {
+  /* Under table-layout: fixed the Message <th> has no declared width, so it simply takes
+     whatever space is left after the 130px/96px columns — no max-width trick needed here. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: var(--alloy-comp-color-table-background-subtle);
+  @include typography-content('supportlabelsm');
+}
+
+.message-queue-empty {
+  padding: 120px 24px;
+  text-align: center;
+  @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+
+.message-queue-count-strip {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  background-color: var(--alloy-comp-color-table-background-subtle);
+  @include border(--alloy-comp-color-table-border-default, 'top');
+  @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+
+// Clickable row styling for message detail modal
+:host ::ng-deep .message-queue-results .p-datatable-tbody .clickable-row {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-hovered);
+  }
+
+  &:active {
+    background-color: var(--alloy-comp-color-table-background-pressed);
+  }
+}
