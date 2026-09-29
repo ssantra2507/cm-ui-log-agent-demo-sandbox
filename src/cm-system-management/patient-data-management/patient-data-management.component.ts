@@ -16,6 +16,7 @@ import {
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subscription } from 'rxjs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
@@ -666,8 +667,23 @@ export class PatientDataManagementComponent
    * multi-tab prompts. `Discard Changes` bypasses the base modal via `cancelForm`'s own `closeDirtyForm`
    * escape hatch straight into `leavePage()` — the same lock-release/audit/navigate logic every other
    * Cancel already runs, so "release every lock and close" is not a second copy of that logic.
+   *
+   * Guarded on `modalService.getModalsCount() === 0`, the same re-entrancy check `cancelForm` itself uses
+   * before it calls `modalService.show(...)` — `openMessage` has no such guard of its own, so without this
+   * a double Cancel-click (or Cancel racing the pill's own "X") would stack a second identical modal on
+   * top of the first instead of no-op'ing like every other Unsaved-Changes prompt in the app does.
+   *
+   * The subscription is routed through `subSink` (unlike the base class's own `openMessage` callers, which
+   * self-unsubscribe only on first emission) because `modalService.onHide` is one `EventEmitter` shared by
+   * every modal in the app: if this component were destroyed while the warning was still open — a forced
+   * navigation away, not a button click — an un-sunk subscription would keep listening for the *next*
+   * unrelated modal anywhere in the app to close and then call `cancelForm` on an already-destroyed
+   * instance. `ngOnDestroy` already calls `subSink.unsubscribe()`, so this closes that window for free.
    */
   private confirmMultiTabUnsavedChanges(tabNames: string[]): void {
+    if (this.modalService.getModalsCount() !== 0) {
+      return;
+    }
     const onHide = this.openMessage(
       MULTI_TAB_UNSAVED_CHANGES_TITLE,
       messageToHtml(multiTabUnsavedChangesMessage(tabNames)),
@@ -677,12 +693,16 @@ export class PatientDataManagementComponent
         { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
       ]
     );
-    const confirmSubscription = onHide?.subscribe(() => {
+    let confirmSubscription: Subscription | undefined;
+    confirmSubscription = onHide?.subscribe(() => {
       confirmSubscription?.unsubscribe();
       if (this.messageRef?.content?.value === 'Discard') {
         this.cancelForm(this.theForm, this.theData, this.accessLog, true);
       }
     });
+    if (confirmSubscription) {
+      this.subSink.sink = confirmSubscription;
+    }
   }
 
   // ---------------------------------------------------------------------------

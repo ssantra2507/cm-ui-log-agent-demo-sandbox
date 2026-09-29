@@ -699,6 +699,29 @@ describe('PatientDataManagementComponent', () => {
       expect(messageText).toContain('Change Encounter Facility<br>Move Encounter');
     });
 
+    it('should not stack a second multi-tab warning when one is already open', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.onCancel();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should unsubscribe the multi-tab warning listener on component destroy', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+      const trackedSub = component['subSink']['_subs'].at(-1) as any;
+      expect(trackedSub.closed).toBeFalse();
+
+      component.ngOnDestroy();
+
+      expect(trackedSub.closed).toBeTrue();
+    });
+
     it('should still show the base single-tab Unsaved-Changes flow (no multi-tab warning) when only one tab is active, naming that tab', () => {
       component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
       const cancelFormSpy = spyOn(component, 'cancelForm');
