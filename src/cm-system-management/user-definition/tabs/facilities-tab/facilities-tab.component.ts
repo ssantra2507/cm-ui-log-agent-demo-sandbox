@@ -33,6 +33,13 @@ export class UserDefinitionFacilitiesTabComponent extends MidasTabComponent<User
     this.facilityItems.set(value ?? []);
   }
 
+  /** Trigger to refresh selection from form (when form is patched externally). */
+  @Input() set refreshTrigger(value: number) {
+    if (value > 0) {
+      this.revision.set(value);
+    }
+  }
+
   protected readonly facilityItems = signal<UserDefinitionLookupItem[]>([]);
 
   /**

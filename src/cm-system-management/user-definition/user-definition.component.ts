@@ -173,6 +173,8 @@ export class UserDefinitionComponent
   protected readonly userDataLoaded = signal(false);
   /** Overall loading state - true when initial data is still loading (prevents tab switching). */
   protected readonly isLoadingData = computed(() => !this.referenceDataLoaded() || !this.userDataLoaded());
+  /** Incremented when form is patched - triggers child tabs to refresh their computed selections. */
+  protected readonly formPatchRevision = signal(0);
   protected readonly facilities = signal<UserDefinitionLookupItem[]>([]);
   protected readonly payers = signal<UserDefinitionLookupItem[]>([]);
   protected readonly indicators = signal<UserDefinitionLookupItem[]>([]);
@@ -687,6 +689,16 @@ export class UserDefinitionComponent
         this.emailGroups.set(data.emailGroups);
         this.reviewers.set(data.reviewers);
         this.referenceDataLoaded.set(true);
+
+        // Sort checkbox lists if user data is already loaded (otherwise sort will happen in patchForm)
+        console.log('[loadReferenceData] Reference data loaded - userDataLoaded:', this.userDataLoaded());
+        if (this.userDataLoaded() && this.loadedUser) {
+          console.log('[loadReferenceData] User data already loaded - sorting now');
+          this.sortCheckboxListsBySelection(this.loadedUser);
+        } else {
+          console.log('[loadReferenceData] User data not loaded yet - will sort when it arrives');
+        }
+
         this.cd?.detectChanges();
       },
       error: () => {
@@ -921,10 +933,92 @@ export class UserDefinitionComponent
     this.selectedRoleOIDs.set(oids(user.Roles, (row) => row.Role));
     this.selectedDashboardOIDs.set(oids(user.Dashboards, (row) => row.Dashboard));
 
+    // Sort checkbox lists if reference data is already loaded (otherwise sort will happen when ref data loads)
+    console.log('[patchForm] About to sort - referenceDataLoaded:', this.referenceDataLoaded());
+    if (this.referenceDataLoaded()) {
+      console.log('[patchForm] Reference data loaded - sorting now');
+      this.sortCheckboxListsBySelection(user);
+    } else {
+      console.log('[patchForm] Reference data not loaded yet - will sort when it arrives');
+    }
+
+    // Increment revision to trigger child tabs (Facilities, Payers) to refresh their computed selections
+    this.formPatchRevision.update((value) => value + 1);
+
     // CF-014: re-apply the disable AFTER the patch. `setInquiryMode`/`disable()` is a point-in-time
     // operation, and a group populated later is enabled again unless the disable is repeated.
     if (this.isInquiryMode) {
       this.theForm.disable({ emitEvent: false });
+    }
+  }
+
+  /**
+   * Sorts checkbox lists with selected items first (on initial load only).
+   *
+   * Applies to: Roles, Dashboards, Indicators, Focus Studies, Reviewer Restrictions, Email Groups.
+   * Does NOT apply to: Trees (System/Worklist security), Entry/Inquiry lists (Facilities/Payers).
+   *
+   * Selected items appear at the top in their original relative order, followed by unselected items
+   * in their original relative order. This makes it easy to see which items are already assigned
+   * when opening a user with many selections.
+   */
+  private sortCheckboxListsBySelection(user: UserDefnRecord): void {
+    const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+      (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
+
+    // Helper to sort items with selected ones first
+    const sortBySelection = (items: UserDefinitionLookupItem[], selectedOIDs: number[]): UserDefinitionLookupItem[] => {
+      const selectedSet = new Set(selectedOIDs);
+      const selected: UserDefinitionLookupItem[] = [];
+      const unselected: UserDefinitionLookupItem[] = [];
+
+      items.forEach(item => {
+        if (selectedSet.has(item.OID)) {
+          selected.push(item);
+        } else {
+          unselected.push(item);
+        }
+      });
+
+      return [...selected, ...unselected];
+    };
+
+    // User tab: Roles and Dashboards
+    const roleOIDs = oids(user.Roles, (row) => row.Role);
+    console.log('[Sort] Roles - selected OIDs:', roleOIDs);
+    console.log('[Sort] Roles - current list length:', this.roles().length);
+    if (roleOIDs.length > 0) {
+      const sorted = sortBySelection(this.roles(), roleOIDs);
+      console.log('[Sort] Roles - first 5 items after sort:', sorted.slice(0, 5).map(r => ({ OID: r.OID, Name: r.Name })));
+      this.roles.set(sorted);
+    }
+
+    const dashboardOIDs = oids(user.Dashboards, (row) => row.Dashboard);
+    if (dashboardOIDs.length > 0) {
+      this.dashboards.set(sortBySelection(this.dashboards(), dashboardOIDs));
+    }
+
+    // Indicators tab: Indicators and Focus Studies
+    const indicatorOIDs = oids(user.IndicatorRestrictions, (row) => row.IndicatorRestrictions);
+    if (indicatorOIDs.length > 0) {
+      this.indicators.set(sortBySelection(this.indicators(), indicatorOIDs));
+    }
+
+    const focusOIDs = oids(user.FocusRestrictions, (row) => row.FocusRestrictions);
+    if (focusOIDs.length > 0) {
+      this.focusStudies.set(sortBySelection(this.focusStudies(), focusOIDs));
+    }
+
+    // Worklist tab: Reviewer Restrictions only (not the tree)
+    const reviewerOIDs = oids(user.WorklistReviewerRestrictions, (row) => row.WorklistReviewerRestrictions);
+    if (reviewerOIDs.length > 0) {
+      this.reviewers.set(sortBySelection(this.reviewers(), reviewerOIDs));
+    }
+
+    // Email Groups tab
+    const emailGroupOIDs = oids(user.PasswordGroups, (row) => row.PasswordGroups);
+    if (emailGroupOIDs.length > 0) {
+      this.emailGroups.set(sortBySelection(this.emailGroups(), emailGroupOIDs));
     }
   }
 

@@ -34,6 +34,13 @@ export class UserDefinitionPayersTabComponent extends MidasTabComponent<UserDefn
     this.payerItems.set(value ?? []);
   }
 
+  /** Trigger to refresh selection from form (when form is patched externally). */
+  @Input() set refreshTrigger(value: number) {
+    if (value > 0) {
+      this.revision.set(value);
+    }
+  }
+
   protected readonly payerItems = signal<UserDefinitionLookupItem[]>([]);
   protected readonly revision = signal(0);
 
