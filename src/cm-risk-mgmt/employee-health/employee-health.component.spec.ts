@@ -648,10 +648,12 @@ describe('EmployeeHealthComponent', () => {
       expect(component.selectedTabIndex).toEqual(4);
     });
 
+    // index 5 (0-based) after the tab-consolidation redesign — User Fields is the 6th and last tab of
+    // the 5-static-tabs + dynamic-UserFields layout (it was index 7 in the pre-refactor 8-tab layout).
     it('should trigger loadUFOnSelect when the selected tab is User Fields', () => {
       const loadUfSpy = spyOn(component, 'loadUFOnSelect').and.callFake(() => null);
 
-      component.onTabSelect({ detail: { index: 7, name: (component as any).TabHeaders.UserFields } });
+      component.onTabSelect({ detail: { index: 5, name: (component as any).TabHeaders.UserFields } });
 
       expect(loadUfSpy).toHaveBeenCalled();
     });
@@ -660,6 +662,76 @@ describe('EmployeeHealthComponent', () => {
       component.onTabSelect({ heading: 'Medical' });
 
       expect(component.selectedTabIndex).toEqual(1);
+    });
+  });
+
+  /** Tab-layout contract for the Figma tab-consolidation redesign (8 tabs -> 5 static + dynamic User
+   *  Fields). Three hard-coded indices in the component have to agree with the EmployeeHealthTabs enum:
+   *  navigateToUserFieldsTab()'s selectTab(5), the storage-restore default of 4 (Injuries), and the
+   *  onTabSelect User-Fields branch. A tab added or reordered without updating them fails *silently* —
+   *  the form still saves, it just opens the wrong tab or defers User Fields render on the wrong one. */
+  describe('consolidated tab layout', () => {
+    it('should place User Fields last, at the index navigateToUserFieldsTab() hard-codes', () => {
+      const tabNames = Object.keys((component as any).TabHeaders).filter((k) =>
+        Number.isNaN(Number(k))
+      );
+
+      expect(tabNames.length).toEqual(6);
+      expect(tabNames.indexOf('UserFields')).toEqual(5);
+    });
+
+    it('should no longer declare the History or RisksTests tabs removed by the consolidation', () => {
+      const tabNames = Object.keys((component as any).TabHeaders);
+
+      expect(tabNames).not.toContain('History');
+      expect(tabNames).not.toContain('RisksTests');
+    });
+
+    // Injuries is the default-selected tab; the Figma order puts it 4th (1-based) of the 5 static tabs,
+    // which is the literal `?? 4` fallback in the storage restore.
+    it('should default selectedTabIndex to Injuries (4) when a restored pill carries no stored index', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'EMHI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        employeeHealthOID: 100,
+        employeeHealth: { ...mockEmployeeHealth, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.selectedTabIndex).toEqual(4);
+    });
+
+    it('should restore an explicitly stored selectedTabIndex rather than the Injuries default', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'EMHI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        employeeHealthOID: 100,
+        employeeHealth: { ...mockEmployeeHealth, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+        selectedTabIndex: 2,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.selectedTabIndex).toEqual(2);
     });
   });
 

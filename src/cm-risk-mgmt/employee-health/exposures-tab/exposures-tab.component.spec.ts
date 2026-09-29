@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, ViewContainerRef } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
@@ -234,6 +234,106 @@ describe('ExposuresTabComponent', () => {
       expect(bindings.get('TestResult')).toEqual('EmpHlthResults');
     });
   });
+
+  // The tab-consolidation redesign added a Files column to the *plain* Environmental Exposures grid.
+  // Each row already owned (and the parent already hydrated) a Files FormArray — only the grid's
+  // affordance was missing, so these two methods mirror EhExpandableGridComponent's countRowFiles /
+  // attachRowFiles for a grid that has no expandable-row component to inherit them from.
+  describe('countEnvExposureFiles', () => {
+    it('should return 0 for a row with an empty Files array', () => {
+      component.addRow('EnvironmentalExposures');
+
+      expect(component.countEnvExposureFiles(0)).toEqual(0);
+    });
+
+    it('should count the files attached to the row at the given index', () => {
+      component.addRow('EnvironmentalExposures');
+      pushFiles(0, 2);
+
+      expect(component.countEnvExposureFiles(0)).toEqual(2);
+    });
+
+    // Each row owns its own Files array — a lookup that ignored the index would report the wrong count
+    // on every row but the first.
+    it('should scope the count to the requested row, not the whole grid', () => {
+      component.addRow('EnvironmentalExposures');
+      component.addRow('EnvironmentalExposures');
+      pushFiles(1, 3);
+
+      expect(component.countEnvExposureFiles(0)).toEqual(0);
+      expect(component.countEnvExposureFiles(1)).toEqual(3);
+    });
+
+    // Index 0 is falsy — guard against an `if (index && ...)`-style regression in the row lookup.
+    it('should resolve index 0 rather than treating it as absent', () => {
+      component.addRow('EnvironmentalExposures');
+      pushFiles(0, 1);
+
+      expect(component.countEnvExposureFiles(0)).toEqual(1);
+    });
+
+    it('should return 0 for an index with no corresponding row', () => {
+      expect(component.countEnvExposureFiles(5)).toEqual(0);
+    });
+  });
+
+  describe('attachEnvExposureFiles', () => {
+    it('should open the attach-files modal for the row at the given index', () => {
+      component.addRow('EnvironmentalExposures');
+      const attachSpy = spyOn(component, 'AttachFile');
+
+      component.attachEnvExposureFiles(0);
+
+      expect(attachSpy).toHaveBeenCalled();
+      expect(attachSpy.calls.mostRecent().args[0]).toBe(
+        component.getArray('EnvironmentalExposures').at(0) as UntypedFormGroup
+      );
+    });
+
+    // The modal title is what the user reads in the dialog header; legacy names this entity
+    // "Environmental Exposure", distinct from the expandable grid's "Exposure".
+    it('should pass the inquiry flag and the Environmental Exposure title through to AttachFile', () => {
+      component.addRow('EnvironmentalExposures');
+      component.isInquiry = true;
+      const attachSpy = spyOn(component, 'AttachFile');
+
+      component.attachEnvExposureFiles(0);
+
+      const [, , isInquiry, title] = attachSpy.calls.mostRecent().args;
+      expect(isInquiry).toBeTrue();
+      expect(title).toEqual('Environmental Exposure');
+    });
+
+    it('should target the requested row rather than always the first', () => {
+      component.addRow('EnvironmentalExposures');
+      component.addRow('EnvironmentalExposures');
+      const attachSpy = spyOn(component, 'AttachFile');
+
+      component.attachEnvExposureFiles(1);
+
+      expect(attachSpy.calls.mostRecent().args[0]).toBe(
+        component.getArray('EnvironmentalExposures').at(1) as UntypedFormGroup
+      );
+    });
+
+    it('should do nothing for an index with no corresponding row', () => {
+      const attachSpy = spyOn(component, 'AttachFile');
+
+      component.attachEnvExposureFiles(5);
+
+      expect(attachSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  /** Pushes `count` attached-file entries onto the Files array of the Environmental Exposures row at
+   *  `rowIndex`, shaped the way CountFiles reads them (a File with a non-zero OID counts). */
+  function pushFiles(rowIndex: number, count: number): void {
+    const row = component.getArray('EnvironmentalExposures').at(rowIndex) as UntypedFormGroup;
+    const files = row.get('Files') as UntypedFormArray;
+    for (let i = 0; i < count; i++) {
+      files.push(fb.group({ File: [{ OID: i + 1, Name: `file-${i + 1}.pdf` }] }));
+    }
+  }
 
   /** formControlName -> dictionary for every cm-dictionary under the given roots. */
   function dictionaryBindings(root: Element | Element[]): Map<string, string> {

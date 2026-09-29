@@ -74,6 +74,96 @@ describe('EhExpandableGridComponent', () => {
     it('should default expandedRowIndex to -1 (no row expanded)', () => {
       expect(component.expandedRowIndex).toEqual(-1);
     });
+
+    // The redesign added an opt-in chevron-collapsible title header. It must default OFF so the four
+    // pre-existing flat-header EH consumers (Injuries, CommunicableExposures, Interviews, StdDxTests)
+    // keep rendering exactly as before without passing the new @Input.
+    it('should default the collapsible @Input to false (flat header preserved for existing consumers)', () => {
+      expect(component.collapsible).toBeFalse();
+    });
+
+    // Starts open so the very first render of a collapsible grid still shows its rows — a default of
+    // false would present every collapsible grid as empty until the user clicked the chevron.
+    it('should default sectionOpen to true so a collapsible grid renders its body on first paint', () => {
+      expect(component.sectionOpen).toBeTrue();
+    });
+  });
+
+  // verifies the collapsible @Input's two template contracts: which header variant renders, and whether
+  // the grid body is gated on sectionOpen. The toggle itself is an inline template expression
+  // (`sectionOpen = !sectionOpen` on click and keydown.enter), so it is exercised through the DOM.
+  describe('collapsible section header', () => {
+    /** The collapsible header variant, present only while `collapsible` is true. */
+    const collapsibleHeader = (): HTMLElement =>
+      fixture.nativeElement.querySelector('header.section-title-collapsible');
+
+    it('should not render the collapsible header when collapsible is false', () => {
+      component.collapsible = false;
+      fixture.detectChanges();
+      expect(collapsibleHeader()).toBeNull();
+    });
+
+    it('should render the collapsible header when collapsible is true', () => {
+      component.collapsible = true;
+      fixture.detectChanges();
+      expect(collapsibleHeader()).not.toBeNull();
+    });
+
+    it('should close the section when the collapsible header is clicked', () => {
+      component.collapsible = true;
+      fixture.detectChanges();
+
+      collapsibleHeader().click();
+
+      expect(component.sectionOpen).toBeFalse();
+    });
+
+    it('should re-open the section on a second click (toggle, not one-way close)', () => {
+      component.collapsible = true;
+      fixture.detectChanges();
+
+      collapsibleHeader().click();
+      fixture.detectChanges();
+      collapsibleHeader().click();
+
+      expect(component.sectionOpen).toBeTrue();
+    });
+
+    // Keyboard parity — the header is tabindex=0, so Enter must do what the click does.
+    it('should toggle the section on Enter for keyboard users', () => {
+      component.collapsible = true;
+      fixture.detectChanges();
+
+      collapsibleHeader().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(component.sectionOpen).toBeFalse();
+    });
+
+    it('should hide the grid body while a collapsible section is closed', () => {
+      component.collapsible = true;
+      component.sectionOpen = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('p-table')).toBeNull();
+    });
+
+    it('should show the grid body while a collapsible section is open', () => {
+      component.collapsible = true;
+      component.sectionOpen = true;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('p-table')).not.toBeNull();
+    });
+
+    // The `!collapsible || sectionOpen` guard: a non-collapsible grid must ignore sectionOpen entirely,
+    // otherwise a stray false would blank out the four existing flat-header grids.
+    it('should show the grid body for a non-collapsible grid even when sectionOpen is false', () => {
+      component.collapsible = false;
+      component.sectionOpen = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('p-table')).not.toBeNull();
+    });
   });
 
   // verifies getArray resolves the FormArray named by the arrayName @Input off the parent-owned theForm
