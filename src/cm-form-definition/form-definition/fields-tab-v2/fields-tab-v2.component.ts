@@ -2086,9 +2086,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `FieldsTabComponent.selectDeselectActiveItem`: turning a container off silently would deactivate
    * everything inside it with no way to tell the user why their fields just went read-only.
    *
-   * Reactivating a container cascades the other way with no prompt — same as the legacy tab's `else`
-   * branch — since turning members back on is never a surprise. `cascadeActiveValue` no-ops for a row
-   * that turns out to have no live members, so calling it unconditionally here is safe.
+   * Every other case — reactivating a container, or deactivating one that isn't a used container (no
+   * members to warn about) — cascades with no prompt, mirroring the row's own new `Active` value rather
+   * than forcing it true: a container being turned off must turn its members off too, not on.
+   * `cascadeActiveValue` no-ops for a row that turns out to have no live members, so calling it
+   * unconditionally here is safe.
    */
   private selectDeselectActiveItem(row: FormGroup): void {
     const criteria = row?.get('Criteria')?.value;
@@ -2099,7 +2101,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.memberOfNameSet.has(criteria);
 
     if (!isDeactivatingUsedContainer) {
-      this.cascadeActiveValue(criteria, true);
+      this.cascadeActiveValue(criteria, !!row?.get('Active')?.value);
       this.finishActiveChange();
       return;
     }

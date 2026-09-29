@@ -26,6 +26,12 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
   @Input() theModel;
   @Input() theForm: FormGroup;
   @Input() placeHolder: string;
+  /** Whether this tab is the one currently showing. `form-definition.component.html` renders every
+   * `sympl-tab`'s content regardless of selection (only CSS hides the inactive ones), so `ngAfterViewInit`
+   * fires on page load even when this tab isn't the visible one — most of the time, since the shell
+   * defaults `activeIndex` to `'Fields'`. Without this gate the initial focus grab below steals focus from
+   * whatever the user is actually looking at. */
+  @Input() active: boolean;
   @ViewChild('qualifyingComment') private qualifyingComment: CommentComponent;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
 
@@ -34,7 +40,8 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
     this.checkSpelling();
   }
 
-  /** Put the cursor in the comment box on load so the user can type straight away. */
+  /** Put the cursor in the comment box on load so the user can type straight away — but only when this
+   * tab is actually the one on screen; see the `active` doc above. */
   ngAfterViewInit(): void {
     // Marking the spell checker as already initialized stops cm-comment's first-focus handler from
     // pulling focus into the RapidSpell overlay, which has no placeholder and would drop focus again.
@@ -42,7 +49,9 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
     if (this.qualifyingComment) {
       this.qualifyingComment.spellCheckerInit = true;
     }
-    setTimeout(() => this.qualifyingComment?.inp?.nativeElement?.focus());
+    if (this.active) {
+      setTimeout(() => this.qualifyingComment?.inp?.nativeElement?.focus());
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
