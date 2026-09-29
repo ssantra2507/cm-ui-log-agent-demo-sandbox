@@ -24,6 +24,7 @@ import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { DictDisplayFields } from 'projects/cm-midas-api/model/dictDisplayFields';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { SortColumnDirection } from 'projects/cm-midas-api/model/sortColumnDirection';
+import { Dictionaries } from 'src/cm-core/classes/dictionaries';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackLinkInfo } from 'projects/cm-midas-api/model/reporTrackLinkInfo';
 import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
@@ -166,6 +167,12 @@ export interface ReportDocumentRow {
   name: string;
   /** Stamped per source dictionary set — see `REPORT_DOCUMENT_TYPES`. */
   reportType: ReportDocumentType;
+  /**
+   * The lookup's own "Last Modified" column — `mmDictLU.MAC`/`mmReporTrackUtil.MAC`, AB#1736926.
+   * Already formatted server-side (`M/D/YYYY HH:MM AM/PM`); empty when the report/document carries no
+   * `LastUpdate`.
+   */
+  lastModified: string;
 }
 
 /**
@@ -830,6 +837,14 @@ export class ReportingService {
    *
    * `Input: ''` returns the whole set; the search box filters in memory, so no invalid-Cache-character
    * rewrite applies here (nothing is sent to the server after load).
+   *
+   * `DisplayFields: ReporTrackNameTracer`, not `Name` — this is legacy's own param for this exact
+   * lookup (`ReporTrack.vb`'s dictionary control) and it is the one build where `LookupFromObject^mmDictLU`
+   * appends the "Type"/"Last Modified" columns correctly. The bare `Name` DisplayFields hits a
+   * server-side (`d="1"`) header path where the two land swapped/blank (AB#1736926 verified against a
+   * live TCP trace: same OID, `Name` → `Type=""`, `LastModified="Tabular"`;
+   * `ReporTrackNameTracer` → `Type="Tabular"`, `LastModified="9/28/2026 12:03 AM"`). The extra `Tracer`
+   * column that comes along is simply unread here.
    */
   private fetchReportDocumentSet(
     dictNum: Dictionary,
@@ -839,7 +854,7 @@ export class ReportingService {
       .dictionaryLookup({
         DictNum: dictNum,
         Input: '',
-        DisplayFields: DictDisplayFields.Name,
+        DisplayFields: DictDisplayFields.ReporTrackNameTracer,
         SortColumn: 0,
         SortColumnDirection: SortColumnDirection.Ascending,
         MaxToReturn: 9999,
@@ -876,11 +891,20 @@ export class ReportingService {
       (payload as { Dict?: unknown[] })?.Dict ?? (Array.isArray(payload) ? payload : []);
     return rows
       .map((row) => {
-        const record = row as { OID?: unknown; Name?: unknown; Description?: unknown; DisplayValue?: unknown };
+        const record = row as Record<string, unknown> & {
+          OID?: unknown;
+          Name?: unknown;
+          Description?: unknown;
+          DisplayValue?: unknown;
+        };
+        // "Last Modified" arrives with a space (AB#1736926) — the header-name match every dictionary
+        // consumer uses, `Dictionaries.getColumnName`, is needed rather than a bare `record.LastModified`.
+        const lastModifiedKey = Dictionaries.getColumnName(record, 'Last Modified');
         return {
           oid: Number(record.OID ?? 0),
           name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),
           reportType,
+          lastModified: String(lastModifiedKey ? record[lastModifiedKey] ?? '' : '').trim(),
         };
       })
       .filter((row) => !!row.name);
