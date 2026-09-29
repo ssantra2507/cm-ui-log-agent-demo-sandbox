@@ -834,7 +834,7 @@ export class ReportingService {
           oid: Number(record.OID ?? 0),
           name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),
           reportType,
-          lastModified: ((lastModifiedKey ? record[lastModifiedKey] : '') as string ?? '').trim(),
+          lastModified: String(lastModifiedKey ? record[lastModifiedKey] ?? '' : '').trim(),
         };
       })
       .filter((row) => !!row.name);
