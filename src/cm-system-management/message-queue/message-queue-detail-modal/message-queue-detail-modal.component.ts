@@ -43,6 +43,57 @@ export class MessageQueueDetailModalComponent implements OnInit {
   /** All variables from the message. */
   readonly allVariables = signal<MessageQueueErrorVariable[]>([]);
 
+  /**
+   * Error message computed from available data sources.
+   *
+   * Matches legacy MsgQueueErrorDetail.vb:359-374 logic:
+   * - If Code is like ".NET*" -> ".NET Application Error"
+   * - If Code is like "ANGULAR*" -> "Angular Application Error"
+   * - Otherwise construct: Error + Line^Routine: + SourceCode
+   * - If Line and Routine are both empty, omit the "^" and ":"
+   */
+  readonly errorMessage = computed(() => {
+    if (!this.messageDetail) {
+      return 'No error message available';
+    }
+
+    // Check for .NET error code pattern (legacy :359-360)
+    if (this.messageDetail.Code?.startsWith('.NET')) {
+      return '.NET Application Error';
+    }
+
+    // Check for ANGULAR error code pattern (legacy :361-362)
+    if (this.messageDetail.Code?.startsWith('ANGULAR')) {
+      return 'Angular Application Error';
+    }
+
+    // Construct error text from Error, Line, Routine, and SourceCode (legacy :363-373)
+    const errorText = this.messageDetail.Error ?? '';
+    const line = this.messageDetail.Line ?? '';
+    const routine = this.messageDetail.Routine ?? '';
+    const sourceCode = this.messageDetail.SourceCode ?? '';
+
+    // If both Line and Routine are empty, suppress ^ and : (legacy :366-368)
+    if (!line && !routine) {
+      const parts: string[] = [];
+      if (errorText) parts.push(errorText);
+      if (sourceCode) parts.push(sourceCode);
+      return parts.length > 0 ? parts.join('\n') : 'No error message available';
+    }
+
+    // Otherwise display as: Error  Line^Routine:\nSourceCode (legacy :370-372)
+    const parts: string[] = [];
+    if (errorText) {
+      const lineRoutine = `${line}^${routine}:`;
+      parts.push(`${errorText}  ${lineRoutine}`);
+    }
+    if (sourceCode) {
+      parts.push(sourceCode);
+    }
+
+    return parts.length > 0 ? parts.join('\n') : 'No error message available';
+  });
+
   /** Filtered variables based on search term and active tab. */
   readonly filteredVariables = computed(() => {
     const term = this.searchTerm().toLowerCase().trim();
