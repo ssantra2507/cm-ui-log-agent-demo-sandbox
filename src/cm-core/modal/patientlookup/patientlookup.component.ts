@@ -2448,6 +2448,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               if (this.cmFunction?.ClickAction === 'reportEpisodeLookup') {
                 if (response.Episodes?.length > 0) {
                   this.openEpisodeSelection(response);
+                } else if (this.cmFunction.LookupOptions?.AllowNoEpisode) {
+                  // The caller only needs the encounter, not an episode, so report it back rather than
+                  // blocking on a patient/encounter with no episodes yet.
+                  this.close();
+                  this.opening = false;
+                  this.patientservice.patientLookupDetails.next({
+                    ...this.selectedPatient,
+                    SelectedEncounter: this.selectedEncounter,
+                    SelectedEpisodeOID: 0,
+                  });
                 } else {
                   this.toastService.genericToast('No episode available for this patient/encounter', '', 'warning');
                   this.opening = false;

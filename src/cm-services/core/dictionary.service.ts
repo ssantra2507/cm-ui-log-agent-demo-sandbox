@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { DictionaryObject } from 'src/cm-model/form-definition';
 import {
@@ -29,6 +30,8 @@ import { RdeFormStateParameters } from './rde.service';
 export class DictionaryService {
   /** Contains all functions available from Care Management Functions  */
   protected careManagementFunctions = new CareManagementFunctions();
+
+  private readonly http = inject(HttpClient);
 
   /** Constructor for Dictionary Service
    * @param apiCoreService is the core service
@@ -89,6 +92,32 @@ export class DictionaryService {
     }
 
     return this.apiCoreService.dictionaryLookup(body);
+  }
+
+  /**
+   * Names the dictionary a MIDAS fileman number stands for — 342 answers `ProviderGroups_242`. The
+   * pairing is only known server-side (`DictionaryValueToEnum` off the cache factory), and a number
+   * cannot be turned into a name here: 131 is `Payer_31`, not `PhysicianQMNumAssign_131`.
+   *
+   * Written by hand rather than generated, because the route is newer than the swagger this client was
+   * built from. When the spec is regenerated this gives way to the generated `CoreService` method.
+   *
+   * @param filemanNum fileman number as the calling form reports it, e.g. `Assign1DictNumber`
+   * @returns the `Dictionary` the number stands for, or null when the server names none
+   */
+  public getFilemanDictionaryEnum(filemanNum: number): Observable<Dictionary | null> {
+    const url = `${this.authenticationService.Config.ApiUrl}/api/Core/dictionary/filemanenum/${filemanNum}`;
+    // The route answers with the bare enum name, so it is read as text rather than parsed as JSON.
+    return this.http.get(url, { responseType: 'text' }).pipe(map((name: string) => this.asDictionary(name)));
+  }
+
+  /** Reads the route's answer as a `Dictionary`, allowing for the quotes a JSON string would carry. */
+  private asDictionary(name: string): Dictionary | null {
+    const named = (name ?? '').trim().replace(/^"|"$/g, '');
+    if (!named || named === 'None' || named === 'NotDefinedInEnum') {
+      return null;
+    }
+    return named as Dictionary;
   }
 
   private static dictionaryCache = new Map<Dictionary, MultipleDictLookupResults>();

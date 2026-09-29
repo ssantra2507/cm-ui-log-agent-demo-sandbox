@@ -38,6 +38,12 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   public crossTabEnabled: boolean = false;
 
+  public reassignedReviewsEnabled: boolean = false;
+
+  public assignmentRulesEnabled: boolean = false;
+
+  public workAssignmentEnabled: boolean = false;
+
   private scheduleEnabled: boolean = false;
 
   private pendingFavouritesOpen: boolean = false;
@@ -121,6 +127,40 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       ?.pipe(
         map((status: boolean) => {
           this.documentEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getAssignmentRulesSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.assignmentRulesEnabled = status;
+          if (!status && !this.sidebarPrevEnabled) {
+            this.authenticationService.setSideBarState(false, false);
+            this.sidebarPrevEnabled = false;
+          } else {
+            this.authenticationService.setSideBarState(true, false);
+            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
+          }
+          return status;
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getWorkAssignmentSidebarStatus()
+      ?.pipe(
+        map((status: boolean) => {
+          this.workAssignmentEnabled = status;
           if (!status && !this.sidebarPrevEnabled) {
             this.authenticationService.setSideBarState(false, false);
             this.sidebarPrevEnabled = false;
@@ -267,6 +307,24 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.authenticationService.setSideBarState(true, false);
       }
       this.sidebarCommentService.setDocumentSidebarStatus(false);
+    } else if (this.reassignedReviewsEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      // this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
+    } else if (this.assignmentRulesEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setAssignmentRulesSidebarStatus(false);
+    } else if (this.workAssignmentEnabled) {
+      if (!this.sidebarPrevEnabled) {
+        this.sidebarPrevEnabled = true;
+        this.authenticationService.setSideBarState(true, false);
+      }
+      this.sidebarCommentService.setWorkAssignmentSidebarStatus(false);
     } else if (this.crossTabEnabled) {
       this.pendingFavouritesOpen = true;
       this.sidebarCommentService.requestCloseCrossTabSidebar();

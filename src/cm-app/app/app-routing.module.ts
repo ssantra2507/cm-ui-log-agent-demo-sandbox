@@ -56,9 +56,9 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
    {
-    path: 'hcm-maintenance',
+    path: 'case-management-settings',
     loadChildren: () =>
-      import('src/cm-hcm-maintenance/cm-hcm-maintenance-routing.module').then((m) => m.hcmMaintainenceRoutes),
+      import('src/cm-case-management-settings/cm-case-management-settings-routing.module').then((m) => m.hcmCaseManagementSettingsRoutes),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
