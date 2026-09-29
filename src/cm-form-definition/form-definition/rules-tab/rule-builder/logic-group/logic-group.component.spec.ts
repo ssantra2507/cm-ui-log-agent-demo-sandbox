@@ -181,14 +181,21 @@ describe('LogicGroupComponent', () => {
   describe('validationError', () => {
     // Same validator the service puts on GroupName (`rules-tab.service.ts` buildConditionGroup).
     const groupNameControl = (value: string) =>
-      new FormControl(value, { validators: [new CMValidators().noInvalidCacheCharacters()] });
+      new FormControl(value, { validators: [new CMValidators().noInvalidGroupNameCharacters()] });
 
-    it('should return the cache-character message when GroupName contains ~', () => {
+    it('should return the invalid-character message when GroupName contains ~', () => {
       expect(component.validationError(groupNameControl('New Group Condition 1 ~'))).toBe('Cannot contain ~');
     });
 
-    it('should name every cache-invalid character present', () => {
+    ['@', '=', '\\', '^', '`', '~'].forEach((char) => {
+      it(`should flag ${char} as invalid in GroupName`, () => {
+        expect(component.validationError(groupNameControl(`Group ${char} 1`))).toBe(`Cannot contain ${char}`);
+      });
+    });
+
+    it('should name every invalid character present', () => {
       expect(component.validationError(groupNameControl('a^b~c'))).toBe('Cannot contain ^ or ~');
+      expect(component.validationError(groupNameControl('a@b=c`d'))).toBe('Cannot contain @, =, or `');
     });
 
     it('should return no message for a valid GroupName', () => {
