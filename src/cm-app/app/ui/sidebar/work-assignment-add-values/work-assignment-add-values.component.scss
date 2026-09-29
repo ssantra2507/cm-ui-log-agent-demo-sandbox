@@ -1,0 +1,235 @@
+.wav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1.25rem 1.25rem 0.75rem;
+    border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+
+    sympl-icon {
+      cursor: pointer;
+    }
+  }
+
+  &__title {
+    flex: 1;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 1rem 1.25rem 0;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 0.875rem 1.25rem;
+    border-top: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  }
+
+  &__foot-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+}
+
+// ── Step breadcrumb ──
+.wav-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 0;
+
+  &__separator {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+
+.wav-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-subtle);
+
+  &--done {
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &--current {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+
+  // Every level carries its number. A step not reached yet is outlined rather than filled, so the
+  // numbering reads as a route through the wizard instead of three equally active steps.
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-subtle);
+    background: var(--alloy-alias-color-background-subtle);
+    border: 0.0625rem solid var(--alloy-alias-color-border-midtone);
+    border-radius: 50%;
+  }
+
+  &--done &__badge,
+  &--current &__badge {
+    color: #ffffff;
+    background: var(--alloy-alias-color-background-secondary-strong);
+    border-color: transparent;
+  }
+}
+
+// ── Answers from the earlier steps ──
+.wav-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-default);
+  background: var(--alloy-comp-color-table-background-light);
+
+  &__label {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+
+// ── Search ──
+.wav-search {
+  &__label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-default);
+  }
+}
+
+.wav-hint {
+  margin: 0.75rem 0 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Value list ──
+.wav-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.375rem;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+    background: var(--alloy-comp-color-table-background-subtle);
+    border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__body {
+    // Bounded so a long dictionary scrolls inside the modal instead of stretching it.
+    max-height: 17.5rem;
+    overflow-y: auto;
+  }
+}
+
+.wav-sort {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  color: var(--alloy-alias-color-text-default);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.wav-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--alloy-alias-color-text-default);
+  background: #ffffff;
+  border: none;
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-light);
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover:not(.wav-row--selected) {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+
+  &--selected {
+    color: var(--alloy-alias-color-text-default)!important;
+    background: var(--alloy-comp-color-table-background-light);
+
+    .wav-row__code {
+      color: var(--alloy-alias-color-text-default);
+    }
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__code {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+
+.wav-empty {
+  padding: 1.25rem 0.75rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.wav-note {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--alloy-alias-color-text-subtle);
+}

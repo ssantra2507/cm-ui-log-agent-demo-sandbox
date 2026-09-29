@@ -616,3 +616,22 @@ cm-core-grid-comment {
   height: auto;
   resize: both;
 }
+
+// Cascading value picker for a Concurrent Review work assignment rule. Sized to the list it holds and
+// left to grow with its own content, so a two-level and a four-level rule both fit without scrolling
+// the dialog itself.
+// Vertical centering comes from `modal-dialog-centered` on the dialog; the width is repeated here so the
+// dialog is as wide as the content it holds - a 500px dialog around 800px of content sits off-centre.
+.work-assignment-add-modal.modal-dialog {
+  width: min(800px, 95vw);
+  max-width: min(800px, 95vw);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.work-assignment-add-modal .modal-content {
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 10px;
+}

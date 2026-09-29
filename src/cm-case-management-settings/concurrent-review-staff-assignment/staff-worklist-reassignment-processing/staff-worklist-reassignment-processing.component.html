@@ -1,0 +1,139 @@
+<div class="container-fluid py-3">
+  <p class="reassign-intro mb-3">
+    Prior to using this function, use the Work Assignment tab to change staff assignments.
+  </p>
+
+  <form [formGroup]="theForm" autocomplete="off">
+    <!-- Start Date + Original Reviewer + action button — one row -->
+    <div class="reassign-toolbar mb-4">
+      <div class="reassign-fields">
+        <div class="reassign-date-field">
+          <label for="inpReassignStartDate" class="reassign-field-label required">Start Date</label>
+          <div class="form-icon-wrapper reassign-field">
+            <cm-date
+              id="inpReassignStartDate"
+              formControlName="StartDate"
+              [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+            ></cm-date>
+            @if (hasError(theForm.get('StartDate'))) {
+              <span class="text-invalid reassign-field-error">{{
+                validationError(theForm.get('StartDate'), 'Start Date')
+              }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="reassign-reviewer-field">
+          <label class="reassign-field-label required">Original Reviewer</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              dictionary="Employees"
+              formControlName="ReviewerLookup"
+              fieldLabelText="Original Reviewer"
+              placeholder="Search reviewer..."
+              container="body"
+              cmclass="form-icon-field"
+              (changed)="onReviewerSelected($event)"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+
+      <div class="reassign-actions">
+        @if (hasResults) {
+          <sympl-tertiary-button type="button" text="Clear" (click)="handleClear()"></sympl-tertiary-button>
+        }
+        <sympl-primary-button
+          type="button"
+          text="Reassign"
+          [disabled]="!canReassign"
+          (click)="handleConfirmReassign()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div class="reassign-table-container">
+      <table>
+        <colgroup>
+          <col />
+          <col class="reassign-evaluated-col" />
+          <col class="reassign-reassigned-col" />
+          <col class="reassign-not-reassigned-col" />
+          <col class="reassign-actions-col" />
+        </colgroup>
+        <thead>
+          <tr>
+            @for (column of sortableColumns; track column.key) {
+              <th
+                class="reassign-table-header"
+                [attr.aria-sort]="hasRows ? sortDirection(column.key) : null"
+                (click)="toggleSort(column.key)"
+              >
+                <!-- With no rows there is nothing to sort, so the header is plain text rather than a
+                     button offering an arrow that would do nothing. -->
+                @if (hasRows) {
+                  <button
+                    type="button"
+                    class="reassign-sort-button"
+                    (click)="$event.stopPropagation(); toggleSort(column.key)"
+                  >
+                    {{ column.label }}
+                    <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
+                    <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+                  </button>
+                } @else {
+                  {{ column.label }}
+                }
+              </th>
+            }
+            <th class="reassign-table-header"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (batchRows.length === 0) {
+            <tr>
+              <td colspan="5" class="reassign-empty-state">
+                Select reviewers to add them to the reassignment batch.
+              </td>
+            </tr>
+          }
+          @for (row of sortedBatchRows; track row) {
+            <tr class="reassign-table-row" [class.reassign-row-processed]="isProcessed(row)">
+              <td class="reassign-table-cell">
+                {{ reviewerName(row.reviewer) }}
+              </td>
+              <td class="reassign-table-cell">
+                @if (row.evaluated !== undefined) {
+                  {{ row.evaluated }}
+                } @else {
+                  <span class="reassign-cell-empty">—</span>
+                }
+              </td>
+              <td class="reassign-table-cell">
+                @if (row.reassigned !== undefined) {
+                  {{ row.reassigned }}
+                } @else {
+                  <span class="reassign-cell-empty">—</span>
+                }
+              </td>
+              <td class="reassign-table-cell">
+                @if (row.notReassigned !== undefined) {
+                  {{ row.notReassigned }}
+                } @else {
+                  <span class="reassign-cell-empty">—</span>
+                }
+              </td>
+              <td class="reassign-table-cell reassign-actions-cell">
+                @if (!isProcessed(row)) {
+                  <sympl-tertiary-button type="button" text="Remove" (click)="removeReviewer(row)"></sympl-tertiary-button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </form>
+</div>

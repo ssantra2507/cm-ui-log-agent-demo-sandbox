@@ -1,0 +1,29 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.scan-header {
+  @include typography-content(headingsm, --alloy-alias-color-text-default);
+}
+
+.scan-content{
+  color: var(--Alias-Text-subtle, #627388);
+}
+
+.btn-margin-bottom{
+  margin-bottom:0.09375rem;
+}
+
+.error-required{
+  position: absolute;
+}
+
+.scan-result-message {
+  width: 100%;
+  margin-top: 1.6rem;
+  padding: 0.75rem 1rem;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 0.9rem;
+  color: var(--alloy-alias-color-text-default);
+}
