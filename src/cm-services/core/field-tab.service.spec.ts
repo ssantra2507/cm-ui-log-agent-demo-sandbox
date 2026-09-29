@@ -177,42 +177,100 @@ describe('FieldTabService', () => {
       });
     });
 
-    /**
-     * Bug 1765555 — legacy DataVision dictionaries (DictionaryNo > 2500) arrive as
-     * `{OID: 0, Name: 'ANTIBIOTICS'}`. The shared `dictionaryRequiredValidator` rejects any
-     * `OID: 0`, making the untouched form invalid and blocking Preview. The local validator
-     * `midicDictionaryRequired` mirrors legacy: only an empty term (OID 0 AND no Name) is
-     * invalid (`Focus/UserFormDefinition.vb:7667-7669`).
-     */
-    describe('MidicDictionary validator (Bug 1765555)', () => {
-      /** Build a form, set MidicDictionary to `term`, return the control. */
-      const dictControlFor = (term: unknown) => {
+    describe('MidicDictionary is required for every dictionary-backed row', () => {
+      const dictionaryFor = (responseType: string, term: unknown) => {
         const form = service.populateFieldTable(null);
+        form.patchValue({ ResponseValidation: { Name: responseType } });
         form.get('MidicDictionary')?.setValue(term);
         return form.get('MidicDictionary');
       };
 
-      it('is invalid when OID is 0 and Name is empty — no dictionary at all', () => {
-        expect(dictControlFor({ OID: 0, Name: '' })?.hasError('required')).toBeTrue();
-      });
+      // DROP DOWN SINGLE SELECT is in this list as of the change that pre-fills and auto-opens all three;
+      // it used to be exempt, so its dictionary could be saved as `None`.
+      for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
+        it(`objects to the empty string the control is initialised to, on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, '')?.hasError('required')).toBeTrue();
+        });
+        it(`accepts a dictionary term on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
+        });
+      }
 
-      it('is valid when OID is 0 but Name is set — DataVision dictionary', () => {
-        // e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: {OID: 0, Name: 'ANTIBIOTICS'}, DictionaryNo 2581
-        expect(dictControlFor({ OID: 0, Name: 'ANTIBIOTICS' })?.valid).toBeTrue();
+      it('leaves a response type with no dictionary alone', () => {
+        // Same reason as CategoricalSourceField: every row carries this control, dictionary type or not.
+        expect(dictionaryFor('DATE', '')?.valid).toBeTrue();
       });
+    });
+  });
 
-      it('is valid when OID is positive — standard MIDIC dictionary', () => {
-        expect(dictControlFor({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
-      });
+  // ─── applyDefaultDictionary ───────────────────────────────────────────────
 
-      it('is valid when control holds a plain empty string (initial state before row data loads)', () => {
-        // The control starts as ''; the validator must not fail that — it applies only to object terms.
-        expect(dictControlFor('')?.valid).toBeTrue();
-      });
+  /**
+   * The other half of the required check above: every path that produces a dictionary-backed row runs this,
+   * so the check only ever fires on a dictionary the *user* cleared. Without it a definition saved with
+   * `Dictionary: 'None'` would load invalid — the row's panel is the only other thing that fills the
+   * default in, and nothing opens it on load.
+   */
+  describe('applyDefaultDictionary', () => {
+    const rowFor = (responseType: string, dictionary: unknown = '', terms: unknown = null): FormGroup => {
+      const row = service.populateFieldTable(null);
+      row.patchValue({ ResponseValidation: { Name: responseType } });
+      row.get('MidicDictionary')?.setValue(dictionary);
+      row.get('DictTermsToUse')?.setValue(terms);
+      return row;
+    };
 
-      it('is valid when control holds null', () => {
-        expect(dictControlFor(null)?.valid).toBeTrue();
+    for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
+      it(`fills the default in, and reports that it did, on an empty ${responseType} row`, () => {
+        const row = rowFor(responseType);
+
+        expect(service.applyDefaultDictionary(row)).toBeTrue();
+        expect(row.get('MidicDictionary')?.value).toEqual({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' });
+        expect(row.get('DictTermsToUse')?.value).toBe('All');
+        // The whole point: the row is saveable the moment it loads.
+        expect(row.get('MidicDictionary')?.valid).toBeTrue();
       });
+    }
+
+    it('does not touch a row that already names a dictionary', () => {
+      // A DataVision dictionary's OID is legitimately 0 (Bug 1765555), so `Name` is what makes it a
+      // dictionary — the same test the validator applies.
+      const row = rowFor('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+
+      expect(service.applyDefaultDictionary(row)).toBeFalse();
+      expect(row.get('MidicDictionary')?.value?.Name).toBe('ANTIBIOTICS');
+      expect(row.get('DictTermsToUse')?.value).toBeNull();
+    });
+
+    it('keeps a term subset the row was saved with', () => {
+      const row = rowFor('SELECT MULTIPLE', '', 'Selected');
+
+      expect(service.applyDefaultDictionary(row)).toBeTrue();
+      expect(row.get('DictTermsToUse')?.value).toBe('Selected');
+    });
+
+    it('is a no-op on a response type that takes no dictionary', () => {
+      const row = rowFor('DATE');
+
+      expect(service.applyDefaultDictionary(row)).toBeFalse();
+      expect(row.get('MidicDictionary')?.value).toBe('');
+      expect(row.get('DictTermsToUse')?.value).toBeNull();
+    });
+
+    it('survives a row that has no dictionary controls at all', () => {
+      expect(service.applyDefaultDictionary(new FormGroup({}))).toBeFalse();
+      expect(service.applyDefaultDictionary(null)).toBeFalse();
+    });
+
+    it('writes without emitting when the caller is filling a whole definition in', () => {
+      const row = rowFor('SELECT SINGLE');
+      const seen: unknown[] = [];
+      row.get('MidicDictionary')?.valueChanges?.subscribe((value) => seen.push(value));
+
+      service.applyDefaultDictionary(row, { emitEvent: false });
+
+      expect(seen).toEqual([]);
+      expect(row.get('MidicDictionary')?.value?.OID).toBe(236);
     });
   });
 
