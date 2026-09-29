@@ -50,9 +50,12 @@ export const SYSTEM_MANAGER_SECURITY_OID = 1;
  *   default and applies only to functions that opt in (UserDefinition.vb:1910-1942); each security's
  *   existing `SubLevelSecurity` string is carried through untouched by {@link subLevelSecurityByOID} so
  *   a web save cannot reset a value configured in the legacy client.
- * - It does not own the "System Manager" checkbox. That lives on the System tab beside the tree, because
- *   legacy treats it as a *replacement* for the tree's contents rather than a node in it: when it is
- *   checked the save writes the single OID-1 security and nothing else.
+ * - It does not own the "System Manager" checkbox. That lives on the System tab beside the tree. On the
+ *   **save** side legacy treats it as a *replacement* for the tree's contents rather than a node in it:
+ *   when it is checked the payload is the single OID-1 security and nothing else. On the **display** side
+ *   the System tab now drives it as a select-all over this tree (see that component), which is what
+ *   {@link visibleSecurityOIDs} exists for. The OID-1 security is never itself a node here — `buildTree`
+ *   excludes it explicitly.
  */
 @Component({
   selector: 'cm-system-security-tree',
@@ -142,6 +145,30 @@ export class SystemSecurityTreeComponent implements OnChanges {
   /** The loaded security for an OID, for the host's save mapping. Never invents a `SubLevelSecurity`. */
   public getSecurity(oid: number): UserDefnSystemSecurity | undefined {
     return this.subLevelSecurityByOID.get(oid);
+  }
+
+  /**
+   * Every security OID this tree actually renders as a checkable grant — i.e. "all of it".
+   *
+   * Read by a host that offers a select-all affordance over the tree (the System tab's System Manager
+   * checkbox). Exposed as a method on the built tree rather than recomputed by the host because the set is
+   * **not** simply `securities`: {@link buildTree} drops the System Manager OID and every
+   * {@link excludedNamePrefixes} branch (including the cascade where a parent loses all of its own edges),
+   * and only a node that carries a real security contributes a grant. A host deriving this list itself would
+   * be a second copy of those rules, free to drift from the tree the user is looking at — and ticking an OID
+   * the tree cannot show is a grant nobody can see or revoke.
+   *
+   * Grouping nodes are excluded on the same test {@link onSelectionChange} uses (`typeof node.data ===
+   * 'number'`), so this returns exactly the OID set a fully-checked tree would emit.
+   */
+  public visibleSecurityOIDs(): number[] {
+    const oids: number[] = [];
+    for (const [oid, nodes] of this.nodesByOID) {
+      if (nodes.some((node) => typeof node.data === 'number' && node.data > 0)) {
+        oids.push(oid);
+      }
+    }
+    return oids;
   }
 
   /**

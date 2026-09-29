@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { SystemSecurityTreeComponent } from 'src/cm-core/system-security/public_api';
@@ -14,13 +22,33 @@ import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/
  * Tab 2 — **System**. Shared in structure with Role Definition (18.22), which renders the same two
  * checkboxes over the same {@link SystemSecurityTreeComponent}.
  *
- * ### The System Manager checkbox is a replacement, not a node
+ * ### The System Manager checkbox: a replacement on save, a select-all on screen
  * Legacy does not treat "System Manager" as a tree node. When `chkSystemManager` is checked the save
  * writes the **single** OID-1 security and discards whatever the tree held
- * (`SystemManager/UserDefinition.vb:3419-3432`); when it is unchecked the save walks the tree instead. So
- * the checkbox disables the tree rather than checking every box in it — showing every node ticked would
- * imply the tree's contents are what gets saved, which is the opposite of what happens. The parent's
- * payload builder implements the same either/or.
+ * (`SystemManager/UserDefinition.vb:3419-3432`); when it is unchecked the save walks the tree instead. The
+ * parent's payload builder implements exactly that either/or and is **unchanged** — what persists is still
+ * legacy's.
+ *
+ * What changed is the screen. The tree used to be hidden while the box was checked, precisely so that a
+ * fully ticked tree could not be mistaken for "this is what gets saved". That cost more than it bought: the
+ * tree is also the only way to step down from "everything" to a specific set, and hiding it meant unchecking
+ * the box dropped the user onto an empty tree — one save away from a user with no securities at all. The box
+ * is now a select-all over the tree, matching how every other "All" affordance in this module behaves
+ * (`cm-access-grid`, `cm-permission-access-grid`), and the message bar states what is stored.
+ *
+ * The three rules, and where each lives:
+ *  1. **Check the box** -> every tree item ticks ({@link onSystemManagerToggle}). The set comes from the
+ *     tree's own `visibleSecurityOIDs()`, so an excluded branch is never ticked.
+ *  2. **Uncheck the box** -> the tree keeps its ticks ({@link onSystemManagerToggle} deliberately does
+ *     nothing on the way down). The selection still showing becomes the explicit list the save walks, which
+ *     is what stops the step-down from silently revoking everything.
+ *  3. **Untick any one item while the box is checked** -> the box clears ({@link onSecuritiesChange}).
+ *     "All but one" is not System Manager, and this is the same rule the access grids already apply.
+ *
+ * {@link syncSelectAllOnLoad} extends rule 1 to a record that *arrives* with System Manager set, where the
+ * parent patches `SecurityOIDs` to `[]` (there is nothing else to patch — legacy stored only OID 1 on such a
+ * record). Without it the tree would render empty next to a ticked box, and rule 2 would then hand that
+ * empty list to the save.
  *
  * The tree itself is excluded from the Seeker branch (`excludedNamePrefixes`): Seeker is out of scope for
  * this migration. An excluded security the record already holds is still round-tripped, so hiding the
@@ -57,6 +85,20 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
   /** Raised with the offending node name so the parent shows legacy's incomplete-tree modal. */
   @Output() treeBuildIncomplete = new EventEmitter<string>();
 
+  /**
+   * The rendered tree, for its `visibleSecurityOIDs()`. Optional on purpose: the tree is not rendered for a
+   * password-only administrator, and every read goes through {@link treeSecurityOIDs}, which treats a missing
+   * tree as an empty set rather than throwing.
+   */
+  @ViewChild(SystemSecurityTreeComponent) private tree?: SystemSecurityTreeComponent;
+
+  /**
+   * Rule 3 — a revoke inside the tree clears System Manager.
+   *
+   * Tested by "is every visible OID still granted", not by comparing lengths: unticking a parent revokes a
+   * whole branch in one event, and a length test would also fire on a *grant* that happened to shrink
+   * nothing. When the box is not checked this is a plain write, unchanged.
+   */
   protected onSecuritiesChange(oids: number[]): void {
     const control = this.theForm?.get('SecurityOIDs');
     if (!control) {
@@ -64,5 +106,77 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
     }
     control.setValue(oids);
     control.markAsDirty();
+
+    const systemManager = this.theForm?.get('SystemManager');
+    if (systemManager?.value !== true) {
+      return;
+    }
+
+    const granted = new Set(oids ?? []);
+    const stillAll = this.treeSecurityOIDs().every((oid) => granted.has(oid));
+    if (!stillAll) {
+      systemManager.setValue(false);
+      systemManager.markAsDirty();
+    }
+  }
+
+  /**
+   * Rule 1 on the way up, rule 2 on the way down.
+   *
+   * Bound to the input's own `change`, which fires AFTER `formControlName` has written the new value, so the
+   * control is read rather than the event. Checking ticks the whole tree; unchecking is deliberately a no-op
+   * — see the class doc for why the ticks are left in place.
+   */
+  protected onSystemManagerToggle(): void {
+    if (this.theForm?.get('SystemManager')?.value !== true) {
+      return;
+    }
+    this.grantAllVisibleSecurities(true);
+  }
+
+  /**
+   * Extends rule 1 to a record loaded with System Manager already set — see the class doc.
+   *
+   * Deferred a turn: the tree builds during the same change-detection pass this runs in, so its node map is
+   * only populated afterwards, and writing a form value mid-pass is the NG0100 case. `markDirty: false`
+   * matters just as much — this is reflecting what the record already means, not an edit, and a pristine
+   * record that opens dirty would prompt "unsaved changes" on the way out of a screen nobody touched.
+   */
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    setTimeout(() => this.syncSelectAllOnLoad());
+  }
+
+  private syncSelectAllOnLoad(): void {
+    if (this.theForm?.get('SystemManager')?.value !== true) {
+      return;
+    }
+    const current = (this.theForm?.get('SecurityOIDs')?.value as number[]) ?? [];
+    if (current.length > 0) {
+      return;
+    }
+    this.grantAllVisibleSecurities(false);
+  }
+
+  /** Writes the tree's whole visible OID set onto `SecurityOIDs`. No-op until the tree has built. */
+  private grantAllVisibleSecurities(markDirty: boolean): void {
+    const control = this.theForm?.get('SecurityOIDs');
+    const oids = this.treeSecurityOIDs();
+    if (!control || oids.length === 0) {
+      return;
+    }
+    control.setValue(oids);
+    if (markDirty) {
+      control.markAsDirty();
+    }
+  }
+
+  /**
+   * The tree's own set of checkable OIDs. Asked of the built tree rather than derived from `securities`
+   * here: the tree drops the System Manager OID itself, every excluded branch and every grouping-only node,
+   * and a second copy of those rules in this file could tick an OID the user cannot see or clear.
+   */
+  private treeSecurityOIDs(): number[] {
+    return this.tree?.visibleSecurityOIDs() ?? [];
   }
 }
