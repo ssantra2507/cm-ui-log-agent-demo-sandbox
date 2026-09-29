@@ -231,6 +231,17 @@ export class UserDefinitionComponent
    * has no document-list panel to collide with).
    */
 
+  /**
+   * The Comments panel's open state as of the moment this pill lost focus.
+   *
+   * `sidebarEnabled` cannot be read straight into {@link getDataToStore}: `showCommentSidebar` is a shared
+   * root-level BehaviorSubject, so {@link ngOnDestroy} has to close the panel before the next screen
+   * inherits it — and that emission flips `sidebarEnabled` back to `false` through this screen's own
+   * subscription BEFORE the base persists state. Latching the value first is how avoidable-denied
+   * (avoidable-denied.component.ts:289) keeps the same thing from happening.
+   */
+  private lastCommentStatus = false;
+
   protected readonly activeTabDescriptor = computed<UserDefinitionTabDescriptor | undefined>(() =>
     this.allTabs.find((tab) => tab.id === this.activeTabId())
   );
@@ -484,6 +495,19 @@ export class UserDefinitionComponent
     if (this.selectedTab) {
       this.setActiveTab();
     }
+
+    // Re-open the Comments panel a pill restore said was open. Deferred one turn rather than pushed here
+    // synchronously: `setCommentSidebarStatus` drives app-sidebar, a component in a different branch of the
+    // tree that has already been checked this cycle (NG0100 otherwise). `registerForSidebarComments` is
+    // already subscribed from ngOnInit, so this emission is what re-publishes the comment details —
+    // including the restored, still-unsaved comment text — to the panel.
+    //
+    // Tested against `lastCommentStatus`, NOT `sidebarEnabled`: that subscription attaches AFTER
+    // `assignDataFromStorage` has run and its BehaviorSubject replays the shared `false` the previous
+    // screen's teardown left behind, which overwrites the restored `sidebarEnabled` on the way past.
+    if (this.lastCommentStatus) {
+      setTimeout(() => this.sidebarCommentService.setCommentSidebarStatus(true));
+    }
   }
 
   /**
@@ -499,7 +523,9 @@ export class UserDefinitionComponent
     }
     // `showCommentSidebar` is a root-level BehaviorSubject shared by every screen (SidebarCommentsService),
     // not scoped to this component — leaving it `true` on navigation away carries the panel into whichever
-    // screen loads next (avoidable-denied.component.ts:290 closes it here for the same reason).
+    // screen loads next (avoidable-denied.component.ts:290 closes it here for the same reason). Latched
+    // first: closing it emits, and the emission clears `sidebarEnabled` before state is persisted.
+    this.lastCommentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -1563,10 +1589,22 @@ export class UserDefinitionComponent
   // Pill state
   // ---------------------------------------------------------------------------
 
+  /**
+   * `Comments` is deliberately put back as the RAW control value, overriding the payload's stripped one.
+   * {@link buildPayload} exists for the save path, where {@link stripCommentStagingMarker} must remove
+   * cm-comment's charCode(4) staging line — but session storage is not a save: storing the stripped text
+   * means a pill round-trip hands the panel an uncommitted new comment that no longer looks new, merging it
+   * into the old-comment block and losing its header. Avoidable-denied has the same split — it stores the
+   * raw form value and calls `prepCommentForSave` only at save time.
+   */
   protected override getDataToStore(): UserDefinitionStorageEntity {
     return {
       functionCode: this.functionCode,
-      theData: { ...this.theData, user: this.buildPayload() },
+      theData: {
+        ...this.theData,
+        user: { ...this.buildPayload(), Comments: `${this.headerForm?.get('Comments')?.value ?? ''}` },
+      },
+      commentSidebarState: this.lastCommentStatus,
       activeTabId: this.activeTabId(),
       loaded: this.loaded,
       readOnly: this.isInquiryMode,
@@ -1600,6 +1638,9 @@ export class UserDefinitionComponent
     // become a lock this screen will later try to release.
     this.lockId = Number.isInteger(stored.lockId) && stored.lockId > 0 ? stored.lockId : 0;
     this.newPassword = typeof stored.newPassword === 'string' ? stored.newPassword : null;
+    // Restored here, acted on in ngAfterViewInit once the view (and the panel's host) exists.
+    this.sidebarEnabled = stored.commentSidebarState === true;
+    this.lastCommentStatus = this.sidebarEnabled;
 
     const restoredTab = this.allTabs.find((tab) => tab.id === stored.activeTabId);
     if (restoredTab) {

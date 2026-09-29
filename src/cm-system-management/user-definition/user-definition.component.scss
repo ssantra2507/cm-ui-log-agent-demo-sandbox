@@ -625,6 +625,37 @@ cm-user-definition {
 }
 
 /*
+ * Comments panel height.
+ *
+ * layout.component.scss sizes `.side-bar` per screen, and the default for a screen it doesn't name is
+ * `calc(100dvh - 8.4rem)` — the SHORTEST of the set. sidebar.component.scss's `.sidenav-section` then takes
+ * another `calc(100% - 37px)` off that (room for the Favorites/Reminder-Notes strip this panel replaces), so
+ * the sheet stopped ~171px short of the content area and read as a half-height panel.
+ *
+ * The named screens in layout.component.scss exist for exactly this reason: avoidable-denied and its
+ * siblings claim `calc(100dvh - 6.1rem)`, patient-relations/risk-event `- 6.4rem` — both sized around a
+ * patient header. This screen has no patient header at all, so it takes the same treatment as the app's
+ * other headerless panel, Message Board's `:has(.messageboard-template-section)` block: the full content
+ * height (`.content-wrapper` is `calc(100dvh - 85px)` — app header + pill bar) with `.sidenav-section`
+ * taking all of it. The footer strip renders full-bleed behind the panel (the rule below), as on
+ * avoidable-denied.
+ *
+ * Lives here rather than in layout.component.scss because `:has(cm-user-definition)` already scopes it to
+ * this screen, and this component is ViewEncapsulation.None so the rule is emitted verbatim. `.side-bar` is
+ * a SIBLING of the container this page renders in, hence the `+` — it cannot be reached from inside
+ * `.user-definition-page`.
+ */
+.sidebar-section-visible .left-container:has(cm-user-definition) + .side-bar {
+  height: calc(100dvh - 85px) !important;
+
+  .sidenav-section {
+    height: 100% !important;
+    margin-bottom: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+/*
  * Comments sidebar open (`sidebar-section-visible`, added to `.layout-container-div` — an ancestor well
  * outside this component — by sidebar.component.ts's `getCommentSidebarStatus()` subscription):
  * styles.scss's own `body .sidebar-section-visible .lower-button-bar` rule expects the footer to stay

@@ -339,4 +339,10 @@ export interface UserDefinitionStorageEntity extends PillEntity {
   lockMessageShown: boolean;
   /** The plaintext the user typed, if any — otherwise a restore would silently discard it. */
   newPassword: string | null;
+  /**
+   * Whether the Comments side panel was open when the pill lost focus, so switching pills and coming back
+   * re-opens it instead of dropping the panel (and with it the comment being typed). Same field, same
+   * purpose as avoidable-denied's `commentSidebarState`.
+   */
+  commentSidebarState?: boolean;
 }
