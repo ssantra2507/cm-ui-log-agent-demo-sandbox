@@ -224,6 +224,36 @@ sympl-check-box {
   line-height: 1;
 }
 
+// Search Error type checkboxes (only shown when Error message type is selected)
+.error-type-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  user-select: none;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.error-type-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.error-type-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 14px;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
 // Wrap text section - checkbox FIRST (left), then label (right)
 .wrap-text-section {
   display: flex;

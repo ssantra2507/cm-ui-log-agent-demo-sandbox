@@ -6,7 +6,9 @@
     aria-label="Close"
     (click)="close()"
     [attr.data-testid]="'message-detail-modal-close'"
-  ></button>
+  >
+    <i class="si si-x si-sm"></i>
+  </button>
 </div>
 
 <div class="modal-body">
@@ -14,7 +16,7 @@
   <div class="error-section" [attr.data-testid]="'message-detail-error-section'">
     <h5 class="section-label">Error</h5>
     <div class="error-message" [attr.data-testid]="'message-detail-error-message'">
-      {{ messageDetail?.Error || 'No error message available' }}
+      {{ errorMessage() }}
     </div>
   </div>
 
@@ -46,8 +48,9 @@
       <span class="search-label">Match</span>
       <button
         type="button"
-        class="tab-button active"
-        disabled
+        class="tab-button"
+        [class.active]="matchMode() === 'contains'"
+        (click)="setMatchMode('contains')"
         [attr.data-testid]="'message-detail-tab-contains'"
       >
         Contains
@@ -55,7 +58,8 @@
       <button
         type="button"
         class="tab-button"
-        disabled
+        [class.active]="matchMode() === 'does-not-contain'"
+        (click)="setMatchMode('does-not-contain')"
         [attr.data-testid]="'message-detail-tab-not-contain'"
       >
         Does not contain
@@ -112,23 +116,22 @@
         </ng-template>
       </p-table>
     </div>
-
-    <!-- Download Variables -->
-    <div class="download-section" [attr.data-testid]="'message-detail-download-section'">
-      <button
-        type="button"
-        class="btn-link download-link"
-        (click)="downloadVariables()"
-        [disabled]="allVariables().length === 0"
-        [attr.data-testid]="'message-detail-download-button'"
-      >
-        <i class="si si-download"></i> Download variables
-      </button>
-    </div>
   </div>
 </div>
 
 <div class="modal-footer">
+  <!-- Download Variables -->
+  <div class="download-section" [attr.data-testid]="'message-detail-download-section'">
+    <button
+      type="button"
+      class="btn-link download-link"
+      (click)="downloadVariables()"
+      [disabled]="allVariables().length === 0"
+      [attr.data-testid]="'message-detail-download-button'"
+    >
+      <i class="si si-download"></i> Download variables
+    </button>
+  </div>
   <button
     type="button"
     class="btn btn-primary"

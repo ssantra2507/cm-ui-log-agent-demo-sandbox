@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export interface MessageQueueRequest { 
+export interface MessageQueueRequest {
     Queues?: string;
     Contains?: boolean;
     ContainsText?: string;

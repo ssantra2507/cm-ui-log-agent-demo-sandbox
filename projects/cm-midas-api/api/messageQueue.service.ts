@@ -24,6 +24,7 @@ import { MessageQueueErrorRequest } from '../model/messageQueueErrorRequest';
 import { MessageQueueLogRequest } from '../model/messageQueueLogRequest';
 import { MessageQueueRequest } from '../model/messageQueueRequest';
 import { MessageQueueResult } from '../model/messageQueueResult';
+import { MessageQueueCounts } from '../model/messageQueueCounts';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -315,6 +316,64 @@ export class MessageQueueService {
             }
         );
     }
+
+    /**
+     * Gets message counts per queue type for the filter sidebar display.
+     * New feature from the prototype (MCM-AWS-Proto-2026-06/message-queue).
+     *
+     * Uses the same MessageQueueRequest payload as getMessageQueueMessages to ensure
+     * counts use exactly the same filters (date range, variables, contains text, etc.).
+     *
+     * @param body MessageQueueRequest with the same filters as the main query
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe?: 'body', reportProgress?: boolean): Observable<MessageQueueCounts>;
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MessageQueueCounts>>;
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MessageQueueCounts>>;
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<MessageQueueCounts>('post',`${this.basePath}/api/MessageQueue/counts`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
     /**
    * Comma-joined queue codes for the checked types, de-duplicated (Backup and High Priority both
    * contribute 'H', and legacy's own string can carry the duplicate — de-duping here is harmless and

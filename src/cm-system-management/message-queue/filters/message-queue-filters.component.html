@@ -14,8 +14,8 @@
       <input type="checkbox" formControlName="Error" class="filter-type-row-input" />
       <span class="filter-type-row-dot"></span>
       <span class="filter-type-row-label">Error</span>
-      @if (messageCounts) {
-        <span class="filter-type-count">{{ messageCounts.error }}</span>
+      @if (messageCounts()) {
+        <span class="filter-type-count">{{ messageCounts().error }}</span>
       }
     </label>
     <label
@@ -26,8 +26,8 @@
       <input type="checkbox" formControlName="HighPriority" class="filter-type-row-input" />
       <span class="filter-type-row-dot"></span>
       <span class="filter-type-row-label">High Priority</span>
-      @if (messageCounts) {
-        <span class="filter-type-count">{{ messageCounts.highPriority }}</span>
+      @if (messageCounts()) {
+        <span class="filter-type-count">{{ messageCounts().highPriority }}</span>
       }
     </label>
     <label
@@ -38,8 +38,8 @@
       <input type="checkbox" formControlName="LowPriority" class="filter-type-row-input" />
       <span class="filter-type-row-dot"></span>
       <span class="filter-type-row-label">Low Priority</span>
-      @if (messageCounts) {
-        <span class="filter-type-count">{{ messageCounts.lowPriority }}</span>
+      @if (messageCounts()) {
+        <span class="filter-type-count">{{ messageCounts().lowPriority }}</span>
       }
     </label>
     <label
@@ -50,8 +50,8 @@
       <input type="checkbox" formControlName="Interface" class="filter-type-row-input" />
       <span class="filter-type-row-dot"></span>
       <span class="filter-type-row-label">Interface</span>
-      @if (messageCounts) {
-        <span class="filter-type-count">{{ messageCounts.interfaceType }}</span>
+      @if (messageCounts()) {
+        <span class="filter-type-count">{{ messageCounts().interfaceType }}</span>
       }
     </label>
     <label
@@ -62,8 +62,8 @@
       <input type="checkbox" formControlName="Backup" class="filter-type-row-input" />
       <span class="filter-type-row-dot"></span>
       <span class="filter-type-row-label">Backup</span>
-      @if (messageCounts) {
-        <span class="filter-type-count">{{ messageCounts.backup }}</span>
+      @if (messageCounts()) {
+        <span class="filter-type-count">{{ messageCounts().backup }}</span>
       }
     </label>
   </div>
@@ -128,36 +128,49 @@
 
   @if (theForm().get('Error')?.value) {
     <div class="filter-section" [class.filter-section-disabled]="!anyTypeChecked()">
-      <div class="filter-section-heading">Search Errors for Variable(s)</div>
+      <div class="filter-section-heading">Search Error</div>
 
-      @for (row of variables().controls; track $index) {
-        <div class="variable-row d-flex align-items-start gap-1">
-          <cm-text
-            [formControl]="variableControl($index)"
-            [maxlength]="60"
-            class="flex-grow-1"
-            [attr.data-testid]="'message-queue-variable-' + $index"
-          ></cm-text>
-          <sympl-tertiary-button
-            icon="si-x"
-            type="button"
-            (click)="removeVariable.emit($index)"
-            [attr.data-testid]="'message-queue-variable-remove-' + $index"
-          ></sympl-tertiary-button>
-        </div>
-        @if (variableError($index)) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ variableError($index) }}</span>
-        }
-      }
+      <label class="error-type-checkbox-row">
+        <input
+          type="checkbox"
+          formControlName="ErrorDatabase"
+          class="error-type-checkbox"
+          [attr.data-testid]="'message-queue-error-database'"
+        />
+        <span class="error-type-label">Database</span>
+      </label>
 
-      <sympl-tertiary-button
-        text="+ Add variable"
-        type="button"
-        [disabled]="!canAddVariableRow()"
-        (click)="addVariable.emit()"
-        [attr.data-testid]="'message-queue-add-variable'"
-      ></sympl-tertiary-button>
+      <label class="error-type-checkbox-row">
+        <input
+          type="checkbox"
+          formControlName="ErrorDiscard"
+          class="error-type-checkbox"
+          [attr.data-testid]="'message-queue-error-discard'"
+        />
+        <span class="error-type-label">Discard</span>
+      </label>
+
+      <label class="error-type-checkbox-row">
+        <input
+          type="checkbox"
+          formControlName="ErrorFileFull"
+          class="error-type-checkbox"
+          [attr.data-testid]="'message-queue-error-file-full'"
+        />
+        <span class="error-type-label">File Full</span>
+      </label>
+
+      <label class="error-type-checkbox-row">
+        <input
+          type="checkbox"
+          formControlName="ErrorLicenseLimit"
+          class="error-type-checkbox"
+          [attr.data-testid]="'message-queue-error-license-limit'"
+        />
+        <span class="error-type-label">License Limit Exceeded</span>
+      </label>
     </div>
+
   }
 
   <div class="filter-section wrap-text-section">

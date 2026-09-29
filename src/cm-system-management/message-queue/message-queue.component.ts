@@ -14,7 +14,9 @@ import {
   MessageQueueMessage,
   MessageQueueBackupLog,
   MessageQueueErrorRequest,
-  MessageQueueError
+  MessageQueueError,
+  MessageQueueCounts,
+  MessageQueueRequest
 } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -84,6 +86,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   readonly backupFolder = signal('');
   readonly isLoading = signal(false);
   readonly hasQueried = signal(false);
+  readonly messageCounts = signal<{error: number; highPriority: number; lowPriority: number; interfaceType: number; backup: number;} | null>(null);
+  readonly currentVariablesFilter = signal<string[]>([]);
 
   readonly overCap = computed(() => this.numberFound() > MESSAGE_CAP);
 
@@ -188,6 +192,9 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     });
 
     this.postEntryAccessLog();
+
+    // Fetch message counts for the filter sidebar display (prototype feature)
+    this.fetchMessageCounts();
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -218,6 +225,11 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.customValidators.noInvalidCacheCharacters(),
         ]),
         Variables: new UntypedFormArray([]),
+        // Search Error type filters (prototype feature - only shown when Error is checked)
+        ErrorDatabase: new UntypedFormControl(false),
+        ErrorDiscard: new UntypedFormControl(false),
+        ErrorFileFull: new UntypedFormControl(false),
+        ErrorLicenseLimit: new UntypedFormControl(false),
         StartDate: new UntypedFormControl(today, [
           this.customValidators.dateSyntaxValidator('Start'),
           this.customValidators.noFutureDateValidator(),
@@ -295,23 +307,52 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     const selection = this.typeSelectionFromForm();
     const variablesValue = (this.variables.value as string[]).map((v) => (v ?? '').trim()).filter((v) => v !== '');
 
+    // Collect error type keywords from checkboxes and add to Variables array
+    const errorTypeKeywords: string[] = [];
+    if (selection.error) {
+      if (this.theForm.get('ErrorDatabase').value === true) {
+        errorTypeKeywords.push('DATABASE');
+      }
+      if (this.theForm.get('ErrorDiscard').value === true) {
+        errorTypeKeywords.push('DISCARD');
+      }
+      if (this.theForm.get('ErrorFileFull').value === true) {
+        errorTypeKeywords.push('FILE FULL');
+      }
+      if (this.theForm.get('ErrorLicenseLimit').value === true) {
+        errorTypeKeywords.push('LICENSE');
+      }
+    }
+
+    // Combine user-entered variables with error type keywords
+    const allVariables = selection.error ? [...variablesValue, ...errorTypeKeywords] : [];
+
+    // Store the current variables filter so it can be used when opening error detail modal
+    this.currentVariablesFilter.set(allVariables);
+
+    // Build the request payload that will be used for both messages and counts
+    const requestPayload: MessageQueueRequest = {
+      Queues: this.messageQueueService.buildQueuesString(selection),
+      Contains: this.theForm.get('ContainsMode').value === 'contains',
+      ContainsText: this.theForm.get('ContainsText').value ?? '',
+      WordWrap: this.theForm.get('WrapText').value === true,
+      StartDate: this.theForm.get('StartDate').value,
+      EndDate: this.theForm.get('EndDate').value,
+      Variables: allVariables,
+      Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
+    };
+
     this.subSink.sink = this.messageQueueService
-      .getMessageQueueMessages({
-        Queues: this.messageQueueService.buildQueuesString(selection),
-        Contains: this.theForm.get('ContainsMode').value === 'contains',
-        ContainsText: this.theForm.get('ContainsText').value ?? '',
-        WordWrap: this.theForm.get('WrapText').value === true,
-        StartDate: this.theForm.get('StartDate').value,
-        EndDate: this.theForm.get('EndDate').value,
-        Variables: selection.error ? variablesValue : [],
-        Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
-      })
+      .getMessageQueueMessages(requestPayload)
       .subscribe({
         next: (result: MessageQueueResult) => {
           this.isLoading.set(false);
           this.hasQueried.set(true);
           this.results.set(result?.Messages ?? []);
           this.numberFound.set(result?.NumberFound ?? 0);
+
+          // Update counts using the exact same request payload
+          this.fetchMessageCounts(requestPayload);
         },
         error: () => {
           this.isLoading.set(false);
@@ -445,6 +486,61 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     });
   }
 
+  /**
+   * Fetches message counts per queue type for the filter sidebar display.
+   * New feature from the prototype (MCM-AWS-Proto-2026-06/message-queue) — legacy MsgQueueExam.vb
+   * does not show per-type counts.
+   *
+   * Uses the same MessageQueueRequest payload as the main messages query to ensure counts
+   * use exactly the same filters (date range, variables, contains text, etc.).
+   *
+   * @param filterRequest Optional MessageQueueRequest to use for filtering. When provided, counts
+   *                      will use the exact same filters as the main query. If not provided,
+   *                      builds a request from current form values with defaults.
+   */
+  private fetchMessageCounts(filterRequest?: MessageQueueRequest): void {
+    // If no request provided, build a default one from current form values
+    const request: MessageQueueRequest = filterRequest || {
+      Queues: 'E,H,L,I', // Query all queue types for initial counts
+      Contains: this.theForm?.get('ContainsMode')?.value === 'contains' || false,
+      ContainsText: this.theForm?.get('ContainsText')?.value || '',
+      WordWrap: false,
+      StartDate: this.theForm?.get('StartDate')?.value || this.todayFormatted(),
+      EndDate: this.theForm?.get('EndDate')?.value || this.todayFormatted(),
+      Variables: [],
+      Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
+    };
+
+    console.log('[MessageQueue] Fetching message counts with request:', request);
+    console.log('[MessageQueue] messageQueueService has getMessageQueueCounts?', typeof this.messageQueueService.getMessageQueueCounts);
+
+    if (typeof this.messageQueueService.getMessageQueueCounts !== 'function') {
+      console.error('[MessageQueue] getMessageQueueCounts method not found on service!');
+      return;
+    }
+
+    this.subSink.sink = this.messageQueueService.getMessageQueueCounts(request).subscribe({
+      next: (counts: MessageQueueCounts) => {
+        console.log('[MessageQueue] Received counts from API:', counts);
+        const mappedCounts = {
+          error: counts.Error ?? 0,
+          highPriority: counts.HighPriority ?? 0,
+          lowPriority: counts.LowPriority ?? 0,
+          interfaceType: counts.Interface ?? 0,
+          backup: counts.Backup ?? 0,
+        };
+        console.log('[MessageQueue] Setting counts to signal:', mappedCounts);
+        this.messageCounts.set(mappedCounts);
+        console.log('[MessageQueue] Current messageCounts signal value:', this.messageCounts());
+      },
+      error: (err) => {
+        console.error('[MessageQueue] Error fetching message counts:', err);
+        // Set to null on error so the UI doesn't show counts
+        this.messageCounts.set(null);
+      },
+    });
+  }
+
   // -----------------------------------------------------------------------------------------------
   // Message row click — opens Error Detail modal with message info and variables
   // -----------------------------------------------------------------------------------------------
@@ -452,6 +548,9 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   /**
    * Handles clicking a message row. Fetches the message detail (including variables) and displays
    * the Error Detail modal matching the prototype at MCM-AWS-Proto-2026-06/message-queue.
+   *
+   * Passes the current Variables filter (from error type checkboxes and user-entered variables)
+   * so the modal only shows relevant variables.
    */
   onMessageRowClick(message: MessageQueueMessage): void {
     if (!message?.Code) {
@@ -465,6 +564,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
       ContainsMode: 'ShowAllVariables',
       Contains: false,
       ContainsText: '',
+      Variables: this.currentVariablesFilter(), // Pass the current variables filter from the main query
     };
 
     this.subSink.sink = this.messageQueueService.getMessageQueueError(request).subscribe({
