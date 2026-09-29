@@ -1965,7 +1965,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Echo guard, like `onMemberOfChange`'s: the dropdown echoes every `[value]` write back as a change,
     // so the post-save re-render of an edited row lands here with the type it already has. Carrying on
     // would re-flag the row Edited and leave the pill's save icon up after a successful save (Bug 1765430).
-    if (value !== undefined && value === (previous ?? '')) {
+    if (value !== undefined && value !== '' && value === previous) {
       return;
     }
     if (value !== undefined) {
