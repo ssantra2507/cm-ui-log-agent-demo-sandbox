@@ -192,7 +192,9 @@ export class FieldTabService {
       StartTimeFieldID: new FormControl(''),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
-      MidicDictionary: new FormControl('', { validators: [this.customValidators.dictionaryRequiredValidator()] }),
+      MidicDictionary: new FormControl('', {
+        validators: [this.customValidators.dictionaryRequiredValidator(), this.dictionaryRequiredForSelectTypes()],
+      }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
@@ -209,6 +211,7 @@ export class FieldTabService {
     // exists to be their `parent` — so categoricalSourceFieldRequired's first pass always
     // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
     fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('MidicDictionary')?.updateValueAndValidity({ onlySelf: true });
     return fieldFormGroup;
   }
 
@@ -247,6 +250,24 @@ export class FieldTabService {
     return (control) => {
       const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
       if (responseType !== constantSubTabs.categorical) {
+        return null;
+      }
+      const term = control?.value;
+      return term?.Name || +term?.OID > 0 ? null : { required: true };
+    };
+  }
+
+  /**
+   * `MidicDictionary`'s own `dictionaryRequiredValidator` only objects to an explicitly empty term
+   * (`OID: 0`) — it treats the field's initial `''` as valid, and `FieldsTabV2Component.syncDefaultDictionary`
+   * silently writes a usable default dictionary the moment the row becomes a dictionary type, so the field
+   * was never actually required in practice. For SELECT SINGLE / SELECT MULTIPLE the dictionary drives the
+   * field's whole option list, so those two types need a real required check instead of a silent default.
+   */
+  private dictionaryRequiredForSelectTypes(): ValidatorFn {
+    return (control) => {
+      const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
+      if (responseType !== constantSubTabs.selectSingle && responseType !== constantSubTabs.selectMultiple) {
         return null;
       }
       const term = control?.value;
@@ -301,7 +322,7 @@ export class FieldTabService {
   public setCategoricalMenuItems(categoricalGridData) {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:
@@ -699,9 +720,10 @@ export class FieldTabService {
   }
   /**
    * The start/end operand controls each elapsed response type calculates from, with the noun the
-   * "No start/end … defined" warning uses for them. Single source for both the row-level warning
-   * (`ResponseTypeSubtabConfigComponent.selectedElapsed`) and the save-time gate
-   * (`FormDefinitionComponent.validateElapsedOperands`) so the two can never disagree about which
+   * "No start/end … defined" warning uses for them. Single source for the row-level warning
+   * (`ResponseTypeSubtabConfigComponent.selectedElapsed`), the Add Row refusal
+   * (`FieldsTabV2Component.blockedByOpenPanel`) and the save-time gate
+   * (`FormDefinitionComponent.validateElapsedOperands`) so the three can never disagree about which
    * rows are incomplete.
    */
   private static readonly elapsedOperands: Record<string, { fields: string[]; noun: string }> = {
@@ -734,15 +756,33 @@ export class FieldTabService {
   }
 
   /**
+   * The "No start/end … defined" warning for a single row, or `null` when the row is not an elapsed type
+   * or already has both operands.
+   *
+   * Accepts either a row `FormGroup` or its raw value, so the callers that hold a live control
+   * (`FieldsTabV2Component`'s Add Row refusal) and the ones that hold `getRawValue()` output (the save
+   * gate below) can ask the same question.
+   */
+  public getElapsedRowWarning(row): string | null {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const value = typeof row?.getRawValue === 'function' ? row.getRawValue() : row;
+    const config = this.getElapsedOperandConfig(value?.ResponseValidation?.Name);
+    if (!config?.fields?.some((field) => this.isElapsedOperandMissing(value?.[field]))) {
+      return null;
+    }
+    return this.elapsedOperandWarning(value?.Criteria, config.noun);
+  }
+
+  /**
    * One warning line per elapsed row that is missing a start or end operand.
    * @param formData `theForm.getRawValue().fieldsTab`
    */
   public getElapsedOperandWarnings(formData): string[] {
     const warnings: string[] = [];
     (formData ?? []).forEach((row) => {
-      const config = this.getElapsedOperandConfig(row?.ResponseValidation?.Name);
-      if (config?.fields?.some((field) => this.isElapsedOperandMissing(row?.[field]))) {
-        warnings.push(this.elapsedOperandWarning(row?.Criteria, config.noun));
+      const warning = this.getElapsedRowWarning(row);
+      if (warning) {
+        warnings.push(warning);
       }
     });
     return warnings;
@@ -766,7 +806,12 @@ export class FieldTabService {
   public setRadiogroupMenuItems(radioGroupTab, isSingleRow: boolean) {
     return [
       {
-        text: 'Copy & paste row',
+        // "Duplicate row", not "Copy & paste row": this menu sits inside the Customizations panel of the
+        // Fields grid, whose own row menu renames the same `CloneRow` key that way
+        // (`fields-tab-v2.component.ts` → `rowMenuItemsFor`). Two menus on screen at once should not give
+        // the one action two names. Renamed here rather than at the call site because
+        // `setRadiogroupMenuItems` has exactly one caller.
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:

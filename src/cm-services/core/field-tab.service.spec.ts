@@ -674,6 +674,16 @@ describe('FieldTabService', () => {
       const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
       expect(service.setRadiogroupMenuItems(form, false).length).toBe(2);
     });
+    // The Fields grid's own row menu renames this same `CloneRow` key to 'Duplicate row', and both menus
+    // are reachable at once (this one lives in the grid's Customizations panel), so the wording has to
+    // match there — a silent revert to 'Copy & paste row' would give one action two names on one screen.
+    it('offers Duplicate row and Delete row, in that order', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
+      expect(service.setRadiogroupMenuItems(form, false).map((item) => item.text)).toEqual([
+        'Duplicate row',
+        'Delete row',
+      ]);
+    });
     it('CloneRow disabled is false when label and value are both truthy', () => {
       const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
       expect(service.setRadiogroupMenuItems(form, false)[0].disabled).toBeFalse();
@@ -1011,6 +1021,73 @@ describe('FieldTabService', () => {
       const formData = makeExplorerFormArray(4, 'Lookup');
       service.getExplorerLookupPopupWarning(formData, 'Process', 'Lookup');
       expect(mockModalService.show).toHaveBeenCalled();
+    });
+  });
+
+  // ─── elapsed operands ─────────────────────────────────────────────────────
+
+  /**
+   * The one source the leave-row warning, the v2 tab's Add Row refusal and the save gate all read, so the
+   * three cannot disagree about which rows can never calculate.
+   */
+  describe('getElapsedRowWarning', () => {
+    /** An untouched operand control holds the `{}` `populateFieldTable` built it with. */
+    const elapsedDaysRow = (start: unknown, end: unknown) => ({
+      Criteria: 'Length of stay',
+      ResponseValidation: { Name: 'ELAPSED DAYS' },
+      StartDateField: start,
+      EndDateField: end,
+    });
+
+    it('returns null for a row that is not an elapsed type', () => {
+      expect(service.getElapsedRowWarning({ Criteria: 'A', ResponseValidation: { Name: 'TEXT' } })).toBeNull();
+    });
+
+    it('returns null when both operands are picked', () => {
+      expect(service.getElapsedRowWarning(elapsedDaysRow({ Name: 'Admit' }, { Name: 'Discharge' }))).toBeNull();
+    });
+
+    it('names the row and the type’s noun when an operand was never picked', () => {
+      expect(service.getElapsedRowWarning(elapsedDaysRow({}, { Name: 'Discharge' }))).toBe(
+        'No start/end date defined for Length of stay. Calculation will not be performed.'
+      );
+    });
+
+    it('treats a cleared operand as missing — the object stays behind with an empty Name', () => {
+      expect(service.getElapsedRowWarning(elapsedDaysRow({ Name: 'Admit' }, { Name: '' }))).toContain(
+        'No start/end date defined'
+      );
+    });
+
+    it('reads a live row FormGroup as well as a raw value, so the tab can ask about the open panel', () => {
+      const row = new FormGroup({
+        Criteria: new FormControl('Elapsed time'),
+        ResponseValidation: new FormGroup({ Name: new FormControl('ELAPSED TIME') }),
+        StartTimeField: new FormControl({}),
+        EndTimeField: new FormControl({}),
+      });
+
+      expect(service.getElapsedRowWarning(row)).toBe(
+        'No start/end time defined for Elapsed time. Calculation will not be performed.'
+      );
+    });
+
+    it('lists one warning per incomplete row and skips the complete ones', () => {
+      const warnings = service.getElapsedOperandWarnings([
+        elapsedDaysRow({}, {}),
+        elapsedDaysRow({ Name: 'Admit' }, { Name: 'Discharge' }),
+        {
+          Criteria: 'Combined',
+          ResponseValidation: { Name: 'ELAPSED COMBINED DAYS/TIME' },
+          StartCombinedDateTimeField: { Name: 'Admit' },
+          EndCombinedDateTimeField: {},
+        },
+      ]);
+
+      expect(warnings).toEqual([
+        'No start/end date defined for Length of stay. Calculation will not be performed.',
+        'No start/end combination defined for Combined. Calculation will not be performed.',
+      ]);
     });
   });
 

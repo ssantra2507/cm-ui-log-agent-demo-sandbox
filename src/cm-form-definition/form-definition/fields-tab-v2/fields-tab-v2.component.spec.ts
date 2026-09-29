@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -132,6 +132,14 @@ describe('FieldsTabV2Component', () => {
             // the set of deactivated field names rather than letting each call rescan the whole field set.
             isParentDeactivated: (row: FormGroup, fieldsTab: FormArray, deactivatedFieldNames?: Set<string>) =>
               !!deactivatedFieldNames && deactivatedFieldNames.has(row?.get('MemberOf')?.get('Name')?.value),
+            // Mirrors the real service: a row is a container when some other row's MemberOf names it.
+            isItContainerField: (selectedField: FormGroup, memberOfData: AbstractControl[]) =>
+              (memberOfData ?? []).some(
+                (data) =>
+                  data?.get('MemberOf')?.get('Name')?.value !== '' &&
+                  selectedField?.get('Criteria')?.value !== '' &&
+                  data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
+              ),
             isResponseTypeDisabled: () => false,
             fieldFacilityCheckForRDE: () => false,
             // Panel-only validity: the real service clones the row through populateFieldTable and drops
@@ -1456,12 +1464,24 @@ describe('FieldsTabV2Component', () => {
    * view; a disabled button could never run it.
    */
   describe('row creation guard', () => {
-    let service: { customizeFormValidate: (row: FormGroup) => FormGroup };
+    let service: {
+      customizeFormValidate: (row: FormGroup) => FormGroup;
+      getElapsedRowWarning?: (row: FormGroup) => string | null;
+    };
     let toast: jasmine.Spy;
 
     /** Make every panel report invalid, as a required Calculation Field/Weight left blank would. */
     const blockPanels = (): void => {
       service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
+    };
+
+    /**
+     * Stand in for the row's elapsed verdict. Stubbed rather than seeded from an ELAPSED DAYS row because
+     * the derivation itself (which operand controls each type reads, what counts as "never picked") is
+     * `field-tab.service.spec.ts`'s to cover; what matters here is what the guard does with the answer.
+     */
+    const setElapsedWarning = (warning: string | null): void => {
+      service.getElapsedRowWarning = () => warning;
     };
 
     /**
@@ -1562,15 +1582,34 @@ describe('FieldsTabV2Component', () => {
       expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(a));
     });
 
-    it('still adds a row when the open panel has nothing unresolved', () => {
+    it('still adds a row when the open panel has nothing unresolved, and closes that panel', () => {
+      // A clean panel has nothing left to hold the user, and the added row is the one they are being taken
+      // to — so leaving it open would put two rows on screen both claiming to be the one being edited.
       const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
       component.onRowExpanded({ key: component.rowKey(a) });
-      stubGrid();
+      const grid = stubGrid();
 
       component.addRow();
 
       expect(component.fieldsTab.length).toBe(2);
       expect(toast).not.toHaveBeenCalled();
+      expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(a));
+      expect(a.get('isCustomize')?.value).toBeFalse();
+      expect(component['openConfigRow']()).toBeNull();
+      expect(component.configReady()).toBeFalse();
+    });
+
+    it('leaves a broken panel open and the row uninserted, rather than closing it to add', () => {
+      // The pair of the test above: the close is conditional on the panel being clean, so the refusal path
+      // must not have collapsed anything on its way out.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.collapseRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
     });
 
     it('refuses to duplicate a row while a panel elsewhere is unresolved', () => {
@@ -1613,6 +1652,39 @@ describe('FieldsTabV2Component', () => {
       expect(title).toBe(PROBLEMS_FOUND_TOAST_TITLE);
       expect(type).toBe('error');
     }));
+
+    it('refuses the add while the open panel is an elapsed row with no start/end field picked', () => {
+      // An elapsed row carries no validator, so `customizeFormValidate` reports it clean — the only thing
+      // that knows it cannot calculate is `FieldTabService.getElapsedRowWarning`.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      const grid = stubGrid();
+      setElapsedWarning('No start/end date defined for A. Calculation will not be performed.');
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+      // The elapsed panel renders no inline error, so the toast names the missing operands itself rather
+      // than counting what the reveal made visible — there would be nothing to count.
+      expect(toast).toHaveBeenCalledWith(
+        PROBLEMS_FOUND_TOAST_TITLE,
+        'No start/end date defined for A. Calculation will not be performed.',
+        'error'
+      );
+    });
+
+    it('adds the row once the open elapsed panel has both its operands', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      stubGrid();
+      setElapsedWarning(null);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(toast).not.toHaveBeenCalled();
+    });
 
     it('reports the blocking panel to the shell’s Preview and reveals it too', () => {
       // `hasBlockingOpenPanel` is the shell's Preview gate — Preview bypasses the save path entirely, so
@@ -1714,8 +1786,10 @@ describe('FieldsTabV2Component', () => {
     it(
       'leaves the panel closed for a type that configures itself',
       fakeAsync(() => {
-        // DATE needs nothing from the panel, and SELECT MULTIPLE gets a default dictionary written by
-        // `syncDefaultDictionary` — opening for either would just be in the user's way.
+        // DATE needs nothing from the panel, and DROP DOWN SINGLE SELECT gets a default dictionary written
+        // by `syncDefaultDictionary` — opening for either would just be in the user's way. (SELECT SINGLE /
+        // SELECT MULTIPLE are *not* defaulted, so their panel is mandatory — see
+        // `MANDATORY_DICTIONARY_RESPONSE_TYPES`.)
         const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
 
         component.onResponseTypeChange(row, 'DATE');
@@ -1723,7 +1797,7 @@ describe('FieldsTabV2Component', () => {
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();
 
-        component.onResponseTypeChange(row, 'SELECT MULTIPLE');
+        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
         grid = stubGrid();
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();
