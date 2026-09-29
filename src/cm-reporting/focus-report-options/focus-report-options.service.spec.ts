@@ -43,14 +43,52 @@ describe('FocusReportOptionsService', () => {
     const set = service.buildFields(input);
     const labels = set.fields.map((f) => f.label);
     expect(labels).toContain('Focus:');
+    // Facility is Encounter-only, but shows for every report type — see the dedicated test below.
+    expect(labels).toContain('Facility:');
     expect(labels).toContain('Encounter Types to Include (I,O,E,S,P):');
     expect(labels).toContain('Wound Type');
     expect(labels).not.toContain('deact - Old Term');
-    // No Facility field — legacy FocusRptOptions.vb never restricts this report by facility.
-    expect(labels).not.toContain('Facility:');
     // No Focus ID grid for Summary — only Entry reports get it.
     expect(labels).not.toContain('Focus ID:');
     expect(set.sumByLocToStore['Wound Type']).toBe('UF(1)');
+  });
+
+  it('shows Facility for Encounter across Summary/Detail/Entry, but never for Patient or Process', () => {
+    for (const reportType of [FocusStdRptType.Summary, FocusStdRptType.Detail, FocusStdRptType.Entry]) {
+      const set = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType });
+      expect(set.fields.map((f) => f.label)).toContain('Facility:');
+    }
+    for (const focusType of [FocusDefnType.Patient, FocusDefnType.Process]) {
+      for (const reportType of [FocusStdRptType.Summary, FocusStdRptType.Detail, FocusStdRptType.Entry]) {
+        const set = service.buildFields({ ...input, focusType, reportType });
+        expect(set.fields.map((f) => f.label)).not.toContain('Facility:');
+      }
+    }
+  });
+
+  it('pre-fills Facility from the user\'s primary facility and reads it back into the payload', () => {
+    const encounterInput: FocusOptionsInput = {
+      ...input,
+      focusType: FocusDefnType.Encounter,
+      primaryFacility: { OID: 42, Name: 'MAIN CAMPUS', Code: '' },
+    };
+    const set = service.buildFields(encounterInput);
+    expect(set.multiDefaults['f_' + FOCUS_FIELD_ID.facility]).toEqual([
+      { Name: { OID: 42, Name: 'MAIN CAMPUS', Code: '' }, NameName: 'MAIN CAMPUS' },
+    ]);
+
+    const form = new FormGroup<Record<string, FormControl>>({});
+    form.addControl('f_' + FOCUS_FIELD_ID.focus, new FormControl({ OID: 99, Name: 'WOUNDS', Code: 'W' }));
+    form.addControl('f_' + FOCUS_FIELD_ID.rptType, new FormControl({ label: 'Summary', value: 'Summary' }));
+    form.addControl(
+      'f_' + FOCUS_FIELD_ID.facility,
+      new FormControl([{ Name: { OID: 42, Name: 'MAIN CAMPUS', Code: '' }, NameName: 'MAIN CAMPUS' }])
+    );
+    form.addControl('f_' + FOCUS_FIELD_ID.startDate, new FormControl(new Date(2026, 0, 2)));
+    form.addControl('f_' + FOCUS_FIELD_ID.endDate, new FormControl(new Date(2026, 0, 31)));
+
+    const payload = service.buildPayload(form, set, encounterInput);
+    expect(payload.Facilities).toEqual([{ OID: 42, Name: 'MAIN CAMPUS', Code: '' }]);
   });
 
   it('adds Selected By + Encounter ID + Focus ID for Encounter/Entry only', () => {
@@ -60,6 +98,9 @@ describe('FocusReportOptionsService', () => {
     expect(entryLabels).toContain('Encounter ID:');
     expect(entryLabels).toContain('Focus ID:');
     expect(entryLabels).not.toContain('Patient:');
+    // Legacy defaults "Selected By" to the first real option, not blank — a blank default let
+    // compile through with neither Encounter ID nor Focus ID ever required.
+    expect(entrySet.fields.find((f) => f.label === 'Selected By:')?.defaultValue).toBe('Encounter');
 
     const summarySet = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Summary });
     const summaryLabels = summarySet.fields.map((f) => f.label);
@@ -75,6 +116,7 @@ describe('FocusReportOptionsService', () => {
     expect(entryLabels).toContain('Patient:');
     expect(entryLabels).toContain('Focus ID:');
     expect(entryLabels).not.toContain('Encounter ID:');
+    expect(entrySet.fields.find((f) => f.label === 'Selected By:')?.defaultValue).toBe('Patient');
   });
 
   it('adds only an always-visible Focus ID for Process/Entry — no Selected By toggle', () => {
@@ -84,6 +126,63 @@ describe('FocusReportOptionsService', () => {
     expect(entryLabels).not.toContain('Selected By:');
     expect(entryLabels).not.toContain('Patient:');
     expect(entryLabels).not.toContain('Encounter ID:');
+  });
+
+  it('requires Focus ID for Process/Entry — legacy blocks compile without it', () => {
+    const entrySet = service.buildFields({ ...input, focusType: FocusDefnType.Process, reportType: FocusStdRptType.Entry });
+    const focusIdField = entrySet.fields.find((f) => f.label === 'Focus ID:');
+    expect(focusIdField?.mandatory).toBeTrue();
+
+    const form = new FormGroup<Record<string, FormControl>>({});
+    form.addControl('f_' + FOCUS_FIELD_ID.focus, new FormControl({ OID: 99, Name: 'WOUNDS', Code: 'W' }));
+    form.addControl('f_' + FOCUS_FIELD_ID.rptType, new FormControl({ label: 'Entry', value: 'Entry' }));
+    form.addControl('f_' + FOCUS_FIELD_ID.focusIds, new FormControl([]));
+    form.addControl('f_' + FOCUS_FIELD_ID.startDate, new FormControl(new Date(2026, 0, 2)));
+    form.addControl('f_' + FOCUS_FIELD_ID.endDate, new FormControl(new Date(2026, 0, 31)));
+    expect(service.firstMissingMandatory(form, entrySet)).toBe('Focus ID:');
+
+    form.get('f_' + FOCUS_FIELD_ID.focusIds)?.setValue([{ Name: { OID: 5, Name: '26-531', Code: '' }, NameName: '26-531' }]);
+    expect(service.firstMissingMandatory(form, entrySet)).toBeNull();
+  });
+
+  it('requires only whichever of Encounter ID / Focus ID "Selected By" currently points at', () => {
+    const entrySet = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Entry });
+    const baseForm = (): FormGroup<Record<string, FormControl>> => {
+      const form = new FormGroup<Record<string, FormControl>>({});
+      form.addControl('f_' + FOCUS_FIELD_ID.focus, new FormControl({ OID: 99, Name: 'WOUNDS', Code: 'W' }));
+      form.addControl('f_' + FOCUS_FIELD_ID.rptType, new FormControl({ label: 'Entry', value: 'Entry' }));
+      // Encounter also requires Facility (see buildFields) — filled here so this test stays
+      // isolated to the Encounter ID / Focus ID "Selected By" behavior under test.
+      form.addControl(
+        'f_' + FOCUS_FIELD_ID.facility,
+        new FormControl([{ Name: { OID: 42, Name: 'MAIN CAMPUS', Code: '' }, NameName: 'MAIN CAMPUS' }])
+      );
+      form.addControl('f_' + FOCUS_FIELD_ID.startDate, new FormControl(new Date(2026, 0, 2)));
+      form.addControl('f_' + FOCUS_FIELD_ID.endDate, new FormControl(new Date(2026, 0, 31)));
+      return form;
+    };
+
+    // Selected By = Encounter, Encounter ID left blank — blocked; Focus ID's own blankness
+    // (it's hidden in this state) must not be what gets reported.
+    const encounterForm = baseForm();
+    encounterForm.addControl('f_' + FOCUS_FIELD_ID.selectedBy, new FormControl({ label: 'Encounter', value: 'Encounter' }));
+    encounterForm.addControl('f_' + FOCUS_FIELD_ID.encounterIds, new FormControl([]));
+    encounterForm.addControl('f_' + FOCUS_FIELD_ID.focusIds, new FormControl([]));
+    expect(service.firstMissingMandatory(encounterForm, entrySet)).toBe('Encounter ID:');
+    encounterForm
+      .get('f_' + FOCUS_FIELD_ID.encounterIds)
+      ?.setValue([{ Name: { OID: 7, Name: 'enc', Code: '' }, NameName: 'enc' }]);
+    expect(service.firstMissingMandatory(encounterForm, entrySet)).toBeNull();
+
+    // Selected By = Focus ID, Focus ID left blank — blocked; Encounter ID's blankness must not
+    // be what gets reported, and the TextMultiple { value } row shape must be read correctly.
+    const focusIdForm = baseForm();
+    focusIdForm.addControl('f_' + FOCUS_FIELD_ID.selectedBy, new FormControl({ label: 'Focus ID', value: 'FocusID' }));
+    focusIdForm.addControl('f_' + FOCUS_FIELD_ID.encounterIds, new FormControl([]));
+    focusIdForm.addControl('f_' + FOCUS_FIELD_ID.focusIds, new FormControl([]));
+    expect(service.firstMissingMandatory(focusIdForm, entrySet)).toBe('Focus ID:');
+    focusIdForm.get('f_' + FOCUS_FIELD_ID.focusIds)?.setValue([{ value: '26-531' }]);
+    expect(service.firstMissingMandatory(focusIdForm, entrySet)).toBeNull();
   });
 
   it('includes deactivated criteria when the flag is set', () => {
@@ -96,6 +195,10 @@ describe('FocusReportOptionsService', () => {
     const form = new FormGroup<Record<string, FormControl>>({});
     form.addControl('f_' + FOCUS_FIELD_ID.focus, new FormControl({ OID: '99', Name: 'WOUNDS', Code: 'W' }));
     form.addControl('f_' + FOCUS_FIELD_ID.rptType, new FormControl({ label: 'Summary', value: 'Summary' }));
+    form.addControl(
+      'f_' + FOCUS_FIELD_ID.facility,
+      new FormControl([{ Name: { OID: 42, Name: 'MAIN CAMPUS', Code: '' }, NameName: 'MAIN CAMPUS' }])
+    );
     form.addControl('f_' + FOCUS_FIELD_ID.startDate, new FormControl(new Date(2026, 0, 2)));
     form.addControl('f_' + FOCUS_FIELD_ID.endDate, new FormControl(new Date(2026, 0, 31)));
     form.addControl('f_' + FOCUS_FIELD_ID.encTypes, new FormControl('I,O'));
@@ -107,8 +210,7 @@ describe('FocusReportOptionsService', () => {
     const payload = service.buildPayload(form, set, input);
     expect(payload.CrystalReportName).toBe('FocusEncSummary.rpt');
     expect(payload.Focus.OID).toBe(99);
-    // Legacy never restricts this report by facility.
-    expect(payload.Facilities.length).toBe(0);
+    expect(payload.Facilities).toEqual([{ OID: 42, Name: 'MAIN CAMPUS', Code: '' }]);
     expect(payload.FocusStartDate).toBe('01/02/2026');
     expect(payload.FocusEndDate).toBe('01/31/2026');
     expect(payload.EncounterTypes).toBe('I,O');

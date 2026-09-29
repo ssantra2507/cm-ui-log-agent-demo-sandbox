@@ -30,6 +30,7 @@ export interface FocusIdResolution {
 export const FOCUS_FIELD_ID = {
   focus: '9001',
   rptType: '9002',
+  facility: '9003',
   startDate: '9004',
   endDate: '9005',
   encTypes: '9006',
@@ -73,6 +74,10 @@ export interface FocusOptionsInput {
   reportType: FocusStdRptType;
   /** Current values, kept across a rebuild (legacy keeps its static controls). */
   focus?: DictTerm | null;
+  /** Encounter type only — legacy FocusRptOptions.vb shows a Facility grid for Encounter's
+   *  Summary/Detail/Entry panels, not for Patient or Process. */
+  facilities?: DictTerm[];
+  primaryFacility?: DictTerm | null;
   startDate?: string;
   endDate?: string;
   encTypes?: string;
@@ -230,6 +235,11 @@ export class FocusReportOptionsService {
 
   buildFields(input: FocusOptionsInput): FocusFieldSet {
     const set: FocusFieldSet = { fields: [], userFields: [], sumByLocToStore: {}, multiDefaults: {} };
+    const facilities = input.facilities?.length
+      ? input.facilities
+      : input.primaryFacility?.OID
+      ? [input.primaryFacility]
+      : [];
 
     set.fields.push(
       {
@@ -253,6 +263,21 @@ export class FocusReportOptionsService {
       }
     );
 
+    // Encounter only, all three report types — legacy's Facility grid (FocusRptOptions.vb);
+    // Patient and Process never show it.
+    if (input.focusType === FocusDefnType.Encounter) {
+      set.fields.push({
+        ...blank(FOCUS_FIELD_ID.facility, 'SelectMultipleFromLookup', 'Facility:'),
+        mandatory: true,
+        dictionary: 'Facilities',
+        filter: 'FacilitiesForUser',
+        filterParameter: 'R',
+      });
+      if (facilities.length) {
+        set.multiDefaults[fkey(FOCUS_FIELD_ID.facility)] = facilities.map((f) => ({ Name: f, NameName: f.Name ?? '' }));
+      }
+    }
+
     // Entry reports let the user narrow the report to specific, already-known records instead
     // of a date range (legacy FocusRptOptions.vb). What that looks like depends on the focus
     // type: Encounter/Patient offer a "Selected By" toggle between their own subject (Encounter
@@ -266,7 +291,8 @@ export class FocusReportOptionsService {
     // See StandardReportTabComponent.attachSelectedByToggle for the show/hide wiring.
     if (input.reportType === FocusStdRptType.Entry) {
       if (input.focusType === FocusDefnType.Process) {
-        set.fields.push({ ...blank(FOCUS_FIELD_ID.focusIds, 'ProcessFocusLookup', 'Focus ID:'), mandatory: false });
+        // Process/Entry has no "Selected By" toggle, so Focus ID is the only filter and legacy requires it.
+        set.fields.push({ ...blank(FOCUS_FIELD_ID.focusIds, 'ProcessFocusLookup', 'Focus ID:'), mandatory: true });
       } else if (input.focusType === FocusDefnType.Encounter) {
         set.fields.push(
           {
@@ -277,13 +303,15 @@ export class FocusReportOptionsService {
               { key: SELECTED_BY.Encounter, text: 'Encounter' },
               { key: SELECTED_BY.FocusID, text: 'Focus ID' },
             ],
-            defaultValue: '',
+            // Legacy defaults this to Encounter (not blank), so it's required immediately.
+            defaultValue: SELECTED_BY.Encounter,
           },
+          // Mutually exclusive with Focus ID (attachSelectedByToggle hides the unpicked one); firstMissingMandatory enforces only whichever is active.
           {
             ...blank(FOCUS_FIELD_ID.encounterIds, 'EncounterMultiselect', 'Encounter ID:'),
-            mandatory: false,
+            mandatory: true,
           },
-          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
+          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: true }
         );
       } else if (input.focusType === FocusDefnType.Patient) {
         set.fields.push(
@@ -295,13 +323,15 @@ export class FocusReportOptionsService {
               { key: SELECTED_BY.Patient, text: 'Patient' },
               { key: SELECTED_BY.FocusID, text: 'Focus ID' },
             ],
-            defaultValue: '',
+            // Legacy defaults this to Patient (not blank), so it's required immediately.
+            defaultValue: SELECTED_BY.Patient,
           },
+          // Mutually exclusive with Focus ID — see the Encounter branch above.
           {
             ...blank(FOCUS_FIELD_ID.patients, 'PatientMultiselect', 'Patient:'),
-            mandatory: false,
+            mandatory: true,
           },
-          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: false }
+          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: true }
         );
       }
     }
@@ -483,6 +513,8 @@ export class FocusReportOptionsService {
   snapshot(form: FormGroup): Partial<FocusOptionsInput> {
     return {
       focus: (readValue(form, FOCUS_FIELD_ID.focus) as DictTerm) ?? null,
+      // No-op for Patient/Process — their form has no Facility control, so readValue() returns null.
+      facilities: (readValue(form, FOCUS_FIELD_ID.facility) as DictTerm[]) ?? [],
       reportType: (readValue(form, FOCUS_FIELD_ID.rptType) as FocusStdRptType) || undefined,
       startDate: formatDate(readValue(form, FOCUS_FIELD_ID.startDate)) || undefined,
       endDate: formatDate(readValue(form, FOCUS_FIELD_ID.endDate)) || undefined,
@@ -499,21 +531,44 @@ export class FocusReportOptionsService {
     return String(readValue(form, FOCUS_FIELD_ID.selectedBy) ?? '');
   }
 
-  /** First mandatory field left blank, or null when the panel is complete. */
+  /** First mandatory field left blank, or null when the panel is complete — see isFieldRequired for how Encounter/Patient/Focus ID become dynamically required based on "Selected By". */
   firstMissingMandatory(form: FormGroup, set: FocusFieldSet): string | null {
+    const hasSelectedBy = set.fields.some((f) => f.fieldId === FOCUS_FIELD_ID.selectedBy);
+    const selectedBy = hasSelectedBy ? this.readSelectedBy(form) : null;
     for (const field of set.fields) {
-      if (!field.mandatory || field.fieldType === 'Literal') continue;
-      const value = readValue(form, field.fieldId);
-      const empty = Array.isArray(value) ? value.length === 0 : value == null || value === '';
-      if (empty) return field.label;
+      if (field.fieldType === 'Literal') continue;
+      if (!this.isFieldRequired(field, selectedBy)) continue;
+      if (this.isFieldAnswerEmpty(form, field)) return field.label;
     }
     return null;
   }
 
+  private isFieldRequired(field: SubReportField, selectedBy: string | null): boolean {
+    if (selectedBy === null) return !!field.mandatory;
+    switch (field.fieldId) {
+      case FOCUS_FIELD_ID.patients:
+        return selectedBy === SELECTED_BY.Patient;
+      case FOCUS_FIELD_ID.encounterIds:
+        return selectedBy === SELECTED_BY.Encounter;
+      case FOCUS_FIELD_ID.focusIds:
+        return selectedBy === SELECTED_BY.FocusID;
+      default:
+        return !!field.mandatory;
+    }
+  }
+
+  /** TextMultiple rows are { value: string }, a shape readValue() can't unwrap — delegate to readFocusIds() instead. */
+  private isFieldAnswerEmpty(form: FormGroup, field: SubReportField): boolean {
+    if (field.fieldId === FOCUS_FIELD_ID.focusIds && field.fieldType === 'TextMultiple') {
+      return this.readFocusIds(form).length === 0;
+    }
+    const value = readValue(form, field.fieldId);
+    return Array.isArray(value) ? value.length === 0 : value == null || value === '';
+  }
+
   /** Answered panel → FocusStdRpt (legacy FormDataSave, FocusRptOptions.vb:5800/6008/6196).
-   *  `resolvedFocusIds` — OIDs resolved from the Entry-report Focus ID grid via
-   *  resolveFocusIds(), merged in as a best-effort filter (legacy sends no Facilities at all,
-   *  so this panel never restricts by facility). */
+   *  `resolvedFocusIds` — OIDs resolved from the Entry-report Focus ID grid via resolveFocusIds(),
+   *  merged in as a best-effort filter. Facilities only ever comes from Encounter's Facility grid. */
   buildPayload(
     form: FormGroup,
     set: FocusFieldSet,
@@ -549,7 +604,8 @@ export class FocusReportOptionsService {
       FocusType: input.focusType,
       ReportType: reportType,
       Focus: (readValue(form, FOCUS_FIELD_ID.focus) as DictTerm) ?? { OID: 0, Name: '', Code: '' },
-      Facilities: [],
+      // No-op for Patient/Process — their form has no Facility control, so readValue() returns null.
+      Facilities: (readValue(form, FOCUS_FIELD_ID.facility) as DictTerm[]) ?? [],
       FocusStartDate: formatDate(readValue(form, FOCUS_FIELD_ID.startDate)),
       FocusEndDate: formatDate(readValue(form, FOCUS_FIELD_ID.endDate)),
       EncounterTypes: String(readValue(form, FOCUS_FIELD_ID.encTypes) ?? ''),
