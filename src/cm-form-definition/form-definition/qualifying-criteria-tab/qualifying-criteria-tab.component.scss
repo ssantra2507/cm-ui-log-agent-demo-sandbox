@@ -64,9 +64,12 @@ cm-app-qualifying-criteria-tab,
     width: 100%;
   }
 
-  /* Counter and validation messages keep their intrinsic height so the textarea absorbs the slack. */
+  /* Counter and validation messages keep their intrinsic height so the textarea absorbs the slack.
+     `cm-comment` spaces the counter with `pt-1 pt-sm-0`, which zeroes out above the `sm` breakpoint and
+     leaves it flush against the textarea border here, so the gap is set on the section instead. */
   .error-section {
     flex: 0 0 auto;
+    margin-top: 0.5rem;
   }
 }
 
