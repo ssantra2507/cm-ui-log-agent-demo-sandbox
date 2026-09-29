@@ -2372,6 +2372,125 @@ describe('FieldsTabV2Component', () => {
   });
 
   /**
+   * AB#1760409 — legacy `UserFormDefinition.vb` `BeforeColUpdate` (`MEMBEROF_COLIDX`) refuses a field saved to
+   * ^DD (`LocationToStore` stamped) being added to a GRID; extended here to TAB and GROUP. The refusal shows a
+   * modal and puts Member Of back on the next tick, so the `[value]` binding actually changes and resets the
+   * dropdown.
+   */
+  describe('member of — saved field added to a container', () => {
+    let formDefinitionService: FormDefinitionService;
+
+    beforeEach(() => {
+      formDefinitionService = TestBed.inject(FormDefinitionService);
+      spyOn(formDefinitionService, 'modalWindowConfig').and.callThrough();
+      modalService.show.calls.reset();
+    });
+
+    const saved = (row: FormGroup): FormGroup => {
+      row.get('LocationToStore')?.setValue('^DD(1)');
+      return row;
+    };
+
+    for (const [responseType, label] of [
+      ['GRID', 'Grid'],
+      ['TAB', 'Tab'],
+      ['GROUP', 'Group'],
+    ]) {
+      it(`refuses a saved field joining a ${responseType} and reverts Member Of`, fakeAsync(() => {
+        const [, child] = seedRows(
+          { Criteria: 'Container', FieldID: 9, ResponseType: responseType },
+          { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX' },
+        );
+        saved(child);
+
+        component.onMemberOfChange(child, 'Container');
+
+        expect(formDefinitionService.modalWindowConfig).toHaveBeenCalledWith(
+          `A saved Field Name cannot be added to a ${label} Response Type.`,
+          false,
+          false,
+        );
+        expect(modalService.show).toHaveBeenCalled();
+        // The refused pick is never bound to the container.
+        expect(child.get('MemberOf')?.get('OID')?.value).not.toBe(9);
+
+        tick();
+
+        expect(child.get('MemberOf')?.get('Name')?.value).toBe('');
+        expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+      }));
+    }
+
+    it('reverts to the container the saved field already had, not to blank', fakeAsync(() => {
+      const [, , child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'Tab B', FieldID: 10, ResponseType: 'TAB' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX', MemberOf: 'Tab A' },
+      );
+      child.get('MemberOf')?.get('OID')?.setValue(9);
+      saved(child);
+
+      component.onMemberOfChange(child, 'Tab B');
+      tick();
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('Tab A');
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe(9);
+    }));
+
+    it('lets a new (unsaved) field join a GRID without a modal', fakeAsync(() => {
+      const [, child] = seedRows(
+        { Criteria: 'Grid', FieldID: 9, ResponseType: 'GRID' },
+        { Criteria: 'comment', FieldID: 2, ResponseType: 'COMMENTS' },
+      );
+
+      component.onMemberOfChange(child, 'Grid');
+      tick();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('Grid');
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe(9);
+    }));
+
+    it('lets a saved field clear its Member Of without a modal', () => {
+      const [, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX', MemberOf: 'Tab A' },
+      );
+      child.get('MemberOf')?.get('OID')?.setValue(9);
+      saved(child);
+
+      component.onMemberOfChange(child, '');
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(child.get('MemberOf')?.get('Name')?.value).toBe('');
+      expect(child.get('MemberOf')?.get('OID')?.value).toBe('');
+    });
+
+    it('does not refuse the container a saved field already belongs to', () => {
+      const [container, child] = seedRows(
+        { Criteria: 'Tab A', FieldID: 9, ResponseType: 'TAB' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX', MemberOf: 'Tab A' },
+      );
+      // The server may hand the OID back as a string; the comparison must not be type-sensitive.
+      child.get('MemberOf')?.get('OID')?.setValue('9');
+      saved(child);
+
+      expect(component['isSavedFieldBlockedFromContainer'](child, container.getRawValue())).toBeFalse();
+    });
+
+    it('does not refuse a saved field joining a non-container row', () => {
+      const [other, child] = seedRows(
+        { Criteria: 'Date', FieldID: 9, ResponseType: 'DATE' },
+        { Criteria: 'check', FieldID: 2, ResponseType: 'CHECKBOX' },
+      );
+      saved(child);
+
+      expect(component['isSavedFieldBlockedFromContainer'](child, other.getRawValue())).toBeFalse();
+    });
+  });
+
+  /**
    * A 1000-field definition opens through this path, so everything here is about what it must *not* do
    * per row. These are the rules a well-meaning simplification would undo — recomputing every row's
    * Member Of list up front, or filling rows in after attaching them to the FormArray.
