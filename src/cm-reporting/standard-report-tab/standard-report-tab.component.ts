@@ -2165,6 +2165,9 @@ export class StandardReportTabComponent implements OnInit {
       userOid: this.userOid,
       focusType,
       reportType: FocusStdRptType.Summary,
+      // Only Encounter's panel renders a Facility grid (see buildFields); harmless to set for
+      // Patient/Process since they never read it.
+      primaryFacility: this.authService.getUser()?.PrimaryFacility ?? null,
     };
     this.applyFocusFields();
   }
