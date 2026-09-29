@@ -2097,16 +2097,18 @@ describe('FieldsTabV2Component', () => {
         expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('');
       });
 
-      it('treats an empty echo onto a null type as no change', () => {
+      // The guard only swallows a non-empty echo: an explicit '' is written through as a change, even onto a
+      // row whose type is still null.
+      it('does not guard an empty value, even onto a null type', () => {
         const [row] = seedRows({ Criteria: 'A' });
         row.get('ResponseValidation')?.get('Name')?.setValue(null);
         component.fieldsTab.markAsPristine();
 
         component.onResponseTypeChange(row, '');
 
-        expect(row.get('ResponseValidation')?.get('Name')?.value).toBeNull();
-        expect(row.get('Edited')?.value).toBeFalse();
-        expect(row.dirty).toBeFalse();
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('');
+        expect(row.get('Edited')?.value).toBeTrue();
+        expect(row.dirty).toBeTrue();
       });
 
       it('still flags the row edited and dirty for a real type change', () => {
