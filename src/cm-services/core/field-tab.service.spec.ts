@@ -674,6 +674,16 @@ describe('FieldTabService', () => {
       const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
       expect(service.setRadiogroupMenuItems(form, false).length).toBe(2);
     });
+    // The Fields grid's own row menu renames this same `CloneRow` key to 'Duplicate row', and both menus
+    // are reachable at once (this one lives in the grid's Customizations panel), so the wording has to
+    // match there — a silent revert to 'Copy & paste row' would give one action two names on one screen.
+    it('offers Duplicate row and Delete row, in that order', () => {
+      const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
+      expect(service.setRadiogroupMenuItems(form, false).map((item) => item.text)).toEqual([
+        'Duplicate row',
+        'Delete row',
+      ]);
+    });
     it('CloneRow disabled is false when label and value are both truthy', () => {
       const form = new FormGroup({ RadioButtonLabel: new FormControl('L'), RadioButtonValue: new FormControl('V') });
       expect(service.setRadiogroupMenuItems(form, false)[0].disabled).toBeFalse();

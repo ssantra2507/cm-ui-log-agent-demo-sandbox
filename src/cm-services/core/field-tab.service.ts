@@ -766,7 +766,12 @@ export class FieldTabService {
   public setRadiogroupMenuItems(radioGroupTab, isSingleRow: boolean) {
     return [
       {
-        text: 'Copy & paste row',
+        // "Duplicate row", not "Copy & paste row": this menu sits inside the Customizations panel of the
+        // Fields grid, whose own row menu renames the same `CloneRow` key that way
+        // (`fields-tab-v2.component.ts` → `rowMenuItemsFor`). Two menus on screen at once should not give
+        // the one action two names. Renamed here rather than at the call site because
+        // `setRadiogroupMenuItems` has exactly one caller.
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:

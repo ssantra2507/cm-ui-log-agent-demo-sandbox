@@ -1,7 +1,17 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges, ViewEncapsulation } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ViewChild,
+  ViewEncapsulation,
+} from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 @Component({
   standalone: false,
   selector: 'cm-app-qualifying-criteria-tab',
@@ -9,18 +19,30 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   styleUrls: ['./qualifying-criteria-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
-export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
+export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, OnChanges {
   @Input() description: string;
   private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() theModel;
   @Input() theForm: FormGroup;
   @Input() placeHolder: string;
+  @ViewChild('qualifyingComment') private qualifyingComment: CommentComponent;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
 
   /** Run spellcheck on init */
   ngOnInit(): void {
     this.checkSpelling();
+  }
+
+  /** Put the cursor in the comment box on load so the user can type straight away. */
+  ngAfterViewInit(): void {
+    // Marking the spell checker as already initialized stops cm-comment's first-focus handler from
+    // pulling focus into the RapidSpell overlay, which has no placeholder and would drop focus again.
+    // This tab refreshes the spell checker itself, in ngOnInit and on every (changed).
+    if (this.qualifyingComment) {
+      this.qualifyingComment.spellCheckerInit = true;
+    }
+    setTimeout(() => this.qualifyingComment?.inp?.nativeElement?.focus());
   }
 
   ngOnChanges(changes: SimpleChanges): void {

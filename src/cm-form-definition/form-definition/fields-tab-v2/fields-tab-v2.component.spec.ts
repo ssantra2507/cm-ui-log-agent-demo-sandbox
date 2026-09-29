@@ -1562,15 +1562,34 @@ describe('FieldsTabV2Component', () => {
       expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(a));
     });
 
-    it('still adds a row when the open panel has nothing unresolved', () => {
+    it('still adds a row when the open panel has nothing unresolved, and closes that panel', () => {
+      // A clean panel has nothing left to hold the user, and the added row is the one they are being taken
+      // to — so leaving it open would put two rows on screen both claiming to be the one being edited.
       const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
       component.onRowExpanded({ key: component.rowKey(a) });
-      stubGrid();
+      const grid = stubGrid();
 
       component.addRow();
 
       expect(component.fieldsTab.length).toBe(2);
       expect(toast).not.toHaveBeenCalled();
+      expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(a));
+      expect(a.get('isCustomize')?.value).toBeFalse();
+      expect(component['openConfigRow']()).toBeNull();
+      expect(component.configReady()).toBeFalse();
+    });
+
+    it('leaves a broken panel open and the row uninserted, rather than closing it to add', () => {
+      // The pair of the test above: the close is conditional on the panel being clean, so the refusal path
+      // must not have collapsed anything on its way out.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.collapseRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
     });
 
     it('refuses to duplicate a row while a panel elsewhere is unresolved', () => {

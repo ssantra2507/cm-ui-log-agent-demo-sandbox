@@ -1594,6 +1594,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.blockedByOpenPanel()) {
       return;
     }
+    // The panel survived the guard above, so it is clean — and a clean panel has nothing left to hold the
+    // user: the new row is what they are being taken to (`scheduleRevealAndFocus` puts the caret in its
+    // Field Name), and leaving a second editing surface open behind it means two rows claim to be the one
+    // being edited. Closing here rather than in `blockedByOpenPanel` keeps that guard a pure predicate,
+    // which the duplicate/copy-from callers rely on.
+    this.closeOpenConfigPanel();
     const index = Math.min(Math.max(at, 0), this.fieldsTab?.length ?? 0);
     let row: FormGroup;
     this.suppressRowEvents++;
@@ -2024,6 +2030,88 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       row.get('Active')?.setValue(checked);
     }
     this.markRowEdited(row);
+    this.selectDeselectActiveItem(row);
+  }
+
+  /**
+   * Deactivating a container that already has members is confirmed first, mirroring the legacy tab's
+   * `FieldsTabComponent.selectDeselectActiveItem`: turning a container off silently would deactivate
+   * everything inside it with no way to tell the user why their fields just went read-only.
+   *
+   * Reactivating a container cascades the other way with no prompt — same as the legacy tab's `else`
+   * branch — since turning members back on is never a surprise. `cascadeActiveValue` no-ops for a row
+   * that turns out to have no live members, so calling it unconditionally here is safe.
+   */
+  private selectDeselectActiveItem(row: FormGroup): void {
+    const criteria = row?.get('Criteria')?.value;
+    const isDeactivatingUsedContainer =
+      row?.get('Active')?.value === false &&
+      criteria !== '' &&
+      this.fieldTabService?.isItContainerField(row, this.fieldsTab?.controls ?? []) &&
+      this.memberOfNameSet.has(criteria);
+
+    if (!isDeactivatingUsedContainer) {
+      this.cascadeActiveValue(criteria, true);
+      this.finishActiveChange();
+      return;
+    }
+
+    const message = warningMessages?.warningStart + criteria + warningMessages?.activeChangeWarning;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    const onHide = this.modalService?.onHide?.subscribe(() => {
+      onHide?.unsubscribe();
+      if (this.fieldTabService?.modalServiceResposeCheck(modalRef)) {
+        this.cascadeActiveValue(criteria, false);
+      } else {
+        this.suppressRowEvents++;
+        try {
+          row.get('Active')?.setValue(true);
+        } finally {
+          this.suppressRowEvents--;
+        }
+      }
+      this.finishActiveChange();
+    });
+  }
+
+  /**
+   * Push `active` onto every direct and indirect member of the container named `criteria`, and flag
+   * the save-time "an Active checkbox changed" warning the shell reads off
+   * `FormDefinitionService.fieldActiveStatusChanged` (`validateAnyActiveStatusChange`) for members that
+   * actually moved — mirrors the legacy tab's `setActiveChekBoxStatus` / `updateActiveCheckStatus` pair.
+   * Only a *saved* definition (`formOID > 0`) sets the flag, matching the legacy guard.
+   */
+  private cascadeActiveValue(criteria: string, active: boolean): void {
+    if (!criteria) {
+      return;
+    }
+    this.fieldsTab?.controls?.forEach((control) => {
+      const child = control as FormGroup;
+      if (child.get('MemberOf')?.get('Name')?.value !== criteria) {
+        return;
+      }
+      child.get('Edited')?.setValue(true);
+      if (this.formOID > 0) {
+        this.formDefinitionService.fieldActiveStatusChanged = true;
+      }
+      this.suppressRowEvents++;
+      try {
+        child.get('Active')?.setValue(active);
+      } finally {
+        this.suppressRowEvents--;
+      }
+      const childCriteria = child.get('Criteria')?.value;
+      if (childCriteria && this.memberOfNameSet.has(childCriteria)) {
+        this.cascadeActiveValue(childCriteria, active);
+      }
+    });
+  }
+
+  /** Re-derive editability across the grid and republish validity once an Active toggle has settled. */
+  private finishActiveChange(): void {
     const deactivated = this.deactivatedNames();
     this.fieldsTab?.controls?.forEach((control) => this.applyActiveEnablement(control as FormGroup, deactivated));
     this.publishTabValidity();
