@@ -729,6 +729,8 @@ export enum DictionaryEnum {
   UserReportDefnSQLColumnNames = 'UserReportDefnSQLColumnNames',
   UserReportDefnCrystalReports = 'UserReportDefnCrystalReports',
   ReporTrackDocumentsOnly = 'ReporTrackDocumentsOnly',
+  // Report Definition editor "Add data source" lookup (RPTRK); legacy ReporTrack.vb:2053 dicDataSources.
+  ReporTrackDataSources = 'ReporTrackDataSources',
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
