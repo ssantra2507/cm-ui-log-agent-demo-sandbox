@@ -171,6 +171,8 @@ export class UserDefinitionComponent
   /** Loading state to prevent timing issues between reference data and user data loading. */
   protected readonly referenceDataLoaded = signal(false);
   protected readonly userDataLoaded = signal(false);
+  /** Overall loading state - true when initial data is still loading (prevents tab switching). */
+  protected readonly isLoadingData = computed(() => !this.referenceDataLoaded() || !this.userDataLoaded());
   protected readonly facilities = signal<UserDefinitionLookupItem[]>([]);
   protected readonly payers = signal<UserDefinitionLookupItem[]>([]);
   protected readonly indicators = signal<UserDefinitionLookupItem[]>([]);
