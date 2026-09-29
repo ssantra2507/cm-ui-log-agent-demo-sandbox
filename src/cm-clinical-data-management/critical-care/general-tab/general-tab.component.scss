@@ -1,0 +1,55 @@
+// Critical Care — General tab.
+//
+// Default (Emulated) encapsulation: this component receives only the rules below plus the globally
+// loaded ones (src/cm-app/styles.scss + src/cm-core/styles/*: .form-section, .basic-info-helper,
+// .form-icon-wrapper, .text-invalid, .required, .row/.col-md-*).
+//
+// The design (D-6) regroups the flat 11-field legacy wall into three titled section cards at THREE
+// fields per row (col-md-4), not the R2 default of four col-md-3 cells.
+
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: block;
+}
+
+// Section card, per common-layout-pattern.md §7. The title typography token is `headingsm`
+// (20px/700/24px line-height, Figma-confirmed) on --alloy-alias-color-text-strong.
+.criticalcare-section {
+  padding-top: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+.criticalcare-section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  color: var(--alloy-alias-color-text-strong);
+  margin-bottom: 0.75rem;
+}
+
+.basic-info-helper {
+  padding-bottom: 0.5rem;
+}
+
+// The global `.required::before` (cm-core/styles/controls.scss) pulls the "*" 0.625rem to the LEFT of
+// its element, which is meant for labels that sit in an indented cell. Here the label already starts at
+// the card's own gutter, so the asterisk hangs outside that line while the field box below it does not.
+// Cancel the pull with an equal padding-left so the "*" starts exactly on the box's left edge and the
+// label text follows inline — the same correction Certification makes
+// (cm-case-management/certification/certification.component.scss `.required { padding-left: 10px }`).
+// Applies to the standalone "Asterisks indicate required fields." line too, so it shares that left edge.
+.required {
+  padding-left: 0.625rem;
+}
+
+// Figma-confirmed (Body/Small, 12px/20px line-height) text styles: the asterisk line's own text is
+// Alias/Text/default (#292e35, only the "*" itself is critical-strong via .required::before), the
+// "not saved" line is the lighter Alias/Text/midtone (#464749) — NOT the same color as each other.
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
+.helper-note {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+}

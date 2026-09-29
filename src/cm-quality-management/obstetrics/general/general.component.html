@@ -1,0 +1,261 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden obstetrics-basic-info px-0"
+>
+  <div class="row">
+    <div class="col-md-12 basic-info-helper pt-3">
+      <p class="required pt-2 asterisk-text px-0">{{ asterisksMessage }}</p>
+      <p class="secure-header pt-1 pb-1">Edits are not saved until you either "Save" or "Save &amp; close".</p>
+    </div>
+  </div>
+
+  <!-- Section 1: Labor & Delivery Details -->
+  <div class="obstetrics-section">
+    <div class="obstetrics-section-title">Labor &amp; Delivery Details</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="deliveryDate" class="pb-1 required">Delivery Date</label>
+        <cm-date
+          id="deliveryDate"
+          formControlName="DateOfDelivery"
+          [readonly]="isInquiry"
+          [currentDateError]="validationError(theForm.get('DateOfDelivery'), 'Delivery Date')"
+          [cmclass]="hasError(theForm.get('DateOfDelivery')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfDelivery"
+        ></cm-date>
+        @if (hasError(theForm.get('DateOfDelivery'))) {
+        <div class="text-invalid invalid-error pt-1">
+          {{ validationError(theForm.get('DateOfDelivery'), 'Delivery Date') }}
+        </div>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="deliveryType" class="pb-1 required">Delivery Type</label>
+        <cm-dictionary
+          id="deliveryType"
+          formControlName="DeliveryType"
+          [dictionary]="deliveryTypeDictionary"
+          fieldLabelText="Delivery Type"
+          container="body"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('DeliveryType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.deliveryType"
+        ></cm-dictionary>
+        @if (hasError(theForm.get('DeliveryType'))) {
+        <div class="text-invalid invalid-error pt-1">
+          {{ validationError(theForm.get('DeliveryType'), 'Delivery Type') }}
+        </div>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="pregWeeks" class="pb-1">Weeks of Pregnancy</label>
+        <cm-text
+          id="pregWeeks"
+          formControlName="PregWeeks"
+          maxlength="5"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('PregWeeks')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.pregWeeks"
+        ></cm-text>
+        @if (hasError(theForm.get('PregWeeks'))) {
+        <div class="text-invalid invalid-error pt-1">
+          {{ validationError(theForm.get('PregWeeks'), 'Weeks of Pregnancy') }}
+        </div>
+        }
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="laborLength" class="pb-1">Length of Labor</label>
+        <cm-text
+          id="laborLength"
+          formControlName="LaborLength"
+          maxlength="5"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('LaborLength')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.laborLength"
+        ></cm-text>
+        @if (hasError(theForm.get('LaborLength'))) {
+        <div class="text-invalid invalid-error pt-1">
+          {{ validationError(theForm.get('LaborLength'), 'Length of Labor') }}
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Obstetric History -->
+  <div class="obstetrics-section">
+    <div class="obstetrics-section-title">Obstetric History</div>
+    <div class="row">
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="gravida" class="pb-1">Gravida</label>
+        <cm-text
+          id="gravida"
+          formControlName="Gravida"
+          maxlength="2"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Gravida')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.gravida"
+        ></cm-text>
+        @if (hasError(theForm.get('Gravida'))) {
+        <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('Gravida'), 'Gravida') }}</div>
+        }
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="para" class="pb-1">Para</label>
+        <cm-text
+          id="para"
+          formControlName="Para"
+          maxlength="2"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Para')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.para"
+        ></cm-text>
+        @if (hasError(theForm.get('Para'))) {
+        <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('Para'), 'Para') }}</div>
+        }
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label for="bloodType" class="pb-1">Blood Type</label>
+        <cm-dictionary
+          id="bloodType"
+          formControlName="BloodType"
+          [dictionary]="bloodTypeDictionary"
+          fieldLabelText="Blood Type"
+          container="body"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('BloodType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.bloodType"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Care Providers -->
+  <div class="obstetrics-section">
+    <div class="obstetrics-section-title">Care Providers</div>
+    <div class="row">
+      <div class="col-md-6 form-icon-wrapper">
+        <label for="physician" class="pb-1">Physician</label>
+        <cm-dictionary
+          id="physician"
+          formControlName="Physician"
+          [dictionary]="providersDictionary"
+          fieldLabelText="Physician"
+          container="body"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.physician"
+        ></cm-dictionary>
+      </div>
+      <div class="col-md-6 form-icon-wrapper">
+        <label for="anesthesiologist" class="pb-1">Anesthesiologist</label>
+        <cm-dictionary
+          id="anesthesiologist"
+          formControlName="Anesthesiologist"
+          [dictionary]="providersDictionary"
+          fieldLabelText="Anesthesiologist"
+          container="body"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('Anesthesiologist')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.anesthesiologist"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4: Labor & Delivery Risk Factors — four bordered cards, 2x2 (D-9) -->
+  <div class="obstetrics-section">
+    <div class="obstetrics-section-title">Labor &amp; Delivery Risk Factors</div>
+    <div class="row">
+      <div class="col-md-6">
+        <div class="obstetrics-multr-card">
+          <label class="pb-1">Maternal Risk Factor</label>
+          <cm-dictionarymultr
+            [dictionary]="maternalRiskDictionary"
+            [disabled]="isInquiry"
+            fieldLabelText="Maternal Risk Factor"
+            fgName="MaternalRiskFactors"
+            [templateItem]="maternalRiskTemplate"
+            [parentArray]="theModel?.MaternalRiskFactors"
+            (changed)="onUIControlValueChange('MaternalRiskFactors', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('MaternalRiskFactors').hasError('duplicates')) {
+        <span class="text-invalid obstetrics-multr-error">Duplicate entries found</span>
+        }
+      </div>
+      <div class="col-md-6">
+        <div class="obstetrics-multr-card">
+          <label class="pb-1">Labor Risk Factor</label>
+          <cm-dictionarymultr
+            [dictionary]="laborRiskDictionary"
+            [disabled]="isInquiry"
+            fieldLabelText="Labor Risk Factor"
+            fgName="LaborRiskFactors"
+            [templateItem]="laborRiskTemplate"
+            [parentArray]="theModel?.LaborRiskFactors"
+            (changed)="onUIControlValueChange('LaborRiskFactors', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr2"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('LaborRiskFactors').hasError('duplicates')) {
+        <span class="text-invalid obstetrics-multr-error">Duplicate entries found</span>
+        }
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-md-6">
+        <div class="obstetrics-multr-card">
+          <label class="pb-1">Anesthesia Type</label>
+          <cm-dictionarymultr
+            [dictionary]="anesthesiaTypeDictionary"
+            [disabled]="isInquiry"
+            fieldLabelText="Anesthesia Type"
+            fgName="AnesthesiaTypes"
+            [templateItem]="anesthesiaTypeTemplate"
+            [parentArray]="theModel?.AnesthesiaTypes"
+            (changed)="onUIControlValueChange('AnesthesiaTypes', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr3"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('AnesthesiaTypes').hasError('duplicates')) {
+        <span class="text-invalid obstetrics-multr-error">Duplicate entries found</span>
+        }
+      </div>
+      <div class="col-md-6">
+        <div class="obstetrics-multr-card">
+          <label class="pb-1">Delivery Parameter</label>
+          <cm-dictionarymultr
+            [dictionary]="deliveryParameterDictionary"
+            [disabled]="isInquiry"
+            fieldLabelText="Delivery Parameter"
+            fgName="DeliveryParameters"
+            [templateItem]="deliveryParameterTemplate"
+            [parentArray]="theModel?.DeliveryParameters"
+            (changed)="onUIControlValueChange('DeliveryParameters', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr4"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('DeliveryParameters').hasError('duplicates')) {
+        <span class="text-invalid obstetrics-multr-error">Duplicate entries found</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 5: Newborn Information — read-only roll-up (D-4) -->
+  <cm-obstetrics-newborn-grid
+    [theForm]="theForm"
+    [isInquiry]="isInquiry"
+    [submittedInvalid]="submittedInvalid"
+    [functionCode]="functionCode"
+    (addNewborn)="onAddNewborn()"
+    (babySelected)="onBabySelected($event)"
+    [attr.data-testid]="testIds.cmObstetricsNewbornGrid"
+  ></cm-obstetrics-newborn-grid>
+</form>

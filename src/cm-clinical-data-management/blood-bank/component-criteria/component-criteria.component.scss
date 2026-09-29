@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+
+// .modal-content has max-height: 80vh (modal.scss), not a fixed height — it sizes to content up to
+// that cap rather than always stretching to it. A flex:1/min-height:0 chain relies on the parent
+// actually BEING that tall, so on short content it collapsed .criteria-body's box and produced a
+// scrollbar even when nothing overflowed. Capping .criteria-body directly with max-height sidesteps
+// that: overflow-y: auto only ever fires once ITS OWN content exceeds ITS OWN cap, independent of
+// how tall ancestors happen to be.
+.criteria-modal-root {
+  // .form-section (module-form.scss) gives every consumer overflow-y: auto — meant for scrollable
+  // form bodies, not this 1-line fixed header.
+  .message-header.form-section {
+    overflow: visible;
+  }
+}
+
+.criteria-body {
+  min-height: 280px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.criteria-text {
+  white-space: pre-wrap;
+
+  &:empty {
+    display: none;
+  }
+}

@@ -10,10 +10,24 @@
   editable grids and expandable `cm-app-grid` rows. Every text cell still carries the CF-022 truncation
   tooltip, because a document name is exactly the value that overflows.
 -->
-<div class="container-fluid no-padding file-manager">
-  <div class="row">
+<!--
+  `[style.height.px]` overrides the CSS estimate in file-manager.component.scss with the exact,
+  runtime-measured space down to `.sympl-tabs__content`'s bottom edge — see
+  FileManagerComponent.recalculateMaxHeight. `null` until first measured, so that CSS fallback governs
+  the very first paint.
+
+  A firm `height`, not `max-height`: `max-height` alone is only a cap — with short content (few
+  folders, an empty "select a folder" message) the browser sizes `.file-manager` to that content
+  instead of the available space, and the `flex: 1 1 auto` / `height: 100%` chain below (`.fm-main-row`,
+  `.fm-pane`, `.fm-table-wrapper`) then has nothing real to stretch against, so it collapses to its own
+  short content too — the panes and the grid box both end up visibly shorter than the tab, with blank
+  space beneath, until enough data arrives to fill them. Forcing an actual height here makes every pane
+  (and the grid inside the Files pane) consistently fill the tab from the very first paint.
+-->
+<div class="container-fluid no-padding file-manager" [style.height.px]="maxHeightPx">
+  <div class="row fm-main-row">
     <!-- ============================ Folders (divergence D-2) ============================ -->
-    <div class="col-md-4">
+    <div class="col-md-3">
       <div class="fm-pane">
         <div class="fm-pane-header">
           <span class="heading-small">Folders</span>
@@ -67,43 +81,43 @@
     </div>
 
     <!-- ============================ File list ============================ -->
-    <div class="col-md-8">
+    <div class="col-md-7 fm-files-col">
       <div class="fm-pane">
         <div class="fm-pane-header">
           <span class="heading-small">{{ selectedFolder || 'Files' }}</span>
         </div>
 
         <!--
-          Legacy's txtLookup + btnLookup (:434, :568, :1848). Server-side: the term is an argument to
-          FolderGet, so it searches the whole folder rather than the capped page the grid holds. Enter
-          submits it, because legacy sets AcceptButton = btnLookup.
+          Legacy's txtLookup + btnLookup (:434, :568, :1848), server-side: the term is an argument to
+          FolderGet, so it searches the whole folder rather than the capped page the grid holds.
+          Divergence: no button — every keystroke feeds a debounced auto-search (`onLookupChange`/
+          `lookupInput$`), so the list filters as the user types instead of waiting for an explicit
+          submit. `(keyup.enter)` still fires immediately, bypassing the debounce, for a user who
+          wants the result right away rather than waiting the ~300ms out.
         -->
         <div class="d-flex align-items-end gap-2 p-2 fm-toolbar">
           <div class="fm-lookup">
-            <sympl-text-field
-              label="Lookup"
+            <label class="ControlLabel" for="file-manager-lookup">Lookup</label>
+            <sympl-search-box
+              id="file-manager-lookup"
               placeholder="File name contains"
               [value]="lookup"
               [disabled]="!selectedFolder || isLocked"
+              show-icon="true"
+              search-icon="Search"
               (symplvalue)="onLookupChange($event.detail)"
-              (keyup.enter)="runLookup()"
+              (searchMethod)="runLookup()"
               [attr.data-testid]="'file-manager-lookup-input'"
-            ></sympl-text-field>
+            ></sympl-search-box>
           </div>
-
-          <sympl-secondary-button
-            type="button"
-            size="sm"
-            text="Lookup"
-            icon="si-search"
-            [disabled]="!selectedFolder || isLocked"
-            (click)="runLookup()"
-            [attr.data-testid]="'file-manager-lookup-btn'"
-          ></sympl-secondary-button>
 
           <div class="flex-grow-1"></div>
 
-          <!-- FMI. Legacy enables Import only once a folder is chosen (:1084) and only with FMI (:893). -->
+          <!--
+            FMI. Import is not file-selection dependent, so it lives here on the toolbar (right-aligned),
+            not in the per-file Actions panel. Legacy enables it only once a folder is chosen (:1084) and
+            only with FMI (:893).
+          -->
           @if (canImport) {
           <sympl-primary-button
             type="button"
@@ -133,7 +147,6 @@
 
         <!--
           Bulk action bar - Hidden since checkboxes removed per design
-        <!--
         @if (selectedFiles.length > 0) {
         <div class="d-flex align-items-center gap-2 px-2 pb-2 fm-bulkbar" [attr.data-testid]="'file-manager-bulk-bar'">
           <span class="fm-bulk-count">{{ selectedFiles.length }} selected</span>
@@ -173,35 +186,98 @@
         }
         -->
 
+        <!--
+          The table's own scroll region — bounded by the flex chain (fm-table-wrapper below, `.fm-pane`,
+          `.fm-main-row`, `.file-manager`'s own viewport-relative max-height — see file-manager.component
+          .scss) rather than the tab body, so a long list scrolls in place here and does not push the
+          status strip (below all panes) out of view or grow an outer page scrollbar.
+        -->
+        <!--
+          No initial `sortField`/`sortOrder` binding — mirrors ProcessorsTabComponent: PrimeNG re-sorts
+          the WHOLE array with `String.prototype.localeCompare` (locale-aware, far slower than a plain
+          comparison) every time `[value]` changes if those are set (table.mjs ngOnChanges -> sortSingle)
+          — for a 2,000-5,000 row folder that ran on every single reload. The WebAPI already returns the
+          list sorted by Name, so there is nothing to gain from PrimeNG re-doing it. `pSortableColumn`
+          below still lets a user click the header to sort (PrimeNG's own comparison, but a deliberate,
+          occasional click rather than an automatic cost on every load). Sort icons (`si-arrow-up`/
+          `-down`/`-up-down`) are driven by `sortField()`/`sortOrder()` signals.
+
+          `[rowTrackBy]="trackByOID"` — `loadFiles()` assigns a brand-new array of brand-new row objects
+          on every reload, and PrimeNG's default `rowTrackBy` is reference identity (`(index, item) =>
+          item`; `dataKey` is selection-only bookkeeping, not the `*ngFor` trackBy). Without this, every
+          reload tears down and rebuilds every row's DOM and its three `[tooltip]` directive instances
+          from scratch, even reloading the same folder. Tracking by OID lets Angular reuse a row that
+          didn't actually change.
+        -->
+        <div class="fm-table-wrapper">
         <p-table
           [value]="files"
           [loading]="isLoading"
           dataKey="OID"
-          styleClass="p-datatable-sm file-manager-grid"
+          [rowTrackBy]="trackByOID"
+          styleClass="p-datatable-sm file-manager-grid virtual-scroll-grid"
           [attr.data-testid]="'file-manager-grid'"
-          sortField="Name"
-          [sortOrder]="1"
+          [scrollable]="true"
+          scrollHeight="flex"
+          [virtualScroll]="true"
+          [virtualScrollItemSize]="38"
+          (onSort)="onSort($event)"
         >
+          <!--
+            Sort icon anchored to each column's trailing edge via `float-end`, matching the processors-tab
+            convention (processor-status-monitor/processors-tab/processors-tab.component.html) — not
+            `<p-sortIcon>`, which PrimeNG renders immediately after the label instead.
+          -->
           <ng-template pTemplate="header">
             <tr>
               <th pSortableColumn="Name">
                 Name
-                <p-sortIcon field="Name"></p-sortIcon>
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'Name',
+                  'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+                }"></i>
               </th>
               <th style="width: 110px" pSortableColumn="FileSize">
                 Size
-                <p-sortIcon field="FileSize"></p-sortIcon>
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'FileSize',
+                  'si-arrow-up': sortField() === 'FileSize' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'FileSize' && sortOrder() === -1
+                }"></i>
               </th>
               <th style="width: 170px" pSortableColumn="DateModifiedDisplay">
                 Date Modified
-                <p-sortIcon field="DateModifiedDisplay"></p-sortIcon>
+                <i class="si-sm float-end" [ngClass]="{
+                  'si-arrow-up-down': sortField() !== 'DateModifiedDisplay',
+                  'si-arrow-up': sortField() === 'DateModifiedDisplay' && sortOrder() === 1,
+                  'si-arrow-down': sortField() === 'DateModifiedDisplay' && sortOrder() === -1
+                }"></i>
               </th>
-              <th style="width: 260px" class="text-center">Actions</th>
+              <th style="width: 70px" class="text-center">Actions</th>
             </tr>
           </ng-template>
 
           <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-            <tr [attr.data-testid]="'file-manager-row-' + rowIndex">
+            <!--
+              Legacy's plain ListView click selects on a click ANYWHERE in the row's line, not just
+              over the name text (:1700-1713) — bound here, on the whole `<tr>`, rather than only on the
+              name span, so clicking the Size/Date cells or the empty space beside a short name also
+              selects. `selectOnly` already no-ops for the non-actionable placeholder row and while this
+              row is the one being edited, so no extra guard is needed here.
+
+              `[class.p-highlight]` marks the selected row — this component owns selection itself
+              (`selectedFile`/`selectOnly`), not PrimeNG's own `[selection]` binding, but `.p-highlight`
+              is still styled globally alongside `:hover` with the SAME background colour
+              (`cm-app/styles.scss` — `.p-datatable-tbody > tr { &:hover, &.p-highlight { ... } }`), so
+              stamping it here gets "selected looks like hover" for free, with no new CSS.
+            -->
+            <tr
+              [class.fm-clickable]="isActionable(row)"
+              [class.p-highlight]="selectedFile?.OID === row.OID"
+              (click)="selectOnly(row)"
+              [attr.data-testid]="'file-manager-row-' + rowIndex"
+            >
               <!-- Name — click-to-edit rename (divergence D-5), FMD only. -->
               <td class="p-2">
                 @if (editingOID === row.OID) {
@@ -236,20 +312,19 @@
                 </div>
                 } @else {
                 <!--
-                  Clicking the name selects just this row and moves the preview, as a plain ListView
-                  click does in legacy (:1700-1713). The checkboxes are the additive selection.
+                  Selecting is now handled by the `<tr>` click (whole-row, see above) so it works from
+                  anywhere in the line, not just this text; kept focusable/keyboard-activatable here
+                  (Tab to the name, Enter to select) since the row itself isn't a natural tab stop.
                   Note: The Rename action is now in the Actions column, not inline with the name.
                 -->
                 <span
                   class="fm-file-name text-ellipsis"
-                  [class.fm-clickable]="isActionable(row)"
                   [tooltip]="row.Name"
                   container="body"
                   [adaptivePosition]="false"
                   triggers="mouseenter:mouseleave"
                   tabindex="0"
                   role="button"
-                  (click)="selectOnly(row)"
                   (keyup.enter)="selectOnly(row)"
                 >
                   {{ row.Name || '—' }}
@@ -277,50 +352,37 @@
                 {{ row.DateModifiedDisplay || '' }}
               </td>
 
+              <!--
+                Per-row "..." actions menu — the same kebab + Bootstrap dropdown-menu pattern used for
+                row actions elsewhere in this app (e.g. referrals.component.html), rather than a
+                dedicated selection-driven side panel: each row acts on ITSELF, independent of which row
+                (if any) is selected/highlighted for the preview. Open/Export carry no `isLocked` guard
+                because their own handlers don't need one (CF-021: read-only actions stay live even
+                while another row's rename is in progress); Rename/Delete visually grey out under
+                `isLocked` to match the guard their own handlers actually enforce.
+
+                Escape-to-close: Bootstrap's own dropdown JS listens for `keydown` via document-level
+                delegation matching `[data-bs-toggle="dropdown"]` or `.dropdown-menu` as the EVENT'S
+                TARGET (node_modules/bootstrap/js/dist/dropdown.js — `dataApiKeydownHandler`) — i.e. it
+                depends on one of those elements actually HOLDING keyboard focus. `sympl-icon` has no
+                `tabindex` by default, so a click never moves focus onto it and a later Escape lands
+                nowhere Bootstrap is listening. `tabindex="0"` here is the real fix — once the toggle is
+                focusable, clicking it (as any focusable element) moves focus there and Bootstrap's own
+                Escape handling works unassisted. `closeRowActionsMenu` is a defensive fallback only
+                (state-checked, so it can't re-open an already-closed menu), in case some environment
+                doesn't grant that focus.
+              -->
               <td class="p-2 text-center">
                 @if (isActionable(row)) {
-                <div class="d-flex justify-content-center gap-1 flex-wrap">
-                  <!-- Legacy's Open (:1122-1173) — an in-app view, see the component remarks. -->
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Open"
-                    [disabled]="isBusy"
-                    (click)="openRow(row)"
-                    [attr.data-testid]="'file-manager-open-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-
-                  <!-- Legacy's Export (:1235-1277). -->
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Export"
-                    [disabled]="isBusy"
-                    (click)="downloadRow(row)"
-                    [attr.data-testid]="'file-manager-export-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-
-                  @if (canModify) {
-                  <!-- Rename - inline edit trigger -->
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Rename"
-                    [disabled]="isLocked"
-                    (click)="startRename(row)"
-                    [attr.data-testid]="'file-manager-action-rename-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-
-                  <sympl-secondary-button
-                    type="button"
-                    size="sm"
-                    text="Delete"
-                    [disabled]="isLocked"
-                    (click)="deleteRow(row)"
-                    [attr.data-testid]="'file-manager-action-delete-btn-' + rowIndex"
-                  ></sympl-secondary-button>
-                  }
-                </div>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 file-manager-actions-btn"
+                  (click)="showRowActionsMenu($event, row)"
+                  [attr.data-testid]="'file-manager-row-actions-' + rowIndex"
+                  aria-label="Row actions"
+                >
+                  <i class="si si-more-horizontal"></i>
+                </button>
                 }
               </td>
             </tr>
@@ -334,16 +396,15 @@
             </tr>
           </ng-template>
         </p-table>
-
-        <!--
-          Legacy's StatusStrip1: item 0 is the file count (:1053-1057, "0 files" before any folder is
-          chosen at :858) and item 1 is the notice — the truncation warning (:1046) or the outcome of
-          the last import/delete/export.
-        -->
-        <div class="d-flex gap-3 px-2 py-1 fm-status" [attr.data-testid]="'file-manager-status'">
-          <span [attr.data-testid]="'file-manager-status-count'">{{ countMessage }}</span>
-          <span class="fm-status-notice" [attr.data-testid]="'file-manager-status-notice'">{{ noticeMessage }}</span>
         </div>
+
+        <!-- Row actions context menu -->
+        <p-contextMenu
+          #rowActionsMenu
+          [model]="rowMenuItems"
+          appendTo="body"
+          [attr.data-testid]="'file-manager-row-actions-menu'"
+        ></p-contextMenu>
       </div>
     </div>
 
@@ -385,5 +446,20 @@
       </div>
     </div>
     -->
+  </div>
+
+  <!--
+    Legacy's StatusStrip1, moved out of the file-list pane to its own full-width line below the Folders
+    and File List so it is always visible: item 0 is the file count (:1053-1057, "0 files" before any
+    folder is chosen at :858) and item 1 is the notice — the truncation warning (:1046) or the outcome
+    of the last import/delete/export.
+  -->
+  <div class="row fm-status-row">
+    <div class="col-12">
+      <div class="d-flex gap-3 px-2 py-1 fm-status" [attr.data-testid]="'file-manager-status'">
+        <span [attr.data-testid]="'file-manager-status-count'">{{ countMessage }}</span>
+        <span class="fm-status-notice" [attr.data-testid]="'file-manager-status-notice'">{{ noticeMessage }}</span>
+      </div>
+    </div>
   </div>
 </div>

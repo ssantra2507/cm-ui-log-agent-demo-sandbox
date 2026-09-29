@@ -79,12 +79,12 @@
             <span class="text-invalid pt-1 error--spl-char">{{
               ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
             }}</span>
-            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen <
             item?.get('CommentText')?.value?.length) {
             <span class="text-invalid pt-1 error--char-limit">
               Total
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen }}.</span
             >
             }
 
@@ -187,12 +187,12 @@
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
-          } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+          } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen <
           commentForm?.get('NewComment')?.value?.length) {
           <span class="text-invalid pt-1 error--char-limit">
             Total
             {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen }}.</span
           >
           } @if (showCounter  && !documentList) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">
@@ -216,6 +216,20 @@
     <!-- Inquiry Mode Comment -->
     @if (getOldComment()?.length < 1 && (disabled || viewonly)) {
     <div class="h-100 default-inquiry-textarea">
+      @if (showNewCommentLabel) {
+        @if (templateText) {
+          <label for="newComment_{{ this.id }}_{{ spellCheckID }}" class="pb-1 pt-0">{{ templateText }}</label>
+        } @else {
+          <label
+            for="newComment_{{ this.id }}_{{ spellCheckID }}"
+            class="pb-1 pt-0"
+            [ngClass]="{ 'cust-mt': !showTemplateSelection }"
+            >Comments</label
+          >
+        }
+      } @else {
+        <span class="textboxlabel"></span>
+      }
       <textarea
         class="form-control w-100"
         [maxlength]="maxValue"

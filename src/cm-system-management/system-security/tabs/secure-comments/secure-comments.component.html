@@ -37,14 +37,14 @@
       <!-- Prototype-derived affordance; legacy had no expand/collapse buttons (D-3). -->
       <sympl-tertiary-button
         type="button"
-        icon="si-chevrons-down"
+        icon="si-maximize-2"
         text="Expand all"
         (click)="expandAll()"
         [attr.data-testid]="testIds.expandAll"
       ></sympl-tertiary-button>
       <sympl-tertiary-button
         type="button"
-        icon="si-chevrons-up"
+        icon="si-minimize-2"
         text="Collapse all"
         (click)="collapseAll()"
         [attr.data-testid]="testIds.collapseAll"
@@ -54,7 +54,7 @@
   }
 
   <div class="row">
-    <div class="col-md-12">
+    <div class="col-md-12 px-0">
       @if (isEmptyTree) {
       <!--
         Explicit empty state. Legacy's TreeBuild simply `Exit Sub`s when the server returns nothing,
@@ -68,9 +68,13 @@
         selectionMode="checkbox"
         [selection]="theForm.get(controlName)?.value"
         (selectionChange)="onSelectionChange($event)"
+        (onNodeSelect)="onNodeCheckToggle($event, true)"
+        (onNodeUnselect)="onNodeCheckToggle($event, false)"
         [propagateSelectionUp]="true"
         [propagateSelectionDown]="true"
         emptyMessage=""
+        (onNodeExpand)="onNodeToggle($event)"
+        (onNodeCollapse)="onNodeToggle($event)"
         [attr.data-testid]="testIds.tree"
       ></p-tree>
       }

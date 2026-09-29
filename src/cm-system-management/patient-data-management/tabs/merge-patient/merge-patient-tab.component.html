@@ -1,0 +1,171 @@
+<!--
+  Merge Patient (MG) — the Patient half of legacy `SystemManager/PatEncMerge.vb`.
+
+  Two peer cards, laid out per the confirmed design screenshots: "Record to keep" (the destination
+  patient, which survives) on the left with a `Keep` badge, "Duplicate record" (the source patient,
+  which is removed) on the right with a `Will be deleted` badge. The card shell — header band, title and
+  badge — always renders, even before a patient is picked; only the body swaps between the "Select
+  patient" affordance and the populated details, per the empty-state screenshot. Per the same screenshots,
+  the populated body shows the patient's name, DOB, and MRN / ID — the DOB/MRN pair comes from the
+  **patient-lookup pick** (`PatientLookupDetails.BirthDate` / `.IDNumber1`), not from
+  `PatMergePatInfoGet`'s `Items` list, which does not compose those two fields (confirmed against the
+  Merge Encounter sibling's identical chip, which sources them the same way).
+
+  The Merge action lives in the page footer (the "Merge patient" button in the saveClose slot), not
+  in this tab's content area. The button is always enabled in edit mode (disabled only by inquiry mode
+  for READ-ONLY), with validation happening at click time. Clicking Merge patient opens the confirm
+  modal directly and, on confirmation, performs the merge.
+
+  Every demographic value goes through `cellText`/`cellTooltip`/`isBlocked`, because ANY of them can
+  arrive as the `<Blocked>` sentinel under a privacy profile: the text is dropped, the shared lock glyph
+  takes its place and the tooltip reads "Private" — never the literal sentinel that plain interpolation
+  would print (CF-025). The tooltip also carries the full value so a long name truncates without
+  becoming unreadable (CF-022).
+
+  "Change patient" and "Select patient" buttons are never disabled by validation or state checks,
+  only by the shell's inquiry mode (READ-ONLY functionality). Users can select patients in any order
+  (source first, destination first, or change either one at any time). Both buttons always work when
+  not in inquiry mode.
+-->
+<div class="merge-patient-content-area" [attr.data-testid]="testIds.tab">
+  <p class="instruction-text">
+    Select the record to keep and the duplicate to remove — all data from the duplicate will be
+    permanently reassigned to the record you keep.
+  </p>
+
+  <div class="merge-columns">
+    <!-- ── Record to keep: the destination patient, which survives ───────────── -->
+    <div class="merge-column">
+      <div class="patient-merge-card keep-card" [attr.data-testid]="testIds.destinationCard">
+        <div class="card-header-band keep-band">
+          <span class="card-header-title">Record to keep</span>
+          <span class="status-badge status-badge--keep">Keep</span>
+        </div>
+
+        <div class="card-body">
+          @if (destinationPatientOID() > 0) {
+            <div class="patient-card-line" [attr.data-testid]="testIds.cardName + '-destination'">
+              <span class="patient-card-name">{{ destinationPatient()?.patientName || '—' }}</span>
+            </div>
+            <div class="patient-card-line" [attr.data-testid]="testIds.cardDob + '-destination'">
+              <span class="patient-card-line-prompt fw-bold">DOB:</span>
+              <span class="patient-card-line-value">{{ destinationPatient()?.dob || '—' }}</span>
+            </div>
+            <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-destination'">
+              <span class="patient-card-line-prompt fw-bold">MRN&nbsp;/&nbsp;ID:</span>
+              <span class="patient-card-line-value">{{ destinationPatient()?.mrn || '—' }}</span>
+            </div>
+
+            <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
+
+            <div class="patient-card-actions">
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Open in Patient Explorer"
+                class="patient-card-link"
+                (click)="openPatientExplorer(destinationPatientOID())"
+                [attr.data-testid]="testIds.destinationExplorerLink"
+              ></sympl-tertiary-button>
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Change patient"
+                class="patient-card-link"
+                [disabled]="isInquiry"
+                (click)="openDestinationPatientLookup()"
+                [attr.data-testid]="testIds.changeDestinationBtn"
+              ></sympl-tertiary-button>
+            </div>
+          } @else {
+            <sympl-secondary-button
+              type="button"
+              size="sm"
+              icon="si-search"
+              text="Select patient"
+              [disabled]="isInquiry"
+              (click)="openDestinationPatientLookup()"
+              [attr.data-testid]="testIds.selectDestinationBtn"
+            ></sympl-secondary-button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Duplicate record: the source patient, which will be removed ───────── -->
+    <div class="merge-column">
+      <div class="patient-merge-card duplicate-card" [attr.data-testid]="testIds.sourceCard">
+        <div class="card-header-band duplicate-band">
+          <span class="card-header-title">Duplicate record</span>
+          <span class="status-badge status-badge--delete">Will be deleted</span>
+        </div>
+
+        <div class="card-body">
+          @if (sourcePatientOID() > 0) {
+            <div class="patient-card-line" [attr.data-testid]="testIds.cardName + '-source'">
+              <span class="patient-card-name">{{ sourcePatient()?.patientName || '—' }}</span>
+            </div>
+            <div class="patient-card-line" [attr.data-testid]="testIds.cardDob + '-source'">
+              <span class="patient-card-line-prompt fw-bold">DOB:</span>
+              <span class="patient-card-line-value">{{ sourcePatient()?.dob || '—' }}</span>
+            </div>
+            <div class="patient-card-line" [attr.data-testid]="testIds.cardMrn + '-source'">
+              <span class="patient-card-line-prompt fw-bold">MRN&nbsp;/&nbsp;ID:</span>
+              <span class="patient-card-line-value">{{ sourcePatient()?.mrn || '—' }}</span>
+            </div>
+
+            <sympl-separator type="horizontal" class="mt-2"></sympl-separator>
+
+            <div class="patient-card-actions">
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Open in Patient Explorer"
+                class="patient-card-link"
+                (click)="openPatientExplorer(sourcePatientOID())"
+                [attr.data-testid]="testIds.sourceExplorerLink"
+              ></sympl-tertiary-button>
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Change patient"
+                class="patient-card-link"
+                [disabled]="isInquiry"
+                (click)="openSourcePatientLookup()"
+                [attr.data-testid]="testIds.changeSourceBtn"
+              ></sympl-tertiary-button>
+            </div>
+          } @else {
+            <sympl-secondary-button
+              type="button"
+              size="sm"
+              icon="si-search"
+              text="Select patient"
+              [disabled]="isInquiry"
+              (click)="openSourcePatientLookup()"
+              [attr.data-testid]="testIds.selectSourceBtn"
+            ></sympl-secondary-button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!--
+    "Merge patient" itself no longer lives here — see the class doc above: it moved to the page footer's
+    saveClose slot. "Clear" stays in the tab's own content area because it has no equivalent slot to move
+    into; it resets both cards together in one click (see `clearPatients()`'s own doc for why one button,
+    not one per card), so it keeps its own single-button bar rather than attaching to either card.
+  -->
+  <div class="merge-action-bar">
+    <sympl-tertiary-button
+      type="button"
+      size="sm"
+      text="Clear"
+      class="clear-patients-link"
+      [disabled]="isInquiry"
+      (click)="clearPatients()"
+      [attr.data-testid]="testIds.clearBtn"
+    ></sympl-tertiary-button>
+  </div>
+</div>

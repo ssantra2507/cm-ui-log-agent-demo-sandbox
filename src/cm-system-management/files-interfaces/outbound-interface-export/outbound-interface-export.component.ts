@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal } from '@angular/core';
 import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormControl, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -123,7 +123,7 @@ const OUTBOUND_EXPORT_MESSAGES = {
   dateCannotBeBefore: 'Date cannot be before {0}.',
   /** OutboundExportStatus.vb:325 — a real, successful outcome, not an error. */
   noFiles: 'There are no files to export.',
-  /** OutboundExportStatus.vb:121 — the completion panel's heading. */
+  /** OutboundExportStatus.vb:121 — the completion panel's heading (updated for web to show export location). */
   filesCreatedIn: 'The following files have been created in:',
   /** OutboundExportStatus.vb:298, shown while the export runs. */
   exportingFormat: 'Exporting {0} Data...',
@@ -249,6 +249,9 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   /** Family convention: instantiated, not injected (see `interface-mapping.component.ts:198`). */
   public customValidators = new CMValidators();
 
+  /** Emits when data has been successfully exported. Parent (FilesAndInterfacesComponent) uses this to mark DataSaved=true for access logging. */
+  @Output() dataSaved = new EventEmitter<void>();
+
   public theForm: UntypedFormGroup;
 
   /** The `Dictionary.OutboundInterfaces` terms, primed then read server-side. */
@@ -291,6 +294,13 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   /** Search filter for the interfaces table. */
   public searchFilter: string = '';
 
+  /**
+   * Sort tracking signals — mirrors FileManagerComponent.sortField/sortOrder. Drives the icon classes
+   * from `[ngClass]` in the template.
+   */
+  protected readonly sortField = signal('');
+  protected readonly sortOrder = signal(1);
+
   /** What the status line says while the export runs — legacy's `lblInterface` (:298). */
   public statusMessage: string = '';
 
@@ -298,11 +308,46 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   public exportedFiles: string[] = [];
   public exportedDirectory: string = '';
 
+  /** True when files were downloaded using browser's default Downloads folder (not a user-selected directory). */
+  public usedBrowserDownloads: boolean = false;
+
   /**
    * Directory handle selected by the user via Browse button for saving downloaded export files.
    * Uses the File System Access API. Null if user hasn't selected a directory.
    */
   private selectedDirectoryHandle: FileSystemDirectoryHandle | null = null;
+
+  /**
+   * True when browser security hides the full path (only folder name available).
+   * Used to display the security note below the directory field.
+   */
+  public isDirectoryPathHidden: boolean = false;
+
+  /**
+   * Help text shown below the Output directory field.
+   * Changes based on whether a directory is selected and whether path is hidden.
+   */
+  public get directoryHelpText(): string {
+    const hasDirectory = !!((this.theForm?.get('Directory')?.value ?? '') as string).trim();
+
+    if (!hasDirectory) {
+      return 'Files will be downloaded to your browser\'s default Downloads folder.';
+    }
+
+    if (this.isDirectoryPathHidden) {
+      return 'Full path hidden by browser security';
+    }
+
+    return ''; // No help text when full path is shown
+  }
+
+  /**
+   * True when we should show the "switch to Downloads" link.
+   */
+  public get showDownloadsLink(): boolean {
+    const hasDirectory = !!((this.theForm?.get('Directory')?.value ?? '') as string).trim();
+    return hasDirectory && this.isDirectoryPathHidden;
+  }
 
   /**
    * Gates the `required` inline messages exactly as `Utilities.validationError` expects
@@ -476,8 +521,7 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
    * un-mandatories the rest, and clears the pair it is about to show. All date fields start empty and
    * require the user to fill them in.
    *
-   * Note: Legacy auto-populated the Modified On or After field with the last exported date (:578),
-   * but this behavior has been removed per design requirements.
+   * Legacy auto-populated the Modified On or After field with the last exported date (:578).
    */
   public onIncludeTypeChange(event: CustomEvent): void {
     const value = ((event?.detail ?? '') as string) || '';
@@ -488,8 +532,11 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
     switch (this.includeType) {
       case INCLUDE_TYPE_MODIFIED:
-        // :577-578 - Make mandatory but don't auto-populate
+        // :577-578 - Make mandatory and auto-populate with last exported date if available
         this.setRequired('DateOnOrAfter', true);
+        if (this.lastExportedDate) {
+          this.theForm.get('DateOnOrAfter').setValue(this.lastExportedDate);
+        }
         break;
 
       case INCLUDE_TYPE_ADMIT:
@@ -621,6 +668,16 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     this.onInterfaceChange({ detail: interfaceItem.Name } as CustomEvent);
   }
 
+  /**
+   * Clears the selected output directory and reverts to default Downloads folder.
+   * Called when user clicks "switch to Downloads" link.
+   */
+  public clearOutputDirectory(): void {
+    this.theForm.get('Directory').setValue('');
+    this.selectedDirectoryHandle = null;
+    this.isDirectoryPathHidden = false;
+  }
+
   /** Closes the side panel and resets export state. */
   public closePanel(): void {
     this.isPanelOpen = false;
@@ -628,6 +685,7 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     this.isExporting = false;
     this.submittedInvalid = false;
     this.selectedDirectoryHandle = null;
+    this.isDirectoryPathHidden = false;
     this.clearExportResult();
     // Reset form to initial state
     this.theForm.get('InterfaceName').setValue('');
@@ -661,39 +719,24 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
           // Try to get the full path if available (Electron/desktop context)
           // In standard web browsers, only the folder name is available for security reasons
           let directoryPath = dirHandle.name;
-          let displayPath = dirHandle.name;
-          let showSecurityNote = false;
 
           // Check if the full path is exposed (Electron or similar environments)
           const extendedHandle = dirHandle as ExtendedFileSystemDirectoryHandle;
           if (extendedHandle.path) {
             directoryPath = extendedHandle.path;
-            displayPath = directoryPath;
+            this.isDirectoryPathHidden = false;
           } else if (extendedHandle.filesystem && extendedHandle.filesystem.name) {
             // Some environments expose filesystem.name
             directoryPath = extendedHandle.filesystem.name + '\\' + dirHandle.name;
-            displayPath = directoryPath;
+            this.isDirectoryPathHidden = false;
           } else {
             // Web browser - only folder name available
-            displayPath = dirHandle.name;
-            showSecurityNote = true;
+            directoryPath = dirHandle.name;
+            this.isDirectoryPathHidden = true;
           }
 
           // Update the Directory field
           this.theForm.get('Directory').setValue(directoryPath);
-
-          // Show confirmation message with safe HTML
-          // Escape the directory path but preserve HTML structure for formatting
-          const escapedPath = this.escapeHtmlOnly(displayPath);
-          let message = `<strong>Directory selected: ${escapedPath}</strong>`;
-
-          if (showSecurityNote) {
-            message += '<br/>(full path hidden by browser security)';
-          }
-
-          message += '<br/><br/>Export files will be downloaded to this folder after export completes.';
-
-          this.showMessageWithHtml(message, MessageIcon.info, 'Interface Export');
         }
       } else {
         // Fallback: Browser doesn't support Directory Picker API
@@ -919,24 +962,26 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     // Check if we have valid filenames
     if (files.length === 0) {
       this.showMessage(
-        'Export completed, but no files were generated or filenames could not be retrieved.',
+        'Process completed, but no files were generated or filenames could not be retrieved.',
         MessageIcon.warning
       );
-      this.stampLastExported();
       return;
     }
 
     this.exportedFiles = files;
-    // Legacy shows the CLIENT directory here, because that is where it just copied the bytes to
-    // (:294, :521). We now download the files to the user's local machine.
-    this.exportedDirectory =
-      status?.ServerDirectory || status?.ClientDirectory || ((this.theForm.get('Directory').value ?? '') as string);
+    // Show the OUTPUT directory where files are being downloaded (user's selected folder or browser Downloads)
+    const selectedDir = ((this.theForm.get('Directory').value ?? '') as string).trim();
+    this.exportedDirectory = selectedDir || 'Browser Downloads folder (default)';
 
     // Download all exported files to user's machine
     // Legacy: TransferFiles (OutboundExportStatus.vb:487-540)
     this.downloadExportedFiles(files);
 
+    // Only update the last exported date if files were successfully generated
     this.stampLastExported();
+
+    // Notify parent for access logging (DataSaved=true)
+    this.dataSaved.emit();
   }
 
   /**
@@ -958,13 +1003,19 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
     );
 
     this.subSink.sink = forkJoin(downloadRequests).subscribe({
-      next: (blobs: Blob[]) => {
+      next: async (blobs: Blob[]) => {
         this.statusMessage = '';
 
-        // Save each file to user's chosen directory or default Downloads folder
-        files.forEach((filename, index) => {
-          this.saveDownloadedFile(blobs[index], filename);
-        });
+        // Save each file and collect actual saved filenames
+        const savedFilenames: string[] = [];
+        for (let i = 0; i < files.length; i++) {
+          const actualFilename = await this.saveDownloadedFile(blobs[i], files[i]);
+          savedFilenames.push(actualFilename);
+        }
+
+        // Update display with actual saved filenames
+        this.exportedFiles = savedFilenames;
+        this.usedBrowserDownloads = !this.selectedDirectoryHandle;
       },
       error: (err) => {
         this.statusMessage = '';
@@ -980,24 +1031,65 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   /**
    * Saves one downloaded file blob to user's machine.
    * Uses File System Access API if user selected a directory, otherwise uses browser's default download.
+   * Returns the actual filename saved (may differ from input if duplicates were found).
    */
-  private async saveDownloadedFile(blob: Blob, filename: string): Promise<void> {
+  private async saveDownloadedFile(blob: Blob, filename: string): Promise<string> {
     try {
       if (this.selectedDirectoryHandle) {
-        // User selected a specific directory - save file there using File System Access API
-        const fileHandle = await this.selectedDirectoryHandle.getFileHandle(filename, { create: true });
+        // User selected a specific directory - check for duplicates and append numbers if needed
+        const uniqueFilename = await this.getUniqueFilename(filename);
+        const fileHandle = await this.selectedDirectoryHandle.getFileHandle(uniqueFilename, { create: true });
         const writable = await fileHandle.createWritable();
         await writable.write(blob);
         await writable.close();
+        return uniqueFilename;
       } else {
         // No directory selected - use browser's default download (file-saver library)
+        // Browser handles duplicate naming, but we don't know what it chose
         saveAs(blob, filename);
+        return filename; // Return original name (browser may have modified it)
       }
     } catch (err) {
       console.error(`Error saving file ${filename}:`, err);
       // Fallback to browser download if File System Access API fails
       saveAs(blob, filename);
+      return filename;
     }
+  }
+
+  /**
+   * Finds a unique filename by appending (1), (2), etc. if file already exists.
+   * Mimics browser's default Downloads behavior for duplicate files.
+   */
+  private async getUniqueFilename(filename: string): Promise<string> {
+    if (!this.selectedDirectoryHandle) {
+      return filename;
+    }
+
+    // Split filename into name and extension
+    const lastDotIndex = filename.lastIndexOf('.');
+    const nameWithoutExt = lastDotIndex > 0 ? filename.substring(0, lastDotIndex) : filename;
+    const ext = lastDotIndex > 0 ? filename.substring(lastDotIndex) : '';
+
+    let candidateFilename = filename;
+    let counter = 1;
+
+    // Keep trying until we find a name that doesn't exist
+    while (counter < 1000) { // Safety limit
+      try {
+        // Try to get file without creating it
+        await this.selectedDirectoryHandle.getFileHandle(candidateFilename, { create: false });
+
+        // File exists, try next number
+        candidateFilename = `${nameWithoutExt} (${counter})${ext}`;
+        counter++;
+      } catch {
+        // File doesn't exist - this name is available
+        break;
+      }
+    }
+
+    return candidateFilename;
   }
 
   /**
@@ -1023,7 +1115,7 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
           console.log('setLast result:', result);
           if (!result?.OK) {
             this.showMessage(
-              result?.ErrorMessage || 'The export completed, but the last-exported date could not be updated.',
+              result?.ErrorMessage || 'The process completed, but the last-exported date could not be updated.',
               MessageIcon.warning
             );
             return;
@@ -1045,6 +1137,8 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   public cancelForm(): void {
     this.submittedInvalid = false;
     this.lastExportedDate = '';
+    this.selectedDirectoryHandle = null;
+    this.isDirectoryPathHidden = false;
     this.clearExportResult();
     this.resetConditionalDates();
 
@@ -1065,6 +1159,7 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   private clearExportResult(): void {
     this.exportedFiles = [];
     this.exportedDirectory = '';
+    this.usedBrowserDownloads = false;
   }
 
   /**
@@ -1183,5 +1278,11 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  /** `pSortableColumn`'s own emit on header click — mirrors FileManagerComponent.onSort verbatim. */
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
   }
 }

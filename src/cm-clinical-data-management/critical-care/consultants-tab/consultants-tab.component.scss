@@ -1,0 +1,33 @@
+// Critical Care — Consultants / Admit Reasons tab.
+//
+// Both panels are col-md-6 wrapped in cm-dictionarymultr's own `multiline-frame multi-height
+// multi-margin` div with a <label> above. Only `.multiline-frame` (the bordered card) is globally
+// defined (cm-app/styles.scss) — `.multi-height` and `.multi-margin .multi-dict-item` are NOT global;
+// every sibling that uses this markup (Drug Therapy, Discharge Planning's Assessment tab, etc.)
+// restates them locally with ITS OWN height, tuned to its own Figma spec (Drug Therapy: 10.9375rem,
+// Discharge Planning: 10.4rem — they differ). Values below come from Critical Care's own Figma node
+// (162:7542 / 162:7556, "Dictionary Lookup Multiselect"): paddingTop 8px, paddingRight/Left 16px,
+// paddingBottom 16px, card height 210px (8 + 58 search-box + 16 gap + 112 three-item list + 16).
+:host {
+  display: block;
+}
+
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem !important;
+}
+
+.multi-height {
+  min-height: 13.125rem;
+  max-height: 13.125rem;
+  height: max-content;
+}
+
+// `.multiline-frame`'s global padding (cm-app/styles.scss) is 5px top/bottom, 3px left/right — none of
+// which match this card's Figma spec. Overridden here rather than globally since `.multiline-frame` is
+// shared by every other consumer of this markup and changing it there would shift their layout too.
+:host ::ng-deep .multiline-frame {
+  padding-top: 0.5rem !important;
+  padding-bottom: 1rem !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}

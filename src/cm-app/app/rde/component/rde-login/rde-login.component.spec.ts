@@ -90,6 +90,7 @@ describe('RdeLoginComponent', () => {
   const apiAuthServiceMock = {
     getSamlResult: jasmine.createSpy('getSamlResult').and.returnValue(of({})),
     validateSSOUser: jasmine.createSpy('validateSSOUser').and.returnValue(of('Valid')),
+    getSystemStatus: jasmine.createSpy('getSystemStatus').and.returnValue(of(false)),
   };
 
   const sessionStorageMock = {
@@ -134,6 +135,8 @@ describe('RdeLoginComponent', () => {
     modalServiceMock.hide.calls.reset();
     apiAuthServiceMock.getSamlResult.calls.reset();
     apiAuthServiceMock.validateSSOUser.calls.reset();
+    apiAuthServiceMock.getSystemStatus.calls.reset();
+    apiAuthServiceMock.getSystemStatus.and.returnValue(of(false));
     sessionStorageMock.setItem.calls.reset();
     sessionStorageMock.removeItem.calls.reset();
     queryParamsSubject.next({});
@@ -190,6 +193,32 @@ describe('RdeLoginComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    it('should run the namespace lock-out gate via checkSystemStatus', () => {
+      spyOn<any>(component, 'checkSystemStatus');
+      component.ngOnInit();
+      expect(component['checkSystemStatus']).toHaveBeenCalled();
+    });
+
+    it('should query getSystemStatus and proceed with the RDE login flow when the namespace is available', () => {
+      spyOn(component, 'loginAsSSOUser');
+      component.ngOnInit();
+      expect(apiAuthServiceMock.getSystemStatus).toHaveBeenCalled();
+      expect(component.loginAsSSOUser).toHaveBeenCalled();
+    });
+
+    it('should NOT run the RDE login flow when the namespace is locked out', () => {
+      apiAuthServiceMock.getSystemStatus.and.returnValue(of(true));
+      spyOn(component, 'loginAsSSOUser');
+      spyOn(component, 'processAuthType');
+      component.ngOnInit();
+      expect(component.systemUnavailable).toBeTrue();
+      expect(component.loginAsSSOUser).not.toHaveBeenCalled();
+      expect(component.processAuthType).not.toHaveBeenCalled();
+      expect(authServiceMock.clearAppMode).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onSystemAvailable (RDE login flow, run once checkSystemStatus confirms Midas is up)', () => {
     it('should call loginAsSSOUser', () => {
       spyOn(component, 'loginAsSSOUser');
       component.ngOnInit();

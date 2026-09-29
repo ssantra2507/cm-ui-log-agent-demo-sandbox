@@ -1,0 +1,49 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
+.sensitivities-loading-overlay {
+  position: absolute;
+  inset: 0;
+  top: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--alloy-alias-color-background-default);
+  opacity: 0.85;
+  z-index: 1;
+}
+
+.organisms-section,
+.sensitivities-section,
+.antimicrobials-section,
+.isolations-section {
+  position: relative;
+}
+
+.sensitivities-section {
+  margin-top: 32px;
+}
+
+.antimicrobials-section {
+  margin-top: 32px;
+}
+
+.isolations-section {
+  position: relative;
+  margin-top: 32px;
+
+  .isolation-checkbox {
+    position: absolute;
+    top: 0.3rem;
+    right: 13rem;
+    z-index: 10;
+  }
+}
+:host ::ng-deep .sympl-checkbox__label {
+  padding-top: 0 !important;
+}
+
+

@@ -1,25 +1,82 @@
 /*
- * Legacy pnlFields is a 640x394 scrollable panel whose label column is sized to the longest label.
- * The width itself is set inline from the data (see labelWidth) — only the layout lives here.
+ * Legacy pnlFields whose label column is sized to the longest label. The width itself is set inline
+ * from the data (see labelWidth) — only the layout lives here.
+ *
+ * Legacy's 394px height and its own scrollbar are deliberately *not* carried over: that was a
+ * WinForms panel pinned inside a fixed-size window, and on both surfaces here the container already
+ * scrolls (`.term-edit-content` on Screen C, `.sidebar-body` in the drawer). Nesting a second scroller
+ * inside the first leaves the fields at the bottom of the inner one unreachable until the user works
+ * out which of the two to spin. The panel grows to its content and lets the page do the scrolling.
  */
 .dict-maint-panel {
   display: flex;
   flex-direction: column;
+
+  /* Between *sections*, not fields — the panel's children are sections now, and field spacing is the
+     grid's own gap. Wider than that gap on purpose: a heading needs to belong to what follows it. */
+  gap: 16px;
+}
+
+.dict-maint-panel-section {
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Section headings come from the server's own Tab/Group dividers, so a `Group` is by definition
+ * subordinate to the `Tab` above it — hence the `--sub` step down rather than two unrelated sizes.
+ *
+ * `h3` because the drawer's own title is the h2 above it; the level is what a screen-reader user
+ * navigates by, and getting it wrong turns one term into a flat wall of fields.
+ */
+.dict-maint-section-heading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+  color: var(--alloy-alias-color-text-strong) !important;
+
+  &--sub {
+    font-size: 1rem;
+  }
+}
+
+/*
+ * One column by default, so Screen C (`layout="rows"`) keeps legacy's one-field-per-row shape exactly.
+ * The drawer overrides this to two — see `.dict-maint-panel--stacked` at the foot of the file.
+ *
+ * `minmax(0, 1fr)` rather than `1fr`: a grid track's automatic minimum is its content's min-content
+ * width, so a long unbroken value in a text input would otherwise push the column past its share.
+ */
+.dict-maint-panel-grid {
+  display: grid;
   gap: 8px;
-  max-height: 394px;
-  overflow-y: auto;
-  padding-right: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dict-maint-panel-row {
   align-items: flex-start;
   display: flex;
   gap: 16px;
+  min-width: 0;
 
-  /* A Group field is a heading for the rows under it, so it spans instead of pairing off. */
-  &--group {
-    margin-top: 8px;
+  /* Spans every column. A no-op in the one-column base, which is why the template binds it always. */
+  &--wide {
+    grid-column: 1 / -1;
   }
+
+  /* Prevent input field width fluctuation when focused */
+  .form-icon-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* PrivacyProfile's "Care Management"/"Seeker" checklists are two separate `sympl-tree-list` rows
+   (buildPrivacyProfileTreeRows splits them per branch), so the grid's own 8px row gap stacks on top of
+   each tree's own row padding between them — visibly looser than the near-zero gap between sibling rows
+   *inside* one tree. Cancels that one gap so consecutive checklists read as tightly as their own children. */
+.dict-maint-panel-row--checklist + .dict-maint-panel-row--checklist {
+  margin-top: -16px;
 }
 
 .dict-maint-panel-label {
@@ -32,25 +89,379 @@
 .dict-maint-panel-control {
   flex: 1 1 auto;
   min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  font-size: 0.875rem;
+
+  /* Add right padding to prevent text/content from overlapping with clear icons */
+  cm-text {
+    width: 100%;
+    display: block;
+    overflow: hidden;
+
+    ::ng-deep input {
+      padding-right: 2rem !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+  }
+
+  /* Space for clear icon in form-icon-field inputs */
+  ::ng-deep .form-icon-field {
+    padding-right: 2rem !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    display: block !important;
+    overflow: hidden !important;
+  }
+
+  /* Prevent width fluctuation on focus */
+  ::ng-deep input:focus {
+    width: 100% !important;
+  }
 }
 
+/*
+ * Bootstrap's own `.form-check` spacing (padding-left on the wrapper, a negative margin-left pulling the
+ * input back into it) isn't reliably present here, so each option collapses to input-and-label with no
+ * gap and a misaligned baseline. Laid out as a plain flex pair instead — the same fix the fixed Status
+ * radios above this panel already use (`.status-radio-group .radio-label`) — rather than depend on
+ * Bootstrap's own box model for it.
+ */
 .dict-maint-radio-row {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  padding-top: 6px;
+  gap: 1.5rem;
+  padding-top: 0.25rem;
+
+  .form-check {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding-left: 0;
+  }
+
+  .form-check-input {
+    width: 1.125rem !important;
+    height: 1.125rem !important;
+    min-width: 1.125rem !important;
+    min-height: 1.125rem !important;
+    cursor: pointer;
+    flex: 0 0 auto;
+    margin: 0 !important;
+    padding: 0 !important;
+    accent-color: var(--alloy-alias-color-background-strong, #2d4460);
+
+    &:checked,
+    &:focus,
+    &:active {
+      width: 1.125rem !important;
+      height: 1.125rem !important;
+    }
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    margin: 0 !important;
+    margin-bottom: 0 !important;
+    padding: 0;
+  }
+}
+
+/*
+ * Repeating fields (`lookupmulti` / `textmulti`). `multiline-frame` is the app's own border for these two
+ * controls — every other caller wraps them in one, because a bare stack of inputs gives no sign of where
+ * one repeating field ends and the next field begins.
+ *
+ * No height cap and no `overflow`, for the same reason the panel itself has none (see the top of this
+ * file): the surface around it already scrolls. It would also clip the row-actions dropdown, which
+ * `cm-dictionarymultr` renders inline rather than appending to the body the way its typeahead does.
+ */
+.dict-maint-multi {
+  min-width: 0;
+  width: 100%;
+  border-radius: 0.25rem;
+  // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // dict-maint-multi--expandable {
+  //   border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  //   border-radius: 0.25rem;
+  // }
+
+  /*
+   * Both `cm-dictionarymultr` and `cm-multitext` share the same row shrink on focus: the global
+   * `.form-icon-wrapper:focus-within button.fa-times` rule (src/cm-core/styles/controls.scss) flips
+   * their own clear "X" from `display: none` to `display: inline-block` — a brand-new flex item
+   * entering `.input-group` (both controls' own `flex-wrap: nowrap`), which reflows every other item in
+   * the row, including the text input itself, to make room for it. Reserving that button's layout space
+   * unconditionally and toggling only `visibility` instead keeps the row's width stable regardless of
+   * focus. Scoped to this component's own usage (`::ng-deep` on a child selector, not either shared
+   * control's own file or the global stylesheet), so no other feature using those same global classes
+   * is affected.
+   *
+   * Reserving the button's full width, though, pushed the search icon and "..." menu right of where
+   * they sit unfocused (the Indicator Graph layout), leaving a visible gap. So the button also nets zero
+   * flow width — a fixed `width` cancelled by an equal negative `margin-left` — so the input keeps its
+   * unfocused width and the "X" paints over the input's own right padding, in the same spot it had
+   * before. `!important` on the margin because Bootstrap's own `.input-group > :not(:first-child):not(...)`
+   * rule (specificity 0,6,0) otherwise forces it back to `-1px`. `[hidden]` (no value / not the active
+   * row) is honoured through `visibility`, since the `display` override above would otherwise beat
+   * Bootstrap's `[hidden] { display: none }`.
+   */
+  ::ng-deep cm-dictionarymultr,
+  ::ng-deep cm-multitext {
+    .form-icon.fa-times {
+      display: inline-block !important;
+      visibility: hidden;
+      flex: 0 0 1rem;
+      width: 1rem;
+      margin-left: -1rem !important;
+    }
+    .form-icon-wrapper:focus-within .form-icon.fa-times {
+      visibility: visible;
+    }
+    .form-icon.fa-times[hidden] {
+      visibility: hidden !important;
+    }
+  }
+
+  /* `cm-multitext`'s "X" also carries `me-2` (0.5rem margin-right); widen the negative margin to cancel it. */
+  ::ng-deep cm-multitext .form-icon.fa-times {
+    margin-left: -1.5rem !important;
+  }
+}
+
+/*
+ * `gridExpandable` (CME's own collapsible rows) can't use `.multiline-frame`'s fixed
+ * `height: 10.9375rem` + `overflow: auto` — that's sized for a short list of flat rows, and an expanded
+ * accordion item showing six fields simply doesn't fit it, forcing an inner scrollbar the surrounding
+ * drawer already makes unnecessary. The same border `.multiline-frame`/`.border-alloy-subtle` use,
+ * written out directly rather than `@extend`ed — that's a global class from `cm-app/styles.scss`, not
+ * reachable from this component stylesheet's own Sass compilation — with no height cap, so the accordion
+ * grows with its content instead.
+ */
+.dict-maint-multi--expandable {
+  border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // border-bottom: none;
+  border-radius: 0.25rem;
+  // Clips `.dict-maint-grid-summary-header`'s own square corners to this container's rounded ones.
+  overflow: hidden;
+}
+
+/*
+ * A `gridExpandable` field's own title+Add row, in place of the shared label-above-control layout every
+ * other kind uses — the title on the left, "Add" pinned to the right of it. `width: 100%` because
+ * `.dict-maint-panel-row`'s own `align-items: flex-start` (its base rule, further up this file) shrinks
+ * a flex item to its content instead of stretching it across the row — without this, `space-between` has
+ * no extra width to distribute, and "Add" just sits next to the title instead of at the far right.
+ */
+.dict-maint-grid-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  // margin-bottom: 0.5rem;
+  width: 100%;
+}
+/*
+ * A `gridExpandable` row's own collapsed summary — two columns matching
+ * `.dict-maint-grid-summary-header`'s own grid ("DATE"/"CME COURSE" line up with the values below them).
+ * Not `sympl-accordion-item`'s own `header` (a plain string, confirmed against Alloy's own component doc)
+ * — see `toggleGridRow`'s own doc comment in the component for why this is hand-rolled instead.
+ */
+.dict-maint-accordion-header {
+  display: grid;
+  font-weight: 500;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+
+  /* A long value (e.g. a Payer ID) otherwise overflows its column and runs into — or past — the
+     chevron, rather than truncating the way `.dict-maint-grid-summary-header`'s own header labels
+     already fit their width. `minmax(0, 1fr)` on the grid above is what lets each span shrink to less
+     than its content's width in the first place. */
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The chevron below is absolutely positioned, deliberately out of this grid's flow (see that rule's
+     own comment — kept that way so this grid's columns still line up with the plain header row above,
+     which has no icon). Out of flow means this grid is never actually narrowed to make room for it, so
+     an ellipsis-truncated value in the last column can still render right up to — and behind — the
+     icon. Padding only that column, rather than the grid or the button, reserves just enough room for
+     the icon without touching the column alignment the out-of-flow choice exists to protect. */
+  span:last-child {
+    padding-right: 1.75rem;
+  }
+}
+
+/* The header's own `border-bottom` is the one divider rule needed: it separates a collapsed row from
+   the next one below it, and (when expanded) the header from its own body — a `border-top` alongside it
+   doubled up into a visibly thicker line wherever one row's bottom edge met the next row's top edge, so
+   there's only the one rule. No resting background — a permanent fill on every row read as one solid
+   grey block with no distinction from the actual column-header row above it; only a hover tint now,
+   the same light-blue token the term list's own row hover/selection already uses
+   (`--alloy-comp-color-table-background-light`, `dictionary-maintenance.component.scss`'s own
+   `term-row-selected`) so this reads consistently with the rest of Dictionary Maintenance. Color/weight
+   matches `.dict-maint-section-heading`'s own "strong text" token. */
+.dict-maint-accordion-item-header {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  color: var(--alloy-alias-color-text-strong);
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  position: relative;
+  text-align: left;
+  width: 100%;
+
+  // Absolutely positioned rather than a flex sibling of `.dict-maint-accordion-header`: as a sibling, it
+  // took its own width plus `gap` out of that grid's available space, so the grid was narrower here than
+  // `.dict-maint-grid-summary-header`'s own (which has no icon) — column 2 in the data started to the
+  // left of where "CITY"/"PAYER ID" etc. sit above it. Out of flow, the grid gets the button's full
+  // content width, same as the header row, and the columns line up.
+  sympl-icon {
+    pointer-events: none;
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+/* The last row's own divider (whichever of the two elements below currently renders — the header alone
+   if collapsed, or the expanded body if open) would otherwise double up against
+   `.dict-maint-multi--expandable`'s own outer border right beneath it. `:last-of-type` recalculates on
+   every add/remove, same as any other CSS selector — always the row currently last, not a snapshot. */
+.dict-maint-accordion-item:last-of-type {
+  // > .dict-maint-accordion-item-header,
+  > .dict-maint-accordion-item {
+    border-bottom: none;
+  }
+}
+
+/*
+ * One `'grid'` field's rows — the special-maintenance dictionaries' multi-column data
+ * (`injectStructuredGrids`), e.g. Agency's Contacts (Contact/ContactType/ContactPhone/ContactFax). Each
+ * cell carries its own label since, unlike every other kind here, the server sent no per-column layout
+ * to size a shared label column from.
+ *
+ * The divider is a `border-top` on every row *after* the first (`+`, an adjacent-sibling rule), not a
+ * `border-bottom` removed from the last one via `:last-of-type` — the add/remove buttons rebuild this
+ * list often, and a rule that only has to ask "is there a row before me" survives that regardless of how
+ * many rows there are, rather than depending on which one currently renders last.
+ */
+.dict-maint-grid-row {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0.5rem 0;
+
+  & + & {
+    // border-top: 1px solid var(--alloy-alias-color-border-subtle, #e0e0e0);
+  }
+}
+
+/* A `gridExpandable` row's own cells — two explicit columns (`minmax(0, 1fr)` each) rather than
+   `flex-wrap`'s content-dependent wrapping, which was landing one column wide in the drawer's own width.
+   Grey background matches the reference design's own expanded-row shading. */
+.dict-maint-grid-row--expandable {
+  align-items: flex-start;
+  // background-color: var(--alloy-alias-color-background-subtle, #f5f6f7);
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.75rem;
+  // border-bottom-left-radius: 5px;
+  // border-bottom-right-radius: 5px;
+  // Completes the divider chain `.dict-maint-accordion-item-header`'s own `border-bottom` starts:
+  // without this, an *expanded* row's body has no border at all, so the line between it and the next
+  // row's header disappeared whenever the row above it was open rather than collapsed.
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+
+  sympl-tertiary-button {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+/* `gridExpandable`'s own column-header row, above the list — "DATE" / "CME COURSE", matching the
+   reference design's "FACILITY" / "SERVICE" header. Same grey as the expanded row above. */
+.dict-maint-grid-summary-header {
+  background-color: var(--alloy-alias-color-background-subtle, #f5f6f7);
+  display: grid;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  letter-spacing: 0.02rem;
+  padding: 0.5rem 0.75rem;
+  text-transform: uppercase;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  // border: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  // border-bottom: none;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #d3d8de);
+  color: var(--alloy-alias-color-text-subtle);
+  font-weight: var(--alloy-alias-type-supportlabelsm-weight);
+}
+
+.dict-maint-grid-cell {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.dict-maint-grid-cell-label {
+  display: block;
+  padding-top: 0;
+  padding-bottom: 0.25rem;
+}
+
+/*
+ * A `'checklist'` field — PrivacyProfile's own "Block the following:" tree (Care Management, Seeker),
+ * handed to Alloy's own `sympl-tree-list` (`multiselect`) rather than hand-rolled rows: that component's
+ * own parent/child rollup (checking a branch or group checks every leaf beneath it, and checking any
+ * leaf reflects back up as checked/indeterminate) is legacy's own tree behaviour, already built in.
+ */
+
+/* Legacy's own "Block the following:" caption, above both PrivacyProfile trees — printed once, by
+   `showChecklistBlockHeading`, not once per field. */
+.dict-maint-checklist-block-heading {
+  color: var(--alloy-alias-color-text-strong);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+/* `sympl-tree-list-item--selected` paints its own row with this variable (its own stylesheet, not this
+   one's) — a solid fill legacy never had, and reads as a highlight rather than "this is checked" once a
+   run of rows are all selected. Overridden to transparent on the host: a CSS custom property still
+   inherits down into a component's shadow tree even though this rule itself can't reach inside it. */
+sympl-tree-list {
+  --alloy-alias-color-background-secondary-default: transparent;
+}
+
+/* `sympl-tree-list` has no `disabled`/`readOnly` input of its own — inquiry mode and `BaseField.ReadOnly`
+   are enforced by blocking the click in `onChecklistTreeSelect` instead, with this as the visual match:
+   the tree would otherwise still look interactive. */
+.dict-maint-checklist-readonly {
+  pointer-events: none;
+  opacity: 0.7;
 }
 
 .dict-maint-computed,
 .dict-maint-literal {
   display: inline-block;
-  padding-top: 6px;
-}
-
-.dict-maint-group-heading {
-  display: inline-block;
-  font-weight: 600;
   padding-top: 6px;
 }
 
@@ -63,4 +474,49 @@
 .dict-maint-unsupported {
   display: inline-block;
   padding-top: 6px;
+}
+
+/*
+ * The drawer variant (`layout="stacked"`), used by Screen B's Edit Term sidebar.
+ *
+ * It is all about the panel being ~420px wide instead of 640px: labels go **above** their control,
+ * because a label column sized to the longest label — legacy's own rule, and the right one at 640px —
+ * leaves nothing for the field itself at this width.
+ *
+ * No `!important` anywhere: `labelWidth` returns null when stacked, so there is no inline width here
+ * to fight.
+ */
+.dict-maint-panel--stacked {
+  gap: 1.25rem;
+
+  /*
+   * Two fields per row, which is the whole point of stacking the labels: a label on its own line halves
+   * the height each field needs, and that is what buys the room for a second column.
+   *
+   * Both tracks are `minmax(0, 1fr)` so the pair splits the panel evenly however long the values are —
+   * an auto-sized track would let one field's contents starve the other.
+   */
+  .dict-maint-panel-grid {
+    column-gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+
+  .dict-maint-panel-row {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .dict-maint-panel-label {
+    /* Stacked, so the label owns its own line: the row's gap is the whole of the spacing below it. */
+    padding-top: 0;
+    text-align: left;
+    width: 100%;
+  }
+
+  .dict-maint-computed,
+  .dict-maint-literal,
+  .dict-maint-radio-row {
+    padding-top: 0;
+  }
 }

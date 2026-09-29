@@ -12,22 +12,36 @@
         <div class="px-3 py-2 border-bottom">
           <span class="heading-small">Facilities</span>
         </div>
+        <div class="px-3 py-2 border-bottom">
+          <label class="ControlLabel" for="interface-mapping-facility-search">Search facilities</label>
+          <sympl-search-box
+            id="interface-mapping-facility-search"
+            placeholder="Search..."
+            [value]="facilitySearchFilter"
+            show-icon="true"
+            search-icon="Search"
+            (symplvalue)="facilitySearchFilter = $event.detail"
+            [attr.data-testid]="'interface-mapping-facility-search'"
+          ></sympl-search-box>
+        </div>
         <div class="facility-list">
-          @for (facility of facilities; track facility.OID) {
+          @for (facility of filteredFacilities; track facility.OID) {
             <div
-              class="facility-item px-3 py-2"
+              class="facility-item px-3 py-2 cursor-pointer"
               [class.selected]="facility.OID === selectedFacilityOID"
-              [class.cursor-pointer]="!(hasBlockingRowError && facility.OID !== selectedFacilityOID)"
-              [class.disabled]="hasBlockingRowError && facility.OID !== selectedFacilityOID"
               (click)="selectFacility(facility)"
-              [tooltip]="hasBlockingRowError && facility.OID !== selectedFacilityOID ? blockingRowErrorFacilityMessage : ''"
-              container="body"
               [attr.data-testid]="'interface-mapping-facility-' + facility.OID"
             >
               <div class="facility-name">{{ facility.Name }}</div>
             </div>
           } @empty {
-            <div class="px-3 py-3 text-muted">No facilities available.</div>
+            <div class="px-3 py-3 text-muted">
+              @if (facilitySearchFilter?.trim()) {
+                No items found matching "{{ facilitySearchFilter }}"
+              } @else {
+                No facilities available.
+              }
+            </div>
           }
         </div>
       </div>
@@ -35,7 +49,7 @@
 
     <!-- ============================= Right Panel: Details + Grid ============================= -->
     <div class="col-md-8">
-      <div class="border rounded bg-white p-3">
+      <div class="border rounded bg-white p-3 mapping-panel">
         <form [formGroup]="theForm" [(appSelectFirstInvalid)]="focusInvalidField">
           <!-- Selected facility details (read-only) -->
           <div class="row mb-3">
@@ -79,16 +93,15 @@
           </div>
 
           <!-- Checkbox and Add Mapping button row -->
-          @if (pairLoaded) {
+          @if (pairLoaded || isLoading) {
             <div class="row mb-2">
               <div class="col-md-12 d-flex justify-content-between align-items-center">
                 <sympl-check-box
                   label="Default unmapped codes to Midas codes"
                   formControlName="DefaultUnmappedCodes"
-                  [disabled]="!pairLoaded || isSaving || isInquiryMode"
+                  [disabled]="!pairLoaded || isSaving"
                   [attr.data-testid]="'interface-mapping-default-unmapped'"
                 ></sympl-check-box>
-                @if (!isInquiryMode) {
                 <sympl-secondary-button
                   type="button"
                   text="Add Mapping"
@@ -97,15 +110,16 @@
                   [tooltip]="!canAddRow && pairLoaded && !midasCodeDictionaryMissing ? 'Correct the errors before adding a row.' : ''"
                   [attr.data-testid]="'interface-mapping-add-row-btn'"
                 ></sympl-secondary-button>
-                }
               </div>
             </div>
 
-            <!-- Mapping grid -->
+            <!-- Mapping grid — same p-table/[loading] overlay for both moments: isLoading while a
+                 dictionary's mappings are being fetched, isSaving while a save is in flight. -->
             <div class="row">
               <div class="col-md-12">
                 <p-table
                   [value]="mappings.controls"
+                  [loading]="isLoading || isSaving"
                   styleClass="p-datatable-sm interface-mapping-grid"
                   [attr.data-testid]="'interface-mapping-grid'"
                 >
@@ -129,11 +143,12 @@
                             formControlName="HISCode"
                             maxlength="40"
                             (ngModelChange)="onHisCodeChanged()"
-                            [readonly]="!pairLoaded || isInquiryMode"
-                            [cmclass]="rowError(row, 'HISCode', 'HIS Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            (onfocus)="onHisCodeFocus(rowIndex)"
+                            [readonly]="!pairLoaded"
+                            [cmclass]="rowError(row, 'HISCode', 'HIS Code') && showRowErrorMessage(row, 'HISCode', rowIndex) ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
                           ></cm-text>
-                          @if (rowError(row, 'HISCode', 'HIS Code')) {
+                          @if (rowError(row, 'HISCode', 'HIS Code') && showRowErrorMessage(row, 'HISCode', rowIndex)) {
                           <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'HISCode', 'HIS Code') }}</span>
                           }
                         </div>
@@ -150,10 +165,8 @@
                             [displayFields]="['Code']"
                             [searchSelectors]="midasCodeSearchSelectors"
                             (ngModelChange)="onMidasTermChanged(row)"
-                            [readonly]="!pairLoaded || midasCodeDictionaryMissing || isMidasCodeLocked(row) || isInquiryMode"
                             [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                             [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
-                            [tooltip]="isMidasCodeLocked(row) ? blockingRowErrorFacilityMessage : ''"
                           ></cm-dictionarylocal>
                           @if (rowError(row, 'MidasTerm', 'Midas Code')) {
                           <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'MidasTerm', 'Midas Code') }}</span>
@@ -175,7 +188,6 @@
 
                       <!-- Actions — Delete button -->
                       <td class="text-center">
-                        @if (!isInquiryMode) {
                         <sympl-tertiary-button
                           type="button"
                           size="sm"
@@ -183,7 +195,6 @@
                           (click)="deleteRow(rowIndex)"
                           [attr.data-testid]="'interface-mapping-delete-' + rowIndex"
                         ></sympl-tertiary-button>
-                        }
                       </td>
                     </tr>
                   </ng-template>

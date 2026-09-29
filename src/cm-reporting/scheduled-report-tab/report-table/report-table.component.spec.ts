@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { ReportTableComponent } from './report-table.component';
@@ -462,6 +462,92 @@ describe('ReportTableComponent', () => {
 
       expect(schedServiceSpy.schedReportMaint).not.toHaveBeenCalled();
     });
+
+    it('shows a name-only success toast for a direct single-recipient deletion', fakeAsync(() => {
+      const onHidden = new Subject<void>();
+      const modalRef = { content: { value: 'Delete' }, onHidden } as unknown as BsModalRef;
+      modalServiceSpy.show.and.returnValue(modalRef);
+      schedServiceSpy.schedReportMaint.and.returnValue(of({ Items: [{ Result: {} }] }) as any);
+
+      const report = mockReport({ oid: 'oid-1', recipientList: [makeRecipient('Alice', 'sr-1')] });
+      component.onDeleteReport(report);
+      tick();
+      onHidden.next();
+      tick();
+
+      // Single recipient + single OID = direct deletion: report name, no recipient list.
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        `Report "${report.userReportName}" deleted successfully.`,
+        'success'
+      );
+    }));
+  });
+
+  // deleteReportInstances (private) — toast wording for multi-recipient and failure paths.
+  describe('deleteReportInstances', () => {
+    const callDelete = (
+      report: ReportItem,
+      allRecipients: Array<{ oid: string; recipientName: string }>,
+      oidsToDelete: string[]
+    ) => (component as any).deleteReportInstances(report, allRecipients, oidsToDelete);
+
+    it('lists recipient names (comma-separated) when deleting a subset of recipients', () => {
+      schedServiceSpy.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: {} }, { Result: {} }] }) as any
+      );
+      const report = mockReport({ userReportName: 'Avoidable Days - HD' });
+      const allRecipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+        { oid: 'sr-3', recipientName: 'Carol' },
+      ];
+
+      callDelete(report, allRecipients, ['sr-1', 'sr-2']);
+
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Success',
+        'Report "Avoidable Days - HD" deleted successfully for Alice, Bob.',
+        'success'
+      );
+    });
+
+    it('raises a failure toast with comma-separated names when items report an error', () => {
+      schedServiceSpy.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: { MessageError: 'boom' } }, { Result: { MessageError: 'boom' } }] }) as any
+      );
+      const report = mockReport();
+      const allRecipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
+
+      callDelete(report, allRecipients, ['sr-1', 'sr-2']);
+
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        "Couldn't delete Alice, Bob. Please try again",
+        'error'
+      );
+    });
+
+    it('raises a failure toast with comma-separated names when the request throws', () => {
+      spyOn(console, 'error');
+      schedServiceSpy.schedReportMaint.and.returnValue(throwError(() => new Error('server error')));
+      const report = mockReport();
+      const allRecipients = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
+
+      callDelete(report, allRecipients, ['sr-1', 'sr-2']);
+
+      expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+        'Delete Failed',
+        "Couldn't delete Alice, Bob. Please try again",
+        'error'
+      );
+    });
   });
 
   describe('delimiter functionality - delegated to ReportQuickMenuComponent', () => {
@@ -716,7 +802,9 @@ describe('ReportTableComponent', () => {
 
         component.onDeleteReport(report);
 
-        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1']);
+        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1'], [
+          { oid: 'sr-1', recipientName: 'Alice' },
+        ]);
         // Standard confirmation modal is NOT used in maintenance mode; the service owns the flow.
         expect(modalServiceSpy.show).not.toHaveBeenCalled();
       });

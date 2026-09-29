@@ -46,4 +46,10 @@ export interface CpmsMappingStorageEntity extends PillEntity {
   selectedTermIndex?: number;
   /** Expanded group indices. */
   expandedGroups?: number[];
+  /** Tree filter text (D-4) — must round-trip with the pill so a restore doesn't strand
+   * `filterExpandOverrides` toggles against an empty filter (AB#1748437 follow-up). */
+  treeFilter?: string;
+  /** Explicit expand/collapse toggles made while a filter was active, as `[index, expanded]`
+   * pairs (Map isn't structurally cloneable through pill storage). */
+  filterExpandOverrides?: [number, boolean][];
 }

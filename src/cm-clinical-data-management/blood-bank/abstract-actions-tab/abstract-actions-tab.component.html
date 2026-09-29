@@ -1,0 +1,47 @@
+@if (theForm) {
+<form [formGroup]="theForm">
+  <div class="row">
+    <div class="col-md-12 col-sm-12 col-12 pt-3">
+      <!-- The heading is rendered by cm-comment itself (showNewCommentLabel + templateText); without
+           the flag the control falls back to its hardcoded "Add Comment" once a comment exists. -->
+      <cm-comment
+        formControlName="_Abstract"
+        [secure]="secureAbstract ?? true"
+        [override]="secureOverride ?? false"
+        commentsCSS="note-comment-height text-break"
+        [id]="'BloodBankAbstract'"
+        [viewonly]="isInquiry"
+        [showNewCommentLabel]="true"
+        [templateText]="'Episode Abstract'"
+        (changed)="checkSpelling()"
+        [attr.data-testid]="testIds.abstract"
+      ></cm-comment>
+    </div>
+  </div>
+  <!-- Same .row/.col as the fields so the rule shares their exact left and right edges; as a direct child
+       of the form it picks up a different horizontal inset than the column content. -->
+  <div class="row">
+    <!-- pt-3 on the column, not the divider: the rule is the divider's own `border-top`, so padding there
+         would fall below the line and push Actions down instead of moving the line. -->
+    <div class="col-md-12 col-sm-12 col-12 pt-3">
+      <div class="line-divider"></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-md-12 col-sm-12 col-12 pt-4">
+      <cm-comment
+        formControlName="Action"
+        [secure]="secureAction ?? true"
+        [override]="secureOverride ?? false"
+        commentsCSS="note-comment-height text-break"
+        [id]="'BloodBankAction'"
+        [viewonly]="isInquiry"
+        [showNewCommentLabel]="true"
+        [templateText]="'Episode Actions'"
+        (changed)="checkSpelling()"
+        [attr.data-testid]="testIds.action"
+      ></cm-comment>
+    </div>
+  </div>
+</form>
+}

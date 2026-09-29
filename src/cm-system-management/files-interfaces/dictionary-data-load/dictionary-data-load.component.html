@@ -11,12 +11,16 @@
 <div class="container-fluid no-padding">
   <div class="row mb-3">
     <div class="col-md-4">
-      <sympl-text-field
-        label="Search data load types"
+      <label class="ControlLabel" for="file-load-search">Search data load types</label>
+      <sympl-search-box
+        id="file-load-search"
         placeholder="Search..."
-        [(ngModel)]="searchFilter"
+        [value]="searchFilter"
+        show-icon="true"
+        search-icon="Search"
+        (symplvalue)="searchFilter = $event.detail"
         [attr.data-testid]="'file-load-search'"
-      ></sympl-text-field>
+      ></sympl-search-box>
     </div>
   </div>
   <div class="row">
@@ -29,12 +33,17 @@
         [attr.data-testid]="'file-load-dictionary-grid'"
         sortField="Name"
         [sortOrder]="1"
+        (onSort)="onSort($event)"
       >
         <ng-template pTemplate="header">
           <tr>
             <th pSortableColumn="Name">
               Dictionary Name
-              <p-sortIcon field="Name"></p-sortIcon>
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Name',
+                'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+              }"></i>
             </th>
             <th style="width: 120px" class="text-center">Actions</th>
           </tr>

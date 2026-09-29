@@ -47,7 +47,7 @@
   transition: background-color 0.15s ease-in-out;
 
   &:hover {
-    background-color: var(--alloy-alias-color-background-light, #f2f6fa);
+    background-color: var(--alloy-alias-color-background-subtle) !important;
   }
 
   &.inquiry {
@@ -65,9 +65,9 @@
   padding: 0.25rem 0.75rem;
   font-size: 0.75rem;
   line-height: 1;
-  color: var(--alloy-alias-color-text-brand, #0b5cad);
-  background-color: var(--alloy-alias-color-background-default, #fff);
-  border: 1px solid var(--alloy-alias-color-border-brand, #0b5cad);
+  color: var(--alloy-alias-color-text-primary-strong);
+  background-color: var(--color-white);
+  border: 1px solid var(--alloy-alias-color-border-primary-default);
   border-radius: 1rem;
   white-space: nowrap;
   cursor: pointer;
@@ -111,6 +111,7 @@
 // Not linked, row hovered: reveal the "Link" affordance (symmetric with the linked→Unlink hover swap).
 .term-list-row:hover:not(.inquiry) .linked-toggle:not(.is-linked):not(:disabled) {
   display: inline-flex;
+  background-color: var(--alloy-alias-color-background-primary-light);
 }
 
 // Linked, row hovered: swap to "Unlink". Row-scoped (not button-scoped) so

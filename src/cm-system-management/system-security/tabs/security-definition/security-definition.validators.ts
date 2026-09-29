@@ -22,12 +22,10 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
  * `required` would leak errors before the user ever pressed Save. The verbatim mandatory sentence is
  * resolved in `errorText()` too.
  *
- * Two rules legacy has that are **deliberately not implemented**: V3 (the outright refusal to save
- * `0` in *Days until password expires*) is dropped per divergence D-24 — `0` is a valid sentinel in
- * the target and the field carries hint text explaining both sentinels — and the shipped manual's
- * three stricter rules (min strictly `<` max, can-change strictly `<` expires, history must be
- * positive) are not implemented either, because legacy allows equality in the first two and V2′'s own
- * verbatim message says *"equal to or greater than"*.
+ * One rule legacy has that is **deliberately not implemented**: the shipped manual's three stricter
+ * rules (min strictly `<` max, can-change strictly `<` expires, history must be positive) are not
+ * reproduced because legacy allows equality in the first two and V2's own verbatim message says
+ * *"equal to or greater than"*.
  */
 
 /** Control names on tab 1's form group. Exported so component, validators and tests agree on one set. */
@@ -93,31 +91,39 @@ export const minMaxCharsValidator = (): ValidatorFn => {
 };
 
 /**
- * **V2′** — legacy `:404-418`, minus the zero refusal (D-24).
+ * **V2** — legacy `:394-412`, reproduced in full including the zero refusal.
  *
- * `-1` (never expires) and `0` (all stored passwords expire at end of day) are both exempt sentinels.
- * Any other value must be non-negative **and** at least *Days until password can change* — "equal to
- * or greater than", per legacy's own message text.
+ * `-1` is the only exempt sentinel (never expires). `0` is explicitly rejected per legacy line 405.
+ * Any positive value must be at least *Days until password can change*.
  */
 export const daysUntilExpiresValidator = (): ValidatorFn => {
   return (group: AbstractControl): ValidationErrors | null => {
     const expires = toNumber(group.get(SECURITY_DEFINITION_CONTROLS.daysUntilPasswordExpires));
     const canChange = toNumber(group.get(SECURITY_DEFINITION_CONTROLS.daysUntilPasswordCanChange));
 
-    // Both sentinels are always acceptable, regardless of the can-change value.
-    if (expires === null || expires === -1 || expires === 0) {
+    if (expires === null || expires === -1) {
       return null;
     }
 
-    if (expires > 0 && (canChange === null || expires >= canChange)) {
-      return null;
+    // Legacy line 397-403: < -1 OR < canChange → V2 message (fires first when expires=0 and canChange>0)
+    if (expires < -1 || (canChange !== null && expires < canChange)) {
+      return {
+        daysUntilExpires:
+          'Days until password expires must be set to -1 if you don\'t want the password to expire, ' +
+          'or else to a number equal to or greater than the days until a password can change.',
+      };
     }
 
-    return {
-      daysUntilExpires:
-        'Days until password expires must be set to -1 if you don\'t want the password to expire, ' +
-        'or else to a number equal to or greater than the days until a password can change.',
-    };
+    // Legacy line 405-410: zero refusal (only reached when expires >= canChange, e.g. both are 0)
+    if (expires === 0) {
+      return {
+        daysUntilExpires:
+          'Zero is not a valid value for \'Days until password expires\'. ' +
+          'Choose a positive number of days (or -1 if you want all passwords to NEVER expire.)',
+      };
+    }
+
+    return null;
   };
 };
 

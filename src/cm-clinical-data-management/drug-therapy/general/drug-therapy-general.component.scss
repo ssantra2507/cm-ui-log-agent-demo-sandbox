@@ -1,0 +1,41 @@
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: block;
+}
+.asterisk-text {
+  font-size: 0.75rem;
+  margin: 0;
+}
+.required {
+  padding-left: 10px;
+}
+.drug-therapy-basic-info {
+  .claims-section {
+    padding-top: 0.75rem;
+    padding-bottom: 0.25rem;
+    padding-right: 1.75rem;
+
+    .claims-section-title {
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      font-size: 16px;
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+  }
+}
+
+.multi-margin .multi-dict-item {
+  margin-top: 0.063rem !important;
+}
+
+.multi-height {
+  min-height: 10.9375rem;
+  max-height: 10.9375rem;
+  height: max-content;
+}
+
+:host ::ng-deep .multiline-frame {
+  padding-top: 0px !important;
+  padding-bottom: 0px !important;
+}

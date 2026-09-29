@@ -55,7 +55,7 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
-   {
+  {
     path: 'hcm-maintenance',
     loadChildren: () =>
       import('src/cm-hcm-maintenance/cm-hcm-maintenance-routing.module').then((m) => m.hcmMaintainenceRoutes),
@@ -64,9 +64,21 @@ export const routes: Routes = [
   },
   {
     path: 'system-management',
-    loadChildren: () =>
-      import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
+    loadChildren: () => import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
     canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Message Board (System Management -> Message Board). Top-level for the same reason
+   * system-security and others are: 'system-management' children are a bare ':FunctionCode'
+   * catch-all owned by the dictionaries screen, so MBALL / MBME would be swallowed by it.
+   */
+  {
+    path: 'message-board/:FunctionCode',
+    loadComponent: () =>
+      import('src/cm-system-management/message-board/message-board.component').then((m) => m.MessageBoardComponent),
+    canActivate: [AuthenticationGuard],
+    canDeactivate: [CanDeactivateGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
   /*
@@ -95,7 +107,7 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
-  /*
+	/*
    * Message Queue (System Management -> System Management Utilities), engg-task 18.38. Top-level for
    * the same reason files-interfaces and system-security are: 'system-management' children are a bare
    * ':FunctionCode' catch-all owned by the dictionaries screen, which would swallow ERR.
@@ -105,6 +117,75 @@ export const routes: Routes = [
     loadChildren: () =>
       import('src/cm-system-management/message-queue/message-queue-routing.module').then(
         (m) => m.messageQueueRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Patient / Encounter Data (System Management -> Patient / Encounter Data). Top-level for the same
+   * reason system-security and files-interfaces are: 'system-management' children are a bare
+   * ':FunctionCode' catch-all owned by the dictionaries screen, so MVENC would be swallowed by it.
+   */
+  {
+    path: 'patient-data-management',
+    loadChildren: () =>
+      import('src/cm-system-management/patient-data-management/patient-data-management-routing.module').then(
+        (m) => m.patientDataManagementRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Interface Status (System Management -> Interface Status). Top-level for the same reason
+   * system-security, files-interfaces and patient-data-management are: 'system-management' children are
+   * a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be swallowed by it.
+   */
+  {
+    path: 'interface-status',
+    loadChildren: () =>
+      import('src/cm-system-management/interface-status/interface-status-routing.module').then(
+        (m) => m.interfaceStatusRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Monitor Processor Status (System Manager -> Monitor Processor Status). Top-level for the same
+   * reason system-security, files-interfaces and patient-data-management are: 'system-management'
+   * children are a bare ':FunctionCode' catch-all owned by the dictionaries screen, so MPS would be
+   * swallowed by it.
+   */
+  {
+    path: 'processor-status-monitor',
+    loadChildren: () =>
+      import('src/cm-system-management/processor-status-monitor/processor-status-monitor-routing.module').then(
+        (m) => m.processorStatusMonitorRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Display Jobs (System Management -> Display Jobs). Top-level for the same reason the three above
+   * are: 'system-management' children are a bare ':FunctionCode' catch-all owned by the dictionaries
+   * screen, so DJB would be swallowed by it.
+   */
+  {
+    path: 'display-jobs',
+    loadChildren: () =>
+      import('src/cm-system-management/display-jobs/display-jobs-routing.module').then((m) => m.displayJobsRoutes),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Role Maintenance (System Management -> System/User Securities). Top-level for the same reason
+   * system-security, files-interfaces and display-jobs are: 'system-management' children are a bare
+   * ':FunctionCode' catch-all owned by the dictionaries screen, so ROLEMT would be swallowed by it.
+   */
+  {
+    path: 'role-maintenance',
+    loadChildren: () =>
+      import('src/cm-system-management/role-maintenance/role-maintenance-routing.module').then(
+        (m) => m.roleMaintenanceRoutes
       ),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
@@ -145,7 +226,11 @@ export const routes: Routes = [
     loadChildren: () => import('src/cm-risk-mgmt/cm-risk-mgmt.module').then((m) => m.CmRiskMgmtModule),
     canActivate: [AuthenticationGuard],
   },
-
+  {
+    path: 'microbiology',
+    loadChildren: () => import('src/cm-microbiology/cm-microbiology.module').then((m) => m.CmMicrobiologyModule),
+    canActivate: [AuthenticationGuard],
+  },
   {
     path: 'registration',
     loadChildren: () => import('src/cm-registration/cm-registration.module').then((m) => m.CmRegistrationModule),
@@ -166,6 +251,14 @@ export const routes: Routes = [
     path: 'qualitymanagement',
     loadChildren: () =>
       import('src/cm-quality-management/cm-quality-management.module').then((m) => m.CmQualityManagementModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'clinicaldatamanagement',
+    loadChildren: () =>
+      import('src/cm-clinical-data-management/cm-clinical-data-management.module').then(
+        (m) => m.CmClinicalDataManagementModule
+      ),
     canActivate: [AuthenticationGuard],
   },
   {
@@ -196,6 +289,12 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'infection-control',
+    loadChildren: () =>
+      import('src/cm-infection-control/cm-infection-control.routes').then((m) => m.CM_INFECTION_CONTROL_ROUTES),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'document-viewer',
     component: DocumentViewerComponent,
   },
@@ -217,7 +316,7 @@ export const routes: Routes = [
   },
   // Fallback when no prior route is matched
   { path: '', redirectTo: '/home', pathMatch: 'full' },
-  //Wild Card Route for 404 request
+  // Wild Card Route for 404 request
   { path: '**', pathMatch: 'full', component: PageNotFoundComponent },
 ];
 

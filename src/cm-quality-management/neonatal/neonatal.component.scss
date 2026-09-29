@@ -1,0 +1,203 @@
+// Styles for the Neonatal form. Mirrors quality-management.component.scss (the reference form for
+// this shell) plus the .sub-heading / .staticdropdown idioms used by the case-management tabs.
+// ViewEncapsulation.None is set on the component, so these rules reach the Alloy web components'
+// light DOM the same way the sibling forms' styles do.
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+// UX issue #6: title on the same row as the tools bar (Figma 548:28193).
+// `.main-title-container` could not be reused from Concurrent Review's header.component.scss - that
+// file is view-encapsulated to HeaderComponent, so the class name carries no styling here. Declare
+// the row locally instead. `.form-top-bar` (cm-core/styles/module-form.scss:21) also pins
+// `height: 40px`, which is too short for a `headingmd` (24/28px) title plus the tools buttons; let
+// this bar size to its content so neither the title nor the icon row is clipped.
+.neonatal-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+// Fixed side gutters for the card, matching Obstetrics (obstetrics.component.scss `.padding-content`).
+// A percentage gutter (the previous `col` spacer + `col-lg-11`) tracked the content width, so it
+// narrowed when the Favorites sidebar shrank `.left-container` to 75% while the footer's fixed
+// `.padding-right` (2.3rem) stayed put - the card edge and the Cancel/Save row then disagreed by a
+// few pixels only with the sidebar open.
+// Scoped under .neonatal-scroll because this component sets ViewEncapsulation.None - an unscoped
+// `.padding-content` / `.bord` here would style every other form that uses those class names.
+.neonatal-scroll > .padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+// Card border, matching Obstetrics' `.bord`. The global `.form-area` supplies the white background
+// and top radius only, so the outline that used to come from the spacer-column layout is declared
+// here explicitly.
+.neonatal-form .bord {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.neonatal-form .form-area {
+  flex-grow: 1;
+  min-height: 100%;
+}
+
+.neonatal-top-bar {
+  height: auto;
+}
+
+.neonatal-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: nowrap;
+  padding: 0.5rem 0;
+}
+
+// Two tabs only (General, User Fields), so the pills are capped exactly as the QM tabsets are.
+.neonatalmidas-main {
+  max-width: 100%;
+ > ul.nav.nav-pills {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+    width: fit-content;
+    align-self: flex-start;
+  }
+}
+
+// Scoped to the tabset's own nav list (`ngx-bootstrap`'s tabset template root is `<ul class="nav">`,
+// a direct child of the `<tabset>` element carrying this class). An unscoped `.neonatalmidas-main li`
+// also matched the Alloy dropdown options — they render as `<li class="sympl-dropdown-item">` inside
+// the tab body — so `padding: 0 !important` stripped the Feeding Method options' left padding and
+// `background: none !important` outranked their hover highlight. `> ul.nav > li` keeps the pills
+// styled without reaching any `li` a control renders inside the tab.
+.neonatalmidas-main > ul.nav > li {
+  background: none !important;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+
+.neonatalmidas-main > ul.nav > li > a {
+  padding: 5px 25px !important;
+}
+
+// Section headings ("Mother", "New Born Summary", "APGAR", "Newborn Care").
+.sub-heading {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+}
+
+
+.checkbox-indent {
+  padding-left: 0.75rem !important;
+}
+
+.checkbox-pad {
+  padding-top: 0.5rem !important;
+}
+
+// Circumcision + Phototherapy share a row as a 50/50 column split (col-6/col-6), so
+// Phototherapy starts at the section's mid-point rather than hugging Circumcision — the
+// spacing the design calls for. Both stay on one baseline via .checkboxinput's flex rule.
+.checkbox-row > [class^='col-'] {
+  padding-right: 0;
+}
+
+// Tools bar icons sit inline, matching .qm-icon-align on the QM form.
+.qm-icon-align {
+  display: inline-flex;
+}
+
+// Feeding Method: cm-staticdropdown needs the same light-DOM overrides the other consumers apply,
+// otherwise the Alloy dropdown panel renders with default (too-tall) item padding.
+.staticdropdown {
+  // Alloy renders each option as `<li class="sympl-dropdown-item">` (sympl-dropdown.js renderItems),
+  // NOT a `<button>` — the previous `button.sympl-dropdown-item` selector matched nothing, which is
+  // why the padding override never took effect. Doubling the class keeps specificity above Alloy's
+  // own deep `.sympl-dropdown__callout .sympl-callout > … .sympl-dropdown-item` rule.
+  li.sympl-dropdown-item.sympl-dropdown-item {
+    padding: 0.25rem 1rem !important;
+    line-height: var(--alloy-alias-type-bodymd-height);
+    font-size: var(--alloy-alias-type-bodymd-size);
+    margin: 0;
+  }
+  // Feeding Method options must highlight on hover / when selected. Declared at Alloy's own selector
+  // depth (`sympl-dropdown.css`) and with `!important` so the highlight holds regardless of stylesheet
+  // load order against this component's other unscoped (encapsulation: None) rules.
+  .sympl-dropdown__callout .sympl-callout > .sympl-callout__content li.sympl-dropdown-item:hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+  }
+  .sympl-dropdown__callout
+    .sympl-callout
+    > .sympl-callout__content
+    li.sympl-dropdown-item.sympl-dropdown-item-selected {
+    background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+  }
+  .sympl-dropdown.sympl-callout__content {
+    padding: 0.5rem 0;
+    border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.4rem;
+  }
+  .sympl-dropdown-disabled,
+  .sympl-dropdown-input:disabled {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+}
+
+// Validation text under the format-only fields (no Neonatal field is mandatory in legacy).
+.invalid-error {
+  display: block !important;
+  word-wrap: break-word;
+  text-overflow: ellipsis !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+
+// "View mother" is a text link, so it needs to line up with the button row beside it.
+// Alloy's .sympl-link:focus (links.scss) draws a dotted border flush against the text with no
+// padding, unlike sympl-tertiary-button's own tertiary-btn-sm padding (commonmixins.scss's
+// .mirror-sympl-tools-menu) - that's what left "Generate documents" evenly padded on click while
+// "View mother" clipped its focus border tight to the label. Give the link the same breathing
+// room, offset by a matching negative margin so the row doesn't shift when the link isn't focused.
+.sympl-link {
+  white-space: nowrap;
+  padding: 0.5rem;
+}
+
+// ---------------------------------------------------------------------------
+// Footer strip. Alignment, padding and margin now mirror Obstetrics
+// (obstetrics.component.scss), so the Cancel / Save / Save & close row lands at
+// the same offset on both forms. The template already carries the
+// `padding-right` class on the button section; the previous rules instead
+// padded `.lower-btn-row` (borrowed from quality-management), which left
+// `padding-right` unstyled here and the buttons sitting further right than
+// Obstetrics' at every breakpoint.
+// ---------------------------------------------------------------------------
+.padding-right {
+  padding-right: 2.3rem !important;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.check-box-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+    padding-bottom: 1.25rem !important;
+  }
+}

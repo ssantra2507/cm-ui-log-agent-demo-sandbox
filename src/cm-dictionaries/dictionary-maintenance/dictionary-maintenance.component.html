@@ -1,279 +1,368 @@
 <!--
-  Dictionary Maintenance (function DE). Legacy DictMaintenance.vb is one window that changes shape
-  three times; the three @if blocks below are those three states, in legacy's order:
+  Dictionary Maintenance (function DE). Legacy DictMaintenance.vb is one window that changes shape three
+  times; the three @if blocks below are those three states, in legacy's order:
     A dictionaries — the Dictionary Directory picker
-    B terms        — the chosen dictionary's terms, columns supplied per dictionary by the server
-    C term         — delegated to cm-dict-maint-term-edit
+    B terms        — the chosen dictionary's terms ("Dictionary Edit")
+    C term         — the full dynamic-field form, delegated to cm-dict-maint-term-edit
 
-  Both grids are read-only and server-column-driven: no column is named in this template, because the
-  column set differs per dictionary.
+  Screen B's columns are only *part* fixed: Term code / Term name / Last modified / Status are resolved
+  out of the lookup's cells, and whatever extra columns the dictionary returns are folded in after Term
+  name (see `termGridColumns`), so PROVIDERS shows Facility / Service / Specialty where ACCOMMODATION
+  TYPE shows none.
 -->
 <div class="dict-maint-page position-relative">
-  <div class="d-flex flex-column pt-4 pb-1 scrollbar dict-maint-content">
+  <div class="d-flex flex-column pt-4 pb-1 dict-maint-content" [class.with-sidebar]="showEditSidebar">
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <!-- The shared page chrome, not a local copy: form-header's own stylesheet is what puts the title
+           and Help on one row. -->
       @if (screen !== 'term') {
-      <div class="container-fluid form-top-bar">
-        <div class="main-title-container headerToolbar-adjust">
-          <div class="title title-container">
-            <h1 class="page-title mt-0">{{ title }}</h1>
-          </div>
-          <div class="button-group d-flex align-items-center">
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Help Document"
-              (click)="onHelp()"
-              [attr.data-testid]="'dict-maint-help-btn'"
-            ></sympl-tertiary-button>
-          </div>
-        </div>
-      </div>
+      <cm-form-header [title]="title" [showHelp]="true" (helpRequested)="onHelp()"></cm-form-header>
       }
 
       <!-- ------------------------------------------------------------------ Screen A: dictionaries -->
       @if (screen === 'dictionaries') {
-      <div class="container-fluid no-padding alloybody form-background form-adjust">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
-          <div class="p-3">
-            <div class="row align-items-end" (keyup.enter)="loadDictionaries()">
-              <div class="col-md-6">
-                <div class="form-icon-wrapper">
-                  <label class="ControlLabel" for="dictionarySearch">Dictionary</label>
-                  <cm-text
-                    id="dictionarySearch"
-                    [(ngModel)]="dictionaryFilter"
-                    [ngModelOptions]="{ standalone: true }"
-                    [maxlength]="60"
-                    cmclass="form-icon-field"
-                    placeholder="Type part of a dictionary name, or leave blank for all"
-                    class="w-100"
-                    [attr.data-testid]="'dict-maint-dictionary-search'"
-                  ></cm-text>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <sympl-secondary-button
-                  type="button"
-                  text="Search"
-                  class="text-nowrap button-pad"
-                  (click)="loadDictionaries()"
-                  [attr.data-testid]="'dict-maint-dictionary-search-btn'"
-                ></sympl-secondary-button>
-              </div>
-            </div>
-
-            <div class="row mt-3">
-              <div class="col-md-12">
-                <p-table
-                  [columns]="dictionaryColumns"
-                  [value]="dictionaryRows"
-                  [loading]="isLoading"
-                  dataKey="OID"
-                  selectionMode="single"
-                  [(selection)]="selectedDictionaryRow"
-                  (onRowSelect)="onDictionaryRowSelect($event.data)"
-                  styleClass="p-datatable-sm dict-maint-grid"
-                  [attr.data-testid]="'dict-maint-dictionary-grid'"
-                >
-                  <ng-template pTemplate="header" let-columns>
-                    <tr>
-                      @for (column of columns; track column.field) {
-                      <th [style.width]="column.width ? column.width + 'px' : null">{{ column.header }}</th>
-                      }
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-row let-columns="columns" let-rowIndex="rowIndex">
-                    <tr
-                      [pSelectableRow]="row"
-                      (dblclick)="openDictionary(row.OID)"
-                      [attr.data-testid]="'dict-maint-dictionary-row-' + rowIndex"
-                    >
-                      @for (column of columns; track column.field) {
-                      <!--
-                        CF-022: every cell truncates and carries its own full value as a tooltip on
-                        body, so a long dictionary name is readable without widening the grid.
-                      -->
-                      <td
-                        class="p-2 text-ellipsis"
-                        [tooltip]="row.cells[column.field]"
-                        container="body"
-                        [adaptivePosition]="false"
-                        triggers="mouseenter:mouseleave"
-                      >
-                        {{ row.cells[column.field] || '—' }}
-                      </td>
-                      }
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="emptymessage" let-columns>
-                    <tr>
-                      <td [attr.colspan]="columns.length" class="p-3">No dictionaries match that text.</td>
-                    </tr>
-                  </ng-template>
-                </p-table>
-              </div>
-            </div>
-
-            <!--
-              Paging is driven by PreviousExists/NextExists on the response, never by a computed page
-              count: the lookup streams and the total is not known when the first page arrives.
-            -->
-            <div class="row mt-2">
-              <div class="col-md-12 d-flex justify-content-end align-items-center">
-                <sympl-tertiary-button
-                  type="button"
-                  text="Previous"
-                  class="text-nowrap button-pad"
-                  [disabled]="!dictionaryPaging.PreviousExists"
-                  (click)="pageDictionaries('previous')"
-                  [attr.data-testid]="'dict-maint-dictionary-prev-btn'"
-                ></sympl-tertiary-button>
-                <sympl-tertiary-button
-                  type="button"
-                  text="Next"
-                  class="text-nowrap button-pad"
-                  [disabled]="!dictionaryPaging.NextExists"
-                  (click)="pageDictionaries('next')"
-                  [attr.data-testid]="'dict-maint-dictionary-next-btn'"
-                ></sympl-tertiary-button>
-              </div>
-            </div>
+      <div class="dict-edit-container">
+        <div class="dict-edit-toolbar">
+          <div class="toolbar-field toolbar-field--search">
+            <label class="ControlLabel" for="dict-name-search">Search by name</label>
+            <!-- A live filter, not a submit: `searchMethod` is the box's own debounced event, so there is
+                 no Enter/`search` binding to fire the same filter a second time. -->
+            <sympl-search-box
+              id="dict-name-search"
+              placeholder="Search hint text"
+              [value]="dictionaryFilter"
+              show-icon="true"
+              search-icon="Search"
+              (symplvalue)="onDictionarySearchChange($event)"
+              (searchMethod)="onDictionaryFilter($event)"
+              class="dict-search-box"
+              [attr.data-testid]="'dict-maint-dictionary-search'"
+            ></sympl-search-box>
           </div>
         </div>
+
+        <section class="table-layout-container">
+          <div class="common-grid">
+            <!--
+              `scrollHeight` is what confines the scrolling to the rows: PrimeNG puts this value straight
+              onto `.p-datatable-wrapper` as an inline `max-height`, so the title, toolbar, header row and
+              paginator all stay put.
+
+              A literal clamp rather than `"flex"` on purpose — `"flex"` sizes the body from six ancestors
+              and from the global `.p-datatable-flex-scrollable { height: 85% !important }`, and when any
+              of that failed the rows were clipped with no scrollbar at all. Read the clamp innermost
+              first: the window minus this page's chrome, never past ~7 rows, never below ~3. Keep in step
+              with Screen B's copy below.
+            -->
+            <p-table
+              class="color-table"
+              [scrollable]="true"
+              scrollHeight="clamp(12rem, calc(100dvh - 22rem), 32.5rem)"
+              [value]="pagedDictionaryRows"
+              [loading]="isLoading"
+              dataKey="OID"
+              selectionMode="single"
+              [(selection)]="selectedDictionaryRow"
+              (onRowSelect)="onDictionaryRowSelect($event.data)"
+              [customSort]="true"
+              (sortFunction)="customSortDictionaries($event)"
+              [attr.data-testid]="'dict-maint-dictionary-grid'"
+            >
+              <ng-template pTemplate="header">
+                <tr>
+                  @for (column of dictionaryGridColumns; track column.field) { @if (column.sortable) {
+                  <th [pSortableColumn]="column.field" class="border-gap position-relative" [style.width]="column.width">
+                    {{ column.header }}
+                    <i
+                      class="si-sm float-end"
+                      [ngClass]="{
+                        'si-arrow-up-down': dictionarySortField !== column.field,
+                        'si-arrow-up': dictionarySortField === column.field && dictionarySortOrder === 1,
+                        'si-arrow-down': dictionarySortField === column.field && dictionarySortOrder === -1
+                      }"
+                    ></i>
+                    <span class="border-space-between"></span>
+                  </th>
+                  } @else {
+                  <!-- No sort affordance: the directory lookup supplies no value for this column. -->
+                  <th class="border-gap position-relative" [style.width]="column.width">
+                    {{ column.header }}
+                    <span class="border-space-between"></span>
+                  </th>
+                  } }
+                  <th class="actions-col position-relative" style="width: 15%">
+                    Actions
+                    <span class="border-space-between"></span>
+                  </th>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+                <tr
+                  [pSelectableRow]="row"
+                  (dblclick)="openDictionary(row.OID)"
+                  [attr.data-testid]="'dict-maint-dictionary-row-' + rowIndex"
+                >
+                  <td>{{ row.dictCode || '—' }}</td>
+                  <!-- Every cell that can hold long text clamps to three lines and carries the
+                       untruncated value as a tooltip — see `.cell-clamp`. -->
+                  <td [tooltip]="row.dictName" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+                    <button
+                      type="button"
+                      class="term-cell-link term-name-link cell-clamp"
+                      (click)="openDictionary(row.OID)"
+                      [attr.data-testid]="'dict-maint-dictionary-name-' + rowIndex"
+                    >
+                      {{ row.dictName || '—' }}
+                    </button>
+                  </td>
+                  <td [tooltip]="row.description" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+                    <!-- The clamp goes on a span, never on the `td`: `display: -webkit-box` on a cell
+                         takes it out of the table's layout altogether. -->
+                    <span class="cell-clamp">{{ row.description || '—' }}</span>
+                  </td>
+                  <td class="actions-col">
+                    <sympl-tertiary-button
+                      text="Edit"
+                      size="sm"
+                      (click)="openDictionary(row.OID)"
+                      [attr.data-testid]="'dict-maint-dictionary-edit-btn-' + rowIndex"
+                    ></sympl-tertiary-button>
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="4" class="text-center">No dictionaries found.</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </section>
+
+        <!-- Both screens page client-side over the whole result set, so the paginator can show a real
+             "of N" — `loadDictionaries` asks for the entire directory in one batch. -->
+        @if (dictionaryPageCount > 0) {
+        <div class="dict-pagination pt-3">
+          <!-- `[current]` last, for the reason Screen B's paginator gives. -->
+          <sympl-paginator
+            compact=""
+            [total]="dictionaryTotalCount"
+            [pageSize]="dictionaryPageSize"
+            [current]="dictionaryPage"
+            (paginate)="onDictionaryPageChange($event)"
+            [attr.data-testid]="'dict-maint-dictionary-paginator'"
+          ></sympl-paginator>
+        </div>
+        }
       </div>
       }
 
-      <!-- ------------------------------------------------------------------------- Screen B: terms -->
+      <!-- ------------------------------------------------- Screen B: terms ("Dictionary Edit") -->
       @if (screen === 'terms') {
-      <div class="container-fluid no-padding alloybody form-background form-adjust">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border">
-          <div class="p-3">
-            <div class="row align-items-end" (keyup.enter)="loadTerms()">
-              <div class="col-md-5">
-                <div class="form-icon-wrapper">
-                  <label class="ControlLabel" for="termSearch">Term</label>
-                  <cm-text
-                    id="termSearch"
-                    [(ngModel)]="termFilter"
-                    [ngModelOptions]="{ standalone: true }"
-                    [maxlength]="60"
-                    cmclass="form-icon-field"
-                    placeholder="Type part of a term, or leave blank for all"
-                    class="w-100"
-                    [attr.data-testid]="'dict-maint-term-search'"
-                  ></cm-text>
-                </div>
-              </div>
-              <div class="col-md-3">
-                <!--
-                  Legacy cboDisplayOptions. The two status lookup parameters are derived from this
-                  index independently — see loadTerms(); "All" is not a third filter value.
-                -->
-                <label class="ControlLabel" for="dictMaintDisplayOptions">Show</label>
-                <cm-staticdropdown
-                  Id="dictMaintDisplayOptions"
-                  [optionList]="displayOptions"
-                  [value]="displayOptionIndex.toString()"
-                  (dropdownValueChanged)="onDisplayOptionChange($event)"
-                  [attr.data-testid]="'dict-maint-display-options'"
-                ></cm-staticdropdown>
-              </div>
-              <div class="col-md-4 d-flex justify-content-end">
-                <sympl-secondary-button
-                  type="button"
-                  text="Search"
-                  class="text-nowrap button-pad"
-                  (click)="loadTerms()"
-                  [attr.data-testid]="'dict-maint-term-search-btn'"
-                ></sympl-secondary-button>
-                <sympl-primary-button
-                  type="button"
-                  text="Add term"
-                  class="text-nowrap button-pad"
-                  [disabled]="addTermDisabled"
-                  (click)="addTerm()"
-                  [attr.data-testid]="'dict-maint-add-term-btn'"
-                ></sympl-primary-button>
-              </div>
-            </div>
+      <div class="dict-edit-container">
+        <div class="dict-edit-toolbar">
+          <div class="toolbar-field toolbar-field--search">
+            <label class="ControlLabel" for="dict-term-search">Search by term name</label>
+            <!--
+              Keyed on the pill so switching tabs *re-creates* the box rather than re-binding it: the
+              element ignores a write that replaces one non-empty `value` with another, so each pill's own
+              search text has to be read at construction. See `pillElementKey`.
+            -->
+            @for (pillKey of pillElementKey; track pillKey) {
+            <sympl-search-box
+              id="dict-term-search"
+              placeholder="Search hint text"
+              [value]="termFilter"
+              show-icon="true"
+              search-icon="Search"
+              (symplvalue)="onTermSearchChange($event)"
+              (searchMethod)="onTermFilter($event)"
+              class="dict-search-box"
+              [attr.data-testid]="'dict-maint-term-search'"
+            ></sympl-search-box>
+            }
+          </div>
 
-            <div class="row mt-3">
-              <div class="col-md-12">
-                <p-table
-                  [columns]="termColumns"
-                  [value]="termRows"
-                  [loading]="isLoading"
-                  dataKey="OID"
-                  selectionMode="single"
-                  [(selection)]="selectedTermRow"
-                  (onRowSelect)="onTermRowSelect($event.data)"
-                  styleClass="p-datatable-sm dict-maint-grid"
-                  [attr.data-testid]="'dict-maint-term-grid'"
-                >
-                  <ng-template pTemplate="header" let-columns>
-                    <tr>
-                      @for (column of columns; track column.field) {
-                      <th [style.width]="column.width ? column.width + 'px' : null">{{ column.header }}</th>
-                      }
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-row let-columns="columns" let-rowIndex="rowIndex">
-                    <!--
-                      Deactivated rows are marked visually as well as by their '@' text: the marker is
-                      legacy's own encoding and stays visible, but on its own it reads as a typo.
-                    -->
-                    <tr
-                      [pSelectableRow]="row"
-                      [class.dict-maint-row--inactive]="!row.isActive"
-                      (dblclick)="editTerm(row.OID)"
-                      [attr.data-testid]="'dict-maint-term-row-' + rowIndex"
-                    >
-                      @for (column of columns; track column.field) {
-                      <td
-                        class="p-2 text-ellipsis"
-                        [tooltip]="row.cells[column.field]"
-                        container="body"
-                        [adaptivePosition]="false"
-                        triggers="mouseenter:mouseleave"
-                      >
-                        {{ row.cells[column.field] || '—' }}
-                      </td>
-                      }
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="emptymessage" let-columns>
-                    <tr>
-                      <td [attr.colspan]="columns.length" class="p-3">No terms match that text.</td>
-                    </tr>
-                  </ng-template>
-                </p-table>
-              </div>
-            </div>
-
-            <div class="row mt-2">
-              <div class="col-md-12 d-flex justify-content-end align-items-center">
-                <sympl-tertiary-button
-                  type="button"
-                  text="Previous"
-                  class="text-nowrap button-pad"
-                  [disabled]="!termPaging.PreviousExists"
-                  (click)="pageTerms('previous')"
-                  [attr.data-testid]="'dict-maint-term-prev-btn'"
-                ></sympl-tertiary-button>
-                <sympl-tertiary-button
-                  type="button"
-                  text="Next"
-                  class="text-nowrap button-pad"
-                  [disabled]="!termPaging.NextExists"
-                  (click)="pageTerms('next')"
-                  [attr.data-testid]="'dict-maint-term-next-btn'"
-                ></sympl-tertiary-button>
-              </div>
+          <div class="toolbar-field">
+            <span class="ControlLabel">Status</span>
+            <div class="status-filters" role="group" aria-label="Filter terms by status">
+              @for (option of statusFilters; track option.index) {
+              <button
+                type="button"
+                class="status-filter-btn"
+                [class.is-active]="displayOptionIndex === option.index"
+                [attr.aria-pressed]="displayOptionIndex === option.index"
+                (click)="onDisplayOptionChange(option.index)"
+                [attr.data-testid]="'dict-maint-filter-' + option.testId"
+              >
+                {{ option.label }}
+              </button>
+              }
             </div>
           </div>
+
+          <div class="toolbar-actions">
+            <sympl-primary-button
+              icon="si-plus"
+              text="Add Term"
+              [disabled]="addTermDisabled"
+              (click)="addTerm()"
+              [attr.data-testid]="'dict-maint-add-term-btn'"
+            ></sympl-primary-button>
+          </div>
         </div>
+
+        <section class="table-layout-container">
+          <div class="common-grid">
+            <!-- Body-only scrolling, same `scrollHeight` as Screen A — see the comment on that one. -->
+            <p-table
+              class="color-table"
+              [scrollable]="true"
+              scrollHeight="clamp(12rem, calc(100dvh - 22rem), 32.5rem)"
+              [value]="pagedTermRows"
+              [loading]="isLoading"
+              dataKey="OID"
+              [customSort]="true"
+              (sortFunction)="customSort($event)"
+              [attr.data-testid]="'dict-maint-term-grid'"
+            >
+              <!-- One loop over the whole column set — fixed and server-supplied alike — so the extra
+                   columns a dictionary brings are sortable like any other. -->
+              <ng-template pTemplate="header">
+                <tr>
+                  @for (column of termGridColumns; track column.field) {
+                  <th [pSortableColumn]="column.field" class="border-gap position-relative" [style.width]="column.width">
+                    {{ column.header }}
+                    <i
+                      class="si-sm float-end"
+                      [ngClass]="{
+                        'si-arrow-up-down': sortField !== column.field,
+                        'si-arrow-up': sortField === column.field && sortOrder === 1,
+                        'si-arrow-down': sortField === column.field && sortOrder === -1
+                      }"
+                    ></i>
+                    <span class="border-space-between"></span>
+                  </th>
+                  }
+                  <!-- Width bound, not literal: the data columns are percentages that renormalise as the
+                       dictionary adds columns, so a fixed 15% here would overflow the row. -->
+                  <th class="actions-col position-relative" [style.width]="termActionsWidth">
+                    Actions
+                    <span class="border-space-between"></span>
+                  </th>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+                <tr
+                  [class.term-row-inactive]="!row.isActive"
+                  [class.term-row-selected]="showEditSidebar && row.OID === sidebarTerm?.oid"
+                  [attr.data-testid]="'dict-maint-term-row-' + rowIndex"
+                >
+                  <!-- Per the design the whole row is the affordance for opening the drawer, not just the
+                       name — but only the two columns that *identify* the term, not the ones that
+                       qualify it. -->
+                  <td [tooltip]="row.termCode" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+                    <button
+                      type="button"
+                      class="term-cell-link cell-clamp"
+                      (click)="openEditSidebar(row)"
+                      [attr.data-testid]="'dict-maint-term-code-' + rowIndex"
+                    >
+                      {{ row.termCode || '—' }}
+                    </button>
+                  </td>
+                  <td [tooltip]="row.termName" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+                    <button
+                      type="button"
+                      class="term-cell-link term-name-link cell-clamp"
+                      (click)="openEditSidebar(row)"
+                      [attr.data-testid]="'dict-maint-term-name-' + rowIndex"
+                    >
+                      {{ row.termName || '—' }}
+                    </button>
+                  </td>
+                  <!-- The dictionary's own columns, read out of `row.dynamic` by header rather than by
+                       index, so a dictionary that returns its columns in a different order still lines
+                       its cells up under the right headings. -->
+                  @for (column of dynamicTermColumns; track column.field) {
+                  <td
+                    [tooltip]="row.dynamic?.[column.dynamicKey]"
+                    container="body"
+                    [adaptivePosition]="false"
+                    triggers="mouseenter:mouseleave"
+                  >
+                    <span class="cell-clamp">{{ row.dynamic?.[column.dynamicKey] || '—' }}</span>
+                  </td>
+                  }
+                  <td>
+                    <sympl-toggle
+                      class="mirror-sympl-toggle dict-status-toggle"
+                      name=""
+                      read-only="false"
+                      [value]="row.isActive"
+                      text-on="Active"
+                      text-off="Inactive"
+                      [disabled]="!canAddOrEdit || isVersioned"
+                      (symplvalue)="onTermStatusToggle(row, $event)"
+                      [attr.data-testid]="'dict-maint-status-toggle-' + rowIndex"
+                    ></sympl-toggle>
+                  </td>
+                  <td class="actions-col">
+                    <sympl-tertiary-button
+                      text="Edit"
+                      size="sm"
+                      (click)="openEditSidebar(row)"
+                      [attr.data-testid]="'dict-maint-edit-btn-' + rowIndex"
+                    ></sympl-tertiary-button>
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <!-- Bound, not literal: a dictionary that adds columns would otherwise leave the
+                       message short of the row and no longer centred. -->
+                  <td [attr.colspan]="termGridColumns.length + 1" class="text-center">No terms found.</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </section>
+
+        @if (termPageCount > 0) {
+        <div class="dict-pagination pt-3">
+          <!--
+            Keyed on the pill, like the search box above, and `[current]` bound **last**: the paginator
+            clamps an incoming current page against the page count it currently holds, so a switch to a
+            longer dictionary's page 4 would land on page 1 if `total` had not been written first. See
+            `pillElementKey`.
+          -->
+          @for (pillKey of pillElementKey; track pillKey) {
+          <sympl-paginator
+            compact=""
+            [total]="termTotalCount"
+            [pageSize]="termPageSize"
+            [current]="termPage"
+            (paginate)="onTermPageChange($event)"
+            [attr.data-testid]="'dict-maint-term-paginator'"
+          ></sympl-paginator>
+          }
+        </div>
+        }
       </div>
+      }
+
+      @let cptCopyright = cptCopyright$ | async;
+
+      @if (screen !== 'term' && cptCopyright) {
+      <div
+        class="cpt-copyright dict-cpt-copyright"
+        [innerHtml]="cptCopyright | sanitizeHtml"
+        [attr.data-testid]="'dict-maint-cpt-copyright'"
+      ></div>
       }
 
       <!-- -------------------------------------------------------------------------- Screen C: term -->
@@ -291,52 +380,169 @@
     </div>
   </div>
 
-  <!-- Footer. Screen C carries its own footer, so this strip belongs to the two list states only. -->
-  @if (screen !== 'term') {
-  <div class="container-fluid bottom-buttons global-actions py-2">
-    <div class="padding-content">
-      <div class="row">
-        <div class="col">
-          <div class="lower-btn-row d-flex justify-content-end align-items-center">
-            @if (screen === 'terms') {
-            <sympl-secondary-button
-              type="button"
-              text="Back to dictionaries"
-              class="text-nowrap button-pad float-end"
-              (click)="backToDictionaries()"
-              [attr.data-testid]="'dict-maint-back-btn'"
-            ></sympl-secondary-button>
-            }
-            <sympl-tertiary-button
-              type="button"
-              text="Close"
-              class="text-nowrap button-pad float-end"
-              (click)="cancelForm()"
-              [attr.data-testid]="'dict-maint-close-btn'"
-            ></sympl-tertiary-button>
-            @if (screen === 'dictionaries') {
-            <sympl-primary-button
-              type="button"
-              text="Open dictionary"
-              class="text-nowrap button-pad float-end"
-              [disabled]="!selectedDictionaryOID"
-              (click)="openDictionary()"
-              [attr.data-testid]="'dict-maint-open-btn'"
-            ></sympl-primary-button>
-            } @else {
-            <sympl-primary-button
-              type="button"
-              text="Edit term"
-              class="text-nowrap button-pad float-end"
-              [disabled]="selectDisabled"
-              (click)="editTerm()"
-              [attr.data-testid]="'dict-maint-edit-term-btn'"
-            ></sympl-primary-button>
-            }
-          </div>
+  <!--
+    The term drawer. A sibling of the scroll container rather than a child of it, so the fixed panel is
+    never clipped by `.dict-maint-content`'s own overflow.
+
+    Add and Edit are the **same** surface, on purpose — `isNew` decides only the heading and which OID the
+    duplicate checks exclude. Two editors for one record is two places for the field set, the marker
+    encoding and the duplicate checks to drift apart.
+
+    Three fixed fields (Description / Code / Status) and then whatever fields the dictionary itself
+    defines, built from the `DictMaintGet` payload, so no dictionary's field set is written down here.
+  -->
+  @if (screen === 'terms' && showEditSidebar && sidebarTerm) {
+  <aside class="dict-edit-sidebar" role="dialog" [attr.aria-label]="isNew ? 'Add term' : 'Edit term'">
+    <div class="sidebar-header">
+      <h2 class="sidebar-title">{{ isNew ? 'Add Term' : 'Edit Term' }}</h2>
+      <sympl-tertiary-button
+        icon="si-x"
+        size="sm"
+        aria-label="Close"
+        class="sidebar-close"
+        (click)="closeEditSidebar()"
+        [attr.data-testid]="'dict-maint-sidebar-close-btn'"
+      ></sympl-tertiary-button>
+    </div>
+
+    <div class="sidebar-body scrollbar">
+      <!-- Lock contention (CF-024): a non-empty LockMessage means someone else holds the term, so the
+           drawer reads it rather than editing it. -->
+      @if (sidebarFields?.lockMessage) {
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [message]="sidebarFields.lockMessage"
+        [attr.data-testid]="'dict-maint-sidebar-lock-message'"
+      ></sympl-message-bar>
+      }
+
+      <div class="form-group">
+        <label class="ControlLabel" for="sidebarTermDescription">
+          <span class="required-marker" aria-hidden="true">* </span>Description
+        </label>
+        <input
+          type="text"
+          id="sidebarTermDescription"
+          class="form-control"
+          [class.select-field-invalid]="sidebarDescriptionError"
+          [(ngModel)]="sidebarTerm.description"
+          [ngModelOptions]="{ standalone: true }"
+          [maxlength]="descriptionMaxLength"
+          [readonly]="sidebarControlsDisabled || sidebarSystemProfileFixedFieldsReadOnly"
+          (blur)="onSidebarDescriptionBlur()"
+          (input)="onSidebarDescriptionInput()"
+          [attr.data-testid]="'dict-maint-sidebar-description'"
+        />
+        @if (sidebarDescriptionError) {
+        <span class="d-block hasTexError text-invalid">{{ sidebarDescriptionError }}</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="ControlLabel" for="sidebarTermCode">
+          <span class="required-marker" aria-hidden="true">* </span>Code
+        </label>
+        <input
+          type="text"
+          id="sidebarTermCode"
+          class="form-control"
+          [class.select-field-invalid]="sidebarCodeError"
+          [(ngModel)]="sidebarTerm.code"
+          [ngModelOptions]="{ standalone: true }"
+          [maxlength]="codeMaxLength"
+          [readonly]="sidebarControlsDisabled || sidebarSystemProfileFixedFieldsReadOnly"
+          (blur)="onSidebarCodeBlur()"
+          (input)="updatePillDirtyFlag(); onSidebarCodeInput()"
+          [attr.data-testid]="'dict-maint-sidebar-code'"
+        />
+        @if (sidebarCodeError) {
+        <span class="d-block hasTexError text-invalid">{{ sidebarCodeError }}</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <span class="ControlLabel">Status</span>
+        <div class="status-radio-group">
+          <label class="radio-label">
+            <input
+              type="radio"
+              name="sidebarTermStatus"
+              [value]="true"
+              [(ngModel)]="sidebarTerm.isActive"
+              [ngModelOptions]="{ standalone: true }"
+              [disabled]="sidebarControlsDisabled"
+              [attr.data-testid]="'dict-maint-sidebar-status-active'"
+            />
+            <span>Active</span>
+          </label>
+          <label class="radio-label">
+            <input
+              type="radio"
+              name="sidebarTermStatus"
+              [value]="false"
+              [(ngModel)]="sidebarTerm.isActive"
+              [ngModelOptions]="{ standalone: true }"
+              [disabled]="sidebarControlsDisabled"
+              [attr.data-testid]="'dict-maint-sidebar-status-deactive'"
+            />
+            <span>Deactive</span>
+          </label>
         </div>
       </div>
+
+      <!-- Everything below is server-defined: each field's type, label, option list and mandatory flag
+           come from the payload, and the design's section headings are Group fields in that same array,
+           so the grouping comes from the data too. -->
+      @if (sidebarLoading) {
+      <div class="sidebar-loading" [attr.data-testid]="'dict-maint-sidebar-loading'">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        Loading fields&hellip;
+      </div>
+      } @else if (sidebarFields?.renderFields?.length) {
+      <div class="sidebar-dynamic-fields">
+        <!-- Field types with no renderer. Unlike Screen C this does **not** block the save: such a field
+             keeps the object the server sent, values included, so it round-trips untouched. -->
+        @if (sidebarFields.unsupported.length) {
+        <sympl-message-bar
+          lang="en"
+          icon-style="standard"
+          message-bar-type="warning"
+          overlay="false"
+          persistent="true"
+          message="Some of this term's fields cannot be edited here. They are left exactly as they are when you save; use the desktop application to change them."
+          [attr.data-testid]="'dict-maint-sidebar-unsupported-message'"
+        ></sympl-message-bar>
+        }
+
+        <cm-dict-maint-dynamic-panel
+          layout="stacked"
+          [theForm]="sidebarFields.form"
+          [renderFields]="sidebarFields.renderFields"
+          [isInquiry]="sidebarFields.inquiry"
+          [secureFields]="sidebarFields.secureFields"
+          [commentOverride]="sidebarFields.commentOverride"
+        ></cm-dict-maint-dynamic-panel>
+      </div>
+      }
     </div>
-  </div>
+
+    <div class="sidebar-footer">
+      <sympl-tertiary-button
+        text="Cancel"
+        (click)="closeEditSidebar()"
+        [attr.data-testid]="'dict-maint-sidebar-cancel-btn'"
+      ></sympl-tertiary-button>
+      <sympl-primary-button
+        [text]="isNew ? 'Add term' : 'Save term'"
+        [disabled]="sidebarSaveDisabled"
+        (click)="saveTermFromSidebar()"
+        [attr.data-testid]="'dict-maint-sidebar-save-btn'"
+      ></sympl-primary-button>
+    </div>
+  </aside>
   }
 </div>

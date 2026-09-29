@@ -118,8 +118,16 @@ export class CommentComponent
 
   private EpisodeOID: string;
 
-  /** showNewCommentLabel value consider maintain old comments state when switch module to module  */
-  public showNewCommentLabel: boolean = false;
+  /**
+   * showNewCommentLabel value consider maintain old comments state when switch module to module.
+   *
+   * Also settable directly as an input: the setTemplateParams() path is a single BehaviorSubject, so a
+   * form with several inline comment fields can only ever register one of them — the rest fell back to
+   * the hardcoded "Add Comment" label. Declaring it an @Input lets a template opt in per control
+   * (alongside [templateText]); setTemplateParams() still overwrites it for registered ids, so every
+   * existing consumer is unaffected.
+   */
+  @Input() public showNewCommentLabel: boolean = false;
 
   public elemDetails;
 
@@ -260,6 +268,12 @@ export class CommentComponent
    */
   public get secure(): boolean {
     return this._secure;
+  }
+
+  /** maxCharacters - set maximum number of characters to maxlen */
+  @Input()
+  public set maxCharacters(value: number) {
+    this.maxlen = (value != null && value > 0) ? value : 32500;
   }
 
   /** Comment Rows */
@@ -937,7 +951,7 @@ export class CommentComponent
    * @returns: flag that indicates whether the box is visible
    */
   public maximumCharacters(index: number): number {
-    let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
+    let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : this.maxlen;
     let currentLength = 0;
     this.textOverflow = false;
     const oldcommentref = this.commentForm?.get('OldComment') as FormArray;
@@ -1040,7 +1054,7 @@ export class CommentComponent
    */
 
   public onValueChange(index: number = 0): void {
-    let startAmount = 32500;
+    let startAmount = this.maxlen;
     if (this.commentForm?.get('NewComment')?.value === '') {
       this.valueChange = true;
     }

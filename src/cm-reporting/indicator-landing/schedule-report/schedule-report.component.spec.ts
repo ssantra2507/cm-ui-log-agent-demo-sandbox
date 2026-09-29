@@ -813,6 +813,22 @@ describe('ScheduleReportComponent', () => {
       expect(component.monthly().week).toBe('First');
     });
 
+    it('does not re-check an unchecked weekday when the recurrence panel is toggled off then on again', () => {
+      // AB#1713212: unchecking the seeded weekday, then un-toggling/re-toggling recurrence,
+      // used to re-seed the current day's weekday as checked again.
+      component.startDateCtrl.setValue('6/17/2026'); // Wednesday
+      component.onSetupRecurrenceChange(true);
+      expect(component.weekly().days).toEqual(['Wednesday']);
+
+      component.toggleWeekDay('Wednesday'); // user unchecks it
+      expect(component.weekly().days).toEqual([]);
+
+      component.onSetupRecurrenceChange(false);
+      component.onSetupRecurrenceChange(true);
+
+      expect(component.weekly().days).toEqual([]);
+    });
+
     it('resetState re-arms the one-shot seed so a fresh open reseeds Monthly/Yearly', () => {
       component.startDateCtrl.setValue('6/17/2026');
       component.onSetupRecurrenceChange(true);

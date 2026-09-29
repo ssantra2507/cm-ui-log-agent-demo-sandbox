@@ -17,12 +17,17 @@
 
   <!-- Search field -->
   <div class="row mb-3">
-    <div class="col-md-6">
-      <sympl-text-field
-        label="Search interfaces"
-        [(ngModel)]="searchFilter"
+    <div class="col-md-4">
+      <label class="ControlLabel" for="outbound-export-search">Search interfaces</label>
+      <sympl-search-box
+        id="outbound-export-search"
+        placeholder="Search..."
+        [value]="searchFilter"
+        show-icon="true"
+        search-icon="Search"
+        (symplvalue)="searchFilter = $event.detail"
         [attr.data-testid]="'outbound-export-search'"
-      ></sympl-text-field>
+      ></sympl-search-box>
     </div>
   </div>
 
@@ -33,12 +38,17 @@
         [value]="filteredInterfaces"
         styleClass="p-datatable-sm"
         [attr.data-testid]="'outbound-export-table'"
+        (onSort)="onSort($event)"
       >
         <ng-template pTemplate="header">
           <tr>
             <th pSortableColumn="Name">
               Interface name
-              <p-sortIcon field="Name"></p-sortIcon>
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Name',
+                'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+              }"></i>
             </th>
             <th style="width: 120px" class="text-center">Actions</th>
           </tr>
@@ -118,13 +128,20 @@
             ></sympl-secondary-button>
           </div>
         </div>
+        @if (directoryHelpText) {
         <div class="row mb-3">
           <div class="col-md-12">
             <p class="body-sm mb-0 text-muted" style="margin-top: 0.25rem;">
-              If no folder is selected, files will be downloaded to your browser's default Downloads folder.
+              {{ directoryHelpText }}@if (showDownloadsLink) { (<span
+                class="text-primary"
+                style="cursor: pointer; text-decoration: underline;"
+                (click)="clearOutputDirectory()"
+                [attr.data-testid]="'outbound-export-clear-dir'"
+              >switch to Downloads</span>)}
             </p>
           </div>
         </div>
+        }
 
         <!-- Case Include Type (radio buttons) -->
         <div class="row mb-3">
@@ -306,6 +323,11 @@
                     </li>
                   }
                 </ul>
+                @if (usedBrowserDownloads) {
+                  <p class="body-sm text-muted mt-2 mb-0" style="font-style: italic;">
+                    (Browser may have appended numbers to avoid overwriting existing files)
+                  </p>
+                }
               </div>
             </div>
           </div>

@@ -429,6 +429,28 @@ describe('MemberRelationsComponent', () => {
 
       expect(buildSpy).not.toHaveBeenCalled();
     });
+
+    it(`should emit next(true) and skip buildMemberRelations on a pill restore where UF was previously rendered`, () => {
+      component.renderedUF = true;
+      component.storedRenderedUf = true;
+      const buildSpy = spyOn(component as any, 'buildMemberRelations');
+      const deferSpy = spyOn(uiControlComponentService.saveOrTabDeferGeneric, 'next').and.callThrough();
+
+      component.loadUFOnSelect({ detail: { name: MemberRelTabHeaders.UserFields } });
+
+      expect(buildSpy).not.toHaveBeenCalled();
+      expect(deferSpy).toHaveBeenCalledWith(true);
+    });
+
+    it(`should not emit the restore signal when storedRenderedUf is false`, () => {
+      component.renderedUF = true;
+      component.storedRenderedUf = false;
+      const deferSpy = spyOn(uiControlComponentService.saveOrTabDeferGeneric, 'next').and.callThrough();
+
+      component.loadUFOnSelect({ detail: { name: MemberRelTabHeaders.UserFields } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe(`hasMandatoryField`, () => {
@@ -890,6 +912,24 @@ describe('MemberRelationsComponent', () => {
 
       expect(stored.extScreenData).toEqual(component.extScreenData);
     });
+
+    it(`should store renderedUF as userfieldsClicked so a pill restore can pre-set renderedUF`, () => {
+      component.renderedUF = true;
+      component.child = null;
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.userfieldsClicked).toEqual(true);
+    });
+
+    it(`should store userfieldsClicked as false when UF tab was never visited`, () => {
+      component.renderedUF = false;
+      component.child = null;
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.userfieldsClicked).toEqual(false);
+    });
   });
 
   describe(`getDataToStore - draft referral rows survive the snapshot (Add Department/Agency/Provider bug)`, () => {
@@ -1038,6 +1078,42 @@ describe('MemberRelationsComponent', () => {
 
       expect(component.selectedTabIndex).toEqual(1);
       expect(component.extScreenData).toEqual({});
+    });
+
+    it(`should restore storedRenderedUf and pre-set renderedUF when UF was rendered in the previous session`, () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'MRELE',
+        invalidTabAndFields: new Map(),
+        selectedTab: MemberRelTabHeaders.UserFields,
+        selectedTabIndex: 6,
+        userfieldsClicked: true,
+      } as MemberRelationsStorageEntity);
+      spyOn(component, 'updateMyFooter').and.callFake(() => null);
+      spyOn(component, 'assignFields').and.callFake(() => null);
+
+      component.initializePageTracking({ FunctionCode: 'MRELE', PatientOID: '1', EpisodeOID: '1' });
+
+      expect(component.storedRenderedUf).toEqual(true);
+      // renderedUF pre-set to true so setActiveTab()'s programmatic click lands in the else-if
+      // branch of loadUFOnSelect instead of calling buildMemberRelations() on an empty form.
+      expect(component.renderedUF).toEqual(true);
+    });
+
+    it(`should leave renderedUF false when UF was not rendered in the previous session`, () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'MRELE',
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+      } as MemberRelationsStorageEntity);
+      spyOn(component, 'updateMyFooter').and.callFake(() => null);
+      spyOn(component, 'assignFields').and.callFake(() => null);
+
+      component.initializePageTracking({ FunctionCode: 'MRELE', PatientOID: '1', EpisodeOID: '1' });
+
+      expect(component.storedRenderedUf).toEqual(false);
+      expect(component.renderedUF).toEqual(false);
     });
 
     it(`should restore referralsTouchedRows from storage, defaulting a tab storage has none for`, () => {

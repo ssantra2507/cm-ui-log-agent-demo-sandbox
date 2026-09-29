@@ -426,7 +426,7 @@ export class ReportTableComponent implements OnDestroy {
   ): void {
     if (this.isMaintenanceMode()) {
       this.scheduledReportService
-        .startMaintenanceDelete(report, oidsToDelete)
+        .startMaintenanceDelete(report, oidsToDelete, allRecipients)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((successfulOids) => {
           if (successfulOids.length > 0) {
@@ -536,6 +536,7 @@ export class ReportTableComponent implements OnDestroy {
     allRecipients: Array<{ oid: string; recipientName: string }>,
     oidsToDelete: string[]
   ): void {
+    const reportName = report.userReportName || report.reportName;
     const oidToRecipientMap = new Map<string, string>();
     oidsToDelete.forEach((oid) => {
       const item = allRecipients.find((r) => r.oid === oid);
@@ -587,21 +588,23 @@ export class ReportTableComponent implements OnDestroy {
 
         if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
           if (wasDirectDeletion) {
-            this.toastService.genericToast('Delete Success', 'Report instance deleted successfully', 'success');
-          } else {
-            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
             this.toastService.genericToast(
               'Delete Success',
-              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              `Report "${reportName}" deleted successfully.`,
+              'success'
+            );
+          } else {
+            this.toastService.genericToast(
+              'Delete Success',
+              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
               'success'
             );
           }
         } else {
           if (successfulRecipients.length > 0) {
-            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
             this.toastService.genericToast(
               'Delete Success',
-              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
               'success'
             );
           }

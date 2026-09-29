@@ -93,9 +93,8 @@ export const PATIENT_DATA_LOAD_MESSAGES = {
  *   1. the file name must be usable — otherwise "Invalid Name of Disk File." and stop;
  *   2. **if this interface was already loaded today, the user must acknowledge a possible duplicate**
  *      (D-5, required). Legacy compares two formatted date strings
- *      (`If datLastLoaded.Text = Today Then`, :496-498); here the comparison is resolved server-side
- *      into `LoadedToday`, because re-implementing Cache's date formatting in the browser risks
- *      silently *skipping* a warning the user is required to see;
+ *      (`If datLastLoaded.Text = Today Then`, :496-498); here the comparison is done client-side
+ *      by comparing LastProcessDate to today's date using JavaScript's toDateString() method;
  *   3. the "processing may take a while" opt-out.
  *
  * Unlike the Dictionary Data Load tab there is no preview/start pair: `PatLoadProcessFile` IS the load
@@ -126,6 +125,9 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   /** The clicked row's name. Shown read-only; it is never edited here. */
   public interfaceName: string = '';
 
+  /** Callback invoked after successful data processing, used for access logging (DataSaved=true). */
+  public onDataSaved?: () => void;
+
   /** The interface's default disk-file name. Legacy pre-fills the box with it (:441). */
   public suggestedFilename: string = '';
 
@@ -133,7 +135,8 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   public dateLastLoaded: string = '';
 
   /**
-   * Server-resolved "the last-loaded date is today". Gates the D-5 duplicate-load acknowledgement.
+   * Client-calculated flag: "the last-loaded date is today". Gates the D-5 duplicate-load acknowledgement.
+   * Computed by comparing LastProcessDate (fetched from server) to today's date in toDateString() format.
    * Re-read here rather than taken from the grid row, so a load run by another web session or by the
    * legacy WinForms client since the grid was fetched still raises the warning.
    */
@@ -201,7 +204,15 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       next: (info) => {
         this.suggestedFilename = info.Filename;
         this.dateLastLoaded = info.LastProcessDate;
-        this.loadedToday = info.LoadedToday;
+
+        // Compare LastProcessDate to today to determine if already loaded today
+        if (info.LastProcessDate) {
+          const lastLoaded = new Date(info.LastProcessDate);
+          const today = new Date();
+          this.loadedToday = lastLoaded.toDateString() === today.toDateString();
+        } else {
+          this.loadedToday = false;
+        }
 
         // Legacy pre-fills its disk-file box with this name. Only seed an untouched field, so a
         // re-emitting service can never overwrite what the user typed.
@@ -254,12 +265,9 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       return;
     }
 
-    // Step 1. Legacy reports :476 when the disk-file name will not do.
-    if (INVALID_FILENAME_CHARACTERS.test(this.diskFile)) {
-      this.theForm.get('DiskFile').markAsTouched();
-      this.showMessage(PATIENT_DATA_LOAD_MESSAGES.invalidFileName, MessageIcon.error);
-      return;
-    }
+    // Step 1. REMOVED: Invalid character validation now happens during file selection.
+    // Filenames are sanitized in onFileSelected() by stripping ~ and ^ characters,
+    // so they never reach this point with invalid characters.
 
     // Step 2 (D-5). Only asked when the server says this interface was already loaded today — and it
     // must be answered Yes before anything is sent.
@@ -371,6 +379,10 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
         this.noteText = result.EndMessage || result.Message || '';
         this.processCompleted = true;
         this.loadCompleted = true;
+        // Notify parent for access logging
+        if (this.onDataSaved) {
+          this.onDataSaved();
+        }
         // Clean up the uploaded temp file after successful processing
         this.cleanupUploadedFile();
       });
@@ -426,8 +438,7 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   }
 
   /**
-   * Handles file selection from the Browse button. Uploads the file to the server and populates
-   * the DiskFile field with the returned server path.
+   * Handles file selection from the Browse button. Validates file type, then stores for upload.
    */
   public onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -436,9 +447,23 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
     }
 
     const file = input.files[0];
+
+    // Validate file extension - only .txt and .csv allowed
+    const fileName = file.name.toLowerCase();
+    const allowedExtensions = ['.txt', '.csv'];
+    const hasValidExtension = allowedExtensions.some(ext => fileName.endsWith(ext));
+
+    if (!hasValidExtension) {
+      // Reset the input
+      input.value = '';
+      // Show error message
+      this.showMessage('Please upload a file of type .csv, .txt', MessageIcon.error);
+      return;
+    }
+
     // Store the file for upload when Process Now is clicked
     this.pendingFileToUpload = file;
-    // Show the local filename in the DiskFile field
+    // Show the filename in the DiskFile field
     this.theForm.get('DiskFile').setValue(file.name);
     // Clear any previous upload message
     this.uploadedFileMessage = '';

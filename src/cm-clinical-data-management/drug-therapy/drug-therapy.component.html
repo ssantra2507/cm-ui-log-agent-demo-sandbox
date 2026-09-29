@@ -1,0 +1,139 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="d-flex flex-column scrollbar fill-available">
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top tools bar -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center flex-wrap">
+          <div class="page-title">Drug Therapy</div>
+          <div class="button-section d-flex flex-wrap">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-message-square"
+              [text]="'Comments'"
+              class="mirror-sympl-tools-menu -mx-1"
+              (click)="toggleCommentSidebar()"
+              aria-label="Open Comments Panel"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- main form pane -->
+    <div #mainform class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
+      <div class="row h-100">
+        @if (displayTabs) {
+        <div
+          class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area"
+          [ngClass]="patientService.expanded ? 'drug-therapy-form-area-expanded' : 'drug-therapy-form-area-collapsed'"
+        >
+          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-drug-therapy-general
+                  [theForm]="drugTherapyForm"
+                  [theModel]="drugTherapy"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode || disableGeneralForm"
+                  [functionCode]="functionCode"
+                  [encounterOID]="encounterOID"
+                  [patientOID]="patientOID"
+                  [drugSnomedParameter]="drugSnomedParameter"
+                  (drugChanged)="onDrugChanged()"
+                ></cm-drug-therapy-general>
+              </div>
+            </tab>
+            <tab
+              id="UserFields"
+              heading="User Fields"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
+              [customClass]="!isTabValid('UserFields') || this.isInvalidUF ? 'midastab-invalid' : 'midastab'"
+            >
+              @if (loadedUserFields) {
+              <div
+                class="container-fluid userfields-tab-overflow"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                ></cm-tab-user-fields>
+              </div>
+              }
+            </tab>
+          </tabset>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="row ">
+    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons bottom-buttons-foo">
+      <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+        <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+      </div>
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="isInquiryMode"
+          (click)="cancelForm(drugTherapyForm, drugTherapy, accessLog); onClosePillFromCancel(this.storageKey)"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          (click)="onSave()"
+          [hidden]="isInquiryMode"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad"
+          (click)="onSaveAndClose()"
+          [hidden]="isInquiryMode"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad"
+          [hidden]="!isInquiryMode"
+          (click)="closeForm()"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+  </div>
+</div>

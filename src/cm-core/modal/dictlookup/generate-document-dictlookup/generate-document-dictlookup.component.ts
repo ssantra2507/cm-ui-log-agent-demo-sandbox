@@ -33,7 +33,8 @@ import { DictionaryColumn, DictionaryEnum } from 'src/cm-core/classes/dictionari
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { AddToDictionaryModalComponent } from '../addToDictionary/addToDictionary.component';
@@ -353,7 +354,15 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     }
     displayEntry += '}';
     // JT 2020-04-14 remove non-printable characters from displayEntry.
-    return JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as DictTerm;
+    const parsedRow = JSON.parse(displayEntry.replace(/[^\x20-\x7E]+/g, '')) as extDictTerm;
+    // Keep DisplayValue, which is not one of the ColumnHeaders (it is added ahead of them by
+    // ServerFactory.DictLookupExecute) and so is dropped by the loop above. It always carries the
+    // term itself, which is the only fallback when the lookup returns no Description column - see
+    // updateLookupData.
+    if (dictRow.DisplayValue !== null && dictRow.DisplayValue !== undefined) {
+      parsedRow.DisplayValue = String(dictRow.DisplayValue).replace(/[^\x20-\x7E]+/g, '');
+    }
+    return parsedRow;
   }
 
   /** logicalName - Takes a string and returns its logical name back.
@@ -772,13 +781,54 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     this.SelectedRow = null;
   }
   private updateLookupData(): void {
-    if (!this.isSingle) {
-      this.rowData.forEach((row) => {
-        const extractedData = this.extractAndTrim(row.Name);
-        row.docCount = extractedData ? extractedData.count : 0;
-        row.Name = extractedData ? extractedData.name : row.Name;
-      });
+    if (this.isSingle) {
+      return;
     }
+    const rowsMissingCount: extDictTerm[] = [];
+    this.rowData.forEach((row) => {
+      const extractedData = this.extractAndTrim(row.Name);
+      if (extractedData) {
+        row.docCount = extractedData.count;
+        row.Name = extractedData.name;
+        return;
+      }
+      // No "<count>~<name>" pair on the row. The ReporTrack Document Groups lookups
+      // (ReporTrackGroups, ReporTrackGroupsByProduct, AllReporTrackGroups) return
+      // Report Name / Function Name / Report Count columns, so there is no Description
+      // column for the group name to arrive in and no count prefixed to it. DisplayValue
+      // still carries the group name; the count is fetched per row by loadDocumentCounts.
+      row.Name = row.Name || row.DisplayValue || '';
+      row.docCount = 0;
+      rowsMissingCount.push(row);
+    });
+    this.loadDocumentCounts(rowsMissingCount);
+  }
+
+  /** loadDocumentCounts - Fills in "Documents in this group" for rows whose lookup row carried no count.
+   * One documentGroupGet per row; ReturnFriendly is false because only Items.length is read.
+   * @param rows - the rows still missing a document count
+   */
+  private loadDocumentCounts(rows: extDictTerm[]): void {
+    const groupRows = rows.filter((row) => !!row.Name);
+    if (!groupRows.length) {
+      return;
+    }
+    this.subSink.sink = forkJoin(
+      groupRows.map((row) =>
+        this.documentReport
+          .documentGroupGet({
+            GroupName: row.Name,
+            ReturnFriendly: false,
+            BWordDocumentsOnly: false,
+          } as DocumentGroupGetRequest)
+          // One unreadable group must not blank the counts of every other row.
+          .pipe(catchError(() => of(null)))
+      )
+    ).subscribe((groups) => {
+      groups.forEach((group, index) => {
+        groupRows[index].docCount = group?.Items?.length ?? 0;
+      });
+    });
   }
   public onSortChange(event: SortEvent) {
     this.sortField = event.field; // which column is sorted
@@ -817,8 +867,13 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
     this.lookupGrid.expandedRowKeys = {};
   }
 
-  private extractAndTrim(input: string): { count: number; name: string } {
-    const match = input.match(/^(\d+)~/);
+  /** extractAndTrim - Splits a "<count>~<name>" lookup value into its document count and name.
+   * @param input the raw value of the lookup's name column
+   * @return the count and name, or null when the value is not in that format - which is now an
+   * expected shape, not an error: the ReporTrack Document Groups lookups no longer return it.
+   */
+  private extractAndTrim(input: string): { count: number; name: string } | null {
+    const match = input?.match(/^(\d+)~/);
 
     if (match) {
       const count = parseInt(match[1], 10);
@@ -826,7 +881,7 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
       return { count, name };
     }
 
-    throw new Error('Invalid input format. Expected "number~restOfString"');
+    return null;
   }
 
   expandEnabled = true;
@@ -926,6 +981,8 @@ export class GenerateDocumentDictlookupComponent extends CleanUpComponent implem
 }
 export interface extDictTerm extends DictTerm {
   docCount?: number;
+  /** The lookup term itself, returned alongside the ColumnHeaders columns by DictLookupExecute. */
+  DisplayValue?: string;
 }
 export interface extReporTrackDocument extends ReporTrackDocument {
   ReportType?: string;

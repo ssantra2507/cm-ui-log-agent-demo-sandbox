@@ -1,0 +1,467 @@
+/*
+ * Page frame — the same flex chain System Security and Files & Interfaces use
+ * (page -> content-area -> content -> padding-content). The scrollbar sits on `.patient-data-management-
+ * content` (one level in from the page edge, below the fixed footer band), not on `.patient-data-
+ * management-content-area` itself — see that rule's own comment for why the scroll responsibility lives
+ * there and not one level up.
+ *
+ * Everything is scoped under `.patient-data-management-page` on purpose: this component uses
+ * ViewEncapsulation.None (required to reach inside Alloy's shadow-less <sympl-tabs> internals), so an
+ * unscoped rule here would leak to every screen in the app.
+ *
+ * `cm-form-footer` is nested INSIDE `.patient-data-management-content-area`, as the last child of that
+ * flex column (a flex *sibling* of `.patient-data-management-content`, the scroll container) — NOT a
+ * sibling of `.patient-data-management-layout-container` spanning the full row width. Two requirements
+ * come out of that placement: (1) the footer's own `.lower-button-bar { width: 100% }` now resolves
+ * against the content area's width, the same width `.tabs-container` has, so the footer band stops at the
+ * docked sidebar's edge instead of running under it; (2) the docked sidebar — a row sibling of the
+ * content area, stretched via the row's default `align-items: stretch` — now stretches to the content
+ * area's height INCLUDING the footer band, so the sidebar spans the complete page height instead of
+ * stopping above the footer. Only rendered while a tab with a mutating action is active (see the `.html`);
+ * the reserved tabs have no footer.
+ */
+
+/*
+ * The routed host element. Angular leaves custom elements `display: inline`, so without a rule here the
+ * page's own flex chain has no sized parent to hang off. Styling the element selector rather than
+ * `:host` because this component is ViewEncapsulation.None; it stays scoped to this screen either way.
+ */
+cm-patient-data-management {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /*
+   * Bounded height, and bounded without trusting the ancestor chain: `height: 100%` is only as good as
+   * the layout above it, and any ancestor resolving to `auto` would turn this into a content-sized box
+   * that grows past the viewport with nothing definite to shrink against. The max-height restates the
+   * same bound so a definite height is guaranteed either way.
+   */
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+}
+
+.patient-data-management-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * Docked sidebar layout — the EXACT `.content-area`/`.with-sidebar` + `.sidebar-area`/`.visible`
+   * mechanism `indicator-landing.component.scss` uses for its crosstab sidebar. `<cm-move-encounter-sidebar>`
+   * is mounted here (in the shell), not inside `cm-move-encounter-tab`'s own template, so it must sit
+   * as a sibling of `.patient-data-management-content-area` inside this row flex container — no
+   * `position: fixed`, no dark overlay.
+   */
+  .patient-data-management-layout-container {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  // cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute`
+  // (no offsets), which only renders correctly in a static-flow page. This page's shell is a flex
+  // column, so the band is put back in flow: that gives the footer host real height, the scroll
+  // container above it gets the rest, and the strip stays visible. Same fix as
+  // system-security.component.scss:86-93 — no `::ng-deep` needed here either, since this component is
+  // also ViewEncapsulation.None (its CSS is emitted verbatim, already global).
+  cm-form-footer {
+    flex: 0 0 auto;
+
+    .position-absolute,
+    .global-actions {
+      position: static !important;
+    }
+    /*
+     * No `sympl-primary-button` spacing rule: with `[showSaveClose]="false"` this footer renders no
+     * primary button at all — Move Encounter is the sidebar's own footer button now, right-aligned
+     * against that panel's own content edge (see `move-encounter-sidebar.component.scss`'s
+     * `.sidebar-footer`), so nothing here needs to reserve room for it.
+     */
+    /*
+     * `.lower-button-bar` also carries `styles.scss`'s global `body.sidebar-is-open` rule
+     * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute`
+     * against the full page. Here the footer is already `position: static` inside
+     * `.patient-data-management-page`, whose own ancestor (`LayoutComponent`'s `.left-container`) is
+     * the thing that actually shrinks to 75% when Favorites is open — so the global rule's 75% was
+     * compounding on top of that (75% of an already-75%-wide box), leaving the buttons well short of
+     * the sidebar edge. Forcing the full width of this component's own (already correctly sized)
+     * container is what every other exit path here relies on already.
+     */
+    .lower-button-bar {
+      width: 100% !important;
+      left: auto !important;
+      right: auto !important;
+    }
+    sympl-tertiary-button {
+      margin-right: 0.4rem;
+    }
+  }
+
+  /*
+   * `height: auto`, not `height: 100%` — same reasoning as `move-encounter-tab.component.scss`'s own
+   * `.move-encounter-content-area`: an explicit percentage height here would resolve against nothing
+   * definite in this row flex container and collapse to content height instead of stretching. `flex: 1
+   * 1 auto` (not a percentage width) lets this column take "whatever's left" after the sidebar's own
+   * fixed width, so the sidebar is a consistent size regardless of how wide this page's own container is.
+   */
+  .patient-data-management-content-area {
+    /*
+     * Uses flex to automatically take available space. No width transitions to prevent layout thrashing.
+     * When sidebar is visible (via transform), this area automatically adjusts via flex-grow.
+     * Performance: Instant layout calculation instead of animating width, eliminates jank when
+     * switching between Move Encounter and Favorites sidebars.
+     *
+     * ## NOT the scroll container — `.patient-data-management-content` below is
+     *
+     * This box used to carry `overflow-y: auto` itself, on the theory that it was the "one scroller,
+     * at the page edge" and the footer (nested as its last child so its width narrows for the docked
+     * sidebar — see the file-header comment) would sit outside whatever scrolled. That theory was
+     * wrong for the CFAC / Move Encounter / Merge Encounter footer specifically: because THIS box was
+     * the thing that scrolled, and the footer is *inside* it (a flex sibling of `.patient-data-
+     * management-content`, not of this box's own parent), the footer scrolled away with the tab
+     * content instead of staying pinned — confirmed live (Change Encounter Facility, a 12-row
+     * encounter table: the footer's `getBoundingClientRect()` sat below this box's own bounded
+     * height, reachable only by scrolling this box to its own bottom, which also scrolled the page
+     * title and tab strip out of view). Record Delete and Merge Patient's footers don't have this
+     * problem because they're page-level siblings of `.patient-data-management-layout-container`
+     * entirely, outside this box.
+     *
+     * The fix keeps the width-matching behaviour (this box still narrows for `.with-sidebar`, and the
+     * footer, still nested inside it, still inherits that width) but moves the actual scrolling down
+     * one level, onto `.patient-data-management-content` — so the footer, as that element's flex
+     * sibling, is outside the scrolled region and only the tab content underneath it scrolls.
+     *
+     * `height: auto` stays gone: this box's height is the stretch of the row container above, which is
+     * definite because the whole chain from `cm-patient-data-management` down is bounded and every
+     * link carries `min-height: 0`.
+     *
+     * `min-height: 0` is still load-bearing: without it a flex item's automatic minimum size is its
+     * content, so this box would refuse to shrink and would never hand overflow down to its scrolling
+     * child.
+     */
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    // Removed width transition - prevents layout recalculation on every animation frame
+
+    &.with-sidebar {
+      // Content area automatically shrinks via flex when sidebar is visible
+      flex: 1 1 auto;
+    }
+  }
+
+  /*
+   * Fixed width, not a percentage — 384px measured live via `getBoundingClientRect()` against
+   * `indicator-landing`'s own `.indicator-sidebar-area.visible`, so both docked sidebars render the
+   * same absolute width regardless of how much narrower this page's own card is.
+   *
+   * Performance optimization: No width transitions to prevent layout thrashing. Uses display/opacity
+   * only, letting flex handle layout instantly. This eliminates jank when switching between
+   * Move Encounter and Favorites sidebars.
+   */
+  .patient-data-management-sidebar-area {
+    width: 0;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    display: none;
+    flex-shrink: 0;
+    // No transitions - instant layout for better performance
+
+    &.visible {
+      display: block;
+      width: 25%;
+      max-width: 90vw;
+      overflow: hidden;
+      background-color: var(--alloy-alias-color-background-light, #fff);
+      border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      // Fade in only - no width animation
+      animation: fadeInOnly 0.15s ease-out;
+    }
+
+    @keyframes fadeInOnly {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  }
+
+  /*
+   * The single scroll container for the screen — moved down from `.patient-data-management-content-area`
+   * (see that rule's own comment for why: the footer nested in that box, sibling to this one, must stay
+   * outside whatever actually scrolls, and it wasn't).
+   *
+   * `flex: 1 1 auto; min-height: 0` (not the old `1 0 auto`/no-shrink) is what lets this element both
+   * grow to fill leftover height under a short tab (the same "sticky footer" trick as before — `cm-
+   * form-footer`, this element's flex sibling in `.patient-data-management-content-area`, ends up flush
+   * against the bottom either way) AND shrink to the space `.patient-data-management-content-area`
+   * actually has under a tall tab, so a `flex: 1 1 auto` child with a *definite* bound has an overflow to
+   * hand to `overflow-y: auto` here instead of nowhere. Refusing to shrink (the old behaviour) is what
+   * pushed the overflow up into the now-non-scrolling parent, where it had nowhere left to go but past
+   * the footer.
+   */
+  .patient-data-management-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    .padding-content {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .form-top-bar {
+    flex: 0 0 auto;
+  }
+
+  /* `0 0 auto` for the same reason as `.patient-data-management-content` — see its note. */
+  .form-background {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+
+    .form-area {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  .tabs-container {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0px;
+  }
+
+  /* Help button pinned to the top-right of the tab strip — mirrors indicator-landing's pattern. */
+  .tabs-with-help {
+    position: relative;
+  }
+
+  .help-action {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  /*
+   * `max-width` on the custom element itself — NOT `padding-right` on the header container one level
+   * down — reserves the Help button's own footprint (measured live: 89px wide, pinned `position:
+   * absolute; right: 0` in `.help-action` above). `sympl-tabs`'s internal header clips/scrolls its own
+   * tabs to whatever width IT was given; padding inside that header only added empty trailing space
+   * without narrowing the header's own visible/scroll boundary, so the last tab still rendered under
+   * the Help button once the docked sidebar took this row's slack width. Narrowing the whole element
+   * is what actually pushes that boundary in.
+   */
+  .tabs-with-help sympl-tabs {
+    max-width: 100%;
+  }
+
+  /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
+     shells do not drift. */
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    .sympl-tabs__header__container {
+      padding-left: 1rem;
+      flex: 0 0 auto;
+    }
+
+    /*
+     * The page-level container no longer owns a scrollbar (see `.patient-data-management-content`
+     * above) — the Move Encounter tab's own table does instead, so this and everything below it needs
+     * `flex: 1 1 auto; min-height: 0`, not the old `flex: 1 0 auto` (`flex-shrink: 0`), or the bounded
+     * height from `cm-patient-data-management` has nowhere to land and the reserved tabs' content would
+     * just overflow silently. `display: flex; flex-direction: column` is REQUIRED here, not just
+     * `flex: ...` — a `flex: ...` declaration on a child only takes effect when the child's own PARENT
+     * is a flex container. Without `display: flex` on this element, `sympl-tab`'s `flex: 1 1 auto` below
+     * is inert (its parent isn't flex), `sympl-tab` sizes to its content instead of stretching, and the
+     * whole chain dead-ends here even though every rule from this point down looks correct in isolation.
+     */
+    /*
+     * Every wrapper from here down to the tab host is `flex: 0 0 auto` — content height, and explicitly
+     * **not shrinkable**. `0 1 auto` behaves identically until free space goes negative, which is
+     * precisely what the scroll container on `.patient-data-management-content-area` introduces. Any one
+     * shrinkable link in this chain absorbs the overflow instead of passing it up: the tab squeezes, the
+     * active tab's own content squeezes, and a tall pane ends up with its own small inner scrollbar
+     * while the page-edge scrollbar never appears. One scroller, at the top; content height all the way
+     * down — which is what the "content-based sizing" note below already intended.
+     */
+    .sympl-tabs__content {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      overflow: visible;
+    }
+
+    /*
+     * Content-based sizing to match Reports module (see reference screenshot).
+     * Tab panels size to their content rather than stretching to fill viewport.
+     */
+    sympl-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+    }
+
+    sympl-segment.sympl-segment-selected {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+    }
+
+    /*
+     * Every implemented tab host needs this, not just the first one: a bare custom element is
+     * `display: inline` by default, so without it the tab's own internal flex column has no block-level
+     * host to lay out in and the content collapses. Grouped so the next sibling task (18.25 Record
+     * Delete) adds a selector rather than rediscovering the rule.
+     */
+    cm-move-encounter-tab,
+    cm-merge-encounter-tab,
+    cm-merge-patient-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+    }
+
+    /*
+     * Same treatment as `cm-move-encounter-tab` above, and for the same reason stated at
+     * `.sympl-tabs__content`: Angular leaves a custom element `display: inline`, so a `flex`
+     * declaration on anything inside it is inert until the host itself is a flex container. Record
+     * Delete needs it more than Move Encounter does — its split pane is `flex: 1 1 auto` and would
+     * otherwise size to content inside an inline host, which is what left the tree and episode panes
+     * sizing independently of each other.
+     */
+    cm-record-delete-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      min-height: 0;
+    }
+
+    button.sympl-tab__header {
+      border: none;
+      border-bottom: 0.0625rem solid transparent;
+      background: transparent;
+      cursor: pointer;
+      line-height: 1.5;
+
+      /* `sympl-tab__header--selected` — NOT `sympl-tab--selected`. The two are different elements:
+         `sympl-tabs.js` puts `--selected` on the header <button>, while `sympl-tab--selected` is the
+         *panel* class on <sympl-tab>. Matching a button against the panel class can never succeed. */
+      &:not(.sympl-tab__header--selected) {
+        border-bottom-color: var(--alloy-alias-color-border-midtone);
+        font-weight: 400;
+      }
+
+      /* Active tab — Alloy's 2px `border-strong` underline and a bold label, with no fill: the
+         underline is the selection cue, so a background as well reads as a stuck hover state. */
+      &.sympl-tab__header--selected {
+        border-bottom: 0.125rem solid var(--alloy-alias-color-border-strong);
+        background-color: transparent;
+      }
+
+      /* Hover — only where the tab is not already active. Has to keep out-specifying Alloy's own
+         `.sympl-tabs__header .sympl-tab__header:hover`, which fills every tab including the selected. */
+      &:hover {
+        background-color: var(--alloy-alias-color-background-primary-light);
+      }
+    }
+  }
+}
+
+/*
+ * Record Delete's footer wrapper — the layout half.
+ *
+ * ⚠ `flex: 0 0 auto` is load-bearing, and its absence was a shipped defect: the red Delete rendered as a
+ * ~15px sliver clipped to the bottom-right corner of the viewport, leaving the page's only mutating
+ * action effectively unreachable.
+ *
+ * Why: `.patient-data-management-page` is a `flex-direction: column` container whose
+ * `.patient-data-management-layout-container` child is `flex: 1 1 auto` and so claims all the free space.
+ * A flex child with no `flex` declaration of its own defaults to `flex: 0 1 auto` — `flex-shrink: 1` —
+ * so this wrapper was the one thing on the page that *would* give up height, and it gave up almost all of
+ * it. The Move Encounter footer escapes this only because it has no wrapper: it is a bare `cm-form-footer`
+ * element, which the `cm-form-footer { flex: 0 0 auto }` rule inside `.patient-data-management-page`
+ * already pins. That rule still applies to the footer *inside* this wrapper — but a non-shrinking child
+ * inside a shrinking parent does not help, because the parent is what gets squeezed.
+ *
+ * The rule is nested under `.patient-data-management-page` for the same reason every other rule in this
+ * file is: this component is `ViewEncapsulation.None`, so an unscoped selector here is emitted globally.
+ */
+.patient-data-management-page .record-delete-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Merge Patient's footer wrapper — the same fix as `.record-delete-footer` immediately above, and for
+ * the identical reason: a wrapper `<div>` around `cm-form-footer` has no `flex` of its own, defaults to
+ * `flex: 0 1 auto` (shrinkable), and `.patient-data-management-layout-container`'s own `flex: 1 1 auto`
+ * claims all the free space in this column — so without this rule the wrapper (and the footer inside it)
+ * gets squeezed down to a sliver under a tall tab instead of staying pinned at the bottom. The bare
+ * `cm-form-footer` the Move/Merge Encounter footer above uses is immune to this specific defect (see that
+ * rule's own doc comment) — it is only a *wrapped* footer, like this one and Record Delete's, that needs
+ * the wrapper itself pinned explicitly.
+ */
+.patient-data-management-page .merge-patient-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Record Delete's destructive footer action — the colour half.
+ *
+ * Alloy publishes no destructive button variant — `sympl-primary-button`'s only knobs are `size`,
+ * `icon`, `count`, `text`, `type` and `disabled` (`components.d.ts`) — so the treatment has to come from
+ * CSS. It **re-points the custom properties the component already reads** rather than overriding its
+ * rules: `sympl-primary-button.css` resolves every colour through
+ * `--alloy-comp-color-action-primarycta-*`, so aliasing those onto the `status-critical` palette leaves
+ * Alloy's own selectors, states and specificity untouched, and an Alloy upgrade that restyles the button
+ * still picks these up. Overriding `.sympl-primary-button--sm` directly would have to be re-checked
+ * against every future release.
+ *
+ * Scoped to `.record-delete-footer`, which only wraps the footer rendered while the Record Delete tab is
+ * active — the Move Encounter footer, and every other primary button on the page, is unaffected.
+ *
+ * Declared on the wrapper, not on `:root`: a custom property set here inherits down to the button and
+ * nowhere else.
+ *
+ * ⚠ Anchored under `.patient-data-management-page`, exactly as `:388` is and for the same reason. This
+ * component is `ViewEncapsulation.None` (`patient-data-management.component.ts:112`), so a top-level
+ * selector in this file is emitted into the **global** stylesheet. Written bare, this block was the one
+ * rule in the file not anchored to either `cm-patient-data-management` or `.patient-data-management-page`
+ * — so it re-pointed `--alloy-comp-color-action-primarycta-*` to the critical palette for any
+ * `.record-delete-footer` anywhere in the app, and would keep doing so after this page unloads. That is
+ * invisible today because this is the only consumer of the class name; it turns any future reuse of the
+ * name into a mysteriously red Save button. Nothing about the intended effect changes — the wrapper still
+ * inherits to its own button only — the extra ancestor just stops the rule escaping the page.
+ */
+.patient-data-management-page .record-delete-footer {
+  --alloy-comp-color-action-primarycta-background-default: var(--alloy-alias-color-status-critical-default);
+  --alloy-comp-color-action-primarycta-background-hover: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-background-pressed: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-border-default: var(--alloy-alias-color-status-critical-default);
+  --alloy-comp-color-action-primarycta-border-focus: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-primarycta-text-default: var(--alloy-alias-color-text-light);
+  --alloy-comp-color-action-primarycta-text-hover: var(--alloy-alias-color-text-light);
+  --alloy-comp-color-action-primarycta-text-pressed: var(--alloy-alias-color-text-light);
+}
