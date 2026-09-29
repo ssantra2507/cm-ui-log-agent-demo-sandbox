@@ -1962,6 +1962,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Snapshot of the whole term, not just its `Name`: the excluded-for-new branch below puts the row back
     // the way it was, and `ResponseValidation` carries the `OID` and `Code` the save payload needs beside it.
     const previousTerm = responseValidation?.value as { Name: string; OID: string; Code: string };
+    // Echo guard, like `onMemberOfChange`'s: the dropdown echoes every `[value]` write back as a change,
+    // so the post-save re-render of an edited row lands here with the type it already has. Carrying on
+    // would re-flag the row Edited and leave the pill's save icon up after a successful save (Bug 1765430).
+    if (value !== undefined && value !== '' && value === previous) {
+      return;
+    }
     if (value !== undefined) {
       this.suppressRowEvents++;
       try {
@@ -2063,7 +2069,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       return;
     }
-    if (dictionary && !(+dictionary.value?.OID > 0) && !MANDATORY_DICTIONARY_RESPONSE_TYPES.has(responseType)) {
+    // A named `OID: 0` term is a DataVision dictionary (see `FieldTabService.midicDictionaryRequired`);
+    // legacy keeps it and only defaults an empty term (`Focus/UserFormDefinition.vb:7712`).
+    if (dictionary && !(+dictionary.value?.OID > 0) && !MANDATORY_DICTIONARY_RESPONSE_TYPES.has(responseType) && !dictionary.value?.Name) {
       this.suppressRowEvents++;
       try {
         dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY });

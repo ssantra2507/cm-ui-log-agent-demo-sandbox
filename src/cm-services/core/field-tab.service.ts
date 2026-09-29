@@ -193,7 +193,7 @@ export class FieldTabService {
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl('', {
-        validators: [this.customValidators.dictionaryRequiredValidator(), this.dictionaryRequiredForSelectTypes()],
+        validators: [this.midicDictionaryRequired(), this.dictionaryRequiredForSelectTypes()],
       }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
@@ -254,6 +254,21 @@ export class FieldTabService {
       }
       const term = control?.value;
       return term?.Name || +term?.OID > 0 ? null : { required: true };
+    };
+  }
+
+  /**
+   * A row's dictionary is required, but — as in legacy — a term counts as populated when it has an `OID`
+   * **or** a `Name` (`Focus/UserFormDefinition.vb:7667-7669`). DataVision definitions carry dictionaries
+   * numbered above 2500 that aren't in `^MIDIC(0`, so they arrive as `{OID: 0, Name: 'ANTIBIOTICS'}` with
+   * the number in `DictionaryNo` (`:7695-7699`). The shared `dictionaryRequiredValidator` rejects any
+   * `OID: 0`, which left those definitions invalid on load and blocked Preview (it saves first when the
+   * form is invalid) with "One or more problems found".
+   */
+  private midicDictionaryRequired(): ValidatorFn {
+    return (control) => {
+      const term = control?.value;
+      return term && +term.OID === 0 && !term.Name ? { required: true } : null;
     };
   }
 
