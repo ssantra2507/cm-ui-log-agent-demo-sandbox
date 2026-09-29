@@ -1,5 +1,3 @@
-@use 'src/cm-app/variables' as *;
-
 #tblComputedtab .p-datatable-tbody > tr {
   position: relative;
 }
@@ -34,15 +32,6 @@
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
-}
-
-#tblComputedtab .required-table-header-col:after {
-  content: '*';
-  color: $error;
-  display: inline;
-  margin-right: 0.125rem;
-  position: relative;
-  padding-left: 0.125rem;
 }
 
 #tblComputedtab .p-datatable-table {

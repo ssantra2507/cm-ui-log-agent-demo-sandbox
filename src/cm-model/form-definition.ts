@@ -393,6 +393,10 @@ export const RDEResponseTypes = [
 
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
+/** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
+ * container — a GRID row's own subcriteria explorer already covers that field, so a second Explorer tab
+ * on the member itself would be redundant. */
+export const YesNoResponseTypes = ['YES/NO', 'YES/NO/BLANK', 'YES/NO/NA/BLANK', 'YES/NO/UNKNOWN', 'YES/NO/UNKNOWN/BLANK'];
 export const ExcludeGridFromListedResponseType = [
   'GRID',
   'TAB',
@@ -547,4 +551,9 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
+  /** Tail appended to the per-row "No start/end … defined" warnings when they block a save. */
+  Elapsed_Missing_Fields_Save_Error:
+    '<br/>Select a start and end field for each of these fields before the definition can be saved.' +
+    '<br/><br/>' +
+    'Any changes made to the data on this form were not saved.',
 };

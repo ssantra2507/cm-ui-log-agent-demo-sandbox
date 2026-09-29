@@ -9,6 +9,14 @@
       formControlName="CategoricalSourceField"
       [attr.data-testid]="testIds.categoricalSourceField"
     ></cm-dictionary>
+    <!-- Same shape as the Computed tab's Reference Field: the message keeps its space when hidden, so
+         showing it never shifts the table below. -->
+    <span
+      class="d-block hasTexError text-invalid"
+      [class.invisible]="!definitionGridData?.get('CategoricalSourceField')?.invalid"
+    >
+      {{ validationError(definitionGridData?.get('CategoricalSourceField')) }}
+    </span>
   </div>
   <div class="focus-container pb-1 pt-3">
     <p-table

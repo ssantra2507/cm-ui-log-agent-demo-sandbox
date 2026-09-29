@@ -19,6 +19,8 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 // import { FocusCriteriaDefnDeleteIndicators } from '../model/focusCriteriaDefnDeleteIndicators';
 import {
+  AccessLogAction,
+  AccessLogApplication,
   BaseFieldTypes,
   MidasFunctions,
   CoreService,
@@ -51,7 +53,7 @@ import {
   NeonatalService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { BehaviorSubject, Observable, Operator, Subject, async, of } from 'rxjs';
+import { BehaviorSubject, Observable, Operator, Subject, async, of, throwError } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -2082,6 +2084,296 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
+  // ====== audit rows ==========================================================================
+  //
+  // One row per save, each posted as its OWN entry log. Without `postAsNewEntry` (the sixth
+  // argument) `setAccessLogAction` stamps this page's `AccessLogID` onto the row with
+  // `EntryLog=false`, and Cache then rewrites the entry row's associated-log pointer instead of
+  // appending — so a second save overwrote the first and only the last one stayed visible.
+  describe('audit rows', () => {
+    let accessLogAdd: jasmine.Spy;
+    let addAuditLog: jasmine.Spy;
+    let addNoActionAuditLog: jasmine.Spy;
+
+    beforeEach(() => {
+      accessLogAdd = spyOn(component as any, 'accessLogAdd');
+      const accesslogService = TestBed.inject(AccessLogService);
+      addAuditLog = spyOn(accesslogService, 'addAuditLog').and.returnValue(of(1) as any);
+      addNoActionAuditLog = spyOn(accesslogService, 'addNoActionAuditLog').and.returnValue(of(1) as any);
+    });
+
+    /** The `postAsNewEntry` flag, read off whichever `accessLogAdd` call is under test. */
+    const postedArgs = (): { action: unknown; theData: unknown; postAsNewEntry: unknown } => {
+      const args = accessLogAdd.calls.mostRecent().args;
+      return { action: args[0], theData: args[3], postAsNewEntry: args[5] };
+    };
+
+    // ── Save & Close (saveDefinition) ────────────────────────────────────────────────────────
+    describe('Save & Close', () => {
+      beforeEach(() => {
+        spyOn(component.cdRef, 'detectChanges');
+        spyOn(component['spinner'], 'hide');
+        component.theData = { OID: 1, Name: 'Test', Draft: true, LockID: 0, LockMessage: '', StandardFileNumber: '0' };
+        component.rulesTabData = [];
+        spyOn(formDefinitionService, 'saveFocusDefinition').and.returnValue(component.theData);
+        spyOn(component as any, 'saveAndContinueMessage');
+        component['saveAnCancelStatus'] = false;
+      });
+
+      it('posts Modify as its own entry row for an existing definition', () => {
+        component.formOID = 1;
+        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+
+        component.saveDefinition();
+
+        expect(accessLogAdd).toHaveBeenCalledTimes(1);
+        expect(postedArgs().action).toBe(AccessLogAction.Modify);
+        expect(postedArgs().postAsNewEntry).toBe(true);
+      });
+
+      it('posts Create as its own entry row for a new definition', () => {
+        component.formOID = -2;
+        component.theData.OID = 0;
+        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1234));
+
+        component.saveDefinition();
+
+        expect(postedArgs().action).toBe(AccessLogAction.Create);
+        expect(postedArgs().postAsNewEntry).toBe(true);
+      });
+
+      /**
+       * The removed follow-up post: a new definition used to log a second, hand-built `Create` row
+       * from the response handler carrying the real OID and `EntryLog=false`. Cache took that OID as
+       * an `^MPLOG` subscript and rewrote piece 15 of an unrelated row.
+       */
+      it('posts nothing a second time from the response handler', () => {
+        component.formOID = -2;
+        component.theData.OID = 0;
+        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1234));
+
+        component.saveDefinition();
+
+        expect(accessLogAdd).toHaveBeenCalledTimes(1);
+        expect(addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('posts before the save request, not from its response', () => {
+        component.formOID = 1;
+        const setRdeUserFormData = spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+
+        component.saveDefinition();
+
+        expect(accessLogAdd).toHaveBeenCalledBefore(setRdeUserFormData);
+      });
+    });
+
+    // ── Save & Continue (saveAndContinueMessage) ─────────────────────────────────────────────
+    describe('Save & Continue', () => {
+      beforeEach(() => {
+        component['saveAnCancelStatus'] = true;
+        component.name = 'Test';
+        component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
+        spyOn(component['openItemsService'], 'setItemIsDirty');
+        spyOn(component as any, 'loadData').and.resolveTo();
+        spyOn(component['toastService'], 'successToast');
+        // Stubbed as the neighbouring rewriteURL specs do: it needs a real multi-segment router URL
+        // and a populated `cmItemList`, neither of which says anything about the audit row. Its own
+        // behaviour is covered by 'should rewrite URL and update open items on rewriteURL'.
+        spyOn(component as any, 'rewriteURL');
+      });
+
+      it('posts Modify as its own entry row once the pill holds a server OID', () => {
+        component.formOID = 100;
+
+        component['saveAndContinueMessage']({ OID: 100 });
+
+        expect(accessLogAdd).toHaveBeenCalledTimes(1);
+        expect(postedArgs().action).toBe(AccessLogAction.Modify);
+        expect(postedArgs().postAsNewEntry).toBe(true);
+      });
+
+      /**
+       * Read before `rewriteURL` promotes the pill off its negative slot, so the FIRST save on a new
+       * definition logs Create and every later save on the same pill logs Modify.
+       */
+      it('posts Create on the first save of a new definition', () => {
+        component.formOID = -2;
+
+        component['saveAndContinueMessage']({ OID: 50 });
+
+        expect(postedArgs().action).toBe(AccessLogAction.Create);
+        expect(postedArgs().postAsNewEntry).toBe(true);
+      });
+
+      it('does not hand-build a post of its own', () => {
+        component.formOID = -2;
+
+        component['saveAndContinueMessage']({ OID: 50 });
+
+        expect(addAuditLog).not.toHaveBeenCalled();
+      });
+    });
+
+    // ── the new definition's Access row (logNewDefinitionAccess) ─────────────────────────────
+    describe('Access row for a brand-new definition', () => {
+      beforeEach(() => {
+        component['studyDetailsRef'] = { content: {} } as any;
+        spyOn(component.cdRef, 'detectChanges');
+        // Not a bare stub: the real `applyChange` publishes the patched form value onto `this.name`
+        // (`form-definition.component.ts:1341`), and that is the value the audit row has to carry.
+        // The rest of it reaches into the Fields tab and the pill list, which this block has no use for.
+        spyOn(component, 'applyChange').and.callFake(() => {
+          component.name = component.theForm?.getRawValue()?.name;
+        });
+        component.theData = { OID: 0, Name: '' };
+      });
+
+      it('posts Access with the applied name when the slot is new and no row exists yet', () => {
+        component.formOID = -1;
+        component.AccessLogID = 0;
+
+        component['onStudyDetailsSaved']({ name: 'NEW STUDY', type: 'Process' } as any);
+
+        expect(accessLogAdd).toHaveBeenCalledTimes(1);
+        const args = accessLogAdd.calls.mostRecent().args;
+        expect(args[0]).toBe(AccessLogAction.Access);
+        // `theData` was seeded before the modal opened, when the name was still empty — the live name
+        // is spliced over a COPY of it, because the save path rebuilds `theData` from the form.
+        expect((args[3] as { Name: string }).Name).toBe('NEW STUDY');
+        expect(component.theData.Name).toBe('');
+        // Not `postAsNewEntry`: this IS the page's entry log, the row a Cancel exit closes.
+        expect(args[5]).toBeUndefined();
+      });
+
+      // AccessLogID only arrives with the POST's response, so the flag is what covers an in-flight call.
+      it('posts once even if Apply is repeated before the first post returns', () => {
+        component.formOID = -1;
+        component.AccessLogID = 0;
+
+        component['onStudyDetailsSaved']({ name: 'NEW STUDY', type: 'Process' } as any);
+        component['onStudyDetailsSaved']({ name: 'NEW STUDY', type: 'Process' } as any);
+
+        expect(accessLogAdd).toHaveBeenCalledTimes(1);
+      });
+
+      it('posts nothing on a rename — AccessLogID is already held', () => {
+        component.formOID = -1;
+        component.AccessLogID = 9001;
+
+        component['onStudyDetailsSaved']({ name: 'RENAMED', type: null } as any);
+
+        expect(accessLogAdd).not.toHaveBeenCalled();
+      });
+
+      it('posts nothing for an existing definition, even if its load-time POST failed', () => {
+        component.formOID = 42;
+        component.AccessLogID = 0;
+
+        component['onStudyDetailsSaved']({ name: 'RENAMED', type: null } as any);
+
+        expect(accessLogAdd).not.toHaveBeenCalled();
+      });
+    });
+
+    // ── the delete row (logDeleteAccess) ─────────────────────────────────────────────────────
+    describe('delete row', () => {
+      beforeEach(() => {
+        component.formOID = 42;
+        component.footerItemIndex = 5;
+        component.name = 'ALPHA STUDY';
+        component.functionCode = MidasFunctions.FD;
+        component.theData = { StandardFileNumber: '2', LockID: 7 };
+        component.accessLog = { ...component.accessLog } as any;
+      });
+
+      const postedLog = () => addNoActionAuditLog.calls.mostRecent().args[0];
+
+      it('posts a blank-Action entry row naming the definition with the Deleted suffix', () => {
+        spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+        component.DeletingFormIfOk();
+
+        expect(addNoActionAuditLog).toHaveBeenCalledTimes(1);
+        const log = postedLog();
+        // Legacy renders an empty `Action:` column for a Focus Definition delete.
+        expect(log.Action).toBeNull();
+        expect(log.DataSaved).toBe(true);
+        // Deliberate divergence from legacy, which posts this against AccessLogID: an exit log would
+        // rewrite the entry row's associated-log pointer instead of appending a row.
+        expect(log.EntryLog).toBe(true);
+        expect(log.OID).toBe(42);
+        expect(log.FocusName).toBe('ALPHA STUDY ** Deleted **');
+        expect(log.FunctionCode).toBe(MidasFunctions.FD);
+        expect(log.Application).toBe(AccessLogApplication.Web);
+      });
+
+      it('carries a deactivated definition’s @ marker into the logged name', () => {
+        component.name = 'ALPHA STUDY@';
+        spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+        component.DeletingFormIfOk();
+
+        expect(postedLog().FocusName).toBe('ALPHA STUDY@ ** Deleted **');
+      });
+
+      it('posts a non-positive OID as 0 rather than the negative pill slot', () => {
+        component.formOID = -3;
+        spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+        component.DeletingFormIfOk();
+
+        expect(postedLog().OID).toBe(0);
+      });
+
+      /**
+       * Delete closes the pill immediately, and `ngOnDestroy`'s `subSink.unsubscribe()` would cancel a
+       * POST issued from the response handler — so the row goes out before the delete request.
+       */
+      it('posts before the delete request goes out, and mutates no state up front', () => {
+        const deleteSpy = spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+        component['AccessLogSaved'] = false;
+
+        component.DeletingFormIfOk();
+
+        expect(addNoActionAuditLog).toHaveBeenCalledBefore(deleteSpy);
+      });
+
+      /** Legacy's `LogAccessExitGenerically = False` — without this the delete row gets a Cancel chaser. */
+      it('suppresses the Cancel exit row once the delete succeeds', () => {
+        spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+        component.DeletingFormIfOk();
+
+        expect(component['AccessLogSaved']).toBe(true);
+      });
+
+      it('does not go through accessLogAdd, which drops a null-Action row', () => {
+        spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+
+        component.DeletingFormIfOk();
+
+        expect(accessLogAdd).not.toHaveBeenCalled();
+      });
+
+      it('survives an audit POST failure — the delete still runs', () => {
+        addNoActionAuditLog.and.returnValue(throwError(() => new Error('audit down')));
+        const deleteSpy = spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+        spyOn(TestBed.inject(OpenitemsService), 'closePill');
+        spyOn(console, 'error');
+
+        expect(() => component.DeletingFormIfOk()).not.toThrow();
+        expect(deleteSpy).toHaveBeenCalled();
+      });
+    });
+  });
+
   // ====== loadData ======
   describe('loadData', () => {
     let addDataIntoStore: jasmine.Spy;
@@ -2489,14 +2781,22 @@ describe('FormDefinitionComponent', () => {
 
   // ====== setFormFromSession ======
   describe('setFormFromSession', () => {
-    it('should call assignFields when isEdit is true', fakeAsync(() => {
+    /**
+     * `true` = "this data came from storage", which is what suppresses the Access entry log in
+     * `onAssignedField`. This method is only reachable from `assignFormValue` when stored data
+     * EXISTS, so it is by definition the pill-restore path — `false` here posted a fresh Access row
+     * on every switch back onto the pill, and those rows were orphaned (`accessLogAdd`'s
+     * `if (!this.AccessLogID)` guard discarded the returned id because `AccessLogID` was already
+     * restored from storage, so nothing would ever close them).
+     */
+    it('restores from storage without posting a fresh Access row', fakeAsync(() => {
       spyOn(component.cdRef, 'detectChanges');
       spyOn(component['spinner'], 'hide');
       spyOn(component as any, 'assignFields');
       component.isEdit = true;
       component['setFormFromSession']();
       tick(20);
-      expect(component['assignFields']).toHaveBeenCalledWith(false);
+      expect(component['assignFields']).toHaveBeenCalledWith(true);
       expect(component['spinner'].hide).toHaveBeenCalled();
     }));
 
@@ -3812,6 +4112,48 @@ describe('FormDefinitionComponent', () => {
       spyOn(component as any, 'accessLogAdd');
       component['onAssignedField'](true);
       expect(component['accessLogAdd']).not.toHaveBeenCalled();
+    });
+
+    // Access is posted once per page open; the post-save re-read goes through the same load path.
+    it('should not call accessLogAdd when an Access row already exists for this open', () => {
+      component.theData = {} as any;
+      component.functionCode = MidasFunctions.FD;
+      component.AccessLogID = 9001;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd');
+
+      component['onAssignedField'](false);
+
+      expect(component['accessLogAdd']).not.toHaveBeenCalled();
+    });
+
+    it('should call accessLogAdd once across a load followed by a post-save re-read', () => {
+      component.theData = {} as any;
+      component.functionCode = MidasFunctions.FD;
+      component.AccessLogID = 0;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd').and.callFake(() => {
+        component.AccessLogID = 9001; // what the real post's response seeds
+      });
+
+      component['onAssignedField'](false); // page load
+      component['onAssignedField'](false); // save & continue -> loadData
+
+      expect(component['accessLogAdd']).toHaveBeenCalledTimes(1);
+    });
+
+    // AccessLogID only arrives with the POST's response, so the flag is what covers an in-flight call.
+    it('should call accessLogAdd once even while the first post is still in flight', () => {
+      component.theData = {} as any;
+      component.functionCode = MidasFunctions.FD;
+      component.AccessLogID = 0;
+      spyOn(component as any, 'setInquiryMode');
+      spyOn(component as any, 'accessLogAdd'); // never resolves, so AccessLogID stays 0
+
+      component['onAssignedField'](false);
+      component['onAssignedField'](false);
+
+      expect(component['accessLogAdd']).toHaveBeenCalledTimes(1);
     });
   });
 
