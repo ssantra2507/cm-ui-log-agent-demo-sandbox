@@ -603,14 +603,161 @@ describe('PatientDataManagementComponent', () => {
       expect(mergeEncounterSpy).not.toHaveBeenCalled();
     });
 
-    it('onCancel() should delegate to cancelForm() with theForm, theData and accessLog', () => {
+    it('onCancel() should delegate to cancelForm() with theForm, theData and accessLog when zero or one tab is active', () => {
       create();
       component.ngOnInit();
       const cancelFormSpy = spyOn(component, 'cancelForm');
 
       component.onCancel();
 
-      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog);
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, false);
+    });
+  });
+
+  describe('closeShell — cross-tab Unsaved-Changes gate (Cancel and pill "X" share this)', () => {
+    let modalService: jasmine.SpyObj<BsModalService>;
+
+    const twoTabsActive = (): void => {
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+      });
+      component.onMoveEncounterStateChange({
+        ...emptyMoveEncounterState(),
+        sourcePatientOID: 200,
+      });
+    };
+
+    beforeEach(() => {
+      create();
+      component.ngOnInit();
+      modalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+    });
+
+    it('onCancel() should raise the multi-tab warning (not cancelForm directly) when two tabs are active', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    it('should name both active tabs in the multi-tab warning message', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const messageText = (modalService.show.calls.mostRecent().args[1] as any).initialState.message;
+      expect(messageText).toContain('Change Encounter Facility');
+      expect(messageText).toContain('Move Encounter');
+    });
+
+    it('should bypass the base Unsaved-Changes modal and leave when the multi-tab warning is confirmed with Discard Changes', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.and.returnValue({ content: { value: 'Discard' }, hide: () => undefined } as unknown as BsModalRef);
+
+      component.onCancel();
+      modalService.onHide.next(undefined as any);
+
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
+    });
+
+    it('should stay on the page and not call cancelForm when the multi-tab warning is answered Cancel', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.and.returnValue({ content: { value: 'Cancel' }, hide: () => undefined } as unknown as BsModalRef);
+
+      component.onCancel();
+      modalService.onHide.next(undefined as any);
+
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    it('should offer Cancel and Discard Changes buttons, not a bare Yes/No', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const buttons = (modalService.show.calls.mostRecent().args[1] as any).initialState.responseButtons;
+      expect(buttons.map((b: any) => b.text)).toEqual(['Cancel', 'Discard Changes']);
+    });
+
+    it('should list each active tab on its own line, not comma-joined on one line', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const messageText = (modalService.show.calls.mostRecent().args[1] as any).initialState.message;
+      expect(messageText).not.toContain('Change Encounter Facility, Move Encounter');
+      expect(messageText).toContain('Change Encounter Facility<br>Move Encounter');
+    });
+
+    it('should still show the base single-tab Unsaved-Changes flow (no multi-tab warning) when only one tab is active, naming that tab', () => {
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(cancelFormSpy).toHaveBeenCalledWith(
+        component.theForm,
+        component.theData,
+        component.accessLog,
+        false,
+        'You have unsaved changes in the following tab:<br>Change Encounter Facility<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    it('should put the single dirty tab\'s name on its own line, not inline in the sentence', () => {
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+
+      component.onCancel();
+
+      const message = cancelFormSpy.calls.mostRecent().args[4] as string;
+      expect(message).toContain('following tab:<br>Change Encounter Facility<br>Would you like');
+    });
+
+    it('pill "X" (pillCloseEvent) should route through the same multi-tab gate as Cancel', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      openItemsService.pillCloseEvent.next({ id: component['footerItemIndex'], closeDirtyForm: false } as any);
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    it('pill "X" with closeDirtyForm=true should bypass the multi-tab gate entirely, matching a forced close', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      openItemsService.pillCloseEvent.next({ id: component['footerItemIndex'], closeDirtyForm: true } as any);
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
+    });
+
+    it('should include Record Delete alongside another active tab in the multi-tab warning', () => {
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 300 } as any);
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const messageText = (modalService.show.calls.mostRecent().args[1] as any).initialState.message;
+      expect(messageText).toContain('Change Encounter Facility');
+      expect(messageText).toContain('Record Delete');
     });
   });
 
@@ -922,7 +1069,7 @@ describe('PatientDataManagementComponent', () => {
     });
   });
 
-  describe('logAccessOnce (private, exercised via ngOnInit on a fresh open)', () => {
+  describe('logTabAccessOnce / logTabAccessLog (private, exercised via ngOnInit on a fresh open)', () => {
     it('should NOT log when the user is not logged in', () => {
       authenticationService.isUserLoggedIn.and.returnValue(false);
       Object.defineProperty(authenticationService, 'loggedIn', { value: false, configurable: true });
@@ -940,6 +1087,12 @@ describe('PatientDataManagementComponent', () => {
       expect(logged.EncounterOID).toBe(0);
       expect(logged.PatientOID).toBe(0);
       expect(logged.EntryLog).toBeTrue();
+    });
+
+    it('should log the initial Access entry with AccessLogAction.Access', () => {
+      create();
+      component.ngOnInit();
+      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, undefined, jasmine.anything());
     });
 
     it('should capture AccessLogID from the response when not already set', () => {
@@ -962,6 +1115,24 @@ describe('PatientDataManagementComponent', () => {
       create();
 
       expect(() => component.ngOnInit()).not.toThrow();
+    });
+
+    it('should NOT log Access again for the same tab if it is re-selected after initial open', () => {
+      create(MidasFunctions.CFAC); // opens directly on Change Encounter Facility
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
+      });
+
+      // Back on the tab the page originally opened on and already logged Access for — no second entry.
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
   });
 
@@ -1086,6 +1257,129 @@ describe('PatientDataManagementComponent', () => {
       });
 
       expect(recordDelete.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should release the Change Encounter Facility record lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.ChangeEncounterFacility);
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+      encFacilityChange.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+    });
+
+    it('should release the Move Encounter record lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MoveEncounter);
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+      encMove.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+
+      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+    });
+
+    it('should release the Merge Encounter session lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), mergeLockHeld: true });
+      encMerge.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+
+      expect(encMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should release the Merge Patient lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MergePatient);
+      component.onMergePatientStateChange({ ...emptyMergePatientState(), lockHeld: true } as any);
+      patMerge.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
+      });
+
+      expect(patMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should not call any release endpoint when switching tabs while nothing is locked', () => {
+      create();
+      component.ngOnInit();
+      encFacilityChange.releaseLock.calls.reset();
+      encMove.releaseLock.calls.reset();
+      encMerge.releaseLock.calls.reset();
+      recordDelete.releaseLock.calls.reset();
+      patMerge.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      expect(encFacilityChange.releaseLock).not.toHaveBeenCalled();
+      expect(encMove.releaseLock).not.toHaveBeenCalled();
+      expect(encMerge.releaseLock).not.toHaveBeenCalled();
+      expect(recordDelete.releaseLock).not.toHaveBeenCalled();
+      expect(patMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should log an Access entry for each new tab reached by switching, not just the one the page opened on', () => {
+      create(MidasFunctions.CFAC); // opens directly on Change Encounter Facility
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.MVENC);
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.MG);
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.PTDEL);
+    });
+
+    it('should log Access only once for a tab even if the user switches to it, away, and back to it again later', () => {
+      create(MidasFunctions.MVENC); // opens directly on Move Encounter
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergeEncounter), index: 3 },
+      });
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      accessLogService.addAuditLog.calls.reset();
+
+      // Back to Merge Encounter a second time — already logged once, must not log again.
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergeEncounter), index: 3 },
+      });
+
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
   });
 
