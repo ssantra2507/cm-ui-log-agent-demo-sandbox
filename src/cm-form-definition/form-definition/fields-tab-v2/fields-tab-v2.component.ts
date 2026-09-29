@@ -31,11 +31,13 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
+import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
 import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
 /** One selectable response type as returned by `FormDefinitionService.ResponseType()`. */
@@ -87,6 +89,24 @@ const DICTIONARY_RESPONSE_TYPES = new Set(['DROP DOWN SINGLE SELECT', 'SELECT SI
 
 /** Default dictionary for those types — mirrors `ResponseSelectMultipleComponent.defaultValue`. */
 const DEFAULT_FOCUS_DICTIONARY = { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' };
+
+/**
+ * Response types that are incomplete until their Customizations panel is filled in: the Computed
+ * (Calculation) reference-field table, the Categorical / Radio Group tables and the Elapsed family's
+ * start/end fields. Picking one of these is what makes the panel mandatory, so `onResponseTypeChange`
+ * opens it rather than leaving a half-configured field behind a collapsed chevron.
+ *
+ * Deliberately *not* the dictionary types: `syncDefaultDictionary` already writes a usable default for
+ * those, so their panel is optional.
+ */
+const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
+  'COMPUTED',
+  'CATEGORICAL',
+  'RADIO GROUP',
+  'ELAPSED DAYS',
+  'ELAPSED TIME',
+  'ELAPSED COMBINED DAYS/TIME',
+]);
 
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
 type KeyedRow = FormGroup & { [GRID_ROW_KEY]?: number };
@@ -179,6 +199,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * The "Cannot Save Form" toast raised when a row-creating action is refused. Injected rather than
+   * constructor-taken because the constructor's parameter list is already the shell's contract surface,
+   * and this is the same shape the Rules tab uses for the identical guard (`RulesTabComponent`).
+   */
+  private readonly toastService = inject(ToastNotificationService);
 
   /** Response-type options for a normal Form Definition. */
   readonly responseTypes = signal<ResponseTypeOption[]>([]);
@@ -535,8 +562,45 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
 
+  /**
+   * "New" here means *never saved*, not "no rows cached". `fieldsData` is seeded from this pill's
+   * IndexedDB store, and the shell writes the in-progress `fieldsTab` straight back into that same store
+   * (`FormDefinitionComponent.getSessionData()` → `Criteria`, on pill switch / navigate away), so a
+   * brand-new definition the user has already added one row to comes back with a *non-empty*
+   * `fieldsData`. Testing `size === 0` therefore stopped warning as soon as the tab had been touched —
+   * which is the ELAPSED/COMPUTED/CATEGORICAL warning going missing.
+   *
+   * The server stamps `LocationToStore` when a field is really saved (`copyRow` clears it again for the
+   * copy, line ~1649), so "no stored row carries a `LocationToStore`" is the test for a definition with
+   * nothing saved behind it — regardless of how many unsaved rows are cached.
+   */
+  private hasSavedFields(): boolean {
+    for (const data of this.fieldsData) {
+      if (data?.LocationToStore) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Has this Focus Definition ever been saved? The OID is the primary answer and `hasSavedFields()` only
+   * a fallback: the server does **not** stamp `LocationToStore` on every saved field — a definition still
+   * in Draft leaves it empty (`mmFocusDD.MAC`: `I (LocationToStore="")&(DraftMode) Q`) — so rows alone
+   * left the ELAPSED/COMPUTED/CATEGORICAL warning firing *after* a successful save, telling the user to
+   * do the thing they had just done.
+   *
+   * `formOID` is `<= 0` only for a definition with nothing behind it on the server (a new pill takes a
+   * synthetic negative slot, see `FormDefinitionComponent.isNewFormSlot`), and the shell writes the real
+   * OID straight onto this component the moment the first save returns (`rewriteURL`, line ~2684) — so
+   * the warning stops on the same tick the definition becomes saveable-against, with no store re-read.
+   */
+  private isSavedDefinition(): boolean {
+    return this.formOID > 0 || this.hasSavedFields();
+  }
+
   private isExcludedForNewDefinition(responseType: string): boolean {
-    return this.fieldsData.size === 0 && ExcludeList.ExcludeFromNew.includes(responseType);
+    return !this.isSavedDefinition() && ExcludeList.ExcludeFromNew.includes(responseType);
   }
 
   private warnExcludedFromNew(responseType: string): void {
@@ -883,8 +947,136 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!blocking) {
       return false;
     }
-    this.revealPanelErrors(blocking);
+    this.revealBlockingPanel(blocking);
     return true;
+  }
+
+  /**
+   * Collapse the open Customizations panel, if there is one. Called by the shell as a save goes ahead: the
+   * panel is a transient editing surface, so the definition the user gets back — and the copy the server
+   * stores — should have it closed rather than re-opened by hydration off `isCustomize`.
+   *
+   * Nothing is committed here. The panel edits the row's *own* controls, so whatever was typed in it is
+   * already in the FormArray by the time Save is clicked.
+   *
+   * An invalid panel is left open: it is what the user has to go back to, and the save it would have been
+   * closed for cannot have got this far (the row is INVALID, so `theForm` is too).
+   */
+  public closeOpenConfigPanel(): void {
+    const row = this.openConfigRow();
+    if (!row || this.isOpenPanelInvalid(row)) {
+      return;
+    }
+    this.collapseConfigPanel(row);
+  }
+
+  /**
+   * Collapse `row`'s panel, whatever state it is in. Callers own the decision to close; the only one that
+   * may close an *invalid* panel is the excluded-for-new revert in `onResponseTypeChange`, where the errors
+   * belong to a response type the row no longer has.
+   */
+  private collapseConfigPanel(row: FormGroup): void {
+    // `isCustomize` is cleared here rather than left to the grid's `rowCollapsed` handler: `collapseRow`
+    // settles asynchronously, and the save payload — which reads that flag — is built from this same call
+    // stack. The handler still runs afterwards and is idempotent.
+    this.setCustomizeFlag(row, false);
+    this.grid?.instance?.collapseRow(this.rowKey(row));
+    this.configReady.set(false);
+    this.detectChanges();
+  }
+
+  /**
+   * Refuse a row-creating action while the open Customizations panel holds unresolved errors, and take
+   * the user to what they have to fix.
+   *
+   * Adding a field on top of an uncommitted panel is the one case the shell's own `Add Row` button
+   * cannot catch: it is disabled on `FieldTabService.tabvalid`, which this component publishes from
+   * `fieldsTab.status` on discrete *row* events only — a panel edit (an empty Calculation row, a
+   * backtick in Prompt) never republishes it, so the button stays enabled over a broken panel.
+   *
+   * The reveal plus the toast together are what make the refusal legible; the panel can be scrolled far
+   * out of the viewport, where marking its controls touched on its own would be invisible. Same shape as
+   * the Rules tab's `onAddRuleMenu` → `blockOnInvalidRow` guard.
+   */
+  private blockedByOpenPanel(): boolean {
+    const blocking = this.blockingPanelRow(null);
+    if (!blocking) {
+      return false;
+    }
+    this.revealBlockingPanel(blocking);
+    // Deferred a tick so the errors `revealBlockingPanel` just revealed have rendered before they are
+    // counted for the toast's wording ("A problem was found" vs "Multiple problems found").
+    setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+    return true;
+  }
+
+  /**
+   * Bring a blocking panel back to the user: select its row, make sure it is still expanded, show its
+   * inline errors and scroll it into view. No toast — each caller words its own (the shell's `Preview`
+   * raises one of its own after `hasBlockingOpenPanel`).
+   */
+  private revealBlockingPanel(row: FormGroup): void {
+    const key = this.rowKey(row);
+    this.selectedRow.set(row);
+    this.grid?.instance?.selectRows?.([key], false);
+    // Defensive, and explicitly against `false`: a grid whose `isRowExpanded` is unavailable must be left
+    // alone rather than expanded, since `openConfigRow` is only ever set from the expanded handler and the
+    // panel is therefore already open on every path that reaches here.
+    if (this.grid?.instance?.isRowExpanded?.(key) === false) {
+      this.grid?.instance?.expandRow?.(key);
+    }
+    // Before `revealPanelErrors`, which runs change detection: the scroll captures the grid instance up
+    // front and measures in a promise callback, so the errors are rendered by the time it positions.
+    this.scrollPanelIntoView(row);
+    this.revealPanelErrors(row);
+  }
+
+  /**
+   * Open a row's Customizations panel because its response type needs configuring, and scroll it into
+   * view. Idempotent, and never *steals* the panel: when another row's panel is refusing to close, that
+   * row is revealed instead, exactly as `toggleConfig` does for a manual chevron click.
+   *
+   * Deferred a tick by the caller: the response type is changed from a grid cell editor, and expanding
+   * the row while DevExtreme is still closing that editor drops the expand.
+   */
+  private openConfigForRequiredType(row: FormGroup): void {
+    if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
+      return;
+    }
+    const blocking = this.blockingPanelRow(row);
+    if (blocking) {
+      this.revealPanelErrors(blocking);
+      return;
+    }
+    this.selectedRow.set(row);
+    this.grid?.instance?.collapseAll?.(-1);
+    this.grid?.instance?.expandRow?.(this.rowKey(row));
+    this.scrollPanelIntoView(row);
+  }
+
+  /**
+   * Scroll a row's Customizations panel into view. `navigateToRow` positions the row even when virtual
+   * row rendering has dropped it from the DOM; `scrollIntoView` only supplies the smooth animation
+   * afterwards, and only when the row is not already fully in view.
+   *
+   * `block: 'start'` rather than `focusRowNameInput`'s `'nearest'`: the panel renders as a second DOM row
+   * *below* the data row, so aligning the data row to the top is what brings the panel itself into view.
+   * Deliberately not `revealAndFocusRow` — that focuses the Field Name input, which is outside the panel
+   * and so the wrong target when the errors are inside it.
+   */
+  private scrollPanelIntoView(row: FormGroup): void {
+    const instance = this.grid?.instance;
+    const key = this.rowKey(row);
+    if (!instance || key === undefined) {
+      return;
+    }
+    Promise.resolve(instance.navigateToRow?.(key)).then(() => {
+      const rowIndex = this.rows().indexOf(row);
+      const rowElement = rowIndex >= 0 ? (instance.getRowElement?.(rowIndex)?.[0] as HTMLElement) : undefined;
+      if (rowElement && !this.isRowFullyVisible(rowElement)) {
+        rowElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
 
   /** Public entry point for external (save-handler) calls to mark all invalid rows as touched on failed save. */
@@ -1396,6 +1588,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.isInquiryMode()) {
       return;
     }
+    // Ahead of every mutation below, so a refusal leaves the tab exactly as it was — no inserted row, no
+    // moved selection, no republished validity. Covers all four callers: the three shell subjects
+    // (`initShellActions`) and the empty-state Add Row button.
+    if (this.blockedByOpenPanel()) {
+      return;
+    }
     const index = Math.min(Math.max(at, 0), this.fieldsTab?.length ?? 0);
     let row: FormGroup;
     this.suppressRowEvents++;
@@ -1466,6 +1664,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (!source || this.isInquiryMode()) {
       return;
     }
+    // Before the `source.invalid` branch: an open panel elsewhere blocks the duplicate regardless of
+    // whether the row being duplicated is itself clean.
+    if (this.blockedByOpenPanel()) {
+      return;
+    }
 
     if (source.invalid) {
       source.markAllAsTouched();
@@ -1501,6 +1704,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   public openCopyFieldsLookup(): void {
     if (this.isInquiryMode()) {
+      return;
+    }
+    // Refused up front rather than after the lookup has been answered: `appendCopiedFields` pushes rows
+    // the same way `addRow` inserts one, and letting the user pick a definition first only to drop the
+    // result would read as the lookup having failed.
+    if (this.blockedByOpenPanel()) {
       return;
     }
     const selectionMode: 'single' | 'multiple' = 'single';
@@ -1678,8 +1887,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.suppressRowEvents > 0) {
       return;
     }
-    const nameControl = row?.get('ResponseValidation')?.get('Name');
+    const responseValidation = row?.get('ResponseValidation');
+    const nameControl = responseValidation?.get('Name');
     const previous = nameControl?.value;
+    // Snapshot of the whole term, not just its `Name`: the excluded-for-new branch below puts the row back
+    // the way it was, and `ResponseValidation` carries the `OID` and `Code` the save payload needs beside it.
+    const previousTerm = responseValidation?.value as { Name: string; OID: string; Code: string };
     if (value !== undefined) {
       this.suppressRowEvents++;
       try {
@@ -1691,13 +1904,28 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const selected = nameControl?.value;
     if (selected !== previous && this.isExcludedForNewDefinition(selected)) {
       this.warnExcludedFromNew(selected);
-        setTimeout(() => {
+      setTimeout(() => {
         this.suppressRowEvents++;
         try {
-          row.get('ResponseValidation')?.patchValue({ Name: '', OID: '', Code: '' });
+          // Back onto the type the row already had, rather than blanking it (legacy's `previousResponseType`):
+          // the warning's own instruction is "Save the Focus Definition first", so the definition has to stay
+          // saveable — and `ResponseValidation.Name` is `Validators.required`, so a blanked row would fail the
+          // save gate and leave the user with no way to follow it. A row that never had a type still ends up
+          // blank; there is nothing valid to go back to.
+          responseValidation?.patchValue(previousTerm);
         } finally {
           this.suppressRowEvents--;
         }
+        // The panel belongs to the type the user has just been refused, so it closes with the revert. Closed
+        // even when invalid, unlike `closeOpenConfigPanel`: its errors are for a response type this row no
+        // longer has, and left open it would block every later expand through `blockingPanelRow`.
+        if (this.isConfigOpen(row)) {
+          this.collapseConfigPanel(row);
+        }
+        // Deliberately no `publishTabValidity()` here: the refusal is a warning, not a validation failure,
+        // and republishing would disable the shell's Add Row (it reads `tabvalid`) off the back of a change
+        // that was undone. The revert puts the row back on the type it already had, so there is no new
+        // problem to report.
         this.detectChanges();
       });
       return;
@@ -1724,8 +1952,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.refreshMemberOfNames();
     this.invalidateMemberOfOptions();
     this.markRowEdited(row);
+    // `CategoricalSourceField` is required *conditionally* on the response type (see
+    // `FieldTabService.categoricalSourceFieldRequired`), and Angular re-runs a control's validators only
+    // when that control itself changes — so switching a row into (or out of) CATEGORICAL has to ask for the
+    // recheck, or the row's status keeps whatever the previous type left behind and the save gate reads it
+    // as clean. `emitEvent: false` still propagates the new status up to the row and the FormArray.
+    row?.get('CategoricalSourceField')?.updateValueAndValidity({ emitEvent: false });
     this.publishTabValidity();
     this.detectChanges();
+    // The panel is where this type's required configuration lives, so it is opened for the user rather
+    // than left behind a chevron — a Computed field with no reference rows, or an Elapsed field with no
+    // start/end, is only invalid *once the panel has been visited*, which is how such a row used to reach
+    // save. See `CONFIG_REQUIRED_RESPONSE_TYPES`.
+    if (selected !== previous && CONFIG_REQUIRED_RESPONSE_TYPES.has(selected)) {
+      setTimeout(() => this.openConfigForRequiredType(row));
+    }
   }
 
   /**

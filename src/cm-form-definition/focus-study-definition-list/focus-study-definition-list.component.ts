@@ -4,7 +4,16 @@ import { Router } from '@angular/router';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusImportResult, FocusImportStatus, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  AccessLog,
+  AccessLogAction,
+  AccessLogApplication,
+  FocusCriteriaDefn,
+  FocusDefnCriteriaOrigin,
+  FocusImportResult,
+  FocusImportStatus,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { EMPTY, Subject, catchError, map, of, switchMap, take } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -28,7 +37,14 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { PillEntity } from 'src/cm-model/core';
-import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import {
+  AccessLogService,
+  AuthenticationService,
+  EncounterService,
+  LockingService,
+  OpenitemsService,
+} from 'src/cm-services/public-api';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -126,6 +142,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   private readonly toastr = inject(ToastrService);
   private readonly encounterService = inject(EncounterService);
   private readonly formDefinitionService = inject(FormDefinitionService);
+  private readonly accesslogService = inject(AccessLogService);
 
   /** Hidden file picker — Import has no visible input of its own. */
   private readonly importInput = viewChild<ElementRef<HTMLInputElement>>('importFile');
@@ -798,13 +815,60 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
         })
       )
       .subscribe({
-        next: () => {
+        next: (newOID: number) => {
+          // Audited before the toast/refetch: `loadList` is the only other work on this path and it
+          // does not tear the component down, but the log belongs with the write that caused it.
+          this.logDuplicateAccess(result.name, newOID);
           // The copy is LISTED, not opened — no new pill.
           this.toastService.genericToast('Focus study duplicated', '', 'success');
           this.loadList();
         },
         error: () => this.toastService.genericToast('Duplicate failed', '', 'warning'),
       });
+  }
+
+  /**
+   * The duplicate's audit row.
+   *
+   * **Directed:** a duplicate is audited *exactly as creating a new focus study* — one `Create` row
+   * naming the **copy**, `DataSaved: true`. Nothing about the source definition is logged, and there is
+   * no second row.
+   *
+   * Legacy gets this for free because "copy from" opens the editor
+   * (`Focus/UserFormDefinition.vb:6540-6560`), so the copy inherits that form's entry/exit logs. Here the
+   * copy is created and listed without ever opening a pill, so this listing has to post the row itself —
+   * which is why the row was missing entirely.
+   *
+   * `EntryLog: true` — a new, self-contained row. Never `false`: Cache takes `OID` on an exit log as a raw
+   * `^MPLOG` subscript and rewrites *that* row's associated-log pointer (`src/mac/mmAccessLog.MAC:139-140`)
+   * instead of appending, which is the same mechanism that made repeat saves invisible in the audit report.
+   * `OID` is inert on an entry row (`mmAccessLog.MAC:118-119`) and carries the new definition's OID only
+   * for symmetry with the editor's posts; a Focus Definition row is identified by `FocusName`
+   * (`mmAccessLog.MAC:121`).
+   *
+   * `FunctionCode` is `FD` — the same function the editor is opened under for a new definition
+   * (`:672`), and legacy's `MidasObj.CurrentFunction.Code` there. Not `FDE`/`FDI`, which gate
+   * Export/Import only.
+   *
+   * Posted from a listing, so there is no `ModuleComponent` audit machinery to reuse
+   * (`OpenComponent` has none) — `accesslogService.addAuditLog` is the direct equivalent, as in
+   * `cm-registration/member-relations/member-relations.component.ts:1038-1043`.
+   *
+   * @param name the copy's name, as typed in the Duplicate modal
+   * @param newOID the OID `UserFormDefnSet` allocated for the copy
+   */
+  private logDuplicateAccess(name: string, newOID: number): void {
+    const log: AccessLog = GetDefaultAccessLog();
+    log.Action = AccessLogAction.Create;
+    log.DataSaved = true;
+    log.EntryLog = true;
+    log.OID = newOID ?? 0;
+    log.FunctionCode = MidasFunctions.FD;
+    log.FocusName = name ?? '';
+    log.Application = AccessLogApplication.Web;
+    this.subSink.sink = this.accesslogService.addAuditLog(log).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   /**
