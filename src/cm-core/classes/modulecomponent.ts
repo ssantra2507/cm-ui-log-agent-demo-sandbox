@@ -942,8 +942,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param theData is the form data
    * @param accessLog is access log data
    * @param closeDirtyForm is a flag for determining if a dirty form should be closed without saving
+   * @param customMessage overrides the modal's default message text (e.g. so a multi-tab shell like
+   * Patient Data Management can name which tab is dirty) without changing anything else about this
+   * modal — every other caller leaves it undefined and sees the exact original wording.
    */
-  cancelForm(theForm: UntypedFormGroup, theData: T, accessLog?: AccessLog, closeDirtyForm: boolean = false) {
+  cancelForm(
+    theForm: UntypedFormGroup,
+    theData: T,
+    accessLog?: AccessLog,
+    closeDirtyForm: boolean = false,
+    customMessage?: string
+  ) {
     this.closeEvent = 'Cancel';
     if (
       (theForm.dirty || this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty')) &&
@@ -954,7 +963,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Unsaved Changes',
-          message: 'Would you like to save your changes before closing this page?',
+          message: customMessage ?? 'Would you like to save your changes before closing this page?',
           icon: MessageIcon.warning,
           responseButtons: [
             { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },

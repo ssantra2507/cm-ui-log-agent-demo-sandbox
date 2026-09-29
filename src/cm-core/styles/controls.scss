@@ -790,10 +790,12 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   display: block;
   visibility: visible;
-  left: 0.313rem;
+  top: 100%;
+  left: 0;
   height: auto;
-  width: 95%;
+  width: 100%;
   border-radius: 0;
+  z-index: 1000;
 }
 
 /** no results style for dropdown for multi select dictionary - BD 2/27/2020 **/
@@ -801,10 +803,12 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   display: block;
   visibility: visible;
-  left: 0rem;
+  top: 100%;
+  left: 0;
   height: auto;
-  width: 95%;
+  width: 100%;
   border-radius: 0;
+  z-index: 1000;
 }
 
 .grid-header-border {
