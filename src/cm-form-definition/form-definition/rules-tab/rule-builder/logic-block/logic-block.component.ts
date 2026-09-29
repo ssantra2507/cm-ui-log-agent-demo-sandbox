@@ -878,6 +878,14 @@ export class LogicBlockComponent implements OnChanges {
     return String(fieldTerm?.Name || userEntered || dictTerm?.Code || '');
   }
 
+  /** The option id (`FieldTerm.OID` / `FieldID` — the CATEGORICAL `Identifier` / RADIO GROUP `RadioButtonID`)
+   * a `'dictionary'` value row holds, or `undefined` when none was persisted (e.g. a rule held in the old
+   * `DictionaryTerm` shape). */
+  private dictLocalHeldId(group: FormGroup): string | undefined {
+    const id = Number((group?.get('FieldTerm')?.value as DictTerm)?.OID) || Number(group?.get('FieldID')?.value) || 0;
+    return id > 0 ? String(id) : undefined;
+  }
+
   /** The `DictTerm` a `'dictionary'` (CATEGORICAL / RADIO GROUP) value row shows — the persisted coded value
    * (see {@link dictLocalHeldCode}) resolved back to its option so `cm-dictionarylocal` can render it, carrying
    * the matching synthetic OID (see {@link categoricalValueDict}) so the control doesn't treat it as blank. */
@@ -1193,11 +1201,14 @@ export class LogicBlockComponent implements OnChanges {
     const merged = [...options];
     // Only a coded ('dictionary') row's held value is a member of this domain — a text/field row's
     // `UserEntered`/`FieldTerm` must not leak into it.
+    // Keep the held option id so re-picking a folded value (another In List row's, or one absent from the
+    // current option list) writes its real `FieldTerm.OID`/`FieldID` rather than 0.
     const heldRows = this.valueKind === 'dictionary' ? (this.valuesArray?.controls ?? []) : [];
     heldRows.forEach((c) => {
       const key = this.dictLocalHeldCode(c as FormGroup);
       if (key && !merged.some((o) => o.key === key)) {
-        merged.push({ key, text: key });
+        const id = this.dictLocalHeldId(c as FormGroup);
+        merged.push({ key, text: key, ...(id ? { id } : {}) });
       }
     });
     this.categoricalValueOptions = merged;

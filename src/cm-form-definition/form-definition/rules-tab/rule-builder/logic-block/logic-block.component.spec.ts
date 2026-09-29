@@ -1494,8 +1494,41 @@ describe('LogicBlockComponent', () => {
       component['refreshCategoricalOptions']();
       expect(component['categoricalValueOptions']).toEqual([
         { key: 'A', text: 'A' },
-        { key: '50', text: '50' },
+        { key: '50', text: '50', id: '3' },
       ]);
+    });
+
+    it('should fall back to FieldID for the folded option id and omit it when none was held', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [
+          { FieldTerm: { OID: 0, Code: '', Name: '50' }, FieldID: 12, UserEntered: '50' },
+          { DictionaryTerm: { OID: 0, Code: 'B', Name: 'B' } },
+        ],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions']).toEqual([
+        { key: '50', text: '50', id: '12' },
+        { key: 'B', text: 'B' },
+      ]);
+    });
+
+    it('should write the held option id when a folded value is re-picked on another In List row', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [{ FieldTerm: { OID: 3, Code: '', Name: '50' }, FieldID: 3, UserEntered: '50' }, {}],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      component.onDictLocalValueChange(1, { OID: 1, Code: '50', Name: '50' });
+      const group = component.valuesArray.at(1) as FormGroup;
+      expect(group.get('FieldTerm')!.value).toEqual({ OID: 3, Code: '', Name: '50' });
+      expect(group.get('FieldID')!.value).toBe(3);
     });
 
     it('should not fold a non-dictionary row value into the coded domain', () => {
