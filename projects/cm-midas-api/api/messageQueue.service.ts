@@ -25,7 +25,6 @@ import { MessageQueueLogRequest } from '../model/messageQueueLogRequest';
 import { MessageQueueRequest } from '../model/messageQueueRequest';
 import { MessageQueueResult } from '../model/messageQueueResult';
 import { MessageQueueCounts } from '../model/messageQueueCounts';
-import { MessageQueueCountsRequest } from '../model/messageQueueCountsRequest';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -322,14 +321,17 @@ export class MessageQueueService {
      * Gets message counts per queue type for the filter sidebar display.
      * New feature from the prototype (MCM-AWS-Proto-2026-06/message-queue).
      *
-     * @param body
+     * Uses the same MessageQueueRequest payload as getMessageQueueMessages to ensure
+     * counts use exactly the same filters (date range, variables, contains text, etc.).
+     *
+     * @param body MessageQueueRequest with the same filters as the main query
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getMessageQueueCounts(body?: MessageQueueCountsRequest, observe?: 'body', reportProgress?: boolean): Observable<MessageQueueCounts>;
-    public getMessageQueueCounts(body?: MessageQueueCountsRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MessageQueueCounts>>;
-    public getMessageQueueCounts(body?: MessageQueueCountsRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MessageQueueCounts>>;
-    public getMessageQueueCounts(body?: MessageQueueCountsRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe?: 'body', reportProgress?: boolean): Observable<MessageQueueCounts>;
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<MessageQueueCounts>>;
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<MessageQueueCounts>>;
+    public getMessageQueueCounts(body?: MessageQueueRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         let headers = this.defaultHeaders;
 

@@ -48,8 +48,9 @@
       <span class="search-label">Match</span>
       <button
         type="button"
-        class="tab-button active"
-        disabled
+        class="tab-button"
+        [class.active]="matchMode() === 'contains'"
+        (click)="setMatchMode('contains')"
         [attr.data-testid]="'message-detail-tab-contains'"
       >
         Contains
@@ -57,7 +58,8 @@
       <button
         type="button"
         class="tab-button"
-        disabled
+        [class.active]="matchMode() === 'does-not-contain'"
+        (click)="setMatchMode('does-not-contain')"
         [attr.data-testid]="'message-detail-tab-not-contain'"
       >
         Does not contain

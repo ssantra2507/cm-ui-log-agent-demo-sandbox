@@ -10,10 +10,11 @@
  * Do not edit the class manually.
  */
 
-export interface MessageQueueErrorRequest { 
+export interface MessageQueueErrorRequest {
     Code?: string;
     Namespace?: string;
     ContainsMode?: string;
     Contains?: boolean;
     ContainsText?: string;
+    Variables?: Array<string>;
 }

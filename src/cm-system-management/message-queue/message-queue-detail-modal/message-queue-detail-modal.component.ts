@@ -39,6 +39,7 @@ export class MessageQueueDetailModalComponent implements OnInit {
   readonly searchControl = new FormControl('');
   readonly searchTerm = signal('');
   readonly activeTab = signal<'name' | 'data'>('name');
+  readonly matchMode = signal<'contains' | 'does-not-contain'>('contains');
 
   /** All variables from the message. */
   readonly allVariables = signal<MessageQueueErrorVariable[]>([]);
@@ -94,10 +95,11 @@ export class MessageQueueDetailModalComponent implements OnInit {
     return parts.length > 0 ? parts.join('\n') : 'No error message available';
   });
 
-  /** Filtered variables based on search term and active tab. */
+  /** Filtered variables based on search term, active tab, and match mode. */
   readonly filteredVariables = computed(() => {
     const term = this.searchTerm().toLowerCase().trim();
     const tab = this.activeTab();
+    const mode = this.matchMode();
     const variables = this.allVariables();
 
     if (!term) {
@@ -105,11 +107,15 @@ export class MessageQueueDetailModalComponent implements OnInit {
     }
 
     return variables.filter((v) => {
+      let matches = false;
       if (tab === 'name') {
-        return v.Variable?.toLowerCase().includes(term);
+        matches = v.Variable?.toLowerCase().includes(term) ?? false;
       } else {
-        return v.Value?.toLowerCase().includes(term);
+        matches = v.Value?.toLowerCase().includes(term) ?? false;
       }
+
+      // Apply match mode: contains (keep matches) or does-not-contain (invert matches)
+      return mode === 'contains' ? matches : !matches;
     });
   });
 
@@ -132,6 +138,10 @@ export class MessageQueueDetailModalComponent implements OnInit {
 
   setActiveTab(tab: 'name' | 'data'): void {
     this.activeTab.set(tab);
+  }
+
+  setMatchMode(mode: 'contains' | 'does-not-contain'): void {
+    this.matchMode.set(mode);
   }
 
   /** Downloads the variables table as CSV. */

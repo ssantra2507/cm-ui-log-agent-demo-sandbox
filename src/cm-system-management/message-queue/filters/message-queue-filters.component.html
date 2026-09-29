@@ -171,37 +171,6 @@
       </label>
     </div>
 
-    <div class="filter-section" [class.filter-section-disabled]="!anyTypeChecked()">
-      <div class="filter-section-heading">Search Errors for Variable(s)</div>
-
-      @for (row of variables().controls; track $index) {
-        <div class="variable-row d-flex align-items-start gap-1">
-          <cm-text
-            [formControl]="variableControl($index)"
-            [maxlength]="60"
-            class="flex-grow-1"
-            [attr.data-testid]="'message-queue-variable-' + $index"
-          ></cm-text>
-          <sympl-tertiary-button
-            icon="si-x"
-            type="button"
-            (click)="removeVariable.emit($index)"
-            [attr.data-testid]="'message-queue-variable-remove-' + $index"
-          ></sympl-tertiary-button>
-        </div>
-        @if (variableError($index)) {
-          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ variableError($index) }}</span>
-        }
-      }
-
-      <sympl-tertiary-button
-        text="+ Add variable"
-        type="button"
-        [disabled]="!canAddVariableRow()"
-        (click)="addVariable.emit()"
-        [attr.data-testid]="'message-queue-add-variable'"
-      ></sympl-tertiary-button>
-    </div>
   }
 
   <div class="filter-section wrap-text-section">
