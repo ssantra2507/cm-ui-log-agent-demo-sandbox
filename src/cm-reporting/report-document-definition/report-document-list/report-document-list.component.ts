@@ -111,8 +111,9 @@ export class ReportDocumentListComponent {
   readonly totalCount = signal(0);
 
   readonly columns = signal<ListColumn[]>([
-    { field: 'name', header: 'Name', width: '58%' },
-    { field: 'reportType', header: 'Type', width: '24%' },
+    { field: 'name', header: 'Name', width: '53%' },
+    { field: 'reportType', header: 'Type', width: '14%' },
+    { field: 'lastModified', header: 'Last Modified', width: '15%' },
   ]);
 
   readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.pageSize()));

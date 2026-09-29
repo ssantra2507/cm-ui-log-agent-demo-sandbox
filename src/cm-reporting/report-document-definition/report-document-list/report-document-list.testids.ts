@@ -9,6 +9,7 @@ export const ReportDocumentListTestIds = {
   table: 'report-document-list-table',
   rowName: 'report-document-list-row-name',
   rowType: 'report-document-list-row-type',
+  rowLastModified: 'report-document-list-row-last-modified',
   rowOpen: 'report-document-list-row-open',
   rowDuplicate: 'report-document-list-row-duplicate',
   rowExport: 'report-document-list-row-export',
