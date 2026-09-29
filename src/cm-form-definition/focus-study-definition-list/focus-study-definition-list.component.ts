@@ -719,6 +719,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     }
     this.loading.set(true);
     let lockId = 0;
+    let savedName = ''; // post-mutation name (`@` appended/stripped) — what the audit row carries
 
     this.subSink.sink = this.focusService
       .getUserFormDefinition(oid, false)
@@ -734,7 +735,9 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
             this.toastService.genericToast('Cannot complete action', dto.LockMessage, 'warning');
             return EMPTY;
           }
-          return this.focusService.setUserFormDefinition(mutate(dto), 0);
+          const payload = mutate(dto);
+          savedName = payload?.Name ?? '';
+          return this.focusService.setUserFormDefinition(payload, 0);
         }),
         finalize(() => {
           if (lockId > 0) {
@@ -745,11 +748,39 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
       )
       .subscribe({
         next: () => {
+          this.logMutateAccess(oid, savedName);
           this.toastService.genericToast(successMsg, '', 'success');
           this.loadList(); // reload, never patch (§6.5 contract rule 4)
         },
         error: () => this.toastService.genericToast('Action failed', '', 'warning'),
       });
+  }
+
+  /**
+   * The Activate/Deactivate audit row — **directed:** the same `Modify` row a save inside the editor
+   * posts, because it is the same write. Legacy has no headless toggle: `btnAddActDeact_Click`
+   * (`Focus/FocusDefinition.vb:2438`) only flips the `@` and `MakeFormDirty()`
+   * (`Utilities/MaintenanceBaseForm.vb:300-325`, auto-save deliberately commented out), so legacy's row
+   * is the editor's ordinary save row. Moving the toggle to the listing dropped it.
+   *
+   * Called from the save's `next`, not before it — the toggle aborts on `LockMessage`, and a rejected
+   * toggle must not be audited as a change. `EntryLog: true` / inert `OID`: same contract as
+   * `logDuplicateAccess`.
+   *
+   * @param name the name as saved, so the row shows the `@` state the action produced
+   */
+  private logMutateAccess(oid: number, name: string): void {
+    const log: AccessLog = GetDefaultAccessLog();
+    log.Action = AccessLogAction.Modify;
+    log.DataSaved = true;
+    log.EntryLog = true;
+    log.OID = oid ?? 0;
+    log.FunctionCode = MidasFunctions.FD;
+    log.FocusName = name ?? '';
+    log.Application = AccessLogApplication.Web;
+    this.subSink.sink = this.accesslogService.addAuditLog(log).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   /** Duplicate is modal-first: nothing is requested until the user confirms. */
