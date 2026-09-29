@@ -1232,7 +1232,7 @@ export class RulesTabService {
       .map((c) => ({
         key: (c?.CodedValue ?? c?.DisplayValue ?? '').toString(),
         text: (c?.DisplayValue ?? c?.CodedValue ?? '').toString(),
-        id: c?.Identifier ?? undefined,
+        ...(c?.Identifier != null ? { id: c.Identifier } : {}),
       }));
     if (categorical.length) {
       return categorical;
@@ -1242,7 +1242,7 @@ export class RulesTabService {
       .map((r) => ({
         key: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
         text: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
-        id: r?.RadioButtonID ?? undefined,
+        ...(r?.RadioButtonID != null ? { id: r.RadioButtonID } : {}),
       }));
   }
 
