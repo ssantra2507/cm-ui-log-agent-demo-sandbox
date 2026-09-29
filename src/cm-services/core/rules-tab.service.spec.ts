@@ -1041,6 +1041,23 @@ describe('RulesTabService', () => {
       expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: 'Y', text: 'Y' }]);
     });
 
+    it('should carry the RadioButtonID as the option id (legacy FieldTerm.OID, UserFormDefinition.vb:12269)', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [],
+        RadioGroups: [{ RadioButtonID: '12', RadioButtonValue: '50', RadioButtonLabel: 'Fifty', RadioButtonActive: true }],
+      } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: '50', text: '50', id: '12' }]);
+    });
+
+    it('should carry the CategoricalFields Identifier as the option id (legacy FieldTerm.OID, :12225)', () => {
+      const criteria = [{
+        FieldID: 1,
+        CategoricalFields: [{ CodedValue: 'A', DisplayValue: 'Alpha', Identifier: '4' }],
+      } as any];
+      expect(service.getCategoricalValueOptions(1, criteria)[0].id).toBe('4');
+    });
+
     it('should return empty when field not found', () => {
       expect(service.getCategoricalValueOptions(99, [])).toEqual([]);
     });
