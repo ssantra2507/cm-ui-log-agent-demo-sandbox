@@ -1253,6 +1253,50 @@ export class PatientDataManagementComponent
     return this.cachedActiveTabNames;
   }
 
+  /**
+   * Returns the display names of sibling tabs (OTHER than Merge Patient) that are currently using the
+   * specified patient OID(s). Used by Merge Patient to refuse a merge when either the source or destination
+   * patient is already in use by another tab in the same module.
+   *
+   * Checks Move Encounter, Change Encounter Facility, Merge Encounter, and Record Delete tabs.
+   * Does NOT check the Merge Patient tab itself (since the caller is Merge Patient checking its own patients).
+   *
+   * Similar to {@link activePatientDataManagementTabNames} but filtered to specific patient OIDs and
+   * excluding Merge Patient.
+   */
+  siblingTabsUsingPatients(patientOIDs: number[]): string[] {
+    const names: string[] = [];
+    const oidSet = new Set(patientOIDs.filter((oid) => oid > 0));
+
+    if (oidSet.size === 0) {
+      return names;
+    }
+
+    // Change Encounter Facility
+    if (oidSet.has(this.encFacilityChangeState?.sourcePatientOID ?? 0)) {
+      names.push(this.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility));
+    }
+
+    // Move Encounter - check both source and destination
+    const moveSource = this.moveEncounterState?.sourcePatientOID ?? 0;
+    const moveDest = this.moveEncounterState?.destinationPatientOID ?? 0;
+    if (oidSet.has(moveSource) || oidSet.has(moveDest)) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MoveEncounter));
+    }
+
+    // Merge Encounter - check patientOID
+    if (oidSet.has(this.mergeEncounterState?.patientOID ?? 0)) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
+    }
+
+    // Record Delete
+    if (oidSet.has(this.recordDeleteState?.patientOID ?? 0)) {
+      names.push(this.tabLabel(PatientDataManagementTabId.RecordDelete));
+    }
+
+    return names;
+  }
+
   // ---------------------------------------------------------------------------
   // Pill state
   // ---------------------------------------------------------------------------

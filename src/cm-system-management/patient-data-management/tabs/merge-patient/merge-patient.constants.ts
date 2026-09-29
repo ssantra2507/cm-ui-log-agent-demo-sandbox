@@ -28,10 +28,22 @@ export const SAME_PATIENT_MESSAGE = 'The duplicate record and record to keep mus
  * window — the `MPT`/`MENC` lock check, run at that point rather than eagerly on pick. Wording matches
  * legacy `PatEncMerge.vb`'s own refusal so both clients say the same thing. `{name}` is replaced with
  * whichever patient's check came back locked.
+ *
+ * This check runs BEFORE the merge API call to protect against data corruption.
  */
 export const REFERENCING_WINDOWS_MESSAGE =
-  'Close the other windows that are referencing Patient: {name} before attempting this procedure. Data ' +
-  'could be corrupted or lost permanently.';
+  'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: {name} before attempting this merge.';
+
+/**
+ * Shown when clicking Merge finds either the source or destination patient is currently selected in
+ * another tab of the Patient Data Management module (Move Encounter, Change Encounter Facility,
+ * Merge Encounter, or Record Delete).
+ *
+ * Matches Record Delete's `activeSiblingTabsMessage` pattern. Names the specific tabs so the user knows
+ * which ones to clear. This check runs BEFORE the merge API call to protect against data corruption.
+ */
+export const activeSiblingTabsMessage = (tabNames: string[]): string =>
+  `To protect against data corruption, please clear the following Patient Data Management tab(s) before merging: ${tabNames.join(', ')}.`;
 
 /**
  * Shown when either patient has a Patient Explorer pill open in this session. Matches legacy
