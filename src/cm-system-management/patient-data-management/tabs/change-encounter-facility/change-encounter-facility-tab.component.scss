@@ -222,12 +222,19 @@
    * `[scrollable]` mode, which the sibling tab's own comment already ruled out here (no definite height
    * for `scrollHeight="flex"` to resolve against). An opaque background is required on the header cells
    * themselves, not just the `<tr>`, or the rows scrolling underneath show through as the table scrolls.
+   *
+   * `--alloy-comp-color-table-background-subtle` — NOT `--alloy-alias-color-background-default` — is
+   * the token, because it is the one the PrimeNG/Alloy grid theme itself already paints `thead th` with
+   * everywhere this sticky override doesn't exist (Move Encounter's own grid has no header rule at all
+   * and still renders this exact colour). The previous `background-default` value resolved to a
+   * visibly different, lighter background, so this tab's header looked mismatched against every sibling
+   * grid on the page even though nothing else in this block differs from theirs.
    */
   thead th {
     position: sticky;
     top: 0;
     z-index: 1;
-    background-color: var(--alloy-alias-color-background-default, #fff);
+    background-color: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
   }
 
   th:nth-child(1),
