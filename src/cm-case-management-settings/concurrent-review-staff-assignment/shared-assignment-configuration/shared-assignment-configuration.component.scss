@@ -1,0 +1,137 @@
+.sac-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  // The dropdowns are the last thing in the card, and the card is a clipping box, so an open option
+  // list was cut off at its bottom edge. This reserves the panel's height below the fields, which grows
+  // the card enough for the whole list to sit inside it. Keep it at or above
+  // `assignmentFieldMenuHeight`.
+  padding-bottom: 12rem;
+}
+
+// ── Assign Staff By ──
+.sac-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sac-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// The label is the flex row, so the control and its text centre against each other.
+//
+// The global bare `label` rule in cm-core/styles/controls.scss applies bold label typography and a
+// 0.5rem top padding to every label in the app, both of which land here. Resetting them on the row
+// is what `.mirror-sympl-radio-group` does for the same reason.
+.sac-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 0;
+  margin: 0;
+  font-weight: normal;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sac-radio {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--alloy-alias-color-text-primary-default);
+  cursor: pointer;
+}
+
+// Declared on the span itself as well as the row, so the option text is 13px regular regardless of
+// what the inherited label typography does.
+.sac-option-text {
+  font-size: 13px;
+  font-weight: normal;
+  line-height: 1.25;
+  color: var(--alloy-alias-color-text-default);
+}
+
+// ── Assignment fields ──
+// Four columns keeps each dropdown to a quarter of the content width, as in the design. The
+// breakpoints only exist so the fields stay usable on tablet and phone widths.
+.sac-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 991px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 575px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sac-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// ── Pinning the option list below the field ──
+// Alloy renders the list in a `sympl-callout` positioned by Floating UI with the `flip` middleware,
+// which moves the panel above the field as soon as it will not fit below inside this tab's scroll
+// container — that is what had these two opening upwards across the tab strip. `sympl-dropdown`
+// hardcodes the placement and exposes no input for it, so the panel is pinned here instead.
+//
+// Making the field box the callout's offset parent is what gives `top: 100%` its meaning: the bottom
+// edge of the field. The container is otherwise `position: static`, which would leave the callout
+// measured against some ancestor further up the page.
+.sac-field ::ng-deep .sympl-dropdown {
+  position: relative;
+}
+
+// `!important` is doing real work: Floating UI rewrites `top` and `left` inline on the callout on
+// every reposition, and an inline declaration beats a plain rule.
+.sac-field ::ng-deep .sympl-callout {
+  top: 100% !important;
+  left: 0 !important;
+}
+
+// ── Required marker ──
+// Alloy states a required field with an asterisk after its label. The other tabs on this screen lead
+// with it — Pending Reviews' "* Date" — so the marker is moved in front of the label text instead.
+.sac-field ::ng-deep .sympl-label__text--required::after {
+  content: none;
+}
+
+.sac-field ::ng-deep .sympl-label__text--required::before {
+  content: '* ';
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+// Matches the label the two Alloy dropdowns below render for themselves: the design's 12px bold.
+.sac-group-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-alias-color-text-strong, var(--alloy-alias-color-text-default));
+}
+
+.sac-error {
+  font-size: 12px;
+  color: var(--alloy-alias-color-text-danger-default, #b00020);
+}
+
+// ── Dropdown error text ──
+// Alloy's `sympl-error` states the message behind a critical icon (`sympl-icon si-sm
+// sympl-icon--critical si-error`). This card states "Required" as text alone, so the icon is dropped and
+// the message's leading padding — which only existed to clear that icon — goes with it. The screen-reader
+// copy `sympl-error` renders alongside is left in place.
+:host ::ng-deep sympl-error .sympl-icon {
+  display: none;
+}
+
+:host ::ng-deep sympl-error .sympl-error__message {
+  padding-left: 0;
+}

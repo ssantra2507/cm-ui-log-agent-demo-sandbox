@@ -1,0 +1,52 @@
+<div class="container-fluid py-3">
+  <p class="scan-content mb-2">Scans for inpatients discharged within a specified number of days and emails any missing data results to the System Manager group.</p>
+
+  <form [formGroup]="theForm">
+    <div class="row">
+      <div class="col-12 d-flex align-items-end gap-3">
+        <div class="col-md-3">
+        <label class="form-label required" for="numberOfDays">Days prior to today</label>
+        <cm-text
+          id="numberOfDays"
+          formControlName="numberOfDays"
+          cmclass="form-control"
+          maxlength="3"
+          [cmclass]="
+              theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched
+                ? 'form-control form-icon-field-invalid'
+                : 'form-control form-icon-field'
+            "
+        ></cm-text>
+        @if (theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched) {
+          <div class="text-invalid mt-1 error-required">
+            @if (theForm.get('numberOfDays').hasError('required')) {
+              Days is required.
+            } @else if (theForm.get('numberOfDays').hasError('pattern')) {
+              Can't contains ~,^ or \
+            } @else if (theForm.get('numberOfDays').hasError('min') || theForm.get('numberOfDays').hasError('max')) {
+              Days must be between 1 and 999.
+            }
+          </div>
+        }
+      </div>
+      <div class="col-auto btn-margin-bottom">
+        <sympl-primary-button
+          type="button"
+          text="Scan"
+          class="text-nowrap"
+          (click)="runScan()"
+        ></sympl-primary-button>
+      </div>
+      </div>
+    </div>
+  </form>
+
+  @if (scanResultMessage) {
+    <div class="scan-result-message">
+      @if (scanResultHeading) {
+        <span class="fw-bold">{{ scanResultHeading }}</span>
+      }
+      {{ scanResultDetail }}
+    </div>
+  }
+</div>

@@ -710,6 +710,7 @@ export enum DictionaryEnum {
   AllCareManagementDocuments = 'AllCareManagementDocuments',
   ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
   CareManagementDocFunctions = 'CareManagementDocFunctions',
+  TraversibleFunctions='TraversibleFunctions',
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
