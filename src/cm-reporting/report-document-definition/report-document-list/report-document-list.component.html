@@ -46,7 +46,7 @@
                same action — and a name that is not a link cannot promise a navigation the Create Definition
                editor cannot yet honour. -->
           <td
-            style="width: 58%"
+            style="width: 53%"
             class="text-ellipsis"
             [tooltip]="row.name"
             container="body"
@@ -57,7 +57,7 @@
             {{ row.name }}
           </td>
           <td
-            style="width: 24%"
+            style="width: 14%"
             class="text-ellipsis"
             [tooltip]="row.reportType"
             container="body"
@@ -66,6 +66,9 @@
             [attr.data-testid]="testIds.rowType"
           >
             {{ row.reportType }}
+          </td>
+          <td style="width: 15%" class="text-ellipsis" [attr.data-testid]="testIds.rowLastModified">
+            {{ row.lastModified }}
           </td>
           @if (showActionsColumn()) {
             <td class="actions-col" style="width: 18%">

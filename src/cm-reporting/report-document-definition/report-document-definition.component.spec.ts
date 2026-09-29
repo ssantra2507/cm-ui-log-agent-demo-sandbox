@@ -38,9 +38,9 @@ describe('ReportDocumentDefinitionComponent', () => {
   let mockModalService: jasmine.SpyObj<BsModalService>;
 
   const rows = [
-    { oid: 1, name: 'Zebra report', reportType: 'ReporTrack Report' as const },
-    { oid: 2, name: 'Alpha document', reportType: 'ReporTrack Document' as const },
-    { oid: 3, name: 'Beta report', reportType: 'ReporTrack Report' as const },
+    { oid: 1, name: 'Zebra report', reportType: 'ReporTrack Report' as const, lastModified: '' },
+    { oid: 2, name: 'Alpha document', reportType: 'ReporTrack Document' as const, lastModified: '' },
+    { oid: 3, name: 'Beta report', reportType: 'ReporTrack Report' as const, lastModified: '' },
   ];
 
   beforeEach(async () => {
