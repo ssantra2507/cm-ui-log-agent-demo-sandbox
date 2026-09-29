@@ -1284,7 +1284,12 @@ export class FormDefinitionComponent
       // fire a *second* POST on the line immediately preceding its own `router.navigate()`, which
       // `ngOnDestroy` -> `subSink.unsubscribe()` then cancels as the component is torn down
       // (AB#1731676/AB#1733989) - that is the "accesslog call getting cancelled on Save & close" symptom.
-      this.afterSuccessfulSave(true);
+      // `documentGenerateSelected: null` (fourth argument) is what releases the success toaster:
+      // `afterSuccessfulSave` gates it on `documentGenerateSelected === null` (modulecomponent.ts:1960),
+      // so leaving the argument off left it `undefined` and Save & close completed silently. This module
+      // has no document-generation step to defer the toast to, so `null` — "nothing was generated,
+      // announce the save" — is the correct value, matching every other module's call.
+      this.afterSuccessfulSave(true, false, false, null);
     }
   }
 
