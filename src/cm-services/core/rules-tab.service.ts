@@ -476,7 +476,12 @@ export class RulesTabService {
       ),
       IsValue: new FormControl(condition?.IsValue ?? true),
       LogicalOperator: new FormControl(condition?.LogicalOperator || LOGICAL_AND),
-      GroupName: new FormControl(condition?.GroupName ?? ''),
+      GroupName: new FormControl(condition?.GroupName ?? '',{
+        validators: [
+          Validators.maxLength(100),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      }),
       // D-13: group expand state is a *persisted* field. Top-level groups default true to match
       // legacy's `LoadRules` override (:16953); nested groups honour what was saved.
       ExpandNode: new FormControl(condition?.ExpandNode ?? true),
