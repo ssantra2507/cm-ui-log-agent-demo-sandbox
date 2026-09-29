@@ -99,8 +99,12 @@ export interface UserDefnPasswordGroup { PasswordGroups: DictTermRef; }
 export interface UserDefnWorklistReviewerRestriction { WorklistReviewerRestrictions: DictTermRef; }
 /** Inner field is singular — `Role`, not `Roles`. */
 export interface UserDefnRole { Role: DictTermRef; }
-/** Inner field is singular — `Dashboard`. Legacy-only until this task added it to Midas.Models. */
-export interface UserDefnDashboard { Dashboard: DictTermRef; }
+/**
+ * Inner field is singular — `Dashboard`.
+ * Note: Dashboard only has {OID, Name} - no Code property like other DictTermRef types,
+ * because MidasPlus.Dashboard has {Name, Title, OID} but no Code.
+ */
+export interface UserDefnDashboard { Dashboard: { OID: number; Name: string }; }
 export interface UserDefnEntryOrganization { EntryOrganizations: DictTermRef; }
 export interface UserDefnInquiryOrganization { InquiryOrganizations: DictTermRef; }
 export interface UserDefnReportingOrganization { ReportingOrganizations: DictTermRef; }

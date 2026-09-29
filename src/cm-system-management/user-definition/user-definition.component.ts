@@ -10,7 +10,16 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { AbstractControl, AsyncValidatorFn, FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  AsyncValidatorFn,
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, timer } from 'rxjs';
 import { catchError, debounceTime, filter, map, switchMap, take } from 'rxjs/operators';
@@ -252,9 +261,7 @@ export class UserDefinitionComponent
    * on an already-deactivated record (:3288). A `computed()`, not a getter — the standards forbid a
    * template-bound getter doing real work.
    */
-  protected readonly showDeactivate = computed(
-    () => !this.isInquiryMode && this.userOID > 0 && !this.isDeactivated()
-  );
+  protected readonly showDeactivate = computed(() => !this.isInquiryMode && this.userOID > 0 && !this.isDeactivated());
 
   /**
    * Password is mandatory on create, optional on edit — per the engg-task and legacy's
@@ -355,11 +362,7 @@ export class UserDefinitionComponent
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
         // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
         // than via modal on save.
-        UserID: [
-          '',
-          [Validators.required, cv.noInvalidCacheCharacters()],
-          [this.createUserIdUniqueValidator()],
-        ],
+        UserID: ['', [Validators.required, cv.noInvalidCacheCharacters()], [this.createUserIdUniqueValidator()]],
         // Legacy's password rule is SetInvalidCharacters(txtPassword, "~\^") — which is EXACTLY the set
         // noInvalidCacheCharacters() blocks (^ ~ \). So the shared validator is the legacy rule here, not
         // a codebase-standard addition on top of it. Requiredness is applied dynamically in
@@ -497,7 +500,7 @@ export class UserDefinitionComponent
       this.loadReferenceData();
     } else if (hasRestoredReferenceData) {
       // Returning to same pill with restored reference data - instant, no API call needed
-      const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+      const oids = <T>(rows: T[], pick: (row: T) => { OID: number } | null | undefined): number[] =>
         (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
       const restoredUser = this.loadedUser ?? this.theData?.user;
       this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
@@ -506,7 +509,7 @@ export class UserDefinitionComponent
       this.userDataLoaded.set(true); // User data is restored, don't reload
     } else {
       // Returning to same pill but no restored reference data (shouldn't happen, but fallback)
-      const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+      const oids = <T>(rows: T[], pick: (row: T) => { OID: number } | null | undefined): number[] =>
         (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
       const restoredUser = this.loadedUser ?? this.theData?.user;
       this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
@@ -654,11 +657,14 @@ export class UserDefinitionComponent
     // Dashboards use the dashboard service (cached from login), not a dictionary lookup
     const dashboards$ = this.dashboardService.getDashboards().pipe(
       map((dashboards: Dashboard[]) =>
-        dashboards.map((d) => ({
-          OID: d.ID ?? 0,
-          Code: d.Name ?? '',
-          Name: d.Name ?? '',
-        } as UserDefinitionLookupItem))
+        dashboards.map(
+          (d) =>
+            ({
+              OID: d.ID ?? 0,
+              Code: d.Name ?? '',
+              Name: d.Name ?? '',
+            } as UserDefinitionLookupItem)
+        )
       ),
       catchError(() => of([] as UserDefinitionLookupItem[]))
     );
@@ -856,7 +862,7 @@ export class UserDefinitionComponent
 
   /** Reflects the loaded record onto the form. */
   private patchForm(user: UserDefnRecord): void {
-    const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+    const oids = <T>(rows: T[], pick: (row: T) => { OID: number } | null | undefined): number[] =>
       (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
 
     const systemManager = (user.SystemSecurity ?? []).some(
@@ -892,9 +898,7 @@ export class UserDefinitionComponent
           // per-node selection to show — consistent with the System tab hiding the tree in that state.
           SecurityOIDs: systemManager
             ? []
-            : (user.SystemSecurity ?? [])
-                .map((security) => security?.Security?.OID ?? 0)
-                .filter((oid) => oid > 0),
+            : (user.SystemSecurity ?? []).map((security) => security?.Security?.OID ?? 0).filter((oid) => oid > 0),
         },
         [UserDefinitionTabId.Facilities]: {
           AllEntry: user.AllEntryFacilities,
@@ -963,7 +967,7 @@ export class UserDefinitionComponent
    * when opening a user with many selections.
    */
   private sortCheckboxListsBySelection(user: UserDefnRecord): void {
-    const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+    const oids = <T>(rows: T[], pick: (row: T) => { OID: number } | null | undefined): number[] =>
       (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
 
     // Helper to sort items with selected ones first
@@ -972,7 +976,7 @@ export class UserDefinitionComponent
       const selected: UserDefinitionLookupItem[] = [];
       const unselected: UserDefinitionLookupItem[] = [];
 
-      items.forEach(item => {
+      items.forEach((item) => {
         if (selectedSet.has(item.OID)) {
           selected.push(item);
         } else {
@@ -989,7 +993,10 @@ export class UserDefinitionComponent
     console.log('[Sort] Roles - current list length:', this.roles().length);
     if (roleOIDs.length > 0) {
       const sorted = sortBySelection(this.roles(), roleOIDs);
-      console.log('[Sort] Roles - first 5 items after sort:', sorted.slice(0, 5).map(r => ({ OID: r.OID, Name: r.Name })));
+      console.log(
+        '[Sort] Roles - first 5 items after sort:',
+        sorted.slice(0, 5).map((r) => ({ OID: r.OID, Name: r.Name }))
+      );
       this.roles.set(sorted);
     }
 
@@ -1064,7 +1071,7 @@ export class UserDefinitionComponent
       return timer(400).pipe(
         switchMap(() =>
           this.userDefinitionService.checkUserIdExists(userId, this.userOID).pipe(
-            map(exists => (exists ? { userIdTaken: true } : null)),
+            map((exists) => (exists ? { userIdTaken: true } : null)),
             catchError(() => of(null)) // On error, don't block the form
           )
         ),
@@ -1202,7 +1209,7 @@ export class UserDefinitionComponent
     if (this.theForm.pending) {
       this.subSink.sink = this.theForm.statusChanges
         .pipe(
-          filter(status => status !== 'PENDING'),
+          filter((status) => status !== 'PENDING'),
           take(1)
         )
         .subscribe(() => this.completeSave(saveAndClose));
@@ -1386,11 +1393,9 @@ export class UserDefinitionComponent
       AllowUserToChangePassword: user.AllowUserToChangePassword === true,
       PatientLvlSecurity: user.PatientLvlSecurity === true,
       Roles: numbers(user.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
-      // Dashboards don't use lookupTerm because they shouldn't include Code field (not in Dashboard schema)
-      Dashboards: numbers(user.DashboardOIDs).map((oid) => {
-        const item = this.dashboards().find((d) => d.OID === oid);
-        return { Dashboard: { OID: oid, Name: item?.Name ?? '' } as DictTermRef };
-      }),
+      Dashboards: numbers(user.DashboardOIDs).map((oid) => ({
+        Dashboard: this.lookupDashboard(this.dashboards(), oid),
+      })),
 
       AllowEmergencyAccess: system.AllowEmergencyAccess === true,
       SystemSecurity: this.buildSystemSecurity(system),
@@ -1491,6 +1496,16 @@ export class UserDefinitionComponent
   private lookupTerm(items: UserDefinitionLookupItem[], oid: number): DictTermRef {
     const item = items.find((candidate) => candidate.OID === oid);
     return { OID: oid, Name: item?.Name ?? '', Code: item?.Code ?? '' };
+  }
+
+  /**
+   * Lookup term for Dashboard - returns only OID and Name (no Code property).
+   * MidasPlus.Dashboard has {Name, Title, OID} but no Code property, so sending Code causes
+   * deserialization errors in IRIS.
+   */
+  private lookupDashboard(items: UserDefinitionLookupItem[], oid: number): { OID: number; Name: string } {
+    const item = items.find((candidate) => candidate.OID === oid);
+    return { OID: oid, Name: item?.Name ?? '' };
   }
 
   /**
