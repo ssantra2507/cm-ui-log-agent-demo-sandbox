@@ -2147,6 +2147,19 @@ describe('FormDefinitionComponent', () => {
       expect(formDefinitionService.formNameRef).toBe('');
       expect(component['afterSuccessfulSave']).toHaveBeenCalled();
     });
+
+    // `afterSuccessfulSave` only raises the toaster when `documentGenerateSelected` is exactly `null`
+    // (modulecomponent.ts) — omitting the argument left it `undefined` and Save & close finished with
+    // no confirmation at all. Asserted on the argument, not just on `successToast`, because the
+    // navigation in the real `afterSuccessfulSave` tears the component down mid-test.
+    it('asks afterSuccessfulSave for the success toaster on save and close', () => {
+      component['saveAnCancelStatus'] = false;
+      const afterSuccessfulSave = spyOn(component as any, 'afterSuccessfulSave');
+
+      component['saveAndContinueMessage'](1);
+
+      expect(afterSuccessfulSave.calls.mostRecent().args[3]).toBeNull();
+    });
   });
 
   // ====== audit rows ==========================================================================

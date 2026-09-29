@@ -1,5 +1,6 @@
 <form [formGroup]="theForm" class="description-wrapper p-3">
   <cm-comment
+    #qualifyingComment
     formControlName="qualifyingCriteria"
     [placeHolder]="placeHolder"
     (updateCharCount)="updateCharCount($event)"
