@@ -67,7 +67,7 @@
           >
             {{ row.reportType }}
           </td>
-          <td style="width: 15%" class="text-ellipsis" [attr.data-testid]="testIds.rowLastModified">
+          <td style="width: 15%" class="text-ellipsis" [tooltip]="row.lastModified" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave" [attr.data-testid]="testIds.rowLastModified">
             {{ row.lastModified }}
           </td>
           @if (showActionsColumn()) {
