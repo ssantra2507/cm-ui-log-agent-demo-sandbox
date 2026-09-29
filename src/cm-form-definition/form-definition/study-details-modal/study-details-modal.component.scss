@@ -197,3 +197,19 @@
     min-height: 2.25rem;
   }
 }
+
+/*
+ * Clear ("x") on the Focus Study name. The modal renders outside the Focus Definition host, so the
+ * shell's rule (form-definition.component.scss) does not reach it — this is the same rule for this
+ * popup: shown while the input has focus, body-sized to match Risk Event's Event No. The control's own
+ * `[hidden]` (empty value / readonly) still wins via Bootstrap's `[hidden] { display: none !important }`.
+ */
+:host ::ng-deep cm-text > button.fa-times {
+  font-size: var(--bs-body-font-size);
+}
+
+:host ::ng-deep cm-text:focus-within > button.fa-times {
+  display: inline-block;
+  opacity: 1;
+  outline: 0;
+}
