@@ -319,6 +319,10 @@ describe('LayoutComponent', () => {
       });
 
       it('should close sidebar when status is false and sidebarPrevEnabled is false', () => {
+        // `distinctUntilChanged()` only lets a `false` through once it's a real transition — establish
+        // a genuine prior "open" first, the same as the app can only ever "close" something open.
+        commentSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = false;
         commentSidebar$.next(false);
         expect(component.commentsEnabled).toBeFalse();
@@ -326,6 +330,8 @@ describe('LayoutComponent', () => {
       });
 
       it('should open sidebar when status is false but sidebarPrevEnabled is true', () => {
+        commentSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = true;
         commentSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
@@ -356,6 +362,8 @@ describe('LayoutComponent', () => {
       });
 
       it('should close sidebar when status is false and sidebarPrevEnabled is false', () => {
+        documentSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = false;
         documentSidebar$.next(false);
         expect(component.documentEnabled).toBeFalse();
@@ -363,6 +371,8 @@ describe('LayoutComponent', () => {
       });
 
       it('should open sidebar when status is false but sidebarPrevEnabled is true', () => {
+        documentSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = true;
         documentSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
@@ -396,12 +406,16 @@ describe('LayoutComponent', () => {
       });
 
       it('should close sidebar when crosstab closes and sidebarPrevEnabled is false', () => {
+        crossTabSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = false;
         crossTabSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
       });
 
       it('should NOT close sidebar when crosstab closes and sidebarPrevEnabled is true', () => {
+        crossTabSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = true;
         crossTabSidebar$.next(false);
         expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
@@ -439,18 +453,24 @@ describe('LayoutComponent', () => {
       });
 
       it('should close sidebar when the panel closes and sidebarPrevEnabled is false', () => {
+        moveEncounterSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = false;
         moveEncounterSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
       });
 
       it('should reopen favourites when the panel closes on its own and sidebarPrevEnabled is true', () => {
+        moveEncounterSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = true;
         moveEncounterSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
       });
 
       it('should reopen favourites when the panel closes after a pending favourites-open request', () => {
+        moveEncounterSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['pendingFavouritesOpen'] = true;
         moveEncounterSidebar$.next(false);
         expect(component['pendingFavouritesOpen']).toBeFalse();
@@ -502,23 +522,45 @@ describe('LayoutComponent', () => {
       });
 
       it('should close sidebar when the panel closes and sidebarPrevEnabled is false', () => {
+        encFacilityChangeSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = false;
         encFacilityChangeSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
       });
 
       it('should reopen favourites when the panel closes on its own and sidebarPrevEnabled is true', () => {
+        encFacilityChangeSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['sidebarPrevEnabled'] = true;
         encFacilityChangeSidebar$.next(false);
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
       });
 
       it('should reopen favourites when the panel closes after a pending favourites-open request', () => {
+        encFacilityChangeSidebar$.next(true);
+        authServiceMock.setSideBarState.calls.reset();
         component['pendingFavouritesOpen'] = true;
         encFacilityChangeSidebar$.next(false);
         expect(component['pendingFavouritesOpen']).toBeFalse();
         expect(component['sidebarPrevEnabled']).toBeTrue();
         expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(true, false);
+      });
+
+      it('should NOT reopen favourites when a sibling tab announces its already-false default (distinctUntilChanged)', () => {
+        // Reproduces the live bug: Patient Data Management's `sympl-tabs` keeps every tab's component
+        // alive rather than destroying an inactive one, so returning to the page reconstructs the whole
+        // tab tree — every sibling tab's constructor effect fires its own first run, re-announcing
+        // `false` even for a tab the user never opened this visit. Before `distinctUntilChanged()`, that
+        // redundant `false` (the subject's value was already `false`) was treated as a real "panel just
+        // closed" transition, and — with `sidebarPrevEnabled` left `true` from an earlier, unrelated
+        // toggler click — reopened Favorites even though nothing had actually closed.
+        component['sidebarPrevEnabled'] = true;
+        authServiceMock.setSideBarState.calls.reset();
+
+        encFacilityChangeSidebar$.next(false); // redundant: subject is already false, no real change
+
+        expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
       });
     });
 

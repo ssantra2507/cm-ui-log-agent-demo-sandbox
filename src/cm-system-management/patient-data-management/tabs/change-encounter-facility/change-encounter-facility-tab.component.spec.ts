@@ -243,6 +243,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         newFacilityOID: 0,
         newFacilityName: '',
         newFacilityCode: '',
+        newFacilityError: '',
         panelOpen: false,
       });
     });
@@ -318,6 +319,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         newFacilityOID: 2,
         newFacilityName: 'City Hospital',
         newFacilityCode: 'CITY',
+        newFacilityError: '',
         panelOpen: true,
       };
       component.restoredState = state;
@@ -332,6 +334,48 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(component.currentFacilityOID()).toBe(1);
       expect(component.newFacilityOID()).toBe(2);
       expect(component.panelOpen()).toBeTrue();
+    });
+
+    it('should restore a pending newFacilityError instead of clearing it, and set submittedInvalid so the control\'s error styling comes back too', () => {
+      const state: EncFacilityChangeState = {
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        panelOpen: true,
+        newFacilityError: NEW_FACILITY_REQUIRED_MESSAGE,
+      };
+      component.restoredState = state;
+
+      component.ngOnInit();
+
+      expect(component.newFacilityError()).toBe(NEW_FACILITY_REQUIRED_MESSAGE);
+      expect(component.submittedInvalid).toBeTrue();
+    });
+
+    it('should NOT set submittedInvalid when the restored newFacilityError is empty', () => {
+      const state: EncFacilityChangeState = { ...emptyEncFacilityChangeState(), panelOpen: true };
+      component.restoredState = state;
+
+      component.ngOnInit();
+
+      expect(component.newFacilityError()).toBe('');
+      expect(component.submittedInvalid).toBeFalsy();
+    });
+
+    it('should synchronously push the restored panelOpen onto the shared sidebar-status subject, not rely on the constructor effect to flush in time', () => {
+      const state: EncFacilityChangeState = { ...emptyEncFacilityChangeState(), panelOpen: true };
+      component.restoredState = state;
+
+      component.ngOnInit();
+
+      expect(mockSidebarCommentsService.setEncFacilityChangeSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should NOT call setEncFacilityChangeSidebarStatus when there is no restoredState', () => {
+      component.restoredState = null;
+
+      component.ngOnInit();
+
+      expect(mockSidebarCommentsService.setEncFacilityChangeSidebarStatus).not.toHaveBeenCalled();
     });
 
     it('should emit stateChange after applying restoredState', () => {
@@ -945,6 +989,19 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(mockEncFacilityChange.changeFacility).not.toHaveBeenCalled();
     });
 
+    it('should emit the error onto stateChange, so the shell persists it across a navigate-away-and-back', () => {
+      setChangeable();
+      component.newFacilityOID.set(0);
+
+      const emissions: EncFacilityChangeState[] = [];
+      component.stateChange.subscribe((emittedState) => emissions.push(emittedState));
+
+      component.changeFacility();
+
+      expect(emissions.length).toBe(1);
+      expect(emissions[0].newFacilityError).toBe(NEW_FACILITY_REQUIRED_MESSAGE);
+    });
+
     it('should show SAME_FACILITY_MESSAGE and reset the pick when the new facility equals the current one', () => {
       setChangeable();
       component.newFacilityOID.set(1);
@@ -1234,6 +1291,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         newFacilityOID: 2,
         newFacilityName: '',
         newFacilityCode: '',
+        newFacilityError: '',
         panelOpen: true,
       });
     });

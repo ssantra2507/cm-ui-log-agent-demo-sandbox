@@ -233,12 +233,12 @@
 
   th:nth-child(1),
   td:nth-child(1) {
-    width: 11%;
+    width: 10%;
   }
 
   th:nth-child(2),
   td:nth-child(2) {
-    width: 9%;
+    width: 8%;
   }
 
   th:nth-child(3),
@@ -263,12 +263,25 @@
 
   th:nth-child(7),
   td:nth-child(7) {
-    width: 11%;
+    width: 10%;
   }
 
+  /*
+   * The action column holds a `sympl-tertiary-button`, not text — ellipsis-truncating a button is
+   * meaningless (there is no overflowing text node for the browser to shorten, so the button either
+   * paints clipped or the shrink-to-fit component squashes its own label) and there is no sibling
+   * column to its right for it to bleed into. Widened from 14% (barely enough for "Move encounter" at
+   * the default table width) to 16% by shaving a point each off `nth-child(1)`/`nth-child(2)` above —
+   * both are short, fixed-format date/type text that was never at risk of truncating — and the global
+   * `th, td { overflow/text-overflow/white-space }` rule three rules up is overridden back to `visible`/
+   * `clip`/`nowrap` here so a still-too-narrow viewport lets the button render at its own width instead
+   * of getting cut mid-label. Mirrors change-encounter-facility-tab.component.scss's identical fix.
+   */
   th:nth-child(8),
   td:nth-child(8) {
-    width: 14%;
+    width: 16%;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 

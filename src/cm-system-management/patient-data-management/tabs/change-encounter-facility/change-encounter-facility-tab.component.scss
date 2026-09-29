@@ -235,16 +235,26 @@
     top: 0;
     z-index: 1;
     background-color: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
+
+    /*
+     * Promotes each sticky header cell to its own GPU compositing layer. Without it, resizing this
+     * table's ancestor by a CSS width transition rather than a scroll/reflow (e.g. toggling the page
+     * layout's docked Favorites/right-rail panel) can leave a small rectangular stale-paint fragment of
+     * the sticky cell's previous boundary behind on a handful of rows — a known Blink/Chromium repaint
+     * gap for `position: sticky` under non-scroll resizes. Forcing layer promotion here makes the browser
+     * repaint the whole layer on the next frame instead of patching around a stale one.
+     */
+    will-change: transform;
   }
 
   th:nth-child(1),
   td:nth-child(1) {
-    width: 11%;
+    width: 10%;
   }
 
   th:nth-child(2),
   td:nth-child(2) {
-    width: 9%;
+    width: 8%;
   }
 
   th:nth-child(3),
@@ -269,12 +279,25 @@
 
   th:nth-child(7),
   td:nth-child(7) {
-    width: 11%;
+    width: 10%;
   }
 
+  /*
+   * The action column holds a `sympl-tertiary-button`, not text — ellipsis-truncating a button is
+   * meaningless (there is no overflowing text node for the browser to shorten, so the button either
+   * paints clipped or the shrink-to-fit component squashes its own label) and there is no sibling
+   * column to its right for it to bleed into. Widened from 14% (barely enough for "Change facility" at
+   * the default table width) to 16% by shaving a point each off `nth-child(1)`/`nth-child(2)` above —
+   * both are short, fixed-format date/type text that was never at risk of truncating — and the global
+   * `th, td { overflow/text-overflow/white-space }` rule three rules up is overridden back to `visible`/
+   * `clip`/`nowrap` here so a still-too-narrow viewport lets the button render at its own width instead
+   * of getting cut mid-label.
+   */
   th:nth-child(8),
   td:nth-child(8) {
-    width: 14%;
+    width: 16%;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 
