@@ -206,9 +206,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.totalPages).toBe(0);
     });
 
-    it('should have hadSelection as false', () => {
-      expect(component.hadSelection).toBeFalse();
-    });
   });
 
   describe('ngOnInit', () => {
@@ -640,17 +637,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.selectedRoleIDs.has('ADMN')).toBeFalse();
     });
 
-    it('should set hadSelection to true when selecting a role', () => {
-      expect(component.hadSelection).toBeFalse();
-      component.toggleRoleSelection('ADMN');
-      expect(component.hadSelection).toBeTrue();
-    });
-
-    it('should keep hadSelection true after deselecting a role', () => {
-      component.toggleRoleSelection('ADMN');
-      component.toggleRoleSelection('ADMN');
-      expect(component.hadSelection).toBeTrue();
-    });
   });
 
   describe('isSelected', () => {
@@ -695,17 +681,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(component.selectedRoleIDs.size).toBe(3);
     });
 
-    it('should set hadSelection to true when selecting all roles', () => {
-      expect(component.hadSelection).toBeFalse();
-      component.toggleAllSelection();
-      expect(component.hadSelection).toBeTrue();
-    });
-
-    it('should keep hadSelection true after deselecting all roles', () => {
-      component.toggleAllSelection();
-      component.toggleAllSelection();
-      expect(component.hadSelection).toBeTrue();
-    });
   });
 
   describe('areAllFilteredSelected', () => {
@@ -834,19 +809,11 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('confirmReset', () => {
-    it('should not show toast on initial state when no roles are selected and hadSelection is false', () => {
-      component.confirmReset();
-
-      expect(mockToastService.genericToast).not.toHaveBeenCalled();
-      expect(mockModalService.show).not.toHaveBeenCalled();
-    });
-
-    it('should show warning toast when no roles are selected and hadSelection is true', () => {
-      component.hadSelection = true;
+    it('should show warning toast when no roles are selected', () => {
       component.confirmReset();
 
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'No roles selected.',
+        'No roles have been entered.',
         '',
         'warning'
       );

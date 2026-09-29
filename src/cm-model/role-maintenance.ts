@@ -24,6 +24,8 @@ export interface RoleMaintenanceResetResponse {
   AffectedUserCount: number;
   /** ISO timestamp of when the reset was applied */
   ResetTimestamp: string;
+  /** New lock ID — the server re-acquires the lock after RoleMaintenanceClear releases it */
+  LockID: number;
 }
 
 /** Response wrapper for GET api/RoleMaintenance/roles including lock status. */
