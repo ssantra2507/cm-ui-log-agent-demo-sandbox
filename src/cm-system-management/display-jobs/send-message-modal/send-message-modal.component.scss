@@ -1,0 +1,15 @@
+/* Modal title, matching the weight the other System Management dialogs use. */
+.send-message-title {
+  font-weight: 600;
+}
+
+.send-message-hint,
+.send-message-counter {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+/* Room for the absolutely-positioned footer strip the shared .btn-footer class provides. */
+#DisplayJobsSendMessageContainer {
+  padding-bottom: 3.5rem;
+}

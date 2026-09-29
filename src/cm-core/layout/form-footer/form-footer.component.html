@@ -1,10 +1,10 @@
-<div class="container-fluid position-absolute global-actions py-2" [class.bottom-buttons]="showDivider()">
+<div class="container-fluid form-footer-container lower-button-bar position-absolute global-actions py-2 px-0" [class.bottom-buttons]="showDivider()">
   <div class="col-md-12 lower-btn-row row form-lower-button-row">
     <div class="float-end lower-btn-section padding-right">
       <!-- Module-specific actions render before the standard set -->
       <ng-content select="[actionsStart]"></ng-content>
 
-      @if (isEditMode()) { @if (hasSaveMenu()) {
+      @if (isEditMode()) { @if (showSaveClose()) { @if (hasSaveMenu()) {
       <sympl-split-button
         [text]="labels().saveClose"
         class="text-nowrap float-end"
@@ -21,7 +21,8 @@
         [disabled]="disabled()"
         (click)="saveForm(true)"
       ></sympl-primary-button>
-      }
+      } }
+      @if (showSave()) {
       <sympl-secondary-button
         type="button"
         [text]="labels().save"
@@ -29,6 +30,7 @@
         [disabled]="disabled()"
         (click)="saveForm(false)"
       ></sympl-secondary-button>
+      }
       @if (showCancel()) {
       <sympl-tertiary-button
         type="button"

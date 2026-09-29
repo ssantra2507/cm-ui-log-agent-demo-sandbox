@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -46,6 +46,16 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
 
   /** In-flight flag for p-table's own loading overlay; `LoaderService` is interceptor-only. */
   public isLoading: boolean = false;
+
+  /** Emits when data has been successfully processed. Parent (FilesAndInterfacesComponent) uses this to mark DataSaved=true for access logging. */
+  @Output() dataSaved = new EventEmitter<void>();
+
+  /**
+   * Sort tracking signals — mirrors FileManagerComponent.sortField/sortOrder. Drives the icon classes
+   * from `[ngClass]` in the template.
+   */
+  protected readonly sortField = signal('');
+  protected readonly sortOrder = signal(1);
 
   constructor(
     private systemManagerService: SystemManagerService,
@@ -98,6 +108,7 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
       {
         interfaceTypeOID: row.OID,
         interfaceName: row.Name,
+        onDataSaved: () => this.dataSaved.emit(), // Callback for access logging
       },
       'patient-data-upload-modal'
     );
@@ -116,5 +127,11 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
   /** trackBy on the OID: row identity is the OID, never the grid position. */
   public trackByOID(_position: number, row: PatientDataInterface): number {
     return row.OID;
+  }
+
+  /** `pSortableColumn`'s own emit on header click — mirrors FileManagerComponent.onSort verbatim. */
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
   }
 }

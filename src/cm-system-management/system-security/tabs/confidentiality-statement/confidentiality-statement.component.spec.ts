@@ -38,6 +38,7 @@ import { ConfidentialityStatementTestIds } from './confidentiality-statement.tes
 })
 class StubCommentComponent implements ControlValueAccessor {
   @Input() showCounter: boolean;
+  @Input() maxCharacters: number;
   @Input() placeHolder: string;
   @Input() commentRows: number;
   @Input() secure: boolean;
@@ -289,14 +290,25 @@ describe('ConfidentialityStatementComponent', () => {
       expect(commentStub().value).toBe('Do not disclose.');
     });
 
-    // The character counter is what states the limit now that the static hint is gone, so it has to be
-    // on; the placeholder carries the call to action.
+    // The character counter is what states the limit now that the static "Maximum 500 characters."
+    // hint is gone, so it has to be on; the placeholder carries the call to action.
     it('should turn the counter on and render the prompting placeholder', () => {
       fixture.detectChanges();
 
       expect(commentStub().showCounter).toBeTrue();
       expect(commentStub().placeHolder).toBe('Enter your confidentiality statement...');
       expect((fixture.nativeElement as HTMLElement).querySelector('.field-hint')).toBeNull();
+    });
+
+    // Without this binding the counter reads `x/32500` — cm-comment's default storage ceiling — and the
+    // 500 the record actually caps at is then stated nowhere in the UI, which is the whole reason the
+    // static hint could be dropped. It also gives the textarea its `maxlength`, so it is what refuses
+    // the 501st keystroke.
+    it('should narrow the comment control ceiling to the 500 characters the record stores', () => {
+      fixture.detectChanges();
+
+      expect(commentStub().maxCharacters).toBe(CONFIDENTIALITY_STATEMENT_MAXLENGTH);
+      expect(commentStub().maxCharacters).toBe(500);
     });
 
     it('should give the statement an eight-row box and the text-break style', () => {

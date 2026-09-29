@@ -1,0 +1,20 @@
+/** Test ids for infection-result-entry general-tab. Imported by the component and by its e2e page object. */
+export const MicroGeneralTabTestIds = {
+  generalTab: 'micro-general-tab',
+  resultId: 'micro-general-result-id',
+  collectDate: 'micro-general-collect-date',
+  collectTime: 'micro-general-collect-time',
+  collectLocation: 'micro-general-collect-location',
+  collectRoom: 'micro-general-collect-room',
+  cultureSite: 'micro-general-culture-site',
+  cultureSource: 'micro-general-culture-source',
+  diagnosticTest: 'micro-general-diagnostic-test',
+  orderingProvider: 'micro-general-ordering-provider',
+  orderNumber: 'micro-general-order-number',
+  receivedDate: 'micro-general-received-date',
+  receivedTime: 'micro-general-received-time',
+  resultReviewStatus: 'micro-general-result-review-status',
+  resultStatus: 'micro-general-result-status',
+  statusDate: 'micro-general-status-date',
+  statusTime: 'micro-general-status-time',
+} as const;

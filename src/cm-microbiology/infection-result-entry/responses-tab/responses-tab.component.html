@@ -1,0 +1,26 @@
+<div [attr.data-testid]="testIds.responsesTab">
+  <p-table
+    [value]="responses()"
+    [scrollable]="true"
+    scrollHeight="388px"
+    styleClass="p-datatable-sm p-datatable-striped"
+    [attr.data-testid]="testIds.responsesTable">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Prompt</th>
+        <th>Response</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td>{{ row.Prompt || '—' }}</td>
+        <td>{{ row.Response || '—' }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="2" class="text-center text-muted">No responses available.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

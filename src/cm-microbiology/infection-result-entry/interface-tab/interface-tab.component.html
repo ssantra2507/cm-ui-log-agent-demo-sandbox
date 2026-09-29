@@ -1,0 +1,10 @@
+<div class="interface-tab-container" [formGroup]="interfaceForm" [attr.data-testid]="testIds.interfaceTab">
+  <cm-comment
+    formControlName="InterfaceTransaction"
+    commentsCSS="note-comment-height text-break"
+    [id]="'InterfaceTransaction'"
+    [viewonly]="true"
+    [templateText]="'Interface transaction'"
+    [attr.data-testid]="testIds.interfaceTransactionSection">
+  </cm-comment>
+</div>

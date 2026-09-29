@@ -12,12 +12,16 @@
 <div class="container-fluid no-padding">
   <div class="row mb-3">
     <div class="col-md-4">
-      <sympl-text-field
-        label="Search interfaces"
+      <label class="ControlLabel" for="patient-data-search">Search interfaces</label>
+      <sympl-search-box
+        id="patient-data-search"
         placeholder="Search..."
-        [(ngModel)]="searchFilter"
+        [value]="searchFilter"
+        show-icon="true"
+        search-icon="Search"
+        (symplvalue)="searchFilter = $event.detail"
         [attr.data-testid]="'patient-data-search'"
-      ></sympl-text-field>
+      ></sympl-search-box>
     </div>
   </div>
   <div class="row">
@@ -30,12 +34,17 @@
         [attr.data-testid]="'patient-data-interface-grid'"
         sortField="Name"
         [sortOrder]="1"
+        (onSort)="onSort($event)"
       >
         <ng-template pTemplate="header">
           <tr>
             <th pSortableColumn="Name">
               Interface Name
-              <p-sortIcon field="Name"></p-sortIcon>
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Name',
+                'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+              }"></i>
             </th>
             <th style="width: 120px" class="text-center">Actions</th>
           </tr>

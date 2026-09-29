@@ -99,3 +99,17 @@
     }
   }
 }
+
+/*
+ * File Manager tab already has its own grid-bound scroll (file-manager.component.scss), sized via
+ * JS to the space this same .sympl-tabs__content leaves available. That leaves this outer
+ * overflow-y as a second, redundant scrollbar next to Actions whenever the JS measurement is a few
+ * pixels off. Scoped to the overrideVerticalScroll host class (set from
+ * files-and-interfaces.component.ts activeTab) so only this tab drops the outer scrollbar — the
+ * other four tabs keep relying on it untouched.
+ */
+::ng-deep .files-interfaces-page.overrideVerticalScroll {
+  sympl-tabs .sympl-tabs__content {
+    overflow-y: hidden;
+  }
+}

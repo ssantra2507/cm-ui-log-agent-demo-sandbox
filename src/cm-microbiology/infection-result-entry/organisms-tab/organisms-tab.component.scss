@@ -1,0 +1,22 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.heading-small-grid {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+}
+
+.susceptibilities-loading-overlay {
+  position: absolute;
+  inset: 0;
+  top: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--alloy-alias-color-background-default);
+  opacity: 0.85;
+  z-index: 1;
+}
+
+.separator {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}

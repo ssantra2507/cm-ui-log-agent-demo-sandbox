@@ -1,0 +1,39 @@
+<div class="row mt-3 over-flow-x-hidden">
+  <div class="col-md-12">
+    <!-- Other Surgical Team Members (legacy Assistant Surgeons) — SurgTeam, Providers -->
+    <cm-surgery-staff-grid
+      [theForm]="theForm"
+      [isInquiry]="isInquiry"
+      [submittedInvalid]="submittedInvalid"
+      [functionCode]="functionCode"
+      arrayName="SurgTeam"
+      sectionTitle="Other Surgical Team Members"
+      nameControl="Physician"
+      positionControl="PhysPosition"
+      nameDictionaryKey="Providers"
+      positionDictionaryKey="Positions"
+      emptyText="No members have been added."
+      [expandedRowIndex]="customTableSelection?.SurgTeam"
+      (getExpandedRowIndexFromStore)="onGridExpandedRowChanged($event)"
+      [attr.data-testid]="testIds.cmSurgeryStaffGrid"
+    ></cm-surgery-staff-grid>
+
+    <!-- Hospital Staff (legacy Hospital Support) — HospSupport, Employees -->
+    <cm-surgery-staff-grid
+      [theForm]="theForm"
+      [isInquiry]="isInquiry"
+      [submittedInvalid]="submittedInvalid"
+      [functionCode]="functionCode"
+      arrayName="HospSupport"
+      sectionTitle="Hospital Staff"
+      nameControl="Employee"
+      positionControl="EmplPosition"
+      nameDictionaryKey="Employees"
+      positionDictionaryKey="Positions"
+      emptyText="No members have been added."
+      [expandedRowIndex]="customTableSelection?.HospSupport"
+      (getExpandedRowIndexFromStore)="onGridExpandedRowChanged($event)"
+      [attr.data-testid]="testIds.cmSurgeryStaffGrid2"
+    ></cm-surgery-staff-grid>
+  </div>
+</div>

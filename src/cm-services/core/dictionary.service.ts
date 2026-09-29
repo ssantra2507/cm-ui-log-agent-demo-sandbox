@@ -14,12 +14,20 @@ import {
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
+import { DictionaryService as ApiDictionaryService } from 'projects/cm-midas-api/api/dictionary.service';
 import { iif, map, Observable, of, Subject } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FavoritesService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 import { EnvironmentService } from './environment.service';
 import { RdeFormStateParameters } from './rde.service';
+import {
+  PayerVersionsResponse,
+  PayerVersionSaveRequest,
+  PayerVersionSaveResponse,
+  PrivacyProfTreeDefsResponse,
+  StructuredDictResponse,
+} from './dictionary-structured.model';
 
 /** Injectable declarator for the dictionary service */
 @Injectable({
@@ -41,7 +49,8 @@ export class DictionaryService {
   constructor(
     private apiCoreService: CoreService,
     private authenticationService: AuthenticationService,
-    public favoriteService: FavoritesService
+    public favoriteService: FavoritesService,
+    private apiDictionaryService: ApiDictionaryService
   ) {
     this.authenticationService?.logoutEvent?.subscribe(() => {
       DictionaryService.dictionaryCache.clear();
@@ -236,9 +245,7 @@ export class DictionaryService {
    * @param fileManNo DictDefn.FilemanNum, but only when DictNum is NotDefinedInEnum — otherwise 0
    */
   public dictMaintGet(dictionary: Dictionary, oid: number, fileManNo: number = 0): Observable<DictMaint> {
-    const url = `${this.baseUrl}/api/Core/dictionary/maintget/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(oid))}`;
-
-    return this.http.get<DictMaint>(url, { params: { fileManNo: String(fileManNo) } });
+    return this.apiDictionaryService.dictMaintGet(dictionary, oid, fileManNo);
   }
 
   /** getDictionaryDefinitionByOID resolves a DictDefn from the OID the Dictionary Directory picker
@@ -247,9 +254,7 @@ export class DictionaryService {
    * @param oid the Dictionary Directory OID
    */
   public getDictionaryDefinitionByOID(oid: number): Observable<DictDefn> {
-    const url = `${this.baseUrl}/api/Core/dictionary/oid/${encodeURIComponent(String(oid))}`;
-
-    return this.http.get<DictDefn>(url);
+    return this.apiDictionaryService.getDictionaryDefinitionByOID(oid);
   }
 
   /** isDictionaryVersioned reports whether the dictionary keeps dated versions of its terms.
@@ -257,9 +262,7 @@ export class DictionaryService {
    * @param fileManNum DictDefn.FilemanNum
    */
   public isDictionaryVersioned(fileManNum: number): Observable<boolean> {
-    const url = `${this.baseUrl}/api/Core/dictionary/isversioned/${encodeURIComponent(String(fileManNum))}`;
-
-    return this.http.get<boolean>(url);
+    return this.apiDictionaryService.isDictionaryVersioned(fileManNum);
   }
 
   /** checkDuplicateCode is the **hard** duplicate check. Returns the description of the term already
@@ -279,9 +282,7 @@ export class DictionaryService {
     code: string,
     fileManNo: number = 0
   ): Observable<string> {
-    const url = `${this.baseUrl}/api/Core/dictionary/checkduplicatecode/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`;
-
-    return this.http.get<string>(url, { params: { code: code ?? '', fileManNo: String(fileManNo) } });
+    return this.apiDictionaryService.checkDuplicateDictionaryCode(dictionary, currentOID, code, fileManNo);
   }
 
   /** checkDuplicateName is the **soft** duplicate check. Returns the code of the term already using
@@ -298,9 +299,16 @@ export class DictionaryService {
     name: string,
     fileManNo: number = 0
   ): Observable<string> {
-    const url = `${this.baseUrl}/api/Core/dictionary/checkduplicatename/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`;
+    return this.apiDictionaryService.checkDuplicateDictionaryName(dictionary, currentOID, name, fileManNo);
+  }
 
-    return this.http.get<string>(url, { params: { name: name ?? '', fileManNo: String(fileManNo) } });
+  /** checkNPIDuplicate is Provider's own hard duplicate check for National Provider ID — same
+   * "empty string means no duplicate, otherwise the owning term's name" contract as checkDuplicateCode.
+   * @param currentOID the term being edited (0 for a new term), so it does not collide with itself
+   * @param code the NPI value to test
+   */
+  public checkNPIDuplicate(currentOID: number, code: string): Observable<string> {
+    return this.apiDictionaryService.npiCheckDuplicate('Providers_1' as Dictionary, currentOID, code);
   }
 
   /** getEmployeeStatusActiveFlag returns 'Y' / 'N' / '' for an employee-status term.
@@ -314,6 +322,166 @@ export class DictionaryService {
     const url = `${this.baseUrl}/api/Employee/statusactiveflag/${encodeURIComponent(String(statusOID))}`;
 
     return this.http.get<string>(url);
+  }
+
+  /** dictMaintAgencyGet loads the structured maintenance payload for one Agency dictionary term.
+   * POST with { AgencyOID } — mirrors the legacy DictMaintAgencyGet XML request shape.
+   * @param oid the Agency term OID
+   */
+  public dictMaintAgencyGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintAgencyGet(oid).pipe(map((agency) => agency as StructuredDictResponse));
+  }
+
+  /** saveDictMaintAgency writes the structured Agency payload back after an edit.
+   * @param data the full agency payload as returned by dictMaintAgencyGet, with the user's edits applied
+   */
+  public saveDictMaintAgency(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintAgencySet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  /** dictMaintProviderGet loads the structured maintenance payload for one Provider dictionary term.
+   * @param oid the Provider term OID
+   */
+  public dictMaintProviderGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintProviderGet(oid).pipe(map((provider) => provider as StructuredDictResponse));
+  }
+
+  /** saveDictMaintProvider writes the structured Provider payload back after an edit. */
+  public saveDictMaintProvider(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintProviderSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  /*
+   * ---------------------------------------------------------------------------------------------
+   * The remaining "special maintenance" dictionaries (legacy `DoRightClickSpecialMaintenance`).
+   * GET routes and the `inquiryMode` query param come from CoreController as it exists today; the
+   * SAVE routes follow the same `maint{Entity}Get` -> `maint{Entity}Set` naming the controller uses,
+   * and are unverified — correct the string literal once the real route is confirmed. Response shape
+   * is generic (`StructuredDictResponse`) because none of these 10 have a known field list yet — the
+   * generic BaseField panel is still the primary renderer; this is only read for the `Grid`-type
+   * fields it cannot render on its own (see `injectStructuredGrids` in dictionary-maintenance.model.ts).
+   * ---------------------------------------------------------------------------------------------
+   */
+
+  public dictMaintPrivacyProfileGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintPrivacyProfileGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintPrivacyProfile(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPrivacyProfileSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintHCMRuleGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintHCMRuleGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintHCMRule(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintHCMRuleSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintAttendeesOthersGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintAttendeesOthersGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintAttendeesOthers(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintAttendeesOthersSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintPracticeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintPracticeGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintPractice(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPracticeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintMajorPrivilegeGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintMajorPrivilegeGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintMajorPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintMajorPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintIndividualPrivilegeGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintIndividualPrivilege(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintIndividualPrivilegeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintPayerGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintPayerGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintPayer(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPayerSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintFacilityGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintFacilityObjGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintFacility(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintFacilityObjSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintOrganizationGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintOrganizationGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintOrganization(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintOrganizationSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintSpecialtiesGet(oid: number, inquiryMode = false): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintSpecialtiesGet(oid, inquiryMode).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintSpecialties(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintSpecialtiesSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  public dictMaintContractTypeGet(oid: number): Observable<StructuredDictResponse> {
+    return this.apiDictionaryService.dictMaintContractTypeGet(oid).pipe(map((resp) => resp as StructuredDictResponse));
+  }
+
+  public saveDictMaintContractType(data: StructuredDictResponse): Observable<StructuredDictResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintContractTypeSet(data as any).pipe(map((oid) => ({ ...data, OID: oid })));
+  }
+
+  /** getPayerVersions loads Payer's "Dictionary Versions" tab — a separate endpoint from
+   * `dictMaintPayerGet`, paired with `savePayerVersions` below rather than `saveDictMaintPayer`. */
+  public getPayerVersions(oid: number): Observable<PayerVersionsResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.dictMaintPayerVersionsGet({ PayerOID: oid }).pipe(map((resp) => resp as PayerVersionsResponse));
+  }
+
+  /** savePayerVersions writes Payer's "Dictionary Versions" tab back — `payerVersionDataSet`. */
+  public savePayerVersions(payload: PayerVersionSaveRequest): Observable<PayerVersionSaveResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.payerVersionDataSet(payload as any).pipe(map((resp) => resp as any as PayerVersionSaveResponse));
+  }
+
+  /** getPrivacyProfTreeDefs loads the "Block the following:" tree's own definition for one term —
+   * turns out to be term-specific after all, keyed by `DictOID` (the term's own OID). */
+  public getPrivacyProfTreeDefs(oid: number): Observable<PrivacyProfTreeDefsResponse> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return this.apiDictionaryService.privacyProfTreeDefsGet(oid).pipe(map((resp) => resp as any as PrivacyProfTreeDefsResponse));
   }
 
   public selectedValuePass(selectedValue) {
@@ -368,6 +536,56 @@ export class DictionaryService {
               item[code] === MidasFunctions.MIND
             ) {
               item[label] = 'Indicators';
+            }
+            // Cache's FunctionList row for SD still carries the older, module-qualified caption
+            // ("System Security Parameters"); the tab itself is labelled 'Security Parameters'
+            // (system-security-tab.ts) and the two are otherwise never reconciled.
+            if (item[code] === MidasFunctions.SD) {
+              item[label] = 'Security Parameters';
+            }
+            // Same reconciliation for the Files and Interfaces tabs (files-and-interfaces.
+            // component.ts:45-51, FILES_AND_INTERFACES_TABS) and CPMS Mapping (cpms-mapping.
+            // component.ts:60) — Cache's FunctionList captions predate the Angular tab labels
+            // chosen during migration (AB#1756362). FM and OUTB already match their tabs.
+            if (item[code] === MidasFunctions.FLOAD) {
+              item[label] = 'Dictionary Data Load';
+            }
+            if (item[code] === MidasFunctions.LOAD) {
+              item[label] = 'Patient Data Load';
+            }
+            if (item[code] === MidasFunctions.IFDM) {
+              item[label] = 'Interface Mapping';
+            }
+            if (item[code] === MidasFunctions.CDBM) {
+              item[label] = 'Comparative Database Dictionary';
+            }
+            // Patient Data Management's Record Delete tab (PTDEL). `PTDEL` has existed in Cache since
+            // long before this tab did, and its FunctionList caption could NOT be read while
+            // implementing task 18.25 (no live Cache instance) — so this override is deliberately
+            // unconditional rather than conditional on a caption we could not observe. That is safe in
+            // both directions: the tab is labelled 'Record Delete'
+            // (patient-data-management-tab.ts, PATIENT_DATA_MANAGEMENT_TABS), so forcing the Favorites
+            // caption is to the tab label is a no-op when Cache already agrees and the fix when it does
+            // not. Note MVENC needs no override — its Cache caption already matches its tab.
+            if (item[code] === MidasFunctions.PTDEL) {
+              item[label] = 'Record Delete';
+            }
+            // Same reconciliation for Merge (task 18.26a). Cache's FunctionList caption for `MG`
+            // is the legacy menu's "Patient/Encounter Merge" — one form that handled both halves — while
+            // the migrated screen splits it into two tabs and `MG` lands on 'Merge Patient'
+            // (patient-data-management-tab.ts). Without this, a favourited MG opens a tab labelled
+            // 'Merge' from a Favorites entry labelled 'Patient/Encounter Merge'.
+            if (item[code] === MidasFunctions.MG) {
+              item[label] = 'Merge';
+            }
+            // Same reconciliation for Change Encounter Facility (task 18.28). Cache's FunctionList caption
+            // for `CFAC` predates this tab and could not be read while implementing the task (no live Cache
+            // instance), so the override is deliberately unconditional rather than conditional on a caption
+            // we could not observe — a no-op when Cache already agrees, and the fix when it does not. The
+            // tab is labelled 'Change Encounter Facility' (patient-data-management-tab.ts,
+            // PATIENT_DATA_MANAGEMENT_TABS), so the Favorites entry and the tab it opens now read the same.
+            if (item[code] === MidasFunctions.CFAC) {
+              item[label] = 'Change Encounter Facility';
             }
           }
           // If ENTRY function, do not filter

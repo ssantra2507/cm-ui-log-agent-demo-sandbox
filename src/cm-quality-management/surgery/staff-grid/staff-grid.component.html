@@ -1,0 +1,66 @@
+<div class="surgery-section">
+  <div class="d-flex justify-content-between align-items-center pt-2 pb-2">
+    <header class="staff-section-title">{{ sectionTitle }}</header>
+    <sympl-secondary-button
+      size="sm"
+      icon="si-plus"
+      text="Add Staff"
+      [disabled]="isInquiry"
+      (click)="onAddStaff()"
+      [attr.data-testid]="testIds.addStaffBtn"
+    ></sympl-secondary-button>
+  </div>
+  <cm-app-grid
+    [theForm]="gridArray"
+    [tableInfo]="tableInfo"
+    [pTableParam]="pTableParam"
+    [expandedRowTemplateRef]="staffExpand"
+    [isInquiry]="isInquiry"
+    [enableAddBtn]="false"
+    [expandedRowIndex]="expandedRowIndex"
+    (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+    [attr.data-testid]="testIds.cmAppGrid"
+  ></cm-app-grid>
+</div>
+
+<!-- expanded-row editor: Name (required only when Position is set) + optional Position -->
+<ng-template #staffExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-6 form-icon-wrapper pr-3">
+          <label class="pb-1" [class.required]="hasValue(grid?.get(positionControl))">Name</label>
+          <cm-dictionary
+            [formControlName]="nameControl"
+            [dictionary]="nameDictionaryKey"
+            container="body"
+            fieldLabelText="Name"
+            [id]="'cm_' + arrayName + 'Name' + index"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(grid?.get(nameControl)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.name + '-' + index"
+          ></cm-dictionary>
+          @if (hasError(grid?.get(nameControl))) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            gridValidationError(grid)
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label class="pb-1">Position</label>
+          <cm-dictionary
+            [formControlName]="positionControl"
+            [dictionary]="positionDictionaryKey"
+            container="body"
+            fieldLabelText="Position"
+            [id]="'cm_' + arrayName + 'Position' + index"
+            [readonly]="isInquiry"
+            [attr.data-testid]="testIds.position + '-' + index"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

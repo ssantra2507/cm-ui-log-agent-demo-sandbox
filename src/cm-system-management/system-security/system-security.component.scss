@@ -90,6 +90,21 @@ cm-system-security {
     .global-actions {
       position: static !important;
     }
+    /*
+     * `.lower-button-bar` also carries `styles.scss`'s global `body.sidebar-is-open` rule
+     * (`width: 75%; right: 25%; left: 0`), written for a footer that's still `position: absolute`
+     * against the full page. Here the footer is already `position: static` inside
+     * `.system-security-page`, whose own ancestor (`LayoutComponent`'s `.left-container`) is
+     * the thing that actually shrinks to 75% when Favorites is open — so the global rule's 75% was
+     * compounding on top of that (75% of an already-75%-wide box), leaving the buttons well short of
+     * the sidebar edge. Forcing the full width of this component's own (already correctly sized)
+     * container is what every other exit path here relies on already.
+     */
+    .lower-button-bar {
+      width: 100% !important;
+      left: auto !important;
+      right: auto !important;
+    }
   }
 
   .tabs-container {
@@ -97,6 +112,17 @@ cm-system-security {
     display: flex;
     flex-direction: column;
     padding: 0.5rem 0px;
+  }
+
+  /* Help button pinned to the top-right of the tab strip — mirrors indicator-landing's pattern. */
+  .tabs-with-help {
+    position: relative;
+  }
+
+  .help-action {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
 
   /* Tab chrome — the same result Member Relations gets: bold label + 2px underline on the active tab,
@@ -145,7 +171,6 @@ cm-system-security {
          underline is the selection cue, so a background as well reads as a hover state that is stuck. */
       &.sympl-tab__header--selected {
         border-bottom: 0.125rem solid var(--alloy-alias-color-border-strong);
-        font-weight: 700;
         background-color: transparent;
       }
 
@@ -153,7 +178,7 @@ cm-system-security {
          `:not()` needs the corrected class name to exclude anything, and this rule has to keep
          out-specifying Alloy's own `.sympl-tabs__header .sympl-tab__header:hover`, which fills every
          tab including the selected one. */
-      &:hover:not(.sympl-tab__header--selected) {
+      &:hover {
         background-color: var(--alloy-alias-color-background-primary-light);
       }
     }

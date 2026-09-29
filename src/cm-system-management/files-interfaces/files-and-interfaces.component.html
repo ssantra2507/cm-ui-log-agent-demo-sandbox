@@ -5,7 +5,10 @@
   affordance, the tabset and the footer strip. All five tabs are populated as of 18.34, each gated on
   its own function code.
 -->
-<div class="files-interfaces-page position-relative">
+<div
+  class="files-interfaces-page position-relative"
+ [class.overrideVerticalScroll]="activeTab === tabs.fileManager"
+>
   <div class="d-flex flex-column pt-4 scrollbar files-interfaces-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <div class="container-fluid form-top-bar">
@@ -30,6 +33,7 @@
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
           <div class="tabs-container">
             <sympl-tabs
+              #ifiTabsRef
               has-separator="true"
               has-extended-separator="false"
               (selectedTabWithInfo)="onTabSelect($event.detail.name)"
@@ -37,14 +41,14 @@
               <!-- Tab 1 — Dictionary Data Load (FLOAD, engg-task 18.40) -->
               @if (tabAccess.dictionaryDataLoad) {
               <sympl-tab [name]="tabs.dictionaryDataLoad" [selected]="activeTab === tabs.dictionaryDataLoad">
-                <cm-dictionary-data-load></cm-dictionary-data-load>
+                <cm-dictionary-data-load (dataSaved)="markDataSavedOnCurrentTab()"></cm-dictionary-data-load>
               </sympl-tab>
               }
 
               <!-- Tab 2 — Patient Data Load (LOAD, engg-task 18.30) -->
               @if (tabAccess.patientDataLoad) {
               <sympl-tab [name]="tabs.patientDataLoad" [selected]="activeTab === tabs.patientDataLoad">
-                <cm-patient-data-load></cm-patient-data-load>
+                <cm-patient-data-load (dataSaved)="markDataSavedOnCurrentTab()"></cm-patient-data-load>
               </sympl-tab>
               }
 
@@ -62,17 +66,14 @@
                 [selected]="activeTab === tabs.interfaceMapping"
                 [icon]="interfaceMappingInvalid ? 'si-alert-triangle' : ''"
               >
-                <cm-interface-mapping
-                  [active]="activeTab === tabs.interfaceMapping"
-                  (lockCancelled)="onInterfaceMappingLockCancelled()"
-                ></cm-interface-mapping>
+                <cm-interface-mapping (dataSaved)="logInterfaceMappingSave()"></cm-interface-mapping>
               </sympl-tab>
               }
 
               <!-- Tab 5 — Outbound Interface Export (OUTB, engg-task 18.34) -->
               @if (tabAccess.outboundInterfaceExport) {
               <sympl-tab [name]="tabs.outboundInterfaceExport" [selected]="activeTab === tabs.outboundInterfaceExport">
-                <cm-outbound-interface-export></cm-outbound-interface-export>
+                <cm-outbound-interface-export (dataSaved)="markDataSavedOnCurrentTab()"></cm-outbound-interface-export>
               </sympl-tab>
               }
             </sympl-tabs>
@@ -105,23 +106,24 @@
             <sympl-tertiary-button
               type="button"
               text="Cancel"
-              (click)="cancelInterfaceMapping()"
+              [disabled]="interfaceMappingComponent?.isSaving"
+              (click)="cancelForm()"
               [attr.data-testid]="'files-interfaces-cancel-btn'"
             ></sympl-tertiary-button>
-            @if (!interfaceMappingComponent?.isInquiryMode) {
             <sympl-secondary-button
               type="button"
               text="Save"
+              [disabled]="interfaceMappingComponent?.isSaving"
               (click)="saveInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-btn'"
             ></sympl-secondary-button>
             <sympl-primary-button
               type="button"
               text="Save & close"
+              [disabled]="interfaceMappingComponent?.isSaving"
               (click)="saveAndCloseInterfaceMapping()"
               [attr.data-testid]="'files-interfaces-save-close-btn'"
             ></sympl-primary-button>
-            }
             } @else {
             <!-- Default footer: Close only -->
             <sympl-tertiary-button

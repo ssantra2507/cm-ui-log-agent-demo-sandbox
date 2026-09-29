@@ -87,6 +87,8 @@ export class AuthenticationService {
   idleTimeoutWarning = 60;
   /** Object containing idel modal panel */
   idleModalRef: BsModalRef;
+  /** Open administrator-message modal, if any — keeps a repeated keep-alive message from stacking modals */
+  sessionMessageModalRef: BsModalRef;
   /** GUI TIMEOUT CLOSE FORMS Site Parameter Value */
   idleCloseForms: boolean;
   /** Site Parameter urlData */
@@ -371,6 +373,13 @@ export class AuthenticationService {
     this.groupAuthFunctions(user, ['FPE', 'FEE', 'FPRE'], 'ANGFE');
     this.groupAuthFunctions(user, ['FCI', 'FPRI'], 'ANGFI');
 
+    // Merge Encounter routing discriminator: MGENC is used as the URL segment
+    // (/patient-data-management/MGENC) to distinguish the Merge Encounter tab from the Merge Patient
+    // tab (/patient-data-management/MG). Both are secured by MG at the API level — no separate IRIS
+    // FunctionList entry is needed. This derivation ensures the MGENC tab renders for any user who
+    // can access MG. Keep until the routing is consolidated or a dedicated IRIS code is added.
+    this.groupAuthFunctions(user, ['MG'], 'MGENC');
+
     this.midasUser = user;
     this.commonProperties.setMidasUser(this.midasUser);
 
@@ -399,6 +408,14 @@ export class AuthenticationService {
     this.keepAlive.start();
     this.keepAlive.onPingResponse.subscribe(
       (response) => {
+        // `SessionMessage.Message` carries an administrator message sent from System Management ->
+        // Display Jobs (Message user / Message All Users). Show it before acting on Terminate, so a
+        // "the system is going down" message still reaches a session that is also being terminated —
+        // this mirrors MainMDIForm.vb:3947-3958, which shows the message first and shuts down second.
+        // Without this branch the message was written to the globref and silently discarded for every
+        // web user, while the sender's UI reported "Message sent."
+        this.showSessionMessage(response?.body?.Message);
+
         if (response?.body?.Terminate) {
           console.log('Session Terminated from Server');
           this.logout(LogoutReason.SessionExpired);
@@ -410,6 +427,43 @@ export class AuthenticationService {
       }
     );
     this.keepAlive.ping();
+  }
+
+  /**
+   * Shows an administrator message delivered on the keep-alive response (System Management -> Display
+   * Jobs -> Message user / Message All Users, or the same action from the legacy WinForms client).
+   *
+   * A modal rather than a toast, deliberately: legacy uses a blocking `MidasMessageBox`
+   * (`MainMDIForm.vb:3950-3952`), because these messages are things like "the system is going down in ten
+   * minutes" and a toast that auto-dismisses while the user is away defeats the point. One button, no
+   * choice — there is nothing to decide, only to acknowledge.
+   *
+   * Guarded against re-entry: the keep-alive polls on an interval and the server may still be returning
+   * the same message on the next poll, so a second modal must not stack on the first.
+   * @param message the message text from `SessionMessage.Message`; ignored when empty
+   */
+  private showSessionMessage(message: string): void {
+    if (!message || message.trim() === '' || this.sessionMessageModalRef) {
+      return;
+    }
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Message',
+        message,
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.sessionMessageModalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const hiddenSubscriber = this.sessionMessageModalRef.onHidden.subscribe(() => {
+      hiddenSubscriber.unsubscribe();
+      this.sessionMessageModalRef = null;
+    });
   }
 
   /** getting parametrs related to idling and starts a idle timer */
@@ -566,7 +620,15 @@ export class AuthenticationService {
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
     }
     this.clearAppMode();
-    this.modalService.hide();
+    // Only close a modal that is actually open right now. BsModalService.hide() with no id doesn't hide
+    // synchronously - it defers to a setTimeout(TRANSITION_DURATIONS.BACKDROP) that then hides whatever is
+    // in its internal `loaders` array at the time the timeout FIRES, not at call time. Calling this
+    // unconditionally schedules that deferred hide-all even when nothing is open, so if the post-logout
+    // navigation to /login shows a new modal (e.g. showSystemUnavailableMessage()) within that ~150ms
+    // window, the stale timeout wipes it out and fires its onDismiss (e.g. redirect to about:blank).
+    if (this.modalService.getModalsCount() > 0) {
+      this.modalService.hide();
+    }
     this.logoutReason = logoutReason;
 
     switch (logoutReason) {

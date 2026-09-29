@@ -10,6 +10,7 @@ import {
   EncounterSecurityMessage,
   EpisodeLUParameters,
   EpisodeLUResults,
+  EpisodeLUResultsEpisode,
   FunctionLevel,
   HCMService,
   MidasFunctions,
@@ -47,6 +48,9 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -287,7 +291,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private microbiologyService: MicrobiologyService,
+    // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
+    // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
+    private qmService: QMService,
+    // Passed into Navigation so the Neonatal mother eligibility gate runs at the lookup, before the
+    // Neonatal form is opened (blocks navigation for a mother patient instead of opening + refusing).
+    private neonatalService: NeonatalService
   ) {
     super();
   }
@@ -297,6 +308,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.loaderService.isLoading.subscribe((val) => {
       this.opening = val;
     });
+    // Initialise params with all defaults so that the recent/current patient path
+    // (which calls setCurrentPatient → getRecentEncounterWithFacilityRestriction without ever
+    // going through the search handler that normally builds this.params at line 1250) never
+    // operates on an undefined object. The search handler overwrites these with the user's actual
+    // criteria; for the recent path they stay as defaults and the PatientOID / FunctionCode are
+    // patched on just before the API call.
+    this.params = {
+      LastName: '',
+      FirstName: '',
+      MaxToReturn: 100,
+      FunctionCode: this.cmFunction?.FunctionCode,
+      PatientOID: 0,
+      IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
+      ExistingDataOnly: false,
+      BirthDate: '',
+      IDTypeOID: 0,
+      FacilityOID: 0,
+      IDNumber: '',
+      IsReportFunction: false,
+    };
     const muser = this.authservice.getUser();
     this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
@@ -329,6 +360,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.setDefaultIdType(muser);
     this.setDefaultFacility(muser);
     this.getRecentPatients(); // load recent patient list.
+
+    // Pre-fill name search fields when provided by the caller.
+    if (this.cmFunction?.LookupOptions?.InitialLastName) {
+      this.lastname = this.cmFunction.LookupOptions.InitialLastName;
+    }
+    if (this.cmFunction?.LookupOptions?.InitialFirstName) {
+      this.firstname = this.cmFunction.LookupOptions.InitialFirstName;
+    }
+
+    // Auto-load a specific patient's data and encounters on open (e.g. Merge Encounter
+    // keeper lookup pre-loading the already-selected patient) without hiding the search form.
+    const autoLoadOID = this.cmFunction?.LookupOptions?.AutoLoadPatientOID;
+    if (autoLoadOID > 0 && !this.enteringPatientOID) {
+      const autoParams: PatLUParams = {
+        ...this.params,
+        PatientOID: autoLoadOID,
+      };
+      this.getRecentEncounterWithFacilityRestriction(autoParams, null);
+    }
     this.showAddToPatientTypeButtons = false;
     this.showButtonNewPatient = true;
     this.showButtonNewEncounter = true;
@@ -395,6 +445,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.showButtonCurrentEncounter = false;
         break;
       }
+      case MidasFunctions.BE:
+      case MidasFunctions.BI:
+      case MidasFunctions.DTE:
+      case MidasFunctions.DTI:
+      case MidasFunctions.OBE:
+      case MidasFunctions.OBI:
+      case MidasFunctions.NNE:
+      case MidasFunctions.NNI:
+        // QM sub-modules (Blood Bank/Drug Therapy/Obstetrics/Neonatal) search by Facility, not Event Number.
+        this.hideEventNumberField = true;
+        this.isFacilitySearchShown = true;
+        break;
     }
 
     this.centerButtons = !this.showAddToPatientTypeButtons;
@@ -520,6 +582,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.opening = false;
     this.patientservice.patientLookupDetails.next({
       ...this.selectedPatient,
+      // AB#1762452: on the main Search path `selectedPatient` is taken from the
+      // `getPatientInfoByParamsWithoutEnc` response, so it carries no `Encounters` — the encounters are
+      // merged into a separate result graph and only ever reach `currentEncounters`, which is what this
+      // modal's own encounters grid renders. Spreading `selectedPatient` alone therefore handed consumers
+      // (Move Encounter, Merge Encounter) an empty encounter list even though the user could see
+      // encounter rows in the modal. Prefer the patient's own encounters when the patient-row-click path
+      // populated them, otherwise fall back to the rows the user was just looking at.
+      Encounters: this.selectedPatient?.Encounters?.length
+        ? this.selectedPatient.Encounters
+        : this.currentEncounters ?? [],
       SelectedEncounter: this.selectedEncounter,
     });
   }
@@ -848,7 +920,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   selectCurrentPatient(selEncounter: boolean = false): void {
     this.closeAllToasts();
 
-    if (this.currentPatient) {
+    // Prefer enteringPatientOID (explicitly scoped caller) over the app's last patient.
+    const patientOIDToLoad = this.enteringPatientOID > 0
+      ? this.enteringPatientOID
+      : this.currentPatient?.Info?.PatientOID;
+
+    if (patientOIDToLoad) {
       // Reset selected items
       this.resetSelectedPatient();
 
@@ -858,7 +935,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         MaxToReturn: 50,
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        PatientOID: this.currentPatient.Info.PatientOID,
+        PatientOID: patientOIDToLoad,
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
       };
       const viewFunction = this.inquiryFunctionCode;
       let inquiryParams = Object.assign({}, tPayload);
@@ -1159,7 +1238,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.modalService,
                     this.openitemsService,
                     this.lockingService,
-                    this.encounterService
+                    this.encounterService,
+                    this.qmService,
+                    this.neonatalService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -1232,7 +1313,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           // eslint-disable-next-line @typescript-eslint/naming-convention
           IsReportFunction: false,
           // eslint-disable-next-line @typescript-eslint/naming-convention
-          IncorrectEncounterOID: 0,
+          IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
           PatientOID: 0,
@@ -1376,9 +1457,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (curentPatient) {
           const patientDetails = this.cleanPatientResults(response[0]);
 
-          if (!patientDetails?.Patients || !this.results?.Patients) {
+          if (!patientDetails?.Patients) {
             this.searchStatusMessage = 'No results found.';
             return;
+          }
+
+          // No prior search in this modal instance — bootstrap results from the fresh API
+          // response so the encounter mapping below can proceed. This is the common path for
+          // the "Encounter to keep" lookup where the user selects from recents without searching.
+          if (!this.results?.Patients) {
+            this.results = patientDetails;
           }
 
           const patientMap = new Map();
@@ -1808,6 +1896,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.recentresults?.RecentPatients?.length > 0;
   }
 
+  /** True when the caller pre-selected a patient — search fields and recents are locked. */
+  get isSearchLocked(): boolean {
+    return (this.cmFunction?.LookupOptions?.AutoLoadPatientOID ?? 0) > 0;
+  }
+
   spellCheckSet() {
     let functionCode;
     this.helpService.routeNo.subscribe((res) => {
@@ -2168,6 +2261,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
+      // Carry IncorrectEncounterOID so the server excludes the already-selected duplicate
+      // encounter from the keeper lookup results when selecting via recents.
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
     };
 
     this.getRecentEncounterWithFacilityRestriction(tPayload);
@@ -2368,6 +2465,46 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.inquiryResponse = undefined;
       this.hasSecurityForEncounter = true;
       this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
+
+      // Infection Control (MICE/MICI) - fetch micro results and show episode selection before navigating
+      if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
+        this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
+          next: (response) => {
+            const results = response?.Results || [];
+            if (results.length > 0) {
+              const episodeLUResults: EpisodeLUResults = {
+                FunctionCode: this.cmFunction.FunctionCode,
+                PatientOID: this.selectedPatient.OID,
+                EncounterOID: encounterOID,
+                Caption: 'Microbiology results',
+                ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status', 'Attach/Import'],
+                Episodes: results.map((r) => ({
+                  OID: r.OID,
+                  Fields: [
+                    r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+                    r.DiagnosticTest?.Name || '',
+                    r.CultureSource?.Name || '',
+                    r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+                    r.ResultStatus || '',
+                    r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
+                    r.ResultReviewStatus?.Name || '',
+                    r.AttachImportFlag || '',
+                  ],
+                  IsSecured: false,
+                } as EpisodeLUResultsEpisode)),
+              };
+              this.openEpisodeSelection(episodeLUResults);
+            } else {
+              this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+            }
+          },
+          error: () => {
+            this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+          },
+        });
+        return;
+      }
+
       this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,
@@ -2419,10 +2556,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                this.functionDefn.AllowSelectEpisode &&
+                (this.functionDefn.AllowSelectEpisode &&
                 (this.functionDefn?.InquireMode ||
                   this.cmFunction.FunctionCode.endsWith('I') ||
-                  this.cmFunction.LookupOptions?.RequireEpisode)
+                  this.cmFunction.LookupOptions?.RequireEpisode))
+                  && (this.functionDefn?.EpisodeLURef)
               ) {
                 if (this.cmFunction.FunctionCode === 'URSI') {
                   let Newepisode;
@@ -2614,21 +2752,19 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
           this.openModuleForm(encounterOID, patientOID, 0, nonPatientName);
         } else {
-          let functionCode = null;
-          functionCode = this.cmFunction?.LookupOptions?.ReadOnly
+          const functionCode = this.cmFunction?.LookupOptions?.ReadOnly
             ? this.inquiryFunctionCode
             : episodeModal.content.episoderesult.FunctionCode;
-          this.openModuleForm(
-            episodeModal.content.episoderesult.EncounterOID,
-            episodeModal.content.episoderesult.PatientOID || 0,
-            typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null,
-            nonPatientName,
-            functionCode
-          );
+          const selectedEpisodeOID = typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null;
+          const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
+          const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
+
+          this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
         }
       }
     });
   }
+
   isFutureDate(dateString: string): boolean {
     const today = new Date();
     const date = new Date(dateString);
@@ -2718,7 +2854,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.modalService,
       this.openitemsService,
       this.lockingService,
-      this.encounterService
+      this.encounterService,
+      this.qmService,
+      this.neonatalService
     );
 
     if (this.focusDefn) {
@@ -3044,7 +3182,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.modalService,
           this.openitemsService,
           this.lockingService,
-          this.encounterService
+          this.encounterService,
+          this.qmService,
+          this.neonatalService
         );
 
         this.navParams = episodeModal.content.formResult;

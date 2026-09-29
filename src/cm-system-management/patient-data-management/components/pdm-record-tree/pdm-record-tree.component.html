@@ -1,0 +1,270 @@
+<!--
+  The patient-record tree and its episode list, side by side.
+
+  Selection only — nothing here navigates, and nothing here deletes. A node click emits the node; a
+  row click emits the row; the consuming tab decides what that means. See the component's class doc
+  for why this is not `cm-pt-explorer`.
+
+  R27: the only node the tree omits is `MICROBIOLOGY HISTORY`, filtered by name in `toTreeNodes`.
+  Empty folders render — a Discharge folder appears on every Inpatient encounter whether or not it
+  holds data, and hiding it would change behaviour.
+-->
+<div class="record-tree-split" [attr.data-testid]="testIds.root">
+  <!-- ── Left pane: the record tree ────────────────────────────────────────── -->
+  <div class="record-tree-pane" [attr.data-testid]="testIds.treePane">
+    <!--
+      Pane header, mirroring `pt-explorer.component.html:4` + `:33-52`: the patient title on the left,
+      Expand All / Collapse All on the right. It exists for three reasons at once — the payload's
+      `Nodes[0].Description` is a *title*, not a tree node (see the `tree` setter), the two `sympl-icon-button`
+      actions are existing-component reuse rather than anything new, and without a header this pane read
+      as mismatched against the episodes pane, which has one.
+    -->
+    <div class="pane-header" [attr.data-testid]="testIds.treeHeader">
+      <span class="pane-header-title" [attr.data-testid]="testIds.patientTitle">
+        @if (patientTitle()) { Patient: {{ patientTitle() }} } @else { Patient records }
+      </span>
+      @if (nodes().length > 0) {
+      <span class="pane-header-actions">
+        <sympl-icon-button
+          icon="si-chevrons-down"
+          text="Expand All"
+          size="sm"
+          type="button"
+          (click)="expandAll()"
+          [attr.data-testid]="testIds.expandAllBtn"
+        ></sympl-icon-button>
+        <sympl-icon-button
+          icon="si-chevrons-up"
+          text="Collapse All"
+          size="sm"
+          type="button"
+          (click)="collapseAll()"
+          [attr.data-testid]="testIds.collapseAllBtn"
+        ></sympl-icon-button>
+      </span>
+      }
+    </div>
+
+    @if (loadingTree && nodes().length === 0) {
+    <!--
+      The *first* load — a pill restore (tab-switch-away-and-back, or Home-and-back) included, since the
+      tree is never persisted (`RecordDeleteState`'s own doc) and always refetches on restore. Before
+      this branch existed, `nodes().length === 0` was also true for that whole in-flight window, so the
+      empty-state branch below rendered "no items" while the request was still on the wire — reported
+      live as the pane going blank on a tab switch. `[loading]` on `p-tree` itself only helps once
+      there is a tree to overlay it on, which this window by definition does not have yet.
+    -->
+    <div class="pane-loading" [attr.data-testid]="testIds.treeLoading">
+      <sympl-spinner aria-label="Loading patient record tree"></sympl-spinner>
+    </div>
+    } @else if (nodes().length === 0) {
+    <!--
+      Explicit empty state rather than an empty `p-tree`, which renders as a bare bordered box
+      indistinguishable from a failed load.
+    -->
+    <div class="pane-empty" [attr.data-testid]="testIds.treeEmpty">{{ treeEmptyMessage }}</div>
+    } @else {
+    <!-- Scrolls under the header, so the header and the Expand/Collapse actions stay put. -->
+    <div class="record-tree-scroll">
+      <p-tree
+        [value]="nodes()"
+        [loading]="loadingTree"
+        selectionMode="single"
+        [selection]="selectedTreeNode()"
+        (selectionChange)="onTreeSelectionChange($event)"
+        styleClass="record-delete-tree color-table"
+        emptyMessage=""
+        [attr.data-testid]="testIds.tree"
+      >
+        <!--
+          Custom node template so a non-deletable node can carry its own tooltip and test id. The node
+          stays selectable: legacy allows the selection and then explains the refusal, and an
+          unselectable node would drop the explanation.
+
+          No Open affordance here (product decision) — unlike the episode row, the tree node's click
+          must always keep selecting a delete target and never navigate away.
+        -->
+        <ng-template let-node pTemplate="default">
+          <span
+            class="tree-node-label"
+            [class.not-deletable]="node.data?.CanDelete !== true"
+            [tooltip]="nodeTooltip(node)"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="testIds.treeNode + '-' + node.key"
+          >
+            {{ node.label }}
+          </span>
+        </ng-template>
+      </p-tree>
+    </div>
+    }
+  </div>
+
+  <!-- ── Right pane: the selected node's episodes ──────────────────────────── -->
+  <div class="record-episodes-pane" [attr.data-testid]="testIds.episodesPane">
+    <!--
+      Rendered unconditionally, not `@if (episodesHeading)`. Both headers are a fixed
+      `$pane-header-height` so the two panes' contents line up; a header that disappears when no node is
+      selected reintroduces exactly the misalignment that height is there to prevent. With no selection
+      the strip is present but its title is empty.
+    -->
+    <div class="pane-header" [attr.data-testid]="testIds.episodesHeader">
+      <span class="pane-header-title">{{ episodesHeading }}</span>
+    </div>
+
+    @if (loadingTree) {
+    <!--
+      The tree hasn't finished its own first load (a pill restore included — see the tree pane's
+      matching branch), so no node has been selected yet and neither `noEpisodeList` nor
+      `isEpisodesEmpty()` below means anything yet; both still hold whatever they were left at by the
+      *previous* patient. Showing this pane's own empty state during that window is what read as
+      "blank" on a tab-switch-away-and-back restore. Once `loadingTree` clears, `loadTree`'s success
+      handler has already auto-selected a default node and kicked off its own `loadingDetails`, so
+      control falls through to the branches below exactly as before.
+    -->
+    <div class="pane-loading" [attr.data-testid]="testIds.episodesLoading">
+      <sympl-spinner aria-label="Loading episodes"></sympl-spinner>
+    </div>
+    } @else if (noEpisodeList && !loadingDetails) {
+    <!--
+      The selected node has no globref, so no request was made (see the tab's `loadDetails`). Its own
+      message, not D-8's: "this folder has no list" and "this list is empty" are different facts, and
+      only the tab knows which applies.
+    -->
+    <div class="pane-empty" [attr.data-testid]="testIds.noEpisodeList">{{ noEpisodeListMessage }}</div>
+    } @else if (isEpisodesEmpty() && !loadingDetails) {
+    <!--
+      D-8. Legacy sends a single blank zero-width column and lets the WinForms ListView print its own
+      "no items" text; a `p-table` with one 0px column renders as a broken table, so the same message
+      is rendered explicitly instead.
+    -->
+    <div class="pane-empty" [attr.data-testid]="testIds.episodesEmpty">{{ emptyEpisodesMessage }}</div>
+    } @else {
+    <!--
+      A plain `p-table`, deliberately: this mirrors the same episode grid in Patient Explorer
+      (`pt-explorer.component.html:81`), which is the reference for this pane and is also unwindowed.
+      Scrolling is owned by `.record-tree-scroll`'s sibling pane box in the SCSS and by the page, not
+      by the table.
+
+      CF-036 was considered and does not apply here the way windowing would suggest: PrimeNG's
+      `scrollHeight="flex"` resolves against a definite-height ancestor, and this pane has none (the
+      PDM shell's content area is content-sized — `patient-data-management.component.scss:98-106`).
+      Turning on `[virtualScroll]` in that chain computes a zero-height viewport and renders **no
+      rows at all** from a perfectly good payload. An unwindowed grid that shows the data beats a
+      windowed one that shows nothing; if row counts ever justify windowing, it needs a definite
+      height established first, not a scroll flag added here.
+    -->
+    <p-table
+      [value]="records()"
+      [loading]="loadingDetails"
+      styleClass="p-datatable-sm record-delete-episodes-grid"
+      [attr.data-testid]="testIds.episodesTable"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <!-- Indicator column: secured / not-deletable. Header intentionally blank. -->
+          <th class="indicator-col"></th>
+          <!--
+            `width: 0` means "no explicit width" (see `toColumns`), so the style is bound only when the
+            server actually sent a usable one — binding `0px` would collapse the column, which is the
+            very defect the width contract was misread into.
+          -->
+          @for (column of columns(); track column.fieldIndex) {
+          <th [style.width.px]="column.width > 0 ? column.width : null">{{ column.header }}</th>
+          }
+          <!-- Open column: Patient Explorer parity, header intentionally blank like the indicator column. -->
+          <th class="open-col"></th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr
+          class="episode-row"
+          [class.selected-episode-row]="isRowSelected(row)"
+          [class.row-not-deletable]="isRowNotDeletable(row)"
+          (click)="onRowClick(row, rowIndex)"
+          [attr.data-testid]="testIds.episodeRow + '-' + rowIndex"
+        >
+          <!--
+            CF-025 / D-3: the row-level `IsSecured` flag is carried through the mapping and shown
+            here, so a refusal is predictable before the delete click rather than only after it. The
+            row stays clickable on purpose — see `isSecuredRow`.
+
+            Three states, in legacy's own precedence (`Navigator/PatExplorer.vb:26-32, 547-557`):
+            secured, inquiry-only, not-deletable. The class list is built in `rowIndicatorClass` rather
+            than inline — the inline form is how a class name that does not exist in the icon font
+            (`si-lock-closed`) sat here unnoticed next to one that does.
+          -->
+          <td class="indicator-col">
+            @if (hasRowIndicator(row)) {
+            <i
+              class="si-sm"
+              [ngClass]="rowIndicatorClass(row)"
+              [tooltip]="rowIndicatorTooltip(row)"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [attr.data-testid]="testIds.securedIndicator + '-' + rowIndex"
+            ></i>
+            }
+          </td>
+
+          <!--
+            CF-022: each cell carries its full value on hover; '' suppresses the popup.
+
+            R26 / CF-025: the value goes through the shared `fieldMarkupText` + privacy classes every
+            other grid in the app uses (`pt-explorer.component.html:112-121`), so a privacy-blocked or
+            secured field reads the same here as it does everywhere else instead of printing the raw
+            `<Secured Entry>` / `<Blocked>` marker. See `cellClass` for the two deliberate differences
+            from `returnPrivacyStyle`.
+          -->
+          @for (column of columns(); track column.fieldIndex) {
+          <td
+            class="p-2 text-ellipsis"
+            [tooltip]="cellTooltip(row, column)"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            <span [ngClass]="cellClass(row, column)">
+              <span [class.font-italic]="isSecuredEntryCell(row, column)">{{ cellText(row, column) }}</span>
+            </span>
+          </td>
+          }
+          <!--
+            Open — Patient Explorer parity (`goToEpisode`'s row branch). Separate from the row's own
+            click, which must keep selecting the delete target — see the class doc and
+            `onOpenRowClick`'s note. Disabled, with its own tooltip, for a Focus episode (not yet wired
+            — `isFocusEpisode`) or a privacy-blocked field (`isRowOpenDisabled`).
+          -->
+          <td class="open-col">
+            <sympl-icon-button
+              icon="si-external-link"
+              text=""
+              size="xs"
+              type="button"
+              class="open-record-btn"
+              [disabled]="isRowOpenDisabled(row)"
+              [attr.aria-label]="isFocusEpisode(row) ? openFocusNotSupportedTooltip : openRecordTooltip"
+              [tooltip]="isFocusEpisode(row) ? openFocusNotSupportedTooltip : openRecordTooltip"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              (click)="$event.stopPropagation(); onOpenRowClick(row)"
+              [attr.data-testid]="testIds.openRecordBtn + '-' + rowIndex"
+            ></sympl-icon-button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <!--
+        No `emptymessage` template on purpose: this `p-table` only exists inside the `@else` above, so
+        `records()` is never empty here. The empty state is the D-8 `pane-empty` branch, which is also
+        the only place the message should live — two copies drift.
+      -->
+    </p-table>
+    }
+  </div>
+</div>

@@ -137,7 +137,7 @@ This step requires Java Runtime 8 or higher to be installed.
     IDEdit: MidasFunctions.DTE, // Midas function code for editing
     IDView: MidasFunctions.DTI, // Midas function code for inquiry
     FeatureLevel: FeatureLevel.Episode, // level of feature. Most of the modules are episode or encounter based. See the API Get call you added earlier. If its requires episode OID its episode based module.
-    DefaultRoute: '/qualitymanagement/drugtherapy/', //"high level module"/"your module"/
+    DefaultRoute: '/clinicaldatamanagement/drugtherapy/', //"high level module"/"your module"/
     MidFMNumber: 18, // look at extended screen definitions at the bottom of the .ts file. Use 0 if form does not have user fields
     GlobalReference: ['MIDDRUG', 'MIDDRUGE'], // look at extended screen definitions at the bottom of the .ts file. Do not specify if form does not have user fields
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
@@ -217,7 +217,7 @@ In case it is a new parent module, use 'Patient Information' as a model and upda
 
 ````
 
-5. Go to high level module folder (i.e. `src\cm-quality-management`) and create subfolder for component named as your module. Then you can copy content of existing [drug therapy](src\cm-quality-management\drug-therapy)
+5. Go to high level module folder (i.e. `src\cm-clinical-data-management`) and create subfolder for component named as your module. Then you can copy content of existing [drug therapy](src\cm-clinical-data-management\drug-therapy)
    folder and rename files as `your-module.component.*`. Open up component.ts file and lets go over what you have to change for your model.
 
 ```typescript

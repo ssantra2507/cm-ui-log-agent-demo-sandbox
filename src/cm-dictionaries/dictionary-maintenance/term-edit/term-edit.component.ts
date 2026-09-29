@@ -4,10 +4,11 @@ import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup } from '@angu
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BaseField, DictDefn, DictMaint, Dictionary, DictTerm } from 'projects/cm-midas-api';
-import { Observable, forkJoin, of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -27,7 +28,9 @@ import {
   applyValueToField,
   buildRenderFields,
   buildTermForm,
+  descriptionMaxLengthFor,
 } from '../dictionary-maintenance.model';
+import { applyDictionaryCascades, resolveSecureComments } from '../dictionary-maintenance.rules';
 import { DynamicPanelComponent } from '../dynamic-panel/dynamic-panel.component';
 
 /**
@@ -46,7 +49,7 @@ import { DynamicPanelComponent } from '../dynamic-panel/dynamic-panel.component'
   templateUrl: './term-edit.component.html',
   styleUrls: ['./term-edit.component.scss'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, DynamicPanelComponent],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, DynamicPanelComponent, FormHeaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [CMValidators],
 })
@@ -144,6 +147,12 @@ export class TermEditComponent implements OnChanges, OnDestroy {
   /** The dictionary's own maximum code length — runtime data, never a constant. */
   public get maximumCodeLength(): number {
     return this.dictDefn?.MaximumCodeLength ?? 0;
+  }
+
+  /** This dictionary's own Description max length — 200 by default, narrower for a configured
+   * dictionary (Privacy Profile, Agency) — see `descriptionMaxLengthFor`. */
+  public get descriptionMaxLength(): number {
+    return descriptionMaxLengthFor(this.dictionary);
   }
 
   public get dictionaryName(): string {
@@ -406,7 +415,9 @@ export class TermEditComponent implements OnChanges, OnDestroy {
 
     // The per-dictionary cascades mutate Mandatory/ReadOnly/Values/options, so they must run *before*
     // the form is built — a validator added afterwards would not be in the initial validity state.
-    this.subSink.sink = this.applyCascades().subscribe(() => this.finishBuild(fields));
+    this.subSink.sink = applyDictionaryCascades(this.dictionary, this.renderFields, this.coreService).subscribe(() =>
+      this.finishBuild(fields)
+    );
   }
 
   private finishBuild(fields: BaseField[]): void {
@@ -415,7 +426,14 @@ export class TermEditComponent implements OnChanges, OnDestroy {
     const code = (fields[CODE_FIELD_INDEX]?.Values?.[0]?.Name ?? '') as string;
     const description = (fields[DESCRIPTION_FIELD_INDEX]?.Values?.[0]?.Name ?? '') as string;
 
-    this.theForm = buildTermForm(this.renderFields, description, code, this.maximumCodeLength, this.validators);
+    this.theForm = buildTermForm(
+      this.renderFields,
+      description,
+      code,
+      this.maximumCodeLength,
+      this.validators,
+      this.descriptionMaxLength
+    );
     this.lastAcceptedCode = code;
     this.lastAcceptedDescription = description;
     this.autoAssignedCode = '';
@@ -428,168 +446,17 @@ export class TermEditComponent implements OnChanges, OnDestroy {
       this.descriptionControl?.disable({ emitEvent: false });
     }
 
-    this.loadSecureCommentFlags();
+    this.subSink.sink = resolveSecureComments(this.renderFields, this.coreService, this.authenticationService).subscribe(
+      (state) => {
+        this.secureFields = state.flags;
+        this.commentOverride = state.override;
+      }
+    );
 
     if (this.lockMessage) {
       // Legacy appends this line itself in HandleLockContention.
       this.showMessage('Midas', `${this.lockMessage}<br>Function will be converted to Inquiry mode.`);
     }
-  }
-
-  /**
-   * applyCascades reproduces the per-dictionary conditionals in legacy `LoadFields`. Dynamic index i
-   * is `Fields[i + 2]`, which is `renderFields[i]` here.
-   *
-   * Two of them read a site parameter, so this returns an Observable even though most branches are
-   * synchronous.
-   *
-   * Not carried over, deliberately:
-   *  - `CredCommitteeDept_66`'s group box around dynamic fields 2..5 — presentation only, and the
-   *    panel has no grouping primitive; the fields still render, in order.
-   *  - `Employees_7`'s `FieldTypeConstants.NameAllowUNKNOWN` description format check — the target
-   *    CMValidators has no name-format validator, so inventing one would add a rule legacy users
-   *    never see on any other screen. The save-time status cross-check *is* implemented.
-   *  - `Versions_514` — the whole versioned path; `isVersioned` refuses the save instead.
-   */
-  private applyCascades(): Observable<void> {
-    switch (this.dictionary) {
-      case Dictionary.Facility501:
-        this.applyFacilityCascade();
-        return of(null);
-
-      case Dictionary.Payer31:
-        return this.coreService.getSiteParameter('DE ENTER PAYOR FACILITY?').pipe(
-          map((parameter) => {
-            if (parameter !== 'Y') {
-              this.setFieldReadOnly(0);
-            }
-            return null as void;
-          })
-        );
-
-      case Dictionary.HCMStatusCause123:
-        return this.coreService.getSiteParameter('MCAP?').pipe(
-          map((parameter) => {
-            if (parameter !== 'Y') {
-              this.setFieldReadOnly(0);
-              this.setFieldReadOnly(1);
-            }
-            return null as void;
-          })
-        );
-
-      case Dictionary.HCMTypeOfDays170:
-        return this.coreService.getSiteParameter('MCAP?').pipe(
-          map((parameter) => {
-            if (parameter !== 'Y') {
-              this.setFieldReadOnly(1);
-            }
-            return null as void;
-          })
-        );
-
-      case Dictionary.URLs701:
-        this.setFieldMandatory(0);
-        // Legacy removes the '<blank>' entry from dynamic field 1's combo.
-        if (this.renderFields[1]) {
-          this.renderFields[1].options = this.renderFields[1].options.filter((option) => option.text !== '<blank>');
-        }
-        return of(null);
-
-      default:
-        return of(null);
-    }
-  }
-
-  /** Facility_501's three chained rules, from legacy `LoadFields`. */
-  private applyFacilityCascade(): void {
-    if (this.valueOf(0) === 'Y') {
-      // "Health Plan?" = Y makes both auth-interface fields mandatory.
-      this.setFieldMandatory(1);
-      this.setFieldMandatory(2);
-    }
-
-    if (this.valueOf(1) === 'Y' || this.valueOf(2) === 'Y') {
-      this.setFieldMandatory(3);
-    }
-
-    if (this.valueOf(13) === 'Y') {
-      // "Block DX in all functions" = Y clears "Functions To Block" and locks it.
-      const target = this.renderFields[14];
-      if (target?.field) {
-        target.field.Values = [];
-        target.field.ReadOnly = true;
-      }
-    }
-  }
-
-  /** valueOf reads a dynamic field's current string value by dynamic index. */
-  private valueOf(dynamicIndex: number): string {
-    return this.renderFields[dynamicIndex]?.field?.Values?.[0]?.Name ?? '';
-  }
-
-  private setFieldMandatory(dynamicIndex: number): void {
-    const field = this.renderFields[dynamicIndex]?.field;
-    if (field) {
-      field.Mandatory = true;
-    }
-  }
-
-  private setFieldReadOnly(dynamicIndex: number): void {
-    const field = this.renderFields[dynamicIndex]?.field;
-    if (field) {
-      field.ReadOnly = true;
-    }
-  }
-
-  /**
-   * loadSecureCommentFlags resolves the secured state of each comment field.
-   *
-   * The id is *derived* — `<SQLTableOrView>.<SQLColumn>` uppercased — and a field that cannot produce
-   * one is treated as secured, because a wrong id answers `Secured: false` indistinguishably from
-   * "not configured" and the answer is cached for the session (CF-006).
-   */
-  private loadSecureCommentFlags(): void {
-    const commentFields = this.renderFields.filter((renderField) => renderField.kind === 'comment');
-    if (!commentFields.length) {
-      this.secureFields = {};
-      return;
-    }
-
-    this.commentOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
-      'ESCM',
-      true,
-      false,
-      true,
-      false
-    );
-
-    const flags: Record<number, boolean> = {};
-    const lookups = commentFields.map((renderField) => {
-      const table = renderField.field?.SQLTableOrView ?? '';
-      const column = renderField.field?.SQLColumn ?? '';
-
-      if (!table || !column) {
-        flags[renderField.index] = true;
-        return of(null);
-      }
-
-      return this.coreService.getSecureComment(`${table}.${column}`.toUpperCase()).pipe(
-        map((info) => {
-          flags[renderField.index] = !!info?.Secured;
-          return null as void;
-        }),
-        catchError((error) => {
-          console.log(error);
-          flags[renderField.index] = true;
-          return of(null);
-        })
-      );
-    });
-
-    this.subSink.sink = forkJoin(lookups).subscribe(() => {
-      this.secureFields = flags;
-    });
   }
 
   /**

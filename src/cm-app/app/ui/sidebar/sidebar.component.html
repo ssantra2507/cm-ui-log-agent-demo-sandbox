@@ -12,7 +12,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -43,7 +44,8 @@
       isFavoritesCollapsed ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     id="collapseFavorites"
     class="collapse show"
@@ -87,7 +89,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     class="sidebar-item"
     id="notesHeader"
@@ -163,7 +166,8 @@
       checkRSSFeedEnabled() ||
       showComments ||
       showDashboards ||
-      showDocument
+      showDocument ||
+      showMessageBoard
     "
     id="collapseNotes"
     class="collapse show"
@@ -210,7 +214,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showMessageBoard) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -245,7 +249,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showComments && !showDocument && !showMessageBoard) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -273,7 +277,7 @@
       }
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
-          <div class="body-lg--bold mb-0 review-comments">
+          <div class="body-lg--bold mb-0 review-comments" [class.required]="commentsDetails?.isMandatory">
             {{ commentsDetails.label ? commentsDetails.label : 'Review Comments' }}
           </div>
         </div>
@@ -306,6 +310,15 @@
           "
         ></cm-comment>
       </div>
+      <!-- CF-001: cm-comment renders its own invalidCacheCharacters error but NOT `required`, and a host
+           form whose comment field lives ONLY in this sheet (Critical Care) has nowhere else to show it —
+           the save reported "one or more problems found" with no visible invalid field anywhere. Rendered
+           only for a host that opted in via `isMandatory`. -->
+      @if (commentIsMissing) {
+      <div class="row me-1 ms-n2">
+        <span class="text-invalid">{{ (commentsDetails?.label || 'Comments') + ' is required' }}</span>
+      </div>
+      }
       <div class="popout-ok-btn">
         <sympl-primary-button type="button" text="OK" class="m-2" (click)="closeSideBar()"></sympl-primary-button>
       </div>
@@ -370,7 +383,37 @@
           [isInquiryMode]="documentDetails.isInquiryMode"
           [nonPatientName]="documentDetails.nonPatientName"
           [episodeOID]="documentDetails.episodeOID"
+          [extID]="documentDetails.extID"
+          [discardCleanupFromUtility]="documentDetails.discardCleanup"
         ></cm-app-document-list>
+        }
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Message Board section-->
+  @if (showMessageBoard) {
+  <div class="messageboard-template-section">
+    <div id="side-bar-section" class="side-bar-wrapper">
+      <div class="messageboard-header d-flex align-items-center justify-content-between review-heading-border">
+        <div class="body-lg--bold mb-0 review-comments" [id]="'sidebarMessageBoard'">
+          {{ messageBoardDetails?.viewOnly ? 'View message' : (messageBoardDetails?.isCreateMode ? 'New message' : 'Edit message') }}
+        </div>
+        <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="onMessageBoardClose()">
+        </sympl-tertiary-button>
+      </div>
+      <div class="messageboard-content">
+        @if(messageBoardDetails){
+        <cm-app-message-board-entry-panel
+          [messageData]="messageBoardDetails.message"
+          [recipients]="messageBoardDetails.recipients"
+          [isCreateMode]="messageBoardDetails.isCreateMode"
+          [viewOnly]="messageBoardDetails.viewOnly ?? false"
+          (saved)="onMessageBoardSaved()"
+          (cancelled)="closeSideBar()"
+          (closeDeclined)="onMessageBoardCloseDeclined()"
+        ></cm-app-message-board-entry-panel>
         }
       </div>
     </div>

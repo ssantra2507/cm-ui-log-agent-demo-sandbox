@@ -1,0 +1,43 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Section heading matches the General-tab section titles (finding #3): headingsm
+// (Header/Small: 20px / 24px line-height / 700).
+.newborn-section-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+
+// CF-022 — truncated cell + tooltip. Name (163px/60) and Pediatrician (228px/30) overflow.
+.text-ellipsis {
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Pediatrician names run wider than patient names — give that column a larger cap (LOW finding).
+// !important to win over the parent shell's `:host ::ng-deep .text-ellipsis` (both hosts are
+// ViewEncapsulation.None, so the rules compete globally at equal specificity).
+td.text-ellipsis.pediatrician-cell {
+  max-width: 228px !important;
+}
+
+.newborn-actions-col {
+  width: 4rem;
+  text-align: center;
+}
+
+// "Add Newborn" (sympl-secondary-button). The Alloy button drops its border to `transparent` on
+// :focus/:active and shows a 2px box-shadow ring instead (sympl-secondary-button.css). Inside this
+// section's flex row that ring's right edge is clipped, so the border appears to vanish when the
+// button is focused/pressed. Keep a real, themed border in those states (the focus token, so it is
+// still a visible accessible affordance — not red) and drop the clipped box-shadow ring. Scoped to
+// .obstetrics-section because this component is ViewEncapsulation.None (styles are global).
+.obstetrics-section sympl-secondary-button [class*='sympl-secondary-button--'] {
+  &:focus,
+  &:active {
+    border-color: var(--alloy-comp-color-action-secondarycta-border-focus);
+    box-shadow: none;
+    outline: none;
+  }
+}
+

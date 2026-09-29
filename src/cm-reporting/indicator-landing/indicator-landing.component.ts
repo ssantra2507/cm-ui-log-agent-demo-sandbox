@@ -1197,6 +1197,10 @@ export class IndicatorLandingComponent
             payload.CurrentTypeOID = dropdownItems[0].OID;
           }
 
+          // Legacy GetIndicatorProfileData (schedule-only path) also attaches the type-specific
+          // selection so InsertIndicatorProfileData can rebuild the profile on each scheduled run.
+          this.applyTypeParamToPayload(payload, profileType, profile, dropdownItems);
+
           // Assign to component property for schedule sidebar to consume
           this.scheduleProfilePayload = payload;
           this.profilePayloadLoading.set(false);
@@ -1796,6 +1800,14 @@ export class IndicatorLandingComponent
       .map((r) => ({ OID: Number(r.facility.OID), Name: String(r.facility.Name), Code: String(r.facility.Code) }));
   }
 
+  /** Extracts populated DictItem entries keyed by `key` from a FormArray's raw value - used for the
+   * Provider profile type's optional specialty/service filter rows (mirrors extractFacilities). */
+  private extractDictItems(arr: unknown[], key: string): DictItem[] {
+    return ((arr ?? []) as Array<Record<string, DictItem>>)
+      .filter((r) => !!r?.[key]?.OID)
+      .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
+  }
+
   /** "All Facilities" when the select-all checkbox is checked, the single facility's name when exactly
    * one is selected, or "{n} Facilities" for multiple - used in the DVN hand-off pill title. */
   private buildFacilityScopeLabel(allFacilities: boolean, facilities: DictItem[]): string {
@@ -1859,10 +1871,6 @@ export class IndicatorLandingComponent
 
     if (profileType === 'Provider') {
       const includeAll = !!profile.includeAllProvidersCheckBox;
-      const extract = (arr: unknown[], key: string) =>
-        ((arr ?? []) as Array<Record<string, DictItem>>)
-          .filter((r) => !!r?.[key]?.OID)
-          .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
 
       const mapProviderResponse = (source: Observable<SmarTrackCompileProviders>) =>
         source.pipe(
@@ -1909,15 +1917,20 @@ export class IndicatorLandingComponent
           objFacs: facilitiesPayload,
           objProvs: {
             AllProviders: false,
-            Providers: extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
+            Providers: this.extractDictItems(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
           },
           objSpecs: {
             AllSpecialties: false,
-            Specialties: extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
+            Specialties: this.extractDictItems(profile.specialty as unknown[], 'specialty').map((s) => ({
+              Specialty: s,
+            })),
           },
           objServs: {
             AllServices: false,
-            Services: extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
+            Services: this.extractDictItems(profile.services as unknown[], 'service').map((s) => ({
+              Service: s,
+              ServiceCount: 0,
+            })),
           },
         })
       );
@@ -1960,6 +1973,66 @@ export class IndicatorLandingComponent
         Name: String(r[config.itemKey].Name),
         Code: String(r[config.itemKey].Code),
       }));
+  }
+
+  /** Legacy GetIndicatorProfileData (IndicatorProfiles.vb, schedule-only path) always attaches
+   * ServiceParam/SpecialityParam/ProviderParam/ProviderGrpParam alongside ProfileType so
+   * InsertIndicatorProfileData can rebuild the profile selection on each scheduled run. viewProfile's
+   * live payload omits these (the type selection is resolved immediately via typeItems instead). */
+  private applyTypeParamToPayload(
+    payload: SmarTrackCompileInput,
+    profileType: string,
+    profile: Record<string, unknown>,
+    dropdownItems: DictItem[]
+  ): void {
+    const toDictTerm = (d: DictItem) => ({ OID: d.OID, Name: d.Name, Code: d.Code });
+    switch (profileType) {
+      case 'Service':
+        payload.ServiceParam = {
+          AllServices: profile.selectAllServicesCheckBox === true,
+          Services: dropdownItems.map((d) => ({ Service: toDictTerm(d), ServiceCode: d.Code })),
+        };
+        break;
+      case 'Specialty':
+        payload.SpecialityParam = {
+          AllSpecialties: profile.selectAllSpecialitiesCheckBox === true,
+          Specialties: dropdownItems.map((d) => ({ Specialty: toDictTerm(d), SpecialtyCode: d.Code })),
+        };
+        break;
+      case 'Provider':
+        payload.ProviderParam = {
+          AllProviders: profile.includeAllProvidersCheckBox === true,
+          Providers: dropdownItems.map((d) => ({ Provider: toDictTerm(d), ProviderCode: d.Code })),
+        };
+        // Provider also carries its own optional specialty/service filter rows (non-mandatory -
+        // see dictionaryRequiredValidator's Provider exemption), mirroring legacy GetTypeData Case 3.
+        // "Include all providers" cascades to selectAllServices/SpecialitiesCheckBox (see
+        // handleProviderSelection in profile-tab.component.ts), so those flags - not a hardcoded
+        // false - must drive AllSpecialties/AllServices here.
+        payload.SpecialityParam = {
+          AllSpecialties: profile.selectAllSpecialitiesCheckBox === true,
+          Specialties: this.extractDictItems(profile.specialty as unknown[], 'specialty').map((s) => ({
+            Specialty: toDictTerm(s),
+            SpecialtyCode: s.Code,
+          })),
+        };
+        payload.ServiceParam = {
+          AllServices: profile.selectAllServicesCheckBox === true,
+          Services: this.extractDictItems(profile.services as unknown[], 'service').map((s) => ({
+            Service: toDictTerm(s),
+            ServiceCode: s.Code,
+          })),
+        };
+        break;
+      case 'Provider Group':
+        payload.ProviderGrpParam = {
+          AllProviderGroups: profile.selectAllProviderGroupsCheckBox === true,
+          ProviderGroups: dropdownItems.map((d) => ({ ProviderGroup: toDictTerm(d), ProviderGroupCode: d.Code })),
+        };
+        break;
+      default:
+        break;
+    }
   }
 
   // No-op: this form is not saved, so skip dirty state tracking from ModuleComponent
