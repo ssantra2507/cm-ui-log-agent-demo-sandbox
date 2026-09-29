@@ -17,6 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import moment from 'moment';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   AccessLogAction,
@@ -115,15 +116,34 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     return (this.entryForm()?.getError('dateRangeInvalid') as string) ?? '';
   }
   protected startDatePastError(): string {
-    return (this.entryForm()?.getError('startDatePast') as string) ?? '';
+    return this.pastError('startDatePast');
   }
   protected endDatePastError(): string {
-    return (this.entryForm()?.getError('endDatePast') as string) ?? '';
+    return this.pastError('endDatePast');
+  }
+  protected endTimePastError(): string {
+    return this.pastError('endTimePast');
+  }
+
+  // An existing message legitimately holds past dates - it may have been written before the
+  // no-past-dates rule, or simply have expired - so surfacing them on open would put the panel in
+  // an error state over data the user has not touched. Edit mode therefore withholds these three
+  // until a save is attempted; create mode, where any past value was just entered, shows them at
+  // once. The validator itself runs in both modes either way, so a past date always blocks the save.
+  private pastError(errorKey: string): string {
+    if (!this.isCreateMode() && !this.submittedInvalid()) {
+      return '';
+    }
+    return (this.entryForm()?.getError(errorKey) as string) ?? '';
   }
 
   // Feeds cm-dictionary's oidIgnoreList (drops them from the typeahead) and its dictionaryFilter
   // (greys them out in the lookup modal), so these must be dictionary OIDs, never resolved ones.
   selectedIds = computed(() => [...this.dictOidByRecipientOid().values(), ...this.pendingDictOids()]);
+
+  protected readonly noPastDatesDpConfig: Partial<BsDatepickerConfig> = {
+    minDate: moment().startOf('day').toDate(),
+  };
 
   constructor() {
     // Angular 21 effect - react to input changes (must be in injection context)
@@ -169,7 +189,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         'endDate',
         'endTime',
         'End date/time cannot be before start date/time.',
-        createMode
+        true
       ),
     ];
 
@@ -387,6 +407,14 @@ export class MessageBoardEntryPanelComponent implements OnInit {
 
   onSave(): void {
     this.submitEntry();
+  }
+
+  // Implicit submission from a single-line input sends the message, so Enter pressed to commit a
+  // typed date was firing a real save. The message body and the Send button keep their native Enter.
+  protected onEnterKeydown(event: Event): void {
+    if ((event.target as HTMLElement)?.tagName === 'INPUT') {
+      event.preventDefault();
+    }
   }
 
   // Returns false when validation kept the panel open.

@@ -1,4 +1,4 @@
-<form [formGroup]="entryForm()" (ngSubmit)="onSave()">
+<form [formGroup]="entryForm()" (ngSubmit)="onSave()" (keydown.enter)="onEnterKeydown($event)">
   <div class="form-content">
   <!-- Subject -->
   <div class="mb-3">
@@ -48,6 +48,7 @@
           formControlName="startDate"
           [required]="true"
           [disabled]="isReadOnly()"
+          [dpConfig]="noPastDatesDpConfig"
           placeholder="MM/DD/YYYY"
           [cmclass]="hasError(entryForm()?.get('startDate'), submittedInvalid()) || startDatePastError() ? 'form-icon-field-invalid' : ''"
         ></cm-date>
@@ -88,6 +89,7 @@
           formControlName="endDate"
           [required]="true"
           [disabled]="isReadOnly()"
+          [dpConfig]="noPastDatesDpConfig"
           placeholder="MM/DD/YYYY"
           [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) || endDatePastError() || dateRangeError() ? 'form-icon-field-invalid' : ''"
         ></cm-date>
@@ -110,12 +112,14 @@
           [required]="true"
           [disabled]="isReadOnly()"
           placeholder="HH:MM PM"
-          [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() || endTimePastError() ? 'form-icon-field-invalid' : ''"
         ></cm-time>
       </div>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endTime'), submittedInvalid())) {
         <span class="text-invalid">{{ validationError(entryForm()?.get('endTime'), '', submittedInvalid()) }}</span>
+        } @else if (endTimePastError()) {
+        <span class="text-invalid">{{ endTimePastError() }}</span>
         }
       </div>
     </div>
