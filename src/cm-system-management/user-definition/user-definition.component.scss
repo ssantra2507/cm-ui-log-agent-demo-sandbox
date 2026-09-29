@@ -429,6 +429,36 @@ cm-user-definition {
   }
 
   /*
+   * Override grid heights for User Definition tabs. Each tab has different content layout above the grid,
+   * so they need different calculations. The grids should fill the available viewport space (accounting
+   * for header, pills, tab chrome, and footer) so there's no page-level scroll - only the grid's internal
+   * scroll.
+   */
+
+  /* User tab - has Privacy Profile row above the grids */
+  cm-user-definition-user-tab {
+    cm-access-grid .access-grid__body {
+      height: calc(100vh - 35.5rem);
+    }
+  }
+
+  /* Facilities and Payers tabs - use permission-grid, simpler layout */
+  cm-user-definition-facilities-tab,
+  cm-user-definition-payers-tab {
+    .permission-grid__body {
+      height: calc(100vh - 29rem);
+    }
+  }
+
+  /* Indicators and E-mail Groups tabs - both use access-grids with same layout */
+  cm-user-definition-indicators-tab,
+  cm-user-definition-email-groups-tab {
+    cm-access-grid .access-grid__body {
+      height: calc(100vh - 30.5rem);
+    }
+  }
+
+  /*
    * Section band and title used by all seven tab components. They live here, not in each tab, because
    * none of the tabs ships its own stylesheet — this component's ViewEncapsulation.None styles are what
    * reach the projected tab content, so deleting these rules would silently strip the padding and
