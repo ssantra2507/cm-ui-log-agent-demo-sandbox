@@ -469,9 +469,9 @@ cm-user-definition {
     align-items: stretch;
   }
   cm-user-definition-worklist-tab .row > .col-md-6:first-child {
-    flex: 0 0 28rem;
-    width: 28rem;
-    max-width: 28rem;
+    flex: 0 0 35rem;
+    width: 35rem;
+    max-width: 35rem;
     border-right: 1px solid var(--alloy-alias-color-border-subtle);
     padding-right: 1.5rem;
   }
@@ -567,6 +567,59 @@ cm-user-definition {
       font-size: 0.75rem;
       line-height: 1.2;
       color: var(--alloy-alias-color-text-midtone);
+    }
+  }
+
+  /*
+   * Centers the checked-state tick (shared `input[type=checkbox]:checked::before` in controls.scss uses a
+   * fixed margin nudge instead of true centering, which drifts the tick off-centre). Scoped to this page
+   * only — every checkbox rendered inside it, including cm-access-grid's Roles/Dashboard row checkboxes,
+   * not just `.user-definition-checkbox`. The tree checkboxes are PrimeNG's own check icon, unaffected.
+   */
+  input[type='checkbox']:checked::before {
+    margin: 0;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  /*
+   * Every grid row/column checkbox on this page (Roles, Dashboard, Facilities, Payers, Indicators, Focus,
+   * E-mail Groups, Reviewer) renders through Alloy's `sympl-check-box`, whose read-only tick is
+   * `.sympl-virtual-checkbox__box .sympl-icon`, hard-sized to 1rem (sympl-check-box.css) to match its 1rem
+   * box. The app's global `* { box-sizing: border-box }` (primeng.scss) eats that box's 1px border into the
+   * same 1rem, leaving only a 14px content area for the 16px icon — so the tick overflows/clips against the
+   * border. Sizing the icon to the box's actual content area (1rem minus the 1px border each side) instead
+   * of Alloy's own stylesheet keeps the fix local to this page.
+   */
+  .sympl-virtual-checkbox__box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .sympl-icon,
+    .sympl-icon::before {
+      height: 0.875rem;
+      width: 0.875rem;
+    }
+  }
+
+  /*
+   * `access-grid__check-col`/`permission-grid__check-col` (access-grid/permission-access-grid.component.scss)
+   * size the checkbox column's width but never center its content, and `text-align: center` on the cell
+   * alone did not move it — `sympl-check-box` is an unstyled custom element (shrink-to-fit inline by
+   * default) sitting inside PrimeNG's virtual-scroll table, where the cell's own box model isn't the plain
+   * text-align-driven inline layout it looks like. Making the checkbox itself a full-width flex container
+   * that centers its own (inline-flex) content sidesteps that instead of fighting the table's layout.
+   * Applies to both the header "All" toggle and every row checkbox, in every grid on this page.
+   */
+  .access-grid__check-col,
+  .permission-grid__check-col {
+    sympl-check-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
     }
   }
 }

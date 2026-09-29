@@ -1030,6 +1030,24 @@ export class UserDefinitionComponent
     // validators actually run before .valid is read.
     this.beforeSave();
 
+    // updateFormValidity() re-triggers UserID's async createUserIdUniqueValidator, which flips the control
+    // (and therefore theForm) to PENDING until the debounced check-userid call resolves. .valid reads as
+    // false while PENDING regardless of the actual result, which blocked every Save — dup or not — the
+    // moment the async validator was added. Wait for the status to settle before deciding.
+    if (this.theForm.pending) {
+      this.subSink.sink = this.theForm.statusChanges
+        .pipe(
+          filter(status => status !== 'PENDING'),
+          take(1)
+        )
+        .subscribe(() => this.completeSave(saveAndClose));
+      return;
+    }
+
+    this.completeSave(saveAndClose);
+  }
+
+  private completeSave(saveAndClose: boolean): void {
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
       this.processInvalidSave(this.tabsEnum);
