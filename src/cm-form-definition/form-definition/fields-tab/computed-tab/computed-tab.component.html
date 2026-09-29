@@ -11,8 +11,8 @@
     >
       <ng-template pTemplate="header">
         <tr class="computed-tab-row-width">
-          <th class="required-table-header-col computed-tab-col-width">Field</th>
-          <th class="required-table-header-col computed-tab-col-width">Weight</th>
+          <th class="computed-tab-col-width">Field</th>
+          <th class="computed-tab-col-width">Weight</th>
           <th class="computed-tab-actions-column"></th>
         </tr>
       </ng-template>
@@ -43,7 +43,6 @@
               pattern="\d*"
               maxlength="20"
               minlength="1"
-              required="true"
               [showMaxLengthError]="false"
               class="inputstyle"
               [cmclass]="ComputedGridData?.get('Weight')?.invalid ? 'form-icon-field-invalid' : ''"

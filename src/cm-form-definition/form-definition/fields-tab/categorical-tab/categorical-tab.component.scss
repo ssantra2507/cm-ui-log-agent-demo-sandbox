@@ -7,23 +7,6 @@
   font-weight: lighter;
 }
 
-@mixin table-height() {
-  height: calc(100vh - 31.5rem) !important;
-}
-// Table tbody height gave for header should be fixed and tbody alone should scroll
-#tblCategoricaltab .p-datatable-table tbody {
-  height: calc(100vh - 26.1rem);
-}
-.edit-info #tblCategoricaltab .p-datatable-table tbody {
-  height: calc(100vh - 31.7rem) !important;
-}
-.fieldstab-header-small #tblCategoricaltab .p-datatable-table tbody {
-  height: calc(100vh - 28.8rem);
-}
-.fieldstab-Esd-small #tblCategoricaltab .p-datatable-table tbody {
-  height: calc(100vh - 27.9rem);
-}
-
 /* New Grid styles */
 #tblCategoricaltab .p-datatable-tbody > tr {
   position: relative;
@@ -53,8 +36,21 @@
   min-height: 1rem;
 }
 
+// Let the row quick-menu escape the table instead of being clipped.
+//
+// The menu is positioned by Floating UI's flip()/shift(), which treat the nearest clipping ancestor as
+// the boundary. A fixed-height scrolling .p-datatable-wrapper becomes that boundary: with only one or
+// two Categorical rows there is no room below the trigger, so `Delete row` flipped upward over the
+// column headers and was cut off by the wrapper's edges. Growing with content removes the clipping box
+// entirely — same fix, and same reasoning, as `computed-tab`.
+//
+// The fixed-height tbody rules that used to sit at the top of this file went with it: they were the
+// outer grid's viewport-sizing rules (`fields-tab.component.scss`) copied onto this inner table's id,
+// and with no scroll container to fill they only padded the panel with empty rows.
 #tblCategoricaltab .p-datatable > .p-datatable-wrapper {
-  height: 14.3rem !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .sympl-list-item__content--expanded {
@@ -84,6 +80,15 @@
 
 .col-input-text-width {
   width: 22%;
+}
+
+// The columns above declare 2rem + (22% × 4) + 8% = 96% + 2rem, but the rows are 100% wide flex
+// containers — so a ~4% tail of every row had no cell over it. The row tint is painted by the cells,
+// which is why that tail showed through as a white strip down the right edge. Letting the (empty)
+// ellipsis cell absorb the slack covers it. Scoped to this table: `.ellipse-icon-column` is unscoped
+// here and `response-radiogroup` shares it, with a different column total of its own.
+#tblCategoricaltab .ellipse-icon-column {
+  flex-grow: 1;
 }
 
 .ellipse-icon-column {
