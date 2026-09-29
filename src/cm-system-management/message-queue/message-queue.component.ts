@@ -585,10 +585,14 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
    * message text, a searchable variables table, and a download-variables action.
    */
   private showMessageDetailModal(messageDetail: MessageQueueError): void {
-    const modalOptions = Utilities.getModalOptions<MessageQueueDetailModalComponent>(
-      { messageDetail },
-      'message-queue-detail-modal modal-lg'
-    );
+    const modalOptions = {
+      ...Utilities.getModalOptions<MessageQueueDetailModalComponent>(
+        { messageDetail },
+        'message-queue-detail-modal'
+      ),
+      // Close only via the Close / X buttons (or Esc), not an outside click.
+      ignoreBackdropClick: true,
+    };
 
     this.modalService.show(MessageQueueDetailModalComponent, modalOptions);
   }

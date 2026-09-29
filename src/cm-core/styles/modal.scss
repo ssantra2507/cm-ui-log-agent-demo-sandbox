@@ -453,6 +453,20 @@ cm-core-grid-comment {
   max-height: 80vh;
 }
 
+// Message Queue Error Detail — the variables table owns the scroll, so the outer box must not
+// resize/scroll itself (see base .modal-content above).
+.modal-dialog.message-queue-detail-modal {
+  max-width: 42.5rem;
+  margin-top: 4.25rem; // clear the app header
+}
+
+.message-queue-detail-modal .modal-content {
+  resize: none;
+  overflow: hidden;
+  min-height: unset;
+  border-bottom-right-radius: 10px;
+}
+
 .specialInstructions-modal .modal-content {
   min-height: 390px;
   height: 390px;
