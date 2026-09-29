@@ -176,6 +176,44 @@ describe('FieldTabService', () => {
         expect(sourceFieldFor('DATE', {})?.valid).toBeTrue();
       });
     });
+
+    /**
+     * Bug 1765555 — legacy DataVision dictionaries (DictionaryNo > 2500) arrive as
+     * `{OID: 0, Name: 'ANTIBIOTICS'}`. The shared `dictionaryRequiredValidator` rejects any
+     * `OID: 0`, making the untouched form invalid and blocking Preview. The local validator
+     * `midicDictionaryRequired` mirrors legacy: only an empty term (OID 0 AND no Name) is
+     * invalid (`Focus/UserFormDefinition.vb:7667-7669`).
+     */
+    describe('MidicDictionary validator (Bug 1765555)', () => {
+      /** Build a form, set MidicDictionary to `term`, return the control. */
+      const dictControlFor = (term: unknown) => {
+        const form = service.populateFieldTable(null);
+        form.get('MidicDictionary')?.setValue(term);
+        return form.get('MidicDictionary');
+      };
+
+      it('is invalid when OID is 0 and Name is empty — no dictionary at all', () => {
+        expect(dictControlFor({ OID: 0, Name: '' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is valid when OID is 0 but Name is set — DataVision dictionary', () => {
+        // e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: {OID: 0, Name: 'ANTIBIOTICS'}, DictionaryNo 2581
+        expect(dictControlFor({ OID: 0, Name: 'ANTIBIOTICS' })?.valid).toBeTrue();
+      });
+
+      it('is valid when OID is positive — standard MIDIC dictionary', () => {
+        expect(dictControlFor({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds a plain empty string (initial state before row data loads)', () => {
+        // The control starts as ''; the validator must not fail that — it applies only to object terms.
+        expect(dictControlFor('')?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds null', () => {
+        expect(dictControlFor(null)?.valid).toBeTrue();
+      });
+    });
   });
 
   // ─── getSubCriteria ───────────────────────────────────────────────────────
