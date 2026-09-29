@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { StudyDetailsModalComponent } from './study-details-modal.component';
 
@@ -25,6 +26,7 @@ describe('StudyDetailsModalComponent', () => {
       providers: [
         { provide: BsModalRef, useValue: modalRef },
         { provide: FormDefinitionService, useValue: formDefinitionService },
+        CMValidators,
       ],
     }).compileComponents();
 
@@ -166,23 +168,171 @@ describe('StudyDetailsModalComponent', () => {
   });
 
   describe('validationMessage', () => {
-    it('reports required first', () => {
+    it('returns empty string for an empty name before any save attempt', () => {
       component.nameControl.setValue('');
-      expect(component.validationMessage).toBe(`${component.nameLabel} is required.`);
+      expect(component.validationMessage).toBe('');
     });
 
-    it('reports the length message once required is satisfied', () => {
+    it('returns Required for an empty name after save is attempted', () => {
+      component.nameControl.setValue('');
+      component.save();
+      expect(component.validationMessage).toBe(constantRDE.required);
+    });
+
+    it('clears Required once a name is typed', () => {
+      component.nameControl.setValue('');
+      component.save();
+      expect(component.validationMessage).toBe(constantRDE.required);
+      component.nameControl.setValue('ALPHA');
+      expect(component.validationMessage).toBe('');
+    });
+
+    it('reports the length message without waiting for a save attempt', () => {
       component.nameControl.setValue('A'.repeat(component.nameMaxLength + 1));
       expect(component.validationMessage).toBe(`${component.nameLabel} must be ${component.nameMaxLength} characters or fewer.`);
     });
 
-    it('reports the duplicate message only when flagged', () => {
+    it('reports the duplicate message only when flagged, without waiting for a save attempt', () => {
       component.nameControl.setValue('ALPHA');
       component.isDuplicateName = false;
       expect(component.validationMessage).toBe('');
       component.isDuplicateName = true;
       component.duplicateMessage = 'ALPHA is duplicate';
       expect(component.validationMessage).toBe('ALPHA is duplicate');
+    });
+
+    it('returns empty string for a valid prefilled name before any save attempt', () => {
+      component.studyName = 'VALID NAME';
+      component.ngOnInit();
+      expect(component.validationMessage).toBe('');
+    });
+  });
+
+  describe('typeValidationMessage', () => {
+    it('returns empty string before any save attempt', () => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.typeControl.setValue('');
+      expect(component.typeValidationMessage).toBe('');
+    });
+
+    it('returns Required after save() when Type is editable and unset', () => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.nameControl.setValue('ALPHA');
+      component.typeControl.setValue('');
+      component.save();
+      expect(component.typeValidationMessage).toBe(constantRDE.required);
+    });
+
+    it('clears once a Type is selected', () => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.nameControl.setValue('ALPHA');
+      component.typeControl.setValue('');
+      component.save();
+      expect(component.typeValidationMessage).toBe(constantRDE.required);
+      component.typeControl.setValue('Patient');
+      expect(component.typeValidationMessage).toBe('');
+    });
+
+    it('returns empty string when Type is not editable, even after a save attempt', () => {
+      component.isNewDefinition = false;
+      component.nameControl.setValue('ALPHA');
+      component.typeControl.setValue('');
+      component.save();
+      expect(component.typeValidationMessage).toBe('');
+    });
+  });
+
+  // AB#1763977 — `^ ~ \` are hard-rejected on a definition name by legacy
+  // (`DictLU/DLUcontrol.vb:864-885`). Typing is allowed; the message is inline.
+  describe('invalid Cache characters (AB#1763977)', () => {
+    beforeEach(() => component.ngOnInit());
+
+    it('attaches noInvalidCacheCharacters to the name control in ngOnInit', () => {
+      component.nameControl.setValue('ALPHA~');
+      expect(component.nameControl.hasError('invalidCacheCharacters')).toBeTrue();
+    });
+
+    it('reports no offending characters for a clean name', () => {
+      component.nameControl.setValue('ALPHA STUDY');
+      expect(component.invalidCacheCharacters).toBe('');
+      expect(component.validationMessage).toBe('');
+      expect(component.isSaveDisabled).toBeFalse();
+    });
+
+    it('does not block typing — the value is kept, not stripped', () => {
+      component.nameControl.setValue('ALPHA~^\\');
+      expect(component.nameControl.value).toBe('ALPHA~^\\');
+    });
+
+    it('surfaces a single offending character', () => {
+      component.nameControl.setValue('ALPHA~');
+      expect(component.invalidCacheCharacters).toBe('~');
+      expect(component.validationMessage).toBe('Cannot contain ~');
+    });
+
+    it('surfaces two offending characters in the validator’s wording', () => {
+      component.nameControl.setValue('ALPHA^~');
+      expect(component.validationMessage).toBe('Cannot contain ^ or ~');
+    });
+
+    it('surfaces all three offending characters, as the bug reproduced them', () => {
+      component.nameControl.setValue('TESTTEST~^\\');
+      expect(component.validationMessage).toBe('Cannot contain ^, ~, or \\');
+    });
+
+    it('surfaces a lone backslash', () => {
+      component.nameControl.setValue('ALPHA\\BETA');
+      expect(component.validationMessage).toBe('Cannot contain \\');
+    });
+
+    it('ranks the character message above length and duplicate', () => {
+      component.nameControl.setValue('A'.repeat(component.nameMaxLength + 1) + '^');
+      component.isDuplicateName = true;
+      component.duplicateMessage = 'dupe';
+      expect(component.validationMessage).toBe('Cannot contain ^');
+    });
+
+    it('reports Required ahead of the character message, but only after a save attempt', () => {
+      component.nameControl.setValue('');
+      expect(component.validationMessage).toBe('');
+      component.save();
+      expect(component.validationMessage).toBe(constantRDE.required);
+    });
+
+    it('disables Apply while the name carries a delimiter, and re-enables it when removed', () => {
+      component.nameControl.setValue('ALPHA^');
+      expect(component.isSaveDisabled).toBeTrue();
+      component.nameControl.setValue('ALPHA');
+      expect(component.isSaveDisabled).toBeFalse();
+    });
+
+    it('save() commits nothing while the name carries a delimiter', () => {
+      const confirmed = jasmine.createSpy('confirmed');
+      component.confirmed.subscribe(confirmed);
+      component.nameControl.setValue('ALPHA^');
+      component.save();
+      expect(confirmed).not.toHaveBeenCalled();
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('does not issue a duplicate check for a name that can never be saved', () => {
+      formDefinitionService.isRdeFormExist.calls.reset();
+      component.nameControl.setValue('ALPHA^');
+      component.onNameBlur();
+      expect(formDefinitionService.isRdeFormExist).not.toHaveBeenCalled();
+    });
+
+    it('resumes duplicate checking once the delimiter is removed', () => {
+      formDefinitionService.isRdeFormExist.calls.reset();
+      component.nameControl.setValue('ALPHA^');
+      component.onNameBlur();
+      component.nameControl.setValue('ALPHA');
+      component.onNameInput();
+      component.onNameBlur();
+      expect(formDefinitionService.isRdeFormExist).toHaveBeenCalledWith('ALPHA');
     });
   });
 
@@ -360,6 +510,16 @@ describe('StudyDetailsModalComponent', () => {
       component.save();
       expect(emitted).toBeFalse();
       expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    it('emits nothing when called with an empty name, and shows Required', () => {
+      component.nameControl.setValue('');
+      let emitted = false;
+      component.confirmed.subscribe(() => (emitted = true));
+      component.save();
+      expect(emitted).toBeFalse();
+      expect(modalRef.hide).not.toHaveBeenCalled();
+      expect(component.validationMessage).toBe(constantRDE.required);
     });
 
     it('closes and emits the trimmed/uppercased name and type', () => {
