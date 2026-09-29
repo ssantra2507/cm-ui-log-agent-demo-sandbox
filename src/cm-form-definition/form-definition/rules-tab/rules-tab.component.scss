@@ -52,6 +52,7 @@
      NOT clipped by it and continue to escape via the positioned ancestor further up the tree. Only
      in-flow content (the shrunk grid pane, the shrunk builder pane) is clipped here. */
   overflow-x: hidden;
+  overflow-y: hidden;
 }
 
 /* Master/detail (prototype MCM-AWS-Proto-2026-06 parity): both panes prefer a comfortable fixed width —
@@ -381,23 +382,25 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * the instant the popup collapses, so scroll returns to normal immediately. Editing the Rule Name input
  * matches neither marker, so a long (>583px, genuinely scrolling) grid keeps its scroll behaviour intact.
  *
- * When a marker matches, lift the clip on *every* container between the popup and the page — the grid
- * host, the widget root, the rowsview, and both the native and simulated scroll wrappers — since the
- * exact clipping element differs by DevExtreme scroll mode.
+ * When a marker matches, the rule below re-roots the popup's containing block on the rowsview — see it for
+ * why lifting the clip on every container broke once the grid scrolls.
  */
 /**
- * Dropdown callout escaping the grid's clipping.
+ * Dropdown callout escaping the grid's clipping — the containing-block escape from `fields-tab-v2`
+ * (see `.fields-tab-v2__grid:has(...)` there for the full reasoning).
  *
  * The Apply Rule dropdown (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders its panel
- * inline in the grid's light DOM, so DevExtreme ancestors with `overflow: hidden|auto` clip it. Lifting
- * the clip while the callout is open lets it escape.
+ * inline in the grid's light DOM. Lifting `overflow` on every container — `.dx-scrollable-container`
+ * included — and making the open row `position: relative` only worked while the grid never scrolled
+ * vertically: once a long rule list scrolls and the last row is at the bottom of the pane, the row stayed
+ * the callout's containing block, so Floating UI's `flip()` never saw the pane's clip and kept the panel
+ * opening *downward*, where the viewport-pinned shell below cut it off (items invisible).
  *
- * Only `overflow-y` is lifted — the callout opens *downward*, so vertical clipping is all that needs to
- * give way. Lifting the shorthand `overflow` (both axes) also lifted horizontal clipping on these same
- * containers, which is what keeps a horizontally-scrolled grid's off-screen columns (and, past the grid's
- * own edge, the rule-builder pane to its right) hidden — with both axes visible, that content spilled into
- * view for as long as the dropdown stayed open. `overflow-x` is left alone so DevExtreme's own horizontal
- * scroll/clip behaviour is untouched.
+ * Instead: un-clip the rowsview and the containers above the scroll viewport, make the rowsview the
+ * callout's containing block, and force everything between it and the callout to `static`. The callout's
+ * clipping ancestors are then the real pane boundaries, so a low row flips its panel upward, while
+ * `.dx-scrollable-container` — left untouched, and now a *descendant* of the containing block — keeps
+ * clipping the rows (and driving horizontal scroll) without clipping the callout.
  *
  * The row kebab (`sympl-quick-menu`) is NOT included: its contextual-menu popup renders via Floating UI
  * into a portal outside the grid DOM and is never clipped. Including it caused DevExtreme's virtual-scroll
@@ -408,18 +411,25 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   &,
   .dx-widget,
   .dx-datagrid,
-  .dx-datagrid-rowsview,
-  .dx-datagrid-content,
-  .dx-scrollable,
-  .dx-scrollable-wrapper,
-  .dx-scrollable-container,
-  .dx-scrollable-content {
+  .dx-datagrid-rowsview {
     overflow: visible !important;
   }
 
-  .dx-data-row:has([aria-expanded='true']) {
+  // Containing block for the callout, lifted over the header band so an upward-flipped panel paints on top.
+  .dx-datagrid-rowsview {
     position: relative;
-    z-index: 5;
+    z-index: 2;
+  }
+
+  .dx-scrollable-wrapper,
+  .dx-scrollable-content,
+  .dx-datagrid-content,
+  .dx-data-row:has([aria-expanded='true']) {
+    position: static !important;
+  }
+
+  .dx-datagrid-headers {
+    z-index: 0;
   }
 
   .dx-scrollable-scrollbar.dx-scrollbar-vertical {
