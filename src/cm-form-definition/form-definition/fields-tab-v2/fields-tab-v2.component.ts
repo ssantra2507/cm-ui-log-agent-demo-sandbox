@@ -31,7 +31,11 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
+import {
+  countInlineErrors,
+  PROBLEMS_FOUND_TOAST_TITLE,
+  showProblemsFoundToast,
+} from 'src/cm-core/classes/grid-messages';
 import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -91,21 +95,32 @@ const DICTIONARY_RESPONSE_TYPES = new Set(['DROP DOWN SINGLE SELECT', 'SELECT SI
 const DEFAULT_FOCUS_DICTIONARY = { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' };
 
 /**
- * Response types that are incomplete until their Customizations panel is filled in: the Computed
- * (Calculation) reference-field table, the Categorical / Radio Group tables and the Elapsed family's
- * start/end fields. Picking one of these is what makes the panel mandatory, so `onResponseTypeChange`
- * opens it rather than leaving a half-configured field behind a collapsed chevron.
+ * Of the dictionary types, SELECT SINGLE / SELECT MULTIPLE require the user to actually pick a dictionary
+ * — `syncDefaultDictionary` must not silently default these the way it does DROP DOWN SINGLE SELECT, and
+ * `FieldTabService.dictionaryRequiredForSelectTypes` enforces it on `MidicDictionary`. That makes their
+ * panel mandatory too — see `CONFIG_REQUIRED_RESPONSE_TYPES`.
+ */
+const MANDATORY_DICTIONARY_RESPONSE_TYPES = new Set(['SELECT SINGLE', 'SELECT MULTIPLE']);
+
+/**
+ * Response types that are incomplete until their Customizations panel is filled in: the Categorical /
+ * Radio Group tables, the Elapsed family's start/end fields, and SELECT SINGLE / SELECT MULTIPLE's
+ * dictionary. Picking one of these is what makes the panel mandatory, so `onResponseTypeChange` opens it
+ * rather than leaving a half-configured field behind a collapsed chevron.
  *
- * Deliberately *not* the dictionary types: `syncDefaultDictionary` already writes a usable default for
- * those, so their panel is optional.
+ * Deliberately *not* DROP DOWN SINGLE SELECT: `syncDefaultDictionary` still writes a usable default for
+ * that type, so its panel stays optional. Also deliberately not Computed: its reference-field table has no
+ * required fields (`FieldTabService.getComputedGroup`), so a COMPUTED row is already valid with an empty
+ * table and does not need the panel forced open.
  */
 const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
-  'COMPUTED',
   'CATEGORICAL',
   'RADIO GROUP',
   'ELAPSED DAYS',
   'ELAPSED TIME',
   'ELAPSED COMBINED DAYS/TIME',
+  'SELECT SINGLE',
+  'SELECT MULTIPLE',
 ]);
 
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
@@ -986,8 +1001,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Refuse a row-creating action while the open Customizations panel holds unresolved errors, and take
-   * the user to what they have to fix.
+   * Refuse a row-creating action while the open Customizations panel holds unresolved errors — or is an
+   * elapsed row still missing an operand (`blockedByIncompleteElapsedPanel`) — and take the user to what
+   * they have to fix.
    *
    * Adding a field on top of an uncommitted panel is the one case the shell's own `Add Row` button
    * cannot catch: it is disabled on `FieldTabService.tabvalid`, which this component publishes from
@@ -1000,13 +1016,42 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private blockedByOpenPanel(): boolean {
     const blocking = this.blockingPanelRow(null);
-    if (!blocking) {
+    if (blocking) {
+      this.revealBlockingPanel(blocking);
+      // Deferred a tick so the errors `revealBlockingPanel` just revealed have rendered before they are
+      // counted for the toast's wording ("A problem was found" vs "Multiple problems found").
+      setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+      return true;
+    }
+    return this.blockedByIncompleteElapsedPanel();
+  }
+
+  /**
+   * Refuse a row-creating action while the open panel is an elapsed row (ELAPSED DAYS / TIME / COMBINED
+   * DAYS-TIME) with no start or end field selected.
+   *
+   * Kept out of `blockingPanelRow` on purpose. Nothing on an elapsed row is an Angular validator (see
+   * `FieldTabService.isElapsedOperandMissing`), so the row is not INVALID and this is not a reason to
+   * refuse to *give up* the panel — leaving the row incomplete stays allowed, and is what the existing
+   * leave-row warning (`ResponseTypeSubtabConfigComponent.selectMultple`) and the save gate
+   * (`FormDefinitionComponent.validateElapsedOperands`) are for. What it must not do is let another field
+   * be stacked on top of a calculated field that can never compute, while the user is still in it.
+   *
+   * The message is the row's own warning rather than `showProblemsFoundToast`'s count: the elapsed panel
+   * renders no inline error, so there is nothing for `countInlineErrors` to find and nothing the reveal
+   * on its own would make visible.
+   */
+  private blockedByIncompleteElapsedPanel(): boolean {
+    const row = this.openConfigRow();
+    if (!row || this.isInquiryMode()) {
       return false;
     }
-    this.revealBlockingPanel(blocking);
-    // Deferred a tick so the errors `revealBlockingPanel` just revealed have rendered before they are
-    // counted for the toast's wording ("A problem was found" vs "Multiple problems found").
-    setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+    const warning = this.fieldTabService?.getElapsedRowWarning?.(row);
+    if (!warning) {
+      return false;
+    }
+    this.revealBlockingPanel(row);
+    this.toastService?.genericToast(PROBLEMS_FOUND_TOAST_TITLE, warning, 'error');
     return true;
   }
 
@@ -1964,10 +2009,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // recheck, or the row's status keeps whatever the previous type left behind and the save gate reads it
     // as clean. `emitEvent: false` still propagates the new status up to the row and the FormArray.
     row?.get('CategoricalSourceField')?.updateValueAndValidity({ emitEvent: false });
+    // Same reasoning, for `dictionaryRequiredForSelectTypes`: switching a row into (or out of) SELECT
+    // SINGLE / SELECT MULTIPLE has to ask `MidicDictionary` to recheck itself against the new type.
+    row?.get('MidicDictionary')?.updateValueAndValidity({ emitEvent: false });
     this.publishTabValidity();
     this.detectChanges();
     // The panel is where this type's required configuration lives, so it is opened for the user rather
-    // than left behind a chevron — a Computed field with no reference rows, or an Elapsed field with no
+    // than left behind a chevron — a Categorical field with no source field, or an Elapsed field with no
     // start/end, is only invalid *once the panel has been visited*, which is how such a row used to reach
     // save. See `CONFIG_REQUIRED_RESPONSE_TYPES`.
     if (selected !== previous && CONFIG_REQUIRED_RESPONSE_TYPES.has(selected)) {
@@ -1997,7 +2045,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       return;
     }
-    if (dictionary && !(+dictionary.value?.OID > 0)) {
+    if (dictionary && !(+dictionary.value?.OID > 0) && !MANDATORY_DICTIONARY_RESPONSE_TYPES.has(responseType)) {
       this.suppressRowEvents++;
       try {
         dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY });

@@ -1456,12 +1456,24 @@ describe('FieldsTabV2Component', () => {
    * view; a disabled button could never run it.
    */
   describe('row creation guard', () => {
-    let service: { customizeFormValidate: (row: FormGroup) => FormGroup };
+    let service: {
+      customizeFormValidate: (row: FormGroup) => FormGroup;
+      getElapsedRowWarning?: (row: FormGroup) => string | null;
+    };
     let toast: jasmine.Spy;
 
     /** Make every panel report invalid, as a required Calculation Field/Weight left blank would. */
     const blockPanels = (): void => {
       service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
+    };
+
+    /**
+     * Stand in for the row's elapsed verdict. Stubbed rather than seeded from an ELAPSED DAYS row because
+     * the derivation itself (which operand controls each type reads, what counts as "never picked") is
+     * `field-tab.service.spec.ts`'s to cover; what matters here is what the guard does with the answer.
+     */
+    const setElapsedWarning = (warning: string | null): void => {
+      service.getElapsedRowWarning = () => warning;
     };
 
     /**
@@ -1632,6 +1644,39 @@ describe('FieldsTabV2Component', () => {
       expect(title).toBe(PROBLEMS_FOUND_TOAST_TITLE);
       expect(type).toBe('error');
     }));
+
+    it('refuses the add while the open panel is an elapsed row with no start/end field picked', () => {
+      // An elapsed row carries no validator, so `customizeFormValidate` reports it clean — the only thing
+      // that knows it cannot calculate is `FieldTabService.getElapsedRowWarning`.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      const grid = stubGrid();
+      setElapsedWarning('No start/end date defined for A. Calculation will not be performed.');
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+      // The elapsed panel renders no inline error, so the toast names the missing operands itself rather
+      // than counting what the reveal made visible — there would be nothing to count.
+      expect(toast).toHaveBeenCalledWith(
+        PROBLEMS_FOUND_TOAST_TITLE,
+        'No start/end date defined for A. Calculation will not be performed.',
+        'error'
+      );
+    });
+
+    it('adds the row once the open elapsed panel has both its operands', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      stubGrid();
+      setElapsedWarning(null);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(toast).not.toHaveBeenCalled();
+    });
 
     it('reports the blocking panel to the shell’s Preview and reveals it too', () => {
       // `hasBlockingOpenPanel` is the shell's Preview gate — Preview bypasses the save path entirely, so
