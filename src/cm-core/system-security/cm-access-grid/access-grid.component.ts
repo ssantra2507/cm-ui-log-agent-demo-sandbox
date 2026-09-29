@@ -55,9 +55,22 @@ export class AccessGridComponent {
   @Input() searchPlaceholder = 'Search';
 
   /**
-   * Some of these lists have no legacy "All" flag at all (Indicators, Focus, E-mail Groups, Reviewer
-   * Restrictions). Setting this false hides the toggle rather than inventing a flag with nowhere to
-   * persist — a header checkbox whose state cannot be saved is worse than no header checkbox.
+   * Renders the header select-all checkbox.
+   *
+   * Two kinds of caller share it, and the difference is in what persists, not in the interaction:
+   *
+   * - **Flag-backed** — the list has a legacy `All*` boolean (none of this grid's consumers today; the
+   *   Facilities/Payers columns that do use `cm-permission-access-grid` instead). Binding
+   *   {@link allSelectedChange} persists the flag.
+   * - **Selection-only** — Indicators, Focus, E-mail Groups, Reviewer Restrictions have no such flag. The
+   *   toggle still works: it checks every row, and what persists is the **list of OIDs**, which is exactly
+   *   the child collection legacy writes when a user ticks them one by one. Nothing is invented and nothing
+   *   is saved nowhere — `allSelectedChange` simply has no subscriber.
+   *
+   * The one behavioural difference a selection-only caller must know about: because there is no flag,
+   * "all" is a snapshot, not a standing rule. An indicator added to the dictionary tomorrow is NOT
+   * retroactively granted, whereas a flag-backed `AllEntryFacilities` would cover it. That is legacy's own
+   * behaviour for these four lists, which have no flag to be a standing rule with.
    */
   @Input() showAllToggle = false;
 
@@ -108,6 +121,23 @@ export class AccessGridComponent {
     return this.selection().has(oid);
   }
 
+  /**
+   * Header checkbox state. **Derived from the rows**, not read straight off {@link allSelected}: a
+   * selection-only caller (the majority — see {@link showAllToggle}) has no flag to bind, so a header bound
+   * to `allSelected` alone would spring back to unchecked the moment it was clicked, and would never tick
+   * when a restored record happens to have every row selected.
+   *
+   * Measured against `rows()`, the *visible* set, so it agrees with {@link toggleAll} while a search filter
+   * is active. Empty grid: unchecked — "all of nothing" reads as a claim the user never made.
+   */
+  protected headerChecked(): boolean {
+    if (this.allSelected) {
+      return true;
+    }
+    const visible = this.rows();
+    return visible.length > 0 && visible.every((item) => this.selection().has(item.OID));
+  }
+
   protected onSearch(event: Event | CustomEvent): void {
     this.search.set(this.readScalar(event) ?? '');
   }
@@ -135,9 +165,14 @@ export class AccessGridComponent {
   }
 
   /**
-   * The header toggle sets the flag AND the row selection together. The flag alone is what legacy
-   * persists, but leaving the rows unchecked underneath it would show the user a state the record is
-   * not in.
+   * The header toggle sets the flag AND the row selection together. For a flag-backed caller the flag
+   * alone is what legacy persists, but leaving the rows unchecked underneath it would show the user a state
+   * the record is not in; for a selection-only caller the rows ARE the persisted state.
+   *
+   * Applied to `rows()` — the rows the user can currently see — rather than the whole dictionary, so a
+   * select-all performed after typing in the search box means what it appears to mean. With no search term
+   * `rows()` IS the whole dictionary, so the unfiltered behaviour is unchanged. Unchecking likewise clears
+   * only the visible rows, leaving a selection made under a different filter alone.
    */
   protected toggleAll(event: Event | CustomEvent): void {
     if (this.disabled) {
@@ -147,7 +182,14 @@ export class AccessGridComponent {
     this.allSelected = checked;
     this.allSelectedChange.emit(checked);
 
-    const next = checked ? new Set(this.allItems().map((item) => item.OID)) : new Set<number>();
+    const next = new Set(this.selection());
+    for (const item of this.rows()) {
+      if (checked) {
+        next.add(item.OID);
+      } else {
+        next.delete(item.OID);
+      }
+    }
     this.selection.set(next);
     this.selectedOIDsChange.emit(Array.from(next));
   }

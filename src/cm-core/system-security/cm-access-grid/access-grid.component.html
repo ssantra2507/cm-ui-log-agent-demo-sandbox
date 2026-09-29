@@ -44,10 +44,12 @@
       <ng-template pTemplate="header">
         <tr>
           <th class="access-grid__check-col">
-            @if (showAllToggle) {
+            <!-- `hasItems()` as well: an empty dictionary shows the "No …s defined." row, and a select-all
+                 above nothing to select is a control that cannot do anything. -->
+            @if (showAllToggle && hasItems()) {
               <sympl-check-box
                 [label]="allLabel"
-                [value]="allSelected"
+                [value]="headerChecked()"
                 [disabled]="disabled"
                 (symplvalue)="toggleAll($event)"
                 [attr.data-testid]="testId ? testId + '-all' : null"

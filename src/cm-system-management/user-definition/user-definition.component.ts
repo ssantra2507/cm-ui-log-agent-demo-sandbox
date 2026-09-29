@@ -1039,6 +1039,26 @@ export class UserDefinitionComponent
   // Save
   // ---------------------------------------------------------------------------
 
+  /**
+   * Create vs. Modify for this form, overriding the base's test.
+   *
+   * `ModuleComponent.logAccessOnSave` decides with `(theData?.OID ?? 0) === 0` — which **cannot work here**:
+   * `UserDefnGet(0)` allocates a real, non-zero OID for a brand-new record before the user has typed
+   * anything (see {@link isNewRecord}'s note and {@link loadUser}), so `theData.OID` is already positive on
+   * a record that has never been saved. The base test therefore logged **Modify** for every first save — the
+   * "New → Save → Create" row of the audit matrix (`target-repo-standards.md` §3) could never pass.
+   *
+   * {@link isNewRecord} is the authoritative test: it is taken from the ROUTE param before the allocated OID
+   * overwrites `userOID`, and {@link afterSave} clears it once a save succeeds, so Save → Save → Save&Close
+   * on a new record logs Create, Modify, Modify. Everything else — the pre-save timing (CF-034), the
+   * `accessLogAdd` call, the returned action — is the base's shape, kept identical.
+   */
+  protected override logAccessOnSave(theData: UserDefinitionEntity): AccessLogAction {
+    const action = this.isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    return action;
+  }
+
   protected onSave(saveAndClose: boolean | null): void {
     if (saveAndClose === null) {
       return;
@@ -1166,8 +1186,22 @@ export class UserDefinitionComponent
   }
 
   private afterSave(savedOID: number, saveAndClose: boolean, action: AccessLogAction): void {
-    // A create now has a real OID; attach it to the audit entry the pre-save post could not know it for.
-    if (action === AccessLogAction.Create && savedOID > 0) {
+    // The success-side half of logAccessOnSave, which the base documents as mandatory on EVERY successful
+    // save path: it sets `AccessLogSaved` (so a later teardown cannot post an exit row over a save that
+    // already closed the entry log) and promotes `formState`. Employee Health pairs them the same way
+    // (employee-health.component.ts:758 + :768).
+    this.afterAccessLoggedSave(action);
+
+    // Only when there was no entry log to close. Legacy writes exactly ONE exit log per save
+    // (UserDefinition.vb:3486-3492: `DataSaved = True`, `EntryLog = False`, `OID = Me.AccessLogID`), and
+    // because this screen always posts an entry log on open — for a new record too
+    // (UserDefinition.vb:3680-3690, the Add path) — `AccessLogID` is normally already set and
+    // `setAccessLogAction` has just produced that exact row. Re-posting with the record OID on top of it
+    // would append a second row legacy never writes. The record OID is not lost either way: the DP case in
+    // `accessLogAdd` (modulecomponent.ts:1317) carries it as `UserDefinitionOID`, which is the field legacy
+    // itself populates. The guard keeps the base's intended safety net for the one case its doc describes —
+    // a Create whose entry log never landed.
+    if (action === AccessLogAction.Create && savedOID > 0 && !this.AccessLogID) {
       this.postAccessLogUpdate(action, savedOID);
     }
 
@@ -1412,7 +1446,12 @@ export class UserDefinitionComponent
             return;
           }
 
-          if (action === AccessLogAction.Create && result.UserOID > 0) {
+          // Same pairing and the same one-exit-log rule as afterSave — see the comments there. Deactivate is
+          // legacy's soft delete (User ID + password cleared, record kept), and legacy logs it through the
+          // ordinary save exit log, NOT `DataDeletedUsingFunction`, so this stays Modify rather than becoming
+          // an AccessLogAction.Delete.
+          this.afterAccessLoggedSave(action);
+          if (action === AccessLogAction.Create && result.UserOID > 0 && !this.AccessLogID) {
             this.postAccessLogUpdate(action, result.UserOID);
           }
 
