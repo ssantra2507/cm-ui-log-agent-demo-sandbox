@@ -101,6 +101,7 @@ describe('PatientDataManagementComponent', () => {
     newFacilityOID: 0,
     newFacilityName: '',
     newFacilityCode: '',
+    newFacilityError: '',
     panelOpen: false,
   });
 
