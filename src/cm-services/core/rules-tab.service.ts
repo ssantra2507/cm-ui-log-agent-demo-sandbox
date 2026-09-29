@@ -20,6 +20,9 @@ import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/
 export interface RuleOption {
   key: string;
   text: string;
+  /** The coded option's own identifier (CATEGORICAL `Identifier` / RADIO GROUP `RadioButtonID`) — the
+   * value legacy persists as the condition value's `FieldTerm.OID`/`FieldID`. Absent for other lists. */
+  id?: string;
 }
 
 /** One application-variable action field, mapped from `UserFormDefnRuleActionAppVar`. `responseType` is
@@ -1209,7 +1212,7 @@ export class RulesTabService {
 
   /** The coded value options for a CATEGORICAL / RADIO-GROUP / SELECT field, read from the criteria row's
    * own value list — legacy's `CondObj.DictDataValueSource`. Built locally from `theModel.Criteria` (the
-   * same list the field dropdown uses) so the `DictionaryTerm` written back is a member of the field's
+   * same list the field dropdown uses) so the coded value written back is a member of the field's
    * real domain and its `OID`/`Code`/`Name` join the way the evaluator expects. */
   public getCategoricalValueOptions(
     fieldId: number,
@@ -1229,6 +1232,7 @@ export class RulesTabService {
       .map((c) => ({
         key: (c?.CodedValue ?? c?.DisplayValue ?? '').toString(),
         text: (c?.DisplayValue ?? c?.CodedValue ?? '').toString(),
+        id: c?.Identifier ?? undefined,
       }));
     if (categorical.length) {
       return categorical;
@@ -1238,6 +1242,7 @@ export class RulesTabService {
       .map((r) => ({
         key: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
         text: (r?.RadioButtonValue ?? r?.RadioButtonLabel ?? '').toString(),
+        id: r?.RadioButtonID ?? undefined,
       }));
   }
 
