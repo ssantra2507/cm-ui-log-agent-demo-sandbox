@@ -476,6 +476,15 @@ export class UserDefinitionComponent
     this.theForm = this.getReactiveForm();
 
     this.initializePageTracking();
+
+    // Reset loading signals and flags AFTER initializePageTracking() restores pill state.
+    // Pill restoration was overwriting this.loaded back to true, preventing loadUser() from running.
+    this.loaded = false;
+    this.referenceDataLoaded.set(false);
+    this.userDataLoaded.set(false);
+    this.selectedRoleOIDs.set([]);
+    this.selectedDashboardOIDs.set([]);
+
     this.loadReferenceData();
     this.loadSecureCommentSettings();
     this.registerForSidebarComments();
@@ -619,7 +628,7 @@ export class UserDefinitionComponent
         dashboards.map((d) => ({
           OID: d.ID ?? 0,
           Code: d.Name ?? '',
-          Name: d.Title ?? d.Name ?? '',
+          Name: d.Name ?? '',
         } as UserDefinitionLookupItem))
       ),
       catchError(() => of([] as UserDefinitionLookupItem[]))
@@ -673,15 +682,13 @@ export class UserDefinitionComponent
    * lock, which is legacy's own Add path.
    */
   private loadUser(): void {
-    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-
+    // Page-level spinner removed - the tab-level spinner for roles/dashboards is sufficient
     const target = this.userDefinitionService.getUser(this.userOID);
     const source =
       this.copyFromOID > 0 ? this.userDefinitionService.getUser(this.copyFromOID) : of(null as UserDefnRecord | null);
 
     this.subSink.sink = forkJoin({ target, source }).subscribe({
       next: ({ target: user, source: copyFrom }) => {
-        this.spinner?.hide();
         if (!this.handleLockInfo(user)) {
           return;
         }
@@ -702,7 +709,6 @@ export class UserDefinitionComponent
         this.cd?.detectChanges();
       },
       error: () => {
-        this.spinner?.hide();
         this.toastService.genericToast('User could not be loaded', 'Try again, or contact support.', 'error');
       },
     });
