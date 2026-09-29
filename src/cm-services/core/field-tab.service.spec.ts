@@ -176,6 +176,31 @@ describe('FieldTabService', () => {
         expect(sourceFieldFor('DATE', {})?.valid).toBeTrue();
       });
     });
+
+    describe('MidicDictionary is required for every dictionary-backed row', () => {
+      const dictionaryFor = (responseType: string, term: unknown) => {
+        const form = service.populateFieldTable(null);
+        form.patchValue({ ResponseValidation: { Name: responseType } });
+        form.get('MidicDictionary')?.setValue(term);
+        return form.get('MidicDictionary');
+      };
+
+      // DROP DOWN SINGLE SELECT is in this list as of the change that pre-fills and auto-opens all three;
+      // it used to be exempt, so its dictionary could be saved as `None`.
+      for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
+        it(`objects to the empty string the control is initialised to, on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, '')?.hasError('required')).toBeTrue();
+        });
+        it(`accepts a dictionary term on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
+        });
+      }
+
+      it('leaves a response type with no dictionary alone', () => {
+        // Same reason as CategoricalSourceField: every row carries this control, dictionary type or not.
+        expect(dictionaryFor('DATE', '')?.valid).toBeTrue();
+      });
+    });
   });
 
   // ─── getSubCriteria ───────────────────────────────────────────────────────

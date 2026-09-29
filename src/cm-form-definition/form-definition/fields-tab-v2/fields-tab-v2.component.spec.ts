@@ -63,6 +63,7 @@ describe('FieldsTabV2Component', () => {
     SystemField?: boolean;
     ResponseType?: string;
     MemberOf?: string;
+    MidicDictionary?: unknown;
   }
 
   const realRow = (values: RowSeed = {}): FormGroup =>
@@ -86,6 +87,11 @@ describe('FieldsTabV2Component', () => {
         OID: new FormControl(''),
         Code: new FormControl(''),
       }),
+      // `syncDefaultDictionary` writes both when the row takes a dictionary-backed response type. No
+      // validators: the real `dictionaryRequiredForDictionaryTypes` lives on the service and is covered by
+      // field-tab.service.spec.ts, which has the real service rather than this stub.
+      MidicDictionary: new FormControl(values.MidicDictionary ?? ''),
+      DictTermsToUse: new FormControl(null),
     });
 
   /** Push seeded rows and bring `rows` / the Member Of cache in step, as a real mutation would. */
@@ -1799,11 +1805,11 @@ describe('FieldsTabV2Component', () => {
     /**
      * All three dictionary types (`DICTIONARY_BACKED_RESPONSE_TYPES`) require a dictionary, so all three open
      * their panel — `syncDefaultDictionary` pre-fills a default, and the panel is what makes that default
-     * visible instead of silent. DROP DOWN SINGLE SELECT used to be excluded here.
+     * visible instead of silent. DROP DOWN SINGLE SELECT used to be excluded from both.
      */
     for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
       it(
-        `opens the panel for ${responseType}, whose dictionary is required`,
+        `opens the panel for ${responseType} and pre-fills its required dictionary`,
         fakeAsync(() => {
           const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
 
@@ -1812,23 +1818,11 @@ describe('FieldsTabV2Component', () => {
           tick();
 
           expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(row));
-          // Pre-filled, so the row is not left invalid behind the freshly opened panel.
+          // Pre-filled, so the row is not left empty behind the freshly opened panel.
           expect(row.get('MidicDictionary')?.value?.Name).toBe('FOCUS-SUBCRITERIA');
-          expect(row.get('MidicDictionary')?.valid).toBeTrue();
+          expect(row.get('DictTermsToUse')?.value).toBe('All');
         }),
       );
-    }
-
-    /** Clearing the pre-filled dictionary must still fail the required check, on every dictionary type. */
-    for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
-      it(`still requires a dictionary on ${responseType} once the user clears it`, () => {
-        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
-        component.onResponseTypeChange(row, responseType);
-
-        row.get('MidicDictionary')?.setValue('');
-
-        expect(row.get('MidicDictionary')?.hasError('required')).toBeTrue();
-      });
     }
 
     it(
