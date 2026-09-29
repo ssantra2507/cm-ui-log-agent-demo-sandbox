@@ -3,6 +3,12 @@
 .duplicate-focus-study {
   padding: 0 1.5rem 0.5rem;
 
+  /* Same cancellation as `study-details-modal.component.scss`: `.required`'s `margin-left: -0.625rem`
+     outdent would put the `*` 10px left of the input it labels. */
+  label.ControlLabel.required::before {
+    margin-left: 0;
+  }
+
   .modal-header {
     border: 0;
     padding-left: 0;
