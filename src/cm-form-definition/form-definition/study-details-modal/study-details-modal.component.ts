@@ -4,6 +4,7 @@ import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SubSink } from 'subsink';
@@ -80,10 +81,24 @@ export class StudyDetailsModalComponent implements OnInit {
   private confirmAfterCheck = false;
   /** Set once Save or Cancel has been handled, so a backdrop dismiss cannot emit twice. */
   private settled = false;
+  /**
+   * Set by the first `Apply` click. `Required` is an on-demand message, not a greeting: an untouched
+   * modal shows no error, and `Apply` stays enabled so the click is what asks for the verdict.
+   */
+  private saveAttempted = false;
 
-  constructor(public modalRef: BsModalRef, private formDefinitionService: FormDefinitionService) {}
+  constructor(
+    public modalRef: BsModalRef,
+    private formDefinitionService: FormDefinitionService,
+    private customValidators: CMValidators
+  ) {}
 
   public ngOnInit(): void {
+    // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
+    // not in the field initializer, because `customValidators` is a constructor parameter property.
+    this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
+    // `addValidators` does not re-run validation on its own; explicit so the order here is not load-bearing.
+    this.nameControl.updateValueAndValidity();
     this.nameControl.setValue((this.studyName ?? '').toUpperCase());
     this.typeControl.setValue(this.studyType ?? '');
     if (!this.isTypeEditable) {
@@ -143,10 +158,20 @@ export class StudyDetailsModalComponent implements OnInit {
     return this.name.length === 0;
   }
 
-  /** One message under the field — required first, then length, then duplicate. */
+  /** The offending delimiters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
+  public get invalidCacheCharacters(): string {
+    return (this.nameControl.errors?.invalidCacheCharacters as string) ?? '';
+  }
+
+  /** One message under the field — required, then invalid characters, then length, then duplicate. */
   public get validationMessage(): string {
     if (this.isEmpty) {
-      return `${this.nameLabel} is required.`;
+      // Withheld until Apply is clicked (rule 2); wording is the app-wide `Required` (rule 3).
+      return this.saveAttempted ? constantRDE.required : '';
+    }
+    // Typing is not blocked: the module surfaces the characters instead (`fields-tab-v2` does the same).
+    if (this.invalidCacheCharacters) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(this.invalidCacheCharacters);
     }
     if (this.isTooLong) {
       return `${this.nameLabel} must be ${this.nameMaxLength} characters or fewer.`;
@@ -155,11 +180,28 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   /**
+   * `Required` under the Type dropdown. Only while Type is a choice at all — a locked Type keeps its
+   * `*` and its "cannot be changed" hint but can never be the thing blocking Apply.
+   */
+  public get typeValidationMessage(): string {
+    return this.isTypeEditable && !this.type && this.saveAttempted ? constantRDE.required : '';
+  }
+
+  /**
+   * The commit gate, **not** the button's `[disabled]` — `Apply` is always clickable so that clicking
+   * it is how an empty name gets told it is required. `save()` reads this and refuses silently.
+   *
    * Deliberately excludes `isCheckingName`: the blur a Save mousedown causes can start a check, and
-   * disabling the button on that same tick eats the click. A mid-check click is queued instead.
+   * refusing on that same tick would eat the click. A mid-check click is queued instead.
    */
   public get isSaveDisabled(): boolean {
-    return this.isEmpty || this.isTooLong || this.isDuplicateName || (this.isTypeEditable && !this.type);
+    return (
+      this.isEmpty ||
+      !!this.invalidCacheCharacters ||
+      this.isTooLong ||
+      this.isDuplicateName ||
+      (this.isTypeEditable && !this.type)
+    );
   }
 
   public onNameBlur(): void {
@@ -185,6 +227,7 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   public save(): void {
+    this.saveAttempted = true;
     if (this.isSaveDisabled) {
       return;
     }
@@ -217,7 +260,13 @@ export class StudyDetailsModalComponent implements OnInit {
   /** Reuses the editor's own check and message — no new endpoint, no second wording. */
   private checkForDuplicate(): void {
     const candidate = this.name;
-    if (!candidate || this.isTooLong || candidate === (this.studyName ?? '').toUpperCase()) {
+    // A name carrying a delimiter can never be saved — nothing to ask the server.
+    if (
+      !candidate ||
+      this.isTooLong ||
+      !!this.invalidCacheCharacters ||
+      candidate === (this.studyName ?? '').toUpperCase()
+    ) {
       // The name it already has is not a duplicate of itself.
       this.isDuplicateName = false;
       this.lastCheckedName = null;

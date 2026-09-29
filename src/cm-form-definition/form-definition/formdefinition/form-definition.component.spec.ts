@@ -939,6 +939,71 @@ describe('FormDefinitionComponent', () => {
     expect(markStaleSpy).toHaveBeenCalledBefore(closePillSpy);
   });
 
+  /**
+   * The delete confirmation toast (AB#1765616). The toast host is `<cm-app-toast>` in the app shell,
+   * so the notification outlives this pill — but the `next()` that feeds it has to be raised while
+   * this component is still alive, i.e. before `closePill` navigates and destroys it.
+   */
+  describe('DeletingFormIfOk() delete toast', () => {
+    let genericToast: jasmine.Spy;
+    let closePillSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      component.formOID = 42;
+      component.footerItemIndex = 5;
+      component.name = 'ALPHA STUDY';
+      component.functionCode = MidasFunctions.FD;
+      component.theData = { StandardFileNumber: '2', LockID: 7 };
+      spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+      genericToast = spyOn(component['toastService'], 'genericToast');
+      closePillSpy = spyOn(TestBed.inject(OpenitemsService), 'closePill');
+    });
+
+    it('raises a success toast naming the deleted study', () => {
+      component.DeletingFormIfOk();
+
+      expect(genericToast).toHaveBeenCalledWith('Focus study ALPHA STUDY deleted', '', 'success');
+    });
+
+    it('raises it before closePill destroys this component', () => {
+      component.DeletingFormIfOk();
+
+      expect(genericToast).toHaveBeenCalledBefore(closePillSpy);
+    });
+
+    // `this.name` is the same source the confirm modal (`handleCaseCount`) and the delete audit row
+    // (`logDeleteAccess`) read, so a deactivated study's `@` shows in the toast exactly as listed.
+    it('carries a deactivated study’s @ marker into the message', () => {
+      component.name = 'ALPHA STUDY@';
+
+      component.DeletingFormIfOk();
+
+      expect(genericToast).toHaveBeenCalledWith('Focus study ALPHA STUDY@ deleted', '', 'success');
+    });
+
+    /**
+     * Scoped to `FD`: this editor is shared with the User Field (`ESD`) and RDE definition screens,
+     * and "Focus study" is not what those records are called. No wording has been directed for them,
+     * so they keep their existing silent behaviour rather than inherit a wrong noun.
+     */
+    it('stays silent for the ESD (User Field) definition screen', () => {
+      component.functionCode = MidasFunctions.ESD;
+
+      component.DeletingFormIfOk();
+
+      expect(genericToast).not.toHaveBeenCalled();
+      expect(closePillSpy).toHaveBeenCalledWith(5);
+    });
+
+    it('stays silent for any other function code sharing this editor', () => {
+      component.functionCode = MidasFunctions.RDEDR;
+
+      component.DeletingFormIfOk();
+
+      expect(genericToast).not.toHaveBeenCalled();
+    });
+  });
+
   it('should test delete', fakeAsync(() => {
     component.formOID = 1;
     component.theData = { StandardFileNumber: '2' };
@@ -2081,6 +2146,19 @@ describe('FormDefinitionComponent', () => {
 
       expect(formDefinitionService.formNameRef).toBe('');
       expect(component['afterSuccessfulSave']).toHaveBeenCalled();
+    });
+
+    // `afterSuccessfulSave` only raises the toaster when `documentGenerateSelected` is exactly `null`
+    // (modulecomponent.ts) — omitting the argument left it `undefined` and Save & close finished with
+    // no confirmation at all. Asserted on the argument, not just on `successToast`, because the
+    // navigation in the real `afterSuccessfulSave` tears the component down mid-test.
+    it('asks afterSuccessfulSave for the success toaster on save and close', () => {
+      component['saveAnCancelStatus'] = false;
+      const afterSuccessfulSave = spyOn(component as any, 'afterSuccessfulSave');
+
+      component['saveAndContinueMessage'](1);
+
+      expect(afterSuccessfulSave.calls.mostRecent().args[3]).toBeNull();
     });
   });
 

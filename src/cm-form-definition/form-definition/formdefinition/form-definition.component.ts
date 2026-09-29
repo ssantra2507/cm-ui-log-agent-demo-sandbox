@@ -1284,7 +1284,12 @@ export class FormDefinitionComponent
       // fire a *second* POST on the line immediately preceding its own `router.navigate()`, which
       // `ngOnDestroy` -> `subSink.unsubscribe()` then cancels as the component is torn down
       // (AB#1731676/AB#1733989) - that is the "accesslog call getting cancelled on Save & close" symptom.
-      this.afterSuccessfulSave(true);
+      // `documentGenerateSelected: null` (fourth argument) is what releases the success toaster:
+      // `afterSuccessfulSave` gates it on `documentGenerateSelected === null` (modulecomponent.ts:1960),
+      // so leaving the argument off left it `undefined` and Save & close completed silently. This module
+      // has no document-generation step to defer the toast to, so `null` — "nothing was generated,
+      // announce the save" — is the correct value, matching every other module's call.
+      this.afterSuccessfulSave(true, false, false, null);
     }
   }
 
@@ -2689,6 +2694,18 @@ export class FormDefinitionComponent
         // record the OID on the singleton service *before* `closePill` navigates, because that
         // navigation is what rebuilds the listing and makes it read the set.
         this.formDefinitionService.markDefinitionStale(this.formOID);
+        // Raised BEFORE `closePill` for the same reason the audit row is issued early: this component is
+        // destroyed by the navigation. The toast host is `<cm-app-toast>` in the app shell
+        // (`app.component.html:12`), so the notification outlives this pill — but the `next()` that feeds
+        // it has to happen while we are still alive. `this.name` is the same source the confirm modal
+        // (`handleCaseCount`) and the delete audit row (`logDeleteAccess`) read (AB#1765616).
+        //
+        // Scoped to `FD`: this editor is shared with the User Field (`ESD`) and RDE definition screens,
+        // and "Focus study" is not what those records are called. No wording has been directed for them,
+        // so they keep their existing (silent) behaviour rather than inherit a wrong noun.
+        if (this.functionCode === MidasFunctions.FD) {
+          this.toastService?.genericToast(`Focus study ${this.name} deleted`, '', 'success');
+        }
         this.openItemsService?.closePill(this.footerItemIndex);
         this.deleteDataFromStorage();
       });

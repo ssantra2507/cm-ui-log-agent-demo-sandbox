@@ -322,25 +322,15 @@ export class FormDefinitionService {
       memberList?.unshift('');
     }
     memberList = [...new Set(memberList)];
-    if (selectedRowData?.value?.LocationToStore !== '') {
-      /*For saved fields - If LocationToStore is empty then its a newly added or drafte mode added field,
-      if its not empty then its a saved row*/
-      filteredData = memberList?.filter((data) => {
-        if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
-          /*Return GRID items*/
-          return data === selectedRowData?.value?.MemberOf?.Name;
-        } else {
-          /*Eleminating GRID items*/
-          return data !== selectedRowData?.value?.Criteria;
-        }
-      });
-    } else {
-      /*For newly added fields*/
-      if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
-        filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
-          ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
-          : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
-      }
+    // Saved and new fields get the same list, filtered by response type only — legacy's
+    // `UserFormDefinition.vb` `BeforeColEdit` (`MEMBEROF_COLIDX`) never hides a container because the field
+    // is saved. A saved field picking a container is refused at pick time instead ("A saved Field Name cannot
+    // be added to a ... Response Type.", `FieldsTabV2Component.onMemberOfChange`); hiding GRID here left that
+    // modal unreachable and showed "No results found" (AB#1760409).
+    if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
+      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
+        ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
+        : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
     }
     return filteredData;
   }

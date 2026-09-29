@@ -51,6 +51,16 @@
   padding: 0.5rem 1rem 1rem;
 }
 
+/*
+ * `.required` (`cm-core/styles/controls.scss:12`) is the app-wide before-the-text asterisk, but its
+ * `margin-left: -0.625rem` is an outdent for a Bootstrap gutter to absorb. This modal's fields are a
+ * plain flex column with a 16px inset and no gutter, so the outdent pushed the `*` 10px left of the
+ * input below it. Cancelled here only — the class's own `padding-right` still sets the gap to the text.
+ */
+label.ControlLabel.required::before {
+  margin-left: 0;
+}
+
 /* `18440:23766` — 54px: a 16px label, 4px of gap, then a 34px input. */
 .study-details-field {
   display: flex;
@@ -196,4 +206,20 @@
   ::ng-deep button {
     min-height: 2.25rem;
   }
+}
+
+/*
+ * Clear ("x") on the Focus Study name. The modal renders outside the Focus Definition host, so the
+ * shell's rule (form-definition.component.scss) does not reach it — this is the same rule for this
+ * popup: shown while the input has focus, body-sized to match Risk Event's Event No. The control's own
+ * `[hidden]` (empty value / readonly) still wins via Bootstrap's `[hidden] { display: none !important }`.
+ */
+:host ::ng-deep cm-text > button.fa-times {
+  font-size: var(--bs-body-font-size);
+}
+
+:host ::ng-deep cm-text:focus-within > button.fa-times {
+  display: inline-block;
+  opacity: 1;
+  outline: 0;
 }

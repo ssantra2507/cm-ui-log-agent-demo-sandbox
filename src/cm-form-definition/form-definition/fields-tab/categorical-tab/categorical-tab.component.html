@@ -1,14 +1,16 @@
 <form [formGroup]="definitionGridData">
   <div class="col-sm-6 col-lg-6">
     <label class="req_field mb-0">Field</label>
-    <cm-dictionary
-      dictionary="FocusDefnComputedFields"
-      [removeCodeDiscribe]="true"
-      [dictLookupID]="lookUpID"
-      [detachFromBody]="true"
-      formControlName="CategoricalSourceField"
-      [attr.data-testid]="testIds.categoricalSourceField"
-    ></cm-dictionary>
+    <div class="form-icon-wrapper">
+      <cm-dictionary
+        dictionary="FocusDefnComputedFields"
+        [removeCodeDiscribe]="true"
+        [dictLookupID]="lookUpID"
+        [detachFromBody]="true"
+        formControlName="CategoricalSourceField"
+        [attr.data-testid]="testIds.categoricalSourceField"
+      ></cm-dictionary>
+    </div>
     <!-- Same shape as the Computed tab's Reference Field: the message keeps its space when hidden, so
          showing it never shifts the table below. -->
     <span

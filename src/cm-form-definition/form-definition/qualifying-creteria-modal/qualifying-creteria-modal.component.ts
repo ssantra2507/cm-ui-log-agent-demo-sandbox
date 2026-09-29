@@ -37,7 +37,7 @@ export class QualifyingCreteriaModalComponent implements OnInit {
     if (qcData$) {
       qcData$.subscribe({
         next: (qc) => {
-          if (qc) this.QCText = qc;
+          if (qc) this.QCText = this.toMultiLineHtml(qc);
           this.isLoaded = true;
         },
         error: () => (this.isLoaded = true),
@@ -45,6 +45,18 @@ export class QualifyingCreteriaModalComponent implements OnInit {
     } else {
       this.isLoaded = true;
     }
+  }
+
+  /**
+   * The criteria are authored in a multi-line textarea and stored with their newlines, but the body is
+   * bound with `[innerHTML]`, where HTML collapses every newline into a single space. Without this the
+   * text renders as one unbroken line — which also stretches the content-sized modal to its width cap.
+   *
+   * Mirrors the payer path's `handleMutliLineMessage`, widened to `\r\n` / `\r` / `\n` because the
+   * stored line ending isn't guaranteed to be the bare `\r` that one assumes.
+   */
+  private toMultiLineHtml(text: string): string {
+    return text?.split(/\r\n|\r|\n/).join('<br/>');
   }
   public closeModal(): void {
     this.modalService?.hide();
