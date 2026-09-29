@@ -388,25 +388,19 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
   /**
    * Builds the menu items for a specific row. Called when showing the menu.
-   * AB#1763404: Menu items filtered by FMD permission.
+   * AB#1763404: Menu items filtered by FMD permission. Rename/Delete disabled when isLocked.
    */
   private buildRowMenuItems(row: FileManagerFile): MenuItem[] {
     const baseItems: MenuItem[] = [
       {
         label: 'Open',
         icon: 'pi si-eye',
-        command: () => {
-          console.log('Open command called, row:', row);
-          this.openRow(row);
-        },
+        command: () => this.openRow(row),
       },
       {
         label: 'Export',
         icon: 'pi si-download',
-        command: () => {
-          console.log('Export command called, row:', row);
-          this.downloadRow(row);
-        },
+        command: () => this.downloadRow(row),
       },
     ];
 
@@ -415,18 +409,14 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         {
           label: 'Rename',
           icon: 'pi si-pencil',
-          command: () => {
-            console.log('Rename command called, row:', row);
-            this.startRename(row);
-          },
+          disabled: this.isLocked,
+          command: () => this.startRename(row),
         },
         {
           label: 'Delete',
           icon: 'pi si-trash-2',
-          command: () => {
-            console.log('Delete command called, row:', row);
-            this.deleteRow(row);
-          },
+          disabled: this.isLocked,
+          command: () => this.deleteRow(row),
         }
       );
     }
@@ -727,16 +717,13 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
    * AB#1763404: Uses PrimeNG p-contextMenu with appendTo="body" to escape overflow containers.
    */
   public showRowActionsMenu(event: MouseEvent, row: FileManagerFile): void {
-    console.log('showRowActionsMenu called with row:', row);
     if (!this.isActionable(row)) {
-      console.log('Row not actionable, returning');
       return;
     }
 
     this.currentMenuRow = row;
     // Build menu items fresh with current row in closure
     this.rowMenuItems = this.buildRowMenuItems(row);
-    console.log('Built menu items, showing menu:', this.rowMenuItems);
     this.rowActionsMenu.show(event);
   }
 
