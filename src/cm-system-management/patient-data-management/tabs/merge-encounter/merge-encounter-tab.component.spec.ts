@@ -27,6 +27,7 @@ import {
   NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
   SAME_ENCOUNTER_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-encounter.constants';
 
 /**
@@ -622,28 +623,39 @@ describe('MergeEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toBe(SAME_ENCOUNTER_MESSAGE);
     });
 
-    it('should show the duplicate-missing message when keeper lookup is opened with no duplicate selected', () => {
-      // e1 button is now always enabled — clicking it before d1 is selected shows a message
-      // rather than silently doing nothing.
+    it('should show SELECT_DUPLICATE_FIRST_MESSAGE when e1 is clicked with no d1 selected', () => {
+      // e1 button is always enabled — clicking it before d1 is selected shows a specific message
+      // "Please select 'Encounter to keep'" rather than silently doing nothing.
       component.duplicateEncounterOID.set(0);
       mockBsModalService.show.calls.reset();
 
       component.openKeeperLookup();
 
-      expect(lastMessageArgs().message).toBe(NO_DUPLICATE_SELECTED_MESSAGE);
-      // Lookup must NOT open — message is the only output
-      expect(mockBsModalService.show.calls.mostRecent()?.args[0]).not.toBe(jasmine.anything()); // modal fired for message, not lookup
+      expect(lastMessageArgs().message).toBe(SELECT_DUPLICATE_FIRST_MESSAGE);
     });
 
-    it('should not open the keeper lookup when the eligibility pre-check has not passed', () => {
-      // keeperPickAllowed = false (pre-check failed): silently return — the refusal banner
-      // already tells the user why they can't proceed.
+    it('should surface the standing refusal message when eligibility pre-check failed', () => {
+      // keeperPickAllowed = false because PatMergeCheckEncounter returned false — the refusal
+      // message from that gate is already set. Clicking e1 should show it rather than silently
+      // returning, so the user understands why the lookup did not open.
       component.keeperPickAllowed.set(false);
+      component.refusalMessage.set(NO_MERGEABLE_ENCOUNTER_MESSAGE);
       mockBsModalService.show.calls.reset();
 
       component.openKeeperLookup();
 
-      // Only the refusal message-bar is shown (if any); the lookup modal itself must not open.
+      expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should not open the keeper lookup when the eligibility pre-check has not passed and no refusal message', () => {
+      // keeperPickAllowed = false but no refusalMessage — silently return (e.g. async not yet resolved).
+      component.keeperPickAllowed.set(false);
+      component.refusalMessage.set('');
+      mockBsModalService.show.calls.reset();
+
+      component.openKeeperLookup();
+
+      // No message modal and no lookup modal opened.
       const calls = mockBsModalService.show.calls.all();
       const lookupCall = calls.find((c) => c.args[1]?.initialState?.cmFunction);
       expect(lookupCall).toBeUndefined();
