@@ -1386,7 +1386,11 @@ export class UserDefinitionComponent
       AllowUserToChangePassword: user.AllowUserToChangePassword === true,
       PatientLvlSecurity: user.PatientLvlSecurity === true,
       Roles: numbers(user.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
-      Dashboards: numbers(user.DashboardOIDs).map((oid) => ({ Dashboard: this.lookupTerm(this.dashboards(), oid) })),
+      // Dashboards don't use lookupTerm because they shouldn't include Code field (not in Dashboard schema)
+      Dashboards: numbers(user.DashboardOIDs).map((oid) => {
+        const item = this.dashboards().find((d) => d.OID === oid);
+        return { Dashboard: { OID: oid, Name: item?.Name ?? '' } as DictTermRef };
+      }),
 
       AllowEmergencyAccess: system.AllowEmergencyAccess === true,
       SystemSecurity: this.buildSystemSecurity(system),
