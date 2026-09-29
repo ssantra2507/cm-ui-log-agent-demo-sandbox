@@ -461,7 +461,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
         next: () => {
           this.isSaving.set(false);
           this.sidebarCommentsService.clearMessageBoardFormSnapshot();
-          this.toastService.successToast();
+          this.toastService.genericToast('Message Sent Successfully', '', 'success');
           this.logSendAccess(currentMessageData);
           this.saved.emit();
         },

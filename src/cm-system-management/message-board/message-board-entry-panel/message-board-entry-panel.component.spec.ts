@@ -24,6 +24,7 @@ import {
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 
 describe('MessageBoardEntryPanelComponent', () => {
@@ -759,6 +760,15 @@ describe('MessageBoardEntryPanelComponent', () => {
       component.onSendToAllChange(true);
       component.onSave();
       expect(component.isSaving()).toBeFalse();
+    });
+
+    it('should show a Message Sent Successfully toast on successful save', () => {
+      const toastService = TestBed.inject(ToastNotificationService);
+      const genericToast = spyOn(toastService, 'genericToast');
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(genericToast).toHaveBeenCalledWith('Message Sent Successfully', '', 'success');
     });
 
     it('should not call service when isSaving is already true (guard against double-submit)', () => {
