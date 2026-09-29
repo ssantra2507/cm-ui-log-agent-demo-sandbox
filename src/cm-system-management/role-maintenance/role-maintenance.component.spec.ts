@@ -54,6 +54,7 @@ describe('RoleMaintenanceComponent', () => {
     AffectedRoleCount: 2,
     AffectedUserCount: 25,
     ResetTimestamp: '2026-09-24T15:45:00Z',
+    LockID: 12346,
   };
 
   beforeEach(async () => {
