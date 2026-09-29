@@ -345,4 +345,18 @@ export interface UserDefinitionStorageEntity extends PillEntity {
    * purpose as avoidable-denied's `commentSidebarState`.
    */
   commentSidebarState?: boolean;
+  /** Reference data arrays - stored so pill restoration is instant without re-fetching from API. */
+  referenceData?: {
+    roles: UserDefinitionLookupItem[];
+    dashboards: UserDefinitionLookupItem[];
+    facilities: UserDefinitionLookupItem[];
+    payers: UserDefinitionLookupItem[];
+    indicators: UserDefinitionLookupItem[];
+    focusStudies: UserDefinitionLookupItem[];
+    emailGroups: UserDefinitionLookupItem[];
+    reviewers: UserDefinitionLookupItem[];
+    securities: UserDefnSystemSecurity[];
+    treeDefinitions: UserDefnTreeNodeDefinition[];
+    hasPasswordSecurityOnly: boolean;
+  };
 }

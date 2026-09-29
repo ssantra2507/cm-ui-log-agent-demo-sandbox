@@ -478,14 +478,39 @@ export class UserDefinitionComponent
     this.initializePageTracking();
 
     // Reset loading signals and flags AFTER initializePageTracking() restores pill state.
-    // Pill restoration was overwriting this.loaded back to true, preventing loadUser() from running.
-    this.loaded = false;
-    this.referenceDataLoaded.set(false);
-    this.userDataLoaded.set(false);
-    this.selectedRoleOIDs.set([]);
-    this.selectedDashboardOIDs.set([]);
+    // BUT only if the OID changed - don't reload if returning to the same record (preserves unsaved changes).
+    // Pill restoration sets this.loaded = true and this.theData.OID; if they match the route OID, keep them.
+    const oidChanged = this.theData?.OID !== this.userOID;
+    const hasRestoredReferenceData = this.roles().length > 0; // assignDataFromStorage restored it
 
-    this.loadReferenceData();
+    if (oidChanged || !this.loaded) {
+      // OID changed or first load - need to fetch everything fresh
+      this.loaded = false;
+      this.referenceDataLoaded.set(false);
+      this.userDataLoaded.set(false);
+      this.selectedRoleOIDs.set([]);
+      this.selectedDashboardOIDs.set([]);
+      this.loadReferenceData();
+    } else if (hasRestoredReferenceData) {
+      // Returning to same pill with restored reference data - instant, no API call needed
+      const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+        (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
+      const restoredUser = this.loadedUser ?? this.theData?.user;
+      this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
+      this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
+      this.referenceDataLoaded.set(true); // Reference data was restored from storage
+      this.userDataLoaded.set(true); // User data is restored, don't reload
+    } else {
+      // Returning to same pill but no restored reference data (shouldn't happen, but fallback)
+      const oids = <T>(rows: T[], pick: (row: T) => DictTermRef): number[] =>
+        (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
+      const restoredUser = this.loadedUser ?? this.theData?.user;
+      this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
+      this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
+      this.userDataLoaded.set(true); // User data is restored, don't reload
+      this.loadReferenceData(); // Need to fetch reference data
+    }
+
     this.loadSecureCommentSettings();
     this.registerForSidebarComments();
     this.subscribeToFormChanges();
@@ -1649,6 +1674,19 @@ export class UserDefinitionComponent
       lockMessageShown: this.lockMessageShown,
       newPassword: this.newPassword,
       selectedTab: this.selectedTab,
+      referenceData: {
+        roles: this.roles(),
+        dashboards: this.dashboards(),
+        facilities: this.facilities(),
+        payers: this.payers(),
+        indicators: this.indicators(),
+        focusStudies: this.focusStudies(),
+        emailGroups: this.emailGroups(),
+        reviewers: this.reviewers(),
+        securities: this.securities(),
+        treeDefinitions: this.treeDefinitions(),
+        hasPasswordSecurityOnly: this.hasPasswordSecurityOnly(),
+      },
     } as UserDefinitionStorageEntity;
   }
 
@@ -1682,6 +1720,21 @@ export class UserDefinitionComponent
     if (restoredTab) {
       this.activeTabId.set(restoredTab.id);
       this.selectedTab = restoredTab.label;
+    }
+
+    // Restore reference data if available - avoids re-fetching from API on pill round-trip
+    if (stored.referenceData) {
+      this.roles.set(stored.referenceData.roles ?? []);
+      this.dashboards.set(stored.referenceData.dashboards ?? []);
+      this.facilities.set(stored.referenceData.facilities ?? []);
+      this.payers.set(stored.referenceData.payers ?? []);
+      this.indicators.set(stored.referenceData.indicators ?? []);
+      this.focusStudies.set(stored.referenceData.focusStudies ?? []);
+      this.emailGroups.set(stored.referenceData.emailGroups ?? []);
+      this.reviewers.set(stored.referenceData.reviewers ?? []);
+      this.securities.set(stored.referenceData.securities ?? []);
+      this.treeDefinitions.set(stored.referenceData.treeDefinitions ?? []);
+      this.hasPasswordSecurityOnly.set(stored.referenceData.hasPasswordSecurityOnly ?? false);
     }
 
     if (this.loadedUser) {
