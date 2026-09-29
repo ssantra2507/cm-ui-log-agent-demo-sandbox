@@ -479,7 +479,7 @@ export class RulesTabService {
       GroupName: new FormControl(condition?.GroupName ?? '',{
         validators: [
           Validators.maxLength(100),
-          this.customValidators.noInvalidCacheCharacters(),
+          this.customValidators.noInvalidGroupNameCharacters(),
         ],
       }),
       // D-13: group expand state is a *persisted* field. Top-level groups default true to match
