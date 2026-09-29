@@ -15,11 +15,39 @@
     margin-bottom: 0.5rem;
   }
 
-  &__search {
-    // Search box appears under the title when data exists, matches pattern from Dictionary Data Load tab
+  // Search box appears under the title when data exists, matches pattern from Dictionary Data Load tab
+  &__search-wrapper {
+    position: relative;
     width: 100%;
     max-width: 16rem;
     margin-bottom: 0.5rem;
+  }
+
+  &__search {
+    display: block;
+    width: 100%;
+
+    // Room for the static left icon below; `!important` beats the component's own inline padding —
+    // same treatment as user-definition-list.component.scss's `__search`.
+    ::ng-deep input {
+      padding-left: 2rem !important;
+      border-radius: 0.25rem;
+    }
+  }
+
+  // Static, always-left search icon — see user-definition-list.component.scss's `__search-icon` for why
+  // `si-xs` (not font-size) is what sizes it and why the fill is overridden via `::before`.
+  &__search-icon {
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+
+    &::before {
+      background-color: var(--alloy-alias-color-text-subtle, #5b6770) !important;
+    }
   }
 
   /*

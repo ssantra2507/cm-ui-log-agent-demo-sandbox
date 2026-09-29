@@ -10,13 +10,6 @@
   min-height: 0;
 }
 
-.security-tree-search {
-  display: block;
-  flex: 0 0 auto;
-  margin-bottom: 0.5rem;
-  max-width: 20rem;
-}
-
 ::ng-deep p-tree {
   // `&`, not a nested `.p-tree { ... }` — PrimeNG puts `styleClass` ("security-tree") and its own
   // `p-tree` class on the SAME root element, so a descendant selector here never matched anything.

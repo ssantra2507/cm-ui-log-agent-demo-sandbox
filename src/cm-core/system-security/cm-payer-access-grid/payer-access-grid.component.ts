@@ -33,7 +33,7 @@ export enum PayerAccessColumnKey {
     <cm-permission-access-grid
       [label]="label"
       itemLabel="Payer"
-      searchPlaceholder="Search payers"
+      searchPlaceholder="Search payers..."
       [columns]="columns"
       [items]="items"
       [selection]="selection"

@@ -12,14 +12,18 @@
     -->
   </div>
   @if (hasItems()) {
-    <sympl-search-box
-      class="access-grid__search"
-      [attr.aria-label]="searchPlaceholder || 'Search'"
-      [placeholder]="searchPlaceholder"
-      [disabled]="false"
-      (symplvalue)="onSearch($event)"
-      [attr.data-testid]="testId ? testId + '-search' : null"
-    ></sympl-search-box>
+    <!-- Wrapper + static left icon match the User Definition list search box (user-definition-list.component.html). -->
+    <div class="access-grid__search-wrapper">
+      <sympl-search-box
+        class="access-grid__search"
+        [attr.aria-label]="searchPlaceholder || 'Search'"
+        [placeholder]="searchPlaceholder"
+        [disabled]="false"
+        (symplvalue)="onSearch($event)"
+        [attr.data-testid]="testId ? testId + '-search' : null"
+      ></sympl-search-box>
+      <i class="si-search si-xs access-grid__search-icon" aria-hidden="true"></i>
+    </div>
   }
 
   <!--

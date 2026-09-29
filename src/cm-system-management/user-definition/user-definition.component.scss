@@ -447,20 +447,39 @@ cm-user-definition {
 
   /*
    * Worklist tab's two sections sit side-by-side (Bootstrap `.col-md-6`/`.col-md-6`), not stacked, so
-   * their divider is a vertical rule rather than a border-bottom. A pseudo-element pinned to the row's
-   * true horizontal center lands the line in the middle of the gap between the two sections.
+   * their divider is a vertical rule rather than a border-bottom. A `left: 50%` pseudo-element pinned to
+   * `.row` looked centered on paper but `.row` carries Bootstrap's own negative gutter margins, and the
+   * two columns' content never actually fills their 50% track — so the line landed off from where the
+   * tree/grid panels visually end, unlike the prototype's rule which sits flush against both panels'
+   * inner edge. A `border-right` on the first column is pinned to that column's own true edge instead of
+   * `.row`'s midpoint, and `align-items: stretch` (Bootstrap's row default, restated here since `display:
+   * flex` on `.row` isn't otherwise guaranteed) makes both columns match height so the rule spans the full
+   * card height like the prototype's, not just the shorter panel's content height.
+   *
+   * Bootstrap's `.col-md-6` also gives each side a flat 50% of the row, but the tree never needs that
+   * much width — its content (checkbox + label per node) tops out well short of half the page, so a flat
+   * 50/50 split left a dead strip of white space between the tree and the divider and pushed the
+   * reviewer grid needlessly far right of where the prototype puts it. Capping the first column to a
+   * fixed, content-hugging width (overriding Bootstrap's `width: 50%`, which a plain class rule can't
+   * out-specify — hence the `:first-child`/`:last-child` compound selectors) and letting the second
+   * column absorb the rest of the row closes that gap.
    */
   cm-user-definition-worklist-tab .row {
-    position: relative;
+    display: flex;
+    align-items: stretch;
   }
-  cm-user-definition-worklist-tab .row::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 1px;
-    background-color: var(--alloy-alias-color-border-subtle);
+  cm-user-definition-worklist-tab .row > .col-md-6:first-child {
+    flex: 0 0 28rem;
+    width: 28rem;
+    max-width: 28rem;
+    border-right: 1px solid var(--alloy-alias-color-border-subtle);
+    padding-right: 1.5rem;
+  }
+  cm-user-definition-worklist-tab .row > .col-md-6:last-child {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    padding-left: 1.5rem;
   }
 
   /*

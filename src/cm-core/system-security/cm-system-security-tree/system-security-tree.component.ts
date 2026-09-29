@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   Input,
@@ -105,21 +104,6 @@ export class SystemSecurityTreeComponent implements OnChanges {
   protected readonly nodes = signal<TreeNode[]>([]);
   protected readonly selection = signal<TreeNode[]>([]);
 
-  /** `sympl-search-box` term, filtered client-side — see {@link filteredNodes}. */
-  protected readonly search = signal('');
-
-  /**
-   * Nodes matching the search term, ancestors of a match included and force-expanded so the match is
-   * visible. Filtering here, over a plain Alloy `sympl-search-box`, rather than `p-tree`'s own
-   * `[filter]`/`filterPlaceholder` (a native, un-skinned input) keeps this tree's search box looking
-   * like every other Alloy search box in the product (`cm-access-grid`'s "Search roles" etc.).
-   */
-  protected readonly filteredNodes = computed(() => {
-    const term = this.search().trim().toLowerCase();
-    const roots = this.nodes();
-    return term ? this.filterByLabel(roots, term) : roots;
-  });
-
   /**
    * Each security's `SubLevelSecurity` as loaded, so the save can write back the value the record
    * already had. The web UI has no editor for it (see the class doc), and re-emitting `'0'` for
@@ -153,29 +137,6 @@ export class SystemSecurityTreeComponent implements OnChanges {
   ngOnChanges(): void {
     this.buildTree();
     this.applySelection();
-  }
-
-  protected onSearch(event: Event | CustomEvent): void {
-    const detail = (event as CustomEvent)?.detail;
-    const value = typeof detail === 'string' ? detail : (detail?.value ?? (event.target as HTMLInputElement | null)?.value ?? '');
-    this.search.set(value ?? '');
-  }
-
-  /** Ancestor-inclusive label filter, deepest match first, ancestors force-expanded to reveal it. */
-  private filterByLabel(nodes: TreeNode[], term: string): TreeNode[] {
-    const result: TreeNode[] = [];
-    for (const node of nodes) {
-      const children = node.children ? this.filterByLabel(node.children, term) : [];
-      const selfMatches = (node.label ?? '').toLowerCase().includes(term);
-      if (selfMatches || children.length) {
-        result.push({
-          ...node,
-          children: children.length ? children : node.children,
-          expanded: children.length > 0 || node.expanded,
-        });
-      }
-    }
-    return result;
   }
 
   /** The loaded security for an OID, for the host's save mapping. Never invents a `SubLevelSecurity`. */

@@ -4,13 +4,16 @@
       <div class="permission-grid__title">{{ label }}</div>
     }
     <!-- See access-grid.component.html: `sympl-search-box` has no `hideLabel`, so this must be aria-label. -->
-    <sympl-search-box
-      class="permission-grid__search"
-      [attr.aria-label]="searchPlaceholder || 'Search'"
-      [placeholder]="searchPlaceholder"
-      (symplvalue)="onSearch($event)"
-      [attr.data-testid]="testId ? testId + '-search' : null"
-    ></sympl-search-box>
+    <div class="permission-grid__search-wrapper">
+      <sympl-search-box
+        class="permission-grid__search"
+        [attr.aria-label]="searchPlaceholder || 'Search'"
+        [placeholder]="searchPlaceholder"
+        (symplvalue)="onSearch($event)"
+        [attr.data-testid]="testId ? testId + '-search' : null"
+      ></sympl-search-box>
+      <i class="si-search si-xs permission-grid__search-icon" aria-hidden="true"></i>
+    </div>
   </div>
 
   <!--

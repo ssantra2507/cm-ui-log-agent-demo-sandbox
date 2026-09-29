@@ -34,7 +34,7 @@ export enum FacilityAccessColumnKey {
     <cm-permission-access-grid
       [label]="label"
       itemLabel="Facility"
-      searchPlaceholder="Search facilities"
+      searchPlaceholder="Search facilities..."
       [columns]="columns"
       [items]="items"
       [selection]="selection"
