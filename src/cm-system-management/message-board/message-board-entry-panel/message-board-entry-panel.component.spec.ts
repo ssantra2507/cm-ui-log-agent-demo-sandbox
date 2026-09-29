@@ -24,6 +24,7 @@ import {
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 
 describe('MessageBoardEntryPanelComponent', () => {
@@ -214,13 +215,269 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.isReadOnly()).toBeFalse();
     });
 
-    it('should allow saving when the existing start date is in the past', () => {
-      // Start date is in the past — valid for an existing message (edit mode skips past-date check)
+    it('should flag start date when it is before today', () => {
       component.entryForm().get('startDate')?.setValue('01/01/2020');
+      expect(component.entryForm().hasError('startDatePast')).toBeTrue();
+    });
+
+    it('should flag end date when it is before today', () => {
+      component.entryForm().get('endDate')?.setValue('01/01/2020');
+      expect(component.entryForm().hasError('endDatePast')).toBeTrue();
+    });
+
+    it('should not save when the start date is in the past', () => {
+      component.entryForm().get('startDate')?.setValue('01/01/2020');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should not save when the end date is in the past', () => {
+      component.entryForm().get('endDate')?.setValue('01/01/2020');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should not flag either date when both are today', () => {
+      const today = moment().format('MM/DD/YYYY');
+      const form = component.entryForm();
+      form.get('startDate')?.setValue(today);
+      form.get('startTime')?.setValue('12:00 AM');
+      form.get('endDate')?.setValue(today);
+      // 11:59 PM so the end-time-in-the-past check can't fire whatever time of day the suite runs at
+      form.get('endTime')?.setValue('11:59 PM');
+      expect(form.hasError('startDatePast')).toBeFalse();
+      expect(form.hasError('endDatePast')).toBeFalse();
+    });
+
+    it('should allow saving when both dates are today or later', () => {
       component.onSendToAllChange(true);
       component.onSave();
       expect(component.submittedInvalid()).toBeFalse();
       expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
+    });
+
+    it('should block past dates in the date picker', () => {
+      expect(component['noPastDatesDpConfig'].minDate).toEqual(moment().startOf('day').toDate());
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // WHEN PAST-DATE ERRORS SURFACE
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('WHEN PAST-DATE ERRORS SURFACE', () => {
+    const expiredMessage = {
+      ...mockMessageData,
+      StartDate: '2020-01-01',
+      StartTime: '8:00 AM',
+      EndDate: '2020-01-02',
+      EndTime: '5:00 PM',
+    };
+    const pastStartMessage = {
+      ...mockMessageData,
+      StartDate: '2020-01-01',
+      StartTime: '8:00 AM',
+      EndDate: '2099-12-31',
+      EndTime: '5:00 PM',
+    };
+
+    it('should show the past start date error immediately in create mode', () => {
+      setInputs(true);
+      component.entryForm().get('startDate')?.setValue('01/01/2020');
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(component['startDatePastError']()).toContain('Date cannot be before');
+    });
+
+    it('should show the past end date error immediately in create mode', () => {
+      setInputs(true);
+      component.entryForm().get('endDate')?.setValue('01/01/2020');
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(component['endDatePastError']()).toContain('Date cannot be before');
+    });
+
+    it('should not show past date errors when an expired message is opened for edit', () => {
+      setInputs(false, expiredMessage, mockRecipients);
+      expect(component['startDatePastError']()).toBe('');
+      expect(component['endDatePastError']()).toBe('');
+    });
+
+    it('should still hold an expired message invalid even while the errors are hidden', () => {
+      setInputs(false, expiredMessage, mockRecipients);
+      expect(component.entryForm().hasError('startDatePast')).toBeTrue();
+      expect(component.entryForm().hasError('endDatePast')).toBeTrue();
+      expect(component.entryForm().invalid).toBeTrue();
+    });
+
+    it('should show past date errors for an expired message once save is attempted', () => {
+      setInputs(false, expiredMessage, mockRecipients);
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+      expect(component['startDatePastError']()).toContain('Date cannot be before');
+      expect(component['endDatePastError']()).toContain('Date cannot be before');
+    });
+
+    it('should not show the past start date error when a message with a past start is opened for edit', () => {
+      setInputs(false, pastStartMessage, mockRecipients);
+      expect(component['startDatePastError']()).toBe('');
+    });
+
+    it('should show the past start date error for that message once save is attempted', () => {
+      setInputs(false, pastStartMessage, mockRecipients);
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+      expect(component['startDatePastError']()).toContain('Date cannot be before');
+    });
+
+    it('should not flag every required field when a past date is typed in create mode', () => {
+      setInputs(true);
+      component.entryForm().get('startDate')?.setValue('01/01/2020');
+      expect(component['startDatePastError']()).toContain('Date cannot be before');
+      // submittedInvalid is what unlocks the "Required" messages - typing must not trip it.
+      // hasError is the gate the template puts on each field's error slot.
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(component['hasError'](component.entryForm().get('subject'), component.submittedInvalid())).toBeFalsy();
+      expect(component['hasError'](component.entryForm().get('endTime'), component.submittedInvalid())).toBeFalsy();
+    });
+
+    it('should keep showing the range error immediately in edit mode', () => {
+      // dateRangeInvalid stays eager - it can only come from an edit the user just made
+      setInputs(false, mockMessageData, mockRecipients);
+      const form = component.entryForm();
+      form.get('startDate')?.setValue('06/01/2099');
+      form.get('endDate')?.setValue('01/01/2099');
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(component['dateRangeError']()).toBe('End date/time cannot be before start date/time.');
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // ENTER KEY
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('ENTER KEY', () => {
+    beforeEach(() => setInputs(true));
+
+    const enterFrom = (tagName: string) => {
+      const event = {
+        target: document.createElement(tagName),
+        preventDefault: jasmine.createSpy('preventDefault'),
+      };
+      component['onEnterKeydown'](event as unknown as Event);
+      return event.preventDefault;
+    };
+
+    it('should block Enter from submitting the form when pressed in a text input', () => {
+      expect(enterFrom('input')).toHaveBeenCalled();
+    });
+
+    it('should let Enter through in the message body so newlines still work', () => {
+      expect(enterFrom('textarea')).not.toHaveBeenCalled();
+    });
+
+    it('should let Enter through on the Send button so it stays keyboard-operable', () => {
+      expect(enterFrom('sympl-primary-button')).not.toHaveBeenCalled();
+    });
+
+    it('should not attempt a save when Enter is pressed in a text input', () => {
+      component.entryForm().get('startDate')?.setValue('01/01/2020');
+      enterFrom('input');
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // PAST END TIME
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('PAST END TIME', () => {
+    // Clock is pinned so "already passed" is the same fact whatever time of day the suite runs at.
+    const TODAY = '06/15/2099';
+    const TOMORROW = '06/16/2099';
+
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2099, 5, 15, 15, 0, 0));
+    });
+
+    afterEach(() => jasmine.clock().uninstall());
+
+    const setRange = (endDate: string, endTime: string) => {
+      const form = component.entryForm();
+      form.get('subject')?.setValue('Valid Subject');
+      form.get('startDate')?.setValue(TODAY);
+      form.get('startTime')?.setValue('7:00 AM');
+      form.get('endDate')?.setValue(endDate);
+      form.get('endTime')?.setValue(endTime);
+      return form;
+    };
+
+    it('should flag an end time that has already passed today', () => {
+      setInputs(true);
+      expect(setRange(TODAY, '8:00 AM').getError('endTimePast')).toBe('Time cannot be before 3:00 PM');
+    });
+
+    it('should not flag an end time equal to the current minute', () => {
+      setInputs(true);
+      expect(setRange(TODAY, '3:00 PM').hasError('endTimePast')).toBeFalse();
+    });
+
+    it('should not flag an end time still to come today', () => {
+      setInputs(true);
+      expect(setRange(TODAY, '11:59 PM').hasError('endTimePast')).toBeFalse();
+    });
+
+    it('should not flag an early end time on a later end date', () => {
+      setInputs(true);
+      expect(setRange(TOMORROW, '8:00 AM').hasError('endTimePast')).toBeFalse();
+    });
+
+    it('should not flag a past end time while the end time is still empty', () => {
+      setInputs(true);
+      expect(setRange(TODAY, '').hasError('endTimePast')).toBeFalse();
+    });
+
+    it('should report the past end time against the End time field', () => {
+      setInputs(true);
+      setRange(TODAY, '8:00 AM');
+      expect(component['endTimePastError']()).toBe('Time cannot be before 3:00 PM');
+      expect(component['endDatePastError']()).toBe('');
+    });
+
+    it('should not save when the end time has already passed today', () => {
+      setInputs(true);
+      setRange(TODAY, '8:00 AM');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should flag an end time that has already passed today in edit mode', () => {
+      setInputs(false, mockMessageData, mockRecipients);
+      expect(setRange(TODAY, '8:00 AM').getError('endTimePast')).toBe('Time cannot be before 3:00 PM');
+    });
+
+    it('should not save when the end time has already passed today in edit mode', () => {
+      setInputs(false, mockMessageData, mockRecipients);
+      setRange(TODAY, '8:00 AM');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(mockMessageBoardService.saveMessageBoardMessage).not.toHaveBeenCalled();
+    });
+
+    it('should withhold the past end time error until save is attempted in edit mode', () => {
+      setInputs(false, mockMessageData, mockRecipients);
+      setRange(TODAY, '8:00 AM');
+      expect(component['endTimePastError']()).toBe('');
+
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(component['endTimePastError']()).toBe('Time cannot be before 3:00 PM');
     });
   });
 
@@ -433,9 +690,10 @@ describe('MessageBoardEntryPanelComponent', () => {
       const formatted = `${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}/${today.getFullYear()}`;
       fillValidEntry();
       component.entryForm().get('startDate')?.setValue(formatted);
-      component.entryForm().get('startTime')?.setValue('8:00 AM');
+      component.entryForm().get('startTime')?.setValue('12:00 AM');
       component.entryForm().get('endDate')?.setValue(formatted);
-      component.entryForm().get('endTime')?.setValue('5:00 PM');
+      // 11:59 PM so the end-time-in-the-past check can't fire whatever time of day the suite runs at
+      component.entryForm().get('endTime')?.setValue('11:59 PM');
       component.onSendToAllChange(true);
       component.onSave();
       expect(component.submittedInvalid()).toBeFalse();
@@ -502,6 +760,15 @@ describe('MessageBoardEntryPanelComponent', () => {
       component.onSendToAllChange(true);
       component.onSave();
       expect(component.isSaving()).toBeFalse();
+    });
+
+    it('should show a Message Sent Successfully toast on successful save', () => {
+      const toastService = TestBed.inject(ToastNotificationService);
+      const genericToast = spyOn(toastService, 'genericToast');
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(genericToast).toHaveBeenCalledWith('Message Sent Successfully', '', 'success');
     });
 
     it('should not call service when isSaving is already true (guard against double-submit)', () => {
@@ -1071,6 +1338,133 @@ describe('MessageBoardEntryPanelComponent', () => {
 
       expect(component.entryForm().get('subject')?.value).toBe('Test Subject');
       expect(component.formDirty()).toBeFalse();
+    });
+
+    it('should record submittedInvalid in the snapshot when a save is rejected', () => {
+      setInputs(true);
+      fillValidEntry();
+      component.onSendToAllChange(false);
+      component.recipientList.set([]);
+      component.onSave();
+
+      expect(TestBed.inject(SidebarCommentsService).getMessageBoardFormSnapshot()?.submittedInvalid).toBeTrue();
+    });
+
+    it('should leave submittedInvalid false in the snapshot while no save has been attempted', () => {
+      setInputs(true);
+      expect(TestBed.inject(SidebarCommentsService).getMessageBoardFormSnapshot()?.submittedInvalid).toBeFalse();
+    });
+
+    it('should restore the recipients error after returning to the pill', () => {
+      seedSnapshot({ isCreateMode: true, sendToAll: false, recipients: [], submittedInvalid: true });
+      setInputs(true);
+
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(component.recipientList().length).toBe(0);
+      expect(component.sendToAll()).toBeFalse();
+    });
+
+    it('should mark the controls touched when restoring a rejected save', () => {
+      seedSnapshot({ isCreateMode: true, subject: '', submittedInvalid: true });
+      setInputs(true);
+
+      expect(component.entryForm().get('subject')?.touched).toBeTrue();
+      expect(component['hasError'](component.entryForm().get('subject'), component.submittedInvalid())).toBeTrue();
+    });
+
+    it('should not surface errors on return when the save was never attempted', () => {
+      seedSnapshot({ isCreateMode: true, subject: '' });
+      setInputs(true);
+
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(component['hasError'](component.entryForm().get('subject'), component.submittedInvalid())).toBeFalsy();
+    });
+
+    it('should ignore a rejected-save flag from a snapshot belonging to another message', () => {
+      seedSnapshot({ isCreateMode: false, messageOID: 999, submittedInvalid: true });
+      setInputs(false, mockMessageData, mockRecipients);
+
+      expect(component.submittedInvalid()).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // SCROLL TO FIRST INVALID
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('SCROLL TO FIRST INVALID', () => {
+    beforeEach(() => setInputs(true));
+
+    function stubInvalidField(wrapperClass = 'mb-3'): HTMLInputElement {
+      const wrapper = document.createElement('div');
+      wrapper.className = wrapperClass;
+      const field = document.createElement('input');
+      field.className = 'form-control form-icon-field form-icon-field-invalid';
+      wrapper.appendChild(field);
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(field);
+      spyOn(field, 'focus');
+      spyOn(wrapper, 'scrollIntoView');
+      spyOn(field, 'scrollIntoView');
+      return field;
+    }
+
+    it('should focus the first invalid field without letting focus do the scrolling', () => {
+      const field = stubInvalidField();
+      component['focusFirstInvalidField']();
+      expect(field.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('should center the field wrapper rather than the bare input', () => {
+      const field = stubInvalidField();
+      component['focusFirstInvalidField']();
+      expect(field.parentElement.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      expect(field.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('should center the half-width column for a date or time field', () => {
+      const field = stubInvalidField('date-field');
+      component['focusFirstInvalidField']();
+      expect(field.parentElement.scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('should do nothing when no field carries the invalid class', () => {
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
+      expect(() => component['focusFirstInvalidField']()).not.toThrow();
+    });
+
+    it('should reveal the first invalid field when a required field blocks the save', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      component.entryForm().get('subject')?.setValue('');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(reveal).toHaveBeenCalled();
+    });
+
+    it('should reveal the first invalid field when recipients are missing', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      fillValidEntry();
+      component.onSendToAllChange(false);
+      component.recipientList.set([]);
+      component.onSave();
+      expect(reveal).toHaveBeenCalled();
+    });
+
+    it('should not reveal anything when the save succeeds', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(reveal).not.toHaveBeenCalled();
+    });
+
+    it('should reveal the first invalid field when a save-on-close is blocked', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      component.entryForm().get('subject')?.setValue('');
+      component.onSendToAllChange(true);
+      expect(component['submitEntry']()).toBeFalse();
+      expect(reveal).toHaveBeenCalled();
     });
   });
 
