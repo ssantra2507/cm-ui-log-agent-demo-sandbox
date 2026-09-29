@@ -58,6 +58,7 @@ import {
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
   NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
   PATIENT_LOOKUP_TITLE,
   SAME_ENCOUNTER_MESSAGE,
 } from './merge-encounter.constants';
@@ -522,10 +523,16 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       return;
     }
     if (!(this.duplicateEncounterOID() > 0)) {
-      this.openMessage(MERGE_ENCOUNTER_TITLE, NO_DUPLICATE_SELECTED_MESSAGE, MessageIcon.error);
+      this.openMessage(MERGE_ENCOUNTER_TITLE, SELECT_DUPLICATE_FIRST_MESSAGE, MessageIcon.error);
       return;
     }
     if (!this.keeperPickAllowed()) {
+      // Surface whatever refusal is already standing (e.g. "no other encounters at this facility"
+      // from d1's PatMergeCheckEncounter gate) so the user is not left wondering why the lookup
+      // didn't open. If no specific refusal is set the button guards itself silently.
+      if (this.refusalMessage()) {
+        this.openMessage(MERGE_ENCOUNTER_TITLE, this.refusalMessage(), MessageIcon.warning);
+      }
       return;
     }
     this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details), this.duplicateEncounterOID(), 0, this.patientOID());
