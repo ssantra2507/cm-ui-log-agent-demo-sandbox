@@ -3263,11 +3263,11 @@ export class CareManagementFunctions {
         AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT],
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.SD,
-            AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
+            FunctionCode: MidasFunctions.ROLEMT,
           },
           {
-            FunctionCode: MidasFunctions.ROLEMT,
+            FunctionCode: MidasFunctions.SD,
+            AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS],
           },
         ],
       },

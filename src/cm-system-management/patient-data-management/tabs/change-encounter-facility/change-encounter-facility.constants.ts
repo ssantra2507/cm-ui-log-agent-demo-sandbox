@@ -47,7 +47,7 @@ export const SAME_FACILITY_MESSAGE = 'New Facility must be different from Curren
  * bespoke one — so the web shows the codebase's standard required-field wording in the standard inline
  * position instead of a modal.
  */
-export const NEW_FACILITY_REQUIRED_MESSAGE = 'New Facility is required.';
+export const NEW_FACILITY_REQUIRED_MESSAGE = 'Required';
 
 /** Raised when the action is attempted with no encounter selected (CF-024's client-side half). */
 export const NO_ENCOUNTER_SELECTED_MESSAGE = 'No Encounter has been selected.';

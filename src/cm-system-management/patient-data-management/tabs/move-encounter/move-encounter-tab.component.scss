@@ -110,24 +110,35 @@
   }
 
   /*
-   * AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so `flex-wrap` on
-   * `.patient-info-card` alone does not stop it growing past the card. Bounded to a share of the card's
-   * own width, with `.patient-info-mrn-value` (below) doing the actual ellipsis — the tooltip on that
-   * element carries the untruncated value.
+   * `inline-flex`, not a plain (blockified) span. An unbroken long MRN/ID has no natural line-break
+   * point, so `flex-wrap` on `.patient-info-card` alone does not stop it growing past the card
+   * (AB#1763182, reopened here — Change Encounter Facility / Record Delete already carry this fix). A
+   * plain span is wrong twice over: the label's trailing space is a valid break point, so the browser
+   * wraps the value onto its own line before `max-width` ever gets a chance to matter; and even with
+   * that suppressed, `.patient-info-mrn-value`'s `max-width: 100%` would resolve against this box's
+   * *whole* width rather than "this width minus the label's own width", so the ellipsis boundary sits
+   * past where the label ends. Flex fixes both: the label is `flex: none` (its own content size, never
+   * shrinks) and the value is `flex: 1 1 auto` with `min-width: 0` (so it can shrink below its content
+   * size), which makes "the rest of the 12rem" the value's real, computed width.
    */
   &--mrn {
+    display: inline-flex;
+    align-items: baseline;
     min-width: 0;
     max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
   }
 }
 
 .patient-info-mrn-value {
-  display: inline-block;
-  max-width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: bottom;
 }
 
 /* ── Stage 2: encounters table ──────────────────────────────────────────── */
@@ -222,12 +233,12 @@
 
   th:nth-child(1),
   td:nth-child(1) {
-    width: 11%;
+    width: 10%;
   }
 
   th:nth-child(2),
   td:nth-child(2) {
-    width: 9%;
+    width: 8%;
   }
 
   th:nth-child(3),
@@ -252,12 +263,25 @@
 
   th:nth-child(7),
   td:nth-child(7) {
-    width: 11%;
+    width: 10%;
   }
 
+  /*
+   * The action column holds a `sympl-tertiary-button`, not text — ellipsis-truncating a button is
+   * meaningless (there is no overflowing text node for the browser to shorten, so the button either
+   * paints clipped or the shrink-to-fit component squashes its own label) and there is no sibling
+   * column to its right for it to bleed into. Widened from 14% (barely enough for "Move encounter" at
+   * the default table width) to 16% by shaving a point each off `nth-child(1)`/`nth-child(2)` above —
+   * both are short, fixed-format date/type text that was never at risk of truncating — and the global
+   * `th, td { overflow/text-overflow/white-space }` rule three rules up is overridden back to `visible`/
+   * `clip`/`nowrap` here so a still-too-narrow viewport lets the button render at its own width instead
+   * of getting cut mid-label. Mirrors change-encounter-facility-tab.component.scss's identical fix.
+   */
   th:nth-child(8),
   td:nth-child(8) {
-    width: 14%;
+    width: 16%;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 

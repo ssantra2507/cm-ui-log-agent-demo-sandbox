@@ -76,6 +76,7 @@ export const emptyEncFacilityChangeState = (): EncFacilityChangeState => {
     newFacilityOID: 0,
     newFacilityName: '',
     newFacilityCode: '',
+    newFacilityError: '',
     panelOpen: false,
   };
 };
@@ -271,6 +272,16 @@ export class ChangeEncounterFacilityTabComponent
       // Emit after restoration so the shell re-syncs its own mirror signal and the sidebar's visibility;
       // without this, restored state exists here but the panel stays closed.
       this.emitState();
+      // The constructor's `effect()` mirrors `panelOpen()` into the shared status subject too, but
+      // effects are scheduled asynchronously — they don't flush synchronously inside `ngOnInit`. On a
+      // fresh open that's invisible (there's already been a render or two for the effect to catch up
+      // on), but on a *restore* (this component was just constructed, panel already `true` on arrival)
+      // it left a real window where the panel had already rendered but Favorites/Notifications had not
+      // yet been force-closed — reproduced live as both the docked panel and the Favorites rail showing
+      // at once. Calling it here directly makes the mutual exclusion take effect in the same synchronous
+      // pass that restores everything else, rather than trusting the effect to have flushed by the time
+      // anyone looks at the screen.
+      this.sidebarCommentService.setEncFacilityChangeSidebarStatus(this.panelOpen());
     }
 
     // When the user opens Favorites/Notifications while this panel is open, `LayoutComponent` asks the
@@ -673,6 +684,10 @@ export class ChangeEncounterFacilityTabComponent
       this.submittedInvalid = true;
       this.newFacilityError.set(NEW_FACILITY_REQUIRED_MESSAGE);
       this.updateFormValidity(this.theForm);
+      // Without this, the error lived only on this component's own signal — never reaching the shell's
+      // persisted `EncFacilityChangeState` — so navigating away and back always restored an empty error
+      // regardless of what `applyState()` does with it, since there was never anything but '' to restore.
+      this.emitState();
       this.cd?.detectChanges();
       return;
     }
@@ -867,6 +882,7 @@ export class ChangeEncounterFacilityTabComponent
       newFacilityOID: this.newFacilityOID(),
       newFacilityName: this.newFacilityName(),
       newFacilityCode: this.newFacilityCode(),
+      newFacilityError: this.newFacilityError(),
       panelOpen: this.panelOpen(),
     };
   }
@@ -896,7 +912,15 @@ export class ChangeEncounterFacilityTabComponent
     this.newFacilityOID.set(newFacilityOID);
     this.newFacilityName.set(`${state?.newFacilityName ?? ''}`);
     this.newFacilityCode.set(`${state?.newFacilityCode ?? ''}`);
-    this.newFacilityError.set('');
+    // Restored, not force-cleared: a required-field error the user has not yet resolved must survive a
+    // navigate-away-and-back, the same as every other field in this state. `submittedInvalid` is set
+    // alongside it so the control's own error styling (`MidasTabComponent.hasError`) comes back too, not
+    // just the message text — see `changeFacility()`'s identical pairing when the error is first raised.
+    const restoredError = `${state?.newFacilityError ?? ''}`;
+    this.newFacilityError.set(restoredError);
+    if (restoredError) {
+      this.submittedInvalid = true;
+    }
     this.theForm
       .get('NewFacility')
       ?.setValue(

@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { CoreService } from 'projects/cm-midas-api';
-import { Subscription, map } from 'rxjs';
+import { Subscription, distinctUntilChanged, map } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -110,9 +110,24 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       }
     });
     this.sidebarPrevEnabled = this.authenticationService.getSideBarState();
+    /*
+     * `distinctUntilChanged()` on every one of these eight status pipes below is load-bearing, not
+     * tidiness. Each panel's owning component mirrors its own `panelOpen` signal into its
+     * `BehaviorSubject` from its constructor via an `effect()`. In a tabset that keeps every tab's
+     * component alive (e.g. Patient Data Management's `sympl-tabs`, which never destroys an inactive
+     * tab, only hides it), returning to the page after leaving it reconstructs the WHOLE tab tree, and
+     * every sibling tab's effect fires its own first run — including tabs the user never opened this
+     * visit, whose `panelOpen` is still `false`. Without this operator, that `false` re-announcement was
+     * treated identically to a real "this panel just closed" transition, running the reopen-Favorites
+     * branch below even though nothing had actually been open — reproduced live as Favorites and a
+     * docked panel (e.g. Change Encounter Facility's) both rendering at once after a navigate-away-and
+     * -back. Filtering to genuine transitions here is what "only one panel at a time" actually requires;
+     * every branch below already assumed it and is unaffected by a value that hasn't changed.
+     */
     this.subSink.sink = this.sidebarCommentService
       ?.getCommentSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.commentsEnabled = status;
           if (!status && !this.sidebarPrevEnabled) {
@@ -130,6 +145,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getDocumentSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.documentEnabled = status;
           if (!status && !this.sidebarPrevEnabled) {
@@ -147,6 +163,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getCrossTabSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.crossTabEnabled = status;
 
@@ -175,6 +192,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getScheduleSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.scheduleEnabled = status;
 
@@ -200,6 +218,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getMoveEncounterSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.moveEncounterEnabled = status;
 
@@ -237,6 +256,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getEncFacilityChangeSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.encFacilityChangeEnabled = status;
 
@@ -272,6 +292,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getDisplayJobsSessionSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.displayJobsSessionPanelEnabled = status;
 
@@ -305,6 +326,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.subSink.sink = this.sidebarCommentService
       ?.getMessageBoardSidebarStatus()
       ?.pipe(
+        distinctUntilChanged(),
         map((status: boolean) => {
           this.messageBoardEnabled = status;
           if (!status && !this.sidebarPrevEnabled) {
