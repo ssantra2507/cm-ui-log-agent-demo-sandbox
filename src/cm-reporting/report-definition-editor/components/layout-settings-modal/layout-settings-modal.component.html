@@ -1,0 +1,106 @@
+<section id="rdeLayoutSettingsScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Layout settings</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <!-- Three modal-internal tabs (§2 check 2 answered per modal): General · Page setup · Default font. -->
+    <sympl-tabs>
+      <sympl-tab name="General" [selected]="true">
+        <div class="tab-body row g-3">
+          <div class="col-md-6">
+            <p class="field-label">Report style</p>
+            <p class="read-only-value">{{ reportStyleText() }}</p>
+            <p class="field-hint">Changing the style re-lays every field and arrives with the canvas designer.</p>
+          </div>
+          <div class="col-md-6">
+            <sympl-dropdown label="Vertical spacing" [options]="spacingOptions()" [value]="'' + lineSpacing()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.verticalSpacing" (symplvalue)="onSpacing($event)"></sympl-dropdown>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field label="Horizontal spacing" suff="/16 in" [min]="1" [max]="16" [step]="1" [value]="horizontalPadding()" [readOnly]="readOnly" [attr.data-testid]="testIds.horizontalSpacing" (symplvalue)="onNumber('horizontalPadding', $event)"></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field label="Preview sample size (zero = no limit)" [min]="0" [max]="1000" [step]="1" [value]="previewSample()" [readOnly]="readOnly" [attr.data-testid]="testIds.previewSample" (symplvalue)="onNumber('previewSample', $event)" (symplBlur)="onPreviewBlur()"></sympl-number-field>
+          </div>
+          <div class="col-md-12">
+            <sympl-check-box label="Suppress details" [value]="suppressDetails()" [disabled]="readOnly" [attr.data-testid]="testIds.suppressDetails" (symplvalue)="onCheck('suppressDetails', $event)"></sympl-check-box>
+          </div>
+          <div class="col-md-12">
+            <sympl-radio-group label="Worksheet settings" [options]="dividerOptions" [value]="'' + recordDivider()" [disabled]="readOnly || !isWorksheet()" [attr.data-testid]="testIds.recordDivider" (symplvalue)="onDivider($event)"></sympl-radio-group>
+          </div>
+        </div>
+      </sympl-tab>
+
+      <sympl-tab name="Page setup">
+        <div class="tab-body row g-3">
+          <div class="col-md-6">
+            <sympl-dropdown label="Page size" [options]="pageSizeOptions()" [value]="pageSizeKey()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.pageSize" (symplvalue)="onPageSize($event)"></sympl-dropdown>
+          </div>
+          <div class="col-md-6">
+            <sympl-radio-group label="Orientation" [inline]="true" [options]="orientationOptions" [value]="landscape() ? 'landscape' : 'portrait'" [disabled]="readOnly" [attr.data-testid]="testIds.orientation" (symplvalue)="onOrientation($event)"></sympl-radio-group>
+          </div>
+          @for (side of ['top', 'bottom', 'left', 'right']; track side) {
+            <div class="col-md-3">
+              <sympl-number-field
+                [label]="'Margin ' + side"
+                suff="in"
+                [min]="0"
+                [step]="0.0625"
+                [maxFractionDigits]="4"
+                [value]="marginOf(side)"
+                [readOnly]="readOnly"
+                [attr.data-testid]="testIds.margin + '-' + side"
+                (symplvalue)="onMargin($any(side), $event)"
+              ></sympl-number-field>
+            </div>
+          }
+          <p class="field-hint col-md-12">Margins snap to the nearest 1/16 inch.</p>
+        </div>
+      </sympl-tab>
+
+      <sympl-tab name="Default font">
+        <div class="tab-body row g-3">
+          @for (group of ['data', 'label']; track group) {
+            @let font = group === 'data' ? data() : label();
+            <fieldset class="col-md-6 font-group" [attr.data-testid]="testIds.font + '-' + group">
+              <legend class="field-label">{{ group === 'data' ? 'Default data settings' : 'Default label settings' }}</legend>
+              <sympl-text-field label="Font" [value]="font.family" [disabled]="readOnly" (symplvalue)="onFontFamily($any(group), $event)"></sympl-text-field>
+              <sympl-number-field class="d-block pt-2" label="Size" suff="pt" [min]="1" [step]="0.25" [maxFractionDigits]="2" [value]="font.size" [readOnly]="readOnly" (symplvalue)="onFontSize($any(group), $event)"></sympl-number-field>
+              <div class="d-flex flex-wrap gap-2 pt-2">
+                @for (style of styleFlags; track style.flag) {
+                  <sympl-check-box [label]="style.text" [value]="hasStyle(font, style.flag)" [disabled]="readOnly" (symplvalue)="onFontStyle($any(group), style.flag, $event)"></sympl-check-box>
+                }
+              </div>
+              <cm-app-rde-color-select
+                class="pt-2 d-block"
+                label="Color"
+                [inputId]="'rdeFontColor-' + group"
+                [value]="font.color"
+                [disabled]="readOnly"
+                (valueChange)="onFontColor($any(group), $event)"
+              ></cm-app-rde-color-select>
+              <p class="field-label pt-2">Sample</p>
+              <p class="font-sample" [ngStyle]="sampleStyle(font)">AaBbYyZz 123</p>
+              <sympl-check-box label="Apply to existing fields" [value]="font.applyToExisting" [disabled]="readOnly" (symplvalue)="onApplyExisting($any(group), $event)"></sympl-check-box>
+            </fieldset>
+          }
+        </div>
+      </sympl-tab>
+    </sympl-tabs>
+
+    @if (info()) {
+      <p class="field-hint info-text">{{ info() }}</p>
+    }
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button text="Apply" size="sm" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
+    }
+  </footer>
+</section>

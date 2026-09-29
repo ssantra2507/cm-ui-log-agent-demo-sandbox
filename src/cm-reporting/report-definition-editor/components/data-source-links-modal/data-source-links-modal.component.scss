@@ -1,0 +1,72 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Dialog chrome mirrors the sibling Duplicate / Import dialogs (report-document-definition/*) so the module's
+// modals read identically.
+#rdeLinksScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header {
+    gap: 0.5rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    sympl-icon {
+      flex: 0 0 auto;
+    }
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+  }
+
+  .read-only-value {
+    @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  }
+
+  .field-error,
+  .dialog-error {
+    display: block;
+    white-space: pre-line;
+  }
+}
+
+.link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.link-row {
+  gap: 0.5rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.link-text,
+.empty-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  margin: 0;
+  word-break: break-word;
+}
+
+.new-link {
+  border: 0;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}

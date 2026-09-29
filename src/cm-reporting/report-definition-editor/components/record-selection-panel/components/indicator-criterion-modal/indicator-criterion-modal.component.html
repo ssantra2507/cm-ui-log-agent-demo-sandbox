@@ -1,0 +1,112 @@
+<section id="rdeIndicatorCriterionScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Indicator criterion</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="form-icon-wrapper pb-3">
+      <label class="pb-1 required field-label" for="rdeIndicatorLookup">Indicator</label>
+      <cm-dictionary
+        id="rdeIndicatorLookup"
+        dictionary="SmarTrackRules"
+        filter="StdReportIndicator"
+        container="body"
+        fieldLabelText="Indicator"
+        lookuptitle="Indicator"
+        maxToReturn="10000"
+        [formControl]="indicator"
+        [cmclass]="fieldError('indicator') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.indicator"
+      ></cm-dictionary>
+      @if (fieldError('indicator')) {
+        <span class="text-invalid pt-1 field-error">{{ fieldError('indicator') }}</span>
+      }
+    </div>
+
+    <sympl-check-box
+      class="pb-3 d-block"
+      label="Prompt user for date and facility criteria at run time?"
+      [value]="prompt()"
+      [disabled]="readOnly"
+      [attr.data-testid]="testIds.prompt"
+      (symplvalue)="onPromptChanged($event)"
+    ></sympl-check-box>
+
+    <div class="row g-3 pb-3">
+      <div class="col-md-6">
+        <sympl-text-field
+          label="Start month"
+          placeholder="M/YYYY"
+          [value]="startMonth()"
+          [disabled]="prompt() || readOnly"
+          [attr.required]="prompt() ? null : ''"
+          [attr.data-testid]="testIds.start"
+          (symplvalue)="onMonth('start', $event)"
+        ></sympl-text-field>
+        @if (fieldError('start')) {
+          <span class="text-invalid pt-1 field-error">{{ fieldError('start') }}</span>
+        }
+      </div>
+      <div class="col-md-6">
+        <sympl-text-field
+          label="End month"
+          placeholder="M/YYYY"
+          [value]="endMonth()"
+          [disabled]="prompt() || readOnly"
+          [attr.required]="prompt() ? null : ''"
+          [attr.data-testid]="testIds.end"
+          (symplvalue)="onMonth('end', $event)"
+        ></sympl-text-field>
+        @if (fieldError('end')) {
+          <span class="text-invalid pt-1 field-error">{{ fieldError('end') }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between pb-2">
+      <sympl-check-box
+        label="All facilities"
+        [value]="allFacilities()"
+        [disabled]="prompt() || readOnly || !allFacilitiesAvailable()"
+        [attr.data-testid]="testIds.allFacilities"
+        (symplvalue)="onAllFacilitiesChanged($event)"
+      ></sympl-check-box>
+      @if (!readOnly) {
+        <sympl-secondary-button
+          icon="si-plus"
+          text="Add facilities"
+          size="sm"
+          [attr.disabled]="prompt() || allFacilities() ? '' : null"
+          [attr.data-testid]="testIds.addFacilities"
+          (click)="addFacilities()"
+        ></sympl-secondary-button>
+      }
+    </div>
+    @if (!allFacilities() && !prompt()) {
+      <ul class="facility-list" role="list">
+        @for (facility of facilities(); track facility.OID; let i = $index) {
+          <li class="facility-row d-flex align-items-center justify-content-between" [attr.data-testid]="testIds.facility + '-' + i">
+            <span>{{ facility.Name }}</span>
+            @if (!readOnly) {
+              <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove ' + facility.Name" (click)="removeFacility(i)"></sympl-icon-button>
+            }
+          </li>
+        } @empty {
+          <li class="empty-text">No facilities selected.</li>
+        }
+      </ul>
+    }
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button text="Save" size="sm" [attr.data-testid]="testIds.save" (click)="save()"></sympl-primary-button>
+    }
+  </footer>
+</section>

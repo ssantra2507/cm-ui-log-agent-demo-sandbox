@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { Configuration } from 'projects/cm-midas-api/configuration';
@@ -24,6 +24,76 @@ import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { DictDisplayFields } from 'projects/cm-midas-api/model/dictDisplayFields';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { SortColumnDirection } from 'projects/cm-midas-api/model/sortColumnDirection';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { ReporTrackLinkInfo } from 'projects/cm-midas-api/model/reporTrackLinkInfo';
+import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
+import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
+import { ReporTrackDataSourceField } from 'projects/cm-midas-api/model/reporTrackDataSourceField';
+import { ReporTrackLinks } from 'projects/cm-midas-api/model/reporTrackLinks';
+import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
+
+/**
+ * The dialog captions legacy passes as `NewOrSaveAs` (`ReportName.vb:652-660` → `:337`). They are the contract,
+ * not display text: `NewReport^mmReporTrack` tests `$P(NewOrSaveAs," ")="Save"` (`mmReporTrack.MAC:495`).
+ */
+export type ReportDefinitionNameCaption = 'New Report' | 'Save Report As';
+
+/**
+ * Outcome of the Report Definition save (E1) — `ReporTrackController.ReporTrackReportSetResult`. Hand-declared for
+ * the same reason as the import/duplicate results above (the generated client predates the endpoint).
+ */
+export interface ReportDefinitionSaveResult {
+  Saved: boolean;
+  /** The saved OID — the first `^` piece of the setter's return. */
+  OID: number;
+  /** The setter's return, verbatim. */
+  ReturnValue: string;
+  /** Non-empty ⇒ refused or failed; show as-is. */
+  Message: string;
+  /** Non-empty ⇒ NOTHING was saved; ask Yes/No and re-post with `confirmedWarnings = true`. */
+  ConfirmationMessage: string;
+  CreatedBy: DictTerm;
+  UpdateBy: DictTerm;
+  DateCreated: string;
+  LastUpdate: string;
+  /** `LinkInfo` as the server resolved it — auto-link runs on every save when manual linking is off. */
+  LinkInfo: ReporTrackLinkInfo[];
+}
+
+/**
+ * E9 request — `ReporTrackController.ReporTrackReportStartRequest` (hand-declared; the generated client predates it).
+ * `OutputDevice` is one of the compile pipeline's devices: `Standard Window`, `HTML`, `Excel`, `File`.
+ */
+export interface ReportDefinitionCompileRequest {
+  Report: ReporTrackReport;
+  OutputDevice: string;
+  Delimiter?: string;
+  /** The answer to the Cartesian prompt; omitted until asked. */
+  CartesianConfirmed?: boolean;
+}
+
+/** E9 outcome — `ReporTrackReportStartResult`. */
+export interface ReportDefinitionCompileResult {
+  JobId: string;
+  /** Non-empty ⇒ the compile did not start; show verbatim. */
+  Message: string;
+  /** Non-empty ⇒ nothing started; ask Yes/No and re-post with `CartesianConfirmed`. */
+  ConfirmationMessage: string;
+  /** Non-empty ⇒ informational; the compile DID start. */
+  WarningMessage: string;
+}
+
+/** E10 outcome — `ReporTrackMetaDataResult`. `Content` is base64 on the wire. */
+export interface ReportDefinitionOutputResult {
+  Content: string;
+  FileName: string;
+  Message: string;
+}
+
+/** E8 outcome — `ServerClasses.ReporTrack_ViewBuildResults` (`BuildViewStatus` travels by NAME). */
+export interface ReportAutoViewResults {
+  ViewResult: { BuildViewStatus: string; Message: string }[];
+}
 
 /** One row of the Report Group definition list page. */
 export interface DocumentGroupRow {
@@ -893,7 +963,7 @@ export class ReportingService {
   }
 
   /**
-   * Duplicates one landing-list row under `newName` (`ReporTrackReportDocumentDuplicate`, gated `RPD`).
+   * Duplicates one landing-list row under `newName` (`ReporTrackReportDocumentDuplicate`, gated `RPTRK`).
    *
    * Hand-written for the same reason as the two import calls above: `projects/cm-midas-api` predates the
    * endpoint and a regeneration rewrites every file in that project.
@@ -933,6 +1003,225 @@ export class ReportingService {
     }
     const newOrSaveAs = isDocument ? 'New Document' : 'New Report';
     return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, 0, newOrSaveAs, '');
+  }
+
+  // ---- Report Definition editor (17.16 write surface). Hand-written for the same reason as the import calls
+  // above: `projects/cm-midas-api` predates these endpoints and a regeneration rewrites every file in it.
+
+  /**
+   * Load a definition for EDITING (E2/E4, `RPTRK`). With `inquiryMode` false this IS the lock acquisition —
+   * `Get^mmReporTrack` places the MIDAS+ lock and returns it as `LockID`, with any contention text on
+   * `LockMessage` (`mmReporTrack.MAC` `Get`, the same contract legacy's `dicReportName_Validated` →
+   * `HandleLockInfo` uses). A null body means no report of that name exists.
+   */
+  public getReportDefinition(name: string, inquiryMode = false): Observable<ReporTrackReport> {
+    const params = new HttpParams().set('inquiryMode', String(!!inquiryMode));
+    return this.httpClient.get<ReporTrackReport>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportDefinitionGet/${encodeURIComponent(
+        (name ?? '').trim()
+      )}`,
+      { params }
+    );
+  }
+
+  /**
+   * Save the WHOLE definition (E1, `RPTRK`). The caller must send every field it loaded, surfaced or not (the
+   * §4.2 echo rule) — this method sends exactly what it is given.
+   */
+  public saveReportDefinition(
+    report: ReporTrackReport,
+    confirmedWarnings: boolean
+  ): Observable<ReportDefinitionSaveResult> {
+    return this.httpClient.post<ReportDefinitionSaveResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportSet`,
+      { Report: report, ConfirmedWarnings: !!confirmedWarnings }
+    );
+  }
+
+  /**
+   * Name uniqueness for the editor's name gate and Save As prompt — the SAME shipped endpoint the Import /
+   * Duplicate dialogs use (`reportDocumentNameIsUnique` above), with all four legacy arguments: legacy passes the
+   * report being edited's OID and the dialog caption (`ReportName.vb:337`).
+   */
+  public reportDefinitionNameIsUnique(
+    name: string,
+    reportOid: number,
+    caption: ReportDefinitionNameCaption
+  ): Observable<boolean> {
+    const candidate = (name ?? '').trim();
+    if (!candidate) {
+      return of(false);
+    }
+    return this.scheduleReportingService.reporTrackReportIsNameUnique(candidate, reportOid ?? 0, caption, '');
+  }
+
+  /** Title (`FriendlyName`) uniqueness — legacy `IsTitleUnique(Title, Report.OID)` (`TracerAndComments.vb`). */
+  public reportDefinitionTitleIsUnique(title: string, reportOid: number): Observable<boolean> {
+    const params = new HttpParams().set('title', (title ?? '').trim()).set('reportOid', String(reportOid ?? 0));
+    return this.httpClient.get<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportTitleIsUnique`,
+      { params }
+    );
+  }
+
+  /** Tracer uniqueness — legacy `IsTracerUnique(Tracer, Report.OID)` (`TracerAndComments.vb`). */
+  public reportDefinitionTracerIsUnique(tracer: string, reportOid: number): Observable<boolean> {
+    const params = new HttpParams().set('tracer', (tracer ?? '').trim()).set('reportOid', String(reportOid ?? 0));
+    return this.httpClient.get<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportTracerIsUnique`,
+      { params }
+    );
+  }
+
+  /**
+   * Primes the session dictionary behind "Add data source" (`ReporTrackDataSources`) — legacy calls
+   * `ReporTrackDataSourceDictCreate(chkModules, chkDictionaries, SessionID)` on open and on every checkbox change
+   * (`SQLReporting/ReporTrack.vb:4958`, `:5494-5501`). Until it runs the lookup returns an empty set with no error.
+   */
+  public primeDataSourceLookup(includeModules: boolean, includeDictionaries: boolean): Observable<boolean> {
+    const params = new HttpParams()
+      .set('includeModules', String(!!includeModules))
+      .set('includeDictionaries', String(!!includeDictionaries));
+    return this.httpClient.post<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDataSourceLookupPrime`,
+      null,
+      { params }
+    );
+  }
+
+  /** The data source a lookup term resolves to, WITH its recursive `ChildDataSources` (`ReporTrack.vb:5517`). */
+  public getDataSourceFromLookup(oid: number): Observable<ReporTrackDataSource> {
+    return this.httpClient.get<ReporTrackDataSource>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDataSourceGetFromDictLU/${oid ?? 0}`
+    );
+  }
+
+  /** One saved source's full subtable tree — how legacy rebuilds the field tree on re-open (`ReporTrack.vb:4532`). */
+  public getDataSourceTree(schema: string, table: string): Observable<ReporTrackDataSource> {
+    const params = new HttpParams().set('children', 'true').set('hideInvisible', 'true');
+    return this.httpClient.get<ReporTrackDataSource>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDataSourceGet/${encodeURIComponent(
+        schema ?? ''
+      )}/${encodeURIComponent(table ?? '')}`,
+      { params }
+    );
+  }
+
+  /** The server's auto-links for a set of `SCHEMA.TABLE` sources (`ReporTrackAutoLinksGet`, `ServerCall.vb:162-175`). */
+  public getAutoLinks(schemaTables: string[]): Observable<ReporTrackLinks> {
+    return this.httpClient.post<ReporTrackLinks>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackAutoLinksGet`,
+      schemaTables ?? []
+    );
+  }
+
+  /**
+   * The table a pointer field points at, as a data source with its fields — legacy's traversal step
+   * (`FieldSelectionDialog.vb:453`: `ReporTrackIndirectFieldDictCreate(DSField.ForeignKeyTo, level)`, `level` 0-2).
+   */
+  public getTraversalSource(foreignKeyTo: string, level: number): Observable<ReporTrackDataSource> {
+    return this.httpClient.get<ReporTrackDataSource>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackIndirectFieldDictCreate/${encodeURIComponent(
+        foreignKeyTo ?? ''
+      )}/${level ?? 0}`
+    );
+  }
+
+  /**
+   * One field's metadata (`LookupType` / `LookupDictionary` / `SQLDataType`) by `Schema.Table.Field` — legacy
+   * `ServerCall.ReporTrackDataSourceFieldGet` (`ServerCall.vb:117-119`), the same call the run-time criteria use.
+   */
+  public getDataSourceField(fullyQualifiedFieldName: string): Observable<ReporTrackDataSourceField> {
+    return this.reporTrackService.reporTrackDataSourceFieldGet(fullyQualifiedFieldName);
+  }
+
+  /**
+   * Formulas available to a set of `SCHEMA.TABLE` sources (`ReporTrackAvailableFormulasGet`) — detail formulas for
+   * Details, group formulas for the other bands (`FormulaLibrary.GroupFormulaMode`, `ReporTrack.vb:8727-8731`).
+   */
+  public getAvailableFormulas(schemaTables: string[], detailFormulas: boolean): Observable<ReporTrackFormula[]> {
+    const params = new HttpParams().set('detailFormulas', String(!!detailFormulas));
+    return this.httpClient
+      .post<{ Formulas?: ReporTrackFormula[] }>(
+        `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackAvailableFormulasGet`,
+        schemaTables ?? [],
+        { params }
+      )
+      .pipe(map((result) => result?.Formulas ?? []));
+  }
+
+  /** A formula opened for editing — places the lock (`ReporTrackFormulaGetForEdit`). */
+  public getFormulaForEdit(oid: number): Observable<ReporTrackFormula> {
+    return this.httpClient.get<ReporTrackFormula>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackFormulaGetForEdit/${oid ?? 0}`
+    );
+  }
+
+  /** Formula name uniqueness (`ReporTrackFormulaIsNameUnique`). */
+  public formulaNameIsUnique(name: string, formulaOid: number): Observable<boolean> {
+    const params = new HttpParams().set('name', (name ?? '').trim()).set('formulaOid', String(formulaOid ?? 0));
+    return this.httpClient.get<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackFormulaIsNameUnique`,
+      { params }
+    );
+  }
+
+  /** Save a formula (`ReporTrackFormulaSet`) — returns its OID, 0 when not saved; releases the payload's lock. */
+  public saveFormula(formula: ReporTrackFormula): Observable<number> {
+    return this.httpClient.post<number>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackFormulaSet`, formula);
+  }
+
+  /** Delete a formula (`ReporTrackFormulaDelete`) — false when it is locked or not found. */
+  public deleteFormula(oid: number): Observable<boolean> {
+    return this.httpClient.delete<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackFormulaDelete/${oid ?? 0}`
+    );
+  }
+
+  /** Release a lock taken by an edit that was abandoned (`ReporTrackReportLockRelease`, the generic `LockRelease`). */
+  public releaseReporTrackLock(lockId: number): Observable<boolean> {
+    if (!lockId) {
+      return of(true);
+    }
+    return this.httpClient.delete<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportLockRelease/${lockId}`
+    );
+  }
+
+  /** One formula, read-only (no lock) — what a card's or criterion's `FormulaOID` resolves to (`ReporTrackFormulaGet`). */
+  public getFormula(oid: number): Observable<ReporTrackFormula> {
+    return this.httpClient.get<ReporTrackFormula>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackFormulaGet/${oid ?? 0}`
+    );
+  }
+
+  /**
+   * E9 — compile the IN-MEMORY definition (`ReporTrackReportStart`): no save required. Returns the job to follow
+   * over SignalR / `GetReportrackReportResult`, or the message / Cartesian question that stopped it.
+   */
+  public startDefinitionCompile(request: ReportDefinitionCompileRequest): Observable<ReportDefinitionCompileResult> {
+    return this.httpClient.post<ReportDefinitionCompileResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportStart`,
+      request
+    );
+  }
+
+  /** E10 — Basic (0) / Extended (1) definition output (`ReporTrackMetaDataGet`); works unsaved. */
+  public getDefinitionOutput(report: ReporTrackReport, definitionMode: 0 | 1, isSaved: boolean): Observable<ReportDefinitionOutputResult> {
+    const params = new HttpParams().set('definitionMode', String(definitionMode)).set('isSaved', String(!!isSaved));
+    return this.httpClient.post<ReportDefinitionOutputResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackMetaDataGet`,
+      report,
+      { params }
+    );
+  }
+
+  /** E8 — Export ▾ → Auto view: build / refresh the SAVED report's SQL view (`ReporTrackReportViewBuild`). */
+  public buildAutoView(oid: number): Observable<ReportAutoViewResults> {
+    return this.httpClient.post<ReportAutoViewResults>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportViewBuild/${oid ?? 0}`,
+      {}
+    );
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

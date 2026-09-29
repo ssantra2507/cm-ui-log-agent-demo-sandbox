@@ -1,0 +1,34 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#rdeAddFieldScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .group-title {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.25rem;
+  }
+
+  .option-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 14rem;
+    overflow-y: auto;
+  }
+
+  .empty-text {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+}

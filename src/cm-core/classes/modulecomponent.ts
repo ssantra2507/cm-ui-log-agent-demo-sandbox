@@ -1286,6 +1286,19 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.Action = action;
         accessLog.FunctionCode = functionCode;
         break;
+      case MidasFunctions.RPTRK:
+        // Report Definition editor: a system-level definition, not a patient record. Legacy logs it with
+        // `.FunctionCode = RPTRK` and `.ReportName = Report.Name` only (`SQLReporting/ReporTrack.vb:6089-6098`,
+        // `:6149-6156`). The generic defaults above would put the report's OID into EncounterOID and its Name
+        // into FocusName, so both are cleared and the name goes where legacy puts it.
+        accessLog.ReportName = theData?.Name ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        accessLog.FocusName = null;
+        accessLog.GenericID = null;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log

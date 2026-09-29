@@ -1,4 +1,4 @@
-/** `data-testid` constants for the Duplicate Report/Document dialog (17.13, `RPD`). */
+/** `data-testid` constants for the Duplicate Report/Document dialog (17.13, `RPTRK`). */
 export const DuplicateReportDocumentTestIds = {
   dialog: 'duplicate-report-document-dialog',
   close: 'duplicate-report-document-close',

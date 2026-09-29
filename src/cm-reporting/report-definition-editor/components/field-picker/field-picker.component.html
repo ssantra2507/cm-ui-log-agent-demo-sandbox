@@ -1,0 +1,85 @@
+<div class="field-picker" [attr.data-testid]="testIds.picker">
+  <sympl-search-box
+    label="Search all fields"
+    placeholder="Search all fields…"
+    [value]="term()"
+    [attr.data-testid]="testIds.search"
+    (symplvalue)="onSearch($event)"
+    (clear)="onSearchCleared()"
+  ></sympl-search-box>
+
+  @if (term().trim()) {
+    <!-- Global flat search across every source, each result breadcrumbed with its source path (§6 Phase 6). -->
+    @if (!results().length) {
+      <p class="picker-empty" [attr.data-testid]="testIds.empty">No fields match.</p>
+    } @else {
+      <ul class="result-list" role="listbox" aria-label="Matching fields">
+        @for (result of results(); track key(result.field) + '|' + result.breadcrumb; let i = $index) {
+          <li>
+            <sympl-tree-list-item
+              [text]="result.field.DisplayName + ' — ' + result.breadcrumb"
+              [dataKey]="key(result.field)"
+              [level]="0"
+              [disabled]="isDisabled(result.field)"
+              [selected]="selectedKey() === key(result.field)"
+              [icon]="traversable(result.field) ? 'si-link' : ''"
+              [attr.data-testid]="testIds.result + '-' + i"
+              (select)="onFieldClicked(result.source, result.sourcePath, result.field)"
+              (deselect)="onFieldClicked(result.source, result.sourcePath, result.field)"
+            ></sympl-tree-list-item>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (!roots().length) {
+    <p class="picker-empty" [attr.data-testid]="testIds.empty">Add at least one data source to choose fields.</p>
+  } @else {
+    <ul class="sympl-tree-list tree-root" role="tree" aria-label="Data sources and fields">
+      @for (root of roots(); track sourceKey(root)) {
+        <ng-container [ngTemplateOutlet]="sourceNode" [ngTemplateOutletContext]="{ $implicit: root, level: 0, path: [] }"></ng-container>
+      }
+    </ul>
+  }
+</div>
+
+<!-- One source row + (when open) its subtables and fields. Recursive: depth is whatever the data holds (D-37). -->
+<ng-template #sourceNode let-ds let-level="level" let-path="path">
+  <li role="none">
+    <sympl-tree-list-item
+      [text]="ds.DisplayName"
+      [dataKey]="sourceKey(ds)"
+      [level]="level"
+      [hasSubLinks]="hasChildren(ds)"
+      [opened]="isOpen(ds)"
+      icon="si-database"
+      (itemExpanded)="toggleSource(ds, true)"
+      (itemCollapsed)="toggleSource(ds, false)"
+      (select)="onSourceClicked(ds)"
+      (deselect)="onSourceClicked(ds)"
+    ></sympl-tree-list-item>
+    @if (isOpen(ds)) {
+      <ul class="sympl-tree-list" role="group">
+        @for (child of ds.ChildDataSources ?? []; track sourceKey(child)) {
+          <ng-container
+            [ngTemplateOutlet]="sourceNode"
+            [ngTemplateOutletContext]="{ $implicit: child, level: level + 1, path: path.concat([ds]) }"
+          ></ng-container>
+        }
+        @for (field of ds.Fields ?? []; track key(field)) {
+          <li role="none">
+            <sympl-tree-list-item
+              [text]="field.DisplayName"
+              [dataKey]="key(field)"
+              [level]="level + 1"
+              [disabled]="isDisabled(field)"
+              [selected]="selectedKey() === key(field)"
+              [icon]="traversable(field) ? 'si-link' : ''"
+              (select)="onFieldClicked(ds, path.concat([ds]), field)"
+              (deselect)="onFieldClicked(ds, path.concat([ds]), field)"
+            ></sympl-tree-list-item>
+          </li>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

@@ -1,0 +1,164 @@
+<section id="rdeFormulaBuilderScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="row g-3 pb-3">
+      <div class="col-md-6">
+        <sympl-text-field
+          label="Name"
+          required
+          [value]="name()"
+          [readOnly]="isEdit()"
+          [attr.data-testid]="testIds.name"
+          (symplvalue)="onName($event)"
+        ></sympl-text-field>
+      </div>
+      <div class="col-md-6">
+        <sympl-dropdown
+          label="Result data type"
+          [options]="typeOptions()"
+          [value]="resultType()"
+          [disabled]="typeOptions().length < 2"
+          [attr.data-testid]="testIds.resultType"
+          (symplvalue)="onResultType($event)"
+        ></sympl-dropdown>
+      </div>
+      <div class="col-12">
+        <sympl-text-area
+          label="Description"
+          rows="2"
+          maxchar="32500"
+          [value]="description()"
+          [attr.data-testid]="testIds.description"
+          (symplvalue)="onDescription($event)"
+        ></sympl-text-area>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div [class.col-md-7]="!isCombined()" [class.col-md-12]="isCombined()" [attr.data-testid]="testIds.fields">
+        <p class="group-title">Fields</p>
+        <div class="picker-pane">
+          <cm-app-rde-field-picker [trees]="treesSignal()" (picked)="onFieldPicked($event)"></cm-app-rde-field-picker>
+        </div>
+      </div>
+      @if (!isCombined()) {
+        <div class="col-md-5">
+          <p class="group-title">Functions</p>
+          <ul class="function-list" role="list">
+            @for (fn of functions(); track fn.key; let i = $index) {
+              <li class="function-row d-flex align-items-center justify-content-between">
+                <span class="function-name">{{ fn.label }}</span>
+                <sympl-tertiary-button
+                  icon="si-plus"
+                  text="Add"
+                  size="sm"
+                  [attr.aria-label]="'Add ' + fn.label"
+                  [attr.data-testid]="testIds.function + '-' + i"
+                  (click)="addFunction(fn.key)"
+                ></sympl-tertiary-button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <div class="operator-row d-flex align-items-center gap-2 pt-3 pb-2">
+      @if (!isCombined()) {
+        @for (op of operators; track op) {
+          <sympl-secondary-button
+            size="sm"
+            [text]="op"
+            [attr.aria-label]="'Insert ' + op"
+            [attr.data-testid]="testIds.operator + '-' + $index"
+            (click)="addOperator(op)"
+          ></sympl-secondary-button>
+        }
+        <sympl-secondary-button size="sm" text="#" aria-label="Insert a number" [attr.data-testid]="testIds.numberButton" (click)="startNumber()"></sympl-secondary-button>
+      } @else {
+        <sympl-secondary-button size="sm" icon="si-plus" text="Text" [attr.data-testid]="testIds.text" (click)="startText()"></sympl-secondary-button>
+      }
+      <span class="flex-grow-1"></span>
+      <sympl-tertiary-button size="sm" icon="si-eraser" text="Clear" [attr.data-testid]="testIds.clear" (click)="clear()"></sympl-tertiary-button>
+    </div>
+
+    <p class="group-title">{{ isCombined() ? 'Combined field' : 'Expression' }}</p>
+    <div class="expression-area" [attr.data-testid]="testIds.expression">
+      @for (token of chips(); track $index; let i = $index; let last = $last) {
+        <span
+          [class]="chipClass(token)"
+          [class.drag-over]="dropIndex() === i"
+          draggable="true"
+          [attr.data-testid]="testIds.chip + '-' + i"
+          (dragstart)="onDragStart(i, $event)"
+          (dragover)="onDragOver(i, $event)"
+          (drop)="onDrop(i, $event)"
+          (dragend)="onDragEnd()"
+        >
+          <sympl-icon name="si-grip-vertical" size="sm" class="chip-grip" aria-hidden="true"></sympl-icon>
+          <span class="chip-text">{{ token.display }}</span>
+          <sympl-icon
+            name="si-x"
+            size="sm"
+            class="chip-remove cursor-pointer"
+            [attr.aria-label]="'Remove ' + token.display"
+            [attr.data-testid]="testIds.chipRemove + '-' + i"
+            (click)="removeChip(i)"
+          ></sympl-icon>
+        </span>
+        @if (isCombined() && !last) {
+          <span class="chip-join" aria-hidden="true">+</span>
+        }
+      }
+      @if (pendingNumber() !== null) {
+        <span class="pending-entry d-inline-flex align-items-center gap-1">
+          <sympl-text-field
+            placeholder="Number"
+            [value]="pendingNumber()"
+            [attr.data-testid]="testIds.numberInput"
+            (symplvalue)="onNumberText($event)"
+            (keydown)="onNumberKey($event)"
+            (symplBlur)="commitNumber()"
+          ></sympl-text-field>
+          <sympl-icon-button icon="si-check" size="sm" aria-label="Add number" [attr.data-testid]="testIds.numberCommit" (click)="commitNumber()"></sympl-icon-button>
+        </span>
+      }
+      @if (pendingText() !== null) {
+        <span class="pending-entry d-inline-flex align-items-center gap-1">
+          <sympl-text-field
+            placeholder="Text"
+            [value]="pendingText()"
+            [attr.data-testid]="testIds.textInput"
+            (symplvalue)="onFreeText($event)"
+            (keydown)="onTextKey($event)"
+            (symplBlur)="commitText()"
+          ></sympl-text-field>
+          <sympl-icon-button icon="si-check" size="sm" aria-label="Add text" [attr.data-testid]="testIds.textCommit" (click)="commitText()"></sympl-icon-button>
+        </span>
+      }
+      @if (!chips().length && pendingNumber() === null && pendingText() === null) {
+        <span class="field-hint">{{ isCombined() ? 'Add fields and text to concatenate.' : 'Add fields, functions and operators to build the formula.' }}</span>
+      }
+    </div>
+    <p class="field-hint pt-1" [attr.data-testid]="testIds.length">{{ expressionText().length }} of {{ maxLength }} characters</p>
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Cancel" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Save"
+      size="sm"
+      [attr.disabled]="!name().trim() || saving() ? '' : null"
+      [attr.data-testid]="testIds.save"
+      (click)="save()"
+    ></sympl-primary-button>
+  </footer>
+</section>

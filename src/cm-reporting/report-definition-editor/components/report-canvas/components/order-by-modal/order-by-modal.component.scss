@@ -1,0 +1,42 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#rdeOrderByScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .group-title {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.25rem;
+  }
+
+  .field-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+  }
+
+  .ordered-list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+  }
+
+  .ordered-row {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .ordered-name {
+    @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  }
+}

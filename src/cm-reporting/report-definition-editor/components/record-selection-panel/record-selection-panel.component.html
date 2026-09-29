@@ -1,0 +1,124 @@
+<section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Record selection">
+  <header class="rail-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="rail-panel-title">Record selection</h2>
+    <sympl-icon-button icon="si-x" size="sm" aria-label="Close record selection" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon-button>
+  </header>
+
+  <!-- Legacy "Criteria Joined By" (ReporTrack.vb:1547-1613), as sympl-radio-group (D-34). -->
+  <sympl-radio-group
+    label="Criteria joined by"
+    [inline]="true"
+    [options]="modeOptions"
+    [value]="mode()"
+    [disabled]="readOnly()"
+    [attr.data-testid]="testIds.mode"
+    (symplvalue)="onMode($event)"
+  ></sympl-radio-group>
+
+  @if (!readOnly()) {
+    <div class="d-flex flex-wrap gap-2">
+      <sympl-secondary-button icon="si-plus" text="Add criterion" size="sm" [attr.data-testid]="testIds.addCriterion" (click)="addCriterion.emit(0)"></sympl-secondary-button>
+      <sympl-secondary-button
+        icon="si-plus"
+        text="Add indicator"
+        size="sm"
+        [attr.disabled]="isCustom() ? '' : null"
+        [attr.title]="isCustom() ? 'Indicator criteria are not supported with custom join logic.' : null"
+        [attr.data-testid]="testIds.addIndicator"
+        (click)="addIndicator.emit()"
+      ></sympl-secondary-button>
+      @if (isCustom()) {
+        <sympl-secondary-button icon="si-plus" text="Add group" size="sm" [attr.data-testid]="testIds.addGroup" (click)="addGroup.emit(0)"></sympl-secondary-button>
+      }
+    </div>
+  }
+
+  @if (!tree().length) {
+    <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">No selection criteria. Add a criterion so the report does not read every record.</p>
+  } @else {
+    <ng-container [ngTemplateOutlet]="level" [ngTemplateOutletContext]="{ $implicit: tree(), containerOid: 0, depth: 0 }"></ng-container>
+  }
+</section>
+
+<!-- One level: its single AND/OR (Custom only, when it holds more than one member), then each member. -->
+<ng-template #level let-nodes let-containerOid="containerOid" let-depth="depth">
+  @if (isCustom() && nodes.length > 1) {
+    <sympl-radio-group
+      class="level-join d-block"
+      [inline]="true"
+      [options]="joinOptions"
+      [value]="joinOf(containerOid)"
+      [disabled]="readOnly()"
+      [attr.aria-label]="'Join for this level'"
+      [attr.data-testid]="testIds.levelJoin + '-' + containerOid"
+      (symplvalue)="onLevelJoin(containerOid, $event)"
+    ></sympl-radio-group>
+  }
+  <ul class="criteria-list" role="list">
+    @for (node of nodes; track node.parameter.OID + '|' + $index; let i = $index) {
+      <li class="criterion" [class.criterion-group]="isGroupNode(node.parameter)" [attr.data-testid]="testIds.node + '-' + node.parameter.OID">
+        @if (i > 0) {
+          <span class="join-label">{{ nodes[i - 1].parameter.LogicalJoin || 'AND' }}</span>
+        }
+        <div class="criterion-row d-flex align-items-start justify-content-between gap-2">
+          @if (renaming() === node.parameter) {
+            <div class="flex-grow-1">
+              <sympl-text-field label="Group name" [value]="renameDraft()" (symplvalue)="onRenameDraft($event)" (keyup.enter)="commitRename()"></sympl-text-field>
+              @if (renameError()) {
+                <span class="text-invalid field-error">{{ renameError() }}</span>
+              }
+              <div class="d-flex gap-2 pt-1">
+                <sympl-tertiary-button text="Cancel" size="sm" (click)="cancelRename()"></sympl-tertiary-button>
+                <sympl-secondary-button text="Apply" size="sm" (click)="commitRename()"></sympl-secondary-button>
+              </div>
+            </div>
+          } @else {
+            <span class="criterion-text">{{ summary(node.parameter) }}</span>
+          }
+          @if (!readOnly() && renaming() !== node.parameter) {
+            <span class="criterion-actions d-flex align-items-center gap-1">
+              @if (isGroupNode(node.parameter)) {
+                <sympl-icon-button icon="si-plus" size="sm" [attr.aria-label]="'Add a criterion to ' + node.parameter.DisplayName" (click)="addCriterion.emit(node.parameter.OID)"></sympl-icon-button>
+                <sympl-icon-button icon="si-folder" size="sm" [attr.aria-label]="'Add a group inside ' + node.parameter.DisplayName" (click)="addGroup.emit(node.parameter.OID)"></sympl-icon-button>
+                <sympl-icon-button icon="si-pencil" size="sm" [attr.aria-label]="'Rename ' + node.parameter.DisplayName" [attr.data-testid]="testIds.rename + '-' + node.parameter.OID" (click)="startRename(node.parameter)"></sympl-icon-button>
+                <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Ungroup ' + node.parameter.DisplayName" [attr.data-testid]="testIds.ungroup + '-' + node.parameter.OID" (click)="ungrouped.emit(node.parameter)"></sympl-icon-button>
+              } @else {
+                <sympl-check-box
+                  label="Display"
+                  [value]="node.parameter.DisplayInSelCritSpFld !== false"
+                  [attr.data-testid]="testIds.displayable + '-' + node.parameter.OID"
+                  (symplvalue)="displayableToggled.emit(node.parameter)"
+                ></sympl-check-box>
+                <sympl-icon-button icon="si-pencil" size="sm" [attr.aria-label]="'Edit ' + node.parameter.DisplayName" [attr.data-testid]="testIds.edit + '-' + node.parameter.OID" (click)="edit.emit(node.parameter)"></sympl-icon-button>
+                <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove ' + node.parameter.DisplayName" [attr.data-testid]="testIds.remove + '-' + node.parameter.OID" (click)="remove.emit(node.parameter)"></sympl-icon-button>
+              }
+            </span>
+          }
+        </div>
+        @if (isCustom() && !readOnly() && groups().length) {
+          <sympl-dropdown
+            class="move-to d-block"
+            label="Move to"
+            [options]="moveOptions(node.parameter)"
+            [value]="node.parameter.ContainerParameterOID || 0"
+            [searchable]="false"
+            [attr.data-testid]="testIds.moveTo + '-' + node.parameter.OID"
+            (symplvalue)="onMove(node.parameter, $event)"
+          ></sympl-dropdown>
+        }
+        @if (isGroupNode(node.parameter)) {
+          <div class="group-body">
+            @if (node.children.length) {
+              <ng-container
+                [ngTemplateOutlet]="level"
+                [ngTemplateOutletContext]="{ $implicit: node.children, containerOid: node.parameter.OID, depth: depth + 1 }"
+              ></ng-container>
+            } @else {
+              <p class="rail-panel-empty">Empty group — it is removed when the report is saved.</p>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

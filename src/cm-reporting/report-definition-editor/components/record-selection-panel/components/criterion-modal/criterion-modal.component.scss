@@ -1,0 +1,52 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#rdeCriterionScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin: 0;
+  }
+
+  .selected-field {
+    @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.75rem;
+    word-break: break-word;
+  }
+
+  .field-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0.25rem 0 0;
+  }
+
+  .value-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+
+  .value-row {
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .dialog-error {
+    display: block;
+    margin-top: 0.75rem;
+    white-space: pre-line;
+  }
+}

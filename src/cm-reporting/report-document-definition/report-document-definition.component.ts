@@ -66,9 +66,9 @@ export interface ReportDocumentDefinitionPillState extends PillEntity {
 /**
  * Report & Document Definition (17.13) — legacy `SQLReporting/ReporTrack.vb`, function code `RPTRK`.
  *
- * This slice is the landing LIST plus Delete, Export and Import. The report editor/canvas belongs to
- * 17.1 / 17.10-17.12 and group definitions to 17.15, so Open/Create/Duplicate remain permission-gated
- * stubs.
+ * The landing LIST plus Delete, Export, Import and Duplicate. Open / Create ▾ → Report definition open the
+ * Report Definition editor (`src/cm-reporting/report-definition-editor/`); the Document designer (17.18) is
+ * still a stub. Group definitions belong to 17.15.
  *
  * `FeatureLevel.System` ⇒ extends `OpenComponent`, not `ModuleComponent`: there is no patient/encounter
  * record, `lockCheckID` resolves to the constant `1`, and there is consequently no `cleanupPage(lockId)`
@@ -163,9 +163,9 @@ export class ReportDocumentDefinitionComponent
 
   // ---- Permission gates.
   //
-  // Every one resolves the TARGET's own function code, never `RPTRK` (CF-026). The asymmetry is real: a
-  // user can hold `RPTRK` without `FSE`, `RPD`, `RTKI`, `RTKE` or `RTKD`. Absent permission HIDES the
-  // affordance — it is never rendered disabled.
+  // Each resolves the code that governs the ACTION (CF-026): `FSE` for the File Structure Explorer traverse, `RTKI`
+  // / `RTKE` / `RTKD` for Import / Export / Delete, and `RPTRK` for Open and Duplicate, which legacy runs under the
+  // form's own code. Absent permission HIDES the affordance — it is never rendered disabled.
   //
   // `(code, true, false, false, false)` matches the cm-reporting convention
   // (`user-report-processing.component.ts:452`): no worklist OR (this screen has no worklist launch path),
@@ -177,9 +177,11 @@ export class ReportDocumentDefinitionComponent
   readonly canExport = signal(false);
   readonly canDelete = signal(false);
   /**
-   * Duplicate has no legacy counterpart (`ReporTrack.vb:8893-8896` gates Import/Export/Delete/Rename only)
-   * — it comes from the React reference. It CREATES a definition, so it is gated on the definition
-   * editor's code `RPD`, the same code that owns creation. Recorded rather than invented silently.
+   * Open and Duplicate are gated on `RPTRK` (user decision 2026-09-28: ReporTrack actions use the RTK* or RPTRK family,
+   * never `RPD`). Legacy opens a definition under the form's own `RPTRK`, and Duplicate — which has no legacy
+   * counterpart — maps to legacy Save As on an unedited saved report, enabled by form state alone under `RPTRK`
+   * (`ReporTrack.vb:8322-8515`); `ProcessUserAccess` (`:8893-8899`) gates only Import/Export/Delete/Rename. The
+   * endpoint behind Duplicate carries the same `RPTRK` gate.
    */
   readonly canDuplicate = computed(() => this.canOpenDefinition());
 
@@ -206,7 +208,7 @@ export class ReportDocumentDefinitionComponent
 
   private resolvePermissions(): void {
     this.canOpenFileStructureExplorer.set(this.hasCode(MidasFunctions.FSE));
-    this.canOpenDefinition.set(this.hasCode(MidasFunctions.RPD));
+    this.canOpenDefinition.set(this.hasCode(MidasFunctions.RPTRK));
     this.canImport.set(this.hasCode(MidasFunctions.RTKI));
     this.canExport.set(this.hasCode(MidasFunctions.RTKE));
     this.canDelete.set(this.hasCode(MidasFunctions.RTKD));
@@ -384,8 +386,8 @@ export class ReportDocumentDefinitionComponent
   }
 
   /**
-   * Duplicate (`RPD`) — opens the copy-name confirm dialog. No legacy counterpart; the endpoint behind it
-   * carries the same `RPD` gate, so a user who never sees the button cannot reach it another way.
+   * Duplicate (`RPTRK`) — opens the copy-name confirm dialog. No legacy counterpart; the endpoint behind it
+   * carries the same `RPTRK` gate, so a user who never sees the button cannot reach it another way.
    */
   private onDuplicate(row: ReportDocumentRow): void {
     const modalOptions = Utilities.getModalOptions<DuplicateReportDocumentComponent>(
@@ -593,13 +595,27 @@ export class ReportDocumentDefinitionComponent
    * record slot on its route (`user-report-definition/:FunctionCode`), and it opens on its own landing
    * list — so a row click left the user on an unrelated list with their selection silently discarded.
    *
-   * The Create Definition surface itself does not exist yet — `cm-reporting.routes.ts` has no route for it
-   * and the editor/canvas belongs to a later slice — so this is a stub, consistent with every other
-   * mutating action here. It is a stub rather than a wrong destination on purpose: navigating somewhere
-   * plausible-but-incorrect is the harder defect to notice.
+   * **Report** rows and Create ▾ → Report definition now open the Report Definition editor
+   * (`report-definition-editor`, §6 Phase 1). It is a sub-page of THIS function, not a sibling form: legacy's
+   * landing and editor are one form (`SQLReporting/ReporTrack.vb`) under `RPTRK`, so the editor runs under the
+   * same code, reached by route with the landing marked as the traversal source (the in-module precedent is
+   * `indicator-landing` → `profile-details`). `MenuService.openDefaultRouteFunction` cannot carry the report —
+   * it navigates with all-zero OIDs (`menu.service.ts:482`) — and `RPTRK`'s `CMFunctionsTree` entry already
+   * routes to this landing. The record lock is taken by the editor's own load (`Get^mmReporTrack`), so no
+   * pre-navigation lock check is skipped.
+   *
+   * **Document** keeps the stub: the Document designer is out of scope (§1, plan 17.18).
    */
   private openDefinitionEditor(type: 'Report' | 'Document', row?: ReportDocumentRow): void {
-    this.notAvailable(row ? `Opening "${row.name}"` : `Create ${type.toLowerCase()} definition`);
+    if (type === 'Document') {
+      this.notAvailable(row ? `Opening "${row.name}"` : 'Create document definition');
+      return;
+    }
+    const base = `/reporting/report-definition-editor/${this.functionCode()}`;
+    const route = row?.name ? `${base}/${encodeURIComponent(row.name)}` : base;
+    this.saveDataToSessionStorage();
+    this.markTraversal();
+    this.router.navigate([route]);
   }
 
   onListViewStateChanged(state: { pageNumber: number; sortField: string; sortOrder: number }): void {

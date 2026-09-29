@@ -1,0 +1,90 @@
+<section id="rdeLinksScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Data source linking</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pb-3">
+      <!-- Legacy label, verbatim (LinkForm.vb:116). -->
+      <sympl-check-box
+        label="Preserve Manual Linking"
+        [value]="preserve()"
+        [disabled]="readOnly"
+        [attr.data-testid]="testIds.preserve"
+        (symplvalue)="onPreserveChanged($event)"
+      ></sympl-check-box>
+      @if (!readOnly) {
+        <span class="d-flex gap-2">
+          <sympl-secondary-button
+            text="Auto-link"
+            size="sm"
+            [attr.disabled]="preserve() || busy() ? '' : null"
+            [attr.data-testid]="testIds.autoLink"
+            (click)="autoLink()"
+          ></sympl-secondary-button>
+          <sympl-tertiary-button text="Clear all" size="sm" [attr.data-testid]="testIds.clear" (click)="clearAll()"></sympl-tertiary-button>
+        </span>
+      }
+    </div>
+
+    @if (!links().length) {
+      <p class="empty-text">No links.</p>
+    } @else {
+      <ul class="link-list" role="list">
+        @for (link of links(); track $index; let i = $index) {
+          <li class="link-row d-flex align-items-center justify-content-between" [attr.data-testid]="testIds.row + '-' + i">
+            <span class="link-text">{{ link.DisplayableData }}</span>
+            @if (!readOnly) {
+              <sympl-icon-button
+                icon="si-trash"
+                size="sm"
+                [attr.aria-label]="'Remove link ' + link.DisplayableData"
+                [attr.data-testid]="testIds.remove + '-' + i"
+                (click)="removeLink(i)"
+              ></sympl-icon-button>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!readOnly) {
+      <fieldset class="new-link pt-3">
+        <legend class="field-label">New link</legend>
+        <div class="row g-2">
+          <div class="col-md-6">
+            <sympl-dropdown label="From data source" [options]="sourceOptions()" [value]="fromSource()" [attr.data-testid]="testIds.fromSource" (symplvalue)="onPick('fromSource', $event)"></sympl-dropdown>
+          </div>
+          <div class="col-md-6">
+            <sympl-dropdown label="From field" [options]="fromFieldOptions()" [value]="fromField()" [disabled]="!fromSource()" [attr.data-testid]="testIds.fromField" (symplvalue)="onPick('fromField', $event)"></sympl-dropdown>
+          </div>
+          <div class="col-md-6">
+            <sympl-dropdown label="To data source" [options]="sourceOptions()" [value]="toSource()" [attr.data-testid]="testIds.toSource" (symplvalue)="onPick('toSource', $event)"></sympl-dropdown>
+          </div>
+          <div class="col-md-6">
+            <sympl-dropdown label="To field" [options]="toFieldOptions()" [value]="toField()" [disabled]="!toSource()" [attr.data-testid]="testIds.toField" (symplvalue)="onPick('toField', $event)"></sympl-dropdown>
+          </div>
+        </div>
+        @if (formError()) {
+          <span class="text-invalid pt-1 field-error">{{ formError() }}</span>
+        }
+        <div class="pt-2">
+          <sympl-secondary-button icon="si-plus" text="Add link" size="sm" [attr.data-testid]="testIds.addLink" (click)="addLink()"></sympl-secondary-button>
+        </div>
+      </fieldset>
+    }
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <!-- Enabled only once something changed — legacy OK (LinkForm.vb:247). -->
+      <sympl-primary-button text="Apply" size="sm" [attr.disabled]="dirty() ? null : ''" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
+    }
+  </footer>
+</section>

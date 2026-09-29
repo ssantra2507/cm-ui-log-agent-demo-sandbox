@@ -1,0 +1,90 @@
+<section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Formula library">
+  <header class="rail-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="rail-panel-title">Formula library</h2>
+    <sympl-icon-button icon="si-x" size="sm" aria-label="Close formula library" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon-button>
+  </header>
+
+  <sympl-radio-group
+    [inline]="true"
+    [options]="kindOptions"
+    [value]="kind()"
+    aria-label="Formula type"
+    [attr.data-testid]="testIds.kind"
+    (symplvalue)="onKind($event)"
+  ></sympl-radio-group>
+
+  <div class="rail-panel-actions d-flex align-items-center gap-2">
+    @if (!readOnly()) {
+      <sympl-secondary-button icon="si-plus" text="Formula" size="sm" [attr.data-testid]="testIds.add" (click)="create.emit()"></sympl-secondary-button>
+      <sympl-secondary-button icon="si-plus" text="Collection" size="sm" [attr.data-testid]="testIds.addCollection" (click)="createCollection.emit()"></sympl-secondary-button>
+    }
+    <span class="flex-grow-1"></span>
+    <sympl-icon-button
+      [icon]="ascending() ? 'si-arrow-down-a-z' : 'si-arrow-up-z-a'"
+      size="sm"
+      [attr.aria-label]="ascending() ? 'Sorted A to Z' : 'Sorted Z to A'"
+      [attr.data-testid]="testIds.sort"
+      (click)="toggleSort()"
+    ></sympl-icon-button>
+  </div>
+
+  @if (loading()) {
+    <p class="rail-panel-empty" [attr.data-testid]="testIds.loading">Loading formulas…</p>
+  } @else if (!sorted().length) {
+    <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">No formulas yet</p>
+  } @else {
+    <ul class="formula-list" role="list">
+      @for (formula of sorted(); track formula.OID; let i = $index) {
+        <li class="formula-row" [attr.data-testid]="testIds.row + '-' + i">
+          <div class="d-flex align-items-center justify-content-between gap-2">
+            <button
+              type="button"
+              class="row-toggle d-flex align-items-center gap-1"
+              [attr.aria-expanded]="isExpanded(formula)"
+              [attr.data-testid]="testIds.toggle + '-' + i"
+              (click)="toggleRow(formula)"
+            >
+              <sympl-icon [name]="isExpanded(formula) ? 'si-chevron-down' : 'si-chevron-right'" size="sm" aria-hidden="true"></sympl-icon>
+              <span class="formula-name" [title]="formula.DisplayName">{{ formula.DisplayName }}</span>
+            </button>
+            <span class="d-flex align-items-center gap-1">
+              <sympl-text-badge badge-status="info" show-icon="false" size="sm" [text]="formula.FormulaType === 'Group' ? 'Group' : 'Detail'"></sympl-text-badge>
+              @if (!readOnly()) {
+                <sympl-icon-button icon="si-pencil" size="sm" [attr.aria-label]="'Edit ' + formula.DisplayName" [attr.data-testid]="testIds.edit + '-' + i" (click)="edit.emit(formula)"></sympl-icon-button>
+                <sympl-icon-button
+                  icon="si-trash"
+                  size="sm"
+                  [attr.disabled]="deletable(formula) ? null : ''"
+                  [attr.aria-label]="deletable(formula) ? 'Delete ' + formula.DisplayName : formula.DisplayName + ' is used by a report and cannot be deleted'"
+                  [attr.data-testid]="testIds.remove + '-' + i"
+                  (click)="remove.emit(formula)"
+                ></sympl-icon-button>
+              }
+            </span>
+          </div>
+          @if (isExpanded(formula)) {
+            <dl class="formula-details" [attr.data-testid]="testIds.details + '-' + i">
+              <dt>Description</dt>
+              <dd>{{ formula.Description || '—' }}</dd>
+              <dt>Result type</dt>
+              <dd>{{ typeLabel(formula) }}</dd>
+              <dt>Uses</dt>
+              <dd>
+                @for (use of uses(formula); track $index) {
+                  <span class="d-block">{{ use }}</span>
+                } @empty {
+                  —
+                }
+              </dd>
+              <dt>Expression</dt>
+              <dd class="formula-code">{{ formula.DisplayableFormulaCode }}</dd>
+              <dt>Used by</dt>
+              <!-- D-32 (user decision): present but left blank for now. -->
+              <dd [attr.data-testid]="testIds.usedBy + '-' + i"></dd>
+            </dl>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

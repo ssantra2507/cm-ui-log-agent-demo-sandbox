@@ -1,0 +1,60 @@
+<section id="rdeDataSourceLookupScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Add data source</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <!-- Legacy label, verbatim (ReporTrack.vb:2019). -->
+    <p class="field-label pb-1">When writing a report, select data source from:</p>
+    <div class="d-flex gap-3 pb-3">
+      <sympl-check-box
+        label="Modules"
+        [value]="modules()"
+        [attr.data-testid]="testIds.modules"
+        (symplvalue)="onModulesChanged($event)"
+      ></sympl-check-box>
+      <sympl-check-box
+        label="Dictionaries"
+        [value]="dictionaries()"
+        [attr.data-testid]="testIds.dictionaries"
+        (symplvalue)="onDictionariesChanged($event)"
+      ></sympl-check-box>
+    </div>
+
+    <div class="form-icon-wrapper">
+      <label class="pb-1 required field-label" for="rdeDataSourceLookup">Data source</label>
+      <cm-dictionary
+        id="rdeDataSourceLookup"
+        dictionary="ReporTrackDataSources"
+        container="body"
+        fieldLabelText="Data source"
+        lookuptitle="Data Sources"
+        maxToReturn="10000"
+        [formControl]="dataSource"
+        [readonly]="priming()"
+        [cmclass]="pickError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.dataSource"
+      ></cm-dictionary>
+      <!-- CF-001 — cm-dictionary does not self-render. -->
+      @if (pickError()) {
+        <span class="text-invalid pt-1 field-error">{{ pickError() }}</span>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Cancel" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Add"
+      size="sm"
+      [attr.disabled]="resolving() || priming() ? '' : null"
+      [attr.data-testid]="testIds.add"
+      (click)="add()"
+    ></sympl-primary-button>
+  </footer>
+</section>

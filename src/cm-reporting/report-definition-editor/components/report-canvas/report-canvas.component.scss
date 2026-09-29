@@ -1,0 +1,185 @@
+@import 'src/cm-app/commonmixins.scss';
+
+:host {
+  display: block;
+}
+
+.report-canvas {
+  gap: 0.75rem;
+  min-height: 24rem;
+  outline: none;
+
+  // Full screen (§6 Phase 7): the canvas takes the viewport; Escape exits.
+  &.canvas-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    padding: 1rem;
+    background: var(--alloy-alias-color-background-default);
+  }
+}
+
+.section-nav {
+  flex: 0 0 136px;
+  border-right: 1px solid var(--alloy-alias-color-border-subtle);
+  padding-right: 0.5rem;
+
+  &.collapsed {
+    flex-basis: 40px;
+  }
+}
+
+.nav-title,
+.band-title {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+  margin: 0;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &.active {
+    background: var(--alloy-alias-color-background-default);
+  }
+
+  &.group {
+    padding-left: 1.25rem;
+  }
+}
+
+.nav-name {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  word-break: break-word;
+}
+
+.nav-count {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+.band-area {
+  min-width: 0;
+}
+
+.card-toolbar {
+  padding: 0.25rem 0;
+
+  .pressed {
+    background: var(--alloy-alias-color-background-default);
+    border-radius: 4px;
+  }
+}
+
+.band-scroll {
+  overflow: auto;
+  padding: 0.5rem 0 1rem;
+}
+
+// Dot-matrix page, 20px pitch, solid page edge on the right.
+.band {
+  position: relative;
+  background-color: var(--alloy-alias-color-background-light, #fff);
+  background-image: radial-gradient(circle, #d0d0d0 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-right: 2px solid var(--alloy-alias-color-border-strong);
+  user-select: none;
+}
+
+.margin-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--alloy-alias-color-border-default);
+  pointer-events: none;
+}
+
+.page-edge-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  padding: 0 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px dashed transparent;
+  cursor: move;
+
+  &:hover,
+  &.selected {
+    border-color: var(--alloy-alias-color-border-strong);
+    background: rgba(255, 255, 255, 0.85);
+  }
+}
+
+.resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 100%;
+  cursor: ew-resize;
+}
+
+.columns {
+  position: relative;
+  padding-top: 0.5rem;
+}
+
+.column {
+  position: relative;
+  flex: 0 0 auto;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  background: rgba(255, 255, 255, 0.85);
+
+  &.selected {
+    border-color: var(--alloy-alias-color-border-strong);
+  }
+}
+
+.column-label,
+.column-data {
+  padding: 0 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.column-label {
+  min-height: 32px;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  cursor: grab;
+}
+
+.column-data {
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.insert-line {
+  flex: 0 0 3px;
+  background: var(--alloy-alias-color-graphic-brand);
+}
+
+.band-empty {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  padding: 1rem;
+  margin: 0;
+}

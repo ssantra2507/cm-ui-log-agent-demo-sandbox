@@ -1,0 +1,260 @@
+<!-- Brand-coloured overlay loader — same control and options as the 17.13 landing and 17.1. -->
+<ngx-spinner [fullScreen]="false" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!-- Layout exception (§2 check 10): a full-screen editor — action bar + canvas + (later) right-rail panels — not the
+     tools-bar + tabset + section-card shell. What still applies from common-layout-pattern: cm-form-header (title
+     left, tools right, Help last) and cm-form-footer (Cancel → Save → Save as → Save & close). No right-rail panel
+     exists in this slice, so §3b / CF-033 has nothing to claim yet. -->
+<div class="report-definition-editor-container" [attr.data-testid]="testIds.page">
+  <div class="container-fluid no-padding alloybody form-background editor-container">
+    <cm-form-header
+      title="Report Definition"
+      [showHelp]="true"
+      helpDocumentKey="ReporTrack_RPTRK"
+      [useTopBarHeight]="false"
+      [wrapTools]="true"
+    >
+      <div titleAfter class="editor-identity d-flex align-items-center flex-wrap">
+        @if (reportName()) {
+          <span class="report-name" [attr.data-testid]="testIds.reportName">{{ reportName() }}</span>
+        }
+        <!-- D-4 — FriendlyName is surfaced as "Title". Chips are read-outs; Report details edits them. -->
+        @if (titleChip()) {
+          <span class="identity-chip" [attr.data-testid]="testIds.titleChip">Title: {{ titleChip() }}</span>
+        }
+        @if (tracerChip()) {
+          <span class="identity-chip" [attr.data-testid]="testIds.tracerChip">Tracer: {{ tracerChip() }}</span>
+        }
+      </div>
+      <!-- CF-026 — gated on the TARGET's code (FSE); hidden, never disabled, when absent. -->
+      @if (canOpenFileStructureExplorer()) {
+        <sympl-tertiary-button
+          toolsStart
+          icon="si-list-tree"
+          text="File Structure Explorer"
+          class="mirror-sympl-tools-menu -mx-1"
+          aria-label="Open File Structure Explorer"
+          [attr.data-testid]="testIds.fileStructureExplorer"
+          (click)="openFileStructureExplorer()"
+        ></sympl-tertiary-button>
+      }
+    </cm-form-header>
+
+    <div class="editor-workspace d-flex">
+    <div class="form-area editor-body">
+      @if (loadFailed()) {
+        <!-- A third state, distinct from "empty": a 401 / missing report must not render as a blank editor. -->
+        <div class="empty-state" [attr.data-testid]="testIds.loadFailed">
+          <p class="empty-state-title">The report definition could not be opened.</p>
+          <p class="empty-state-text">{{ loadFailedMessage() }}</p>
+        </div>
+      } @else if (!confirmed()) {
+        <!-- State 1 — the name gate. The editor body does not exist until Confirm (§6 Phase 2). -->
+        <form class="name-gate" [formGroup]="theForm" (ngSubmit)="confirmName()" [attr.data-testid]="testIds.nameGate">
+          <label class="pb-1 required field-label" for="reportDefinitionName">Report name</label>
+          <cm-text
+            id="reportDefinitionName"
+            formControlName="Name"
+            [maxlength]="nameMaxLength"
+            [cmclass]="nameFieldError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.nameInput"
+          ></cm-text>
+          <span
+            class="name-counter"
+            [class.name-counter-warn]="nameRemaining() <= 5"
+            [attr.data-testid]="testIds.nameCounter"
+            >{{ nameRemaining() }} characters remaining</span
+          >
+          <!-- CF-001 — cm-text does not self-render; the error is placed here. -->
+          @if (nameFieldError()) {
+            <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError() }}</span>
+          }
+          <div class="pt-3">
+            <!-- A gate, not a Save: enabled once there is a name to check (captures, §3.4). -->
+            <sympl-primary-button
+              text="Confirm"
+              [attr.disabled]="!nameValue().trim() || checkingName() ? '' : null"
+              [attr.data-testid]="testIds.nameConfirm"
+              (click)="confirmName()"
+            ></sympl-primary-button>
+          </div>
+        </form>
+      } @else {
+        <!-- The action bar — exactly these 8, in this order, and no Settings ▾ (§3.4 C-2 is open). -->
+        <div class="action-bar d-flex align-items-center flex-wrap" role="toolbar" aria-label="Report definition actions">
+          <sympl-tertiary-button
+            icon="si-pencil"
+            text="Report details"
+            [attr.data-testid]="testIds.actionReportDetails"
+            (click)="openReportDetails()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-function-square"
+            text="Formulas"
+            [attr.disabled]="formulasDisabled() ? '' : null"
+            [class.action-active]="activePanel() === 'formulas'"
+            [attr.aria-pressed]="activePanel() === 'formulas'"
+            [attr.data-testid]="testIds.actionFormulas"
+            (click)="togglePanel('formulas')"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-layout-grid"
+            text="Layout settings"
+            [attr.data-testid]="testIds.actionLayoutSettings"
+            (click)="openLayoutSettings()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-database"
+            text="Data sources"
+            [class.action-active]="activePanel() === 'dataSources'"
+            [attr.aria-pressed]="activePanel() === 'dataSources'"
+            [attr.data-testid]="testIds.actionDataSources"
+            (click)="togglePanel('dataSources')"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-filter"
+            text="Record selection"
+            [attr.disabled]="recordSelectionDisabled() ? '' : null"
+            [class.action-active]="activePanel() === 'recordSelection'"
+            [attr.aria-pressed]="activePanel() === 'recordSelection'"
+            [attr.data-testid]="testIds.actionRecordSelection"
+            (click)="togglePanel('recordSelection')"
+          ></sympl-tertiary-button>
+          <!-- D-43 — hands off to the existing scheduled-report machinery; wiring is §10.14's open half. -->
+          <sympl-tertiary-button
+            icon="si-calendar-clock"
+            text="Schedule"
+            [attr.data-testid]="testIds.actionSchedule"
+            (click)="onActionStub('Schedule')"
+          ></sympl-tertiary-button>
+          <!-- Export's default action is To Excel; Auto view's disabled reason rides on a tooltip (D-35). -->
+          <span class="d-inline-flex position-relative">
+            <sympl-split-button
+              text="Export"
+              icon="si-download"
+              menuButtonLabel="Show export options"
+              [menuOptions]="exportMenu()"
+              [attr.data-testid]="testIds.actionExport"
+              (defaultButtonClick)="onExportDefault()"
+              (selected)="onExportSelected($event)"
+            ></sympl-split-button>
+            @if (autoViewReason()) {
+              <sympl-tooltip direction="bottom" [text]="'Auto view: ' + autoViewReason()"></sympl-tooltip>
+            }
+          </span>
+          <sympl-split-button
+            text="Compile"
+            icon="si-play"
+            menuButtonLabel="Show compile options"
+            [menuOptions]="compileMenuItems"
+            [attr.data-testid]="testIds.actionCompile"
+            (defaultButtonClick)="onCompileDefault()"
+            (selected)="onCompileSelected($event)"
+          ></sympl-split-button>
+        </div>
+
+        @if (!hasSources()) {
+          <!-- State 2 — confirmed, no data source yet. -->
+          <div class="empty-state" [attr.data-testid]="testIds.noSources">
+            <p class="empty-state-title">Add at least one data source to start building your report.</p>
+            <sympl-secondary-button
+              text="Open data sources panel"
+              [attr.data-testid]="testIds.openDataSources"
+              (click)="togglePanel('dataSources')"
+            ></sympl-secondary-button>
+          </div>
+        } @else {
+          <!-- State 3 — the canvas (Phase 7). -->
+          <cm-app-rde-report-canvas
+            [report]="canvasReport()"
+            [trees]="sourceTreeList()"
+            [readOnly]="readOnly()"
+            [tempOid]="tempOidFactory"
+            [attr.data-testid]="testIds.canvasPending"
+            (changed)="onCanvasChanged($event)"
+            (orderByRequested)="openOrderBy()"
+          ></cm-app-rde-report-canvas>
+        }
+      }
+    </div>
+
+    <!-- The right rail: ONE panel at a time (common-layout-pattern §3b). The workspace compresses beside it rather
+         than being overlaid, as on the sibling cm-reporting screens. The rail claim itself is in the component. -->
+    @if (activePanel()) {
+      <aside class="editor-rail" aria-label="Report definition panel">
+        @switch (activePanel()) {
+          @case ('dataSources') {
+            <cm-app-rde-data-sources-panel
+              [sources]="sources()"
+              [linkCount]="linkCount()"
+              [readOnly]="readOnly()"
+              (addRequested)="openDataSourceLookup()"
+              (removeRequested)="onRemoveDataSource($event)"
+              (joinToggled)="onJoinToggled($event)"
+              (viewLinksRequested)="openLinks()"
+              (closed)="closePanel()"
+            ></cm-app-rde-data-sources-panel>
+          }
+          @case ('recordSelection') {
+            <cm-app-rde-record-selection-panel
+              [parameters]="parameters()"
+              [mode]="criteriaModeValue()"
+              [readOnly]="readOnly()"
+              (modeChanged)="onCriteriaModeChanged($event)"
+              (addCriterion)="openCriterion(null, $event)"
+              (addIndicator)="openIndicator()"
+              (addGroup)="onAddGroup($event)"
+              (levelJoinChanged)="onLevelJoinChanged($event)"
+              (edit)="onEditCriterion($event)"
+              (remove)="onRemoveCriterion($event)"
+              (displayableToggled)="onToggleDisplayable($event)"
+              (moved)="onMoveCriterion($event)"
+              (renamed)="onRenameGroup($event)"
+              (ungrouped)="onUngroup($event)"
+              (closed)="closePanel()"
+            ></cm-app-rde-record-selection-panel>
+          }
+          @case ('formulas') {
+            <cm-app-rde-formula-library-panel
+              [formulas]="libraryFormulas()"
+              [kind]="formulaKind()"
+              [loading]="libraryLoading()"
+              [readOnly]="readOnly()"
+              [usedOids]="usedFormulaOids()"
+              [sourceNames]="sourceNameMap()"
+              (kindChanged)="onFormulaKindChanged($event)"
+              (create)="openFormulaBuilder(null)"
+              (createCollection)="onCreateCollection()"
+              (edit)="openFormulaBuilder($event)"
+              (remove)="onDeleteFormula($event)"
+              (closed)="closePanel()"
+            ></cm-app-rde-formula-library-panel>
+          }
+        }
+      </aside>
+    }
+    </div>
+
+    <!-- cm-form-footer: Cancel → Save → Save as → Save & close (tertiary / secondary / secondary / primary). "Save as"
+         goes into the footer's between-slot. Close only, when read-only (lock-forced or failed load). -->
+    <cm-form-footer
+      [mode]="readOnly() || loadFailed() ? 'inquiry' : 'edit'"
+      [disabled]="saving()"
+      [testIds]="footerTestIds"
+      (save)="onFooterSave($event)"
+      (cancelled)="onCancel()"
+    >
+      @if (!readOnly() && !loadFailed()) {
+        <sympl-secondary-button
+          actionsBeforeSaveClose
+          type="button"
+          text="Save as"
+          class="text-nowrap button-pad float-end"
+          [disabled]="saving()"
+          [attr.data-testid]="testIds.footerSaveAs"
+          (click)="saveAs()"
+        ></sympl-secondary-button>
+      }
+    </cm-form-footer>
+  </div>
+</div>

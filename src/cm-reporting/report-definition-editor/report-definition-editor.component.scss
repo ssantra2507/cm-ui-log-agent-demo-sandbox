@@ -1,0 +1,134 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Shell carried from the sibling cm-reporting screens (17.1 `user-report-definition`, 17.13 landing): a scrolling
+// page container on the page background, a white bordered work area, and cm-form-footer flowing under it.
+.report-definition-editor-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px);
+  min-height: 100%;
+  // Same cap 17.1 documents: the 48px under-counts the app chrome, so without it the bottom edge (and the footer)
+  // disappears behind the pill bar.
+  max-height: 100%;
+}
+
+.editor-container {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 100%;
+  padding: 1.5rem 3.5rem 0;
+}
+
+.editor-identity {
+  gap: 0.5rem;
+  margin-left: 1rem;
+
+  .report-name {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  .identity-chip {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 1rem;
+    background: var(--alloy-alias-color-background-default);
+  }
+}
+
+.editor-workspace {
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: stretch;
+}
+
+// 380px rail (§6 Phase 3), a flex sibling of the work area — never position: fixed (CF-038 family).
+.editor-rail {
+  flex: 0 0 380px;
+  max-width: 380px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+  min-height: 20rem;
+}
+
+.action-bar sympl-tertiary-button.action-active {
+  background: var(--alloy-alias-color-background-default);
+  border-radius: 4px;
+}
+
+.form-area.editor-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 4px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
+  min-height: 20rem;
+}
+
+.name-gate {
+  display: flex;
+  flex-direction: column;
+  max-width: 28rem;
+  padding: 1.5rem;
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+  }
+
+  .name-counter {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    padding-top: 0.25rem;
+
+    &.name-counter-warn {
+      color: var(--alloy-alias-color-status-warning-strong);
+    }
+  }
+
+  .field-error {
+    display: block;
+  }
+}
+
+.action-bar {
+  gap: 0.25rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+
+  .empty-state-title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .empty-state-text {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+    max-width: 40rem;
+  }
+}
+
+// Footer flows directly below the work area, inside the scrolling container — the same neutralisation 17.1 applies
+// to cm-form-footer's own `position-absolute` / `width: 100vw` band (user-report-definition.component.scss).
+cm-form-footer {
+  display: block;
+  margin: 1rem -3.5rem 1.5rem;
+
+  ::ng-deep .global-actions.position-absolute {
+    position: static !important;
+    width: 100%;
+  }
+}
