@@ -900,7 +900,8 @@ export class LogicBlockComponent implements OnChanges {
    * (`UserFormDefinition.vb:13861-13868`, :14160-14167). Each option gets a **stable synthetic OID**
    * (its 1-based index): `cm-dictionarylocal` blanks any term whose `OID === 0` (`dictionarylocal.component
    * .ts:320-322`), so a code-only value (RADIO GROUP / CATEGORICAL values have no server OID) would never
-   * display without one. The OID is display-only — the coded value persists via `DictionaryTerm.Code`. */
+   * display without one. The OID is display-only — the coded value persists via `FieldTerm`/`UserEntered`
+   * (see {@link onDictLocalValueChange}). */
   public get categoricalValueDict(): DictLookupAndLookupResults {
     return {
       Results: {
@@ -912,35 +913,56 @@ export class LogicBlockComponent implements OnChanges {
     };
   }
 
+  /** The coded value a `'dictionary'` (CATEGORICAL / RADIO GROUP) value row holds. Legacy persists it in
+   * `FieldTerm.Name` and `UserEntered` (save `UserFormDefinition.vb:15032-15080` / :15289-15300, load
+   * :16571-16575), so read those first; `DictionaryTerm.Code` is the slot this editor previously wrote and is
+   * kept only as a last fallback for a rule still held in that shape. */
+  private dictLocalHeldCode(group: FormGroup): string {
+    const fieldTerm = group?.get('FieldTerm')?.value as DictTerm;
+    const dictTerm = group?.get('DictionaryTerm')?.value as DictTerm;
+    const userEntered = group?.get('UserEntered')?.value as string;
+    return String(fieldTerm?.Name || userEntered || dictTerm?.Code || '');
+  }
+
+  /** The option id (`FieldTerm.OID` / `FieldID` — the CATEGORICAL `Identifier` / RADIO GROUP `RadioButtonID`)
+   * a `'dictionary'` value row holds, or `undefined` when none was persisted (e.g. a rule held in the old
+   * `DictionaryTerm` shape). */
+  private dictLocalHeldId(group: FormGroup): string | undefined {
+    const id = Number((group?.get('FieldTerm')?.value as DictTerm)?.OID) || Number(group?.get('FieldID')?.value) || 0;
+    return id > 0 ? String(id) : undefined;
+  }
+
   /** The `DictTerm` a `'dictionary'` (CATEGORICAL / RADIO GROUP) value row shows — the persisted coded value
-   * (`DictionaryTerm.Code`) resolved back to its option so `cm-dictionarylocal` can render it, carrying the
-   * matching synthetic OID (see {@link categoricalValueDict}) so the control doesn't treat it as blank. */
+   * (see {@link dictLocalHeldCode}) resolved back to its option so `cm-dictionarylocal` can render it, carrying
+   * the matching synthetic OID (see {@link categoricalValueDict}) so the control doesn't treat it as blank. */
   public dictLocalValueTerm(index: number): DictTerm {
-    const held = (this.valuesArray?.at(index) as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
-    const code = held?.Code ? String(held.Code) : '';
+    const code = this.dictLocalHeldCode(this.valuesArray?.at(index) as FormGroup);
     if (!code) {
       return { OID: 0, Code: '', Name: '' };
     }
     const i = this.categoricalValueOptions.findIndex((o) => o.key === code);
-    // Prefer the option's current display text over the held `Name`, so a rule saved before RADIO GROUP
-    // options displayed the button value (its `Name` = the label) still renders the value.
-    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: i >= 0 ? this.categoricalValueOptions[i].text : held?.Name ?? '' };
+    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: i >= 0 ? this.categoricalValueOptions[i].text : code };
   }
 
-  /** A `'dictionary'` (CATEGORICAL / RADIO GROUP) value pick from the local dictionary lookup — writes the
-   * coded value to `DictionaryTerm` (`Code` = the coded value the evaluator joins on, `Name` = display),
-   * exactly the slot the previous dropdown wrote, so the round-trip is unchanged. */
+  /** A `'dictionary'` (CATEGORICAL / RADIO GROUP) value pick from the local dictionary lookup — written to the
+   * slots legacy persists: `FieldTerm = {OID: option id, Name: coded value}`, `FieldID = option id` and
+   * `UserEntered = coded value` (the string the Cache evaluator reads) — `UserFormDefinition.vb:15032-15080`
+   * CATEGORICAL, :15289-15300 RADIO GROUP. `DictionaryTerm` is cleared: it is not round-tripped for these
+   * types, so a value held only there saved blank and the rule never fired. */
   public onDictLocalValueChange(index: number, term: DictTerm): void {
     const code = term?.Code ? String(term.Code) : '';
     const group = this.valuesArray?.at(index) as FormGroup;
-    const held = group?.get('DictionaryTerm')?.value as DictTerm;
     // Ignore `cm-dictionarylocal`'s `[value]`-bind echo on re-entering Edit: re-writing the held code
     // would needlessly dirty the rule. A genuine re-pick has a different code and proceeds.
-    if (code === (held?.Code ? String(held.Code) : '')) {
+    if (code === this.dictLocalHeldCode(group)) {
       return;
     }
-    group?.get('DictionaryTerm')?.setValue({ OID: 0, Code: code, Name: term?.Name ?? '' });
-    group?.get('UserEntered')?.setValue('');
+    const option = this.categoricalValueOptions.find((o) => o.key === code);
+    const optionId = Number(option?.id) || 0;
+    group?.get('FieldTerm')?.setValue(code ? { OID: optionId, Code: '', Name: code } : null);
+    group?.get('FieldID')?.setValue(code ? optionId : 0);
+    group?.get('UserEntered')?.setValue(code);
+    group?.get('DictionaryTerm')?.setValue(null);
     this.condition.markAsDirty();
   }
 
@@ -1223,11 +1245,16 @@ export class LogicBlockComponent implements OnChanges {
     // stored value (e.g. `Caucasian`) would have no matching option and the dropdown would read blank.
     // Guarantee every already-selected coded value is displayable by folding it into the option list.
     const merged = [...options];
-    (this.valuesArray?.controls ?? []).forEach((c) => {
-      const term = (c as FormGroup)?.get('DictionaryTerm')?.value as DictTerm;
-      const key = term?.Code ? String(term.Code) : '';
+    // Only a coded ('dictionary') row's held value is a member of this domain — a text/field row's
+    // `UserEntered`/`FieldTerm` must not leak into it.
+    // Keep the held option id so re-picking a folded value (another In List row's, or one absent from the
+    // current option list) writes its real `FieldTerm.OID`/`FieldID` rather than 0.
+    const heldRows = this.valueKind === 'dictionary' ? (this.valuesArray?.controls ?? []) : [];
+    heldRows.forEach((c) => {
+      const key = this.dictLocalHeldCode(c as FormGroup);
       if (key && !merged.some((o) => o.key === key)) {
-        merged.push({ key, text: term?.Name ?? key });
+        const id = this.dictLocalHeldId(c as FormGroup);
+        merged.push({ key, text: key, ...(id ? { id } : {}) });
       }
     });
     this.categoricalValueOptions = merged;
