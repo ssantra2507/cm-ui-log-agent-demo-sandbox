@@ -14,7 +14,9 @@ import {
   MessageQueueMessage,
   MessageQueueBackupLog,
   MessageQueueErrorRequest,
-  MessageQueueError
+  MessageQueueError,
+  MessageQueueCounts,
+  MessageQueueCountsRequest
 } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -84,6 +86,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   readonly backupFolder = signal('');
   readonly isLoading = signal(false);
   readonly hasQueried = signal(false);
+  readonly messageCounts = signal<{error: number; highPriority: number; lowPriority: number; interfaceType: number; backup: number;} | null>(null);
 
   readonly overCap = computed(() => this.numberFound() > MESSAGE_CAP);
 
@@ -188,6 +191,9 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     });
 
     this.postEntryAccessLog();
+
+    // Fetch message counts for the filter sidebar display (prototype feature)
+    this.fetchMessageCounts();
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -218,6 +224,11 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.customValidators.noInvalidCacheCharacters(),
         ]),
         Variables: new UntypedFormArray([]),
+        // Search Error type filters (prototype feature - only shown when Error is checked)
+        ErrorDatabase: new UntypedFormControl(false),
+        ErrorDiscard: new UntypedFormControl(false),
+        ErrorFileFull: new UntypedFormControl(false),
+        ErrorLicenseLimit: new UntypedFormControl(false),
         StartDate: new UntypedFormControl(today, [
           this.customValidators.dateSyntaxValidator('Start'),
           this.customValidators.noFutureDateValidator(),
@@ -442,6 +453,49 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
         this.accessLogId = response;
       },
       error: (err) => console.error('Error adding audit log', err),
+    });
+  }
+
+  /**
+   * Fetches message counts per queue type for the filter sidebar display.
+   * New feature from the prototype (MCM-AWS-Proto-2026-06/message-queue) — legacy MsgQueueExam.vb
+   * does not show per-type counts.
+   */
+  private fetchMessageCounts(): void {
+    const today = this.todayFormatted();
+    const request: MessageQueueCountsRequest = {
+      StartDate: today,
+      EndDate: today,
+      Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
+    };
+
+    console.log('[MessageQueue] Fetching message counts with request:', request);
+    console.log('[MessageQueue] messageQueueService has getMessageQueueCounts?', typeof this.messageQueueService.getMessageQueueCounts);
+
+    if (typeof this.messageQueueService.getMessageQueueCounts !== 'function') {
+      console.error('[MessageQueue] getMessageQueueCounts method not found on service!');
+      return;
+    }
+
+    this.subSink.sink = this.messageQueueService.getMessageQueueCounts(request).subscribe({
+      next: (counts: MessageQueueCounts) => {
+        console.log('[MessageQueue] Received counts from API:', counts);
+        const mappedCounts = {
+          error: counts.Error ?? 0,
+          highPriority: counts.HighPriority ?? 0,
+          lowPriority: counts.LowPriority ?? 0,
+          interfaceType: counts.Interface ?? 0,
+          backup: counts.Backup ?? 0,
+        };
+        console.log('[MessageQueue] Setting counts to signal:', mappedCounts);
+        this.messageCounts.set(mappedCounts);
+        console.log('[MessageQueue] Current messageCounts signal value:', this.messageCounts());
+      },
+      error: (err) => {
+        console.error('[MessageQueue] Error fetching message counts:', err);
+        // Set to null on error so the UI doesn't show counts
+        this.messageCounts.set(null);
+      },
     });
   }
 

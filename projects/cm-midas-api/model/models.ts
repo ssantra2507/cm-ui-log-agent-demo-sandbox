@@ -311,6 +311,8 @@ export * from './memberRelationsRequest';
 export * from './mergeDocxToPdfRequest';
 export * from './messageQueueBackupLog';
 export * from './messageQueueBackupLogs';
+export * from './messageQueueCounts';
+export * from './messageQueueCountsRequest';
 export * from './messageQueueError';
 export * from './messageQueueErrorRequest';
 export * from './messageQueueErrorVariable';
