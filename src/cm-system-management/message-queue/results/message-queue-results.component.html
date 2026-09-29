@@ -1,0 +1,98 @@
+<div class="message-queue-results" [attr.data-testid]="'message-queue-results'">
+  @if (overCap()) {
+    <div class="alert alert-warning" [attr.data-testid]="'message-queue-cap-banner'">
+      {{ numberFound() }} messages met your criteria but display is limited to a maximum of 500 messages. We
+      suggest that you refine your search.
+    </div>
+  }
+
+  <div class="message-queue-grid">
+    @if (mode() === 'backupLogs') {
+      <p-table
+        [value]="backupLogs()"
+        [scrollable]="true"
+        scrollHeight="flex"
+        styleClass="p-datatable-sm"
+        [attr.data-testid]="'message-queue-backup-table'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 400px">Server Directory: {{ backupFolder() }}</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-log>
+          <tr>
+            <td>{{ log.Filename }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td>No backup logs found.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <p-table
+        [value]="results() ?? []"
+        [scrollable]="true"
+        scrollHeight="flex"
+        styleClass="p-datatable-sm"
+        sortField="Time"
+        [sortOrder]="1"
+        [attr.data-testid]="'message-queue-table'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 130px" pSortableColumn="Queue">Type <p-sortIcon field="Queue"></p-sortIcon></th>
+            <th style="width: 96px" pSortableColumn="Time">Time <p-sortIcon field="Time"></p-sortIcon></th>
+            <th pSortableColumn="Message">Message <p-sortIcon field="Message"></p-sortIcon></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr
+            class="clickable-row"
+            (click)="onRowClick(row)"
+            [attr.data-testid]="'message-queue-row'"
+          >
+            <td style="width: 130px">
+              <span class="chip">{{ typeLabel(row.Queue) }}</span>
+            </td>
+            <td style="width: 96px" class="mono">{{ row.Time }}</td>
+            <td
+              class="mono"
+              [class.truncate]="!wrapText()"
+              [tooltip]="!wrapText() ? row.Message : ''"
+              [attr.data-testid]="'message-queue-row-message'"
+            >
+              {{ row.Message }}
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="3">
+              @if (!hasQueried()) {
+                <div class="message-queue-empty" [attr.data-testid]="'message-queue-empty-prequery'">
+                  Select one or more message types and click Refresh to load messages.
+                </div>
+              } @else {
+                <div class="message-queue-empty" [attr.data-testid]="'message-queue-empty-postquery'">
+                  No messages to display
+                </div>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+
+    @if (mode() === 'messages') {
+      <div class="message-queue-count-strip" [attr.data-testid]="'message-queue-count-strip'">
+        {{ numberReturned() }} message(s)
+        @if (checkedTypeLabels().length) {
+          &middot; {{ checkedTypeLabels().join(', ') }}
+        }
+      </div>
+    }
+  </div>
+</div>
