@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output, signal } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { MessageQueueBackupLog, MessageQueueMessage } from 'projects/cm-midas-api';
@@ -10,6 +10,15 @@ const TYPE_LABELS: Record<string, string> = {
   H: 'High Priority',
   L: 'Low Priority',
   I: 'Interface',
+};
+
+/** Display label -> chip colour modifier class. Keyed on the label so a raw 'Backup' queue value maps too. */
+const TYPE_CLASSES: Record<string, string> = {
+  Error: 'chip-error',
+  'High Priority': 'chip-high-priority',
+  'Low Priority': 'chip-low-priority',
+  Interface: 'chip-interface',
+  Backup: 'chip-backup',
 };
 
 /**
@@ -43,8 +52,23 @@ export class MessageQueueResultsComponent {
 
   readonly numberReturned = computed(() => this.results()?.length ?? 0);
 
+  /** Current sort, mirrored from p-table's (onSort) to drive the header arrow icons. Seeded to match
+   *  the table's initial sortField="Time" / [sortOrder]="1". */
+  protected readonly sortField = signal('Time');
+
+  protected readonly sortOrder = signal(1);
+
   typeLabel(queueCode: string): string {
     return TYPE_LABELS[queueCode] ?? queueCode;
+  }
+
+  typeClass(queueCode: string): string {
+    return TYPE_CLASSES[this.typeLabel(queueCode)] ?? '';
+  }
+
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
   }
 
   onRowClick(message: MessageQueueMessage): void {
