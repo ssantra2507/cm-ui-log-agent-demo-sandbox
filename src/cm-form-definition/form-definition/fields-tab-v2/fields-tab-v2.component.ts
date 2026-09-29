@@ -2283,6 +2283,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     const memberOfName = row?.get('MemberOf')?.get('Name');
     const ownName = row?.get('Criteria')?.value;
+    // Snapshot for the saved-field refusal below, which puts the row back on the container it already had.
+    const previousMemberOf = row?.get('MemberOf')?.value as { Name: string; OID: string };
     if (newName !== undefined) {
       // A field can never contain itself, so its own name is not a container — it is "no container".
       // `validateMemberOfList` already keeps the row's own name out of the options, so this only ever
@@ -2308,6 +2310,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       ? this.fieldsTab?.getRawValue()?.find((value) => value?.Criteria === selectedName && value?.Criteria !== ownName)
       : undefined;
 
+    if (target && this.isSavedFieldBlockedFromContainer(row, target)) {
+      this.refuseSavedFieldMemberOf(row, target, previousMemberOf);
+      return;
+    }
+
     if (target) {
       row.get('MemberOf')?.get('OID')?.setValue(target.FieldID);
       if (target.MemberOf?.Name && target.MemberOf.Name === ownName) {
@@ -2331,6 +2338,46 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.markRowEdited(row);
     this.invalidateMemberOfOptions();
     this.detectChanges();
+  }
+
+  /**
+   * A field already saved to ^DD (`LocationToStore` stamped) cannot be moved into a container. Legacy
+   * (`UserFormDefinition.vb` `grdFocus_BeforeColUpdate`, `MEMBEROF_COLIDX`) enforces this for GRID only;
+   * AB#1760409 extends it to every `MemberOfTypes` container (GRID, TAB, GROUP). A pick that leaves the
+   * row on the container it already had is not an "add", so it is not refused.
+   */
+  private isSavedFieldBlockedFromContainer(row: FormGroup, target): boolean {
+    return (
+      !!row?.get('LocationToStore')?.value &&
+      MemberOfTypes.includes(target?.ResponseValidation?.Name) &&
+      String(target?.FieldID) !== String(row?.get('MemberOf')?.get('OID')?.value ?? '')
+    );
+  }
+
+  /**
+   * Show legacy's "A saved Field Name cannot be added to a Grid Response Type." (with the container's own
+   * type) and put Member Of back — legacy's `e.CancelAction`. The revert runs on the next tick, like the
+   * excluded-for-new revert in `onResponseTypeChange`: `cm-staticdropdown` is a plain `[value]` input, so
+   * restoring the control in the same tick leaves the binding unchanged and the dropdown keeps showing the
+   * refused pick.
+   */
+  private refuseSavedFieldMemberOf(row: FormGroup, target, previousMemberOf: { Name: string; OID: string }): void {
+    const responseType: string = target?.ResponseValidation?.Name ?? '';
+    const typeLabel = responseType.charAt(0) + responseType.slice(1).toLowerCase();
+    const message = warningMessages.savedFieldMemberOfStart + typeLabel + warningMessages.savedFieldMemberOfEnd;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, false, false);
+    modalOptions.ignoreBackdropClick = true;
+    this.modalService?.show(MessageComponent, modalOptions);
+    setTimeout(() => {
+      this.suppressRowEvents++;
+      try {
+        row.get('MemberOf')?.patchValue({ Name: previousMemberOf?.Name ?? '', OID: previousMemberOf?.OID ?? '' });
+      } finally {
+        this.suppressRowEvents--;
+      }
+      this.invalidateMemberOfOptions();
+      this.detectChanges();
+    });
   }
 
 

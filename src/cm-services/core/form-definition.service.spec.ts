@@ -815,6 +815,36 @@ describe('FormDefinitionService', () => {
       service.validateMemberOfList(rowData, ['Item1'], fieldData);
       expect((service as any).extractDataFromTheList).toHaveBeenCalledWith('GRID', rowData, jasmine.any(Array), fieldData, false);
     });
+
+    /**
+     * AB#1760409 — legacy filters the Member Of list by response type only, never by saved status. A saved
+     * field must still be offered a GRID; picking it is refused at pick time by the Fields tab's modal.
+     */
+    it('offers GRID containers to a saved field whose response type may join a grid', () => {
+      const rowData = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'comment', ResponseValidation: { Name: 'COMMENTS' }, MemberOf: { Name: '' } },
+      };
+      const result = service.validateMemberOfList(rowData, ['Grid', 'Group'], fieldData) as unknown as string[];
+      expect(result).toEqual(['', 'Grid', 'Group']);
+    });
+
+    it('filters a saved row exactly like a new row of the same response type', () => {
+      const savedRow = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'comment', ResponseValidation: { Name: 'COMMENTS' }, MemberOf: { Name: '' } },
+      };
+      const newRow = { value: { ...savedRow.value, LocationToStore: '' } };
+      expect(service.validateMemberOfList(savedRow, ['Grid', 'Group'], fieldData)).toEqual(
+        service.validateMemberOfList(newRow, ['Grid', 'Group'], fieldData),
+      );
+    });
+
+    it('still hides GRID containers from a saved field whose response type cannot join a grid', () => {
+      const rowData = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'Tab', ResponseValidation: { Name: 'TAB' }, MemberOf: { Name: '' } },
+      };
+      const result = service.validateMemberOfList(rowData, ['Grid', 'Group'], fieldData) as unknown as string[];
+      expect(result).toEqual(['', 'Group']);
+    });
   });
 
   // ─── extractDataFromTheList (private) ─────────────────────────────────────
