@@ -268,6 +268,13 @@ export interface EncFacilityChangeState {
   newFacilityName: string;
   /** The picked new facility's dictionary code, needed to rehydrate the control on restore. */
   newFacilityCode: string;
+  /**
+   * The inline "New Facility is required" error text raised by a `changeFacility()` click with nothing
+   * picked, `''` when there is none. Persisted (not just held on the tab component) so that navigating
+   * away — e.g. to Home — and back doesn't silently drop a validation error the user has not yet
+   * resolved; a restore that force-cleared it would make the panel look valid when it isn't.
+   */
+  newFacilityError: string;
   /** True while the side panel is open. */
   panelOpen: boolean;
 }
