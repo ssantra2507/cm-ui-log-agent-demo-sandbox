@@ -443,6 +443,7 @@
                         [theModel]="qualifyingCriteria"
                         [placeHolder]="placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
+                        [active]="activeIndex === 'Qualifying Criteria'"
                         [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
@@ -452,6 +453,7 @@
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
+                        [active]="activeIndex === 'Description'"
                         [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab2"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>

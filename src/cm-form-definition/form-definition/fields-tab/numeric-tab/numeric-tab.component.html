@@ -2,14 +2,16 @@
   <div class="row col-sm-12 col-lg-12 mt-3">
     <div class="col-sm-6 col-lg-6">
       <label class="mb-0">Numeric Format:</label>
-      <cm-dictionary
-        dictionary="FocusEUFNumericValidation"
-        filter=""
-        name="NumericValidation"
-        fieldLabelText="Dictionary: "
-        [detachFromBody]="true"
-        formControlName="NumericValidation"
-      ></cm-dictionary>
+      <div class="form-icon-wrapper">
+        <cm-dictionary
+          dictionary="FocusEUFNumericValidation"
+          filter=""
+          name="NumericValidation"
+          fieldLabelText="Dictionary: "
+          [detachFromBody]="true"
+          formControlName="NumericValidation"
+        ></cm-dictionary>
+      </div>
     </div>
   </div>
 </form>

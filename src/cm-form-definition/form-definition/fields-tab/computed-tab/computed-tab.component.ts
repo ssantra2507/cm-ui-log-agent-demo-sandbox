@@ -50,10 +50,12 @@ export class ComputedTabComponent implements OnInit {
     const midasUser = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
     this.lookUpID = `${midasUser?.SessionID}.${this.fieldTabService?.workId}`;
 
-    // Deliberately no seeded starter row: an auto-added row would be saved back as an empty
-    // `ComputedFields` entry on a definition the user never edited. Neither Field nor Weight is
-    // required, so rows exist only once Add Row is clicked.
     this.computedTab = this.definitionGridData?.get('ComputedFields') as FormArray;
+    // Mirrors `CategoricalTabComponent`: the panel opens on an empty table otherwise, so seed one
+    // row on first render rather than making the user click Add Row before they can configure anything.
+    if (!this.computedTab?.value?.length) {
+      this.addRow();
+    }
 
     this.addRowDisabled = !!this.computedTab?.invalid;
     this.computedTab?.statusChanges?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {

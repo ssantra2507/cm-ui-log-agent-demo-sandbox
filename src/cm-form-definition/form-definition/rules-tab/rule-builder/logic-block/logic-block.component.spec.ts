@@ -254,6 +254,85 @@ describe('LogicBlockComponent', () => {
     });
   });
 
+  // `cm-dictionary`'s `[value]` setter re-runs on every new reference and blanks the typed text for an
+  // empty term, so the getter must hand back the same object while the resolved term is unchanged.
+  describe('fieldTerm getter — stable reference', () => {
+    beforeEach(() => {
+      // A fresh object per call, exactly as the real `fieldTermForId` (`{ ...EMPTY_DICT }`) returns.
+      svc.fieldTermForId.and.callFake(() => ({ OID: 0, Code: '', Name: '' }));
+    });
+
+    it('should return the same empty term reference across reads for a new condition', () => {
+      component.condition = makeCondition();
+      const first = component.fieldTerm;
+      const second = component.fieldTerm;
+      expect(second).toBe(first);
+      expect(first).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should return the same reference for an unchanged backfilled term', () => {
+      component.condition = makeCondition({ FieldID: 7, FieldTerm: { OID: 0, Code: 'C', Name: 'MyField' } });
+      const first = component.fieldTerm;
+      expect(component.fieldTerm).toBe(first);
+      expect(first.OID).toBe(7);
+    });
+
+    it('should return the same reference for a partial term missing Name and Code', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 5 } });
+      const first = component.fieldTerm;
+      component.condition.get('FieldTerm')!.setValue({ OID: 5 });
+      expect(component.fieldTerm).toBe(first);
+    });
+
+    it('should return the new term when the OID changes', () => {
+      component.condition = makeCondition();
+      const empty = component.fieldTerm;
+      const picked = { OID: 9, Code: '', Name: 'Picked' };
+      component.condition.get('FieldTerm')!.setValue(picked);
+      expect(component.fieldTerm).not.toBe(empty);
+      expect(component.fieldTerm).toBe(picked);
+    });
+
+    it('should return the new term when only the Name changes', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 9, Code: '', Name: 'Before' } });
+      const before = component.fieldTerm;
+      const after = { OID: 9, Code: '', Name: 'After' };
+      component.condition.get('FieldTerm')!.setValue(after);
+      expect(component.fieldTerm).not.toBe(before);
+      expect(component.fieldTerm).toBe(after);
+    });
+
+    it('should return the new term when only the Code changes', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 9, Code: 'A', Name: 'F' } });
+      const before = component.fieldTerm;
+      const after = { OID: 9, Code: 'B', Name: 'F' };
+      component.condition.get('FieldTerm')!.setValue(after);
+      expect(component.fieldTerm).not.toBe(before);
+      expect(component.fieldTerm).toBe(after);
+    });
+
+    it('should return a new empty reference after a field is cleared', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 9, Code: '', Name: 'F' } });
+      const picked = component.fieldTerm;
+      component.condition.get('FieldTerm')!.setValue(null);
+      const cleared = component.fieldTerm;
+      expect(cleared).not.toBe(picked);
+      expect(cleared.OID).toBe(0);
+      expect(component.fieldTerm).toBe(cleared);
+    });
+
+    it('should tolerate an undefined resolved term', () => {
+      svc.fieldTermForId.and.returnValue(undefined as unknown as DictTerm);
+      component.condition = makeCondition();
+      expect(component.fieldTerm).toBeUndefined();
+      // With a cached empty term, an undefined resolution compares equal (all fields default) — no churn.
+      svc.fieldTermForId.and.callFake(() => ({ OID: 0, Code: '', Name: '' }));
+      const empty = component.fieldTerm;
+      svc.fieldTermForId.and.returnValue(undefined as unknown as DictTerm);
+      expect(component.fieldTerm).toBe(empty);
+    });
+  });
+
   describe('hasFieldSelected getter', () => {
     it('should return true when FieldID is set', () => {
       component.condition = makeCondition({ FieldID: 1 });
@@ -751,14 +830,44 @@ describe('LogicBlockComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it('should set DictionaryTerm and clear UserEntered on a genuine pick', () => {
+    it('should write the legacy FieldTerm/FieldID/UserEntered slots and clear DictionaryTerm on a genuine pick', () => {
+      // Legacy RADIO GROUP / CATEGORICAL save (UserFormDefinition.vb:15289-15300 / :15032-15080).
+      component['categoricalValueOptions'] = [{ key: 'NEW', text: 'NEW', id: '7' }];
       component.condition = makeCondition({
-        Values: [{ DictionaryTerm: null, UserEntered: 'old' }],
+        Values: [{ DictionaryTerm: { OID: 0, Code: 'OLD', Name: 'OLD' }, UserEntered: 'old' }],
       });
       component.onDictLocalValueChange(0, { OID: 1, Code: 'NEW', Name: 'New Val' });
       const group = component.valuesArray.at(0) as FormGroup;
-      expect((group.get('DictionaryTerm')!.value as DictTerm).Code).toBe('NEW');
-      expect(group.get('UserEntered')!.value).toBe('');
+      expect(group.get('FieldTerm')!.value).toEqual({ OID: 7, Code: '', Name: 'NEW' });
+      expect(group.get('FieldID')!.value).toBe(7);
+      expect(group.get('UserEntered')!.value).toBe('NEW');
+      expect(group.get('DictionaryTerm')!.value).toBeNull();
+    });
+
+    it('should persist FieldTerm.OID/FieldID as 0 when the option carries no id', () => {
+      component['categoricalValueOptions'] = [{ key: 'NEW', text: 'NEW' }];
+      component.condition = makeCondition({ Values: [{}] });
+      component.onDictLocalValueChange(0, { OID: 1, Code: 'NEW', Name: 'NEW' });
+      const group = component.valuesArray.at(0) as FormGroup;
+      expect((group.get('FieldTerm')!.value as DictTerm).OID).toBe(0);
+      expect(group.get('FieldID')!.value).toBe(0);
+      expect(group.get('UserEntered')!.value).toBe('NEW');
+    });
+
+    it('should treat a legacy-saved FieldTerm value as held (echo guard)', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: { OID: 7, Code: '', Name: '50' }, UserEntered: '50' }],
+      });
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onDictLocalValueChange(0, { OID: 1, Code: '50', Name: '50' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should mark the condition dirty on a genuine pick', () => {
+      component.condition = makeCondition({ Values: [{}] });
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onDictLocalValueChange(0, { OID: 1, Code: 'NEW', Name: 'NEW' });
+      expect(spy).toHaveBeenCalled();
     });
   });
 
@@ -952,6 +1061,48 @@ describe('LogicBlockComponent', () => {
       const term = component.dictLocalValueTerm(0);
       expect(term.OID).toBe(1);
       expect(term.Code).toBe('X');
+    });
+
+    it('should resolve the value from FieldTerm.Name (legacy load slot, UserFormDefinition.vb:16571-16575)', () => {
+      component['categoricalValueOptions'] = [
+        { key: '25', text: '25', id: '1' },
+        { key: '50', text: '50', id: '2' },
+      ];
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: { OID: 2, Code: '', Name: '50' }, UserEntered: '50', FieldID: 2 }],
+      });
+      const term = component.dictLocalValueTerm(0);
+      expect(term).toEqual({ OID: 2, Code: '50', Name: '50' });
+    });
+
+    it('should fall back to UserEntered when FieldTerm is absent', () => {
+      component['categoricalValueOptions'] = [{ key: '50', text: '50' }];
+      component.condition = makeCondition({ Values: [{ UserEntered: '50' }] });
+      expect(component.dictLocalValueTerm(0).Code).toBe('50');
+      expect(component.dictLocalValueTerm(0).OID).toBe(1);
+    });
+
+    it('should prefer FieldTerm.Name over a stale DictionaryTerm.Code', () => {
+      component['categoricalValueOptions'] = [
+        { key: 'OLD', text: 'OLD' },
+        { key: 'NEW', text: 'NEW' },
+      ];
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: { OID: 0, Code: '', Name: 'NEW' }, DictionaryTerm: { OID: 0, Code: 'OLD', Name: 'OLD' } }],
+      });
+      expect(component.dictLocalValueTerm(0).Code).toBe('NEW');
+    });
+
+    it('should round-trip: a pick followed by a reload of the saved slots renders the same value', () => {
+      component['categoricalValueOptions'] = [{ key: '50', text: '50', id: '9' }];
+      component.condition = makeCondition({ Values: [{}] });
+      component.onDictLocalValueChange(0, { OID: 1, Code: '50', Name: '50' });
+      const saved = (component.valuesArray.at(0) as FormGroup).getRawValue();
+      // Reopen: only the members legacy persists survive — DictionaryTerm is not round-tripped.
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: saved.FieldTerm, UserEntered: saved.UserEntered, FieldID: saved.FieldID }],
+      });
+      expect(component.dictLocalValueTerm(0).Name).toBe('50');
     });
   });
 
@@ -1435,6 +1586,7 @@ describe('LogicBlockComponent', () => {
 
   describe('refreshCategoricalOptions (private)', () => {
     it('should merge stored DictionaryTerm codes not in the option list', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
       svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'Alpha' }]);
       component.condition = makeCondition({
         FieldID: 1,
@@ -1446,7 +1598,65 @@ describe('LogicBlockComponent', () => {
       expect(component['categoricalValueOptions'][1].key).toBe('B');
     });
 
+    it('should merge a stored FieldTerm value (legacy slot) not in the option list', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'A' }]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [{ FieldTerm: { OID: 3, Code: '', Name: '50' }, UserEntered: '50' }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions']).toEqual([
+        { key: 'A', text: 'A' },
+        { key: '50', text: '50', id: '3' },
+      ]);
+    });
+
+    it('should fall back to FieldID for the folded option id and omit it when none was held', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [
+          { FieldTerm: { OID: 0, Code: '', Name: '50' }, FieldID: 12, UserEntered: '50' },
+          { DictionaryTerm: { OID: 0, Code: 'B', Name: 'B' } },
+        ],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions']).toEqual([
+        { key: '50', text: '50', id: '12' },
+        { key: 'B', text: 'B' },
+      ]);
+    });
+
+    it('should write the held option id when a folded value is re-picked on another In List row', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      component.condition = makeCondition({
+        FieldID: 1,
+        Values: [{ FieldTerm: { OID: 3, Code: '', Name: '50' }, FieldID: 3, UserEntered: '50' }, {}],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      component.onDictLocalValueChange(1, { OID: 1, Code: '50', Name: '50' });
+      const group = component.valuesArray.at(1) as FormGroup;
+      expect(group.get('FieldTerm')!.value).toEqual({ OID: 3, Code: '', Name: '50' });
+      expect(group.get('FieldID')!.value).toBe(3);
+    });
+
+    it('should not fold a non-dictionary row value into the coded domain', () => {
+      svc.conditionValueKind.and.returnValue('text');
+      svc.getCategoricalValueOptions.and.returnValue([]);
+      component.condition = makeCondition({ FieldID: 1, Values: [{ UserEntered: 'free text' }] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(1, 'F')]);
+      component['refreshCategoricalOptions']();
+      expect(component['categoricalValueOptions']).toEqual([]);
+    });
+
     it('should not duplicate codes already in the option list', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
       svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'Alpha' }]);
       component.condition = makeCondition({
         FieldID: 1,
@@ -1582,14 +1792,14 @@ describe('LogicBlockComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    // onDictLocalValueChange: term?.Name ?? '' (line 715)
-    it('onDictLocalValueChange should handle term with undefined Name', () => {
+    // onDictLocalValueChange: the persisted value is the coded key, not the picked term's Name
+    it('onDictLocalValueChange should persist the code even when term Name is undefined', () => {
       component.condition = makeCondition({
         Values: [{ DictionaryTerm: null }],
       });
       component.onDictLocalValueChange(0, { OID: 1, Code: 'NEW', Name: undefined as any });
-      const dt = (component.valuesArray.at(0) as FormGroup).get('DictionaryTerm')!.value as DictTerm;
-      expect(dt.Name).toBe('');
+      const ft = (component.valuesArray.at(0) as FormGroup).get('FieldTerm')!.value as DictTerm;
+      expect(ft.Name).toBe('NEW');
     });
 
     // onDictLookupValueChange: term with no OID (line 734 || 0)
@@ -1645,14 +1855,14 @@ describe('LogicBlockComponent', () => {
       expect(result.Name).toBe('MyField');
     });
 
-    // dictLocalValueTerm: held?.Name ?? '' when the code has no matching option
-    it('dictLocalValueTerm should use empty when held Name is null and code is not in options', () => {
+    // dictLocalValueTerm: the held code is shown as-is when it has no matching option
+    it('dictLocalValueTerm should show the held code when it is not in options', () => {
       component['categoricalValueOptions'] = [{ key: 'X', text: 'XVal' }];
       component.condition = makeCondition({
         Values: [{ DictionaryTerm: { OID: 0, Code: 'Z', Name: null as any } }],
       });
       const term = component.dictLocalValueTerm(0);
-      expect(term.Name).toBe('');
+      expect(term.Name).toBe('Z');
     });
 
     it('dictLocalValueTerm should display the matched option text over a stale held Name', () => {
@@ -1763,6 +1973,7 @@ describe('LogicBlockComponent', () => {
 
     // refreshCategoricalOptions: merged term with null Name → key fallback (line 1003)
     it('refreshCategoricalOptions should use key as text when term Name is null', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
       svc.getCategoricalValueOptions.and.returnValue([]);
       svc.getConditionFieldDomain.and.returnValue([]);
       component.condition = makeCondition({

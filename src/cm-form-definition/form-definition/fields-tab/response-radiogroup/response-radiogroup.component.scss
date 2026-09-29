@@ -45,8 +45,13 @@
   max-height: 4.125rem;
 }
 
+// Fixed height + PrimeNG's default overflow:auto on .p-datatable-wrapper makes it the
+// clipping/positioning boundary for the quick-menu's Floating UI dropdown, hiding
+// "Delete row" etc. behind subsequent rows (see computed-tab.component.scss for the same fix).
 #tblRadiotab .p-datatable > .p-datatable-wrapper {
-  height: 14.3rem !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .sympl-list-item__content--expanded {
@@ -86,10 +91,6 @@
 
 .grid-row-width {
   width: 100% !important;
-}
-
-.p-datatable > .p-datatable-wrapper {
-  height: 13rem !important;
 }
 
 //----------------
@@ -152,6 +153,18 @@
   text-overflow: ellipsis;
   padding: 0.5rem 0.5rem;
   white-space: nowrap;
+}
+
+// The last cell hosts the row quick-menu, whose dropdown is rendered inside it and positioned by
+// Floating UI — so the `overflow: hidden` above (there to ellipsise long cell text) made this cell the
+// menu's clipping boundary. With no room inside a ~2rem-tall cell the menu flipped upward and was cut
+// down to an empty white sliver beside the trigger, which is why "Duplicate row" / "Delete row" were
+// nowhere to be seen. The cell is empty apart from the trigger, so there is no text here to ellipsise
+// and nothing else to keep in. Companion to the `.p-datatable-wrapper` rule above: both exist to remove
+// a clipping box between the trigger and the page, and `categorical-tab` needs only the latter because
+// it never added a blanket cell `overflow`.
+#tblRadiotab .p-datatable-tbody > tr > td.ellipse-icon-column {
+  overflow: visible !important;
 }
 
 tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {

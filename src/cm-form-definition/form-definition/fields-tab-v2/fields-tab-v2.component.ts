@@ -31,7 +31,11 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
+import {
+  countInlineErrors,
+  PROBLEMS_FOUND_TOAST_TITLE,
+  showProblemsFoundToast,
+} from 'src/cm-core/classes/grid-messages';
 import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -91,21 +95,32 @@ const DICTIONARY_RESPONSE_TYPES = new Set(['DROP DOWN SINGLE SELECT', 'SELECT SI
 const DEFAULT_FOCUS_DICTIONARY = { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' };
 
 /**
- * Response types that are incomplete until their Customizations panel is filled in: the Computed
- * (Calculation) reference-field table, the Categorical / Radio Group tables and the Elapsed family's
- * start/end fields. Picking one of these is what makes the panel mandatory, so `onResponseTypeChange`
- * opens it rather than leaving a half-configured field behind a collapsed chevron.
+ * Of the dictionary types, SELECT SINGLE / SELECT MULTIPLE require the user to actually pick a dictionary
+ * — `syncDefaultDictionary` must not silently default these the way it does DROP DOWN SINGLE SELECT, and
+ * `FieldTabService.dictionaryRequiredForSelectTypes` enforces it on `MidicDictionary`. That makes their
+ * panel mandatory too — see `CONFIG_REQUIRED_RESPONSE_TYPES`.
+ */
+const MANDATORY_DICTIONARY_RESPONSE_TYPES = new Set(['SELECT SINGLE', 'SELECT MULTIPLE']);
+
+/**
+ * Response types that are incomplete until their Customizations panel is filled in: the Categorical /
+ * Radio Group tables, the Elapsed family's start/end fields, and SELECT SINGLE / SELECT MULTIPLE's
+ * dictionary. Picking one of these is what makes the panel mandatory, so `onResponseTypeChange` opens it
+ * rather than leaving a half-configured field behind a collapsed chevron.
  *
- * Deliberately *not* the dictionary types: `syncDefaultDictionary` already writes a usable default for
- * those, so their panel is optional.
+ * Deliberately *not* DROP DOWN SINGLE SELECT: `syncDefaultDictionary` still writes a usable default for
+ * that type, so its panel stays optional. Also deliberately not Computed: its reference-field table has no
+ * required fields (`FieldTabService.getComputedGroup`), so a COMPUTED row is already valid with an empty
+ * table and does not need the panel forced open.
  */
 const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
-  'COMPUTED',
   'CATEGORICAL',
   'RADIO GROUP',
   'ELAPSED DAYS',
   'ELAPSED TIME',
   'ELAPSED COMBINED DAYS/TIME',
+  'SELECT SINGLE',
+  'SELECT MULTIPLE',
 ]);
 
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
@@ -543,9 +558,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * restricted to the single-select list, because widening it would orphan the stored value.
    */
   public responseTypeOptionsFor(row: FormGroup): ResponseTypeOption[] {
-    const current = row?.get('ResponseValidation')?.get('Name')?.value;
-    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
-    if (row?.get('LocationToStore')?.value && isSingle) {
+    if (this.isStoredSingleSelectRow(row)) {
       return this.singleResponseTypes();
     }
     return this.isRdeForm ? this.rdeResponseTypes() : this.responseTypes();
@@ -553,12 +566,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /** `responseTypeOptionsFor`, but as the `{key, text}` options `sympl-dropdown` takes. */
   public responseTypeItemsFor(row: FormGroup): ISymplDropdownOption[] {
-    const current = row?.get('ResponseValidation')?.get('Name')?.value;
-    const isSingle = current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
-    if (row?.get('LocationToStore')?.value && isSingle) {
+    if (this.isStoredSingleSelectRow(row)) {
       return this.singleResponseTypeItems();
     }
     return this.isRdeForm ? this.rdeResponseTypeItems() : this.responseTypeItems();
+  }
+
+  /**
+   * A saved (`LocationToStore`) row whose type is single-select — or has just been cleared. A saved row
+   * of any other storing type is locked (`isResponseTypeLocked`) and cannot be cleared, so a saved row
+   * the user *has* blanked was single-select; keeping it on the single-select list means re-picking a
+   * type cannot widen it to one that orphans the stored value.
+   */
+  private isStoredSingleSelectRow(row: FormGroup): boolean {
+    const current = row?.get('ResponseValidation')?.get('Name')?.value;
+    const isSingle = !current || current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
+    return !!row?.get('LocationToStore')?.value && isSingle;
   }
 
 
@@ -986,8 +1009,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Refuse a row-creating action while the open Customizations panel holds unresolved errors, and take
-   * the user to what they have to fix.
+   * Refuse a row-creating action while the open Customizations panel holds unresolved errors — or is an
+   * elapsed row still missing an operand (`blockedByIncompleteElapsedPanel`) — and take the user to what
+   * they have to fix.
    *
    * Adding a field on top of an uncommitted panel is the one case the shell's own `Add Row` button
    * cannot catch: it is disabled on `FieldTabService.tabvalid`, which this component publishes from
@@ -1000,13 +1024,42 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private blockedByOpenPanel(): boolean {
     const blocking = this.blockingPanelRow(null);
-    if (!blocking) {
+    if (blocking) {
+      this.revealBlockingPanel(blocking);
+      // Deferred a tick so the errors `revealBlockingPanel` just revealed have rendered before they are
+      // counted for the toast's wording ("A problem was found" vs "Multiple problems found").
+      setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+      return true;
+    }
+    return this.blockedByIncompleteElapsedPanel();
+  }
+
+  /**
+   * Refuse a row-creating action while the open panel is an elapsed row (ELAPSED DAYS / TIME / COMBINED
+   * DAYS-TIME) with no start or end field selected.
+   *
+   * Kept out of `blockingPanelRow` on purpose. Nothing on an elapsed row is an Angular validator (see
+   * `FieldTabService.isElapsedOperandMissing`), so the row is not INVALID and this is not a reason to
+   * refuse to *give up* the panel — leaving the row incomplete stays allowed, and is what the existing
+   * leave-row warning (`ResponseTypeSubtabConfigComponent.selectMultple`) and the save gate
+   * (`FormDefinitionComponent.validateElapsedOperands`) are for. What it must not do is let another field
+   * be stacked on top of a calculated field that can never compute, while the user is still in it.
+   *
+   * The message is the row's own warning rather than `showProblemsFoundToast`'s count: the elapsed panel
+   * renders no inline error, so there is nothing for `countInlineErrors` to find and nothing the reveal
+   * on its own would make visible.
+   */
+  private blockedByIncompleteElapsedPanel(): boolean {
+    const row = this.openConfigRow();
+    if (!row || this.isInquiryMode()) {
       return false;
     }
-    this.revealBlockingPanel(blocking);
-    // Deferred a tick so the errors `revealBlockingPanel` just revealed have rendered before they are
-    // counted for the toast's wording ("A problem was found" vs "Multiple problems found").
-    setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+    const warning = this.fieldTabService?.getElapsedRowWarning?.(row);
+    if (!warning) {
+      return false;
+    }
+    this.revealBlockingPanel(row);
+    this.toastService?.genericToast(PROBLEMS_FOUND_TOAST_TITLE, warning, 'error');
     return true;
   }
 
@@ -1299,8 +1352,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled;
   }
 
-  /** Response type is fixed once the field is stored in a way that makes the type load-bearing. */
+  /**
+   * Response type is fixed once the field is stored in a way that makes the type load-bearing.
+   *
+   * A cleared type is not a locking type: the service tests the *current* name against the changeable
+   * list, and `''` is not on it, so a saved single-select row the user blanked would lock itself on
+   * focus-out with no way to pick a type again (and fail the Required save gate). Only the row-level
+   * locks (inquiry, system field, RDE facility) apply to a blank type.
+   */
   public isResponseTypeLocked(row: AbstractControl): boolean {
+    if (!row?.get('ResponseValidation')?.get('Name')?.value) {
+      return !!this.fieldTabService?.fieldDisableCheck(row, this.isInquiryMode(), this.isRdeForm);
+    }
     return !!this.fieldTabService?.isResponseTypeDisabled(row, this.isInquiryMode(), this.isRdeForm);
   }
 
@@ -1594,6 +1657,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.blockedByOpenPanel()) {
       return;
     }
+    // The panel survived the guard above, so it is clean — and a clean panel has nothing left to hold the
+    // user: the new row is what they are being taken to (`scheduleRevealAndFocus` puts the caret in its
+    // Field Name), and leaving a second editing surface open behind it means two rows claim to be the one
+    // being edited. Closing here rather than in `blockedByOpenPanel` keeps that guard a pure predicate,
+    // which the duplicate/copy-from callers rely on.
+    this.closeOpenConfigPanel();
     const index = Math.min(Math.max(at, 0), this.fieldsTab?.length ?? 0);
     let row: FormGroup;
     this.suppressRowEvents++;
@@ -1893,6 +1962,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Snapshot of the whole term, not just its `Name`: the excluded-for-new branch below puts the row back
     // the way it was, and `ResponseValidation` carries the `OID` and `Code` the save payload needs beside it.
     const previousTerm = responseValidation?.value as { Name: string; OID: string; Code: string };
+    // Echo guard, like `onMemberOfChange`'s: the dropdown echoes every `[value]` write back as a change,
+    // so the post-save re-render of an edited row lands here with the type it already has. Carrying on
+    // would re-flag the row Edited and leave the pill's save icon up after a successful save (Bug 1765430).
+    if (value !== undefined && value !== '' && value === previous) {
+      return;
+    }
     if (value !== undefined) {
       this.suppressRowEvents++;
       try {
@@ -1958,10 +2033,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // recheck, or the row's status keeps whatever the previous type left behind and the save gate reads it
     // as clean. `emitEvent: false` still propagates the new status up to the row and the FormArray.
     row?.get('CategoricalSourceField')?.updateValueAndValidity({ emitEvent: false });
+    // Same reasoning, for `dictionaryRequiredForSelectTypes`: switching a row into (or out of) SELECT
+    // SINGLE / SELECT MULTIPLE has to ask `MidicDictionary` to recheck itself against the new type.
+    row?.get('MidicDictionary')?.updateValueAndValidity({ emitEvent: false });
     this.publishTabValidity();
     this.detectChanges();
     // The panel is where this type's required configuration lives, so it is opened for the user rather
-    // than left behind a chevron — a Computed field with no reference rows, or an Elapsed field with no
+    // than left behind a chevron — a Categorical field with no source field, or an Elapsed field with no
     // start/end, is only invalid *once the panel has been visited*, which is how such a row used to reach
     // save. See `CONFIG_REQUIRED_RESPONSE_TYPES`.
     if (selected !== previous && CONFIG_REQUIRED_RESPONSE_TYPES.has(selected)) {
@@ -1991,7 +2069,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       return;
     }
-    if (dictionary && !(+dictionary.value?.OID > 0)) {
+    // A named `OID: 0` term is a DataVision dictionary (see `FieldTabService.midicDictionaryRequired`);
+    // legacy keeps it and only defaults an empty term (`Focus/UserFormDefinition.vb:7712`).
+    if (dictionary && !(+dictionary.value?.OID > 0) && !MANDATORY_DICTIONARY_RESPONSE_TYPES.has(responseType) && !dictionary.value?.Name) {
       this.suppressRowEvents++;
       try {
         dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY });
@@ -2024,6 +2104,90 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       row.get('Active')?.setValue(checked);
     }
     this.markRowEdited(row);
+    this.selectDeselectActiveItem(row);
+  }
+
+  /**
+   * Deactivating a container that already has members is confirmed first, mirroring the legacy tab's
+   * `FieldsTabComponent.selectDeselectActiveItem`: turning a container off silently would deactivate
+   * everything inside it with no way to tell the user why their fields just went read-only.
+   *
+   * Every other case — reactivating a container, or deactivating one that isn't a used container (no
+   * members to warn about) — cascades with no prompt, mirroring the row's own new `Active` value rather
+   * than forcing it true: a container being turned off must turn its members off too, not on.
+   * `cascadeActiveValue` no-ops for a row that turns out to have no live members, so calling it
+   * unconditionally here is safe.
+   */
+  private selectDeselectActiveItem(row: FormGroup): void {
+    const criteria = row?.get('Criteria')?.value;
+    const isDeactivatingUsedContainer =
+      row?.get('Active')?.value === false &&
+      criteria !== '' &&
+      this.fieldTabService?.isItContainerField(row, this.fieldsTab?.controls ?? []) &&
+      this.memberOfNameSet.has(criteria);
+
+    if (!isDeactivatingUsedContainer) {
+      this.cascadeActiveValue(criteria, !!row?.get('Active')?.value);
+      this.finishActiveChange();
+      return;
+    }
+
+    const message = warningMessages?.warningStart + criteria + warningMessages?.activeChangeWarning;
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    const onHide = this.modalService?.onHide?.subscribe(() => {
+      onHide?.unsubscribe();
+      if (this.fieldTabService?.modalServiceResposeCheck(modalRef)) {
+        this.cascadeActiveValue(criteria, false);
+      } else {
+        this.suppressRowEvents++;
+        try {
+          row.get('Active')?.setValue(true);
+        } finally {
+          this.suppressRowEvents--;
+        }
+      }
+      this.finishActiveChange();
+    });
+  }
+
+  /**
+   * Push `active` onto every direct and indirect member of the container named `criteria`, and flag
+   * the save-time "an Active checkbox changed" warning the shell reads off
+   * `FormDefinitionService.fieldActiveStatusChanged` (`validateAnyActiveStatusChange`) for members that
+   * actually moved — mirrors the legacy tab's `setActiveChekBoxStatus` / `updateActiveCheckStatus` pair.
+   * Only a *saved* definition (`formOID > 0`) sets the flag, matching the legacy guard.
+   */
+  private cascadeActiveValue(criteria: string, active: boolean): void {
+    if (!criteria) {
+      return;
+    }
+    this.fieldsTab?.controls?.forEach((control) => {
+      const child = control as FormGroup;
+      if (child.get('MemberOf')?.get('Name')?.value !== criteria) {
+        return;
+      }
+      child.get('Edited')?.setValue(true);
+      if (this.formOID > 0) {
+        this.formDefinitionService.fieldActiveStatusChanged = true;
+      }
+      this.suppressRowEvents++;
+      try {
+        child.get('Active')?.setValue(active);
+      } finally {
+        this.suppressRowEvents--;
+      }
+      const childCriteria = child.get('Criteria')?.value;
+      if (childCriteria && this.memberOfNameSet.has(childCriteria)) {
+        this.cascadeActiveValue(childCriteria, active);
+      }
+    });
+  }
+
+  /** Re-derive editability across the grid and republish validity once an Active toggle has settled. */
+  private finishActiveChange(): void {
     const deactivated = this.deactivatedNames();
     this.fieldsTab?.controls?.forEach((control) => this.applyActiveEnablement(control as FormGroup, deactivated));
     this.publishTabValidity();

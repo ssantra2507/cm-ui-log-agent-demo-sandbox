@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -132,6 +132,14 @@ describe('FieldsTabV2Component', () => {
             // the set of deactivated field names rather than letting each call rescan the whole field set.
             isParentDeactivated: (row: FormGroup, fieldsTab: FormArray, deactivatedFieldNames?: Set<string>) =>
               !!deactivatedFieldNames && deactivatedFieldNames.has(row?.get('MemberOf')?.get('Name')?.value),
+            // Mirrors the real service: a row is a container when some other row's MemberOf names it.
+            isItContainerField: (selectedField: FormGroup, memberOfData: AbstractControl[]) =>
+              (memberOfData ?? []).some(
+                (data) =>
+                  data?.get('MemberOf')?.get('Name')?.value !== '' &&
+                  selectedField?.get('Criteria')?.value !== '' &&
+                  data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
+              ),
             isResponseTypeDisabled: () => false,
             fieldFacilityCheckForRDE: () => false,
             // Panel-only validity: the real service clones the row through populateFieldTable and drops
@@ -1456,12 +1464,24 @@ describe('FieldsTabV2Component', () => {
    * view; a disabled button could never run it.
    */
   describe('row creation guard', () => {
-    let service: { customizeFormValidate: (row: FormGroup) => FormGroup };
+    let service: {
+      customizeFormValidate: (row: FormGroup) => FormGroup;
+      getElapsedRowWarning?: (row: FormGroup) => string | null;
+    };
     let toast: jasmine.Spy;
 
     /** Make every panel report invalid, as a required Calculation Field/Weight left blank would. */
     const blockPanels = (): void => {
       service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
+    };
+
+    /**
+     * Stand in for the row's elapsed verdict. Stubbed rather than seeded from an ELAPSED DAYS row because
+     * the derivation itself (which operand controls each type reads, what counts as "never picked") is
+     * `field-tab.service.spec.ts`'s to cover; what matters here is what the guard does with the answer.
+     */
+    const setElapsedWarning = (warning: string | null): void => {
+      service.getElapsedRowWarning = () => warning;
     };
 
     /**
@@ -1562,15 +1582,34 @@ describe('FieldsTabV2Component', () => {
       expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(a));
     });
 
-    it('still adds a row when the open panel has nothing unresolved', () => {
+    it('still adds a row when the open panel has nothing unresolved, and closes that panel', () => {
+      // A clean panel has nothing left to hold the user, and the added row is the one they are being taken
+      // to — so leaving it open would put two rows on screen both claiming to be the one being edited.
       const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
       component.onRowExpanded({ key: component.rowKey(a) });
-      stubGrid();
+      const grid = stubGrid();
 
       component.addRow();
 
       expect(component.fieldsTab.length).toBe(2);
       expect(toast).not.toHaveBeenCalled();
+      expect(grid.collapseRow).toHaveBeenCalledWith(component.rowKey(a));
+      expect(a.get('isCustomize')?.value).toBeFalse();
+      expect(component['openConfigRow']()).toBeNull();
+      expect(component.configReady()).toBeFalse();
+    });
+
+    it('leaves a broken panel open and the row uninserted, rather than closing it to add', () => {
+      // The pair of the test above: the close is conditional on the panel being clean, so the refusal path
+      // must not have collapsed anything on its way out.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const grid = openBrokenPanelOn(a);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.collapseRow).not.toHaveBeenCalled();
+      expect(a.get('isCustomize')?.value).toBeTrue();
     });
 
     it('refuses to duplicate a row while a panel elsewhere is unresolved', () => {
@@ -1613,6 +1652,39 @@ describe('FieldsTabV2Component', () => {
       expect(title).toBe(PROBLEMS_FOUND_TOAST_TITLE);
       expect(type).toBe('error');
     }));
+
+    it('refuses the add while the open panel is an elapsed row with no start/end field picked', () => {
+      // An elapsed row carries no validator, so `customizeFormValidate` reports it clean — the only thing
+      // that knows it cannot calculate is `FieldTabService.getElapsedRowWarning`.
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      const grid = stubGrid();
+      setElapsedWarning('No start/end date defined for A. Calculation will not be performed.');
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(1);
+      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
+      // The elapsed panel renders no inline error, so the toast names the missing operands itself rather
+      // than counting what the reveal made visible — there would be nothing to count.
+      expect(toast).toHaveBeenCalledWith(
+        PROBLEMS_FOUND_TOAST_TITLE,
+        'No start/end date defined for A. Calculation will not be performed.',
+        'error'
+      );
+    });
+
+    it('adds the row once the open elapsed panel has both its operands', () => {
+      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+      component.onRowExpanded({ key: component.rowKey(a) });
+      stubGrid();
+      setElapsedWarning(null);
+
+      component.addRow();
+
+      expect(component.fieldsTab.length).toBe(2);
+      expect(toast).not.toHaveBeenCalled();
+    });
 
     it('reports the blocking panel to the shell’s Preview and reveals it too', () => {
       // `hasBlockingOpenPanel` is the shell's Preview gate — Preview bypasses the save path entirely, so
@@ -1714,8 +1786,10 @@ describe('FieldsTabV2Component', () => {
     it(
       'leaves the panel closed for a type that configures itself',
       fakeAsync(() => {
-        // DATE needs nothing from the panel, and SELECT MULTIPLE gets a default dictionary written by
-        // `syncDefaultDictionary` — opening for either would just be in the user's way.
+        // DATE needs nothing from the panel, and DROP DOWN SINGLE SELECT gets a default dictionary written
+        // by `syncDefaultDictionary` — opening for either would just be in the user's way. (SELECT SINGLE /
+        // SELECT MULTIPLE are *not* defaulted, so their panel is mandatory — see
+        // `MANDATORY_DICTIONARY_RESPONSE_TYPES`.)
         const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
 
         component.onResponseTypeChange(row, 'DATE');
@@ -1723,7 +1797,7 @@ describe('FieldsTabV2Component', () => {
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();
 
-        component.onResponseTypeChange(row, 'SELECT MULTIPLE');
+        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
         grid = stubGrid();
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();
@@ -2002,6 +2076,119 @@ describe('FieldsTabV2Component', () => {
       component.onResponseTypeChange(row, undefined);
 
       expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('12');
+    });
+
+    /**
+     * Bug 1765430 - the dropdown echoes every `[value]` write back as a change, so the post-save re-render of
+     * an edited row calls in with the type the row already has. That must not re-dirty the saved form.
+     */
+    describe('echo guard (Bug 1765430)', () => {
+      it('ignores an echo of the type the row already has', () => {
+        component.responseTypes.set([{ DisplayValue: 'TEXT', OID: '12', Code: 'TXT' }]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'TEXT' });
+        component.fieldsTab.markAsPristine();
+
+        component.onResponseTypeChange(row, 'TEXT');
+
+        expect(row.get('Edited')?.value).toBeFalse();
+        expect(row.dirty).toBeFalse();
+        expect(component.fieldsTab.dirty).toBeFalse();
+        // Returned before the option lookup, so nothing was patched back either.
+        expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('');
+      });
+
+      it('treats an empty echo onto a null type as no change', () => {
+        const [row] = seedRows({ Criteria: 'A' });
+        row.get('ResponseValidation')?.get('Name')?.setValue(null);
+        component.fieldsTab.markAsPristine();
+
+        component.onResponseTypeChange(row, '');
+
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBeNull();
+        expect(row.get('Edited')?.value).toBeFalse();
+        expect(row.dirty).toBeFalse();
+      });
+
+      it('still flags the row edited and dirty for a real type change', () => {
+        component.responseTypes.set([
+          { DisplayValue: 'TEXT', OID: '12', Code: 'TXT' },
+          { DisplayValue: 'NUMERIC', OID: '13', Code: 'NUM' },
+        ]);
+        const [row] = seedRows({ Criteria: 'A', ResponseType: 'TEXT' });
+        component.fieldsTab.markAsPristine();
+
+        component.onResponseTypeChange(row, 'NUMERIC');
+
+        expect(row.get('ResponseValidation')?.get('Name')?.value).toBe('NUMERIC');
+        expect(row.get('ResponseValidation')?.get('OID')?.value).toBe('13');
+        expect(row.get('Edited')?.value).toBeTrue();
+        expect(row.dirty).toBeTrue();
+        expect(component.fieldsTab.dirty).toBeTrue();
+      });
+    });
+
+    /**
+     * Bug 1765555 — `syncDefaultDictionary` must not clobber a DataVision dictionary
+     * (`{OID: 0, Name: 'ANTIBIOTICS'}`) when a response-type change leaves the row on a
+     * dictionary-backed type. Legacy keeps the named dictionary; only a completely empty term
+     * should be replaced with the FOCUS-SUBCRITERIA default
+     * (`Focus/UserFormDefinition.vb:7712-7718`).
+     */
+    describe('syncDefaultDictionary keeps DataVision dictionaries (Bug 1765555)', () => {
+      /** Build a row with `MidicDictionary` and `DictTermsToUse` controls attached. */
+      const rowWithDict = (responseType: string, dict: unknown, terms: unknown = null): FormGroup => {
+        const row = realRow({ Criteria: 'A', FieldID: 1, ResponseType: responseType });
+        row.addControl('MidicDictionary', new FormControl(dict));
+        row.addControl('DictTermsToUse', new FormControl(terms));
+        component.fieldsTab.push(row);
+        return row;
+      };
+
+      it('does not replace a DataVision dictionary when the type stays dictionary-backed', () => {
+        // e.g. FD 76 — SELECT SINGLE row with {OID: 0, Name: 'ANTIBIOTICS'} loaded from legacy.
+        // Switching to SELECT MULTIPLE must not discard it.
+        const row = rowWithDict('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+        component.responseTypes.set([{ DisplayValue: 'SELECT MULTIPLE', OID: '9', Code: 'SM' }]);
+
+        component.onResponseTypeChange(row, 'SELECT MULTIPLE');
+
+        expect(row.get('MidicDictionary')?.value?.Name).toBe('ANTIBIOTICS');
+        expect(row.get('MidicDictionary')?.value?.OID).toBe(0);
+      });
+
+      it('defaults an empty dictionary to FOCUS-SUBCRITERIA when the type is dictionary-backed', () => {
+        // The row has never had a dictionary set: syncDefaultDictionary must supply the default.
+        // DROP DOWN SINGLE SELECT is the one dictionary type that is defaulted rather than mandatory.
+        const row = rowWithDict('TEXT', '');
+        component.responseTypes.set([{ DisplayValue: 'DROP DOWN SINGLE SELECT', OID: '7', Code: 'DD' }]);
+
+        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
+
+        const dict = row.get('MidicDictionary')?.value;
+        expect(dict?.OID).toBe(236);
+        expect(dict?.Name).toBe('FOCUS-SUBCRITERIA');
+        expect(row.get('DictTermsToUse')?.value).toBe('All');
+      });
+
+      it('leaves an empty dictionary empty for SELECT SINGLE, which requires the user to pick one', () => {
+        const row = rowWithDict('TEXT', '');
+        component.responseTypes.set([{ DisplayValue: 'SELECT SINGLE', OID: '8', Code: 'SS' }]);
+
+        component.onResponseTypeChange(row, 'SELECT SINGLE');
+
+        expect(row.get('MidicDictionary')?.value).toBe('');
+        expect(row.get('DictTermsToUse')?.value).toBeNull();
+      });
+
+      it('clears the dictionary when switching away from a dictionary-backed type', () => {
+        const row = rowWithDict('SELECT SINGLE', { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' }, 'All');
+        component.responseTypes.set([{ DisplayValue: 'TEXT', OID: '2', Code: 'TX' }]);
+
+        component.onResponseTypeChange(row, 'TEXT');
+
+        expect(row.get('MidicDictionary')?.value).toBe('');
+        expect(row.get('DictTermsToUse')?.value).toBeNull();
+      });
     });
   });
 
@@ -2971,14 +3158,102 @@ describe('FieldsTabV2Component', () => {
   });
 
   describe('response type lock', () => {
-    it('defers entirely to FieldTabService.isResponseTypeDisabled', () => {
+    it('defers to FieldTabService.isResponseTypeDisabled when a type is set', () => {
       const isResponseTypeDisabled = spyOn(TestBed.inject(FieldTabService), 'isResponseTypeDisabled').and.returnValue(
         true as never,
       );
-      const [row] = seedRows({ Criteria: 'A' });
+      const [row] = seedRows({ Criteria: 'A', ResponseType: 'TEXT' });
 
       expect(component.isResponseTypeLocked(row)).toBeTrue();
       expect(isResponseTypeDisabled).toHaveBeenCalledWith(row, false, false);
+    });
+
+    /**
+     * A saved single-select row the user blanked: the service would lock it (`''` is not on its changeable
+     * list), leaving no way to pick a type again. A blank type only takes the row-level locks.
+     */
+    it('does not lock a cleared type through the response-type rule', () => {
+      const service = TestBed.inject(FieldTabService);
+      const isResponseTypeDisabled = spyOn(service, 'isResponseTypeDisabled').and.returnValue(true as never);
+      const fieldDisableCheck = spyOn(service, 'fieldDisableCheck').and.returnValue(false as never);
+      const [row] = seedRows({ Criteria: 'A', ResponseType: 'SELECT SINGLE' });
+      row.get('LocationToStore')?.setValue('STORED');
+      row.get('ResponseValidation')?.get('Name')?.setValue('');
+
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+      expect(isResponseTypeDisabled).not.toHaveBeenCalled();
+      expect(fieldDisableCheck).toHaveBeenCalledWith(row, false, false);
+    });
+
+    it('still applies the row-level locks to a cleared type', () => {
+      spyOn(TestBed.inject(FieldTabService), 'fieldDisableCheck').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A' });
+
+      expect(component.isResponseTypeLocked(row)).toBeTrue();
+    });
+
+    it('treats a null response type name as cleared', () => {
+      const fieldDisableCheck = spyOn(TestBed.inject(FieldTabService), 'fieldDisableCheck').and.returnValue(
+        false as never,
+      );
+      const [row] = seedRows({ Criteria: 'A' });
+      row.get('ResponseValidation')?.get('Name')?.setValue(null);
+
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+      expect(fieldDisableCheck).toHaveBeenCalled();
+    });
+
+    it('does not lock and does not throw for a null row', () => {
+      expect(component.isResponseTypeLocked(null as never)).toBeFalse();
+    });
+
+    it('is not locked when the service is absent', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      (component as unknown as { fieldTabService: unknown }).fieldTabService = undefined;
+
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+      row.get('ResponseValidation')?.get('Name')?.setValue('TEXT');
+      expect(component.isResponseTypeLocked(row)).toBeFalse();
+    });
+  });
+
+  describe('response type options for a stored row the user cleared', () => {
+    beforeEach(() => {
+      component.singleResponseTypes.set([{ DisplayValue: 'SELECT SINGLE' }]);
+      component.responseTypes.set([{ DisplayValue: 'TEXT' }]);
+    });
+
+    /** Re-picking a type must not widen a saved single-select row to one that orphans the stored value. */
+    it('keeps a cleared stored row on the single-select list', () => {
+      const row = realRow({ ResponseType: 'SELECT SINGLE' });
+      row.get('LocationToStore')?.setValue('STORED');
+      row.get('ResponseValidation')?.get('Name')?.setValue('');
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.singleResponseTypes());
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'SELECT SINGLE', text: 'SELECT SINGLE' }]);
+    });
+
+    it('keeps a stored row with a null type on the single-select list', () => {
+      const row = realRow();
+      row.get('LocationToStore')?.setValue('STORED');
+      row.get('ResponseValidation')?.get('Name')?.setValue(null);
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.singleResponseTypes());
+    });
+
+    it('offers the full list to a cleared row that was never stored', () => {
+      const row = realRow();
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.responseTypes());
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
+    });
+
+    it('offers the full list to a stored row of a non-single type', () => {
+      const row = realRow({ ResponseType: 'TEXT' });
+      row.get('LocationToStore')?.setValue('STORED');
+
+      expect(component.responseTypeOptionsFor(row)).toBe(component.responseTypes());
+      expect(component.responseTypeItemsFor(row)).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
     });
   });
 
