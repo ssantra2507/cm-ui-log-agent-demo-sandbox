@@ -98,7 +98,7 @@ cm-user-definition {
   .user-definition__header-card {
     flex: 0 0 auto;
     overflow: visible;
-    padding: .5rem 0;
+    padding: 0.5rem 0;
 
     .form-area {
       flex: 0 0 auto;
@@ -422,6 +422,13 @@ cm-user-definition {
   }
 
   /*
+   * Some tabs have multiple sections where padding the top and bottom of the section is not needed.
+   */
+  .user-definition-top-section {
+    padding-top: 0 !important;
+  }
+
+  /*
    * Section band and title used by all seven tab components. They live here, not in each tab, because
    * none of the tabs ships its own stylesheet — this component's ViewEncapsulation.None styles are what
    * reach the projected tab content, so deleting these rules would silently strip the padding and
@@ -429,7 +436,10 @@ cm-user-definition {
    * inside, so nothing leaks to other screens.
    */
   .user-definition-section {
-    padding: 0.75rem 0 1.75rem 0;
+    padding: 0.75rem 0 0.75rem 0;
+    label {
+      padding-top: 0 !important;
+    }
   }
 
   /*
@@ -522,7 +532,6 @@ cm-user-definition {
   .user-definition-tree-hint {
     font-size: 0.8125rem;
     color: var(--alloy-alias-color-text-midtone);
-    margin-bottom: 0.5rem;
   }
 
   .user-definition-tree-hint-title {

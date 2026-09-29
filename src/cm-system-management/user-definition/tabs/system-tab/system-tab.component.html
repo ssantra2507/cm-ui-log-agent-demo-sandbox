@@ -3,8 +3,8 @@
   [formGroup]="theForm"
   [attr.data-testid]="testIds.root"
 >
-  <div class="user-definition-section">
-    <div class="row"> 
+  <div class="user-definition-section user-definition-top-section">
+    <div class="row">
       <!-- Plain checkbox, same fix as the User tab / header's Locked Out — reuses .user-definition-checkbox from user-definition.component.scss. -->
       <div class="col-auto user-definition-checkbox user-definition-checkbox--top">
         <input
@@ -34,18 +34,18 @@
   </div>
 
   @if (hasPasswordSecurityOnly) {
-    <!--
+  <!--
       Legacy hides the trees entirely for a PASSWORD-CHANGE-only administrator and leaves the record's
       securities alone on save. Saying so is better than an empty panel the user might read as "this user
       has no securities" and then save over.
     -->
-    <sympl-message-bar
-      type="info"
-      message="Your access to User Definition covers password maintenance only. This user's securities are shown to no one here and are left unchanged when you save."
-    ></sympl-message-bar>
+  <sympl-message-bar
+    type="info"
+    message="Your access to User Definition covers password maintenance only. This user's securities are shown to no one here and are left unchanged when you save."
+  ></sympl-message-bar>
   } @else {
-    <div class="user-definition-section user-definition-section--tree">
-      <!--
+  <div class="user-definition-section user-definition-section--tree">
+    <!--
         The tree stays rendered whatever System Manager is set to. It used to be replaced by a message bar
         while the box was checked, on the grounds that the save writes the single SYSTEM MANAGER security and
         the tree's contents are discarded — that IS still what persists (see the .ts), but hiding the tree
@@ -53,25 +53,25 @@
         left an unchecking user staring at an empty tree. The box now behaves as a select-all over the tree
         and the bar explains what actually gets stored.
       -->
-      @if (theForm.get('SystemManager')?.value === true) {
-        <sympl-message-bar
-          type="info"
-          message="System Manager grants every function, and that is what is saved — the individual securities below are shown ticked to say so. Clear any one of them to switch this user to a specific list."
-        ></sympl-message-bar>
-      }
-      <div class="user-definition-tree-hint">
-        Check the modules this user can access. Expand a section to grant access to individual sub-modules.
-      </div>
-      <cm-system-security-tree
-        [securities]="securities"
-        [treeDefinitions]="treeDefinitions"
-        [selectedSecurityOIDs]="theForm.get('SecurityOIDs')?.value ?? []"
-        [disabled]="isInquiry"
-        [excludedNamePrefixes]="excludedNamePrefixes"
-        [testId]="testIds.tree"
-        (selectedSecurityOIDsChange)="onSecuritiesChange($event)"
-        (buildIncomplete)="treeBuildIncomplete.emit($event)"
-      ></cm-system-security-tree>
+    @if (theForm.get('SystemManager')?.value === true) {
+    <sympl-message-bar
+      type="info"
+      message="System Manager grants every function, and that is what is saved — the individual securities below are shown ticked to say so. Clear any one of them to switch this user to a specific list."
+    ></sympl-message-bar>
+    }
+    <div class="user-definition-tree-hint">
+      Check the modules this user can access. Expand a section to grant access to individual sub-modules.
     </div>
+    <cm-system-security-tree
+      [securities]="securities"
+      [treeDefinitions]="treeDefinitions"
+      [selectedSecurityOIDs]="theForm.get('SecurityOIDs')?.value ?? []"
+      [disabled]="isInquiry"
+      [excludedNamePrefixes]="excludedNamePrefixes"
+      [testId]="testIds.tree"
+      (selectedSecurityOIDsChange)="onSecuritiesChange($event)"
+      (buildIncomplete)="treeBuildIncomplete.emit($event)"
+    ></cm-system-security-tree>
+  </div>
   }
 </div>

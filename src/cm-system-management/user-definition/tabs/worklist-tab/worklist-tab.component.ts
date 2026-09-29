@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { AccessGridComponent, WorklistSecurityTreeComponent } from 'src/cm-core/system-security/public_api';
@@ -29,6 +37,7 @@ import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './worklist-tab.component.html',
+  styleUrls: ['./worklist-tab.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, AccessGridComponent, WorklistSecurityTreeComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
