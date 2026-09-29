@@ -139,13 +139,20 @@ export class CommentsTemplateDefinitionComponent
 
   readonly filteredTemplates = computed(() => {
     const term = this.search().trim().toLowerCase();
+    // Matched and sorted on the name with every `@` stripped out — `row.Name` is the raw value the
+    // API returned (kept as-is so the grid can display it verbatim), and a marker sitting mid-name
+    // would otherwise split a search term in two or skew alphabetical order for no visible reason.
     const matches = term
       ? this.templates().filter(
-          (row) => row.Name.toLowerCase().includes(term) || (row.Code ?? '').toLowerCase().includes(term)
+          (row) =>
+            this.stripDeactivationMarker(row.Name).toLowerCase().includes(term) ||
+            (row.Code ?? '').toLowerCase().includes(term)
         )
       : this.templates();
     const direction = this.sortAscending() ? 1 : -1;
-    return [...matches].sort((a, b) => a.Name.localeCompare(b.Name) * direction);
+    return [...matches].sort(
+      (a, b) => this.stripDeactivationMarker(a.Name).localeCompare(this.stripDeactivationMarker(b.Name)) * direction
+    );
   });
 
   readonly totalCount = computed(() => this.filteredTemplates().length);
@@ -455,9 +462,9 @@ export class CommentsTemplateDefinitionComponent
     return row.Deactivated ? 'Activate' : 'Deactivate';
   }
 
-  /** Grid name for a row — deactivated templates carry the dictionary's marker instead of a badge. */
+  /** Grid name for a row — `Name` is the API's own value, `@` and all, shown exactly as stored. */
   displayName(row: TemplateRow): string {
-    return row.Deactivated ? `${row.Name}${DEACTIVATED_SUFFIX}` : row.Name;
+    return row.Name;
   }
 
   /**
@@ -506,7 +513,7 @@ export class CommentsTemplateDefinitionComponent
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
       const editTemplateState = {
         mode: 'edit' as const,
-        name: detailed.Deactivated ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name,
+        name: detailed.Name,
         code: detailed.Code,
         functions: [...detailed.Functions],
         prompts: detailed.Prompts.map((prompt) => ({ ...prompt })),
@@ -555,7 +562,7 @@ export class CommentsTemplateDefinitionComponent
         this.panelTarget = { oid: detailed.OID, isNew: false };
         this.pushToSidebar({
           mode: 'readonly',
-          name: detailed.Deactivated ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name,
+          name: detailed.Name,
           code: detailed.Code,
           functions: [...detailed.Functions],
           prompts: detailed.Prompts.map((prompt): CommentTemplatePromptRow => ({ ...prompt })),
@@ -657,11 +664,12 @@ export class CommentsTemplateDefinitionComponent
           reservedCode = resolved.reserved ? resolved.code : '';
           return this.checkDuplicateCode(resolved, oid).pipe(
             switchMap((duplicateMessage: string) => {
-              const userRequestsDeactivation = name.trimEnd().endsWith('@');
-              const cleanName = name.replace(/\s*@\s*$/, '');
+              // The name is persisted exactly as the user left it — `@` wherever they put it, however
+              // many times — rather than normalized to a single trailing marker. Only the row-level
+              // Activate/Deactivate toggle (`changeActivation`) rewrites the marker itself.
               return duplicateMessage
                 ? fail(duplicateMessage)
-                : this.persist(oid, this.applyDeactivation(cleanName, oid, userRequestsDeactivation), resolved.code).pipe(
+                : this.persist(oid, name, resolved.code).pipe(
                     tap(() => {
                       // The code is in use now, so neither the failure path nor closePanel may release it.
                       reservedCode = '';
@@ -707,7 +715,7 @@ export class CommentsTemplateDefinitionComponent
    * what the clash actually is and how to get past it.
    */
   private duplicateCodeMessage(code: string, conflictName: string): string {
-    const owner = conflictName.replace(/\s*@\s*$/, '').trim();
+    const owner = this.stripDeactivationMarker(conflictName);
     return (
       `Code "${code}" is already used by the template "${owner}". ` +
       'Enter a different code, or clear the Code field to have one assigned.'
@@ -738,12 +746,13 @@ export class CommentsTemplateDefinitionComponent
   confirmActivationChange(row: TemplateRow, event: Event): void {
     event.stopPropagation();
     const deactivating = !row.Deactivated;
+    const cleanName = this.stripDeactivationMarker(row.Name);
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: deactivating ? 'Deactivate Template' : 'Activate Template',
         message: deactivating
-          ? `Are you sure you want to deactivate "${row.Name}"? It will no longer be offered when entering comments.`
-          : `Are you sure you want to activate "${row.Name}"? It will be offered again when entering comments.`,
+          ? `Are you sure you want to deactivate "${cleanName}"? It will no longer be offered when entering comments.`
+          : `Are you sure you want to activate "${cleanName}"? It will be offered again when entering comments.`,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
@@ -778,12 +787,15 @@ export class CommentsTemplateDefinitionComponent
         if (!detailed) {
           return of(false);
         }
-        const name = deactivating ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name;
+        // The toggle always normalizes: Deactivate sets exactly one trailing `@` on the clean name,
+        // Activate clears every `@` the sidebar (or a prior toggle) may have left anywhere in it.
+        const cleanName = this.stripDeactivationMarker(detailed.Name);
+        const name = deactivating ? `${cleanName}${DEACTIVATED_SUFFIX}` : cleanName;
         return this.persist(detailed.OID, name, detailed.Code, detailed).pipe(
           tap(() => {
             this.toastService.genericToast(
               deactivating ? 'Template deactivated' : 'Template activated',
-              `"${detailed.Name}" has been ${deactivating ? 'deactivated' : 'activated'}.`,
+              `"${cleanName}" has been ${deactivating ? 'deactivated' : 'activated'}.`,
               'success'
             );
             if (this.editingOID() === detailed.OID) {
@@ -853,11 +865,17 @@ export class CommentsTemplateDefinitionComponent
       .pipe(map((code: string) => ({ code, reserved: true })));
   }
 
-  /** Keeps an already-deactivated template deactivated when it is edited and resaved, or applies deactivation if the user explicitly requests it. */
-  private applyDeactivation(name: string, oid: number | null, userRequestsDeactivation: boolean = false): string {
-    const wasDeactivated = oid != null && this.templates().find((row) => row.OID === oid)?.Deactivated;
-    const shouldDeactivate = userRequestsDeactivation || wasDeactivated;
-    return shouldDeactivate ? `${name}${DEACTIVATED_SUFFIX}` : name;
+  /**
+   * A name carries the deactivation marker if `@` shows up anywhere, not only as a trailing
+   * suffix — a user can type or leave one mid-name, and that still has to read as deactivated.
+   */
+  private hasDeactivationMarker(name: string): boolean {
+    return name.includes(DEACTIVATED_SUFFIX);
+  }
+
+  /** Strips every `@` from the name, wherever it appears, collapsing the whitespace it leaves behind. */
+  private stripDeactivationMarker(name: string): string {
+    return name.split(DEACTIVATED_SUFFIX).join('').replace(/\s{2,}/g, ' ').trim();
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────────
@@ -913,10 +931,12 @@ export class CommentsTemplateDefinitionComponent
    */
   private toRow(term: DictTerm, previous?: TemplateRow): TemplateRow {
     const rawName = term.Name ?? '';
-    const deactivated = rawName.trimEnd().endsWith('@');
+    // `Name` keeps the API's own value untouched — whatever `@` pattern the server is holding is
+    // exactly what the grid shows. `Deactivated` only needs to know one is present, not where.
+    const deactivated = this.hasDeactivationMarker(rawName);
     return {
       OID: Number(term.OID),
-      Name: deactivated ? rawName.replace(/\s*@\s*$/, '') : rawName,
+      Name: rawName,
       Code: term.Code ?? '',
       Deactivated: deactivated,
       Functions: previous?.Functions ?? [],

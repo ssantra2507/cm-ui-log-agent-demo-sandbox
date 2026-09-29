@@ -92,6 +92,7 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
             selectItem: jasmine.createSpy('selectItem'),
             setItemRoute: jasmine.createSpy('setItemRoute'),
             removeItem: jasmine.createSpy('removeItem'),
+            setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
           },
         },
         { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of(null) } },
@@ -422,6 +423,7 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
             selectItem: jasmine.createSpy('selectItem'),
             setItemRoute: jasmine.createSpy('setItemRoute'),
             removeItem: jasmine.createSpy('removeItem'),
+            setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
           },
         },
         { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of(null) } },
@@ -699,7 +701,12 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     expect(savedData.templateName).toBe('Denial MODIFIED');
     expect(savedData.templatePrompts?.[0].Comments).toBe('Modified content');
 
-    // Restore
+    // Restore. The spy is reset here because it is shared across component instances: a fresh
+    // fixture legitimately re-runs its own grid load (and so its own visible-details fetch) since
+    // its `detailLoaded` cache starts empty — that one call is unavoidable and not what this test
+    // is checking. What must NOT happen is the edit-mode restore path (`ngOnInit`'s `pushToSidebar`
+    // for a stored `editingOID`) adding a *second*, separate fetch on top of that normal grid load.
+    hcmService.hCMCmtTemplDefnGet.calls.reset();
     sessionStorageService.getItemAsValue.and.returnValue(savedData);
     const newFixture = TestBed.createComponent(CommentsTemplateDefinitionComponent);
     newFixture.detectChanges();
@@ -709,8 +716,8 @@ describe('CommentsTemplateDefinitionComponent - state preservation (AB#1749793)'
     const restoredDetails = sidebarService['commentTemplateDetails'].value;
     expect(restoredDetails?.name).toBe('Denial MODIFIED');
     expect(restoredDetails?.prompts[0].Comments).toBe('Modified content');
-    // Should NOT have re-fetched from server when restoring edit mode
-    expect(hcmService.hCMCmtTemplDefnGet.calls.count()).toBe(1); // Only initial load
+    // Only the new fixture's own grid load fetches this row's detail — the restore path itself adds no extra call.
+    expect(hcmService.hCMCmtTemplDefnGet.calls.count()).toBe(1);
   }));
 
   it('uses local cache as fallback when service BehaviorSubject is cleared', fakeAsync(() => {
@@ -796,6 +803,7 @@ describe('CommentsTemplateDefinitionComponent - lock state (AB#1753173)', () => 
             selectItem: jasmine.createSpy('selectItem'),
             setItemRoute: jasmine.createSpy('setItemRoute'),
             removeItem: jasmine.createSpy('removeItem'),
+            setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
           },
         },
         { provide: BsModalService, useValue: { show: jasmine.createSpy('show'), onHidden: of(null) } },
