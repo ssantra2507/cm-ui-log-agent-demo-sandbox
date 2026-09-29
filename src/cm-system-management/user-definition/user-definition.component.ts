@@ -225,10 +225,6 @@ export class UserDefinitionComponent
    * There is no legacy field id to inherit — legacy never exposed Comments in the UserDefinition form (see
    * the engg-task's open item) — so the id follows `secure-comments-pattern.md`'s `<ServerClasses
    * class>.<field>` derivation: `UserDefn.Comments`.
-   *
-   * `sidebarEnabled`/`sidebarCommentService` are reused from `ModuleComponent` too — the same shared
-   * fields employee-health.component.ts's own Comments panel reuses rather than redeclaring (this screen
-   * has no document-list panel to collide with).
    */
 
   /**
@@ -986,10 +982,6 @@ export class UserDefinitionComponent
     return super.validationError(field, fieldLabel);
   }
 
-  // ---------------------------------------------------------------------------
-  // Comments side panel (mirror employee-health/risk-event)
-  // ---------------------------------------------------------------------------
-
   /** One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security. */
   private loadSecureCommentSettings(): void {
     this.secureOverride =
@@ -1188,8 +1180,7 @@ export class UserDefinitionComponent
   private afterSave(savedOID: number, saveAndClose: boolean, action: AccessLogAction): void {
     // The success-side half of logAccessOnSave, which the base documents as mandatory on EVERY successful
     // save path: it sets `AccessLogSaved` (so a later teardown cannot post an exit row over a save that
-    // already closed the entry log) and promotes `formState`. Employee Health pairs them the same way
-    // (employee-health.component.ts:758 + :768).
+    // already closed the entry log)
     this.afterAccessLoggedSave(action);
 
     // Only when there was no entry log to close. Legacy writes exactly ONE exit log per save
