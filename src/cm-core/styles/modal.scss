@@ -642,17 +642,34 @@ cm-core-grid-comment {
     border-bottom: var(--bs-border-width) var(--bs-border-style) var(--alloy-alias-color-border-midtone) !important;
   }
 }
-.qualifying-criteria-modal .modal-content {
-  min-width: 34.375rem;
-  min-height: 42.75rem;
-  resize: none;
-  border-radius: 0.375rem !important;
-}
-
+// Content-sized, not fixed (AB#1765031): the criteria text ranges from "No text on file." to many
+// paragraphs, so this mirrors the .payer-info-inner-modal contract below — a min floor, a 95% ceiling,
+// `width: auto` on the content, and the cap-then-scroll on .modal-body. A `height` here would stretch
+// the dialog to the viewport no matter how little text there is.
 .qualifying-criteria-modal {
   padding-top: 1.6rem !important;
-  min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
-  height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  min-height: 11rem;
+  min-width: 18rem;
+  max-width: 95%;
+  max-height: 95%;
+}
+
+.qualifying-criteria-modal .modal-content {
+  min-height: inherit;
+  min-width: inherit;
+  max-width: inherit;
+  max-height: inherit;
+  width: auto;
+  resize: none;
+  border-radius: 0.375rem !important;
+  overflow-y: hidden;
+  word-wrap: break-word;
+  .modal-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0rem;
+    max-height: 35.5rem;
+  }
 }
 
 .focus-restriction-inner-modal .modal-content {

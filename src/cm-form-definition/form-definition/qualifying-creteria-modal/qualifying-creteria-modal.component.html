@@ -1,4 +1,9 @@
-<div class="p-0 m-0" class="d-flex flex-column flex-grow-1" [ngClass]="{ 'h-100 qc-modal': !payerStatus }">
+<!--
+  `qc-modal` stays QC-only: its scrollbar and `.border-bottom` overrides are the QC look, and the payer
+  path gets its own from `.payer-info-inner-modal`. `h-100` is deliberately *not* here (AB#1765031) —
+  a full-height column defeats the content-sized modal.
+-->
+<div class="p-0 m-0 d-flex flex-column flex-grow-1" [ngClass]="{ 'qc-modal': !payerStatus }">
   <div class="text-wrap ml-5 mr-5">
     <div class="row my-2">
       <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">
@@ -11,11 +16,7 @@
       </div>
     </div>
     <div
-      class="row mb-3 default-text border-modal"
-      [ngClass]="{
-        'mt-2 modal-body text-wrap scrollbar': payerStatus,
-        'mt-3 layout-textarea overflow-auto scrollbar': !payerStatus
-      }"
+      class="row mb-3 mt-2 default-text border-modal modal-body text-wrap scrollbar"
     >
       @if (isLoaded) {
         <p class="p-0 m-0" disabled [innerHTML]="QCText"></p>
