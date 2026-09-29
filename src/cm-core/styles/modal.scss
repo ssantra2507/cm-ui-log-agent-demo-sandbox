@@ -458,13 +458,14 @@ cm-core-grid-comment {
 .modal-dialog.message-queue-detail-modal {
   max-width: 42.5rem;
   margin-top: 4.25rem; // clear the app header
+  height: auto; // base 90vh + margins would overflow and scroll the whole modal
 }
 
 .message-queue-detail-modal .modal-content {
   resize: none;
   overflow: hidden;
   min-height: unset;
-  border-bottom-right-radius: 10px;
+  border-radius: 10px; // base rule squares the bottom-right corner
 }
 
 .specialInstructions-modal .modal-content {

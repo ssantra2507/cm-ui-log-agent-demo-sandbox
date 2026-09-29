@@ -6,6 +6,7 @@
   max-height: calc(100vh - 6rem);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .modal-header {
@@ -208,10 +209,6 @@
           color: var(--alloy-alias-color-text-subtle);
           font-style: italic;
           padding: 1.5rem 1rem;
-        }
-
-        .p-datatable-scrollable-body {
-          max-height: 300px;
         }
       }
     }
