@@ -1342,6 +1342,86 @@ describe('MessageBoardEntryPanelComponent', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // SCROLL TO FIRST INVALID
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('SCROLL TO FIRST INVALID', () => {
+    beforeEach(() => setInputs(true));
+
+    function stubInvalidField(wrapperClass = 'mb-3'): HTMLInputElement {
+      const wrapper = document.createElement('div');
+      wrapper.className = wrapperClass;
+      const field = document.createElement('input');
+      field.className = 'form-control form-icon-field form-icon-field-invalid';
+      wrapper.appendChild(field);
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(field);
+      spyOn(field, 'focus');
+      spyOn(wrapper, 'scrollIntoView');
+      spyOn(field, 'scrollIntoView');
+      return field;
+    }
+
+    it('should focus the first invalid field without letting focus do the scrolling', () => {
+      const field = stubInvalidField();
+      component['focusFirstInvalidField']();
+      expect(field.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('should center the field wrapper rather than the bare input', () => {
+      const field = stubInvalidField();
+      component['focusFirstInvalidField']();
+      expect(field.parentElement.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      expect(field.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('should center the half-width column for a date or time field', () => {
+      const field = stubInvalidField('date-field');
+      component['focusFirstInvalidField']();
+      expect(field.parentElement.scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('should do nothing when no field carries the invalid class', () => {
+      spyOn(component['elementRef'].nativeElement, 'querySelector').and.returnValue(null);
+      expect(() => component['focusFirstInvalidField']()).not.toThrow();
+    });
+
+    it('should reveal the first invalid field when a required field blocks the save', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      component.entryForm().get('subject')?.setValue('');
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(reveal).toHaveBeenCalled();
+    });
+
+    it('should reveal the first invalid field when recipients are missing', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      fillValidEntry();
+      component.onSendToAllChange(false);
+      component.recipientList.set([]);
+      component.onSave();
+      expect(reveal).toHaveBeenCalled();
+    });
+
+    it('should not reveal anything when the save succeeds', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      fillValidEntry();
+      component.onSendToAllChange(true);
+      component.onSave();
+      expect(reveal).not.toHaveBeenCalled();
+    });
+
+    it('should reveal the first invalid field when a save-on-close is blocked', () => {
+      const reveal = spyOn<any>(component, 'revealFirstInvalid');
+      component.entryForm().get('subject')?.setValue('');
+      component.onSendToAllChange(true);
+      expect(component['submitEntry']()).toBeFalse();
+      expect(reveal).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // helpers
   // ─────────────────────────────────────────────────────────────────────────────
   function fillValidEntry(): void {

@@ -7,6 +7,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   OnInit,
@@ -80,6 +81,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private uiControlService = inject(UIControlComponentService);
   private toastService = inject(ToastNotificationService);
+  private elementRef = inject(ElementRef);
 
   // Signal-based component state
   entryForm = signal<FormGroup>(null);
@@ -409,6 +411,30 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.submitEntry();
   }
 
+  // Deferred a tick because submittedInvalid() is what makes the invalid classes appear - they are
+  // not in the DOM yet when the save is rejected. No detectChanges() to bring them forward: the
+  // signal write already marks the view dirty and that pass runs before this macrotask.
+  private revealFirstInvalid(): void {
+    setTimeout(() => this.focusFirstInvalidField(), 0);
+  }
+
+  // Every cm-text/cm-date/cm-time/cm-dictionary in this panel puts its invalid class on its own
+  // inner input, so one document-order query lands on the topmost offending field.
+  private focusFirstInvalidField(): void {
+    const field = (this.elementRef.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.form-icon-field-invalid'
+    );
+    if (!field) {
+      return;
+    }
+    // preventScroll so focus() does not pre-empt the centering below with a jump of its own.
+    field.focus({ preventScroll: true });
+    (field.closest('.date-field, .time-field, .mb-3') ?? field).scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }
+
   // Implicit submission from a single-line input sends the message, so Enter pressed to commit a
   // typed date was firing a real save. The message body and the Send button keep their native Enter.
   protected onEnterKeydown(event: Event): void {
@@ -429,12 +455,14 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     if (form.invalid) {
       this.submittedInvalid.set(true);
       form.markAllAsTouched();
+      this.revealFirstInvalid();
       return false;
     }
 
     // Validate recipients when sendToAll is unchecked
     if (!this.sendToAll() && this.recipientList().length === 0) {
       this.submittedInvalid.set(true);
+      this.revealFirstInvalid();
       return false;
     }
 
