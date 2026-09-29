@@ -1786,23 +1786,50 @@ describe('FieldsTabV2Component', () => {
     it(
       'leaves the panel closed for a type that configures itself',
       fakeAsync(() => {
-        // DATE needs nothing from the panel, and DROP DOWN SINGLE SELECT gets a default dictionary written
-        // by `syncDefaultDictionary` — opening for either would just be in the user's way. (SELECT SINGLE /
-        // SELECT MULTIPLE are *not* defaulted, so their panel is mandatory — see
-        // `MANDATORY_DICTIONARY_RESPONSE_TYPES`.)
+        // DATE needs nothing from the panel, so opening it would just be in the user's way.
         const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
 
         component.onResponseTypeChange(row, 'DATE');
-        let grid = stubGrid();
-        tick();
-        expect(grid.expandRow).not.toHaveBeenCalled();
-
-        component.onResponseTypeChange(row, 'DROP DOWN SINGLE SELECT');
-        grid = stubGrid();
+        const grid = stubGrid();
         tick();
         expect(grid.expandRow).not.toHaveBeenCalled();
       }),
     );
+
+    /**
+     * All three dictionary types (`DICTIONARY_BACKED_RESPONSE_TYPES`) require a dictionary, so all three open
+     * their panel — `syncDefaultDictionary` pre-fills a default, and the panel is what makes that default
+     * visible instead of silent. DROP DOWN SINGLE SELECT used to be excluded here.
+     */
+    for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
+      it(
+        `opens the panel for ${responseType}, whose dictionary is required`,
+        fakeAsync(() => {
+          const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+
+          component.onResponseTypeChange(row, responseType);
+          const grid = stubGrid();
+          tick();
+
+          expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(row));
+          // Pre-filled, so the row is not left invalid behind the freshly opened panel.
+          expect(row.get('MidicDictionary')?.value?.Name).toBe('FOCUS-SUBCRITERIA');
+          expect(row.get('MidicDictionary')?.valid).toBeTrue();
+        }),
+      );
+    }
+
+    /** Clearing the pre-filled dictionary must still fail the required check, on every dictionary type. */
+    for (const responseType of ['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']) {
+      it(`still requires a dictionary on ${responseType} once the user clears it`, () => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        component.onResponseTypeChange(row, responseType);
+
+        row.get('MidicDictionary')?.setValue('');
+
+        expect(row.get('MidicDictionary')?.hasError('required')).toBeTrue();
+      });
+    }
 
     it(
       'does not re-open a panel the user already has open',

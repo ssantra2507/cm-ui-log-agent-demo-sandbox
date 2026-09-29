@@ -7,7 +7,7 @@ import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { constantSubTabs, warningMessages } from 'src/cm-core/classes/constant';
+import { constantSubTabs, warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 @Injectable({
@@ -193,7 +193,10 @@ export class FieldTabService {
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl('', {
-        validators: [this.customValidators.dictionaryRequiredValidator(), this.dictionaryRequiredForSelectTypes()],
+        validators: [
+          this.customValidators.dictionaryRequiredValidator(),
+          this.dictionaryRequiredForDictionaryTypes(),
+        ],
       }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
@@ -259,15 +262,19 @@ export class FieldTabService {
 
   /**
    * `MidicDictionary`'s own `dictionaryRequiredValidator` only objects to an explicitly empty term
-   * (`OID: 0`) — it treats the field's initial `''` as valid, and `FieldsTabV2Component.syncDefaultDictionary`
-   * silently writes a usable default dictionary the moment the row becomes a dictionary type, so the field
-   * was never actually required in practice. For SELECT SINGLE / SELECT MULTIPLE the dictionary drives the
-   * field's whole option list, so those two types need a real required check instead of a silent default.
+   * (`OID: 0`) — it treats the field's initial `''` as valid, so the field was never actually required in
+   * practice. For every dictionary-backed type the dictionary drives the field's whole option list, so all
+   * three get a real required check, and the `Single/Multi-Select` panel marks the label accordingly.
+   *
+   * `FieldsTabV2Component.syncDefaultDictionary` pre-fills a default dictionary for these types (and opens
+   * the panel so it is visible), which means a new row starts out satisfying this validator. The check still
+   * earns its keep on the paths that leave the control empty: a row hydrated from a definition saved with
+   * `Dictionary: 'None'`, and a user who clears the picker.
    */
-  private dictionaryRequiredForSelectTypes(): ValidatorFn {
+  private dictionaryRequiredForDictionaryTypes(): ValidatorFn {
     return (control) => {
       const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
-      if (responseType !== constantSubTabs.selectSingle && responseType !== constantSubTabs.selectMultiple) {
+      if (!DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
         return null;
       }
       const term = control?.value;

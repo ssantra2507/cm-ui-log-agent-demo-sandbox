@@ -30,7 +30,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { warningMessages } from 'src/cm-core/classes/constant';
+import { warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
 import {
   countInlineErrors,
   PROBLEMS_FOUND_TOAST_TITLE,
@@ -88,30 +88,23 @@ type ResponseTypeMap = Record<string, ResponseTypeOption[]>;
  */
 const GRID_ROW_KEY = '__gridRowKey' as const;
 
-/** Response types whose options come from a dictionary (the `Single/Multi-Select` sub-tab). */
-const DICTIONARY_RESPONSE_TYPES = new Set(['DROP DOWN SINGLE SELECT', 'SELECT SINGLE', 'SELECT MULTIPLE']);
-
-/** Default dictionary for those types — mirrors `ResponseSelectMultipleComponent.defaultValue`. */
+/** Default dictionary for the dictionary types — mirrors `ResponseSelectMultipleComponent.defaultValue`. */
 const DEFAULT_FOCUS_DICTIONARY = { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' };
 
 /**
- * Of the dictionary types, SELECT SINGLE / SELECT MULTIPLE require the user to actually pick a dictionary
- * — `syncDefaultDictionary` must not silently default these the way it does DROP DOWN SINGLE SELECT, and
- * `FieldTabService.dictionaryRequiredForSelectTypes` enforces it on `MidicDictionary`. That makes their
- * panel mandatory too — see `CONFIG_REQUIRED_RESPONSE_TYPES`.
- */
-const MANDATORY_DICTIONARY_RESPONSE_TYPES = new Set(['SELECT SINGLE', 'SELECT MULTIPLE']);
-
-/**
  * Response types that are incomplete until their Customizations panel is filled in: the Categorical /
- * Radio Group tables, the Elapsed family's start/end fields, and SELECT SINGLE / SELECT MULTIPLE's
- * dictionary. Picking one of these is what makes the panel mandatory, so `onResponseTypeChange` opens it
- * rather than leaving a half-configured field behind a collapsed chevron.
+ * Radio Group tables, the Elapsed family's start/end fields, and the dictionary types' dictionary. Picking
+ * one of these is what makes the panel mandatory, so `onResponseTypeChange` opens it rather than leaving a
+ * half-configured field behind a collapsed chevron.
  *
- * Deliberately *not* DROP DOWN SINGLE SELECT: `syncDefaultDictionary` still writes a usable default for
- * that type, so its panel stays optional. Also deliberately not Computed: its reference-field table has no
- * required fields (`FieldTabService.getComputedGroup`), so a COMPUTED row is already valid with an empty
- * table and does not need the panel forced open.
+ * The `DICTIONARY_BACKED_RESPONSE_TYPES` members are here even though `syncDefaultDictionary` pre-fills
+ * their dictionary: `FieldTabService.dictionaryRequiredForDictionaryTypes` makes `MidicDictionary` genuinely
+ * required, so the panel is opened for the user to confirm or replace the default rather than accept it
+ * blind.
+ *
+ * Deliberately *not* Computed: its reference-field table has no required fields
+ * (`FieldTabService.getComputedGroup`), so a COMPUTED row is already valid with an empty table and does not
+ * need the panel forced open.
  */
 const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
   'CATEGORICAL',
@@ -119,8 +112,7 @@ const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
   'ELAPSED DAYS',
   'ELAPSED TIME',
   'ELAPSED COMBINED DAYS/TIME',
-  'SELECT SINGLE',
-  'SELECT MULTIPLE',
+  ...DICTIONARY_BACKED_RESPONSE_TYPES,
 ]);
 
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
@@ -2027,8 +2019,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // recheck, or the row's status keeps whatever the previous type left behind and the save gate reads it
     // as clean. `emitEvent: false` still propagates the new status up to the row and the FormArray.
     row?.get('CategoricalSourceField')?.updateValueAndValidity({ emitEvent: false });
-    // Same reasoning, for `dictionaryRequiredForSelectTypes`: switching a row into (or out of) SELECT
-    // SINGLE / SELECT MULTIPLE has to ask `MidicDictionary` to recheck itself against the new type.
+    // Same reasoning, for `dictionaryRequiredForDictionaryTypes`: switching a row into (or out of) a
+    // dictionary type has to ask `MidicDictionary` to recheck itself against the new type.
     row?.get('MidicDictionary')?.updateValueAndValidity({ emitEvent: false });
     this.publishTabValidity();
     this.detectChanges();
@@ -2048,11 +2040,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `Dictionary: 'None'`, and rendered in Preview as an empty dropdown (or a 500 from `dictionarylookup`).
    * Switching a row *away* from a dictionary type clears both back to their initial values so a row that
    * no longer has a dictionary doesn't persist one.
+   *
+   * All three dictionary types get the default and all three keep the required check
+   * (`FieldTabService.dictionaryRequiredForDictionaryTypes`), so clearing the dictionary still invalidates
+   * the row while a freshly typed row starts from a working dictionary instead of an empty one — and
+   * `CONFIG_REQUIRED_RESPONSE_TYPES` opens their panel so the default is visible, not silent.
    */
   private syncDefaultDictionary(row: FormGroup, responseType: string | undefined, previous: string | undefined): void {
     const dictionary = row?.get('MidicDictionary');
-    if (!DICTIONARY_RESPONSE_TYPES.has(responseType)) {
-      if (dictionary && DICTIONARY_RESPONSE_TYPES.has(previous)) {
+    if (!DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
+      if (dictionary && DICTIONARY_BACKED_RESPONSE_TYPES.has(previous)) {
         this.suppressRowEvents++;
         try {
           dictionary.setValue('');
@@ -2063,7 +2060,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       return;
     }
-    if (dictionary && !(+dictionary.value?.OID > 0) && !MANDATORY_DICTIONARY_RESPONSE_TYPES.has(responseType)) {
+    if (dictionary && !(+dictionary.value?.OID > 0)) {
       this.suppressRowEvents++;
       try {
         dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY });

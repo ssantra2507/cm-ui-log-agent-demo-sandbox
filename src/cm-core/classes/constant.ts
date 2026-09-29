@@ -129,6 +129,19 @@ export class constantSubTabs {
   static tab = 'TAB';
 }
 
+/**
+ * The response types whose options come from a dictionary — exactly the three that `FunctionSubTabs` gives
+ * the `Single/Multi-Select` sub-tab. For all three the dictionary is required (`FieldTabService`
+ * .dictionaryRequiredForDictionaryTypes) and pre-filled with a default
+ * (`FieldsTabV2Component.syncDefaultDictionary`), and the panel is opened so the default is visible rather
+ * than silent (`CONFIG_REQUIRED_RESPONSE_TYPES`).
+ */
+export const DICTIONARY_BACKED_RESPONSE_TYPES: ReadonlySet<string> = new Set([
+  constantSubTabs.dropDownSingleSelect,
+  constantSubTabs.selectSingle,
+  constantSubTabs.selectMultiple,
+]);
+
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
 }

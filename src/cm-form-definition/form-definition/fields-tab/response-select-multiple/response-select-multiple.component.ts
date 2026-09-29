@@ -78,13 +78,11 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
       this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria').patchValue({});
       this.subCriteria = [];
     }
-    // SELECT SINGLE / SELECT MULTIPLE require the user to actually pick a dictionary (see
-    // `FieldTabService.dictionaryRequiredForSelectTypes`) — silently defaulting it here the moment the
-    // panel opens (which `onResponseTypeChange` now does automatically for these two types) would satisfy
-    // the required check without the user choosing anything. DROP DOWN SINGLE SELECT keeps the default.
-    const responseType = this.definitionGridData?.get('ResponseValidation')?.get('Name')?.value;
-    const isMandatoryDictionaryType = responseType === 'SELECT SINGLE' || responseType === 'SELECT MULTIPLE';
-    if (!isMandatoryDictionaryType && this.definitionGridData?.get('MidicDictionary')?.value === '') {
+    // Every dictionary-backed type opens with a working default rather than an empty picker. The required
+    // check (`FieldTabService.dictionaryRequiredForDictionaryTypes`, marked by the label's `req_field`
+    // asterisk) still stands, so clearing the dictionary invalidates the row; the default is only a starting
+    // point the user can see and replace, and `FieldsTabV2Component` opens this panel so it is seen.
+    if (this.definitionGridData?.get('MidicDictionary')?.value === '') {
       this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
       this.definitionGridData?.get('DictTermsToUse')?.setValue('All');
       this.previousValue = 'All';

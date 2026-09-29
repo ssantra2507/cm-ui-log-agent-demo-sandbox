@@ -2,7 +2,9 @@
   <form [formGroup]="definitionGridData">
     <div class="row col-sm-12 col-lg-12 mt-3">
       <div class="col-sm-6 col-lg-6">
-        <label class="mb-0">Dictionary:</label>
+        <!-- Required for every response type that renders this panel — see
+             `FieldTabService.dictionaryRequiredForDictionaryTypes`. -->
+        <label class="req_field mb-0">Dictionary:</label>
         <div class="form-icon-wrapper">
           <cm-dictionary
             dictionary="MidsDictDirectory"
