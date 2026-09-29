@@ -2654,7 +2654,7 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.CS,
       ClickAction: 'openDefaultRouteFunction',
     },
-	 // Message Queue (engg-task 18.38) — one entry, no alternates: a single function code with no
+    // Message Queue (engg-task 18.38) — one entry, no alternates: a single function code with no
     // inquiry sibling. `openDefaultRouteFunction` is the non-patient-lookup verb every other System
     // Management entry above uses, and it already has an explicit case in
     // sidebar.component.ts clickEventHandler's switch, so a Favorite launches instead of falling
@@ -3385,11 +3385,11 @@ export class CareManagementFunctions {
             AlternateFunctionCodes: [MidasFunctions.MBME],
           },
           {
-            FunctionCode: MidasFunctions.MPS,
-          },
-		  {
             FunctionCode: MidasFunctions.ERR,
           },
+          {
+            FunctionCode: MidasFunctions.MPS,
+          }
         ],
       },
     ];
