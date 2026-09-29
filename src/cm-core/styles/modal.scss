@@ -364,6 +364,20 @@ modal-container .document-details {
   resize: none;
 }
 
+// Infection Details (read-only dictionary-term comment text). Sized like .qualifying-criteria
+// rather than .grid-comment-modal: both show pre-formatted read-only server text with a single
+// dismiss button, so they want a fixed box, not grid-comment's `height: 100%` editor shell.
+// `resize: none` also removes the browser's default textarea/dialog resize handles.
+// `overflow-y: hidden` overrides the base .modal-content's `overflow-y: auto`, which otherwise
+// puts a second scrollbar beside the close icon; the comment textarea owns the only scroll here.
+// Same treatment as .risk-event-inner-modal / .payer-info-inner-modal.
+.infection-details-modal .modal-content {
+  min-height: 400px;
+  width: 600px;
+  resize: none;
+  overflow-y: hidden;
+}
+
 .grid-comment-modal .modal-content {
   min-height: 500px;
   min-width: 600px;
@@ -427,6 +441,16 @@ cm-core-grid-comment {
   flex-direction: column !important;
   display: -webkit-box !important;
   display: flex !important;
+}
+
+// The base .modal-content rule above forces resize:both/overflow-y:auto/min-height:490px, which gave
+// the OUTER box its own scrollbar/drag-handle regardless of content length. No min-height/overflow
+// override here — .criteria-body (component-criteria.component.scss) owns both the floor and the
+// scroll for the text itself, so .modal-content just shrinks to whatever that ends up being.
+.blood-component-criteria-modal .modal-content {
+  resize: none;
+  min-height: unset;
+  max-height: 80vh;
 }
 
 .specialInstructions-modal .modal-content {
@@ -493,7 +517,11 @@ cm-core-grid-comment {
 .risk-event-inner-modal,
 .payer-info-inner-modal,
 .file-load-upload-modal,
-.patient-data-upload-modal, .indicator-support-service-modal{
+.patient-data-upload-modal,
+.indicator-support-service-modal,
+.infection-details-modal,
+.license-info-modal,
+.send-message-modal {
   @extend .modal-dialog-align-center;
 }
 

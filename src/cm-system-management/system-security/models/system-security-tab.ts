@@ -64,24 +64,27 @@ export interface SystemSecurityTabDescriptor {
 export const SYSTEM_SECURITY_TABS: readonly SystemSecurityTabDescriptor[] = [
   {
     id: SystemSecurityTabId.SecurityDefinition,
-    label: 'Security Definition',
+    label: 'Security Parameters',
     functionCode: MidasFunctions.SD,
     locks: false,
-    helpDocumentKey: '',
+    // TODO(help-key): replace with the verified map define once the topic is added to CareMgmt.h
+    helpDocumentKey: 'SecurityDefinition_SecurityDefn',
   },
   {
     id: SystemSecurityTabId.SecureComments,
     label: 'Comments Security Maintenance',
     functionCode: MidasFunctions.SCM,
     locks: true,
-    helpDocumentKey: '',
+    // TODO(help-key): replace with the verified map define once the topic is added to CareMgmt.h
+    helpDocumentKey: 'SecureCommentMaintenance_SecureCommentMaint',
   },
   {
     id: SystemSecurityTabId.ConfidentialityStatement,
     label: 'Confidentiality Statement Definition',
     functionCode: MidasFunctions.CS,
     locks: true,
-    helpDocumentKey: '',
+    // TODO(help-key): replace with the verified map define once the topic is added to CareMgmt.h
+    helpDocumentKey: 'ConfidentialityStatementDefinition_ConfidentialityStatementDefn',
   },
 ] as const;
 
@@ -127,6 +130,14 @@ export interface SystemSecurityStorageEntity extends PillEntity {
   readOnlyTabIds: SystemSecurityTabId[];
   /** Tabs whose lock-contention modal has already been shown once this session. */
   lockMessageShownTabIds: SystemSecurityTabId[];
+  /**
+   * Tabs with unsaved edits when the pill was torn down — each tab's own `FormGroup.dirty`, not the
+   * base class's single whole-form `isDirty` bit (which cannot tell which of the three tabs it came
+   * from). Restoring `isDirty` alone onto every *loaded* tab previously marked tabs the user had only
+   * visited, never edited, as dirty too, so Save's "changes on multiple tabs" fan-out and confirm
+   * modal wrongly named tabs that were never touched (AB#1764018).
+   */
+  dirtyTabIds: SystemSecurityTabId[];
   /** Per-tab lock message, kept so the persistent message bar survives a pill round-trip. */
   lockMessages: Record<string, string>;
   /** Per-tab lock id, kept so every held lock can still be released after a restore. */
@@ -138,4 +149,10 @@ export interface SystemSecurityStorageEntity extends PillEntity {
    * update that tab's own Access row instead of posting with no OID.
    */
   tabAccessLogIds: Record<string, number>;
+  /**
+   * Tab 2's tree expand/collapse snapshot (see `SecureCommentsComponent.expandedState`), keyed by
+   * that component's positional node key. Persisted so a pill round-trip restores the user's own
+   * expand/collapse choices instead of defaulting the whole tree back open.
+   */
+  secureCommentsExpandedState: Record<string, boolean>;
 }

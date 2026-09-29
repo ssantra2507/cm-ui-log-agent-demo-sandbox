@@ -54,10 +54,10 @@
       <div class="col-md-10">
         <sympl-text-field
           label="File"
+          placeholder="Click Browse to select a file..."
           formControlName="DiskFile"
           required
-          [readOnly]="isBusy || loadFailed || processCompleted"
-          [errorMessage]="diskFileError()"
+          [readOnly]="true"
           [attr.data-testid]="'patient-data-upload-diskfile'"
         ></sympl-text-field>
       </div>
@@ -67,7 +67,7 @@
           type="file"
           class="d-none"
           (change)="onFileSelected($event)"
-          accept=".txt,.cls,.xls,.xlsx,.csv"
+          accept=".txt,.csv"
           [attr.data-testid]="'patient-data-upload-file-input'"
         />
         <sympl-secondary-button

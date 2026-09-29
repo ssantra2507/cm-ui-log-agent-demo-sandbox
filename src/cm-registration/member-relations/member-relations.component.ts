@@ -257,6 +257,10 @@ export class MemberRelationsComponent
    * disableUserFieldsForm - the privacy profile grants read-only access to the tab.
    */
   public renderedUF = false;
+  /** Restored from storage as the renderedUF value from the previous session.  When truthy, loadUFOnSelect
+   * skips buildMemberRelations() and emits .next(true) so the UF component re-patches from stored data
+   * rather than re-running a first-load snapshot — matching the workers-compensation / claims-mgmt pattern. */
+  storedRenderedUf: boolean;
   public hasMandatory: boolean;
   public isInvalidUF = false;
   public hasMandatoryUserFields: boolean;
@@ -1187,6 +1191,14 @@ export class MemberRelationsComponent
         }
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
+        this.storedRenderedUf = storedData.userfieldsClicked;
+        // member-relations calls setActiveTab() at 100 ms in ngAfterViewInit, which .click()s the stored
+        // sympl-tab button and fires selectedTabWithInfo → loadUFOnSelect.  If UF was rendered before,
+        // set renderedUF=true now so loadUFOnSelect's if (!renderedUF) branch does not run buildMemberRelations()
+        // on an empty form — it falls through to the else-if branch instead, which emits .next(true) safely.
+        if (this.storedRenderedUf) {
+          this.renderedUF = true;
+        }
         setTimeout(() => {
           this.assignFields(fromStorage);
         }, 10); // allow isLoading to propagate down.
@@ -1260,6 +1272,7 @@ export class MemberRelationsComponent
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      userfieldsClicked: this.renderedUF,
     } as MemberRelationsStorageEntity;
   }
 
@@ -1591,6 +1604,11 @@ export class MemberRelationsComponent
       this.buildMemberRelations();
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
+      // Pill restore: UF was already rendered in the previous session. Skip the form snapshot
+      // (form hasn't been patched yet when setActiveTab() fires) and signal the UF component
+      // to restore from stored data rather than re-run a first-load sequence.
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
   }
 

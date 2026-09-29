@@ -1,6 +1,6 @@
 (function (window) {
   window._distEnv = window._distEnv || {};
-  //window._distEnv.apiUrl = 'https://localhost:5001';
+  window._distEnv.apiUrl = 'https://localhost:44389';
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM05.midasnet.local/MidasWeb/Q97MDHIDBCM05.MIDASNET.LOCAL/REG11/WebAPI';
   //window._distEnv.apiUrl = 'https://Q97MDHIDBCM11.midasnet.local/MidasWeb/Q97MDHIDBCM11.MIDASNET.LOCAL/BAT11/WebAPI';
   // 11.3.0
@@ -8,5 +8,5 @@
   //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA/WebAPI';
   // Modernization
   //window._distEnv.apiUrl = 'https://d93mdhidbcm09.midasnet.local/MidasWeb/D93MDHIDBCM09.MIDASNET.LOCAL/CMDEV7/WebAPI';
-  window._distEnv.apiUrl = 'https://q97mdhidbcm17.midasnet.local/MidasWeb/Q97MDHIDBCM17.MIDASNET.LOCAL/CMQA7/WebAPI';
+  //window._distEnv.apiUrl = 'https://q97mdhidbcm17.midasnet.local/MidasWeb/Q97MDHIDBCM17.MIDASNET.LOCAL/CMQA7/WebAPI';
 })(this);

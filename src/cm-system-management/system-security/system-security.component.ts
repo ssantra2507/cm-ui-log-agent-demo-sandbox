@@ -1,10 +1,12 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   computed,
+  DestroyRef,
+  inject,
   OnDestroy,
   OnInit,
   signal,
@@ -141,6 +143,20 @@ export class SystemSecurityComponent
   readonly allTabs = SYSTEM_SECURITY_TABS;
 
   /**
+   * Tab -> function code, for `OpenComponent.listenForSiblingTabSwitch` (see `initializePageTracking`):
+   * SD/SCM/CS now each key their own pill entry (`CMFunctionsTree.SystemSecurity.GetPillKey` etc.), so
+   * a Favorite/mega-menu click on a *different* code while this screen is already open arrives here as
+   * a `pillTabSwitch` emission (or, if this shell wasn't mounted yet, a replayed
+   * `requestedSiblingFunctionCode`) rather than a route change — mirrors
+   * `files-and-interfaces.component.ts`'s `tabToFunctionCode`.
+   */
+  private readonly tabToFunctionCode: Record<SystemSecurityTabId, MidasFunctions> = Object.fromEntries(
+    SYSTEM_SECURITY_TABS.map((tab) => [tab.id, tab.functionCode])
+  ) as Record<SystemSecurityTabId, MidasFunctions>;
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
    * The tabs this user may see, filtered out of `allTabs` **in place**. The template renders from
    * this array, so the rendered tab index and `tabsEnum`/`ByField` indexes are the same numbers the
    * base's `selectTab(index)` clicks.
@@ -191,6 +207,17 @@ export class SystemSecurityComponent
    */
   private readonly accessLoggedTabs = new Set<SystemSecurityTabId>();
 
+  /**
+   * Tab 2's tree expand/collapse snapshot, keyed by the node key `SecureCommentsComponent` assigns
+   * (content-derived — a leaf's `Code`, or a grouping tier's own label under its parent's key, never
+   * array position; see that component's `buildNode`) — bound down via `[expandedState]` and kept current via
+   * `(expandedStateChange)`. Held here rather than only inside that child because a pill round-trip
+   * (module switch away and back) destroys the whole tab tree, including the child component; this
+   * is what survives the destruction, via `getDataToStore`/`assignDataFromStorage`, so the user's own
+   * expand/collapse choices — not just "expand everything again" — come back with them.
+   */
+  secureCommentsExpandedState: Record<string, boolean> = {};
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -211,7 +238,8 @@ export class SystemSecurityComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     toastService: ToastNotificationService,
-    private readonly systemSecurity: SystemSecurityService
+    private readonly systemSecurity: SystemSecurityService,
+    private readonly location: Location
   ) {
     super(
       authenticationService,
@@ -436,6 +464,13 @@ export class SystemSecurityComponent
   // ---------------------------------------------------------------------------
 
   ngOnInit(): void {
+    // Without this, Angular reuses this instance when a Favorite/mega-menu link re-navigates here
+    // with a different FunctionCode while the route path itself hasn't changed — the URL updates but
+    // ngOnInit never re-runs. SD/SCM/CS now each key their own pill entry (see
+    // `CMFunctionsTree.SystemSecurity.GetPillKey`), so that re-navigation is the normal same-shell
+    // path, not just the sibling-pill-switch one below. Mirrors files-and-interfaces.component.ts:171.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
     // CF-030: a system-level screen must drop any patient the previous pill left in the service, or
@@ -468,13 +503,30 @@ export class SystemSecurityComponent
    */
   protected initializePageTracking(): void {
     const componentKey = this.moduleFunction.GetPillKey(this.functionCode, 0, 0, 0);
-    const routeArr = this.moduleFunction.GetRouteParams(this.moduleFunction.DefaultRoute, this.functionCode, 0, 0, 0);
 
     const fromStorage = this.getOrInitializePill({
       Name: this.title,
       Description: this.activeTabDescriptor?.label ?? '',
-      Route: routeArr.join('/'),
+      // Use the actual router URL (path only, no query params or fragment) rather than
+      // routeArr.join('/') — the latter produces a double slash ('/system-security//SD') because
+      // DefaultRoute ends with '/' and GetRouteParams returns ['/system-security/', functionCode].
+      // The double slash means subsequent route lookups in getOrInitializePill fail when the stored
+      // pill's route was later rewritten to a clean URL by syncPillToTab. Query params and fragments
+      // are stripped so they are not baked into the canonical route, which would break pill matching
+      // when the component is initialised with a URL that carries transient extras.
+      Route: this.router.url.split('?')[0].split('#')[0],
       componentKey,
+    });
+
+    // When APIs are slow, a destroyed HomeComponent's async continuation (encryptString resolves
+    // after ~7 s) calls initializePageTracking() → selectItem(homeIndex), deselecting this pill,
+    // then hideSelf() → hidePill() → notifyPillEvent. Re-assert selection on each notifyPillEvent
+    // so the pill stays selected for as long as this component is alive.
+    this.subSink.sink = this.openItemsService.notifyPillEvent.subscribe(() => {
+      const myPill = this.openItemsService.getItem(this.footerItemIndex);
+      if (myPill && !myPill.isHidden && !myPill.selected) {
+        this.openItemsService.selectItem(this.footerItemIndex);
+      }
     });
 
     if (fromStorage) {
@@ -488,7 +540,27 @@ export class SystemSecurityComponent
         this.secureOverride = stored.secureOverride ?? false;
         this.assignDataFromStorage(stored);
       }
-    } else {
+    }
+
+    // Set footer AFTER assignDataFromStorage so activeTabDescriptor reflects the restored tab
+    // rather than the stale initial-route tab. Still before listenForSiblingTabSwitch so the sync
+    // not-mounted-case replay (requestedSiblingFunctionCode → syncPillToTab) can override
+    // componentKey without being overwritten by a subsequent updateMyFooter call.
+    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
+
+    // Covers both the live-switch case (this shell already mounted, a different code just clicked —
+    // arrives as a `pillTabSwitch` emission) and the not-mounted case (this instance was just
+    // constructed for the click because `Navigation.renavigate()` had to re-navigate here to the
+    // sibling pill's OWN route, carrying the actually-requested code via nav state instead — replayed
+    // synchronously by `listenForSiblingTabSwitch` itself). Placed AFTER `assignDataFromStorage` so
+    // the not-mounted-case sync replay wins over the session-stored tab (assignDataFromStorage
+    // restores the last active tab, which would otherwise override the tab the user actually clicked).
+    // Still before the access-log call below, so a not-mounted-case correction lands before it —
+    // otherwise a Favorite click for e.g. CS while SD's pill was open would log Access against SD.
+    // Mirrors files-and-interfaces.component.ts:220.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
+
+    if (!fromStorage) {
       // Access audit on first open only (D-16 / the Create-Modify-Access matrix): a pill restore is
       // not a new access. Logged against the tab the user actually landed on (`activeTabId`), which
       // can differ from the requested `functionCode` when that code turned out not to be accessible
@@ -499,8 +571,6 @@ export class SystemSecurityComponent
       }
     }
 
-    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
-
     // CF-005: the pill "X" must run the same path as Cancel, and the subscription has to be outside
     // the `fromStorage` branch — the footer only emits for the selected pill, and a freshly opened
     // pill must be able to close itself too.
@@ -509,6 +579,69 @@ export class SystemSecurityComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+  }
+
+  /**
+   * Switches to `tabId`'s tab exactly as a real click on it would (see `onTabSelect`) — the
+   * `listenForSiblingTabSwitch` callback for both delivery paths (a live `pillTabSwitch` emission, or
+   * a replayed `requestedSiblingFunctionCode` at construction). `setActiveTab()` is a safe no-op when
+   * called before `ngAfterViewInit` (the not-mounted-case replay runs synchronously during
+   * construction, before the view exists) — the corrected `selectedTab` set here is what
+   * `ngAfterViewInit`'s own `setActiveTab()` call then picks up once the view is ready.
+   */
+  private focusSiblingTab(tabId: SystemSecurityTabId): void {
+    const tab = this.accessibleTabs.find((candidate) => candidate.id === tabId);
+    if (!tab || tab.id === this.activeTabId()) {
+      return;
+    }
+    this.activeTabId.set(tab.id);
+    this.selectedTab = tab.label;
+    this.updateMyFooter({ description: tab.label });
+    this.syncPillToTab(tab.functionCode);
+    this.ensureTabLoaded(tab.id);
+    this.setActiveTab();
+  }
+
+  /**
+   * Keeps the URL and this pill's own `componentKey`/`route` in step with the active tab — mirrors
+   * `files-and-interfaces.component.ts`'s `rewriteURL`.
+   *
+   * `CMFunctionsTree.SystemSecurity`'s three entries each return their own launching function code
+   * from `GetPillKey` now (not a shared constant), so `Navigation.renavigate()`'s `openPill` lookup
+   * resolves "already open" by matching that code against this pill's `componentKey` — see
+   * `navigation.ts`'s `pillkey`/`openPill`. Without this, `componentKey` stays fixed at whichever
+   * code first launched the pill: switching tabs in-page (via a click or a sibling Favorite) never
+   * moves it, so a *later* Favorite click on that same original code finds `openPill` truthy against
+   * the **current** URL — which also never changed — and `router.navigate()` to an identical URL is a
+   * silent no-op; the screen stays on whatever tab happened to be showing instead of switching back.
+   * Only the tab that originally opened the pill was ever affected; every other tab always missed the
+   * `componentKey` match and fell through to the (working) `pillTabSwitch` sibling path — this is a
+   * general fix for the tab currently holding the componentKey, not one code specifically.
+   *
+   * The `componentKey` update is unconditional and does not wait on the URL rewrite below succeeding
+   * — `Navigation.renavigate()`'s lookup is what this bug is actually about, and it does not care
+   * whether the address bar was also updated. The URL/address-bar rewrite is a separate, best-effort
+   * refinement (so a refresh lands back on the right tab) and degrades gracefully when the current
+   * URL has no parseable segment to rewrite.
+   *
+   * `replaceState`, not `go`/`pushState`: a tab switch is not a navigable event a user should be able
+   * to step through with the browser Back button — three clicks across tabs must not push three
+   * history entries that Back then walks one at a time before it ever leaves this screen. This only
+   * keeps the already-visible URL in sync with state that changed in place.
+   */
+  private syncPillToTab(functionCode: MidasFunctions): void {
+    this.functionCode = functionCode;
+    this.updateMyFooter({ componentKey: functionCode });
+
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = functionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.updateMyFooter({ route: newUrl });
+    this.location.replaceState(newUrl);
   }
 
   /** Restores the tab the user left, after the base's `selectTab(0)`. */
@@ -558,6 +691,7 @@ export class SystemSecurityComponent
     this.activeTabId.set(tab.id);
     this.selectedTab = tab.label;
     this.updateMyFooter({ description: tab.label });
+    this.syncPillToTab(tab.functionCode);
     this.ensureTabLoaded(tab.id);
   }
 
@@ -620,9 +754,13 @@ export class SystemSecurityComponent
         // Round-trip contract: the text legacy reads back lives at
         // Facilities[0].ConfidentialityStatement, so it is written onto the control the save payload
         // reads rather than only being displayed.
+        let statementText = (statement?.Facilities?.[0]?.ConfidentialityStatement ?? '').replace(/\r/g, '').replace(/\n+$/, '');
+        if (statementText.charCodeAt(0) === 4) {
+          statementText = statementText.split('\n').slice(1).join('\n');
+        }
         this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
           ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
-          ?.setValue(statement?.Facilities?.[0]?.ConfidentialityStatement ?? '', { emitEvent: false });
+          ?.setValue(statementText, { emitEvent: false });
         this.applyLockState(SystemSecurityTabId.ConfidentialityStatement, statement?.LockID, statement?.LockMessage);
         this.finishTabLoad(SystemSecurityTabId.ConfidentialityStatement);
       },
@@ -851,8 +989,17 @@ export class SystemSecurityComponent
     const dirtyTabs = this.dirtyTabs();
 
     if (dirtyTabs.length === 0) {
-      // Nothing changed: no endpoint is called at all. The user still gets the confirmation they
-      // asked for, and Save & close still closes.
+      // Nothing changed: no save endpoint is called at all. Legacy still records the Modify attempt,
+      // but only for the tab(s) the user actually opened this session (`accessLoggedTabs` — the same
+      // set `logTabAccessOnce` guards on) — a tab never visited never got an Access entry either, so
+      // it must not get a Modify one now. A read-only tab (locked, or the user holds it in inquiry
+      // only) is excluded too, the same way `dirtyTabs()` excludes it — there was never a save to
+      // attempt on it.
+      for (const tab of this.accessibleTabs) {
+        if (this.accessLoggedTabs.has(tab.id) && !this.readOnlyTabs.has(tab.id)) {
+          this.logTabAccessLog(tab, AccessLogAction.Modify);
+        }
+      }
       this.saveClicked = false;
       if (saveAndClose) {
         this.afterSuccessfulSave(true, false, false, null);
@@ -895,29 +1042,45 @@ export class SystemSecurityComponent
       return true;
     }
 
-    // Field-level errors: switches to the offending tab, focuses, and toasts "Cannot Save Form".
-    this.processInvalidSave(this.tabsEnum);
+    // Field-level errors: registers each invalid tab (`addInvalidTab`). `displayMessage: false` —
+    // the toast is NOT delegated to this call; it is fired once, centrally, below, after the leftmost
+    // invalid tab is known. Relying on processInvalidSave's own internal toast would silently drop the
+    // message if that method's default ever changes or it's called in a context where it stays quiet —
+    // owning the toast here makes it unconditional on reaching the block below, not on a side effect of
+    // another method's internals.
+    this.processInvalidSave(this.tabsEnum, false);
 
     // Group-level (cross-field) errors carry no invalid *control*, so they have to be registered by
     // hand or the tab is never flagged.
     const definitionGroup = this.tabForm(SystemSecurityTabId.SecurityDefinition);
     const groupErrors = definitionGroup?.errors ?? null;
     if (groupErrors) {
-      const definitionIndex = this.accessibleTabs.findIndex((tab) => tab.id === SystemSecurityTabId.SecurityDefinition);
-      // Captured *before* addInvalidTab runs: an empty map here means processInvalidSave found no
-      // field error, so nothing has switched tabs yet and this group error is the reason to switch.
-      const switchToDefinition = !this.invalidTabAndFields.size;
       for (const [errorKey, controlName] of Object.entries(SECURITY_DEFINITION_GROUP_ERRORS)) {
         if (groupErrors[errorKey]) {
           this.addInvalidTab(SystemSecurityTabId.SecurityDefinition, controlName);
         }
       }
-      if (switchToDefinition && definitionIndex > -1 && this.invalidTabAndFields.size) {
-        this.selectTab(definitionIndex);
-        this.activeTabId.set(SystemSecurityTabId.SecurityDefinition);
-        this.selectedTab = this.allTabs[0].label;
-        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+    }
+
+    // Land on the LEFTMOST invalid tab, in the fixed §3.3 left-to-right order — never whichever tab
+    // `processInvalidSave` happened to select and never the currently-active tab. `processInvalidSave`
+    // only detects field-level errors, so a tab whose only problem is a Security Definition cross-field
+    // rule (V1/V2'/V4/V5) is registered above but is not necessarily the tab it landed on. This pass is
+    // authoritative and always runs, so e.g. a group-level error on Security Definition (tab 1) plus a
+    // field-level error on Confidentiality Statement (tab 3) always resolves to tab 1, not tab 3.
+    const leftmostInvalidTab = this.accessibleTabs.find((tab) => this.invalidTabAndFields.has(tab.id));
+    if (leftmostInvalidTab) {
+      const leftmostIndex = this.accessibleTabs.findIndex((tab) => tab.id === leftmostInvalidTab.id);
+      // Guaranteed >= 0 — leftmostInvalidTab came from this same array's `.find()` — but the tab
+      // switch and the `activeTabId`/`selectedTab` state it drives must move together or not at all:
+      // updating the state fields while skipping `selectTab` would leave them pointing at a tab the
+      // UI never actually navigated to.
+      if (leftmostIndex > -1) {
+        this.selectTab(leftmostIndex);
+        this.activeTabId.set(leftmostInvalidTab.id);
+        this.selectedTab = leftmostInvalidTab.label;
       }
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
     }
 
     this.submittedInvalid = true;
@@ -1105,8 +1268,16 @@ export class SystemSecurityComponent
    */
   private buildConfidentialityStatementPayload(): ConfidentialityStatement {
     const existing = this.theData?.ConfidentialityStatement ?? {};
-    const text: string =
-      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? '';
+    let text: string = (
+      this.tabForm(SystemSecurityTabId.ConfidentialityStatement)?.get(CONFIDENTIALITY_STATEMENT_CONTROL)?.value ?? ''
+    ).replace(/\r/g, '').replace(/\n+$/, '');
+
+    // cm-comment's updateValues() writes a charCode(4)-prefixed staging value back to the external
+    // control to signal an uncommitted new comment. Strip that internal marker (and its header line)
+    // before sending to the server — cm-comment's own code documents this as a required pre-save step.
+    if (text.charCodeAt(0) === 4) {
+      text = text.split('\n').slice(1).join('\n');
+    }
 
     const facilities: ConfidentialityStatementFacility[] = [...(existing.Facilities ?? [])];
     const existingRow = facilities[0] ?? {};
@@ -1175,16 +1346,31 @@ export class SystemSecurityComponent
   // ---------------------------------------------------------------------------
 
   protected getDataToStore(): SystemSecurityStorageEntity {
+    // Snapshot current form values into theData so user edits survive a pill round-trip.
+    // The payload builders already read the form and spread over theData, so server-only fields
+    // (LockID, OIDs, etc.) are preserved while edited controls override the loaded values.
+    if (this.loadedTabs.has(SystemSecurityTabId.SecurityDefinition)) {
+      this.theData = { ...this.theData, SecurityDefinition: this.buildSecurityDefinitionPayload() };
+    }
+    if (this.loadedTabs.has(SystemSecurityTabId.ConfidentialityStatement)) {
+      this.theData = { ...this.theData, ConfidentialityStatement: this.buildConfidentialityStatementPayload() };
+    }
+
     return {
       functionCode: this.functionCode,
       theData: this.theData,
       activeTabId: this.activeTabId() ?? this.allTabs[0].id,
       loadedTabIds: Array.from(this.loadedTabs),
       readOnlyTabIds: Array.from(this.readOnlyTabs),
+      // Snapshotted from each tab's OWN `FormGroup.dirty` — before teardown, while it is still
+      // readable — not the base class's single whole-form bit, which cannot say which tab it came
+      // from. This is what `assignDataFromStorage` re-applies per tab on restore (AB#1764018).
+      dirtyTabIds: this.dirtyTabs().map((tab) => tab.id),
       lockMessageShownTabIds: Array.from(this.lockMessageShownTabs),
       lockMessages: Object.fromEntries(this.lockMessages),
       lockIds: Object.fromEntries(this.lockIds),
       tabAccessLogIds: Object.fromEntries(this.tabAccessLogIds),
+      secureCommentsExpandedState: this.secureCommentsExpandedState,
       selectedTab: this.selectedTab,
     };
   }
@@ -1233,6 +1419,12 @@ export class SystemSecurityComponent
     Object.entries(stored.tabAccessLogIds ?? {})
       .filter(([id, logId]) => isAccessibleTabId(id) && Number.isInteger(logId) && logId > 0)
       .forEach(([id, logId]) => this.tabAccessLogIds.set(id as SystemSecurityTabId, logId));
+    // Node keys are positional (`SecureCommentsComponent.buildNode`), not tab ids, so they cannot be
+    // checked against `isAccessibleTabId` — sanitised by type instead (a tampered boolean-shaped
+    // entry can only make a node open/closed on restore, nothing more).
+    this.secureCommentsExpandedState = Object.fromEntries(
+      Object.entries(stored.secureCommentsExpandedState ?? {}).filter(([, expanded]) => typeof expanded === 'boolean')
+    );
 
     // Re-hydrate each loaded tab's controls from the stored payload and re-enable it, so a restored
     // tab is immediately editable again without a fetch.
@@ -1245,9 +1437,15 @@ export class SystemSecurityComponent
       this.enableRestoredTab(SystemSecurityTabId.SecureComments);
     }
     if (this.loadedTabs.has(SystemSecurityTabId.ConfidentialityStatement)) {
+      let restoredText = (
+        this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? ''
+      ).replace(/\r/g, '').replace(/\n+$/, '');
+      if (restoredText.charCodeAt(0) === 4) {
+        restoredText = restoredText.split('\n').slice(1).join('\n');
+      }
       this.tabForm(SystemSecurityTabId.ConfidentialityStatement)
         ?.get(CONFIDENTIALITY_STATEMENT_CONTROL)
-        ?.setValue(this.theData?.ConfidentialityStatement?.Facilities?.[0]?.ConfidentialityStatement ?? '', {
+        ?.setValue(restoredText, {
           emitEvent: false,
         });
       this.enableRestoredTab(SystemSecurityTabId.ConfidentialityStatement);
@@ -1262,17 +1460,27 @@ export class SystemSecurityComponent
 
     // The user left this form dirty; the base's setFormStatus() restores the flag on the root group,
     // but `dirtyTabs()` (and therefore the whole save fan-out) reads each *child* group's own dirty
-    // flag, which `markAsDirty()` on the root does not touch. The storage entity only carries one
-    // dirty bit for the whole screen, not per tab, so every loaded, editable tab has to be marked —
-    // otherwise a restored pill's edits look clean to `dirtyTabs()` and Save silently saves nothing.
-    if (stored.isDirty) {
+    // flag, which `markAsDirty()` on the root does not touch — so only the tabs `getDataToStore()`
+    // actually snapshotted as dirty (`stored.dirtyTabIds`) are re-marked here.
+    //
+    // AB#1764018: this used to re-mark EVERY loaded, editable tab whenever `stored.isDirty` was true
+    // — the base class's one whole-form bit, which says "something on this screen was dirty" but not
+    // which tab. Editing only Comments Security Maintenance, visiting Confidentiality Statement, then
+    // leaving and returning re-dirtied both, plus the auto-loaded Security Parameters tab — so Save's
+    // "changes on multiple tabs" modal named all three even though only one was ever touched.
+    // `dirtyTabIds` is untrusted input like everything else restored above, so `isAccessibleTabId`
+    // alone does not guarantee every entry is still one this instance can actually mark: eligibility
+    // (loaded and not read-only) is resolved fully BEFORE touching `theForm`, so a stored id that no
+    // longer qualifies can never leave the root group dirty with no child group to match it.
+    const eligibleDirtyGroups = (stored.dirtyTabIds ?? [])
+      .filter(isAccessibleTabId)
+      .filter((id) => this.loadedTabs.has(id) && !this.readOnlyTabs.has(id))
+      .map((id) => this.tabForm(id))
+      .filter((group): group is UntypedFormGroup => !!group);
+
+    if (eligibleDirtyGroups.length > 0) {
       this.theForm.markAsDirty();
-      this.accessibleTabs.forEach((tab) => {
-        const group = this.tabForm(tab.id);
-        if (group && this.loadedTabs.has(tab.id) && !this.readOnlyTabs.has(tab.id)) {
-          group.markAsDirty();
-        }
-      });
+      eligibleDirtyGroups.forEach((group) => group.markAsDirty());
     }
   }
 
@@ -1317,13 +1525,10 @@ export class SystemSecurityComponent
     return this.allTabs.find((tab) => tab.id === id);
   }
 
-  /**
-   * Help with no configured topic. `cm-form-header` only emits this when `helpDocumentKey` is empty,
-   * which is the case for all three tabs until the topic map gains a define for them; opening the
-   * help index is a better answer than a dead button.
-   */
+  /** Opens the help document for the currently active tab. Falls back to the help index when no
+   * topic is mapped yet for that tab. */
   onHelpRequested(): void {
-    this.helpService?.loadHelpDocument('');
+    this.helpService?.loadHelpDocument(this.activeTabHelpKey());
   }
 
   /** Footer Cancel / Close. The base's modal already spans all three tabs — the root group is dirty

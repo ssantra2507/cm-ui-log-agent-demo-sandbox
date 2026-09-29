@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectorRef, NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -176,7 +177,7 @@ describe('SystemSecurityComponent', () => {
         'getTraversalIndex',
         'getPreviousAvailablePill',
       ],
-      { pillCloseEvent: new Subject(), accessArray: [], loadAction: null }
+      { pillCloseEvent: new Subject(), pillTabSwitch: new Subject(), notifyPillEvent: new Subject(), accessArray: [], loadAction: null }
     );
     openItemsService.getItemList.and.returnValue([]);
     openItemsService.registerItem.and.returnValue(0);
@@ -229,7 +230,19 @@ describe('SystemSecurityComponent', () => {
           provide: PatientService,
           useValue: patientService,
         },
-        { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate'], { events: new Subject() }) },
+        {
+          provide: Router,
+          useValue: jasmine.createSpyObj(
+            'Router',
+            ['navigate', 'currentNavigation', 'parseUrl', 'serializeUrl'],
+            {
+              events: new Subject(),
+              routeReuseStrategy: { shouldReuseRoute: () => true },
+              url: '/system-security/SD',
+            }
+          ),
+        },
+        { provide: Location, useValue: jasmine.createSpyObj('Location', ['replaceState']) },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -383,6 +396,64 @@ describe('SystemSecurityComponent', () => {
       expect(systemSecurity.getSecurityDefinition).not.toHaveBeenCalled();
     });
 
+    it("moves the pill's own componentKey to follow the active tab on a click, so a later Favorite on the tab that originally launched this pill is not silently treated as already-open-and-unchanged", () => {
+      create('SD');
+      component.ngOnInit();
+
+      selectTab(SystemSecurityTabId.SecureComments);
+
+      // Reproduces the reported bug: without this, componentKey stays 'SD' forever, so a later
+      // Favorite click on SD finds Navigation.renavigate's openPill lookup matching the (stale, still
+      // 'SD') componentKey against a URL that also never changed, and the navigation silently no-ops
+      // instead of switching back to Security Parameters.
+      expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, 'SCM');
+    });
+
+    it("also moves the pill's componentKey when a sibling Favorite/mega-menu click switches tabs (not just an in-page click)", () => {
+      create('SD');
+      component.ngOnInit();
+      openItemsService.setItemKey.calls.reset();
+
+      openItemsService.pillTabSwitch.next('SCM' as any);
+
+      expect(component.activeTabId()).toBe(SystemSecurityTabId.SecureComments);
+      expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, 'SCM');
+    });
+
+    it('registers the pill with the path-only router URL, stripping query params, so pill matching is not broken by transient URL extras', () => {
+      create('SD');
+      component.ngOnInit();
+
+      // routeArr.join('/') would produce '/system-security//SD' (double slash from trailing slash
+      // in DefaultRoute). After the fix, Route uses this.router.url.split('?')[0].split('#')[0],
+      // which the router stub exposes as '/system-security/SD' — the clean, canonical path that
+      // syncPillToTab will also store, so getOrInitializePill's route lookup succeeds on re-entry.
+      // Query params and fragment are stripped so transient URL extras are never baked into the route.
+      expect(openItemsService.registerItem).toHaveBeenCalledWith(
+        jasmine.any(String),
+        jasmine.any(String),
+        '/system-security/SD',
+        jasmine.any(String)
+      );
+    });
+
+    it('leaves componentKey at the switch-to tab when not-mounted sibling navigation replays its function code', () => {
+      // Simulate: Nav.renavigate re-navigated to the existing pill's route carrying CS in nav state
+      // because the shell was not mounted. The base captures this as requestedSiblingFunctionCode.
+      (TestBed.inject(Router) as jasmine.SpyObj<any>).currentNavigation.and.returnValue({
+        extras: { state: { navParams: { pillTabSwitchFunctionCode: 'CS' } } },
+      });
+
+      create('SD');
+      component.ngOnInit();
+
+      // listenForSiblingTabSwitch synchronously fires → syncPillToTab('CS') → setItemKey(idx, 'CS').
+      // updateMyFooter({ componentKey: 'SD' }) runs BEFORE listenForSiblingTabSwitch (after
+      // assignDataFromStorage), so it is not re-run afterward and does not overwrite 'CS' to 'SD'.
+      const allKeyCalls = openItemsService.setItemKey.calls.all();
+      expect(allKeyCalls[allKeyCalls.length - 1].args[1]).toBe('CS');
+    });
+
     it('contributes no form group for a tab the user cannot see', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.callFake((code: any) => (code === 'SD' ? 0 : -1));
       create();
@@ -462,6 +533,30 @@ describe('SystemSecurityComponent', () => {
 
       expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
         'Existing text'
+      );
+    });
+
+    it('strips \\r\\n line endings and trailing newlines from the loaded statement', () => {
+      systemSecurity.getConfidentialityStatement.and.returnValue(
+        of({ ...confidentialityStatement, Facilities: [{ Facility: { OID: 0, Code: '', Name: 'SERVER' }, ConfidentialityStatement: 'Line one\r\nLine two\r\n' }] })
+      );
+
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
+        'Line one\nLine two'
+      );
+    });
+
+    it('strips the charCode(4) staging prefix and its header line from the loaded statement', () => {
+      systemSecurity.getConfidentialityStatement.and.returnValue(
+        of({ ...confidentialityStatement, Facilities: [{ Facility: { OID: 0, Code: '', Name: 'SERVER' }, ConfidentialityStatement: '\x04 User 2025-01-01\nActual statement text' }] })
+      );
+
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
+        'Actual statement text'
       );
     });
 
@@ -586,6 +681,65 @@ describe('SystemSecurityComponent', () => {
       expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
     });
 
+    it('logs Modify for only the one tab the user accessed, when a no-op save has nothing dirty', () => {
+      create('SD');
+      component.ngOnInit(); // logs Access for SD, the landing tab — no other tab is ever opened
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('logs Modify for exactly the two tabs the user accessed, when a no-op save has nothing dirty', () => {
+      create('SD');
+      component.ngOnInit(); // logs Access for SD
+      selectTab(SystemSecurityTabId.SecureComments); // logs Access for SCM
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      const postedActions = accessLogService.addAuditLog.calls.all().map((call) => call.args[0]);
+      expect(postedActions.map((posted) => posted.FunctionCode)).toEqual(['SD', 'SCM']);
+      expect(postedActions.every((posted) => posted.Action === AccessLogAction.Modify)).toBeTrue();
+    });
+
+    it('does not log Modify for a tab the user accessed but that is locked/read-only, on a no-op save', () => {
+      systemSecurity.getSecureComments.and.returnValue(
+        of({ ...JSON.parse(JSON.stringify(secureCommentTree)), LockID: 0, LockMessage: 'Locked by SMITH.' })
+      );
+      create('SD');
+      component.ngOnInit(); // logs Access for SD
+      selectTab(SystemSecurityTabId.SecureComments); // logs Access for SCM, but SCM comes back locked/read-only
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const posted = accessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(posted.FunctionCode).toBe('SD');
+      expect(posted.Action).toBe(AccessLogAction.Modify);
+    });
+
+    it('logs Modify for all three tabs, when the user accessed all three and a no-op save has nothing dirty', () => {
+      create('SD');
+      component.ngOnInit(); // logs Access for SD
+      selectTab(SystemSecurityTabId.SecureComments); // logs Access for SCM
+      selectTab(SystemSecurityTabId.ConfidentialityStatement); // logs Access for CS
+      accessLogService.addAuditLog.calls.reset();
+
+      component.saveForm(false); // nothing dirty: no save endpoint runs
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(3);
+      const postedActions = accessLogService.addAuditLog.calls.all().map((call) => call.args[0]);
+      expect(postedActions.map((posted) => posted.FunctionCode)).toEqual(['SD', 'SCM', 'CS']);
+      expect(postedActions.every((posted) => posted.Action === AccessLogAction.Modify)).toBeTrue();
+    });
+
     it('does not post a false Modify entry for a tab whose Save & close failed', () => {
       create('SD');
       component.ngOnInit();
@@ -598,6 +752,27 @@ describe('SystemSecurityComponent', () => {
       // A failed Save & close stays on the form (persist() never navigates on any failure) and must
       // not log a Modify it never earned, exactly like the plain-Save case above.
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('strips \\r\\n and trailing newlines from the statement when restoring from pill storage', () => {
+      create('SD');
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      const stored = (component as any).getDataToStore();
+
+      // Inject bad line endings directly into the stored entity (simulating data written before the
+      // fix, when \r\n was persisted verbatim); getDataToStore already ran so buildPayload cannot
+      // silently overwrite this with the clean form-control value.
+      stored.theData.ConfidentialityStatement.Facilities[0].ConfidentialityStatement = 'Line one\r\nLine two\r\n';
+
+      const restored = create('SD');
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+      component = restored;
+
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).get(CONFIDENTIALITY_STATEMENT_CONTROL).value).toBe(
+        'Line one\nLine two'
+      );
     });
 
     it('does not log Access again for a tab restored from pill storage — a restore is not a new access', () => {
@@ -697,7 +872,7 @@ describe('SystemSecurityComponent', () => {
         responseButtons: { text: string }[];
       };
       expect(shown.message).toContain('You have changes in multiple tabs. Do you want to save all changes?');
-      expect(shown.message).toContain('Security Definition, Confidentiality Statement Definition');
+      expect(shown.message).toContain('Security Parameters, Confidentiality Statement Definition');
       expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Continue']);
 
       resolveModal('Continue');
@@ -743,6 +918,32 @@ describe('SystemSecurityComponent', () => {
       expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
     });
 
+    it('lands on the leftmost invalid tab when a cross-field-only error and a field-level error coexist on different tabs (AC 5a)', () => {
+      // Security Definition's error here is GROUP-level only (V1, no individual control invalid) —
+      // the exact combination that used to bypass the leftmost-tab selection, because the old
+      // `switchToDefinition` guard only forced Security Definition when processInvalidSave found
+      // NO field-level error anywhere, which isn't true once Confidentiality Statement's field-level
+      // error registers first.
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      const definition = group(SystemSecurityTabId.SecurityDefinition);
+      definition.get(SECURITY_DEFINITION_CONTROLS.minNumberChars).setValue('9');
+      definition.get(SECURITY_DEFINITION_CONTROLS.maxNumberChars).setValue('8');
+      definition.markAsDirty();
+      const statement = group(SystemSecurityTabId.ConfidentialityStatement);
+      statement.get(CONFIDENTIALITY_STATEMENT_CONTROL).setValue('Do not disclose ^ ever');
+      statement.markAsDirty();
+
+      component.saveForm(false);
+
+      expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
+      expect(systemSecurity.saveConfidentialityStatement).not.toHaveBeenCalled();
+      // Leftmost invalid tab (Security Definition), never the tab the user was on (Confidentiality
+      // Statement), and never whichever tab a naive field-level-only scan would have picked.
+      expect(component.activeTabId()).toBe(SystemSecurityTabId.SecurityDefinition);
+      // Confidentiality Statement is still flagged invalid — landing elsewhere must not hide it.
+      expect(component.isTabValid(SystemSecurityTabId.ConfidentialityStatement)).toBeFalse();
+    });
+
     it('does not block on an unvisited tab: its group is disabled, so it is neither validated nor saved', () => {
       expect(group(SystemSecurityTabId.SecureComments).disabled).toBeTrue();
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
@@ -782,7 +983,7 @@ describe('SystemSecurityComponent', () => {
       component.saveForm(true);
       resolveModal('Continue');
 
-      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: Security Definition.', 'success');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Changes saved', 'Saved: Security Parameters.', 'success');
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
         jasmine.stringMatching('Confidentiality Statement Definition'),
@@ -804,7 +1005,7 @@ describe('SystemSecurityComponent', () => {
 
       expect(toastService.genericToast).toHaveBeenCalledWith(
         'Some changes could not be saved',
-        jasmine.stringMatching('Security Definition'),
+        jasmine.stringMatching('Security Parameters'),
         'error'
       );
     });
@@ -843,6 +1044,28 @@ describe('SystemSecurityComponent', () => {
       expect(payload.Facilities[0].ConfidentialityStatement).toBe('New text');
       expect(payload.Facilities[0].Facility.Name).toBe('SERVER');
       expect(payload.LockID).toBe(77);
+    });
+
+    it('strips \\r\\n and trailing newlines from the statement before saving', () => {
+      const statement = group(SystemSecurityTabId.ConfidentialityStatement);
+      statement.get(CONFIDENTIALITY_STATEMENT_CONTROL).setValue('Line one\r\nLine two\r\n');
+      statement.markAsDirty();
+
+      component.saveForm(false);
+
+      const payload = systemSecurity.saveConfidentialityStatement.calls.mostRecent().args[0];
+      expect(payload.Facilities[0].ConfidentialityStatement).toBe('Line one\nLine two');
+    });
+
+    it('strips the charCode(4) staging prefix from the statement before saving', () => {
+      const statement = group(SystemSecurityTabId.ConfidentialityStatement);
+      statement.get(CONFIDENTIALITY_STATEMENT_CONTROL).setValue('\x04 User 2025-01-01\nActual statement text');
+      statement.markAsDirty();
+
+      component.saveForm(false);
+
+      const payload = systemSecurity.saveConfidentialityStatement.calls.mostRecent().args[0];
+      expect(payload.Facilities[0].ConfidentialityStatement).toBe('Actual statement text');
     });
 
     it('forces Facility.Name to SERVER even when the GET echoed a blank name, as legacy does', () => {
@@ -915,11 +1138,105 @@ describe('SystemSecurityComponent', () => {
 
       const stored = (component as any).getDataToStore();
 
-      expect(stored.functionCode).toBe('SD');
+      // functionCode follows the active tab (SCM here), not the code that originally launched the
+      // pill — this is what keeps Navigation.renavigate's componentKey lookup correct after an
+      // in-page tab switch (see syncPillToTab).
+      expect(stored.functionCode).toBe('SCM');
       expect(stored.loadedTabIds).toContain(SystemSecurityTabId.SecureComments);
       expect(stored.lockIds[SystemSecurityTabId.SecureComments]).toBe(55);
       expect(stored.activeTabId).toBe(SystemSecurityTabId.SecureComments);
     });
+
+    it('getDataToStore() records only the tab(s) actually dirty right now, not every loaded tab', () => {
+      create();
+      component.ngOnInit(); // auto-loads Security Parameters
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement); // loaded, but never edited
+      group(SystemSecurityTabId.SecureComments)?.markAsDirty();
+
+      const stored = (component as any).getDataToStore();
+
+      expect(stored.dirtyTabIds).toEqual([SystemSecurityTabId.SecureComments]);
+    });
+
+    it("assignDataFromStorage() re-dirties only the tabs stored.dirtyTabIds names, even when other tabs were also loaded", () => {
+      create();
+      component.ngOnInit();
+      selectTab(SystemSecurityTabId.SecureComments);
+      selectTab(SystemSecurityTabId.ConfidentialityStatement);
+      group(SystemSecurityTabId.SecureComments)?.markAsDirty();
+      const stored = (component as any).getDataToStore();
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(group(SystemSecurityTabId.SecureComments)?.dirty).toBeTrue();
+      expect(group(SystemSecurityTabId.SecurityDefinition).dirty).toBeFalse();
+      expect(group(SystemSecurityTabId.ConfidentialityStatement).dirty).toBeFalse();
+    });
+
+    it('drops a tampered dirtyTabIds entry naming a tab id the restore does not otherwise recognise', () => {
+      create();
+      component.ngOnInit();
+      const stored = (component as any).getDataToStore();
+      stored.dirtyTabIds = ['NotARealTab'];
+
+      const restored = create();
+      restored.ngOnInit();
+      expect(() => (restored as any).assignDataFromStorage(stored)).not.toThrow();
+      expect(group(SystemSecurityTabId.SecurityDefinition).dirty).toBeFalse();
+    });
+
+    it('never leaves the root form dirty when every dirtyTabIds entry fails its own eligibility check', () => {
+      // A real, accessible tab id that the restoring instance never actually loaded — e.g. tampered
+      // session storage where dirtyTabIds and loadedTabIds have drifted apart. Before the fix,
+      // `theForm.markAsDirty()` ran unconditionally whenever `dirtyTabIds` was non-empty, so the root
+      // group ended up dirty even though no child group ever did — a false "Unsaved Changes" prompt
+      // on Cancel with nothing for Save to actually act on.
+      create();
+      component.ngOnInit();
+      const stored = (component as any).getDataToStore();
+      stored.dirtyTabIds = [SystemSecurityTabId.SecureComments];
+      stored.loadedTabIds = [];
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(restored.theForm.dirty).toBeFalse();
+      expect(group(SystemSecurityTabId.SecureComments)?.dirty).toBeFalse();
+    });
+
+    it(
+      'AB#1764018 — Save reports only the tab actually edited after a leave-and-return round trip, ' +
+        'not every tab that was merely loaded',
+      () => {
+        create();
+        component.ngOnInit(); // auto-loads Security Parameters
+        selectTab(SystemSecurityTabId.SecureComments);
+        group(SystemSecurityTabId.SecureComments)?.markAsDirty(); // the only tab actually edited
+        selectTab(SystemSecurityTabId.ConfidentialityStatement); // merely visited — loads it, never edits it
+
+        // Simulates "leave the pill (Home) and come back": a fresh instance restored from the exact
+        // entity `getDataToStore()` wrote for the live one above.
+        const stored = (component as any).getDataToStore();
+        const restored = create();
+        restored.ngOnInit();
+        (restored as any).assignDataFromStorage(stored);
+
+        restored.saveForm(false);
+
+        // Before the fix, `stored.isDirty` (one whole-form bit) re-dirtied every loaded tab on
+        // restore, so this Save would have opened the "Save changes on multiple tabs" modal naming
+        // Security Parameters, Comments Security Maintenance AND Confidentiality Statement Definition,
+        // and gone on to persist all three. Only Comments Security Maintenance was ever edited.
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(systemSecurity.saveSecureComments).toHaveBeenCalled();
+        expect(systemSecurity.saveSecurityDefinition).not.toHaveBeenCalled();
+        expect(systemSecurity.saveConfidentialityStatement).not.toHaveBeenCalled();
+      }
+    );
 
     it('re-hydrates a restored tab without calling its GET again', () => {
       create();
@@ -942,6 +1259,70 @@ describe('SystemSecurityComponent', () => {
       expect(component).toBe(restored);
       selectTab(SystemSecurityTabId.ConfidentialityStatement);
       expect(systemSecurity.getConfidentialityStatement).not.toHaveBeenCalled();
+    });
+
+    it("round-trips tab 2's tree expand/collapse snapshot, so a restore keeps the user's own choices", () => {
+      create();
+      component.ngOnInit();
+      // Simulates the child's `(expandedStateChange)` binding pushing a snapshot up, e.g. after the
+      // user collapsed one branch.
+      component.secureCommentsExpandedState = { '0-0': true, '0-0-1': false };
+
+      const stored = (component as any).getDataToStore();
+      expect(stored.secureCommentsExpandedState).toEqual({ '0-0': true, '0-0-1': false });
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(restored.secureCommentsExpandedState).toEqual({ '0-0': true, '0-0-1': false });
+    });
+
+    it('drops a non-boolean entry from a tampered expand/collapse snapshot on restore', () => {
+      create();
+      component.ngOnInit();
+      const stored = (component as any).getDataToStore();
+      stored.secureCommentsExpandedState = { '0-0': true, '0-1': 'not-a-boolean' };
+
+      const restored = create();
+      restored.ngOnInit();
+      (restored as any).assignDataFromStorage(stored);
+
+      expect(restored.secureCommentsExpandedState).toEqual({ '0-0': true });
+    });
+
+    it('shows the favorites-requested tab rather than the session-stored tab on not-mounted sibling re-entry', () => {
+      // Scenario: SS pill was open on SD; user navigated away; user clicked CS in favourites while
+      // on a different module. Nav.renavigate (not-mounted path) re-navigated to the existing SD
+      // pill's route, putting pillTabSwitchFunctionCode=CS in nav state. The shell remounts at the
+      // SD route (functionCode='SD') so getOrInitializePill finds the existing pill (fromStorage=true)
+      // and assignDataFromStorage restores the session-stored SD tab. Before the fix,
+      // listenForSiblingTabSwitch had already synchronously replayed CS before assignDataFromStorage
+      // ran, so the restore overwrote it and the user saw SD instead of CS. After the fix,
+      // listenForSiblingTabSwitch runs after assignDataFromStorage and wins.
+      (TestBed.inject(Router) as jasmine.SpyObj<any>).currentNavigation.and.returnValue({
+        extras: { state: { navParams: { pillTabSwitchFunctionCode: 'CS' } } },
+      });
+      openItemsService.getItemIndexByProp.and.returnValue(0); // existing pill found → fromStorage=true
+
+      const remounted = create('SD');
+      // Return a stored entity that has SD as the active tab (what the session recorded when the
+      // user left). assignDataFromStorage reads activeTabId and would restore SD; the fix ensures
+      // the subsequent listenForSiblingTabSwitch replay overrides that with CS.
+      spyOn(remounted as any, 'getStoredData').and.returnValue({
+        activeTabId: SystemSecurityTabId.SecurityDefinition,
+        loadedTabIds: [SystemSecurityTabId.SecurityDefinition],
+        isDirty: false,
+        submittedInvalid: false,
+        secureComments: false,
+        secureOverride: false,
+        accessLogID: null,
+        invalidTabAndFields: null,
+      });
+      remounted.ngOnInit();
+      component = remounted;
+
+      expect(component.activeTabId()).toBe(SystemSecurityTabId.ConfidentialityStatement);
     });
   });
 

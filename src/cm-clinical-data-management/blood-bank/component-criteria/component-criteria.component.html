@@ -1,0 +1,26 @@
+<div class="criteria-modal-root m-3">
+  <div class="container-fluid form-section text-wrap message-header p-0">
+    <div class="row mx-0">
+      <div class="col modal-header p-0" appDraggable>
+        Component Criteria{{ componentName ? ' — ' + componentName : '' }}
+        <sympl-icon name="si-x" class="float-end" size="md" aria-label="Close" (click)="close()" [attr.data-testid]="testIds.siX"></sympl-icon>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mx-0 pt-3 criteria-body">
+    <div class="col-12">
+      @if (criteriaText) {
+      <div class="criteria-text text-break">{{ criteriaText }}</div>
+      } @else {
+      <div class="text-muted">No criteria have been configured for this component.</div>
+      }
+    </div>
+  </div>
+
+  <div class="row pt-4">
+    <div class="col button-section lower-btn-section d-flex justify-content-center">
+      <sympl-primary-button type="button" text="OK" class="m-2" (click)="close()" [attr.data-testid]="testIds.okBtn"></sympl-primary-button>
+    </div>
+  </div>
+</div>

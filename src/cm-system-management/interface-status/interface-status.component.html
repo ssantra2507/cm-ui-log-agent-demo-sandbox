@@ -1,0 +1,434 @@
+<!--
+  System Management -> Interface Status (prototype-matched design).
+
+  Prototype: "Midas Interface" with single card containing search form + results.
+  No separate Current Status card, no Area picker (contextual), no Legend button.
+  Message Queue and Help are page-header links. Search form collapses to summary after search.
+-->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="interface-status-page position-relative" [attr.data-testid]="testIds.page">
+  <div class="interface-status-layout-container">
+    <div class="interface-status-content-area">
+      <div class="d-flex flex-column pt-4 scrollbar interface-status-content">
+        <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+          <!-- Page header: title + Message Queue/Help buttons (Alloy tertiary with icons) -->
+          <div class="d-flex align-items-center justify-content-between mb-3" [attr.data-testid]="testIds.header">
+            <h1 class="page-title mb-0">{{ title }}</h1>
+            <div class="d-flex align-items-center gap-2">
+              <sympl-tertiary-button
+                type="button"
+                text="Message Queue"
+                icon="si-message-square"
+                [disabled]="true"
+                title="Message Queue is not yet available in this application."
+                (click)="openMessageQueue()"
+                [attr.data-testid]="testIds.msgQueueBtn"
+              ></sympl-tertiary-button>
+              <sympl-tertiary-button
+                type="button"
+                text="Help"
+                icon="si-help-circle"
+                (click)="onHelpRequested()"
+                [attr.data-testid]="testIds.helpBtn"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+
+          @if (!hasAccess()) {
+          <div class="container-fluid no-padding alloybody form-background">
+            <div class="col-12 form-area mt-2 p-4">
+              <sympl-message-bar
+                lang="en"
+                icon-style="standard"
+                message-bar-type="information"
+                overlay="false"
+                persistent="true"
+                [visible]="true"
+                message="You do not have access to Interface Status."
+                [attr.data-testid]="testIds.noAccess"
+              ></sympl-message-bar>
+            </div>
+          </div>
+          } @else {
+          <div class="container-fluid no-padding alloybody form-background">
+            <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
+              <!-- ============================================================
+                     Single card: search form + results (prototype pattern)
+                     ============================================================ -->
+              <div class="interface-section">
+                <!-- Search form area (collapsible) -->
+                <div class="interface-search-header" [attr.data-testid]="testIds.searchCard">
+                  @if (searchCollapsed()) {
+                  <!-- Collapsed: summary line + Edit Search button + Refresh controls -->
+                  <div class="d-flex align-items-start justify-content-between mb-3">
+                    <div>
+                      <h2 class="interface-section-title mb-1">SEARCH TRANSACTIONS</h2>
+                      <p class="search-summary-text mb-0">
+                        {{ controlValue(controls.searchNode) || '(All)' }}
+                        @if (controlValue(controls.startDate) && controlValue(controls.endDate)) {
+                        <span> · {{ controlValue(controls.startDate) }} – {{ controlValue(controls.endDate) }}</span>
+                        } @if (controlValue(controls.search1)) {
+                        <span> · "{{ controlValue(controls.search1) }}"</span>
+                        @if (controlValue(controls.search2)) {
+                        <span> {{ controlValue(controls.conditional) }} "{{ controlValue(controls.search2) }}"</span>
+                        } } @if (controlValue(controls.hl7Segment)) {
+                        <span> · {{ controlValue(controls.hl7Segment) }}</span>
+                        }
+                      </p>
+                    </div>
+
+                    <!-- Edit Search button on the right -->
+                    <div class="d-flex align-items-center gap-2">
+                      <sympl-tertiary-button
+                        type="button"
+                        text="Edit Search"
+                        icon="si-edit-2"
+                        (click)="searchCollapsed.set(false)"
+                        [attr.data-testid]="testIds.editSearchBtn"
+                      ></sympl-tertiary-button>
+                    </div>
+                  </div>
+                  } @else {
+                  <!-- Expanded: full search form -->
+                  <div class="d-flex align-items-start justify-content-between mb-3">
+                    <div>
+                      <h2 class="interface-section-title mb-1">SEARCH TRANSACTIONS</h2>
+                      <p class="text-muted mb-0" style="font-size: 0.8125rem">
+                        Select an interface and a date range, then click Search to load results.
+                      </p>
+                    </div>
+
+                    <!-- Refresh controls on the right -->
+                    <div class="interface-refresh-controls d-flex flex-wrap align-items-center gap-2">
+                      <span class="text-muted small me-2">Refresh Interval:</span>
+                      <cm-staticdropdown
+                        Id="interfaceStatusRefreshInterval"
+                        labelName=""
+                        [optionList]="refreshIntervals"
+                        [value]="refreshSeconds().toString()"
+                        (dropdownValueChanged)="onRefreshIntervalChange($event?.detail)"
+                        [attr.data-testid]="testIds.refreshIntervalSelect"
+                      ></cm-staticdropdown>
+                      <sympl-secondary-button
+                        type="button"
+                        text="Refresh"
+                        [disabled]="busy()"
+                        (click)="onRefreshClick()"
+                        [attr.data-testid]="testIds.refreshBtn"
+                      ></sympl-secondary-button>
+                    </div>
+                  </div>
+
+                  <!-- Link / Processor status bar (prototype: gray info bar) -->
+                  <div class="status-info-bar mb-3">
+                    <span class="status-info-item">
+                      <span class="fw-bold">Link:</span> {{ linkStatus() || 'HIS [NHIS] DYNAMIC FILE LOAD STARTED' }}
+                    </span>
+                    <span class="status-divider">·</span>
+                    <span class="status-info-item">
+                      <span class="fw-bold">Processor:</span> {{ processorStatus() || 'HIS PROCESSOR STARTED.' }}
+                    </span>
+                  </div>
+
+                  <form
+                    [formGroup]="theForm"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  >
+                    <div class="row g-3 mb-3">
+                      <div class="col-md-4">
+                        <cm-staticdropdown
+                          Id="interfaceStatusInterface"
+                          labelName="Interface"
+                          [optionList]="interfaceOptions()"
+                          [value]="controlValue(controls.searchNode)"
+                          (dropdownValueChanged)="onInterfaceChange($event?.detail)"
+                          [attr.data-testid]="testIds.interfaceSelect"
+                        ></cm-staticdropdown>
+                      </div>
+
+                      <div class="col-md-4">
+                        <div class="form-icon-wrapper">
+                          <label class="ControlLabel d-block pb-1" for="interfaceStatusStartDate">Start Date</label>
+                          <cm-date
+                            id="interfaceStatusStartDate"
+                            [formControlName]="controls.startDate"
+                            cmclass="form-icon-field"
+                            [attr.data-testid]="testIds.startDateInput"
+                          ></cm-date>
+                          @if (errorText(controls.startDate)) {
+                          <span class="text-invalid">{{ errorText(controls.startDate) }}</span>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="col-md-4">
+                        <div class="form-icon-wrapper">
+                          <label class="ControlLabel required d-block pb-1" for="interfaceStatusEndDate"
+                            >End Date</label
+                          >
+                          <cm-date
+                            id="interfaceStatusEndDate"
+                            [formControlName]="controls.endDate"
+                            [currentDateError]="dateRangeError"
+                            [cmclass]="
+                              dateRangeError || endDateMissing() ? 'form-icon-field-invalid' : 'form-icon-field'
+                            "
+                            [attr.data-testid]="testIds.endDateInput"
+                          ></cm-date>
+                          @if (errorText(controls.endDate)) {
+                          <span class="text-invalid">{{ errorText(controls.endDate) }}</span>
+                          } @else if (endDateMissing()) {
+                          <span class="text-invalid" [attr.data-testid]="testIds.searchError">
+                            An End Date is needed for the search to proceed
+                          </span>
+                          } @if (dateRangeError) {
+                          <span class="text-invalid">{{ dateRangeError }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                      <div class="col-md-8">
+                        <label class="ControlLabel d-block pb-1" [attr.for]="controls.search1">Search for</label>
+                        <div class="d-flex align-items-center gap-2">
+                          <div class="flex-grow-1">
+                            <cm-text
+                              [formControlName]="controls.search1"
+                              [maxlength]="60"
+                              [cmclass]="fieldClass(controls.search1)"
+                              [attr.data-testid]="testIds.search1Input"
+                            ></cm-text>
+                            @if (errorText(controls.search1)) {
+                            <span class="text-invalid">{{ errorText(controls.search1) }}</span>
+                            }
+                          </div>
+                          <div class="search-conditional-wrapper">
+                            <cm-staticdropdown
+                              Id="interfaceStatusConditional"
+                              labelName=""
+                              [optionList]="conditionals"
+                              [value]="controlValue(controls.conditional)"
+                              (dropdownValueChanged)="onDropdownChange($event, controls.conditional)"
+                              [attr.data-testid]="testIds.conditionalSelect"
+                            ></cm-staticdropdown>
+                          </div>
+                          <div class="flex-grow-1">
+                            <cm-text
+                              [formControlName]="controls.search2"
+                              [maxlength]="60"
+                              [cmclass]="fieldClass(controls.search2)"
+                              [attr.data-testid]="testIds.search2Input"
+                            ></cm-text>
+                            @if (errorText(controls.search2)) {
+                            <span class="text-invalid">{{ errorText(controls.search2) }}</span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- HL7 Segment dropdown - only visible for HL7 interfaces (legacy cboHL7.Visible) -->
+                      @if (selectedInterfaceIsHL7()) {
+                      <div class="col-md-4">
+                        <cm-staticdropdown
+                          Id="interfaceStatusHl7Segment"
+                          labelName="HL7 Segment"
+                          [optionList]="hl7Segments"
+                          [value]="controlValue(controls.hl7Segment)"
+                          (dropdownValueChanged)="onDropdownChange($event, controls.hl7Segment)"
+                          [attr.data-testid]="testIds.hl7SegmentSelect"
+                        ></cm-staticdropdown>
+                      </div>
+                      }
+                    </div>
+
+                    <!-- Action buttons: Reset and Search, right-aligned (prototype pattern) -->
+                    <div class="d-flex justify-content-end gap-2">
+                      <sympl-secondary-button
+                        type="button"
+                        text="Reset"
+                        (click)="resetSearch()"
+                        [attr.data-testid]="testIds.resetBtn"
+                      ></sympl-secondary-button>
+                      <sympl-primary-button
+                        type="button"
+                        text="Search"
+                        [disabled]="busy()"
+                        (click)="runSearch()"
+                        [attr.data-testid]="testIds.searchBtn"
+                      ></sympl-primary-button>
+                    </div>
+                  </form>
+                  }
+                </div>
+
+                <!-- Basic tree / Results section (basic tree on load, results after search) -->
+                <div class="interface-results-section">
+                  @if (limitMessage()) {
+                  <sympl-message-bar
+                    lang="en"
+                    icon-style="standard"
+                    message-bar-type="warning"
+                    overlay="false"
+                    persistent="true"
+                    [visible]="true"
+                    [message]="limitMessage()"
+                    class="d-block mb-3"
+                    [attr.data-testid]="testIds.limitReached"
+                  ></sympl-message-bar>
+                  }
+
+                  <!-- Filter chips row (only shown after search) -->
+                  @if (searchMode()) {
+                  <div class="interface-filter-chips d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="filter-label">Filter:</span>
+                    <button
+                      type="button"
+                      class="filter-chip"
+                      [class.active]="activeStatusFilters().size === 0"
+                      (click)="clearFilters()"
+                      [attr.data-testid]="testIds.filterAll"
+                    >
+                      All
+                    </button>
+                    @for (status of statusFilterOptions; track status.color) {
+                    <button
+                      type="button"
+                      class="filter-chip filter-chip--{{ status.color }}"
+                      [class.active]="activeStatusFilters().has(status.color)"
+                      (click)="toggleStatusFilter(status.color)"
+                      [attr.data-testid]="testIds.filterChip + '-' + status.color"
+                    >
+                      <span class="status-dot status-dot--{{ status.color }}"></span>
+                      {{ status.text }}
+                    </button>
+                    }
+                  </div>
+                  }
+
+                  <!-- Empty state (only shown after search with no results) -->
+                  @if (searchMode() && emptyResultMessage()) {
+                  <div class="interface-empty-state text-center" [attr.data-testid]="testIds.treeEmpty">
+                    <p class="interface-empty-message">No transactions found. Try adjusting your search criteria.</p>
+                  </div>
+                  }
+
+                  <!-- Transaction tree (basic tree on initial load, results after search) -->
+                  @if (!searchMode() || (searchMode() && !emptyResultMessage())) {
+                  <div class="interface-tree" [attr.data-testid]="testIds.tree">
+                    @for (row of filteredTreeRows(); track row.key) {
+                    <div
+                      class="interface-tree-row interface-tree-row--{{ row.kind }}"
+                      [class.selected]="isRowSelected(row)"
+                      [class.clickable]="row.kind === 'txn' || (row.kind === 'day' && searchMode())"
+                      [attr.role]="
+                        row.kind === 'interface' ? null : row.kind === 'day' && !searchMode() ? null : 'button'
+                      "
+                      [attr.tabindex]="row.kind === 'interface' ? null : row.kind === 'day' && !searchMode() ? null : 0"
+                      (click)="
+                        row.kind === 'txn'
+                          ? openTransaction(row)
+                          : row.kind === 'day' && searchMode()
+                          ? toggleRowExpansion(row)
+                          : null
+                      "
+                      (keydown.enter)="
+                        row.kind === 'txn'
+                          ? openTransaction(row)
+                          : row.kind === 'day' && searchMode()
+                          ? toggleRowExpansion(row)
+                          : null
+                      "
+                      (keydown.space)="
+                        row.kind === 'txn'
+                          ? openTransaction(row)
+                          : row.kind === 'day' && searchMode()
+                          ? toggleRowExpansion(row)
+                          : null;
+                        $event.preventDefault()
+                      "
+                      [attr.data-testid]="testIds.treeRow + '-' + row.key"
+                    >
+                      <!-- Chevron + folder icon for day rows (prototype pattern) - only in search mode -->
+                      @if (row.kind === 'day' && searchMode()) {
+                      <span class="tree-chevron">
+                        <sympl-icon [name]="isRowExpanded(row) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
+                      </span>
+                      <span class="tree-folder">
+                        <sympl-icon [name]="isRowExpanded(row) ? 'si-folder-open' : 'si-folder'"></sympl-icon>
+                      </span>
+                      }
+
+                      <!-- Status dot for transaction rows -->
+                      @if (row.kind === 'txn') {
+                      <span class="status-dot-slot">
+                        @if (dotClass(row)) {
+                        <span [class]="dotClass(row)" [title]="dotTitle(row)"></span>
+                        }
+                      </span>
+                      }
+
+                      <!-- Interface header text + count (prototype pattern) -->
+                      @if (row.kind === 'interface') {
+                      <span class="interface-tree-text">{{ interfaceHeaderText(row) }}</span>
+                      @if (searchMode() && row.txnCount !== undefined) {
+                      <span class="interface-txn-count">
+                        {{ row.txnCount }} {{ row.txnCount === 1 ? 'transaction' : 'transactions' }}
+                      </span>
+                      } }
+
+                      <!-- Day row text (formatted based on mode) -->
+                      @if (row.kind === 'day') {
+                      <span class="day-row-label">{{ dayRowText(row) }}</span>
+                      }
+
+                      <!-- Transaction row: number + rawData + timestamp (prototype format) -->
+                      @if (row.kind === 'txn') {
+                      <span class="txn-number">{{ txnNumber(row) }}</span>
+                      <span class="txn-data">{{ txnData(row) }}</span>
+                      <span class="txn-time">{{ txnTime(row) }}</span>
+                      }
+                    </div>
+                    }
+
+                    <!-- Footer row (prototype pattern) -->
+                    <div class="interface-tree-footer">
+                      <p class="interface-tree-footer-text">
+                        @if (searchMode()) { Select a transaction to view its detail. Results limited to 100 per search.
+                        } @else { Use the search form above to find specific transactions. }
+                      </p>
+                    </div>
+                  </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-docked detail panel (520px, position: fixed to overlay Favorites rail) -->
+  @if (detailVisible()) {
+  <div class="interface-status-sidebar-area" [class.visible]="detailVisible()">
+    <cm-interface-transaction-detail
+      [detail]="transactionDetail()"
+      [transactionRow]="selectedTxnRow()"
+      [transactionNumber]="selectedTxnRow() ? txnNumber(selectedTxnRow()!) : ''"
+      [transactionDate]="selectedTxnRow() ? txnDate(selectedTxnRow()!) : ''"
+      [transactionTime]="selectedTxnRow() ? txnTime(selectedTxnRow()!) : ''"
+      [loading]="transactionLoading()"
+      (closed)="closeDetail()"
+      (numberSearch)="onNumberSearch($event)"
+    ></cm-interface-transaction-detail>
+  </div>
+  }
+
+  <!-- No footer: users close via pill (prototype pattern) -->
+</div>

@@ -1,12 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  HostListener,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { MenuItem } from 'primeng/api';
+import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FileViewerComponent } from 'src/cm-core/modal/fileviewer/fileviewer.component';
@@ -95,6 +107,41 @@ const PREVIEWABLE_IMAGE_TYPES: Record<string, string> = {
 };
 
 /**
+ * Extensions the Open action's viewer, `FileViewerComponent`, can actually render something for —
+ * every case its own `extnType()` switch recognises (fileviewer.component.ts:73-108: image, audio,
+ * video, and the office/text/PDF types the WebAPI's `CoreController.PreviewFile` either serves
+ * directly or converts via LibreOffice). Anything outside this set falls through that switch's
+ * `default:` to `miscExtnType`, which `fileviewer.component.html` has no rendering branch for at
+ * all — the modal opens with nothing in it and no error, rather than failing visibly. Kept as its
+ * own local copy rather than importing `FileViewerComponent`'s internals, the same call this file
+ * already made for `PREVIEWABLE_IMAGE_TYPES` above; keep the two lists in sync if either changes.
+ */
+const OPENABLE_EXTENSIONS = new Set([
+  'png',
+  'bmp',
+  'jpg',
+  'jpeg',
+  'gif',
+  'svg',
+  'mp3',
+  'wav',
+  'ogg',
+  'mp4',
+  'webm',
+  'docx',
+  'doc',
+  'xlsx',
+  'xls',
+  'pptx',
+  'ppt',
+  'pdf',
+  'tiff',
+  'txt',
+  'rtf',
+  'csv',
+]);
+
+/**
  * Legacy message strings, verbatim so a user moving between the two clients reads the same words.
  * Sources are `Utilities/FileManager.vb` unless noted. Note the doubled spaces after the full stops in
  * the two reference-guard strings — legacy's, kept.
@@ -122,6 +169,16 @@ const FILE_MANAGER_MESSAGES = {
   renameFailed: 'The file could not be renamed.',
   downloadFailed: 'The file could not be downloaded.',
   foldersLoadFailed: 'The folders could not be loaded.',
+  /**
+   * No legacy equivalent — Open is a superset of legacy's own preview (see the class remarks), so
+   * there is no source-verified wording to carry over. Modelled verbatim on
+   * `attachfile.component.ts`'s own upload-time "Invalid File Format" dialog (the closest existing
+   * precedent in this codebase for exactly this situation — an extension the rest of the pipeline
+   * can't do anything useful with): same title, same "Sorry, ... are not supported." body shape,
+   * adapted from "select a file to upload" to "open an existing one". `{ext}` is substituted.
+   */
+  invalidFileFormatTitle: 'Invalid File Format',
+  invalidFileFormat: 'Sorry, .{ext} files are not supported.',
 } as const;
 
 /**
@@ -142,12 +199,17 @@ const FILE_MANAGER_MESSAGES = {
  *   instead would search only the capped page and silently miss matches beyond it. The prototype's
  *   folder-tree search box is dropped (D-8): Care Management surfaces at most three folders, so a
  *   name filter over the tree is pointless.
- * - **D-4 per-row actions, and legacy's multi-select KEPT.** Legacy's Open, Export and Delete are all
- *   bulk over the selection (`OpenAllListViewFileItems` :1112-1120, `ExportListViewFileItem`
- *   :1225-1233, `btnDelete_Click` :1689-1698); Rename is single-row by contract (:1766). So the grid
- *   has row checkboxes and a bulk action bar as well as per-row icons — dropping multi-select would
- *   have removed a capability, and D-4 asked for the per-row affordance, not for the loss of the
- *   global one.
+ * - **D-4 per-row "..." actions menu; legacy's multi-select DROPPED.** Legacy's Open, Export and Delete
+ *   are all bulk over the selection (`OpenAllListViewFileItems` :1112-1120, `ExportListViewFileItem`
+ *   :1225-1233, `btnDelete_Click` :1689-1698); Rename is single-row by contract (:1766). The grid is
+ *   single-select here — one row's Name click (`selectOnly`) moves the preview and highlights the row
+ *   (`selectedOID`, a single nullable OID rather than a `Set`) — no row checkboxes, no bulk action bar.
+ *   Row actions (Open/Export/Rename/Delete) are independent of that selection: each row carries its own
+ *   kebab-icon dropdown (the same `sympl-icon name="si-more-horizontal"` + Bootstrap `dropdown-menu`
+ *   pattern used for row actions elsewhere in this codebase, e.g. `referrals.component.html`), invoking
+ *   the handler directly on that row without requiring it to be selected first. A folder can hold
+ *   2,000-5,000 files, and per-row bulk bookkeeping over that many rows buys nothing a direct per-row
+ *   menu doesn't already cover.
  * - **D-5 Rename as click-to-edit** on the Name cell, gated on `FMD`, rather than legacy's separate
  *   Rename button plus ListView label edit. Same server call, same guard, same messages.
  *
@@ -182,12 +244,45 @@ const FILE_MANAGER_MESSAGES = {
   templateUrl: './file-manager.component.html',
   styleUrls: ['./file-manager.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class FileManagerComponent extends CleanUpComponent implements OnInit {
+export class FileManagerComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   /** Hidden native input. Legacy's `OpenFileDialog1.Multiselect = True` (:1285) is `multiple` here. */
   @ViewChild('fileSelector') private fileSelector: ElementRef<HTMLInputElement>;
+
+  /** Context menu for row actions. */
+  @ViewChild('rowActionsMenu') private rowActionsMenu: ContextMenu;
+
+  /**
+   * Exact remaining space between this component's own top edge and the bottom of the `sympl-tabs`
+   * shell's scrollable content area (`.sympl-tabs__content`), measured at runtime — see
+   * {@link recalculateMaxHeight}. `null` until the first measurement, so the CSS fallback `height` in
+   * file-manager.component.scss governs the very first paint instead of collapsing to 0.
+   *
+   * Bound as `[style.height.px]`, not `max-height`: a cap alone lets `.file-manager` shrink to short
+   * content (a couple of folders, an empty file grid) instead of filling the space it was given, which
+   * left the panes — and the grid box inside the Files pane — visibly short with blank space beneath
+   * until enough data arrived to fill them.
+   *
+   * That ancestor is a plain, auto-height block (`@symplr-ux/alloy-components`'s compiled
+   * `sympl-tab.css`: `.sympl-tab--selected { display: block; }`, no flex/height at all) — a percentage
+   * height never resolves against it, and a static estimate drifts with window size, zoom, and content
+   * above this tab. Measuring `.sympl-tabs__content` directly and fitting exactly inside it is what
+   * both keeps that ancestor's own scrollbar from ever needing to appear, and makes every pane —
+   * including the file grid's `scrollHeight="flex"` wrapper (`.fm-table-wrapper`) — consistently fill
+   * the tab's actual visible height regardless of how much data each holds.
+   */
+  public maxHeightPx: number | null = null;
+
+  /**
+   * Tracks the grid's current sort so the header icons (`si-arrow-up`/`-down`/`-up-down`) can be driven
+   * from `[ngClass]` — mirrors `ProcessorsTabComponent.sortField`/`sortOrder` (processor-status-monitor/
+   * processors-tab). No initial sort field (starts `''`), so every header renders the neutral
+   * `si-arrow-up-down` until clicked.
+   */
+  protected readonly sortField = signal('');
+  protected readonly sortOrder = signal(1);
 
   /** Every folder this product may see, `None` already removed. */
   private allNodes: FolderNode[] = [];
@@ -202,7 +297,21 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
    * carried across folder switches and applied to the newly selected folder. */
   public lookup: string = '';
 
+  /**
+   * Divergence from legacy: no `btnLookup` here — every keystroke feeds this, debounced, so the list
+   * filters as the user types instead of waiting for Enter or a button click. Still the SAME
+   * server-side call (`runLookup` -> `loadFiles`, :1011's `FolderGet(Folder, txtLookup.Text)`
+   * argument), just triggered automatically rather than only on an explicit submit.
+   */
+  private readonly lookupInput$ = new Subject<void>();
+
   public files: FileManagerFile[] = [];
+
+  /** The row for which the context menu is currently open (for command callbacks). */
+  private currentMenuRow: FileManagerFile | null = null;
+
+  /** Menu items for the current row - built when menu is shown. */
+  public rowMenuItems: MenuItem[] = [];
 
   /** Status strip item 0 — the file count, `"N files"` / `"1 file"` (:1053-1057). */
   public countMessage: string = '0 files';
@@ -221,8 +330,13 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   /** True while an import/delete/rename batch is running, so the actions cannot be re-entered. */
   public isBusy: boolean = false;
 
-  /** OIDs ticked in the grid. A `Set` because the bulk actions ask "is this row selected" per render. */
-  private selection = new Set<number>();
+  /**
+   * The one selected row's OID, or `null`. Single-select (divergence D-4): a folder can hold
+   * 2,000-5,000 files, and a `Set`/array of selected rows would mean O(n) bookkeeping (pruning stale
+   * OIDs, rebuilding a filtered "selected" list) on every reload for a selection that's never more than
+   * one row. A scalar needs none of that — {@link selectedFile} just looks this one OID up in `files`.
+   */
+  private selectedOID: number | null = null;
 
   /** OID whose Name cell is currently in edit mode (D-5), or 0. */
   public editingOID: number = 0;
@@ -272,6 +386,44 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   /** True for the `SMIDS` support account (user code), which alone sees the SMIDS-only working folders. */
   private isSmidsUser: boolean = false;
 
+  /**
+   * Builds the menu items for a specific row. Called when showing the menu.
+   * AB#1763404: Menu items filtered by FMD permission. Rename/Delete disabled when isLocked.
+   */
+  private buildRowMenuItems(row: FileManagerFile): MenuItem[] {
+    const baseItems: MenuItem[] = [
+      {
+        label: 'Open',
+        icon: 'pi si-eye',
+        command: () => this.openRow(row),
+      },
+      {
+        label: 'Export',
+        icon: 'pi si-download',
+        command: () => this.downloadRow(row),
+      },
+    ];
+
+    if (this.canModify) {
+      baseItems.push(
+        {
+          label: 'Rename',
+          icon: 'pi si-pencil',
+          disabled: this.isLocked,
+          command: () => this.startRename(row),
+        },
+        {
+          label: 'Delete',
+          icon: 'pi si-trash-2',
+          disabled: this.isLocked,
+          command: () => this.deleteRow(row),
+        }
+      );
+    }
+
+    return baseItems;
+  }
+
   /** Files still to process in the current import batch. */
   private importQueue: File[] = [];
 
@@ -281,7 +433,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   constructor(
     private systemManagerService: SystemManagerService,
     private authenticationService: AuthenticationService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private hostElementRef: ElementRef<HTMLElement>
   ) {
     super();
   }
@@ -305,7 +458,42 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
     this.isSmidsUser = this.authenticationService.getUser()?.Code === SMIDS_USER_CODE;
 
+    // 300ms: long enough that a normal typing cadence doesn't fire a request per keystroke, short
+    // enough that filtering still reads as "live" rather than a delay the user notices.
+    this.subSink.sink = this.lookupInput$.pipe(debounceTime(300)).subscribe(() => this.runLookup());
+
     this.loadFolders();
+  }
+
+  ngAfterViewInit(): void {
+    // Runs after the shell has placed this tab (layout has settled), so the measurement below reflects
+    // the real page — title bar, tab header and any other chrome above this component are already
+    // accounted for by their contribution to `hostElementRef`'s own position.
+    this.recalculateMaxHeight();
+  }
+
+  /**
+   * Re-measures on every resize (window resize, zoom, or a sidebar/panel elsewhere on the page changing
+   * size) — a static estimate would drift the moment any of those changes, which is exactly the
+   * failure mode a fixed CSS length can't avoid.
+   */
+  @HostListener('window:resize')
+  public recalculateMaxHeight(): void {
+    const hostElement = this.hostElementRef?.nativeElement;
+    const scrollAncestor = hostElement?.closest('.sympl-tabs__content') as HTMLElement | null;
+
+    if (!hostElement || !scrollAncestor) {
+      // Not hosted inside the expected shell (e.g. a unit test) — leave the CSS fallback max-height in
+      // file-manager.component.scss in charge rather than guessing.
+      return;
+    }
+
+    const hostTop = hostElement.getBoundingClientRect().top;
+    const ancestorBottom = scrollAncestor.getBoundingClientRect().bottom;
+    // A little breathing room at the very bottom, matching the visual gap legacy's own screens leave.
+    const bottomAllowance = 8;
+
+    this.maxHeightPx = Math.max(0, ancestorBottom - hostTop - bottomAllowance);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -418,7 +606,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
     this.selectedFolder = node.name;
     this.cancelRename();
-    this.selection.clear();
+    this.selectedOID = null;
     this.clearPreview(NO_FOLDER_PLACEHOLDER);
     this.loadFiles();
   }
@@ -443,7 +631,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   private loadFiles(notice: string = ''): void {
     if (!this.selectedFolder) {
       this.files = [];
-      this.countMessage = '';
+      this.countMessage = this.formatFileCount(0);
       this.noticeMessage = '';
       return;
     }
@@ -453,23 +641,25 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     // list it no longer describes.
     this.noticeMessage = '';
 
+    // Prepend "[" to enable contains search in IRIS FolderGet (mmFile.MAC:796-799).
+    // Without "[", IRIS defaults to starts-with search. An empty lookup gets no prefix.
+    const lookupParam = this.lookup ? `[${this.lookup}` : '';
     this.subSink.sink = this.systemManagerService
-      .getFileManagerFiles(this.selectedFolder, this.lookup)
+      .getFileManagerFiles(this.selectedFolder, lookupParam)
       .subscribe((list) => {
         this.files = list?.Files ?? [];
-        this.countMessage = list?.StatusMessage ?? '';
+        // Legacy composes the count itself from the server's file array (`obj.Files.Length`,
+        // FileManager.vb:1053-1057) — the server sends the list, not a pre-formatted "N files" string
+        // (our WebAPI returns a bare `FolderGet` with no `StatusMessage`). `obj.Files.Length` excludes
+        // the synthetic max-reached row, so drop that placeholder here too.
+        const fileCount = this.files.filter((file) => !file.IsMaxReachedPlaceholder).length;
+        this.countMessage = this.formatFileCount(fileCount);
         this.noticeMessage = notice || (list?.MaxReachedMessage ?? '');
         this.isLoading = false;
 
-        // A row the reload dropped must not stay ticked, or a bulk action would post an OID that is
-        // no longer listed.
-        const present = new Set(this.files.map((file) => file.OID));
-        this.selection.forEach((oid) => {
-          if (!present.has(oid)) {
-            this.selection.delete(oid);
-          }
-        });
-
+        // No explicit pruning needed: `selectedFile` is derived by looking `selectedOID` up in the
+        // fresh `files` array on every access, so a row the reload dropped simply stops matching —
+        // the single scalar needs no O(n) reconciliation pass the way a `Set` of selected rows would.
         this.refreshPreviewAfterReload();
       });
   }
@@ -481,13 +671,14 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
       return;
     }
 
-    this.selection.clear();
+    this.selectedOID = null;
     this.cancelRename();
     this.loadFiles();
   }
 
   public onLookupChange(value: string): void {
     this.lookup = value ?? '';
+    this.lookupInput$.next();
   }
 
   /** True for a real file. The `MaxReached` placeholder has no OID and supports no action (:751). */
@@ -499,65 +690,76 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     return row?.OID ?? -1;
   }
 
-  // ---------------------------------------------------------------------------------------------
-  // Selection (legacy's multi-select ListView)
-  // ---------------------------------------------------------------------------------------------
-
-  public isSelected(row: FileManagerFile): boolean {
-    return this.isActionable(row) && this.selection.has(row.OID);
+  /** `pSortableColumn`'s own emit on header click — mirrors `ProcessorsTabComponent.onSort` verbatim. */
+  protected onSort(event: { field: string; order: number }): void {
+    this.sortField.set(event.field);
+    this.sortOrder.set(event.order);
   }
 
-  public toggleRow(row: FileManagerFile, checked: boolean): void {
+  /**
+   * Defensive fallback for Escape-to-close on the per-row "..." actions menu — see the template
+   * comment above the menu for why Bootstrap's own dropdown JS needs `tabindex` on the toggle to
+   * catch Escape unassisted. State-checked (`.dropdown-menu.show`) before acting, so this can only
+   * ever CLOSE an open menu, never re-open a closed one even if it fires alongside a native close.
+   * AB#1763404: No longer used after switching to sympl-quick-menu, but kept for reference.
+   */
+  public closeRowActionsMenu(event: Event): void {
+    const container = (event.target as HTMLElement)?.closest('.dropdown');
+    const openMenu = container?.querySelector('.dropdown-menu.show');
+
+    if (openMenu) {
+      (container.querySelector('[data-bs-toggle="dropdown"]') as HTMLElement)?.click();
+    }
+  }
+
+  /**
+   * Shows the row actions context menu.
+   * AB#1763404: Uses PrimeNG p-contextMenu with appendTo="body" to escape overflow containers.
+   */
+  public showRowActionsMenu(event: MouseEvent, row: FileManagerFile): void {
     if (!this.isActionable(row)) {
       return;
     }
 
-    if (checked) {
-      this.selection.add(row.OID);
-    } else {
-      this.selection.delete(row.OID);
-    }
-
-    this.syncPreviewToSelection();
+    this.currentMenuRow = row;
+    // Build menu items fresh with current row in closure
+    this.rowMenuItems = this.buildRowMenuItems(row);
+    this.rowActionsMenu.show(event);
   }
 
+  /** Legacy's status-strip file count, singular at exactly one (FileManager.vb:1053-1057). */
+  private formatFileCount(count: number): string {
+    return `${count} ${count === 1 ? 'file' : 'files'}`;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Selection (single-select — divergence D-4)
+  // ---------------------------------------------------------------------------------------------
+
   /**
-   * Legacy's plain ListView click: selects exactly this row and drops the previous selection, which is
-   * what moves the preview (`lvwFiles_SelectedIndexChanged` :1700-1713). Bound to the file name, so the
-   * preview is reachable without ticking a box; the checkboxes remain the additive multi-select that
-   * legacy's Ctrl/Shift click provides.
+   * Legacy's plain ListView click: selects exactly this row, which is what moves the preview
+   * (`lvwFiles_SelectedIndexChanged` :1700-1713). Bound to the file name.
    */
   public selectOnly(row: FileManagerFile): void {
     if (!this.isActionable(row) || this.isBusy || this.editingOID === row.OID) {
       return;
     }
 
-    this.selection.clear();
-    this.selection.add(row.OID);
+    this.selectedOID = row.OID;
     this.syncPreviewToSelection();
   }
 
-  public get selectableFiles(): FileManagerFile[] {
-    return this.files.filter((row) => this.isActionable(row));
-  }
-
-  public get selectedFiles(): FileManagerFile[] {
-    return this.selectableFiles.filter((row) => this.selection.has(row.OID));
-  }
-
-  public get allSelected(): boolean {
-    const selectable = this.selectableFiles;
-    return selectable.length > 0 && selectable.every((row) => this.selection.has(row.OID));
-  }
-
-  public toggleAll(checked: boolean): void {
-    this.selection.clear();
-
-    if (checked) {
-      this.selectableFiles.forEach((row) => this.selection.add(row.OID));
+  /**
+   * The row the click-selected preview follows and the grid highlights (`p-highlight`), or `null`.
+   * Row actions (Open/Export/Rename/Delete) are invoked directly per-row from the grid's own "..."
+   * menu now, independent of this — a row does not need to be selected first to act on it.
+   */
+  public get selectedFile(): FileManagerFile | null {
+    if (this.selectedOID === null) {
+      return null;
     }
 
-    this.syncPreviewToSelection();
+    return this.files.find((row) => row.OID === this.selectedOID) ?? null;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -566,21 +768,21 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
   /**
    * Legacy's `lvwFiles_SelectedIndexChanged` (:1700-1713): nothing selected resets the pane,
-   * otherwise the preview follows the FIRST selected row — not the last clicked one.
+   * otherwise the preview follows the selected row.
    */
   private syncPreviewToSelection(): void {
-    const first = this.selectedFiles[0];
+    const selected = this.selectedFile;
 
-    if (!first) {
+    if (!selected) {
       this.clearPreview(this.selectedFolder ? '' : NO_FOLDER_PLACEHOLDER);
       return;
     }
 
-    if (this.previewRow?.OID === first.OID) {
+    if (this.previewRow?.OID === selected.OID) {
       return;
     }
 
-    this.loadPreview(first);
+    this.loadPreview(selected);
   }
 
   /** After a reload the previewed row may be gone, renamed or replaced — re-derive from the list. */
@@ -676,25 +878,49 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
       return;
     }
 
+    // FileViewerComponent switches on a lower-case, dot-less extension (fileviewer.component.ts
+    // :72-107). `FolderGet` never populates `row.Extension` server-side, so `getFileManagerFiles`
+    // (system-manager.service.ts) already derives it from `row.Name` in that same shape — the
+    // `.toLowerCase()` here is just a defensive no-op in case a server value is ever sent as-is.
+    const extension = (row.Extension ?? '').toLowerCase();
+
+    // Mirrors attachfile.component.ts's own upload-time extension check (see FILE_MANAGER_MESSAGES
+    // .invalidFileFormat): without this, an extension outside FileViewerComponent's recognised set
+    // still opens the modal — it just renders nothing, since fileviewer.component.html has no branch
+    // for its `miscExtnType` fallback. Caught here instead, before that blank modal ever opens.
+    //
+    // No `<br/>` line break between the two sentences the way attachfile's own message uses one:
+    // `showMessage` deliberately escapes every message it shows (`escapeHtml`, below) because this
+    // form's other messages embed a filename the user chose, so a literal `<br/>` here would render
+    // as the four escaped characters, not a line break.
+    if (!OPENABLE_EXTENSIONS.has(extension)) {
+      const supportedTypes = Array.from(OPENABLE_EXTENSIONS)
+        .sort()
+        .map((ext) => `.${ext}`)
+        .join(', ');
+      this.showMessage(
+        `${FILE_MANAGER_MESSAGES.invalidFileFormat.replace(
+          '{ext}',
+          extension || '?'
+        )} Supported types: ${supportedTypes}.`,
+        MessageIcon.warning,
+        FILE_MANAGER_MESSAGES.invalidFileFormatTitle
+      );
+      return;
+    }
+
     this.modalService.show(
       FileViewerComponent,
       Utilities.getModalOptions<FileViewerComponent>(
         {
           fileOID: row.OID,
-          // FileViewerComponent switches on a lower-case, dot-less extension
-          // (fileviewer.component.ts:72-107); the server already sends it in that shape.
-          fileExtension: (row.Extension ?? '').toLowerCase(),
+          fileExtension: extension,
         },
         // An existing modal class, deliberately: a NEW class would have to be registered in
         // src/cm-core/styles/modal.scss (CF-031) and this tab needs no new modal.
         'patient-lookup-modal'
       )
     );
-  }
-
-  /** Legacy's bulk Open — `OpenAllListViewFileItems` loops the whole selection (:1112-1120). */
-  public openSelected(): void {
-    this.selectedFiles.forEach((row) => this.openRow(row));
   }
 
   /**
@@ -733,11 +959,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
       },
       error: () => this.showMessage(FILE_MANAGER_MESSAGES.downloadFailed, MessageIcon.error),
     });
-  }
-
-  /** Legacy's bulk Export — `ExportListViewFileItem` loops the selection (:1225-1233). */
-  public downloadSelected(): void {
-    this.selectedFiles.forEach((row) => this.downloadRow(row));
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -784,14 +1005,14 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     // Legacy asks the database before overwriting (:1315). Skipped once Yes to All is set, exactly as
     // legacy skips the dialog (:1319) — the file is replaced without a second question.
     if (this.replaceAll) {
-      this.importFile(file, true);
+      this.importFile(file);
       return;
     }
 
     this.subSink.sink = this.systemManagerService.getFileManagerFileInfo(this.selectedFolder, file.name).subscribe({
       next: (info) => {
         if (!info?.Exists) {
-          this.importFile(file, false);
+          this.importFile(file);
           return;
         }
 
@@ -812,10 +1033,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
               return;
             case 'YesToAll':
               this.replaceAll = true;
-              this.importFile(file, true);
+              this.importFile(file);
               return;
             default:
-              this.importFile(file, true);
+              this.importFile(file);
               return;
           }
         });
@@ -831,26 +1052,30 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     });
   }
 
-  private importFile(file: File, replaceExisting: boolean): void {
-    this.subSink.sink = this.systemManagerService
-      .importFileManagerFile(this.selectedFolder, file, replaceExisting)
-      .subscribe({
-        next: (result) => {
-          if (result?.OK) {
-            // Legacy's status line (:1369).
-            this.noticeMessage = result.StatusMessage || '';
-          } else {
-            // Legacy shows a MessageBox and the For loop continues to the next file (:1372-1377).
-            this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
-          }
+  /**
+   * The unconditional save — legacy's `MidasObj.Server.FileSet(LocalFile, mCurrentFolder)`
+   * (FileManager.vb:1354), reached only once the existence-check/replace-confirmation above has
+   * already decided this file should be written. No `replaceExisting` flag to pass through:
+   * `FileSetFromObject` (server-side) never re-checks, exactly as legacy's own doesn't.
+   */
+  private importFile(file: File): void {
+    this.subSink.sink = this.systemManagerService.fileSetFromObject(this.selectedFolder, file).subscribe({
+      next: (result) => {
+        if (result?.OK) {
+          // Legacy's status line (:1369).
+          this.noticeMessage = result.StatusMessage || '';
+        } else {
+          // Legacy shows a MessageBox and the For loop continues to the next file (:1372-1377).
+          this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+        }
 
-          this.importNext();
-        },
-        error: () => {
-          this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
-          this.importNext();
-        },
-      });
+        this.importNext();
+      },
+      error: () => {
+        this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+        this.importNext();
+      },
+    });
   }
 
   private finishImportBatch(): void {
@@ -937,17 +1162,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     this.startDeleteBatch([row]);
   }
 
-  /** Legacy's `btnDelete_Click` — one `DeleteFile` per selected row, then one reload (:1689-1698). */
-  public deleteSelected(): void {
-    const rows = this.selectedFiles;
-
-    if (!this.canModify || rows.length === 0 || this.isBusy || this.blockedByRename()) {
-      return;
-    }
-
-    this.startDeleteBatch(rows);
-  }
-
   private startDeleteBatch(rows: FileManagerFile[]): void {
     this.isBusy = true;
     this.noticeMessage = '';
@@ -964,7 +1178,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
     if (!row) {
       this.isBusy = false;
-      this.selection.clear();
+      this.selectedOID = null;
       // Legacy resets the viewer after a delete (:1537) and reloads once after the loop (:1698).
       this.clearPreview('');
       this.loadFiles(this.noticeMessage);
@@ -972,12 +1186,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     }
 
     this.subSink.sink = this.systemManagerService
-      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Delete')
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
-        next: (reference) => {
-          if (reference?.IsReferenced) {
+        next: (isReferenced) => {
+          // AB#1764352: Strict equality check for fail-safe behavior.
+          // null/undefined/0 treated as "referenced" (block operation) rather than "safe to proceed".
+          if (isReferenced !== false) {
             // Legacy's verbatim refusal (:1471), then on to the next file.
-            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
+            this.showMessage(
+              'This file is referenced by a User Defined Report.  You may not delete it.',
+              MessageIcon.error
+            );
             this.deleteNext(queue);
             return;
           }
@@ -1061,12 +1280,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     }
 
     this.subSink.sink = this.systemManagerService
-      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Rename')
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
-        next: (reference) => {
-          if (reference?.IsReferenced) {
+        next: (isReferenced) => {
+          // AB#1764352: Strict equality check for fail-safe behavior.
+          // null/undefined/0 treated as "referenced" (block operation) rather than "safe to proceed".
+          if (isReferenced !== false) {
             // Legacy's verbatim refusal (:1774).
-            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error);
+            this.showMessage(
+              'This file is referenced by a User Defined Report.  You may not rename it.',
+              MessageIcon.error
+            );
             return;
           }
 
@@ -1132,11 +1356,16 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
   // Shared helpers
   // ---------------------------------------------------------------------------------------------
 
-  /** Single-button acknowledgement — legacy's `MessageBox.Show(..., OK, ...)`. */
-  private showMessage(message: string, icon: MessageIcon): void {
+  /**
+   * Single-button acknowledgement — legacy's `MessageBox.Show(..., OK, ...)`. `title` defaults to
+   * `'Midas'` (every legacy MessageBox on this form is titled that); the one caller with no legacy
+   * source to match — the Open action's unsupported-extension guard, modelled on
+   * `attachfile.component.ts`'s own "Invalid File Format" dialog — passes its own title instead.
+   */
+  private showMessage(message: string, icon: MessageIcon, title: string = 'Midas'): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Midas',
+        title,
         message: this.escapeHtml(message),
         icon,
         responseButtons: [

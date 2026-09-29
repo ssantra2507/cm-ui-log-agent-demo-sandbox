@@ -1,0 +1,67 @@
+<!--
+  A filterable card is a real <button>, not a styled div: that gives keyboard activation, focus outline
+  and role for free. The Total card is not filterable, so it renders as a div — an inert button would
+  advertise an interaction it does not have.
+-->
+@if (filterable) {
+  <button
+    type="button"
+    class="summary-card summary-card--clickable"
+    [class.summary-card--selected]="selected"
+    [ngClass]="'summary-card--' + accent"
+    [attr.aria-pressed]="selected"
+    [attr.aria-label]="'Filter by ' + label"
+    (click)="onCardClick()"
+    [attr.data-testid]="testId"
+  >
+    <span class="summary-card__body">
+      @if (icon) {
+        <i class="si si-sm {{ icon }} summary-card__icon" aria-hidden="true"></i>
+      }
+      @if (indicatorColor) {
+        <span class="summary-card__dot" [style.background-color]="indicatorColor"></span>
+      }
+      <span class="summary-card__stack">
+        <span class="summary-card__count">{{ count }}</span>
+        <span class="summary-card__label">{{ label }}</span>
+        @if (detail) {
+          <span class="summary-card__detail">{{ detail }}</span>
+        }
+      </span>
+    </span>
+
+    <!-- Only the selected card offers a clear affordance; on the others there is nothing to clear. -->
+    @if (selected) {
+      <span
+        class="summary-card__clear"
+        role="button"
+        tabindex="0"
+        [attr.aria-label]="'Clear the ' + label + ' filter'"
+        (click)="onClearClick($event)"
+        (keydown.enter)="onClearClick($event)"
+        (keydown.space)="onClearClick($event)"
+        [attr.data-testid]="testId ? testId + '-clear' : null"
+      >
+        <i class="si si-x" aria-hidden="true"></i>
+      </span>
+    }
+  </button>
+} @else {
+  <div class="summary-card" [ngClass]="'summary-card--' + accent" [attr.data-testid]="testId">
+    <span class="summary-card__body">
+      @if (icon) {
+        <i class="si si-sm {{ icon }} summary-card__icon" aria-hidden="true"></i>
+      }
+      @if (indicatorColor) {
+        <span class="summary-card__dot" [style.background-color]="indicatorColor"></span>
+      }
+      <span class="summary-card__stack">
+        <span class="summary-card__count">{{ count }}</span>
+        <span class="summary-card__label">{{ label }}</span>
+        @if (detail) {
+          <span class="summary-card__detail">{{ detail }}</span>
+        }
+      </span>
+    </span>
+  </div>
+}

@@ -1,0 +1,70 @@
+<!--
+  Send Message (legacy SystemManager/JobStatusMessage.vb).
+
+  The recipient is named in the title only, never a control in the body: which of the two intents is
+  being sent was decided by the button the user pressed on the session panel, and offering to change it
+  here is how a private note becomes a site-wide broadcast by mis-click.
+-->
+<div class="container-fluid form-section h-100" id="DisplayJobsSendMessageContainer">
+  <div class="row">
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <span class="send-message-title">{{ dialogTitle }}</span>
+    </div>
+    <div class="col-2 modal-header text-end">
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        (click)="cancel()"
+        [attr.data-testid]="testIds.closeIcon"
+      ></sympl-icon>
+    </div>
+  </div>
+
+  <form [formGroup]="theForm" class="px-2 pt-2">
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <sympl-text-area
+          label="Message"
+          placeholder="Type your message here..."
+          formControlName="Message"
+          rows="5"
+          [maxchar]="maxLength"
+          required
+          [errorMessage]="messageError()"
+          [attr.data-testid]="testIds.text"
+        ></sympl-text-area>
+      </div>
+    </div>
+
+    <!-- The server's own failure text, inline and beside the box, so the typed message survives it. -->
+    @if (errorMessage) {
+      <div class="row mt-2">
+        <div class="col-md-12">
+          <span class="text-invalid" [attr.data-testid]="testIds.error">{{ errorMessage }}</span>
+        </div>
+      </div>
+    }
+  </form>
+
+  <div class="row mt-2 mb-2 btn-footer">
+    <div class="col text-center">
+      <sympl-primary-button
+        type="button"
+        text="Send message"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="sendDisabled"
+        (click)="send()"
+        [attr.data-testid]="testIds.sendBtn"
+      ></sympl-primary-button>
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="isBusy"
+        (click)="cancel()"
+        [attr.data-testid]="testIds.cancelBtn"
+      ></sympl-tertiary-button>
+    </div>
+  </div>
+</div>

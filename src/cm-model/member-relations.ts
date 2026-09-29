@@ -124,4 +124,8 @@ export interface MemberRelationsStorageEntity extends PillEntity {
   /** 1-based index of that tab, which the [selected] bindings read directly */
   selectedTabIndex: number;
   isInvalidDocSidebar?: boolean;
+  /** True when the User Fields tab had been rendered (renderedUF was true) when the pill was left.
+   * Restored as storedRenderedUf so loadUFOnSelect can skip buildMemberRelations() and take the
+   * .next(true) restore path instead — matching the workers-compensation / claims-mgmt pattern. */
+  userfieldsClicked?: boolean;
 }

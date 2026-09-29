@@ -34,11 +34,12 @@
     Default mode.
 
     The 500-character limit is stated by cm-comment's own `x/500 characters` counter rather than by a
-    static hint: `[selectedModule]` narrows the control's internal ceiling (32,500 by default) to the
-    500 this field actually stores, so the counter, the textarea's `maxlength` and the overflow message
-    all report the real limit. `maxlength` on the textarea also restores legacy's behaviour of simply
-    refusing the 501st keystroke (`MaxLength = 500` on `wpConfidentStatement`); the parent's maxLength
-    validator stays as the net for over-long text arriving from the server.
+    static hint. `[maxCharacters]` is what narrows the control's ceiling (32,500 by default) to the 500
+    this field actually stores, and it feeds the counter, the textarea's `maxlength` and the overflow
+    message alike — so all three report the real limit. The `maxlength` it puts on the textarea is also
+    what restores legacy's behaviour of simply refusing the 501st keystroke (`MaxLength = 500` on
+    `wpConfidentStatement`); the parent's maxLength validator stays as the net for over-long text
+    arriving from the server.
   -->
   <div class="row statement-row">
     <div class="col-md-12">
@@ -46,6 +47,7 @@
       <cm-comment
         [formControlName]="controlName"
         [showCounter]="true"
+        [maxCharacters]="maxlength"
         [placeHolder]="'Enter your confidentiality statement...'"
         [commentRows]="8"
         [secure]="secureComments"

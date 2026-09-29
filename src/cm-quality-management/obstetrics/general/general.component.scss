@@ -1,0 +1,49 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.obstetrics-section {
+  // space - 300 (Alloy Foundations) = 24px between sections
+  margin-bottom: 24px;
+}
+
+.obstetrics-section-title {
+  // Alloy heading token instead of a bare font-weight (finding #3) — headingsm (Header/Small:
+  // 20px / 24px line-height / 700) matches the Figma section headings.
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  // 16px gap between section heading and its content
+  margin-bottom: 8px;
+  border-bottom: 0;
+}
+
+// D-9 — each of the four dictionary collections renders inside a bordered card with a visible caption.
+.obstetrics-multr-card {
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+// Duplicate-entries message sits below the bordered card. Pull it up under the card's
+// 1rem margin so it hugs the multi-select instead of floating with a large gap.
+.obstetrics-multr-error {
+  display: block;
+  margin-top: -0.75rem;
+}
+
+.basic-info-helper {
+  // space - 300 (Alloy Foundations) = 24px between helper text and Section 1
+  padding-bottom: 24px;
+}
+
+.required {
+  padding-left: 10px;
+}
+
+// Match the avoidable-denied helper text: asterisk line + "not saved" note.
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+}
+
+.required.asterisk-text:before {
+  margin-left: 0 !important;
+}

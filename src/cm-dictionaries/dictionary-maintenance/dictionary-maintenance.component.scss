@@ -1,3 +1,23 @@
+@import 'src/cm-app/variables';
+@import 'src/cm-app/commonmixins.scss';
+
+/*
+ * The host has to be sized, or none of the rest of this holds.
+ *
+ * `.dict-maint-page`'s `height: 100%` resolves against the host element, and a component host is
+ * `display: inline` with auto height by default — so the percentage had nothing to resolve against and
+ * the card grew past the bottom of the window, taking the paginator with it. The height comes from
+ * layout's `.content-wrapper { height: calc(100dvh - 85px) }` (the 85px being the top nav plus the pill
+ * footer), which is a plain block, so `height: 100%` here picks it up directly.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 /*
  * Page frame. Same flex chain as Screen C (page -> content -> grid) so the grid scrolls while the
  * title bar and the footer strip stay put — no viewport calc(), so it holds at any zoom.
@@ -5,31 +25,604 @@
 .dict-maint-page {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   height: 100%;
   min-height: 0;
 }
 
+/*
+ * `overflow: hidden`, not `auto`: the only thing on this page that scrolls is the grid's own body, so
+ * there is no second scrollbar out here. The height is bounded by the app shell — layout's
+ * `.content-wrapper` is `calc(100dvh - 85px)` — and every level between here and `.common-grid`
+ * carries `min-height: 0` so that bound reaches the table instead of being ignored by a flex item
+ * refusing to shrink below its content.
+ */
 .dict-maint-content {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
+  /* Matches the sidebar's own width so the page contents shift rather than sit underneath it. */
+  transition: margin-right 0.3s ease;
+
+  &.with-sidebar {
+    margin-right: 30%;
+  }
 }
 
-/* Cells truncate rather than wrap; the full text is on the tooltip each cell already carries. */
-.dict-maint-grid {
-  td.text-ellipsis {
-    max-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+/* The page gutter. Every page-level component defines its own copy of this class (3.5rem is the
+   app-wide value used by DataVision, Scheduled Report Maintenance and File Structure Explorer). */
+.padding-content {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
+  /* Part of the chain above: without this the column refuses to shrink below the grid's full height. */
+  min-height: 0;
+  /*
+   * The template's `pb-4` (1.5rem) plus the card's own bottom margin left a band of page background
+   * between the card's bottom border and the pill footer, which now reads as a gap rather than as
+   * breathing room because the card ends exactly at the frame. `!important` for the same reason the
+   * gutters above use it: this and Bootstrap's `.pb-4` are both single-class selectors.
+   *
+   * 1rem is the gap Drug Therapy leaves between its card and the footer strip below it.
+   */
+  padding-bottom: 1rem !important;
+}
+
+/*
+ * Screen C fills the frame instead of overflowing it. Now that `.dict-maint-content` no longer scrolls,
+ * the term editor has to be a growing flex child for its own `.term-edit-page { height: 100% }` to
+ * resolve — that is what gives `.term-edit-content` the internal scroll it was written for.
+ */
+cm-dict-maint-term-edit {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ================================================================================================
+ * Both list screens
+ *
+ * The grids deliberately carry no table styling of their own: `.color-table` + the global
+ * `.p-datatable-table` rules in styles.scss are what Scheduled Reports uses, and re-declaring
+ * header/row colours here is how this screen drifted out of the app's theme in the first place.
+ * ============================================================================================== */
+
+/*
+ * The page card. Everything except the title and Help sits inside one border, which is how the
+ * Scheduled Reports page is built: its `.form-area` holds the tabs, the controls, the grid and the
+ * paginator, and `report-table` adds no border of its own inside it. Values copied from
+ * user-report-processing.component.scss so the two pages read as the same surface.
+ */
+.dict-edit-container {
+  display: flex;
+  flex-direction: column;
+  /*
+   * Shrink-only (`0 1 auto`), never grow: a long list shrinks the card until the grid body scrolls,
+   * while a short list keeps its natural height instead of stretching to the bottom of the window and
+   * leaving a band of empty card between the last row and the paginator.
+   */
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 1rem 1.75rem;
+  /* No bottom margin: the card is the last thing on the page and its border sits just above the pill
+     footer. `.padding-content`'s 1rem is the whole of the gap. */
+  margin-bottom: 0;
+  border: 0.063rem solid var(--Border-subtle, #c0c7cf);
+  border-radius: 4px;
+  background: var(--Background-light, #fff);
+  /*
+   * A ceiling, not a fixed height. The `100dvh - 12rem` is the app chrome this page sits inside (top
+   * nav, title row, the page's own padding and the pill footer), and it is what stops a long list from
+   * running past the bottom of the window — but as `height` it applied to a three-term dictionary too,
+   * which drew a card of empty white with the paginator floating at the far bottom of it. As
+   * `max-height` a short list keeps its natural height and a long one still gives way and scrolls.
+   */
+  max-height: calc(100dvh - 12rem);
+}
+
+.dict-cpt-copyright {
+  flex: 0 0 auto;
+  padding-top: 0.875rem;
+  padding-bottom: 0;
+  padding-left: 0;
+}
+
+/*
+ * cm-form-header nests its row in `.container-fluid > .col-md-12`, and *each* of those adds half a
+ * bootstrap gutter — zeroing only the outer one still left the title a half-gutter inside the card's
+ * border below it. The page gutter is `.padding-content`'s job, so the header adds none of its own.
+ */
+:host ::ng-deep cm-form-header {
+  .container-fluid,
+  .main-title-container {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+/* The title row keeps its height; the card below it is what gives way. */
+cm-form-header {
+  flex: 0 0 auto;
+}
+
+/* Toolbar sits at the top of the card. Baseline-aligned so the search box, the filter pills and
+   Add Term share one bottom edge regardless of their labels. */
+.dict-edit-toolbar {
+  display: flex;
+  align-items: flex-end;
+  /*
+   * Two gaps, not one: 2rem between items sitting side by side, 1rem between the rows they fall into
+   * once the toolbar wraps. `gap: <row> <column>`, so this holds at *any* width the wrap happens at
+   * rather than only below a breakpoint — the items themselves decide when they stack.
+   */
+  gap: 1rem 2rem;
+  padding: 0 0 1rem;
+  flex-wrap: wrap;
+  /* Fixed: the grid below gives up height, the toolbar never does. */
+  flex: 0 0 auto;
+}
+
+.toolbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+
+  .ControlLabel {
+    margin-bottom: 0;
+  }
+}
+
+.toolbar-field--search {
+  flex: 0 1 20rem;
+
+  .dict-search-box {
+    display: block;
+    width: 100%;
+  }
+}
+
+.toolbar-actions {
+  /* Pushes Add Term to the far edge without a spacer element. */
+  margin-left: auto;
+  padding-bottom: 0.125rem;
+}
+
+/*
+ * Status filter. Native buttons rather than `sympl-secondary-button`: the design's inactive state has
+ * no border or background at all, and the segmented-button override this used to carry
+ * (`::part(button)` plus a `!important` block per state) fought the Alloy component for every one of
+ * those properties. A plain button gets the same typography from the alloy tokens directly.
+ */
+.status-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.status-filter-btn {
+  border: 0;
+  background: transparent;
+  /*
+   * A full pill, the same on all three buttons — the prototype's `rounded-full`. It applies to the
+   * inactive ones too even though they show no fill until hover, so ALL, ACTIVE and DEACTIVATED are the
+   * same shape whichever one is selected. 62.5rem is simply larger than the button can ever be.
+   */
+  border-radius: 62.5rem;
+  padding: 0.375rem 1rem;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--alloy-alias-type-bodymd-font, Lato);
+  font-size: var(--alloy-alias-type-bodysm-size, 0.75rem);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover:not(.is-active) {
+    background-color: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--alloy-alias-color-border-focus, #0066cc);
+    outline-offset: 1px;
+  }
+
+  &.is-active {
+    background-color: var(--alloy-alias-color-background-strong, #2d4460);
+    color: var(--alloy-alias-color-text-light, #fff);
   }
 }
 
 /*
- * Deactivated term. Legacy encodes inactive as an '@' in the text and shows nothing else; the text
- * still carries the marker (it is what the save round-trips), this only makes it readable at a glance.
+ * Table wrapper. Identical to cm-report-table's: no border, no background, no radius of its own — the
+ * card above owns all three. A border here as well would draw a second box around the grid inside the
+ * card, which is the mismatch with Scheduled Reports this replaces. `.common-grid` owns the
+ * horizontal scroll so a wide column scrolls the grid instead of the page.
  */
-.dict-maint-row--inactive td {
-  font-style: italic;
-  opacity: 0.7;
+.table-layout-container {
+  display: flex;
+  flex-direction: column;
+  /* Sized by the grid inside it, which is bounded by its own `scrollHeight`. Shrink-only, so it never
+     stretches past the rows and pushes the paginator down the card. */
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+/*
+ * The grid's frame. Deliberately has no height and no overflow of its own.
+ *
+ * The body's height is the `scrollHeight` on the `<p-table>` in the template, which PrimeNG applies as
+ * an inline `max-height` on the element that actually scrolls. A `max-height` here as well would clip
+ * the rows *outside* that scroller — a shorter grid with no scrollbar, which is the bug this replaces.
+ */
+.common-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+/*
+ * The scrolling element itself — the rows, and nothing else on the page.
+ *
+ * The `max-height` is PrimeNG's, set inline from `scrollHeight`; `overflow: auto` is PrimeNG's too and is
+ * restated so the one element on this page that scrolls says so where the rest of the page's layout is.
+ * `scrollbar-gutter: stable` reserves the bar's width whether or not it is showing, so the sticky header
+ * doesn't jump sideways relative to the body as the list grows past the frame.
+ */
+:host ::ng-deep .color-table .p-datatable-wrapper {
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+/*
+ * The rows are what gives way when the card runs out of room — not the paginator.
+ *
+ * `scrollHeight` is an upper bound, not a height, and the two boxes between it and `.common-grid` are
+ * ordinary blocks: when the card was squeezed below the table's natural height — dev tools open, a
+ * short window, the toolbar wrapping to two lines, or just the horizontal scrollbar appearing at a
+ * narrow width — `.common-grid` shrank and the table did not, so the bottom rows overflowed its box and
+ * painted across the paginator. That is the "last row below the pager" the design never has.
+ *
+ * `min-height: 0` on those two boxes is the whole of the fix. A flex item's default minimum height is
+ * its content's height, which is precisely what was refusing to shrink; zero lets the deficit travel
+ * down to the scroller, which absorbs it because an `overflow: auto` box already has a minimum of zero
+ * and simply scrolls a little sooner. Nothing here sets a height, so a list that fits is untouched.
+ *
+ * PrimeNG's own answer to this is `scrollHeight="flex"`, which the template comment explains we can't
+ * use — it collides with the global `.p-datatable-flex-scrollable { height: 85% !important }`. Building
+ * the chain from our own selectors keeps that rule out of it entirely.
+ */
+:host ::ng-deep .color-table,
+:host ::ng-deep .color-table > .p-datatable {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/*
+ * `table-layout: fixed` is what actually caps a column.
+ *
+ * With the browser default (`auto`) the percentage widths on the `th`s are only hints: a cell holding
+ * one unbroken 60-character term name widens its column until the table is wider than the page, which
+ * is what left the grid with a horizontal scrollbar and every other column squeezed. Fixed layout
+ * honours the declared percentages exactly and hands the overflow to the cell, where `.cell-clamp`
+ * wraps it. `min-width` keeps the columns legible on a narrow window; `.common-grid` scrolls then.
+ */
+:host ::ng-deep .color-table .p-datatable-table {
+  table-layout: fixed;
+  min-width: 48rem;
+}
+
+/* Keep header labels on one line so "Last modified" never wraps under its sort arrow. */
+:host ::ng-deep .color-table th.border-gap {
+  white-space: nowrap;
+}
+
+/* Actions column — the inline percentage sets the width; this only stops Edit from wrapping. */
+:host ::ng-deep .color-table .actions-col {
+  white-space: nowrap;
+}
+
+/*
+ * Inactive terms sit on the subtle background.
+ *
+ * The row, not the cells: a `td` has no background of its own here, so the `tr`'s shows through all of
+ * them and the tint covers the full width including the Actions column. `::ng-deep` because the `tr`
+ * is rendered by PrimeNG's body template, so it carries no emulated-encapsulation attribute of ours.
+ *
+ * The hover state has to be restated. The global hover rules (`.p-datatable-table tbody tr:hover` and
+ * `tbody.p-element.p-datatable-tbody > tr:hover` in styles.scss) are no more specific than this one and
+ * component styles are injected after the global sheet, so without the nested rule the tint would win
+ * on hover too and an inactive row would be the one row in the grid that doesn't respond to the
+ * pointer. Same token the global rules use, so hover feedback is identical to an active row's.
+ */
+ :host ::ng-deep .p-datatable .p-datatable-tbody>tr>td {
+  padding: .5rem!important;
+ }
+:host ::ng-deep .color-table tbody tr.term-row-inactive {
+  background-color: var(--alloy-alias-color-background-subtle);
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+/* Highlight the row whose term is currently open in the Edit sidebar. Uses the same token as the
+   table's hover state so the selected row reads as a persistent hover rather than a foreign colour. */
+:host ::ng-deep .color-table tbody tr.term-row-selected,
+:host ::ng-deep .color-table tbody tr.term-row-selected:hover {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+/*
+ * The three-line clamp the long-text columns use (dictionary name, description, term code and name).
+ *
+ * Never applied to a `td` directly — `display: -webkit-box` on a table cell removes it from the
+ * table's layout. It goes on the span or the button inside the cell, and the cell carries the full
+ * value as a tooltip for whatever the third line cuts off.
+ *
+ * `overflow-wrap: anywhere` is required, not decorative: a term name like
+ * "WWWW…1234567890FFFFFF" has no break opportunity, so without it the clamp has nothing to wrap and
+ * the single line overflows regardless.
+ */
+.cell-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+
+/*
+ * Every cell value opens the sidebar, so each one is a real button. Reset to look like the cell text
+ * it replaces; only the term name gets the link treatment the design calls for.
+ */
+.term-cell-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.term-name-link {
+  color: var(--alloy-comp-color-action-tertiary-cta-text-hover, #00586c);
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.term-cell-link:focus-visible {
+  outline: 2px solid var(--alloy-alias-color-border-focus, #0066cc);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Screen A's Category column, styled as the design's pill. Renders only when a category exists. */
+.category-chip {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.75rem;
+  white-space: nowrap;
+  text-transform: uppercase;
+  font-size: var(--alloy-alias-type-bodysm-size, 0.75rem);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  background-color: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+/* The toggle carries its own on/off label, so the cell needs no extra text beside it. */
+:host ::ng-deep .dict-status-toggle {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Paginator sits at the left edge of the card, under the first column, and stays put while the rows
+   scroll past above it. */
+.dict-pagination {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+/* ================================================================================================
+ * Edit Term sidebar
+ *
+ * `position: fixed`, not a flex sibling: this component's content lives inside a scroll container
+ * (`.dict-maint-content`), and an in-flow panel would scroll away with the grid instead of standing
+ * still beside it. The offsets are the app chrome — top nav and the pill footer strip.
+ * ============================================================================================== */
+
+.dict-edit-sidebar {
+  position: fixed;
+  top: 48px;
+  right: 0;
+  bottom: 38px;
+  z-index: 980;
+  width: 30%;
+  min-width: 20rem;
+  max-width: 31.25rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--alloy-alias-color-background-light, #fff);
+  border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+  box-shadow: -2px 0 8px rgb(0 0 0 / 10%);
+  animation: dict-sidebar-in 0.3s ease;
+}
+
+@keyframes dict-sidebar-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 1rem 1.25rem;
+  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+
+  .sidebar-title {
+    margin: 0;
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  }
+
+  .sidebar-close {
+    flex-shrink: 0;
+  }
+}
+
+.sidebar-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .required-marker {
+    color: var(--alloy-alias-color-status-critical-strong, #d32f2f);
+    margin-left: 0.125rem;
+  }
+}
+
+/*
+ * The dictionary's own fields, below the fixed three.
+ *
+ * The rule is the divider: above it is what every term has, below it is what *this* dictionary adds.
+ * Without it the panel's fields read as three more of the same, and on a dictionary with a dozen of
+ * them there is nothing to tell the user where the term stops and the dictionary starts.
+ *
+ * No scroll and no max-height of its own — `.sidebar-body` above is the one scroller, and the panel's
+ * `stacked` layout gives up the 394px cap legacy's 640px panel carries for exactly this reason.
+ */
+.sidebar-dynamic-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+}
+
+/*
+ * The drawer opens on the row's own values and the rest of the term arrives a moment later, so this
+ * sits where those fields will be. A placeholder rather than a blocked drawer: Description, Code and
+ * Status are usable throughout, because none of the three needed the fetch in the first place.
+ */
+.sidebar-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+  color: var(--alloy-alias-color-text-subtle, #5b6b7f);
+  font-size: var(--alloy-alias-type-bodysm-size, 0.75rem);
+}
+
+.status-radio-group {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding-top: 0.25rem;
+
+  .radio-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0;
+    cursor: pointer;
+
+    input[type='radio'] {
+      width: 1.125rem;
+      height: 1.125rem;
+      cursor: pointer;
+      accent-color: var(--alloy-alias-color-background-strong, #2d4460);
+    }
+  }
+}
+
+.sidebar-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 1rem 1.25rem;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+}
+
+/* The sidebar takes a wider share of a narrow window, and stops displacing the grid entirely once
+   there is no room for both — at that point it covers the page rather than squeezing it to nothing. */
+@media (max-width: 1280px) {
+  .padding-content {
+    padding-left: 3.5rem !important;
+    padding-right: 3.5rem !important;
+  }
+
+  .dict-maint-content.with-sidebar {
+    margin-right: 35%;
+  }
+
+  .dict-edit-sidebar {
+    width: 35%;
+  }
+}
+
+@media (max-width: 768px) {
+  .padding-content {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  .dict-maint-content.with-sidebar {
+    margin-right: 0;
+  }
+
+  /* Full-width items, so each is its own row and the base rule's 1rem row gap is already the spacing. */
+  .dict-edit-toolbar {
+    align-items: stretch;
+  }
+
+  .toolbar-field--search {
+    flex: 1 1 100%;
+  }
+
+  .toolbar-actions {
+    margin-left: 0;
+  }
+
+  .dict-edit-sidebar {
+    width: 90%;
+    max-width: none;
+  }
 }

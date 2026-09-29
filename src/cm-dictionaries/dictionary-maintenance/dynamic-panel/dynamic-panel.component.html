@@ -1,183 +1,430 @@
 <!--
   Legacy pnlFields: one row per BaseField, in the exact order the server sent them, with a label
   column sized to the longest label. Order is not cosmetic here — the save payload is positional.
+
+  The server's own Tab/Group dividers become the headings, so the grouping is the dictionary's rather
+  than a list held here: a dictionary that adds a tab gets a new section with no change to this file.
 -->
-<div class="dict-maint-panel" [formGroup]="theForm">
-  @for (renderField of renderFields; track trackByIndex($index, renderField)) {
-  <div
-    class="dict-maint-panel-row"
-    [class.dict-maint-panel-row--group]="renderField.kind === 'group'"
-    [attr.data-testid]="'dict-maint-field-' + renderField.index"
-  >
-    @if (renderField.kind !== 'space') {
-    <label class="dict-maint-panel-label" [style.width]="labelWidth" [attr.for]="renderField.key">
-      {{ renderField.label }}
-      @if (renderField.field?.Mandatory) {
-      <span class="text-invalid">*</span>
-      }
-    </label>
+<div class="dict-maint-panel" [class.dict-maint-panel--stacked]="layout === 'stacked'" [formGroup]="theForm">
+  @for (section of sections(); track section.index) {
+  <section class="dict-maint-panel-section">
+    @if (section.label) {
+    <h3 class="dict-maint-section-heading" [class.dict-maint-section-heading--sub]="section.level === 'group'">
+      {{ section.label }}
+    </h3>
     }
 
-    <div class="dict-maint-panel-control form-icon-wrapper">
-      @switch (renderField.kind) {
-
-      <!-- Free text and the numeric family. DecimalPlaces rides along for the numeric case. -->
-      @case ('text') {
-      <cm-text
-        [id]="renderField.key"
-        [formControl]="control(renderField)"
-        [maxlength]="renderField.field?.FieldWidth || null"
-        [readonly]="isInquiry || renderField.field?.ReadOnly"
-        [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        class="w-100"
-      ></cm-text>
-      } @case ('numeric') {
-      <cm-text
-        [id]="renderField.key"
-        [formControl]="control(renderField)"
-        [maxlength]="renderField.field?.FieldWidth || null"
-        [readonly]="isInquiry || renderField.field?.ReadOnly"
-        [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-        type="number"
-        class="w-100"
-      ></cm-text>
-      }
-
-      <!-- Dates and times both need the form-icon-wrapper above to place their icon (CF-012). -->
-      @case ('date') {
-      <cm-date
-        [id]="renderField.key"
-        [formControl]="control(renderField)"
-        [readonly]="isInquiry || renderField.field?.ReadOnly"
-        [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-      ></cm-date>
-      } @case ('time') {
-      <cm-time
-        [id]="renderField.key"
-        [formControl]="control(renderField)"
-        [readonly]="isInquiry || renderField.field?.ReadOnly"
-        [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-      ></cm-time>
-      }
-
-      <!--
-        Lookup. The term set comes from the payload at runtime (CF-015) and fieldLabelText is
-        required, not optional — without it the picker header falls back to a wrong literal (CF-011).
-      -->
-      @case ('lookup') {
-      <cm-dictionary
-        [id]="renderField.key"
-        [dictionary]="dictionaryName(renderField)"
-        [fieldLabelText]="renderField.field?.Label"
-        [formControl]="control(renderField)"
-        [readonly]="isInquiry || renderField.field?.ReadOnly"
-        container="body"
-      ></cm-dictionary>
-      }
-
-      <!-- Server-supplied option list. cm-staticdropdown is not a CVA, hence the manual write. -->
-      @case ('staticlist') {
-      <cm-staticdropdown
-        [Id]="renderField.key"
-        [optionList]="renderField.options"
-        [value]="control(renderField)?.value"
-        [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
-        showClear="true"
-        (dropdownValueChanged)="onDropdownChange(renderField, $event)"
-      ></cm-staticdropdown>
-      }
-
-      <!-- Boolean only. Anything with a third state renders as a radio group instead, below. -->
-      @case ('checkbox') {
-      <sympl-check-box [id]="renderField.key" [formControl]="control(renderField)" [disabled]="isInquiry || renderField.field?.ReadOnly"></sympl-check-box>
-      }
-
-      <!--
-        Tri-state and radio families. Native radios on purpose: the stored domain is a string
-        ('Y'/'N'/'U'/'' and friends), so a checkbox or a toggle would collapse the third state.
-      -->
-      @case ('tristate') {
-      <div class="dict-maint-radio-row">
-        @for (option of renderField.options; track option.key) {
-        <div class="form-check form-check-inline">
-          <input
-            class="form-check-input"
-            type="radio"
-            [id]="renderField.key + '-' + option.key"
-            [value]="option.key"
-            [formControl]="control(renderField)"
-            [attr.disabled]="isInquiry || renderField.field?.ReadOnly ? true : null"
-          />
-          <label class="form-check-label" [attr.for]="renderField.key + '-' + option.key">{{ option.text }}</label>
+    <!--
+      Two columns in the drawer, one on Screen C. Fields that cannot survive being halved — repeating
+      fields, comments, radio groups, long text — carry `--wide` and span both (see isFullRowField).
+    -->
+    <div class="dict-maint-panel-grid">
+      @for (renderField of section.fields; track renderField.index) {
+      @if (!renderField.hidden) {
+      <div
+        class="dict-maint-panel-row"
+        [class.dict-maint-panel-row--wide]="isFullRow(renderField)"
+        [class.dict-maint-panel-row--checklist]="renderField.kind === 'checklist'"
+        [attr.data-testid]="'dict-maint-field-' + renderField.index"
+      >
+        @if (renderField.kind !== 'space' && !renderField.gridExpandable && renderField.kind !== 'checklist') {
+        <!-- `ControlLabel` is the app's field-label typography, the same class the fixed pair above the
+             panel carries on both surfaces. Typography only — it sets no layout (styles.scss:1826). -->
+        <label class="dict-maint-panel-label ControlLabel" [style.width]="labelWidth" [attr.for]="renderField.key">
+          @if (renderField.field?.Mandatory) {
+          <span class="text-invalid">* </span>
+          }
+          {{ renderField.label.replace(/:\s*$/, '') }}
+        </label>
+        }
+        <!-- `gridExpandable` renders its own title+Add header inline (below, inside the control area)
+             rather than the shared label-then-control layout every other kind uses — matching the
+             reference design's "Facility Restrictions (2)  + Add" row. -->
+        @if (renderField.gridExpandable) {
+        <div class="dict-maint-grid-header">
+          <span class="ControlLabel">{{ gridHeaderTitle(renderField) }}</span>
+          @if (!isInquiry && !renderField.field?.ReadOnly) {
+               <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
+            [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+            (click)="addGridRow(renderField)"></sympl-tertiary-button>
+          }
         </div>
         }
-      </div>
-      } @case ('radio') {
-      <div class="dict-maint-radio-row">
-        @for (option of renderField.options; track option.key) {
-        <div class="form-check form-check-inline">
-          <input
-            class="form-check-input"
-            type="radio"
-            [id]="renderField.key + '-' + option.key"
-            [value]="option.key"
+
+        <div class="dict-maint-panel-control form-icon-wrapper">
+          @switch (renderField.kind) {
+
+          <!-- Free text and the numeric family. DecimalPlaces rides along for the numeric case. -->
+          @case ('text') {
+          <cm-text
+            [id]="renderField.key"
             [formControl]="control(renderField)"
-            [attr.disabled]="isInquiry || renderField.field?.ReadOnly ? true : null"
-          />
-          <label class="form-check-label" [attr.for]="renderField.key + '-' + option.key">{{ option.text }}</label>
+            [maxlength]="renderField.field?.FieldWidth || null"
+            [readonly]="isInquiry || renderField.field?.ReadOnly"
+            [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            class="w-100"
+          ></cm-text>
+          } @case ('numeric') {
+          <cm-text
+            [id]="renderField.key"
+            [formControl]="control(renderField)"
+            [maxlength]="getNumericFieldMaxlength(renderField)"
+            [readonly]="isInquiry || renderField.field?.ReadOnly"
+            [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            type="text"
+            inputmode="numeric"
+            class="w-100"
+          ></cm-text>
+          }
+
+          <!-- Dates and times both need the form-icon-wrapper above to place their icon (CF-012). -->
+          @case ('date') {
+          <cm-date
+            [id]="renderField.key"
+            [formControl]="control(renderField)"
+            [readonly]="isInquiry || renderField.field?.ReadOnly"
+            [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          } @case ('time') {
+          <cm-time
+            [id]="renderField.key"
+            [formControl]="control(renderField)"
+            [readonly]="isInquiry || renderField.field?.ReadOnly"
+            [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-time>
+          }
+
+          <!--
+            Lookup. The term set comes from the payload at runtime (CF-015) and fieldLabelText is
+            required, not optional — without it the picker header falls back to a wrong literal (CF-011).
+          -->
+          @case ('lookup') {
+          <cm-dictionary
+            [id]="renderField.key"
+            [dictionary]="dictionaryName(renderField)"
+            [fieldLabelText]="renderField.field?.Label"
+            [formControl]="control(renderField)"
+            [readonly]="isInquiry || renderField.field?.ReadOnly"
+            container="body"
+          ></cm-dictionary>
+          }
+
+          <!--
+            Repeating lookup (SelectMultipleFromLookup). One BaseField with N entries in `Values`, so the
+            control is a FormArray of rows and not a control with a joined string in it — the save writes each
+            row back as its own DictTerm, OID included.
+
+            `fgName` is the same key the parent registered the array under; `templateItem` and `parentArray`
+            are held on the descriptor rather than built in this binding, because the control treats every
+            new `parentArray` reference as a reason to rebuild (see DictMaintMultiValue). `fieldLabelText` is
+            required, not optional — the picker header falls back to a wrong literal without it (CF-011).
+          -->
+          @case ('lookupmulti') {
+          <div class="dict-maint-multi multiline-frame">
+            <cm-dictionarymultr
+              [dictionary]="dictionaryName(renderField)"
+              [fgName]="renderField.key"
+              [parentArray]="renderField.multi?.rows"
+              [templateItem]="renderField.multi?.template"
+              [fieldLabelText]="renderField.field?.Label"
+              [disabled]="isInquiry || renderField.field?.ReadOnly"
+              [loadfromform]="true"
+            ></cm-dictionarymultr>
+          </div>
+          @if (multiRowError(renderField)) {
+          <span class="d-block hasTexError text-invalid">{{ multiRowError(renderField) }}</span>
+          }
+          }
+
+          <!--
+            Repeating free text (TextMultiple). Same array shape, one string per row; `maxlength` is the
+            server's own FieldWidth, which is per entry rather than for the field as a whole.
+          -->
+          @case ('textmulti') {
+          <div class="dict-maint-multi multiline-frame">
+            <cm-multitext
+              [fgName]="renderField.key"
+              [parentArray]="multiParentArray(renderField)"
+              [templateItem]="renderField.multi?.template"
+              [displayField]="renderField.key"
+              [maxlength]="renderField.field?.FieldWidth || null"
+              [disabled]="isInquiry || renderField.field?.ReadOnly"
+            ></cm-multitext>
+          </div>
+          @if (textMultiRowError(renderField)) {
+          <span class="d-block hasTexError text-invalid">{{ textMultiRowError(renderField) }}</span>
+          }
+          }
+
+          <!-- Server-supplied option list. cm-staticdropdown is not a CVA, hence the manual write. -->
+          @case ('staticlist') {
+          <cm-staticdropdown
+            [Id]="renderField.key"
+            [optionList]="renderField.options"
+            [value]="control(renderField)?.value"
+            [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
+            showClear="true"
+            (dropdownValueChanged)="onDropdownChange(renderField, $event)"
+          ></cm-staticdropdown>
+          }
+
+          <!-- Boolean only. Anything with a third state renders as a radio group instead, below. -->
+          @case ('checkbox') {
+          <sympl-check-box
+            [id]="renderField.key"
+            [formControl]="control(renderField)"
+            [disabled]="isInquiry || renderField.field?.ReadOnly"
+          ></sympl-check-box>
+          }
+
+          <!--
+            Tri-state and radio families. Native radios on purpose: the stored domain is a string
+            ('Y'/'N'/'U'/'' and friends), so a checkbox or a toggle would collapse the third state.
+          -->
+          @case ('tristate') {
+          <div class="dict-maint-radio-row">
+            @for (option of renderField.options; track option.key) {
+            <div class="form-check form-check-inline">
+              <input
+                class="form-check-input"
+                type="radio"
+                [id]="renderField.key + '-' + option.key"
+                [name]="renderField.key"
+                [value]="option.key"
+                [formControl]="control(renderField)"
+                [attr.disabled]="isInquiry || renderField.field?.ReadOnly ? true : null"
+              />
+              <label class="form-check-label" [attr.for]="renderField.key + '-' + option.key">{{ option.text }}</label>
+            </div>
+            }
+          </div>
+          } @case ('radio') {
+          <div class="dict-maint-radio-row">
+            @for (option of renderField.options; track option.key) {
+            <div class="form-check form-check-inline">
+              <input
+                class="form-check-input"
+                type="radio"
+                [id]="renderField.key + '-' + option.key"
+                [name]="renderField.key"
+                [value]="option.key"
+                [formControl]="control(renderField)"
+                [attr.disabled]="isInquiry || renderField.field?.ReadOnly ? true : null"
+              />
+              <label class="form-check-label" [attr.for]="renderField.key + '-' + option.key">{{ option.text }}</label>
+            </div>
+            }
+          </div>
+          }
+
+          <!--
+            Comments. [secure] and [override] are both bound, and both matter: [secure] alone renders a
+            secured comment with no way for an authorised user to read it, and omitting [secure] exposes
+            one that should be masked (CF-006). [viewonly] carries read-only through (CF-014).
+          -->
+          @case ('comment') {
+          <cm-comment
+            [id]="renderField.key"
+            [formControl]="control(renderField)"
+            [secure]="isSecure(renderField)"
+            [override]="commentOverride"
+            [viewonly]="isInquiry || renderField.field?.ReadOnly"
+            [templateText]="renderField.field?.Label"
+          ></cm-comment>
+          }
+
+          <!--
+            Computed. Display only, but the value still has to reach the payload — the parent writes it
+            onto Fields[index] on save, because a display-only computed field saves as blank.
+          -->
+          @case ('computed') {
+          <span class="dict-maint-computed" [attr.id]="renderField.key">{{ control(renderField)?.value }}</span>
+          }
+
+          @case ('literal') {
+          <span class="dict-maint-literal">{{ renderField.field?.Label }}</span>
+          } @case ('space') {
+          <span class="dict-maint-spacer"></span>
+          }
+
+          <!--
+            Grid. Synthetic — never produced by `buildRenderFields`, only by `injectStructuredGrids`
+            substituting the special-maintenance dictionary's own row data for a `Grid`-type field
+            dictMaintGet alone cannot render (CF — see DICT_GRID_FIELD_MAP). One labelled input per
+            `gridItemKeys` entry, same repeating-block framing as `lookupmulti`/`textmulti` above.
+
+            `gridExpandable` (CredAttendeesOthers' own CME history, so far — see
+            `GridFieldSpec.expandable`) wraps the same cells in a collapsible row (hand-rolled, see
+            `toggleGridRow`'s own doc comment for why not `sympl-accordion-item`) instead of always
+            showing every column open; every other `'grid'` field keeps the flat rows.
+          -->
+          @case ('grid') {
+          <div
+            class="dict-maint-multi"
+            [class.multiline-frame]="!renderField.gridExpandable"
+            [class.dict-maint-multi--expandable]="renderField.gridExpandable"
+            [formArrayName]="renderField.key"
+          >
+            @if (renderField.gridExpandable) {
+            @if (renderField.gridSummaryHeaders?.length) {
+            <div class="dict-maint-grid-summary-header">
+              @for (header of renderField.gridSummaryHeaders; track header) {
+              <span>{{ header }}</span>
+              }
+            </div>
+            }
+            <!-- Hand-rolled, not `sympl-accordion`/`sympl-accordion-item`: that component's own `header`
+                 is a plain string (confirmed against Alloy's own component doc, and empirically — a
+                 `slot="header"` div rendered `hidden` in the live DOM), so it can never show a real
+                 two-column summary aligned with `.dict-maint-grid-summary-header`'s own columns above. -->
+            @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
+            <div class="dict-maint-accordion-item">
+              <button type="button" class="dict-maint-accordion-item-header"
+                [attr.aria-expanded]="expandedGridIndices(renderField).includes(i)"
+                (click)="toggleGridRow(renderField, i)">
+                <div class="dict-maint-accordion-header">
+                  @for (key of renderField.gridSummaryKeys; track key) {
+                  <span>{{ gridSummaryValue(renderField, row, key) }}</span>
+                  }
+                </div>
+                <sympl-icon [name]="expandedGridIndices(renderField).includes(i) ? 'si-chevron-down' : 'si-chevron-right'"
+                  size="sm"></sympl-icon>
+              </button>
+              @if (expandedGridIndices(renderField).includes(i)) {
+              <div [formGroupName]="i" class="dict-maint-grid-row dict-maint-grid-row--expandable">
+                <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
+                @if (!isInquiry && !renderField.field?.ReadOnly) {
+                <sympl-tertiary-button text="Delete" icon="si-trash-2" size="sm"
+                  [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
+                  (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
+                }
+              </div>
+              }
+            </div>
+            }
+            } @else {
+            @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
+            <div [formGroupName]="i" class="dict-maint-grid-row">
+              <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
+              @if (!isInquiry && !renderField.field?.ReadOnly) {
+              <sympl-tertiary-button icon="si-trash-2" size="sm" aria-label="Remove row"
+                [attr.data-testid]="'dict-maint-grid-remove-' + renderField.index + '-' + i"
+                (click)="removeGridRow(renderField, i)"></sympl-tertiary-button>
+              }
+            </div>
+            }
+            }
+            @if (!isInquiry && !renderField.field?.ReadOnly && !renderField.gridExpandable) {
+            <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
+              [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+              (click)="addGridRow(renderField)"></sympl-tertiary-button>
+            }
+          </div>
+          }
+
+          <!--
+            Checklist. Synthetic — never produced by `buildRenderFields`, only by
+            `injectStructuredChecklists` substituting the special-maintenance dictionary's own row data
+            for a `Grid`-type field (see DICT_CHECKLIST_FIELD_MAP). `checklistTreeLinks` folds the flat,
+            already-grouped item list into the three-level tree (branch -> group -> item) legacy's own
+            "Block the following:" tree shows, and hands it to `sympl-tree-list` for the parent/child
+            checkbox rollup rather than reimplementing it here.
+          -->
+          @case ('checklist') {
+          @if (showChecklistBlockHeading(renderField)) {
+          <h4 class="dict-maint-checklist-block-heading">Block the following</h4>
+          }
+          <sympl-tree-list
+            [links]="checklistTreeLinks(renderField)"
+            [multiselect]="true"
+            [expanded]="true"
+            [class.dict-maint-checklist-readonly]="isInquiry || renderField.field?.ReadOnly"
+            [attr.data-testid]="'dict-maint-checklist-' + renderField.index"
+            (treeSelect)="onChecklistTreeSelect(renderField, $event.detail)"
+          ></sympl-tree-list>
+          }
+
+          <!--
+            No renderer for this FieldType. Shown loudly rather than left blank: the save payload
+            round-trips the whole Fields array, so a silently-empty field is silent data loss.
+          -->
+          @default {
+          <span
+            class="dict-maint-unsupported text-invalid"
+            [attr.data-testid]="'dict-maint-unsupported-' + renderField.index"
+          >
+            Unsupported field type &quot;{{ renderField.field?.FieldType }}&quot; — this term cannot be edited here.
+          </span>
+          } }
+
+          <!-- One `'grid'` row's own cells — shared by the flat and `gridExpandable` layouts (`@case
+               ('grid')` above), rather than duplicated between them. `@switch` only allows `@case`/
+               `@default` as direct children, so this has to sit outside it. -->
+          <ng-template #gridCells let-renderField="renderField" let-row="row" let-i="i">
+            @for (itemKey of renderField.gridItemKeys; track itemKey.key) {
+            @if (!itemKey.hidden) {
+            <div class="dict-maint-grid-cell">
+              <!-- A single-column grid's own row already reads clearly under the field's own label
+                   ("Users with This Profile:") — the raw property name would only repeat it. -->
+              @if (visibleGridItemKeys(renderField).length > 1) {
+              <label class="dict-maint-grid-cell-label ControlLabel">{{ gridCellLabel(renderField, itemKey) }}</label>
+              }
+              @if (itemKey.lookupDictionary) {
+              <cm-dictionary [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [dictionary]="gridColumnDictionaryName(itemKey)"
+                [formControl]="gridCellControl(row, itemKey.key)"
+                [readonly]="isInquiry || renderField.field?.ReadOnly"
+                container="body"></cm-dictionary>
+              } @else if (itemKey.kind === 'date') {
+              <cm-date [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [formControl]="gridCellControl(row, itemKey.key)"
+                [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
+                class="w-100"></cm-date>
+              } @else if (itemKey.kind === 'checkbox') {
+              <sympl-check-box [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [formControl]="gridCellControl(row, itemKey.key)"
+                [disabled]="isInquiry || renderField.field?.ReadOnly"></sympl-check-box>
+              } @else if (itemKey.kind === 'dropdown') {
+              <cm-staticdropdown
+                [Id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [optionList]="itemKey.options"
+                [value]="gridCellControl(row, itemKey.key)?.value"
+                [Isdisabled]="isInquiry || renderField.field?.ReadOnly"
+                showClear="true"
+                (dropdownValueChanged)="onGridDropdownChange(row, itemKey.key, $event)"
+              ></cm-staticdropdown>
+              } @else {
+              <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
+                [formControl]="gridCellControl(row, itemKey.key)"
+                [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
+                class="w-100"></cm-text>
+              }
+              @if (gridCellControl(row, itemKey.key)?.invalid && gridCellControl(row, itemKey.key)?.touched) {
+              <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{
+                validationError(gridCellControl(row, itemKey.key), gridCellLabel(renderField, itemKey))
+              }}</span>
+              }
+              <!-- The date-range group error (start after end) is surfaced on the End Date cell itself,
+                   the same place its own per-field error would show, rather than at the row's bottom
+                   where it reads disconnected from the two fields it's actually about. -->
+              @if (isEndDateKey(itemKey) && rowErrors(row)) {
+              <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{ rowErrors(row) }}</span>
+              }
+            </div>
+            }
+            }
+          </ng-template>
+
+          @if (renderField.hasControl && control(renderField)?.invalid) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(control(renderField), renderField.field?.Label)
+          }}</span>
+          }
         </div>
-        }
       </div>
       }
-
-      <!--
-        Comments. [secure] and [override] are both bound, and both matter: [secure] alone renders a
-        secured comment with no way for an authorised user to read it, and omitting [secure] exposes
-        one that should be masked (CF-006). [viewonly] carries read-only through (CF-014).
-      -->
-      @case ('comment') {
-      <cm-comment
-        [id]="renderField.key"
-        [formControl]="control(renderField)"
-        [secure]="isSecure(renderField)"
-        [override]="commentOverride"
-        [viewonly]="isInquiry || renderField.field?.ReadOnly"
-        [templateText]="renderField.field?.Label"
-      ></cm-comment>
-      }
-
-      <!--
-        Computed. Display only, but the value still has to reach the payload — the parent writes it
-        onto Fields[index] on save, because a display-only computed field saves as blank.
-      -->
-      @case ('computed') {
-      <span class="dict-maint-computed" [attr.id]="renderField.key">{{ control(renderField)?.value }}</span>
-      }
-
-      @case ('literal') {
-      <span class="dict-maint-literal">{{ renderField.field?.Label }}</span>
-      } @case ('group') {
-      <span class="dict-maint-group-heading">{{ renderField.field?.Label }}</span>
-      } @case ('space') {
-      <span class="dict-maint-spacer"></span>
-      }
-
-      <!--
-        No renderer for this FieldType. Shown loudly rather than left blank: the save payload
-        round-trips the whole Fields array, so a silently-empty field is silent data loss.
-      -->
-      @default {
-      <span class="dict-maint-unsupported text-invalid" [attr.data-testid]="'dict-maint-unsupported-' + renderField.index">
-        Unsupported field type &quot;{{ renderField.field?.FieldType }}&quot; — this term cannot be edited here.
-      </span>
-      } }
-
-      @if (renderField.hasControl && control(renderField)?.invalid) {
-      <span class="d-block hasTexError text-invalid">{{
-        validationError(control(renderField), renderField.field?.Label)
-      }}</span>
       }
     </div>
-  </div>
+  </section>
   }
 </div>

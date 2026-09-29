@@ -25,17 +25,30 @@
   transition: background-color 0.2s ease;
 
   &:hover {
-    background: var(--alloy-alias-color-background-secondary-subtle);
+    background: #d1fae5;
   }
+}
+
+.group-row .group-badge,
+.term-badge {
+    color: var(--alloy-alias-color-text-subtle);
 }
 
 .term-row {
   padding-left: 3.5rem;
 
   &.selected {
-    background: var(--alloy-alias-color-background-secondary-subtle);
-    // font-weight: var(--alloy-alias-type-headingsm-weight, 600);
+    background: #8ceabd;
   }
+}
+
+// highlightMatch() (mapping-tree.component.ts) wraps only the matched substring in a <mark>, so
+// just that substring gets a background, not the whole dictionary/term name (AB#1748437). ::ng-deep
+// is required because [innerHTML] content isn't covered by Angular's view-encapsulation attribute.
+:host ::ng-deep mark.search-match {
+  background-color: var(--alloy-alias-color-background-primary-strong);
+  color: var(--alloy-alias-color-text-light);
+  padding: 0;
 }
 
 .expand-button {
@@ -84,7 +97,7 @@
 .term-badge {
   flex-shrink: 0;
   font-size: var(--sympl-font-size-xs, 12px);
-  color: var(--sympl-color-text-secondary, #666666);
+  color: var(--alloy-alias-color-text-primary-default);
   white-space: nowrap;
 }
 

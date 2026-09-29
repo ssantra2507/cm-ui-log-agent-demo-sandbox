@@ -1,0 +1,327 @@
+/*
+ * The record tree / episode list split pane.
+ *
+ * Both panes are bordered, independently scrollable regions of a single flex row. `min-height: 0` and
+ * `min-width: 0` appear on every flex child on purpose: without them a flex item's automatic minimum
+ * size is its content, so a long tree or a wide column set pushes the pane past its container instead
+ * of scrolling inside it.
+ *
+ * ## Sizing: bounded, so the panes scroll themselves instead of the whole page
+ *
+ * ⚠ Reported from the live app: clicking a tall tree or a long episode list scrolled the **entire
+ * page** — warning banner, patient card and footer included — instead of scrolling inside the pane, as
+ * Patient Explorer does. `max-height` below is the fix, and it is deliberately the *second* attempt at
+ * one, not the first — read on before changing the number.
+ *
+ * **Why the first attempt (`max-height: 520px`, a fixed box) and second (`height: calc(100dvh -
+ * 26rem)`, a guessed subtrahend) were reverted, and why a `calc()` is safe now.** Both predate
+ * `patient-data-management.component.scss`'s "one scrollbar" refactor (see that file's
+ * `.patient-data-management-content-area` doc block): under the *old* shell, that content area had no
+ * `overflow` of its own and `cm-patient-data-management` clipped the page with `overflow: hidden`, so
+ * an over-tall calc()'d pane didn't get its own scrollbar — it pushed `cm-form-footer` down inside a
+ * box that then clipped it, and the footer (with `Delete`/`Cancel`) went missing below the clip instead
+ * of just being reachable one scroll further down. That box is now a real, bounded, internally
+ * scrolling container (`patient-data-management.component.scss:98-141`), and `cm-form-footer` is laid
+ * out as its **sibling**, after it, by the outer page flex column — not inside it. So today, a
+ * `max-height` here that under- or over-estimates the truly available space no longer has anywhere to
+ * push the footer *to*: the worst case is a redundant outer page scrollbar alongside this pane's own
+ * inner one, not a hidden Delete button. That is the failure mode this value is allowed to have.
+ *
+ * The number is an estimate, not a live measurement (no running app/browser was available while
+ * writing this), built the same way `move-encounter-tab.component.scss:178`'s own
+ * `calc(100vh - 420px)` was: page chrome + tab strip (~135px, matching that sibling) plus this tab's
+ * own leading content the sibling doesn't have — the warning banner, instruction line, field label and
+ * patient card (~200px) — plus the footer (~90px) and assorted margins (~40px). If the tree or episode
+ * pane visibly scrolls the page instead of itself, or clips content that should be visible, this is the
+ * number to re-tune — verify live via the `playwright-cli` skill rather than guessing again.
+ */
+
+$pane-border: 0.0625rem solid var(--alloy-comp-color-table-border-default, #dee2e6);
+$pane-background: var(--alloy-comp-color-table-background-default, #fff);
+$pane-muted-text: var(--alloy-alias-color-text-subtle, #6c757d);
+
+/*
+ * Both pane headers are exactly this tall, so the tree and the grid start at the same y and the two
+ * bordered boxes read as a matched pair — by construction, not by coincidence of content.
+ *
+ * The number is the height of the *tallest thing either header can contain*, which is a control height,
+ * not a guess about the viewport: `sympl-icon-button` with both `icon=` and `text=` set renders Alloy's
+ * icon-box-above-label form at ~48px (the reference uses the same combination —
+ * `pt-explorer.component.html:33-52`), plus this header's own 8px of vertical padding and its 1px
+ * border. Patient Explorer avoids the mismatch a different way: it gives those two buttons a dedicated
+ * header row of their own (`.pt-explorer-tree-header`) with no title beside them. This surface needs the
+ * patient title *and* the actions in one strip, so the strip is sized for the taller of the two instead.
+ *
+ * Deliberately NOT solved by dropping `text=` from the buttons: the labels are what make the actions
+ * legible, and the reference keeps them.
+ */
+$pane-header-height: 3.75rem;
+
+/* One token for selection, shared by tree nodes and grid rows, so the two never read differently. */
+$selected-background: var(--alloy-comp-color-table-background-selected, var(--alloy-alias-color-background-primary-light));
+
+.record-tree-split {
+  display: flex;
+  flex-direction: row;
+  gap: 16px; /* Alloy `gap-3` */
+  width: 100%;
+  min-width: 0;
+  align-items: stretch;
+
+  /*
+   * `flex: 1 1 auto` takes slack if an ancestor ever has a definite height to distribute, and is simply
+   * content height when it does not.
+   *
+   * The two panes still match each other by construction: `align-items: stretch` above gives both the
+   * cross size of this one flex line, so a tall tree next to an empty episode list is two equal boxes
+   * with different content.
+   *
+   * `min-height` is a floor — nothing breaks if it is wrong by a few rem. `max-height` is the file
+   * header's fix for the page-scrolls-instead-of-the-pane defect; see that doc block for why a `calc()`
+   * here is safe today and for how the number was derived.
+   *
+   * `100dvh`, not `100vh` — matching `cm-patient-data-management`'s own bound
+   * (`patient-data-management.component.scss:33`), and for the same reason: `100vh` is the *largest*
+   * possible viewport, ignoring a mobile browser's retractable address bar, so it can compute a taller
+   * box than is actually visible once that bar is shown. `100dvh` tracks the real, current viewport.
+   *
+   * On a viewport shorter than ~480px this `calc()` goes non-positive, and `min-height: 15rem` wins per
+   * spec — deliberately, not a gap: the split stays usable rather than collapsing to nothing, at the
+   * cost of the outer page scrollbar reappearing as a safety net on that one narrow case. That trade
+   * is the file header's whole point — see "the failure mode this value is allowed to have".
+   */
+  flex: 1 1 auto;
+  min-height: 15rem;
+  max-height: calc(100dvh - 480px);
+}
+
+/*
+ * `flex: 0 0 34%` is a **width** basis, not a height one — the split is `flex-direction: row`, so this
+ * survives the split becoming content-sized untouched. `overflow: hidden` here is also safe: it now
+ * only ever clips horizontally (the pane's height is its content's), and the scroller below handles
+ * that axis.
+ */
+.record-tree-pane {
+  flex: 0 0 34%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: $pane-border;
+  border-radius: 3px;
+  background-color: $pane-background;
+}
+
+/*
+ * The tree sits under a header that stays put. `overflow: auto` scrolls a wide tree horizontally; it is
+ * a no-op vertically while the split is content-sized (there is nothing to overflow), and becomes a
+ * vertical scroller automatically if an ancestor ever gains a definite height. Deliberately kept for
+ * that reason rather than removed.
+ */
+.record-tree-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/*
+ * `overflow: auto`, not `hidden`. The grid is unwindowed and its column set is server-driven, so a
+ * patient with many columns produces a table wider than the pane — `hidden` would silently cut the last
+ * columns off with no way to reach them.
+ */
+.record-episodes-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border: $pane-border;
+  border-radius: 3px;
+  background-color: $pane-background;
+}
+
+/*
+ * One header treatment for both panes, so they read as a matched pair. The left pane's carries the
+ * patient title and the Expand/Collapse actions; the right pane's carries the selected node's name.
+ *
+ * `height`, not `min-height`. `min-height: 2.25rem` was a floor, and a floor only equalises the headers
+ * when neither exceeds it: the left one contains a ~48px stacked `sympl-icon-button` and grew to its
+ * content while the right one stayed at 36px, so the panes' contents started ~24px apart. A definite
+ * shared height makes a mismatch impossible regardless of what either header holds. See
+ * `$pane-header-height`.
+ */
+.pane-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: $pane-header-height;
+  padding: 4px 12px;
+  border-bottom: $pane-border;
+}
+
+.pane-header-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * `gap` is load-bearing, not polish: `sympl-icon-button` renders its label with no outer margin, so two
+ * adjacent ones read as a single run of text ("Expand AllCollapse All"). Patient Explorer spaces its
+ * pair with Bootstrap utility classes on each button; one `gap` on the container does the same without
+ * making the spacing each button's business.
+ */
+.pane-header-actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 12px;
+}
+
+.pane-empty {
+  padding: 16px;
+  color: $pane-muted-text;
+}
+
+/*
+ * The first-load state (`loadingTree`, or `loadingDetails` on the episodes pane before any node is
+ * selected) — see the template's comment on why this has to be its own branch rather than falling
+ * through to `.pane-empty`. Centered rather than left-aligned like `.pane-empty`'s text: a spinner
+ * reads as "working" more clearly in the middle of the pane than pinned to its corner.
+ */
+.pane-loading {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  min-height: 6rem;
+}
+
+/*
+ * A node the server marked non-deletable. Muted, not hidden and not disabled: the node stays
+ * selectable so the refusal message can explain itself (see `toTreeNodes`).
+ */
+.tree-node-label.not-deletable {
+  color: $pane-muted-text;
+}
+
+/*
+ * Icon-only `sympl-icon-button`s render an empty `.sympl-icon-button__label` div (see the component's
+ * own source — an empty `text` still renders the label element, just with no content). `display: none`
+ * on it here removes the label's box entirely rather than leaving a zero-width phantom that could still
+ * take padding/margin from the button's own flex layout.
+ */
+.record-episodes-pane ::ng-deep .open-record-btn .sympl-icon-button__label {
+  display: none;
+}
+
+.record-tree-pane ::ng-deep .p-treenode-label {
+  cursor: pointer;
+}
+
+/*
+ * The selected tree node, in the same colour as a selected grid row (`$selected-background`), so
+ * selection reads identically on both halves of the split.
+ *
+ * This has to be stated explicitly rather than inherited. Patient Explorer does have a rule for the
+ * selected node (`pt-explorer.component.scss:48-57`), but that rule only adjusts *geometry* —
+ * `background-size`, `width: 105%`, `border-radius`, `margin`/`padding` — and takes the colour from
+ * whatever the PrimeNG theme paints on `p-highlight`. That colour does not reach this tree, so copying
+ * the reference rule alone leaves the selection invisible, which is the state the screenshot caught.
+ *
+ * On a screen whose only action is an irreversible delete, "which node is selected" is the one thing
+ * that must never be ambiguous — the scope line below the split is otherwise the sole indication.
+ *
+ * Both `.p-treenode-content` and `.p-treenode-label` are targeted because PrimeNG has moved
+ * `p-highlight` between the two across versions; whichever carries it, the row is coloured. The custom
+ * `pTemplate="default"` span sits inside the label, so a background on either ancestor shows through it.
+ */
+.record-tree-pane ::ng-deep .p-treenode-content.p-highlight,
+.record-tree-pane ::ng-deep .p-treenode-label.p-highlight {
+  background: $selected-background;
+  border-radius: 0;
+}
+
+/* A selected node that is also non-deletable keeps its muted label — the selection colour must not be
+   read as "this can be deleted". */
+.record-tree-pane ::ng-deep .p-highlight .tree-node-label.not-deletable {
+  color: $pane-muted-text;
+}
+
+/* ── Episode grid ────────────────────────────────────────────────────────── */
+
+/*
+ * One line per row, with the overflow ellipsised and the full value on the CF-022 hover tooltip — the
+ * same treatment as the equivalent grid in Patient Explorer. No fixed row `height`: that was only ever
+ * needed to keep rows in step with `virtualScrollItemSize`, and the grid is no longer windowed.
+ */
+.record-episodes-pane ::ng-deep .record-delete-episodes-grid {
+  td,
+  th {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.indicator-col {
+  width: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  text-align: center;
+}
+
+/* Same fixed width as `.indicator-col` — both are icon-only, and matching keeps the grid's right edge tidy. */
+.open-col {
+  width: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  text-align: center;
+}
+
+/*
+ * The three row states, in legacy's own precedence (see `rowIndicatorClass`). Colour is the *only*
+ * difference between them beyond the glyph, and it is deliberately not a traffic light: none of the
+ * three is an error — they are facts about the row the user is about to act on.
+ *
+ * These carry the colour the class list used to get from `.private` / `.readonlyitem` in the shared
+ * `cm-core/styles/privacy.scss`, whose `:after` pseudo-elements are Font Awesome glyphs and so cannot be
+ * combined with an Alloy `si-*::before` on one element without drawing two icons. Same appearance, one
+ * font, no double-render.
+ */
+.row-indicator--secured,
+.row-indicator--inquiry {
+  color: $pane-muted-text;
+}
+
+.row-indicator--blocked {
+  color: var(--alloy-alias-color-status-critical-strong, #b42318);
+}
+
+.episode-row {
+  cursor: pointer;
+}
+
+.episode-row.row-not-deletable {
+  color: $pane-muted-text;
+}
+
+.episode-row.selected-episode-row {
+  background-color: $selected-background;
+}
+
+/*
+ * The secured glyph reuses the shared privacy treatment (`cm-core/styles/privacy.scss` supplies
+ * `.private`, `.readonlyitem` and `.secured-episode`) so a secured row reads the same here as it does
+ * in the patient-lookup grids and in Patient Explorer. Only the `si-ban` "not deletable" glyph is
+ * local — it has no counterpart there, because no other screen refuses a delete.
+ */
+.episode-row .si-ban {
+  color: $pane-muted-text;
+}

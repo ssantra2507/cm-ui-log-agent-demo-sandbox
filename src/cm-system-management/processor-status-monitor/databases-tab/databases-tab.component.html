@@ -1,0 +1,64 @@
+<!--
+  Databases tab grid (read-only). 10 columns per the task's Databases tools-bar table. Sorting stays a
+  server-side round-trip per header click (see the class remarks: PrimeNG's own `pSortableColumn` client
+  sort would re-order the opaque size strings lexicographically, not by magnitude). The icon markup
+  itself IS updated to the jobs-tab convention (display-jobs/jobs-tab.component.html) — a trailing
+  `si-arrow-up`/`-down`/`-up-down` anchored via `float-end`, always rendered (neutral when this isn't
+  the active sort column) rather than the previous conditionally-rendered chevron.
+
+  `.psm-tab`/`.psm-tab__grid` (`@include scrollableGrid` in databases-tab.component.scss) +
+  `[scrollable]="true" scrollHeight="flex"` mirror JobsTabComponent's own scroll region
+  (display-jobs/jobs-tab.component.html/.scss) exactly: a pure-CSS flex chain, no runtime height
+  measurement — the grid scrolls in its own bounded space, sized entirely by the ancestor flex chain
+  (see processor-status-monitor.component.scss's `.sympl-tab--selected` link), rather than letting
+  `.sympl-tabs__content` (or the page) grow to fit every row.
+-->
+<div class="psm-tab">
+  <div class="psm-tab__grid">
+      <p-table
+        [value]="databases"
+        dataKey="Name"
+        [rowTrackBy]="trackByName"
+        styleClass="p-datatable-sm psm-grid"
+        [attr.data-testid]="'psm-databases-grid'"
+        [scrollable]="true"
+        scrollHeight="flex"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            @for (col of columns; track col.index) {
+            <th
+              class="psm-sortable"
+              (click)="onColumnClick(col.index)"
+              [attr.data-testid]="'psm-databases-col-' + col.field"
+            >
+              {{ col.label }}
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': currentSortColumn !== col.index,
+                  'si-arrow-up': currentSortColumn === col.index && currentSortOrder === 0,
+                  'si-arrow-down': currentSortColumn === col.index && currentSortOrder === 1
+                }"
+              ></i>
+            </th>
+            }
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="'psm-databases-row-' + rowIndex">
+            @for (col of columns; track col.index) {
+            <td class="p-2">{{ cellText(row[col.field]) }}</td>
+            }
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="columns.length" class="p-3">No databases to display.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+  </div>
+</div>

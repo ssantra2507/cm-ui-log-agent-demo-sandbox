@@ -1062,6 +1062,65 @@ describe('ManualEntryTabComponent', () => {
       component.applyStoredState(state);
       expect(component.selectedServiceIndex).toBe(-1);
     });
+
+    it('should capture the savedFormValues header snapshot', () => {
+      const state = component.getStateForStorage();
+      expect(state.savedFormValues).toBeTruthy();
+      expect((state.savedFormValues?.indicator as { OID: number })?.OID).toBe(1);
+      expect(state.savedFormValues?.startMonth).toBe('1/2026');
+      expect((state.savedFormValues?.facility as { OID: number })?.OID).toBe(10);
+      expect(state.savedFormValues?.selectAllFacilitiesCheckBox).toBeFalse();
+    });
+
+    it('should not share references between the captured savedFormValues and the live form', () => {
+      const state = component.getStateForStorage();
+      (state.savedFormValues?.indicator as { Name: string }).Name = 'mutated';
+      expect(component.theForm.get('indicator')?.value?.Name).toBe('Test Indicator');
+    });
+
+    it('should revert to the restored savedFormValues when the clear prompt is cancelled', () => {
+      const state = component.getStateForStorage();
+
+      // Simulate leaving and returning to the module.
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      // Change the indicator, then cancel the resulting confirmation.
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+      expect(component.theForm.get('startMonth')?.value).toBe('1/2026');
+    });
+
+    it('should fall back to stored header criteria when savedFormValues is absent (legacy state)', () => {
+      const state = component.getStateForStorage();
+      delete state.savedFormValues;
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+    });
+
+    it('should not carry a savedFormValues snapshot when no data-entry session is open', () => {
+      const state = component.getStateForStorage();
+      state.showDataEntry = false;
+      component.applyStoredState(state);
+
+      // With no open session there is nothing to revert to, so cancelling leaves the form as-is.
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(99);
+    });
   });
 
   // ---------------------------

@@ -1,0 +1,4 @@
+- [Verification traps that produce false greens](feedback_verification_traps.md) — karma `--include` roots, heredocs, solution-vs-project builds, grep-for-ERROR
+- [No height arithmetic in PDM tab fragments](feedback_no_height_arithmetic.md) — why `calc()` heights and PrimeNG virtual scroll both break here, and the one-scroller shape that works
+- [PDM / Record Delete execution context](project_pdm_record_delete.md) — the `pat_delete` branch decision and what its base carries
+- [Live-app verification is blocked by login](project_live_verification_boundary.md) — the app needs credentials this agent does not have

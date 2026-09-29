@@ -46,6 +46,11 @@
     }
   }
 
+  .checkbox-group ::ng-deep sympl-check-box {
+    display: inline-flex;
+    align-items: center;
+  }
+
   .field-info-icon {
     cursor: pointer;
     color: var(--alloy-alias-color-text-subtle, #6c757d);
@@ -61,4 +66,12 @@
   .text-invalid {
     display: block;
   }
+}
+
+::ng-deep .popover-content {
+  white-space: pre-line;
+}
+
+.label-all {
+  min-height: 44px;
 }
