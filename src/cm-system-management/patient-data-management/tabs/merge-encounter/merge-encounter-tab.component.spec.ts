@@ -24,8 +24,10 @@ import {
   NO_DUPLICATE_SELECTED_MESSAGE,
   NO_KEEPER_SELECTED_MESSAGE,
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
+  NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
   SAME_ENCOUNTER_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-encounter.constants';
 
 /**
@@ -621,13 +623,42 @@ describe('MergeEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toBe(SAME_ENCOUNTER_MESSAGE);
     });
 
-    it('should not open the keeper lookup at all while the pre-check has not passed', () => {
-      component.keeperPickAllowed.set(false);
+    it('should show SELECT_DUPLICATE_FIRST_MESSAGE when e1 is clicked with no d1 selected', () => {
+      // e1 button is always enabled — clicking it before d1 is selected shows a specific message
+      // "Please select 'Encounter to keep'" rather than silently doing nothing.
+      component.duplicateEncounterOID.set(0);
       mockBsModalService.show.calls.reset();
 
       component.openKeeperLookup();
 
-      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toBe(SELECT_DUPLICATE_FIRST_MESSAGE);
+    });
+
+    it('should surface the standing refusal message when eligibility pre-check failed', () => {
+      // keeperPickAllowed = false because PatMergeCheckEncounter returned false — the refusal
+      // message from that gate is already set. Clicking e1 should show it rather than silently
+      // returning, so the user understands why the lookup did not open.
+      component.keeperPickAllowed.set(false);
+      component.refusalMessage.set(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+      mockBsModalService.show.calls.reset();
+
+      component.openKeeperLookup();
+
+      expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should not open the keeper lookup when the eligibility pre-check has not passed and no refusal message', () => {
+      // keeperPickAllowed = false but no refusalMessage — silently return (e.g. async not yet resolved).
+      component.keeperPickAllowed.set(false);
+      component.refusalMessage.set('');
+      mockBsModalService.show.calls.reset();
+
+      component.openKeeperLookup();
+
+      // No message modal and no lookup modal opened.
+      const calls = mockBsModalService.show.calls.all();
+      const lookupCall = calls.find((c) => c.args[1]?.initialState?.cmFunction);
+      expect(lookupCall).toBeUndefined();
     });
   });
 
@@ -745,6 +776,15 @@ describe('MergeEncounterTabComponent', () => {
 
       expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
       expect(lastMessageArgs().message).toBe(NO_MERGEABLE_ENCOUNTER_MESSAGE);
+    });
+
+    it('should refuse with the patient message when no patient is selected', () => {
+      component.patientOID.set(0);
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+      expect(lastMessageArgs().message).toBe(NO_PATIENT_FOR_MERGE_MESSAGE);
     });
 
     it('should do nothing in inquiry mode', () => {
@@ -914,6 +954,117 @@ describe('MergeEncounterTabComponent', () => {
       const options = mockBsModalService.show.calls.mostRecent()?.args[1]?.initialState?.cmFunction?.LookupOptions;
       expect(options?.InitialLastName).toBeUndefined();
       expect(options?.InitialFirstName).toBeUndefined();
+    });
+  });
+
+  /**
+   * Answers the "Clear this tab?" confirmation exactly the way a real button click does — see the
+   * identical helper on the CFAC sibling spec for why `content` is set on the object `show` returned.
+   */
+  function answerClearConfirmWith(formsaved: boolean, value?: string): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
+      content: { formsaved?: boolean; value?: string };
+    };
+    ref.content = { formsaved, value };
+    mockBsModalService.onHide.next();
+  }
+
+  describe('clearPatient', () => {
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.patientOID.set(100);
+
+      component.clearPatient();
+
+      expect(component.patientOID()).toBe(100);
+    });
+
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.patientOID.set(100);
+
+      component.clearPatient();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.patientOID()).toBe(100);
+    });
+
+    it('should reset the patient and both encounter picks to the empty state when the user confirms Yes', () => {
+      component.patientOID.set(100);
+      component.duplicateEncounterOID.set(10);
+      component.keeperEncounterOID.set(20);
+
+      component.clearPatient();
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(component.patientOID()).toBe(0);
+      expect(component.duplicateEncounterOID()).toBe(0);
+      expect(component.keeperEncounterOID()).toBe(0);
+    });
+
+    it('should NOT reset when the user answers No', () => {
+      component.patientOID.set(100);
+
+      component.clearPatient();
+      answerClearConfirmWith(true, 'No');
+
+      expect(component.patientOID()).toBe(100);
+    });
+
+    it('should release the merge lock when held, once confirmed', () => {
+      component.patientOID.set(100);
+      component.mergeLockHeld.set(true);
+
+      component.clearPatient();
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(mockEncMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should NOT release the merge lock when none is held', () => {
+      component.patientOID.set(100);
+      component.mergeLockHeld.set(false);
+
+      component.clearPatient();
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(mockEncMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should emit stateChange once confirmed', () => {
+      const emissions: unknown[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+      component.patientOID.set(100);
+
+      component.clearPatient();
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(emissions.length).toBe(1);
+    });
+  });
+
+  describe('TEMPLATE — "Clear" button beside "Change patient"', () => {
+    it('should render a "Clear" button and reset the tab once confirmed', () => {
+      component.patientOID.set(100);
+      component.duplicateEncounterOID.set(10);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]');
+      expect(btn).toBeTruthy();
+
+      btn?.dispatchEvent(new Event('click'));
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(component.patientOID()).toBe(0);
+      expect(component.duplicateEncounterOID()).toBe(0);
+    });
+
+    it('should disable the "Clear" button when isInquiry is true', () => {
+      component.patientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
+      expect(btn?.disabled).toBe(true);
     });
   });
 

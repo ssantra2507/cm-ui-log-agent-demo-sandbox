@@ -13,6 +13,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { MenuItem } from 'primeng/api';
+import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { Observable, Subject } from 'rxjs';
@@ -242,12 +244,15 @@ const FILE_MANAGER_MESSAGES = {
   templateUrl: './file-manager.component.html',
   styleUrls: ['./file-manager.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class FileManagerComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   /** Hidden native input. Legacy's `OpenFileDialog1.Multiselect = True` (:1285) is `multiple` here. */
   @ViewChild('fileSelector') private fileSelector: ElementRef<HTMLInputElement>;
+
+  /** Context menu for row actions. */
+  @ViewChild('rowActionsMenu') private rowActionsMenu: ContextMenu;
 
   /**
    * Exact remaining space between this component's own top edge and the bottom of the `sympl-tabs`
@@ -301,6 +306,12 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   private readonly lookupInput$ = new Subject<void>();
 
   public files: FileManagerFile[] = [];
+
+  /** The row for which the context menu is currently open (for command callbacks). */
+  private currentMenuRow: FileManagerFile | null = null;
+
+  /** Menu items for the current row - built when menu is shown. */
+  public rowMenuItems: MenuItem[] = [];
 
   /** Status strip item 0 — the file count, `"N files"` / `"1 file"` (:1053-1057). */
   public countMessage: string = '0 files';
@@ -374,6 +385,44 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
   /** True for the `SMIDS` support account (user code), which alone sees the SMIDS-only working folders. */
   private isSmidsUser: boolean = false;
+
+  /**
+   * Builds the menu items for a specific row. Called when showing the menu.
+   * AB#1763404: Menu items filtered by FMD permission. Rename/Delete disabled when isLocked.
+   */
+  private buildRowMenuItems(row: FileManagerFile): MenuItem[] {
+    const baseItems: MenuItem[] = [
+      {
+        label: 'Open',
+        icon: 'pi si-eye',
+        command: () => this.openRow(row),
+      },
+      {
+        label: 'Export',
+        icon: 'pi si-download',
+        command: () => this.downloadRow(row),
+      },
+    ];
+
+    if (this.canModify) {
+      baseItems.push(
+        {
+          label: 'Rename',
+          icon: 'pi si-pencil',
+          disabled: this.isLocked,
+          command: () => this.startRename(row),
+        },
+        {
+          label: 'Delete',
+          icon: 'pi si-trash-2',
+          disabled: this.isLocked,
+          command: () => this.deleteRow(row),
+        }
+      );
+    }
+
+    return baseItems;
+  }
 
   /** Files still to process in the current import batch. */
   private importQueue: File[] = [];
@@ -652,6 +701,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
    * comment above the menu for why Bootstrap's own dropdown JS needs `tabindex` on the toggle to
    * catch Escape unassisted. State-checked (`.dropdown-menu.show`) before acting, so this can only
    * ever CLOSE an open menu, never re-open a closed one even if it fires alongside a native close.
+   * AB#1763404: No longer used after switching to sympl-quick-menu, but kept for reference.
    */
   public closeRowActionsMenu(event: Event): void {
     const container = (event.target as HTMLElement)?.closest('.dropdown');
@@ -660,6 +710,21 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     if (openMenu) {
       (container.querySelector('[data-bs-toggle="dropdown"]') as HTMLElement)?.click();
     }
+  }
+
+  /**
+   * Shows the row actions context menu.
+   * AB#1763404: Uses PrimeNG p-contextMenu with appendTo="body" to escape overflow containers.
+   */
+  public showRowActionsMenu(event: MouseEvent, row: FileManagerFile): void {
+    if (!this.isActionable(row)) {
+      return;
+    }
+
+    this.currentMenuRow = row;
+    // Build menu items fresh with current row in closure
+    this.rowMenuItems = this.buildRowMenuItems(row);
+    this.rowActionsMenu.show(event);
   }
 
   /** Legacy's status-strip file count, singular at exactly one (FileManager.vb:1053-1057). */
@@ -834,7 +899,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         .map((ext) => `.${ext}`)
         .join(', ');
       this.showMessage(
-        `${FILE_MANAGER_MESSAGES.invalidFileFormat.replace('{ext}', extension || '?')} Supported types: ${supportedTypes}.`,
+        `${FILE_MANAGER_MESSAGES.invalidFileFormat.replace(
+          '{ext}',
+          extension || '?'
+        )} Supported types: ${supportedTypes}.`,
         MessageIcon.warning,
         FILE_MANAGER_MESSAGES.invalidFileFormatTitle
       );
@@ -1118,12 +1186,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
 
     this.subSink.sink = this.systemManagerService
-      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Delete')
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
-        next: (reference) => {
-          if (reference?.IsReferenced) {
+        next: (isReferenced) => {
+          // AB#1764352: Strict equality check for fail-safe behavior.
+          // null/undefined/0 treated as "referenced" (block operation) rather than "safe to proceed".
+          if (isReferenced !== false) {
             // Legacy's verbatim refusal (:1471), then on to the next file.
-            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
+            this.showMessage(
+              'This file is referenced by a User Defined Report.  You may not delete it.',
+              MessageIcon.error
+            );
             this.deleteNext(queue);
             return;
           }
@@ -1207,12 +1280,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
 
     this.subSink.sink = this.systemManagerService
-      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Rename')
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name)
       .subscribe({
-        next: (reference) => {
-          if (reference?.IsReferenced) {
+        next: (isReferenced) => {
+          // AB#1764352: Strict equality check for fail-safe behavior.
+          // null/undefined/0 treated as "referenced" (block operation) rather than "safe to proceed".
+          if (isReferenced !== false) {
             // Legacy's verbatim refusal (:1774).
-            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error);
+            this.showMessage(
+              'This file is referenced by a User Defined Report.  You may not rename it.',
+              MessageIcon.error
+            );
             return;
           }
 

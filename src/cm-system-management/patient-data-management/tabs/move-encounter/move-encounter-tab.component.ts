@@ -42,6 +42,8 @@ import { MoveEncounterSourceSummary } from './move-encounter-sidebar/move-encoun
 import {
   BLOCKED_FIELD_TOOLTIP,
   BLOCKED_FIELD_VALUE,
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   LOCK_CONTENTION_PREFIX,
   MOVE_ENCOUNTER_TITLE,
   MOVE_ENCOUNTER_WARNING,
@@ -495,8 +497,22 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     }
   }
 
-  /** Clears the source patient and everything derived from it, releasing the lock first. */
+  /** The "Clear" button — confirms with the user before resetting the tab (nothing here is undoable). */
   clearSourcePatient(): void {
+    this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.performClearSourcePatient();
+        }
+      });
+  }
+
+  /** Clears the source patient and everything derived from it, releasing the lock first. */
+  private performClearSourcePatient(): void {
     this.releaseCurrentLock();
     this.applyState(emptyMoveEncounterState());
     this.emitState();

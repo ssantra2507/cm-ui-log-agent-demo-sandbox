@@ -1,0 +1,281 @@
+// Message Queue Detail Modal Styles
+
+:host ::ng-deep .modal-dialog {
+  max-width: 750px;
+  margin: 2.5rem auto 1.75rem;
+  border:1px solid red;
+  top:2.5rem;
+}
+
+:host ::ng-deep .modal-content {
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--alloy-alias-color-border-default);
+  padding: 1rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+
+  .modal-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+    line-height: 1.2;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .btn-close {
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--alloy-alias-color-text-default);
+
+    i {
+      font-size: 1rem;
+    }
+
+    &:hover {
+      color: var(--alloy-alias-color-text-strong);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+}
+
+.modal-body {
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.error-section {
+  margin-bottom: 1rem;
+
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-default);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .error-message {
+    padding: 0.75rem 1rem;
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    border: 1px solid var(--alloy-alias-color-border-default);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--alloy-alias-color-text-default);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+.variables-section {
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-default);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .search-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+
+    .search-label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--alloy-alias-color-text-default);
+      margin-right: 0.5rem;
+    }
+
+    .tab-button {
+      padding: 0.5rem 1rem;
+      background-color: #ffffff;
+      border: 1px solid var(--alloy-alias-color-border-default);
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--alloy-alias-color-text-default);
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      &:hover:not(:disabled) {
+        background-color: var(--alloy-comp-color-table-background-subtle);
+        border-color: #4a9aab;
+      }
+
+      &.active {
+        background-color: #4a9aab;
+        color: #ffffff;
+        border-color: #4a9aab;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        background-color: var(--alloy-comp-color-table-background-subtle);
+      }
+    }
+  }
+
+  .search-input-container {
+    margin-bottom: 0.75rem;
+
+    .search-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--alloy-alias-color-border-default);
+      border-radius: 6px;
+      font-size: 0.875rem;
+
+      &::placeholder {
+        color: var(--alloy-alias-color-text-subdued);
+      }
+
+      &:focus {
+        outline: none;
+        border-color: #4a9aab;
+        box-shadow: 0 0 0 3px rgba(74, 154, 171, 0.1);
+      }
+    }
+  }
+
+  .variables-count {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-subdued);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .variables-table-container {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--alloy-alias-color-border-default);
+    border-radius: 6px;
+    overflow: hidden;
+
+    ::ng-deep {
+      .p-datatable {
+        .p-datatable-thead > tr > th {
+          background-color: var(--alloy-comp-color-table-background-subtle);
+          color: var(--alloy-alias-color-text-strong);
+          font-weight: 700;
+          font-size: 0.75rem;
+          padding: 0.75rem 1rem;
+          border-bottom: 1px solid var(--alloy-alias-color-border-default);
+          text-transform: uppercase;
+          letter-spacing: 0.3px;
+        }
+
+        .p-datatable-tbody > tr > td {
+          padding: 0.75rem 1rem;
+          font-size: 0.875rem;
+          border-bottom: 1px solid var(--alloy-alias-color-border-default);
+          word-break: break-word;
+        }
+
+        .p-datatable-tbody > tr:last-child > td {
+          border-bottom: none;
+        }
+
+        .p-datatable-tbody > tr:hover {
+          background-color: var(--alloy-comp-color-table-background-hovered);
+        }
+
+        .p-datatable-emptymessage > td {
+          text-align: center;
+          color: var(--alloy-alias-color-text-subdued);
+          font-style: italic;
+          padding: 1.5rem 1rem;
+        }
+
+        .p-datatable-scrollable-body {
+          max-height: 300px;
+        }
+      }
+    }
+  }
+}
+
+.modal-footer {
+  border-top: 1px solid var(--alloy-alias-color-border-default);
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+
+  .download-section {
+    .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0;
+      font-size: 0.875rem;
+      color: #4a9aab;
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+
+      &:hover:not(:disabled) {
+        color: #3d8394;
+        text-decoration: underline;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      i {
+        font-size: 1rem;
+      }
+    }
+  }
+
+  .btn {
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+
+    &.btn-primary {
+      background-color: #4a9aab;
+      color: #ffffff;
+      border-color: #4a9aab;
+
+      &:hover {
+        background-color: #3d8394;
+        border-color: #3d8394;
+      }
+
+      &:active {
+        background-color: #357082;
+        border-color: #357082;
+      }
+    }
+  }
+}

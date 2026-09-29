@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 /**
  * System Management Utilities child routes.
@@ -18,6 +19,9 @@ export const systemManagementRoutes: Routes = [
     path: ':FunctionCode',
     loadComponent: () =>
       import('./files-interfaces/files-and-interfaces.component').then((m) => m.FilesAndInterfacesComponent),
+    // AB#1763731: function-security gate — FLOAD (and its sibling codes) was reachable via direct
+    // URL with the code disabled. Checks whichever code is in the URL segment.
+    canActivate: [FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },

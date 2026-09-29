@@ -99,6 +99,17 @@
       (click)="openPatientPicker()"
       [attr.data-testid]="testIds.changePatientBtn"
     ></sympl-tertiary-button>
+    <!-- Resets the tab back to its own default state — no confirmation, matching "Change patient"'s own
+         unconfirmed, immediate behaviour. -->
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Clear"
+      class="clear-patient-link"
+      [disabled]="isInquiry"
+      (click)="clearPatient()"
+      [attr.data-testid]="testIds.clearPatientBtn"
+    ></sympl-tertiary-button>
   </div>
   } @else {
   <div class="adjust-btm-margin">
@@ -138,7 +149,7 @@
         type="button"
         size="xs"
         text="Change encounter"
-        [disabled]="!canPickKeeper()"
+        [disabled]="isInquiry"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.changeKeeperBtn"
       ></sympl-tertiary-button>
@@ -148,7 +159,7 @@
         size="sm"
         icon="si-search"
         text="Select encounter"
-        [disabled]="!canPickKeeper()"
+        [disabled]="isInquiry"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.selectKeeperBtn"
       ></sympl-secondary-button>
@@ -188,17 +199,9 @@
   </div>
   }
 
-  <!-- Merge action — right-aligned, inside the tab content area (not in the page footer). -->
-  @if (patientOID() > 0) {
-  <div class="d-flex justify-content-end mt-2">
-    <sympl-primary-button
-      type="button"
-      size="sm"
-      text="Merge encounter"
-      [disabled]="!canMerge()"
-      (click)="mergeEncounter()"
-      [attr.data-testid]="testIds.mergeBtn"
-    ></sympl-primary-button>
-  </div>
-  }
+  <!--
+    Merge action lives in the page-level cm-form-footer (the shell's saveClose slot, label
+    "Merge encounter"), not here — matching the Record Delete pattern. The shell's onSave()
+    routes saveClose → mergeEncounter(false) when this tab is active.
+  -->
 </div>

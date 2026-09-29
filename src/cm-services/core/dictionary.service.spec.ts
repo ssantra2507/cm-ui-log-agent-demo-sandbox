@@ -462,6 +462,23 @@ describe('DictionaryService', () => {
       expect(result[0].Name).toBe('Merge');
     });
 
+    // Task 18.28 — unconditional reconciliation (no live Cache to read the pre-existing caption from),
+    // so the label is always forced to 'Change Encounter Facility' for CFAC regardless of the incoming
+    // ButtonText/Name.
+    it('should rename CFAC label to "Change Encounter Facility" (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.CFAC, ButtonText: 'Some Stale Cache Caption' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].ButtonText).toBe('Change Encounter Facility');
+    });
+
+    it('should rename CFAC label to "Change Encounter Facility" (Code/dictionary path)', () => {
+      const data = [{ Code: MidasFunctions.CFAC, Name: 'Some Stale Cache Caption' }];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Name).toBe('Change Encounter Facility');
+    });
+
     it('should skip label rename for RDE function codes', () => {
       const originalLabel = 'RDE Definition Risk';
       const data = [{ FunctionCode: 'RDEDR', ButtonText: originalLabel }];

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 /**
  * Display Jobs child routes (legacy `SystemManager/JobStatus.vb`, function code `DJB`).
@@ -20,6 +21,8 @@ export const displayJobsRoutes: Routes = [
   {
     path: ':FunctionCode',
     loadComponent: () => import('./display-jobs.component').then((m) => m.DisplayJobsComponent),
+    // AB#1763731: function-security gate — DJB was reachable via direct URL with the code disabled.
+    canActivate: [FeatureAccessGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];

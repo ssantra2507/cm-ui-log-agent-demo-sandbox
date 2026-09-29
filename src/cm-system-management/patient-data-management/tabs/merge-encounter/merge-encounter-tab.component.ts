@@ -38,6 +38,8 @@ import { PdmRecordCardComponent } from '../../components/pdm-record-card.compone
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
 import { findOpenPatientExplorerPill } from './explorer-open-gate';
 import {
+  CLEAR_CONFIRM_MESSAGE,
+  CLEAR_CONFIRM_TITLE,
   DIFFERENT_PATIENT_MESSAGE,
   DUPLICATE_LOOKUP_TITLE,
   EXPLORER_OPEN_MESSAGE,
@@ -54,7 +56,9 @@ import {
   NO_DUPLICATE_SELECTED_MESSAGE,
   NO_KEEPER_SELECTED_MESSAGE,
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
+  NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
   PATIENT_LOOKUP_TITLE,
   SAME_ENCOUNTER_MESSAGE,
 } from './merge-encounter.constants';
@@ -382,6 +386,37 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   }
 
   /**
+   * "Clear" — confirms with the user (Yes/No) before resetting this tab back to its own empty state,
+   * releasing the merge lock first if held.
+   */
+  clearPatient(): void {
+    if (this.isInquiry) {
+      return;
+    }
+    this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.performClearPatient();
+        }
+      });
+  }
+
+  /**
+   * Resets this tab back to its own empty state, releasing the merge lock first if held. Symmetric with
+   * `applyPatientPick`'s own reset of every downstream field on a re-pick.
+   */
+  private performClearPatient(): void {
+    this.releaseMergeLock();
+    this.applyState(emptyMergeEncounterState());
+    this.emitState();
+    this.cd?.detectChanges();
+  }
+
+  /**
    * Applies a patient pick.
    *
    * ⚠ **Everything downstream is cleared.** Both encounter OIDs, both cards, the pre-check verdict, the
@@ -482,9 +517,22 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.openPatientLookup('Encounter', DUPLICATE_LOOKUP_TITLE, (details) => this.applyDuplicatePick(details), 0, 0, this.patientOID());
   }
 
-  /** Opens the encounter-level lookup for the keeper, but only once the pre-check has passed. */
+  /** Opens the encounter-level lookup for the keeper. */
   openKeeperLookup(): void {
-    if (!this.canPickKeeper()) {
+    if (this.isInquiry) {
+      return;
+    }
+    if (!(this.duplicateEncounterOID() > 0)) {
+      this.openMessage(MERGE_ENCOUNTER_TITLE, SELECT_DUPLICATE_FIRST_MESSAGE, MessageIcon.error);
+      return;
+    }
+    if (!this.keeperPickAllowed()) {
+      // Surface whatever refusal is already standing (e.g. "no other encounters at this facility"
+      // from d1's PatMergeCheckEncounter gate) so the user is not left wondering why the lookup
+      // didn't open. If no specific refusal is set the button guards itself silently.
+      if (this.refusalMessage()) {
+        this.openMessage(MERGE_ENCOUNTER_TITLE, this.refusalMessage(), MessageIcon.warning);
+      }
       return;
     }
     this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details), this.duplicateEncounterOID(), 0, this.patientOID());
@@ -884,6 +932,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       return;
     }
     if (this.isInquiry) {
+      return;
+    }
+    if (!(this.patientOID() > 0)) {
+      this.openMessage(MERGE_ENCOUNTER_TITLE, NO_PATIENT_FOR_MERGE_MESSAGE, MessageIcon.error);
       return;
     }
     if (!(this.duplicateEncounterOID() > 0)) {
