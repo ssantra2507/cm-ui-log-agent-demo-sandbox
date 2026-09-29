@@ -551,4 +551,9 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
+  /** Tail appended to the per-row "No start/end … defined" warnings when they block a save. */
+  Elapsed_Missing_Fields_Save_Error:
+    '<br/>Select a start and end field for each of these fields before the definition can be saved.' +
+    '<br/><br/>' +
+    'Any changes made to the data on this form were not saved.',
 };

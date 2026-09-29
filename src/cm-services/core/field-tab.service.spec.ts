@@ -154,6 +154,28 @@ describe('FieldTabService', () => {
       const rowData = { CategoricalFields: [{}] };
       expect((service.populateFieldTable(rowData).get('CategoricalFields') as FormArray).length).toBe(1);
     });
+
+    describe('CategoricalSourceField is required for a CATEGORICAL row', () => {
+      /** The panel's `Field`, as `customizeFormValidate` sees it: built, then patched with the row value. */
+      const sourceFieldFor = (responseType: string, term: unknown) => {
+        const form = service.populateFieldTable(null);
+        form.patchValue({ ResponseValidation: { Name: responseType }, CategoricalSourceField: term });
+        return form.get('CategoricalSourceField');
+      };
+
+      it('objects to the empty object the control is initialised to', () => {
+        // `Validators.required` would pass here — `{}` is truthy — which is why this has its own validator.
+        expect(sourceFieldFor('CATEGORICAL', {})?.hasError('required')).toBeTrue();
+      });
+      it('accepts a term that names a field', () => {
+        expect(sourceFieldFor('CATEGORICAL', { OID: 12, Name: 'Admit date', Code: '' })?.valid).toBeTrue();
+      });
+      it('leaves every other response type alone', () => {
+        // `populateFieldTable` builds every type's controls on every row, so an unconditional required
+        // would make a DATE field invalid for a Categorical control it never shows.
+        expect(sourceFieldFor('DATE', {})?.valid).toBeTrue();
+      });
+    });
   });
 
   // ─── getSubCriteria ───────────────────────────────────────────────────────
@@ -779,6 +801,18 @@ describe('FieldTabService', () => {
     });
     it('Delete disabled is false when no disable condition applies', () => {
       expect(service.setDefaultMenuItems(makeDefRow('DATE', 'F1', false), false, false)[2].disabled).toBeFalse();
+    });
+    it('Delete disabled is true while the open Customizations panel holds errors', () => {
+      // Same gate as Customize row above: the open panel's row is not committed, so no row may be removed
+      // from under it.
+      const invalidRow = new FormGroup({
+        isCustomize: new FormControl(true),
+        f: new FormControl('', Validators.required),
+      });
+      const fieldsTab = new FormArray([invalidRow]);
+      expect(
+        service.setDefaultMenuItems(makeDefRow('DATE', 'F1', false), false, false, null, fieldsTab)[2].disabled
+      ).toBeTrue();
     });
   });
 
