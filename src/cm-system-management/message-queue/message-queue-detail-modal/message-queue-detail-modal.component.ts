@@ -73,17 +73,16 @@ export class MessageQueueDetailModalComponent implements OnInit {
     const line = this.messageDetail.Line ?? '';
     const routine = this.messageDetail.Routine ?? '';
     const sourceCode = this.messageDetail.SourceCode ?? '';
+    const parts: string[] = [];
 
     // If both Line and Routine are empty, suppress ^ and : (legacy :366-368)
     if (!line && !routine) {
-      const parts: string[] = [];
       if (errorText) parts.push(errorText);
       if (sourceCode) parts.push(sourceCode);
       return parts.length > 0 ? parts.join('\n') : 'No error message available';
     }
 
     // Otherwise display as: Error  Line^Routine:\nSourceCode (legacy :370-372)
-    const parts: string[] = [];
     if (errorText) {
       const lineRoutine = `${line}^${routine}:`;
       parts.push(`${errorText}  ${lineRoutine}`);
