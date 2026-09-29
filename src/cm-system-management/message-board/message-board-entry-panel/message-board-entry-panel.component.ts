@@ -299,6 +299,11 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     this.recipientList.set(snapshot.recipients ? [...snapshot.recipients] : []);
     this.dictOidByRecipientOid.set(new Map(snapshot.recipientDictOids ?? []));
     this.sendToAll.set(snapshot.sendToAll);
+
+    if (snapshot.submittedInvalid) {
+      this.submittedInvalid.set(true);
+      this.entryForm().markAllAsTouched();
+    }
   }
 
   private pushSnapshot(): void {
@@ -320,6 +325,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
       sendToAll: values.sendToAll ?? false,
       recipients: [...this.recipientList()],
       recipientDictOids: [...this.dictOidByRecipientOid().entries()],
+      submittedInvalid: this.submittedInvalid(),
     });
   }
 
@@ -455,6 +461,8 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     if (form.invalid) {
       this.submittedInvalid.set(true);
       form.markAllAsTouched();
+      // A rejected save changes no value, so valueChanges won't re-push for us.
+      this.pushSnapshot();
       this.revealFirstInvalid();
       return false;
     }
@@ -462,6 +470,7 @@ export class MessageBoardEntryPanelComponent implements OnInit {
     // Validate recipients when sendToAll is unchecked
     if (!this.sendToAll() && this.recipientList().length === 0) {
       this.submittedInvalid.set(true);
+      this.pushSnapshot();
       this.revealFirstInvalid();
       return false;
     }

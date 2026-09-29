@@ -1339,6 +1339,53 @@ describe('MessageBoardEntryPanelComponent', () => {
       expect(component.entryForm().get('subject')?.value).toBe('Test Subject');
       expect(component.formDirty()).toBeFalse();
     });
+
+    it('should record submittedInvalid in the snapshot when a save is rejected', () => {
+      setInputs(true);
+      fillValidEntry();
+      component.onSendToAllChange(false);
+      component.recipientList.set([]);
+      component.onSave();
+
+      expect(TestBed.inject(SidebarCommentsService).getMessageBoardFormSnapshot()?.submittedInvalid).toBeTrue();
+    });
+
+    it('should leave submittedInvalid false in the snapshot while no save has been attempted', () => {
+      setInputs(true);
+      expect(TestBed.inject(SidebarCommentsService).getMessageBoardFormSnapshot()?.submittedInvalid).toBeFalse();
+    });
+
+    it('should restore the recipients error after returning to the pill', () => {
+      seedSnapshot({ isCreateMode: true, sendToAll: false, recipients: [], submittedInvalid: true });
+      setInputs(true);
+
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(component.recipientList().length).toBe(0);
+      expect(component.sendToAll()).toBeFalse();
+    });
+
+    it('should mark the controls touched when restoring a rejected save', () => {
+      seedSnapshot({ isCreateMode: true, subject: '', submittedInvalid: true });
+      setInputs(true);
+
+      expect(component.entryForm().get('subject')?.touched).toBeTrue();
+      expect(component['hasError'](component.entryForm().get('subject'), component.submittedInvalid())).toBeTrue();
+    });
+
+    it('should not surface errors on return when the save was never attempted', () => {
+      seedSnapshot({ isCreateMode: true, subject: '' });
+      setInputs(true);
+
+      expect(component.submittedInvalid()).toBeFalse();
+      expect(component['hasError'](component.entryForm().get('subject'), component.submittedInvalid())).toBeFalsy();
+    });
+
+    it('should ignore a rejected-save flag from a snapshot belonging to another message', () => {
+      seedSnapshot({ isCreateMode: false, messageOID: 999, submittedInvalid: true });
+      setInputs(false, mockMessageData, mockRecipients);
+
+      expect(component.submittedInvalid()).toBeFalse();
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
