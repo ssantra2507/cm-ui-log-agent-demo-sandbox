@@ -50,9 +50,7 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
       this.qualifyingComment.spellCheckerInit = true;
     }
     if (this.active) {
-      setTimeout(() => {
-        this.qualifyingComment?.inp?.nativeElement?.focus();
-      });
+      this.focusComment();
     }
   }
 
@@ -62,6 +60,18 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
       this.theForm?.markAsPristine();
       this.checkSpelling();
     }
+    // Covers the tab switching to active *after* this component was created inactive — `ngAfterViewInit`
+    // only catches the case where it's already active on creation. `!isFirstChange` skips the redundant
+    // call `ngAfterViewInit` already made for that first-render case.
+    if (changes?.active?.currentValue && !changes?.active?.isFirstChange()) {
+      this.focusComment();
+    }
+  }
+
+  private focusComment(): void {
+    setTimeout(() => {
+      this.qualifyingComment?.inp?.nativeElement?.focus();
+    });
   }
   updateCharCount($event) {
     this.charCounter = $event;
