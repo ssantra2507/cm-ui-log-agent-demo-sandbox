@@ -50,6 +50,7 @@ describe('LayoutSettingsModalComponent (Phase 11, legacy PageLayout)', () => {
     expect(results[0].report.MarginLeft).toBe(0.3125);
     expect(results[0].report.DataFontStyle).toBe(3);
     expect(results[0].report.PageLength).toBe(14);
+    expect(results[0].report.ReportStyle).toBe(0); // Tabular default
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
@@ -59,5 +60,46 @@ describe('LayoutSettingsModalComponent (Phase 11, legacy PageLayout)', () => {
     component.onMargin('right', detail(4));
     component.apply();
     expect(component.errorMessage()).toContain('no room');
+  });
+
+  it('recognises Triple (3) as a standard vertical-spacing option with no Custom entry', () => {
+    const component = create({ LineSpacing: 3 });
+    expect(component.spacingOptions().some((o) => o.text?.toString().startsWith('Custom'))).toBeFalse();
+    expect(component.spacingOptions().some((o) => o.text === 'Triple')).toBeTrue();
+  });
+
+  it('keeps a stored line-spacing of 1.5 (removed option) as a Custom entry', () => {
+    const component = create({ LineSpacing: 1.5 });
+    expect(component.spacingOptions().some((o) => o.text === 'Custom (1.5)')).toBeTrue();
+  });
+
+  it('switches to Worksheet mode when report style dropdown changes to Worksheet', () => {
+    const component = create({});
+    component.onReportStyle(detail('Worksheet'));
+    expect(component.isWorksheet()).toBeTrue();
+    expect(component.reportStyleText()).toBe('Worksheet');
+  });
+
+  it('switches back to Tabular mode when report style dropdown changes to Tabular', () => {
+    const component = create({ ReportStyle: 1 });
+    component.onReportStyle(detail('Tabular'));
+    expect(component.isWorksheet()).toBeFalse();
+    expect(component.reportStyleText()).toBe('Tabular');
+  });
+
+  it('emits ReportStyle Worksheet when switched via dropdown before Apply', () => {
+    const component = create({ DataFont: 'Arial', LabelFont: 'Arial', PageWidth: 8.5, PageLength: 11 });
+    const results: LayoutSettingsResult[] = [];
+    component.applied.subscribe((r) => results.push(r));
+    component.onReportStyle(detail('Worksheet'));
+    component.apply();
+    expect(results[0].report.ReportStyle).toBe(1);
+  });
+
+  it('no longer blocks Apply when preview sample is 1 (validation removed with hidden field)', () => {
+    const component = create({ DataFont: 'Arial', LabelFont: 'Arial', PageWidth: 8.5, PageLength: 11 });
+    component.onNumber('previewSample', detail(1));
+    component.apply();
+    expect(component.errorMessage()).toBe('');
   });
 });

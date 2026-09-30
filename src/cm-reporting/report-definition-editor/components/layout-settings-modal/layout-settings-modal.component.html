@@ -9,25 +9,37 @@
     <sympl-tabs>
       <sympl-tab name="General" [selected]="true">
         <div class="tab-body row g-3">
-          <div class="col-md-6">
-            <p class="field-label">Report style</p>
-            <p class="read-only-value">{{ reportStyleText() }}</p>
-            <p class="field-hint">Changing the style re-lays every field and arrives with the canvas designer.</p>
+          <div class="col-12">
+            <sympl-dropdown label="Report style" [options]="reportStyleOptions" [value]="reportStyleText()" [searchable]="false" [disabled]="readOnly" (symplvalue)="onReportStyle($event)"></sympl-dropdown>
           </div>
-          <div class="col-md-6">
-            <sympl-dropdown label="Vertical spacing" [options]="spacingOptions()" [value]="'' + lineSpacing()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.verticalSpacing" (symplvalue)="onSpacing($event)"></sympl-dropdown>
-          </div>
-          <div class="col-md-6">
-            <sympl-number-field label="Horizontal spacing" suff="/16 in" [min]="1" [max]="16" [step]="1" [value]="horizontalPadding()" [readOnly]="readOnly" [attr.data-testid]="testIds.horizontalSpacing" (symplvalue)="onNumber('horizontalPadding', $event)"></sympl-number-field>
-          </div>
-          <div class="col-md-6">
-            <sympl-number-field label="Preview sample size (zero = no limit)" [min]="0" [max]="1000" [step]="1" [value]="previewSample()" [readOnly]="readOnly" [attr.data-testid]="testIds.previewSample" (symplvalue)="onNumber('previewSample', $event)" (symplBlur)="onPreviewBlur()"></sympl-number-field>
-          </div>
-          <div class="col-md-12">
+
+          @if (!isWorksheet()) {
+            <div class="col-12">
+              <div class="settings-card">
+                <p class="group-title">Tabular report settings</p>
+                <div class="row g-3">
+                  <div class="col-md-10">
+                    <sympl-dropdown label="Vertical spacing" [options]="spacingOptions()" [value]="'' + lineSpacing()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.verticalSpacing" (symplvalue)="onSpacing($event)"></sympl-dropdown>
+                  </div>
+                  <div class="col-md-2">
+                    <sympl-number-field id="horizontal_space_general" label="Horizontal spacing" [min]="1" [max]="16" [step]="1" [value]="horizontalPadding()" [readOnly]="readOnly" [attr.data-testid]="testIds.horizontalSpacing" (symplvalue)="onNumber('horizontalPadding', $event)"></sympl-number-field>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (isWorksheet()) {
+            <div class="col-12">
+              <div class="settings-card">
+                <p class="group-title">Worksheet report settings</p>
+                <sympl-radio-group [options]="dividerOptions" [value]="'' + recordDivider()" [disabled]="readOnly" [attr.data-testid]="testIds.recordDivider" (symplvalue)="onDivider($event)"></sympl-radio-group>
+              </div>
+            </div>
+          }
+
+          <div class="col-12">
             <sympl-check-box label="Suppress details" [value]="suppressDetails()" [disabled]="readOnly" [attr.data-testid]="testIds.suppressDetails" (symplvalue)="onCheck('suppressDetails', $event)"></sympl-check-box>
-          </div>
-          <div class="col-md-12">
-            <sympl-radio-group label="Worksheet settings" [options]="dividerOptions" [value]="'' + recordDivider()" [disabled]="readOnly || !isWorksheet()" [attr.data-testid]="testIds.recordDivider" (symplvalue)="onDivider($event)"></sympl-radio-group>
           </div>
         </div>
       </sympl-tab>

@@ -76,15 +76,12 @@ const PAGE_SIZES: PageSizeOption[] = [
   { key: 'tabloid', text: 'Tabloid (11 × 17 in)', width: 11, length: 17 },
 ];
 
-/** Legacy "Vertical Spacing" (`PageLayout.vb:424`, `:1288-1295`): Single / 1.5 / Double → 1 / 1.5 / 2. */
+/** Legacy "Vertical Spacing" (`PageLayout.vb:424`, `:1288-1295`): Single / Double / Triple → 1 / 2 / 3. */
 const LINE_SPACINGS = [
   { key: '1', text: 'Single', value: 1 },
-  { key: '1.5', text: '1.5', value: 1.5 },
   { key: '2', text: 'Double', value: 2 },
+  { key: '3', text: 'Triple', value: 3 },
 ];
-
-/** Legacy "Preview Sample Size" maximum (`PageLayout.vb:319-340`). */
-const PREVIEW_SAMPLE_MAX = 1000;
 
 /**
  * Layout settings — legacy `SQLReporting/PageLayout.vb` ("ReporTrack Page Layout"), three tabs: General Settings,
@@ -92,11 +89,10 @@ const PREVIEW_SAMPLE_MAX = 1000;
  * members are echoed, not surfaced).
  *
  * Everything writes the in-memory definition on Apply (legacy `FormDataSave`, `:1281-1343`); the editor's Save persists.
- *  - Report style is shown read-only: legacy re-lays every field when it changes (`mbTransposeNeeded`), which belongs
- *    to the canvas designer (Phase 7).
+ *  - Report style dropdown switches between Tabular and Worksheet; the conditional settings card updates immediately.
  *  - Vertical spacing, page size: an out-of-list stored value is kept as a Custom entry and echoed (D-30).
  *  - Margins snap to 1/16" (legacy `ServerCall.Normalize`, `:1305-1308`).
- *  - Preview sample size 0-1000; 1 is refused with legacy's message and reset to 0 (`:1534-1536`).
+ *  - Preview sample size is persisted and echoed but not surfaced in the UI.
  *  - Fonts: family, size, style and colour (D-10: colour is the named-colour dropdown, unmatched ARGB kept as Custom).
  *    "Apply to existing" updates items exactly as legacy does (data: all but Label / FreeText / Section; label: Label
  *    and FreeText — `:1313-1336`).
@@ -156,6 +152,10 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     { key: '1', text: 'Line separation between records' },
     { key: '0', text: 'Page break separation between records' },
   ];
+  readonly reportStyleOptions = [
+    { key: 'Tabular', text: 'Tabular' },
+    { key: 'Worksheet', text: 'Worksheet' },
+  ];
   readonly styleFlags = [
     { flag: FontStyleFlag.Bold, text: 'Bold' },
     { flag: FontStyleFlag.Italic, text: 'Italic' },
@@ -193,6 +193,13 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
 
   private detail<T>(event: Event): T {
     return (event as CustomEvent<T>).detail;
+  }
+
+  onReportStyle(event: Event): void {
+    const value = this.detail<string>(event);
+    const worksheet = value === 'Worksheet';
+    this.isWorksheet.set(worksheet);
+    this.reportStyleText.set(worksheet ? 'Worksheet' : 'Tabular');
   }
 
   onSpacing(event: Event): void {
@@ -312,10 +319,6 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     if (!Number.isInteger(this.horizontalPadding()) || this.horizontalPadding() < 1 || this.horizontalPadding() > 16) {
       return 'Horizontal spacing must be a whole number from 1 to 16.';
     }
-    const sample = this.previewSample();
-    if (!Number.isInteger(sample) || sample < 0 || sample > PREVIEW_SAMPLE_MAX || sample === 1) {
-      return 'The preview sample size must be zero or a whole number from 2 to 1000.';
-    }
     if (!this.data().family.trim() || !this.label().family.trim()) {
       return 'Choose a font for both the data and the labels.';
     }
@@ -339,6 +342,7 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     const label = this.label();
     this.applied.emit({
       report: {
+        ReportStyle: this.isWorksheet() ? ReportStyle.Worksheet : ReportStyle.Tabular,
         LineSpacing: this.lineSpacing(),
         HorizontalFieldPadding: this.horizontalPadding(),
         SuppressDetails: this.suppressDetails(),
