@@ -537,9 +537,6 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       this.selectEmployee(row);
       return;
     }
-    // Either way the employee is read: a release that fails leaves the record locked, which GetRules
-    // reports the same way it reports anyone else's lock.
-    const reopen = (): void => this.selectEmployee(row);
   }
 
   /**
