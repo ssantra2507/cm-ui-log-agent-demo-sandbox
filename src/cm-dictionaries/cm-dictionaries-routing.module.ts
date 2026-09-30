@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 /**
  * Dictionaries (System Management) child routes.
@@ -16,6 +17,8 @@ export const dictionariesRoutes: Routes = [
     // shadows cpms-mapping/:FunctionCode since Angular matches routes in array order.
     path: 'cpms-mapping/:FunctionCode',
     loadComponent: () => import('./cpms-mapping/cpms-mapping.component').then(m => m.CpmsMappingComponent),
+    // AB#1763731: function-security gate — CDBM was reachable via direct URL with the code disabled.
+    canActivate: [FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   /**

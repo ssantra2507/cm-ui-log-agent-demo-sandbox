@@ -578,6 +578,15 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.MG) {
               item[label] = 'Merge';
             }
+            // Same reconciliation for Change Encounter Facility (task 18.28). Cache's FunctionList caption
+            // for `CFAC` predates this tab and could not be read while implementing the task (no live Cache
+            // instance), so the override is deliberately unconditional rather than conditional on a caption
+            // we could not observe — a no-op when Cache already agrees, and the fix when it does not. The
+            // tab is labelled 'Change Encounter Facility' (patient-data-management-tab.ts,
+            // PATIENT_DATA_MANAGEMENT_TABS), so the Favorites entry and the tab it opens now read the same.
+            if (item[code] === MidasFunctions.CFAC) {
+              item[label] = 'Change Encounter Facility';
+            }
             // NHSN Recomputation (task 18.31, CF-037). The legacy form's caption is the pre-rename
             // "NNIS Recomputation", and the live Cache FunctionList caption for `NHSN` could not be read
             // (no live Cache instance) — so, like PTDEL above, the override is unconditional: a no-op

@@ -803,6 +803,122 @@ describe('MessageBoardComponent', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // isSentToCurrentUser (private) — AB#1764753
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('isSentToCurrentUser', () => {
+    // mockAuthService.getUser() returns { OID: 100 }
+    beforeEach(() => fixture.detectChanges());
+
+    it('should return false when the user is the author (regardless of recipient status)', () => {
+      const msg = { From: { OID: 100 }, SendToAll: true, Recipients: [] } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return true when SendToAll is true and the user is not the author', () => {
+      const msg = { From: { OID: 999 }, SendToAll: true, Recipients: [] } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeTrue();
+    });
+
+    it('should return true when the user is an explicit recipient and not the author', () => {
+      const msg = {
+        From: { OID: 999 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 100 } }],
+      } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeTrue();
+    });
+
+    it('should return false when not the author, not SendToAll, and not in Recipients', () => {
+      const msg = {
+        From: { OID: 999 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 200 } }],
+      } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return false when not the author and Recipients is undefined', () => {
+      const msg = { From: { OID: 999 }, SendToAll: false } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return false when not the author and Recipients is an empty array', () => {
+      const msg = { From: { OID: 999 }, SendToAll: false, Recipients: [] } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return false when the user is both the author and an explicit recipient (author wins)', () => {
+      const msg = {
+        From: { OID: 100 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 100 } }],
+      } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // isViewOnly – ALL-tab fix (AB#1764753)
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('isViewOnly – ALL-tab received-message guard (AB#1764753)', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should be view-only in ALL tab for a broadcast message the user did not author', () => {
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 999 }, SendToAll: true, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should be view-only in ALL tab for an explicitly targeted message the user did not author', () => {
+      component.selectedFilter.set('all');
+      const msg = {
+        From: { OID: 999 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 100 } }],
+      } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should NOT be view-only in ALL tab for a message the user authored (Edit/Delete available)', () => {
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeFalse();
+    });
+
+    it('should be view-only in ALL tab even for an MBALL user who is a recipient but not the author', () => {
+      // hasMBALL is already true (set in beforeEach via mockAuthService)
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 999 }, SendToAll: true, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should NOT be view-only in ALL tab for an MBALL user who IS the author', () => {
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeFalse();
+    });
+
+    it('should be view-only in SENT TO YOU tab regardless of authorship (existing guard unchanged)', () => {
+      component.selectedFilter.set('sentToYou');
+      const ownMsg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(ownMsg)).toBeTrue();
+    });
+
+    it('should be view-only in SENT BY YOU tab for a message the user cannot modify (no MBALL, not author)', () => {
+      component.selectedFilter.set('sentByYou');
+      component.hasMBALL.set(false);
+      const msg = { From: { OID: 999 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should NOT be view-only in SENT BY YOU tab for the author with MBALL', () => {
+      component.selectedFilter.set('sentByYou');
+      const msg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // onHelp
   // ─────────────────────────────────────────────────────────────────────────────
   describe('onHelp', () => {

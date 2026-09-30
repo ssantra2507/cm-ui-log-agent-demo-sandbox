@@ -16,6 +16,13 @@
  * border-bottom and actions border-top span the full card width cleanly.
  */
 
+/* ── Host ──────────────────────────────────────────────────────────────────── */
+
+/* Block display so the custom-element host is a proper grid item. */
+:host {
+  display: block;
+}
+
 /* ── Card shell ────────────────────────────────────────────────────────────── */
 
 .pdm-record-card {
@@ -31,11 +38,11 @@
 
 /* Same accent colors as `.patient-merge-card` in `merge-patient-tab.component.scss:59-65`. */
 .pdm-record-card--critical {
-  border-top-color: #d9534f;
+  border-top-color: var(--alloy-alias-color-status-critical-default, #d9534f);
 }
 
 .pdm-record-card--success {
-  border-top-color: #1a7a8a;
+  border-top-color: #1a7a8a; /* no Alloy success/teal token in this codebase */
 }
 
 /* ── Header ────────────────────────────────────────────────────────────────── */
@@ -63,27 +70,27 @@
 .pdm-record-card-badge {
   flex-shrink: 0;
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 700;
   white-space: nowrap;
   border-radius: 1rem;
   padding: 0.125rem 0.625rem;
 }
 
 .pdm-record-card-badge--critical {
-  color: #c0392b;
-  background-color: #fdf2f2;
-  border: 1px solid #f5c6c6;
+  color: var(--alloy-alias-color-status-critical-strong, #c0392b);
+  background-color: var(--alloy-alias-color-status-critical-subtle, #fdf2f2);
+  border: 1px solid var(--alloy-alias-color-status-critical-default, #d9534f);
 }
 
 .pdm-record-card-badge--success {
-  color: #2d7d8e;
+  color: #2d7d8e; /* no Alloy success/teal token in this codebase */
   background-color: #e6f4f6;
 }
 
 /* ── Body wrapper (white background, below the gray header) ───────────────── */
 
 .pdm-record-card-body {
-  background-color: #ffffff;
+  background-color: #ffffff; /* white card body — matches .patient-merge-card in merge-patient-tab */
   flex: 1;
   display: flex;
   flex-direction: column;

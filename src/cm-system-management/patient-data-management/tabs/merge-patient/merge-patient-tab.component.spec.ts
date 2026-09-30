@@ -4,8 +4,10 @@ import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
-import { PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
+import { AccessLogAction, PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -20,6 +22,7 @@ import {
   MERGE_PATIENT_TITLE,
   MERGE_SUCCEEDED_HEADER,
   NO_DESTINATION_SELECTED_MESSAGE,
+  NO_PATIENTS_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
   SAME_PATIENT_MESSAGE,
 } from './merge-patient.constants';
@@ -100,11 +103,24 @@ describe('MergePatientTabComponent', () => {
     get patientLookupDetails() {
       return patientLookupDetails;
     },
+    // AB#1763182 (reopened): registerRecentPatientAccess fires this as a side effect on every
+    // source/destination patient pick — see that method's own comment.
+    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
   };
 
   const mockToastService = {
     ErrorToast: jasmine.createSpy('ErrorToast'),
     genericToast: jasmine.createSpy('genericToast'),
+  };
+
+  const mockAccessLogService = {
+    setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({ Action: AccessLogAction.Access } as any),
+    addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+  };
+
+  const mockAuthenticationService = {
+    isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true),
+    loggedIn: true,
   };
 
   const mockBsModalService = {
@@ -168,6 +184,9 @@ describe('MergePatientTabComponent', () => {
     mockEncMove.getDestinationPatient.calls.reset();
     mockEncMove.getDestinationPatient.and.callFake((oid: number) => of({ MRNTo: `MRN-${oid}` }));
 
+    mockPatientService.getPatDemo.calls.reset();
+    mockPatientService.getPatDemo.and.returnValue(of({}));
+
     mockLockingService.lockCheck.calls.reset();
     mockLockingService.lockCheck.and.returnValue(of(notLocked));
 
@@ -178,6 +197,14 @@ describe('MergePatientTabComponent', () => {
     mockToastService.ErrorToast.calls.reset();
     mockToastService.genericToast.calls.reset();
     mockRouter.navigate.calls.reset();
+
+    mockAccessLogService.setAccessLogAction.calls.reset();
+    mockAccessLogService.setAccessLogAction.and.returnValue({ Action: AccessLogAction.Access } as any);
+    mockAccessLogService.addAuditLog.calls.reset();
+    mockAccessLogService.addAuditLog.and.returnValue(of(1));
+
+    mockAuthenticationService.isUserLoggedIn.calls.reset();
+    mockAuthenticationService.isUserLoggedIn.and.returnValue(true);
 
     mockBsModalService.onHide = new Subject<void>();
     mockBsModalService.show.calls.reset();
@@ -193,6 +220,8 @@ describe('MergePatientTabComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: AuthenticationService, useValue: mockAuthenticationService },
         { provide: BsModalService, useValue: mockBsModalService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -283,27 +312,51 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
     });
+
+    // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+    // Patients" list on a later open — see `registerRecentPatientAccess`'s own comment.
+    it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
+      pickSource(100);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should NOT register a recent access when the picked source has no OID', () => {
+      component.openSourcePatientLookup();
+      emitLookupResult({ Name: 'Richards,Irving' });
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
   });
 
-  describe('DESTINATION PICK — Record to keep, gated on the source being picked first', () => {
-    it('should NOT open the lookup at all while no source patient is picked (CF-024 handler guard)', () => {
+  describe('DESTINATION PICK — Record to keep, can be picked in any order', () => {
+    it('should open the lookup even when no source patient is picked (selection order is flexible)', () => {
       component.openDestinationPatientLookup();
 
-      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(mockBsModalService.show).toHaveBeenCalledWith(
+        jasmine.anything(),
+        jasmine.objectContaining({
+          initialState: jasmine.objectContaining({
+            cmFunction: jasmine.objectContaining({
+              LookupOptions: jasmine.objectContaining({
+                LookupTitle: 'Record to keep',
+              }),
+            }),
+          }),
+        })
+      );
     });
 
-    it('should not open the lookup on a read-only tab even with a source already picked', () => {
-      pickSource();
+    it('should not open the lookup on a read-only tab', () => {
       component.isInquiry = true;
-      mockBsModalService.show.calls.reset();
 
       component.openDestinationPatientLookup();
 
       expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
-    it('should set the destination OID and load its card once the source exists, without checking anything', () => {
-      pickSource();
+    it('should set the destination OID and load its card without checking anything', () => {
 
       pickDestination();
 
@@ -311,7 +364,8 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatMerge.getPatient).toHaveBeenCalledWith(200);
       expect(component.destinationPatient()?.patientName).toBe('Richards,Irv');
       expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
-      expect(component.canMerge()).toBeTrue();
+      // canMerge() is false because source is not picked yet (both patients required)
+      expect(component.canMerge()).toBeFalse();
     });
 
     it('should refuse a lookup result carrying no patient', () => {
@@ -331,6 +385,25 @@ describe('MergePatientTabComponent', () => {
 
       expect(component.destinationPatientOID()).toBe(0);
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
+    });
+
+    // AB#1763182 (reopened): same "recent" cache registration as the source pick — see
+    // `registerRecentPatientAccess`'s own comment above `applySourcePatient`.
+    it('should register the picked destination patient for the "recent" cache via getPatDemo', () => {
+      pickSource(100);
+      pickDestination(200);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
+    });
+
+    it('should NOT register a recent access when the destination pick is rejected (same patient)', () => {
+      pickSource(100);
+      mockPatientService.getPatDemo.calls.reset();
+
+      component.openDestinationPatientLookup();
+      emitLookupResult({ OID: 100, Name: 'Richards,Irving' });
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
     });
   });
 
@@ -459,15 +532,27 @@ describe('MergePatientTabComponent', () => {
   });
 
   describe('MERGE — precondition messages when canMerge() is false (CF-024)', () => {
-    it('should explain a missing source', () => {
+    it('should explain when both patients are not selected', () => {
+      // Neither source nor destination selected
       component.mergePatient();
 
-      expect(lastMessageArgs().message).toBe(NO_SOURCE_SELECTED_MESSAGE);
+      expect(lastMessageArgs().message).toBe(NO_PATIENTS_SELECTED_MESSAGE);
       expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
 
-    it('should explain a missing destination', () => {
+    it('should explain a missing source when only destination is selected', () => {
+      // Only destination selected, source missing
+      pickDestination(200);
+
+      component.mergePatient();
+
+      expect(lastMessageArgs().message).toBe(NO_SOURCE_SELECTED_MESSAGE);
+      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+    });
+
+    it('should explain a missing destination when only source is selected', () => {
+      // Only source selected, destination missing
       pickSource();
 
       component.mergePatient();
@@ -523,8 +608,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
       expect(lastMessageArgs().message).toBe(
-        'Close the other windows that are referencing Patient: Richards,Irving before attempting this ' +
-          'procedure. Data could be corrupted or lost permanently.'
+        'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: Richards,Irving before attempting this merge.'
       );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
       // Runs before any check that talks to the server — neither later gate should even start.
@@ -615,14 +699,20 @@ describe('MergePatientTabComponent', () => {
       expect(mockLockingService.lockCheck).not.toHaveBeenCalledWith('MENC', jasmine.anything());
     });
 
-    it('should disable Merge while the check is in flight, and re-enable it once it settles', () => {
+    it('should set checkingMerge while the check is in flight and prevent re-entry', () => {
       const pending = new Subject<UIUXLockStatus>();
       mockLockingService.lockCheck.and.returnValue(pending);
 
       component.mergePatient();
 
       expect(component.checkingMerge()).toBeTrue();
-      expect(component.canMerge()).toBeFalse();
+      // Button stays enabled (canMerge returns true) but method guards against re-entry
+      expect(component.canMerge()).toBeTrue();
+
+      // Attempt to merge again while checking - should be blocked by the method guard
+      mockLockingService.lockCheck.calls.reset();
+      component.mergePatient();
+      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
 
       pending.next(notLocked);
       pending.complete();
@@ -640,8 +730,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
       expect(lastMessageArgs().message).toBe(
-        'Close the other windows that are referencing Patient: Richards,Irving before attempting this ' +
-          'procedure. Data could be corrupted or lost permanently.'
+        'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: Richards,Irving before attempting this merge.'
       );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
@@ -661,7 +750,7 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      expect(lastMessageArgs().message).toContain('Close the other windows');
+      expect(lastMessageArgs().message).toContain('To protect against data corruption');
     });
 
     it('should NOT open the confirm modal when the lock check finds contention', () => {
@@ -1091,6 +1180,69 @@ describe('MergePatientTabComponent', () => {
 
     it('trackItem() should tolerate a row with no prompt', () => {
       expect(component.trackItem(2, { prompt: undefined as never })).toBe('2-');
+    });
+  });
+
+  describe('clearPatients', () => {
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset both cards to the empty state when the user confirms Yes', () => {
+      component.sourcePatientOID.set(100);
+      component.destinationPatientOID.set(200);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.destinationPatientOID()).toBe(0);
+      expect(component.sourcePatient()).toBeNull();
+      expect(component.destinationPatient()).toBeNull();
+    });
+
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should reset the source card alone when only source was picked', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    it('should emit stateChange once confirmed', () => {
+      const emissions: unknown[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+      component.sourcePatientOID.set(100);
+
+      component.clearPatients();
+      answerConfirmWith(true, 'Yes');
+
+      expect(emissions.length).toBe(1);
     });
   });
 });

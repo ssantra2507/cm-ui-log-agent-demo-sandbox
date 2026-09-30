@@ -48,6 +48,9 @@ describe('MoveEncounterTabComponent', () => {
     get patientLookupDetails() {
       return patientLookupDetails;
     },
+    // AB#1763182 (reopened): `registerRecentPatientAccess` fires this as a side effect on every
+    // source/destination patient pick — see that method's own comment.
+    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
   };
 
   const mockAccessLogService = {
@@ -139,6 +142,9 @@ describe('MoveEncounterTabComponent', () => {
 
     mockSidebarCommentsService.setMoveEncounterSidebarStatus.calls.reset();
     mockSidebarCommentsService.requestCloseMoveEncounterSidebar.calls.reset();
+
+    mockPatientService.getPatDemo.calls.reset();
+    mockPatientService.getPatDemo.and.returnValue(of({}));
 
     await TestBed.configureTestingModule({
       imports: [MoveEncounterTabComponent],
@@ -551,6 +557,24 @@ describe('MoveEncounterTabComponent', () => {
       expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
     });
 
+    // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+    // Patients" list on a later open. `ModuleComponent.beforeOnInit()`'s `getPatDemo` call is what a
+    // navigating module fires (and what the server-side "recent" cache is keyed off), and this
+    // patient-less shell skips `beforeOnInit()` entirely — so the pick must register itself explicitly.
+    it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should NOT register a recent access when the picked patient has no OID', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails({ OID: 0 }));
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
+
     it('should reset the encounter/destination selection and keep the panel closed on a new source pick', () => {
       component.selectedEncounterOID.set(10);
       component.destinationPatientOID.set(200);
@@ -666,6 +690,25 @@ describe('MoveEncounterTabComponent', () => {
 
       expect(lastMessageArgs().message).toBe(SAME_PATIENT_MESSAGE);
       expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    // AB#1763182 (reopened): same "recent" cache registration as the source pick — see the
+    // `registerRecentPatientAccess` comment above `applySourcePatient`.
+    it('should register the picked destination patient for the "recent" cache via getPatDemo', () => {
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 200, Name: 'Dee,Laura' } as PatientLookupDetails);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
+    });
+
+    it('should NOT register a recent access when the destination pick is rejected (no OID / same patient)', () => {
+      component.sourcePatientOID.set(100);
+
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 0, Name: '' } as PatientLookupDetails);
+      patientLookupDetails.next({ OID: 100, Name: 'Richards,Irving' } as PatientLookupDetails);
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
     });
 
     it('should apply the destination patient and fetch the four To-side fields', () => {
@@ -923,24 +966,57 @@ describe('MoveEncounterTabComponent', () => {
     });
   });
 
+  /**
+   * Answers the "Clear this tab?" confirmation exactly the way a real button click does — see the
+   * identical helper on the CFAC sibling spec for why `content` is set on the object `show` returned.
+   */
+  function answerClearConfirmWith(formsaved: boolean, value?: string): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
+      content: { formsaved?: boolean; value?: string };
+    };
+    ref.content = { formsaved, value };
+    mockBsModalService.onHide.next();
+  }
+
   describe('clearSourcePatient', () => {
-    it('should release the current lock and reset to the empty state', () => {
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should release the current lock and reset to the empty state when the user confirms Yes', () => {
       component.lockId.set(77);
       component.sourcePatientOID.set(100);
       component.panelOpen.set(true);
 
       component.clearSourcePatient();
+      answerClearConfirmWith(true, 'Yes');
 
       expect(mockEncMove.releaseLock).toHaveBeenCalledWith(77);
       expect(component.sourcePatientOID()).toBe(0);
       expect(component.panelOpen()).toBeFalse();
     });
 
-    it('should emit stateChange with the empty state', () => {
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+      answerClearConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+      expect(mockEncMove.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should emit stateChange with the empty state once confirmed', () => {
       const emissions: MoveEncounterState[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
 
       component.clearSourcePatient();
+      answerClearConfirmWith(true, 'Yes');
 
       expect(emissions.length).toBe(1);
       expect(emissions[0]).toEqual(emptyMoveEncounterState());
@@ -1397,6 +1473,30 @@ describe('MoveEncounterTabComponent', () => {
       fixture.detectChanges();
 
       const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Change patient"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+
+    it('should render a "Clear" button beside "Change patient" and reset the tab once confirmed', () => {
+      component.sourcePatientOID.set(100);
+      component.selectedEncounterOID.set(10);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]');
+      expect(btn).toBeTruthy();
+
+      btn?.dispatchEvent(new Event('click'));
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.selectedEncounterOID()).toBe(0);
+    });
+
+    it('should disable the "Clear" button when isInquiry is true', () => {
+      component.sourcePatientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
       expect(btn?.disabled).toBe(true);
     });
 

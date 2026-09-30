@@ -8,7 +8,7 @@ import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.
 import { CoreService as ApiCoreService } from 'projects/cm-midas-api/api/core.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -30,6 +30,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { EncFacilityChangeDataService } from 'src/cm-services/system-management/enc-facility-change.service';
 import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge.service';
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
@@ -37,9 +38,13 @@ import { RecordDeleteDataService } from 'src/cm-services/system-management/recor
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
 import {
+  EncFacilityChangeState,
+  MergeEncounterState,
+  MergePatientState,
   MoveEncounterState,
   PatientDataManagementStorageEntity,
   PatientDataManagementTabId,
+  RecordDeleteState,
 } from './models/patient-data-management-tab';
 
 /**
@@ -61,6 +66,7 @@ describe('PatientDataManagementComponent', () => {
   let router: jasmine.SpyObj<Router>;
   let location: jasmine.SpyObj<Location>;
   let encMove: jasmine.SpyObj<EncMoveDataService>;
+  let encFacilityChange: jasmine.SpyObj<EncFacilityChangeDataService>;
   let encMerge: jasmine.SpyObj<EncMergeDataService>;
   let recordDelete: jasmine.SpyObj<RecordDeleteDataService>;
   let patMerge: jasmine.SpyObj<PatMergeDataService>;
@@ -82,6 +88,59 @@ describe('PatientDataManagementComponent', () => {
     destinationPatientDOB: '',
     destinationPatientMRN: '',
     panelOpen: false,
+  });
+
+  const emptyEncFacilityChangeState = (): EncFacilityChangeState => ({
+    sourcePatientOID: 0,
+    sourcePatientLabel: '',
+    sourcePatientDOB: '',
+    sourcePatientMRN: '',
+    encounters: [],
+    selectedEncounterOID: 0,
+    lockId: 0,
+    lockMessage: '',
+    currentFacilityOID: 0,
+    currentFacilityName: '',
+    newFacilityOID: 0,
+    newFacilityName: '',
+    newFacilityCode: '',
+    newFacilityError: '',
+    panelOpen: false,
+  });
+
+  const emptyMergeEncounterState = (): MergeEncounterState => ({
+    duplicateEncounterOID: 0,
+    keeperEncounterOID: 0,
+    patientOID: 0,
+    keeperPickAllowed: false,
+    refusalMessage: '',
+    mergeLockHeld: false,
+    pickedPatientDOB: '',
+    pickedPatientMRN: '',
+    selectedDuplicateLookup: null,
+    selectedKeeperLookup: null,
+  });
+
+  const emptyMergePatientState = (): MergePatientState => ({
+    sourcePatientOID: 0,
+    sourcePatient: null,
+    destinationPatientOID: 0,
+    destinationPatient: null,
+    lockHeld: false,
+    lockMessage: '',
+  });
+
+  const emptyRecordDeleteState = (): RecordDeleteState => ({
+    patientOID: 0,
+    patientLabel: '',
+    patientDOB: '',
+    patientMRN: '',
+    selectedNodeKey: '',
+    selectedRowIndex: -1,
+    source: 'tree',
+    scope: null,
+    refusalMessage: '',
+    deletionCount: 0,
   });
 
   beforeEach(() => {
@@ -150,20 +209,6 @@ describe('PatientDataManagementComponent', () => {
       routeReuseStrategy: { shouldReuseRoute: () => true },
       url: '/patient-data-management/MVENC',
     });
-    /*
-     * `parseUrl`/`serializeUrl` are faked as a matched *pair* that actually round-trips, not as two
-     * independent canned values.
-     *
-     * They used to be `returnValue`s: a single-segment tree, and a `serializeUrl` that returned the
-     * constant `'/patient-data-management/MVENC'` whatever tree it was handed. That made every URL
-     * assertion in this file vacuous — `syncPillToTab` mutates the tree's last segment and then
-     * serializes it, so a spy that ignores its argument reports the same URL no matter which function
-     * code was written, and the "rewrite the pill URL" test could not fail. It was only noticed once a
-     * second function-coded tab (`PTDEL`) existed to switch to.
-     *
-     * `callFake`, not `returnValue`, for `parseUrl` too: the real one returns a fresh tree per call, and
-     * a shared object would carry one test's mutation into the next assertion.
-     */
     router.parseUrl.and.callFake(
       () => ({ root: { children: { primary: { segments: [{ path: 'patient-data-management' }, { path: 'MVENC' }] } } } }) as any
     );
@@ -176,8 +221,9 @@ describe('PatientDataManagementComponent', () => {
     encMove = jasmine.createSpyObj('EncMoveDataService', ['releaseLock']);
     encMove.releaseLock.and.returnValue(of(true));
 
-    // 18.26b: the shell injects this for the merge-lock release in `cleanupPage`. `releaseLock()` takes
-    // no argument — `PatMergeUnlock` is session-keyed and has no lock id.
+    encFacilityChange = jasmine.createSpyObj('EncFacilityChangeDataService', ['releaseLock']);
+    encFacilityChange.releaseLock.and.returnValue(of(true));
+
     encMerge = jasmine.createSpyObj('EncMergeDataService', [
       'releaseLock',
       'getEncounterMergeInfo',
@@ -191,9 +237,6 @@ describe('PatientDataManagementComponent', () => {
     encMerge.checkEligible.and.returnValue(of(false));
     encMerge.mergeEncounter.and.returnValue(of({ Succeeded: true, Message: '' }));
 
-    // The shell template renders `cm-record-delete-tab`, so that tab's injected data service resolves
-    // through this TestBed. Without a stub it reaches the real `RecordDeleteDataService`, which injects
-    // the generated `RecordDeleteService` client and fails every spec in this file with NG0201.
     recordDelete = jasmine.createSpyObj('RecordDeleteDataService', [
       'getRecordTree',
       'getRecordTreeDetails',
@@ -207,10 +250,6 @@ describe('PatientDataManagementComponent', () => {
     recordDelete.getRecordTreeDetails.and.returnValue(of({} as any));
     recordDelete.releaseLock.and.returnValue(of(true));
 
-    // The shell template renders `cm-merge-patient-tab`, so that tab's injected data service resolves
-    // through this TestBed. Without a stub it reaches the real `PatMergeDataService`, which injects the
-    // generated `PatMergeService` client and fails every spec in this file with NG0201. `releaseLock()`
-    // takes no argument — `PatMergeUnlock` is session-keyed and has no lock id, same as `EncMergeDataService`.
     patMerge = jasmine.createSpyObj('PatMergeDataService', ['getPatient', 'acquireLock', 'mergePatient', 'releaseLock']);
     patMerge.getPatient.and.returnValue(of(null as any));
     patMerge.acquireLock.and.returnValue(of({ Locked: true, Message: '' }));
@@ -275,15 +314,13 @@ describe('PatientDataManagementComponent', () => {
         { provide: HelpService, useValue: helpService },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: EncMoveDataService, useValue: encMove },
+        { provide: EncFacilityChangeDataService, useValue: encFacilityChange },
         { provide: EncMergeDataService, useValue: encMerge },
         { provide: RecordDeleteDataService, useValue: recordDelete },
         { provide: PatMergeDataService, useValue: patMerge },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
-        // The rest of this base class's own `inject()`-based dependencies (not used directly by this
-        // shell, but part of `ModuleComponent`'s DI closure — same set `system-security.component.spec.ts`
-        // needs for the identical base).
         { provide: DictionaryService, useValue: jasmine.createSpyObj('DictionaryService', ['getDictionary']) },
         { provide: EncounterService, useValue: jasmine.createSpyObj('EncounterService', ['getEncounter']) },
         {
@@ -337,9 +374,6 @@ describe('PatientDataManagementComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
     });
 
-    // Template replaced with an empty one — the class-level behaviour under test does not depend on the
-    // real Alloy tab-strip render, and rendering it here would only add ChromeHeadless flake (same
-    // reasoning, same technique as system-security.component.spec.ts).
     TestBed.overrideComponent(PatientDataManagementComponent, { set: { template: '', imports: [], styles: [] } });
   });
 
@@ -449,19 +483,50 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      // `true` is load-bearing: it is what tells the tab to emit `mergeSucceeded` (and so the shell to
-      // close/navigate away) rather than leave the pill open the way its own in-tab Merge button does.
       expect(mergePatientSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('saveForm() should call mergeEncounter(true) when Merge Encounter has duplicate picked', () => {
+      create();
+      component['mergeEncounterState'] = { ...emptyMergeEncounterState(), duplicateEncounterOID: 10 };
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.saveForm();
+
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('saveForm() should call mergeEncounter(true) when Merge Encounter has keeper picked', () => {
+      create();
+      component['mergeEncounterState'] = { ...emptyMergeEncounterState(), keeperEncounterOID: 20 };
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.saveForm();
+
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('saveForm() should call changeFacility() when facility change is pending with lock', () => {
+      create();
+      component['encFacilityChangeState'] = {
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 5,
+      };
+      const changeFacilitySpy = jasmine.createSpy('changeFacility');
+      component.changeEncounterFacilityTabComponent = { changeFacility: changeFacilitySpy } as any;
+
+      component.saveForm();
+
+      expect(changeFacilitySpy).toHaveBeenCalled();
     });
   });
 
   describe('page-level footer: onSave / onCancel', () => {
-    // `cm-form-footer`'s (save) output: `true`/`false` both mean "run the move"; `null` is a
-    // split-button option, which this footer never configures, so it must be a no-op. The footer itself
-    // renders no save button at all now (`[showSave]="false" [showSaveClose]="false"` — Move Encounter
-    // is the sidebar's own footer button), so the live caller of this path is `cancelForm`'s
-    // Unsaved-Changes modal, whose "Save Changes" button routes through `saveForm()`.
-    it('onSave(true) should call saveForm()', () => {
+    it('onSave(true) should call saveForm() when no specific tab is active', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');
       component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
@@ -471,7 +536,7 @@ describe('PatientDataManagementComponent', () => {
       expect(moveEncounterSpy).toHaveBeenCalled();
     });
 
-    it('onSave(null) should be a no-op', () => {
+    it('onSave(null) should be a no-op regardless of active tab', () => {
       create();
       const moveEncounterSpy = jasmine.createSpy('moveEncounter');
       component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
@@ -481,16 +546,241 @@ describe('PatientDataManagementComponent', () => {
       expect(moveEncounterSpy).not.toHaveBeenCalled();
     });
 
-    // onCancel() must run the same dirty-check flow as every other module's Cancel — delegate to the
-    // base's own cancelForm() with this screen's theForm/theData/accessLog, not a bespoke close.
-    it('onCancel() should delegate to cancelForm() with theForm, theData and accessLog', () => {
+    it('onSave(true) should call mergeEncounter(false) on the mounted Merge Encounter tab', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('onSave(true) should NOT reach saveForm() when Merge Encounter tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      component.mergeEncounterTabComponent = { mergeEncounter: jasmine.createSpy() } as any;
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(moveEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('onSave(true) should call requestDelete() when Record Delete tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      const requestDeleteSpy = jasmine.createSpy('requestDelete');
+      component.recordDeleteTabComponent = { requestDelete: requestDeleteSpy } as any;
+
+      component.onSave(true);
+
+      expect(requestDeleteSpy).toHaveBeenCalled();
+    });
+
+    it('onSave(true) should call mergePatient(false) when Merge Patient tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.MergePatient);
+      const mergePatientSpy = jasmine.createSpy('mergePatient');
+      component.mergePatientTabComponent = { mergePatient: mergePatientSpy } as any;
+
+      component.onSave(true);
+
+      expect(mergePatientSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('onSave(true) should NOT reach mergeEncounter when Record Delete tab is active', () => {
+      create();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      component.recordDeleteTabComponent = { requestDelete: jasmine.createSpy() } as any;
+      const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
+      component.mergeEncounterTabComponent = { mergeEncounter: mergeEncounterSpy } as any;
+
+      component.onSave(true);
+
+      expect(mergeEncounterSpy).not.toHaveBeenCalled();
+    });
+
+    it('onCancel() should delegate to cancelForm() with theForm, theData and accessLog when zero or one tab is active', () => {
       create();
       component.ngOnInit();
       const cancelFormSpy = spyOn(component, 'cancelForm');
 
       component.onCancel();
 
-      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog);
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, false);
+    });
+  });
+
+  describe('closeShell — cross-tab Unsaved-Changes gate (Cancel and pill "X" share this)', () => {
+    let modalService: jasmine.SpyObj<BsModalService>;
+
+    const twoTabsActive = (): void => {
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+      });
+      component.onMoveEncounterStateChange({
+        ...emptyMoveEncounterState(),
+        sourcePatientOID: 200,
+      });
+    };
+
+    beforeEach(() => {
+      create();
+      component.ngOnInit();
+      modalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+    });
+
+    it('onCancel() should raise the multi-tab warning (not cancelForm directly) when two tabs are active', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    it('should name both active tabs in the multi-tab warning message', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const messageText = (modalService.show.calls.mostRecent().args[1] as any).initialState.message;
+      expect(messageText).toContain('Change Encounter Facility');
+      expect(messageText).toContain('Move Encounter');
+    });
+
+    it('should bypass the base Unsaved-Changes modal and leave when the multi-tab warning is confirmed with Discard Changes', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.and.returnValue({ content: { value: 'Discard' }, hide: () => undefined } as unknown as BsModalRef);
+
+      component.onCancel();
+      modalService.onHide.next(undefined as any);
+
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
+    });
+
+    it('should stay on the page and not call cancelForm when the multi-tab warning is answered Cancel', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.and.returnValue({ content: { value: 'Cancel' }, hide: () => undefined } as unknown as BsModalRef);
+
+      component.onCancel();
+      modalService.onHide.next(undefined as any);
+
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    it('should offer Cancel and Discard Changes buttons, not a bare Yes/No', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const buttons = (modalService.show.calls.mostRecent().args[1] as any).initialState.responseButtons;
+      expect(buttons.map((b: any) => b.text)).toEqual(['Cancel', 'Discard Changes']);
+    });
+
+    it('should list each active tab on its own line, not comma-joined on one line', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const messageText = (modalService.show.calls.mostRecent().args[1] as any).initialState.message;
+      expect(messageText).not.toContain('Change Encounter Facility, Move Encounter');
+      expect(messageText).toContain('Change Encounter Facility<br>Move Encounter');
+    });
+
+    it('should not stack a second multi-tab warning when one is already open', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.onCancel();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should unsubscribe the multi-tab warning listener on component destroy', () => {
+      twoTabsActive();
+      modalService.show.calls.reset();
+
+      component.onCancel();
+      const trackedSub = component['subSink']['_subs'].at(-1) as any;
+      expect(trackedSub.closed).toBeFalse();
+
+      component.ngOnDestroy();
+
+      expect(trackedSub.closed).toBeTrue();
+    });
+
+    it('should still show the base single-tab Unsaved-Changes flow (no multi-tab warning) when only one tab is active, naming that tab', () => {
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(cancelFormSpy).toHaveBeenCalledWith(
+        component.theForm,
+        component.theData,
+        component.accessLog,
+        false,
+        'You have unsaved changes in the following tab:<br>Change Encounter Facility<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    it('should put the single dirty tab\'s name on its own line, not inline in the sentence', () => {
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+
+      component.onCancel();
+
+      const message = cancelFormSpy.calls.mostRecent().args[4] as string;
+      expect(message).toContain('following tab:<br>Change Encounter Facility<br>Would you like');
+    });
+
+    it('pill "X" (pillCloseEvent) should route through the same multi-tab gate as Cancel', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      openItemsService.pillCloseEvent.next({ id: component['footerItemIndex'], closeDirtyForm: false } as any);
+
+      expect(modalService.show).toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    it('pill "X" with closeDirtyForm=true should bypass the multi-tab gate entirely, matching a forced close', () => {
+      twoTabsActive();
+      const cancelFormSpy = spyOn(component, 'cancelForm');
+      modalService.show.calls.reset();
+
+      openItemsService.pillCloseEvent.next({ id: component['footerItemIndex'], closeDirtyForm: true } as any);
+
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(cancelFormSpy).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
+    });
+
+    it('should include Record Delete alongside another active tab in the multi-tab warning', () => {
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 300 } as any);
+      modalService.show.calls.reset();
+
+      component.onCancel();
+
+      const messageText = (modalService.show.calls.mostRecent().args[1] as any).initialState.message;
+      expect(messageText).toContain('Change Encounter Facility');
+      expect(messageText).toContain('Record Delete');
     });
   });
 
@@ -519,10 +809,7 @@ describe('PatientDataManagementComponent', () => {
       expect(component.isDirty).toBeFalse();
     });
 
-    // The base's own `ngDoCheck` only ever sets the pill-level dirty flag to `true` — nothing there
-    // ever clears it, so without this explicit reset (see the comment on the call site), a page closed
-    // right after the sidebar's own Cancel would still show a stale Unsaved-Changes prompt.
-    it('should explicitly clear the pill-level dirty flag once the destination is cleared (base ngDoCheck never does)', () => {
+    it('should explicitly clear the pill-level dirty flag once the destination is cleared', () => {
       create();
       component.ngOnInit();
       component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 200 });
@@ -548,7 +835,7 @@ describe('PatientDataManagementComponent', () => {
       expect(component.theForm.dirty).toBeFalse();
     });
 
-    it('should reapply a restored dirty flag onto theForm (mirrors initializePageTracking\'s own restore sequence)', () => {
+    it('should reapply a restored dirty flag onto theForm', () => {
       create();
       component.ngOnInit();
       const stored = {
@@ -559,9 +846,6 @@ describe('PatientDataManagementComponent', () => {
         isDirty: true,
       } as PatientDataManagementStorageEntity;
 
-      // `initializePageTracking` sets `this.isDirty` from `stored.isDirty` BEFORE calling
-      // `assignDataFromStorage`, then calls `setFormStatus()` and `setItemIsDirty()` — replicated here
-      // rather than calling `assignDataFromStorage` in isolation, which does not touch either on its own.
       openItemsService.setItemIsDirty.calls.reset();
       component.isDirty = stored.isDirty;
       component['assignDataFromStorage'](stored);
@@ -571,15 +855,81 @@ describe('PatientDataManagementComponent', () => {
       expect(component.theForm.dirty).toBeTrue();
       expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(component.footerItemIndex, true);
     });
+
+    it('should mark dirty when merge encounter has duplicate encounter picked', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), duplicateEncounterOID: 10 });
+
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should mark dirty when merge encounter has keeper encounter picked', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), keeperEncounterOID: 20 });
+
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should mark dirty when merge patient has complete distinct pair', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMergePatientStateChange({
+        ...emptyMergePatientState(),
+        sourcePatientOID: 100,
+        destinationPatientOID: 200,
+      });
+
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should NOT mark dirty when merge patient has same patient for both', () => {
+      create();
+      component.ngOnInit();
+
+      component.onMergePatientStateChange({
+        ...emptyMergePatientState(),
+        sourcePatientOID: 100,
+        destinationPatientOID: 100,
+      });
+
+      expect(component.isDirty).toBeFalse();
+    });
+
+    it('should mark dirty when facility change has encounter, new facility AND lock', () => {
+      create();
+      component.ngOnInit();
+
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should NOT mark dirty when facility change has no lock', () => {
+      create();
+      component.ngOnInit();
+
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 0,
+      });
+
+      expect(component.isDirty).toBeFalse();
+    });
   });
 
-  // AB#1762452 (issue 1): a slow HomeComponent continuation (`loadClientOnlyURL` awaits getSystemInfo
-  // then encryptString) lands after the user has already navigated here, runs Home's own
-  // initializePageTracking() → selectItem(homeIndex) → hideSelf() → hidePill() → notifyPillEvent, and
-  // leaves this screen's pill un-selected. Because the Patient Look-up round trip is long enough for
-  // that continuation to arrive, the symptom looks like "the pill deselects when the look-up closes".
   describe('pill selection re-assert on notifyPillEvent (AB#1762452)', () => {
-    /** The spy's `notifyPillEvent` subject, used to simulate another component's pill activity. */
     const notifyPillEvent = (): Subject<void> => (openItemsService as any).notifyPillEvent as Subject<void>;
 
     it('should re-select this pill when a notifyPillEvent left it un-selected', () => {
@@ -626,8 +976,8 @@ describe('PatientDataManagementComponent', () => {
     });
   });
 
-  describe('onMoveEncounterSucceeded', () => {
-    it('should navigate away (save-and-close), matching every other module’s save-then-leave path', () => {
+  describe('success handlers', () => {
+    it('onMoveEncounterSucceeded should navigate away (save-and-close)', () => {
       create();
       component.ngOnInit();
 
@@ -636,7 +986,7 @@ describe('PatientDataManagementComponent', () => {
       expect(router.navigate).toHaveBeenCalled();
     });
 
-    it('should NOT post a second, generic audit entry (the tab already posted its own detailed one)', () => {
+    it('onMoveEncounterSucceeded should NOT post a second audit entry', () => {
       create();
       component.ngOnInit();
       accessLogService.addAuditLog.calls.reset();
@@ -646,13 +996,61 @@ describe('PatientDataManagementComponent', () => {
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
-    it('should NOT show a second, generic success toast (the tab already toasted)', () => {
+    it('onMoveEncounterSucceeded should NOT show a second success toast', () => {
       create();
       component.ngOnInit();
 
       component.onMoveEncounterSucceeded();
 
       expect(toastService.successToast).not.toHaveBeenCalled();
+    });
+
+    it('onEncFacilityChangeSucceeded should navigate away without logging or toasting', () => {
+      create();
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onEncFacilityChangeSucceeded();
+
+      expect(router.navigate).toHaveBeenCalled();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(toastService.successToast).not.toHaveBeenCalled();
+    });
+
+    it('onMergeEncounterSucceeded should navigate away without logging or toasting', () => {
+      create();
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onMergeEncounterSucceeded();
+
+      expect(router.navigate).toHaveBeenCalled();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(toastService.successToast).not.toHaveBeenCalled();
+    });
+
+    it('onMergePatientSucceeded should navigate away without logging or toasting', () => {
+      create();
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onMergePatientSucceeded();
+
+      expect(router.navigate).toHaveBeenCalled();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(toastService.successToast).not.toHaveBeenCalled();
+    });
+
+    it('onRecordDeleteSucceeded should clear dirty and save to session storage', () => {
+      create();
+      component.ngOnInit();
+      component.isDirty = true;
+      spyOn<any>(component, 'saveDataToSessionStorage');
+
+      component.onRecordDeleteSucceeded();
+
+      expect(component.isDirty).toBeFalse();
+      expect(component['saveDataToSessionStorage']).toHaveBeenCalled();
     });
   });
 
@@ -666,22 +1064,19 @@ describe('PatientDataManagementComponent', () => {
       expect(component.hasNoAccessibleTab).toBeFalse();
     });
 
-    it('should always render reserved (no-function-code) tabs regardless of permission', () => {
+    it('should render no tabs when the user has no access to any of the five function codes', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
       component.ngOnInit();
 
-      // Reserved tabs (functionCode: null) render for anyone who can reach the shell.
-      expect(component.accessibleTabs.map((tab) => tab.id)).toContain(PatientDataManagementTabId.ChangeEncounterFacility);
-      expect(component.accessibleTabs.map((tab) => tab.id)).not.toContain(PatientDataManagementTabId.MoveEncounter);
+      expect(component.accessibleTabs.length).toBe(0);
     });
 
-    it('hasNoAccessibleTab should be false while at least the reserved tabs render', () => {
+    it('hasNoAccessibleTab should be true when the user has no access to any of the five function codes', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
       component.ngOnInit();
-      // Reserved tabs have no function code, so they always render — accessibleTabs is never empty here.
-      expect(component.hasNoAccessibleTab).toBeFalse();
+      expect(component.hasNoAccessibleTab).toBeTrue();
     });
 
     it('should land on the tab matching the launching function code when accessible', () => {
@@ -693,15 +1088,13 @@ describe('PatientDataManagementComponent', () => {
     it('should fall back to the first implemented accessible tab when the launch code matches none', () => {
       create('SOME_OTHER_CODE' as MidasFunctions);
       component.ngOnInit();
-      expect(component.activeTabId()).toBe(PatientDataManagementTabId.MoveEncounter);
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.ChangeEncounterFacility);
     });
   });
 
-  describe('logAccessOnce (private, exercised via ngOnInit on a fresh open)', () => {
+  describe('logTabAccessOnce / logTabAccessLog (private, exercised via ngOnInit on a fresh open)', () => {
     it('should NOT log when the user is not logged in', () => {
       authenticationService.isUserLoggedIn.and.returnValue(false);
-      // `jasmine.createSpyObj`'s third-argument properties are defined non-writable — a plain
-      // assignment silently no-ops, so `loggedIn` has to be redefined, not just reassigned.
       Object.defineProperty(authenticationService, 'loggedIn', { value: false, configurable: true });
       create();
       component.ngOnInit();
@@ -719,6 +1112,12 @@ describe('PatientDataManagementComponent', () => {
       expect(logged.EntryLog).toBeTrue();
     });
 
+    it('should log the initial Access entry with AccessLogAction.Access', () => {
+      create();
+      component.ngOnInit();
+      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, undefined, jasmine.anything());
+    });
+
     it('should capture AccessLogID from the response when not already set', () => {
       accessLogService.addAuditLog.and.returnValue(of(999));
       create();
@@ -730,6 +1129,32 @@ describe('PatientDataManagementComponent', () => {
       accessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
       create();
       component.ngOnInit();
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should handle addAuditLog error gracefully', () => {
+      accessLogService.addAuditLog.and.returnValue(throwError(() => new Error('Audit failed')));
+      spyOn(console, 'error');
+      create();
+
+      expect(() => component.ngOnInit()).not.toThrow();
+    });
+
+    it('should NOT log Access again for the same tab if it is re-selected after initial open', () => {
+      create(MidasFunctions.CFAC); // opens directly on Change Encounter Facility
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
+      });
+
+      // Back on the tab the page originally opened on and already logged Access for — no second entry.
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
   });
@@ -768,11 +1193,6 @@ describe('PatientDataManagementComponent', () => {
   });
 
   describe('onTabSelect', () => {
-    // Two tabs now carry a real function code — Move Encounter (`MVENC`, 18.27) and Record Delete
-    // (`PTDEL`, 18.25) — so the switch between two coded siblings is reachable through `onTabSelect`
-    // itself and is covered below, not only through `syncPillToTab` directly. (This comment previously
-    // said Move Encounter was the only coded tab and that no such pair existed; 18.25 made that false.)
-    // The same-tab guard is covered separately ("should NOT call syncPillToTab ... already-active").
     it('should rewrite the pill URL when syncPillToTab runs for a real function code', () => {
       create();
       component.ngOnInit();
@@ -783,14 +1203,6 @@ describe('PatientDataManagementComponent', () => {
       expect(location.replaceState).toHaveBeenCalledWith('/patient-data-management/MVENC');
     });
 
-    /**
-     * The real two-coded-tab round-trip, which only became possible once Record Delete carried `PTDEL`.
-     *
-     * It is worth its own test rather than being folded into the `syncPillToTab` one above because the
-     * pill URL is what a restore reads: a switch that moved the tab but left the URL on the *other*
-     * sibling's code would reopen the pill on the wrong tab, and on this shell one of those tabs
-     * permanently deletes records.
-     */
     it('should rewrite the pill URL to each coded sibling in turn when switching tabs', () => {
       create(MidasFunctions.MVENC);
       component.ngOnInit();
@@ -833,22 +1245,6 @@ describe('PatientDataManagementComponent', () => {
       expect(location.replaceState).not.toHaveBeenCalled();
     });
 
-    it('should NOT rewrite the URL for a reserved tab (no function code)', () => {
-      create();
-      component.ngOnInit();
-      location.replaceState.calls.reset();
-
-      // Change Encounter Facility, not Record Delete. This spec originally used Record Delete because
-      // that tab was reserved scaffolding with `functionCode: null`; it now carries a real code
-      // (`PTDEL`) and so legitimately rewrites the URL — covered by the "real function code" spec
-      // above. The reserved-tab contract still needs a tab that is actually reserved.
-      component.onTabSelect({
-        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
-      });
-
-      expect(location.replaceState).not.toHaveBeenCalled();
-    });
-
     it('should not rewrite the URL when the current route has no path segments', () => {
       router.parseUrl.and.returnValue({ root: { children: { primary: undefined } } } as any);
       create();
@@ -858,6 +1254,155 @@ describe('PatientDataManagementComponent', () => {
         component.onTabSelect({ detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 } })
       ).not.toThrow();
       expect(location.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('should release record delete lock when switching away from Record Delete tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.RecordDelete);
+      component['recordDeleteState'] = { ...emptyRecordDeleteState(), patientOID: 100 };
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      expect(recordDelete.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should NOT release record delete lock when switching from non-RecordDelete tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MoveEncounter);
+      recordDelete.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+
+      expect(recordDelete.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should release the Change Encounter Facility record lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.ChangeEncounterFacility);
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+      encFacilityChange.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+    });
+
+    it('should release the Move Encounter record lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MoveEncounter);
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+      encMove.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+
+      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+    });
+
+    it('should release the Merge Encounter session lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MergeEncounter);
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), mergeLockHeld: true });
+      encMerge.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+
+      expect(encMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should release the Merge Patient lock when switching away from that tab', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(PatientDataManagementTabId.MergePatient);
+      component.onMergePatientStateChange({ ...emptyMergePatientState(), lockHeld: true } as any);
+      patMerge.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility), index: 0 },
+      });
+
+      expect(patMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should not call any release endpoint when switching tabs while nothing is locked', () => {
+      create();
+      component.ngOnInit();
+      encFacilityChange.releaseLock.calls.reset();
+      encMove.releaseLock.calls.reset();
+      encMerge.releaseLock.calls.reset();
+      recordDelete.releaseLock.calls.reset();
+      patMerge.releaseLock.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      expect(encFacilityChange.releaseLock).not.toHaveBeenCalled();
+      expect(encMove.releaseLock).not.toHaveBeenCalled();
+      expect(encMerge.releaseLock).not.toHaveBeenCalled();
+      expect(recordDelete.releaseLock).not.toHaveBeenCalled();
+      expect(patMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should log an Access entry for each new tab reached by switching, not just the one the page opened on', () => {
+      create(MidasFunctions.CFAC); // opens directly on Change Encounter Facility
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.MVENC);
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.MG);
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].FunctionCode).toBe(MidasFunctions.PTDEL);
+    });
+
+    it('should log Access only once for a tab even if the user switches to it, away, and back to it again later', () => {
+      create(MidasFunctions.MVENC); // opens directly on Move Encounter
+      component.ngOnInit();
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergeEncounter), index: 3 },
+      });
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      accessLogService.addAuditLog.calls.reset();
+
+      // Back to Merge Encounter a second time — already logged once, must not log again.
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+      accessLogService.addAuditLog.calls.reset();
+
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergeEncounter), index: 3 },
+      });
+
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
     });
   });
 
@@ -875,6 +1420,16 @@ describe('PatientDataManagementComponent', () => {
       component.ngAfterViewInit();
 
       expect(component['setActiveTab']).toHaveBeenCalled();
+    });
+
+    it('should handle noAccessBar gracefully when user has no accessible tabs', () => {
+      authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
+      create();
+      component.ngOnInit();
+
+      // The noAccessBar ViewChild won't exist in the empty template override,
+      // so we verify that ngAfterViewInit handles it gracefully with optional chaining
+      expect(() => component.ngAfterViewInit()).not.toThrow();
     });
   });
 
@@ -936,15 +1491,189 @@ describe('PatientDataManagementComponent', () => {
 
       component.cleanupPage(77);
 
-      // The base only calls lockingService.removeLock when its own lockOID argument is > 0; passing 0
-      // here (not 77) is what keeps it from also calling the WRONG release routine (UnlockFunction).
       const lockingService = TestBed.inject(LockingService) as jasmine.SpyObj<LockingService>;
       expect(lockingService.removeLock).not.toHaveBeenCalled();
     });
+
+    it('should release the lock held by the Change Encounter Facility tab state', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+
+      component.cleanupPage();
+
+      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+    });
+
+    it('should NOT release the Change Encounter Facility lock when none is held', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 0 });
+
+      component.cleanupPage();
+
+      expect(encFacilityChange.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should zero the mirrored encFacilityChangeState lock id after releasing it', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+
+      component.cleanupPage();
+
+      expect(component['encFacilityChangeState']?.lockId).toBe(0);
+    });
+
+    it('should release both the Move Encounter and Change Encounter Facility locks independently', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+
+      component.cleanupPage();
+
+      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+    });
+
+    it('should release merge encounter lock when held', () => {
+      create();
+      component.ngOnInit();
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), mergeLockHeld: true });
+
+      component.cleanupPage();
+
+      expect(encMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should NOT release merge encounter lock when not held', () => {
+      create();
+      component.ngOnInit();
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), mergeLockHeld: false });
+
+      component.cleanupPage();
+
+      expect(encMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should release record delete lock when state exists', () => {
+      create();
+      component.ngOnInit();
+      component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 100 });
+
+      component.cleanupPage();
+
+      expect(recordDelete.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should NOT release record delete lock when state is null', () => {
+      create();
+      component.ngOnInit();
+      component['recordDeleteState'] = null;
+
+      component.cleanupPage();
+
+      expect(recordDelete.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should release merge patient lock when held', () => {
+      create();
+      component.ngOnInit();
+      component.onMergePatientStateChange({ ...emptyMergePatientState(), lockHeld: true });
+
+      component.cleanupPage();
+
+      expect(patMerge.releaseLock).toHaveBeenCalled();
+    });
+
+    it('should NOT release merge patient lock when not held', () => {
+      create();
+      component.ngOnInit();
+      component.onMergePatientStateChange({ ...emptyMergePatientState(), lockHeld: false });
+
+      component.cleanupPage();
+
+      expect(patMerge.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should handle encMove.releaseLock error gracefully', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), lockId: 77 });
+      encMove.releaseLock.and.returnValue(throwError(() => new Error('Release failed')));
+      spyOn(console, 'error');
+
+      expect(() => component.cleanupPage()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should handle encFacilityChange.releaseLock error gracefully', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), lockId: 55 });
+      encFacilityChange.releaseLock.and.returnValue(throwError(() => new Error('Release failed')));
+      spyOn(console, 'error');
+
+      expect(() => component.cleanupPage()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should handle encMerge.releaseLock error gracefully', () => {
+      create();
+      component.ngOnInit();
+      component.onMergeEncounterStateChange({ ...emptyMergeEncounterState(), mergeLockHeld: true });
+      encMerge.releaseLock.and.returnValue(throwError(() => new Error('Release failed')));
+      spyOn(console, 'error');
+
+      expect(() => component.cleanupPage()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should handle recordDelete.releaseLock error gracefully', () => {
+      create();
+      component.ngOnInit();
+      component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 100 });
+      recordDelete.releaseLock.and.returnValue(throwError(() => new Error('Release failed')));
+      spyOn(console, 'error');
+
+      expect(() => component.cleanupPage()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should handle patMerge.releaseLock error gracefully', () => {
+      create();
+      component.ngOnInit();
+      component.onMergePatientStateChange({ ...emptyMergePatientState(), lockHeld: true });
+      patMerge.releaseLock.and.returnValue(throwError(() => new Error('Release failed')));
+      spyOn(console, 'error');
+
+      expect(() => component.cleanupPage()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
   });
 
-  describe('onMoveEncounterStateChange', () => {
-    it('should mirror panelOpen onto moveEncounterPanelOpen', () => {
+  describe('state change handlers', () => {
+    it('onEncFacilityChangeStateChange should mirror panelOpen onto encFacilityChangePanelOpen', () => {
+      create();
+      component.ngOnInit();
+
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), panelOpen: true });
+
+      expect(component.encFacilityChangePanelOpen()).toBeTrue();
+    });
+
+    it('onEncFacilityChangeStateChange should persist the state onto theData.encFacilityChange', () => {
+      create();
+      component.ngOnInit();
+      const state = { ...emptyEncFacilityChangeState(), sourcePatientOID: 100 };
+
+      component.onEncFacilityChangeStateChange(state);
+
+      expect(component.theData?.encFacilityChange).toEqual(state);
+    });
+
+    it('onMoveEncounterStateChange should mirror panelOpen onto moveEncounterPanelOpen', () => {
       create();
       component.ngOnInit();
 
@@ -953,7 +1682,7 @@ describe('PatientDataManagementComponent', () => {
       expect(component.moveEncounterPanelOpen()).toBeTrue();
     });
 
-    it('should persist the state onto theData.moveEncounter', () => {
+    it('onMoveEncounterStateChange should persist the state onto theData.moveEncounter', () => {
       create();
       component.ngOnInit();
       const state = { ...emptyMoveEncounterState(), sourcePatientOID: 100 };
@@ -961,6 +1690,305 @@ describe('PatientDataManagementComponent', () => {
       component.onMoveEncounterStateChange(state);
 
       expect(component.theData.moveEncounter).toEqual(state);
+    });
+
+    it('onMergeEncounterStateChange should persist state onto theData.mergeEncounter', () => {
+      create();
+      component.ngOnInit();
+      const state = { ...emptyMergeEncounterState(), duplicateEncounterOID: 10 };
+
+      component.onMergeEncounterStateChange(state);
+
+      expect(component.theData.mergeEncounter).toEqual(state);
+    });
+
+    it('onRecordDeleteStateChange should persist state without touching dirty flag', () => {
+      create();
+      component.ngOnInit();
+      component.isDirty = false;
+      const state = { ...emptyRecordDeleteState(), patientOID: 100 };
+
+      component.onRecordDeleteStateChange(state);
+
+      expect(component.theData.recordDelete).toEqual(state);
+      expect(component.isDirty).toBeFalse();
+    });
+
+    it('onMergePatientStateChange should persist state onto theData.mergePatient', () => {
+      create();
+      component.ngOnInit();
+      const state = { ...emptyMergePatientState(), sourcePatientOID: 100 };
+
+      component.onMergePatientStateChange(state);
+
+      expect(component.theData.mergePatient).toEqual(state);
+    });
+  });
+
+  describe('isEncFacilityChangePending (via computeIsDirty / saveForm dispatch)', () => {
+    it('should require lockId > 0, not just selectedEncounterOID and newFacilityOID', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 0,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeFalse();
+    });
+
+    it('should be true when the encounter, new facility, and lock are all present', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeTrue();
+    });
+
+    it('should be false when no encounter is selected, even with a facility and lock', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 0,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeFalse();
+    });
+
+    it('should be false when no new facility is picked, even with an encounter and lock', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 0,
+        lockId: 5,
+      });
+
+      expect(component['isEncFacilityChangePending']()).toBeFalse();
+    });
+
+    it('saveForm() should call changeFacility() on the mounted tab when a facility change is pending', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 5,
+      });
+      const changeFacilitySpy = jasmine.createSpy('changeFacility');
+      component.changeEncounterFacilityTabComponent = { changeFacility: changeFacilitySpy } as any;
+
+      component.saveForm();
+
+      expect(changeFacilitySpy).toHaveBeenCalled();
+    });
+
+    it('saveForm() should NOT call changeFacility() when the lock has been lost', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        selectedEncounterOID: 10,
+        newFacilityOID: 2,
+        lockId: 0,
+      });
+      const changeFacilitySpy = jasmine.createSpy('changeFacility');
+      component.changeEncounterFacilityTabComponent = { changeFacility: changeFacilitySpy } as any;
+      const moveEncounterSpy = jasmine.createSpy('moveEncounter');
+      component.moveEncounterTabComponent = { moveEncounter: moveEncounterSpy } as any;
+
+      component.saveForm();
+
+      expect(changeFacilitySpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('activePatientDataManagementTabNames', () => {
+    it('should be empty when no sibling tab has any activity', () => {
+      create();
+      component.ngOnInit();
+
+      expect(component.activePatientDataManagementTabNames()).toEqual([]);
+    });
+
+    it('should name Change Encounter Facility when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility']);
+    });
+
+    it('should name Move Encounter when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 100 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Move Encounter']);
+    });
+
+    it('should name Merge Patient when it has a source patient selected', () => {
+      create();
+      component.ngOnInit();
+      component['mergePatientState'] = {
+        sourcePatientOID: 100,
+        sourcePatient: null,
+        destinationPatientOID: 0,
+        destinationPatient: null,
+        lockHeld: false,
+        lockMessage: '',
+      };
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Patient']);
+    });
+
+    it('should name Merge Encounter when it has a duplicate encounter picked', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { ...emptyMergeEncounterState(), duplicateEncounterOID: 10 };
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Encounter']);
+    });
+
+    it('should name Merge Encounter when it has a keeper encounter picked', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { ...emptyMergeEncounterState(), keeperEncounterOID: 20 };
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Merge Encounter']);
+    });
+
+    it('should name every active tab, in tab order, when more than one has activity', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 200 });
+
+      expect(component.activePatientDataManagementTabNames()).toEqual(['Change Encounter Facility', 'Move Encounter']);
+    });
+
+    describe('reference stability (template @Input binding)', () => {
+      it('should return the SAME array reference across calls when nothing changed', () => {
+        create();
+        component.ngOnInit();
+
+        const first = component.activePatientDataManagementTabNames();
+        const second = component.activePatientDataManagementTabNames();
+
+        expect(second).toBe(first);
+      });
+
+      it('should return a NEW array reference once the active tabs actually change', () => {
+        create();
+        component.ngOnInit();
+        const before = component.activePatientDataManagementTabNames();
+
+        component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+        const after = component.activePatientDataManagementTabNames();
+
+        expect(after).not.toBe(before);
+        expect(after).toEqual(['Change Encounter Facility']);
+      });
+
+      it('should return the SAME reference again once the new state settles', () => {
+        create();
+        component.ngOnInit();
+        component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+        const first = component.activePatientDataManagementTabNames();
+
+        const second = component.activePatientDataManagementTabNames();
+
+        expect(second).toBe(first);
+      });
+    });
+  });
+
+  describe('siblingTabsUsingPatients', () => {
+    it('should return empty array when no patient OIDs provided', () => {
+      create();
+      component.ngOnInit();
+
+      expect(component.siblingTabsUsingPatients([])).toEqual([]);
+    });
+
+    it('should return empty array when only zero OIDs provided', () => {
+      create();
+      component.ngOnInit();
+
+      expect(component.siblingTabsUsingPatients([0, 0])).toEqual([]);
+    });
+
+    it('should find Change Encounter Facility using a patient', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+
+      expect(component.siblingTabsUsingPatients([100])).toEqual(['Change Encounter Facility']);
+    });
+
+    it('should find Move Encounter using source patient', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 100 });
+
+      expect(component.siblingTabsUsingPatients([100])).toEqual(['Move Encounter']);
+    });
+
+    it('should find Move Encounter using destination patient', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), destinationPatientOID: 200 });
+
+      expect(component.siblingTabsUsingPatients([200])).toEqual(['Move Encounter']);
+    });
+
+    it('should find Merge Encounter using patient OID', () => {
+      create();
+      component.ngOnInit();
+      component['mergeEncounterState'] = { ...emptyMergeEncounterState(), patientOID: 300 };
+
+      expect(component.siblingTabsUsingPatients([300])).toEqual(['Merge Encounter']);
+    });
+
+    it('should find Record Delete using patient OID', () => {
+      create();
+      component.ngOnInit();
+      component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 400 });
+
+      expect(component.siblingTabsUsingPatients([400])).toEqual(['Record Delete']);
+    });
+
+    it('should find multiple tabs using different patients from the array', () => {
+      create();
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), sourcePatientOID: 200 });
+
+      expect(component.siblingTabsUsingPatients([100, 200])).toEqual(['Change Encounter Facility', 'Move Encounter']);
+    });
+
+    it('should not duplicate tab names when matching multiple OIDs', () => {
+      create();
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({
+        ...emptyMoveEncounterState(),
+        sourcePatientOID: 100,
+        destinationPatientOID: 200,
+      });
+
+      expect(component.siblingTabsUsingPatients([100, 200])).toEqual(['Move Encounter']);
     });
   });
 
@@ -991,6 +2019,58 @@ describe('PatientDataManagementComponent', () => {
     });
   });
 
+  describe('showEncFacilityChangeSidebar', () => {
+    it('should be false when panel is open but active tab is NOT Change Encounter Facility', () => {
+      create();
+      component.ngOnInit();
+      component['focusSiblingTab'](PatientDataManagementTabId.MoveEncounter);
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), panelOpen: true });
+
+      expect(component.showEncFacilityChangeSidebar()).toBeFalse();
+    });
+
+    it('should be false when Change Encounter Facility is active but panel is closed', () => {
+      create(MidasFunctions.CFAC);
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), panelOpen: false });
+
+      expect(component.showEncFacilityChangeSidebar()).toBeFalse();
+    });
+
+    it('should be true only when Change Encounter Facility is active AND panel is open', () => {
+      create(MidasFunctions.CFAC);
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), panelOpen: true });
+
+      expect(component.showEncFacilityChangeSidebar()).toBeTrue();
+    });
+  });
+
+  describe('showAnySidebar', () => {
+    it('should be false when no sidebars are open', () => {
+      create();
+      component.ngOnInit();
+
+      expect(component.showAnySidebar()).toBeFalse();
+    });
+
+    it('should be true when Move Encounter sidebar is showing', () => {
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+      component.onMoveEncounterStateChange({ ...emptyMoveEncounterState(), panelOpen: true });
+
+      expect(component.showAnySidebar()).toBeTrue();
+    });
+
+    it('should be true when Change Encounter Facility sidebar is showing', () => {
+      create(MidasFunctions.CFAC);
+      component.ngOnInit();
+      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), panelOpen: true });
+
+      expect(component.showAnySidebar()).toBeTrue();
+    });
+  });
+
   describe('getDataToStore', () => {
     it('should return the persisted shell shape', () => {
       create(MidasFunctions.MVENC);
@@ -1005,7 +2085,6 @@ describe('PatientDataManagementComponent', () => {
 
     it('should fall back to the first tab id when activeTabId is null', () => {
       create();
-      // Deliberately skip ngOnInit so activeTabId() stays at its signal default of null.
       const stored = component['getDataToStore']() as PatientDataManagementStorageEntity;
       expect(stored.activeTabId).toBe(component.allTabs[0].id);
     });
@@ -1055,6 +2134,75 @@ describe('PatientDataManagementComponent', () => {
       expect(component.moveEncounterPanelOpen()).toBeFalse();
     });
 
+    it('should restore Change Encounter Facility state', () => {
+      create();
+      component.ngOnInit();
+      const facilityState: EncFacilityChangeState = {
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        panelOpen: true,
+      };
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.CFAC,
+        theData: { OID: 0, encFacilityChange: facilityState },
+        activeTabId: PatientDataManagementTabId.ChangeEncounterFacility,
+        selectedTab: 'Change Encounter Facility',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.restoredEncFacilityChangeState).toEqual(facilityState);
+      expect(component.encFacilityChangePanelOpen()).toBeTrue();
+    });
+
+    it('should restore Merge Encounter state', () => {
+      create();
+      component.ngOnInit();
+      const mergeEncState: MergeEncounterState = { ...emptyMergeEncounterState(), duplicateEncounterOID: 10 };
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.MGENC,
+        theData: { OID: 0, mergeEncounter: mergeEncState },
+        activeTabId: PatientDataManagementTabId.MergeEncounter,
+        selectedTab: 'Merge Encounter',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.restoredMergeEncounterState).toEqual(mergeEncState);
+    });
+
+    it('should restore Record Delete state', () => {
+      create();
+      component.ngOnInit();
+      const deleteState: RecordDeleteState = { ...emptyRecordDeleteState(), patientOID: 100 };
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.PTDEL,
+        theData: { OID: 0, recordDelete: deleteState },
+        activeTabId: PatientDataManagementTabId.RecordDelete,
+        selectedTab: 'Record Delete',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.restoredRecordDeleteState).toEqual(deleteState);
+    });
+
+    it('should restore Merge Patient state', () => {
+      create();
+      component.ngOnInit();
+      const mergePatState: MergePatientState = { ...emptyMergePatientState(), sourcePatientOID: 100 };
+      const stored: PatientDataManagementStorageEntity = {
+        functionCode: MidasFunctions.MG,
+        theData: { OID: 0, mergePatient: mergePatState },
+        activeTabId: PatientDataManagementTabId.MergePatient,
+        selectedTab: 'Merge Patient',
+      } as PatientDataManagementStorageEntity;
+
+      component['assignDataFromStorage'](stored);
+
+      expect(component.restoredMergePatientState).toEqual(mergePatState);
+    });
+
     it('should accept a stored activeTabId that is still accessible', () => {
       create();
       component.ngOnInit();
@@ -1070,8 +2218,6 @@ describe('PatientDataManagementComponent', () => {
       expect(component.activeTabId()).toBe(PatientDataManagementTabId.MergePatient);
     });
 
-    // Session storage is client-writable: a tampered activeTabId naming a tab this user cannot see
-    // (or that does not exist) must never be trusted.
     it('should IGNORE a stored activeTabId that is not accessible, keeping the current tab', () => {
       authenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       create();
@@ -1131,6 +2277,11 @@ describe('PatientDataManagementComponent', () => {
     it('activeTabHelpKey should read the active tab descriptor help key', () => {
       expect(component.activeTabHelpKey()).toBe(component.tabDescriptor(PatientDataManagementTabId.MoveEncounter)?.helpDocumentKey ?? '');
     });
+
+    it('activeTabHelpKey should return empty string when activeTabId is null', () => {
+      component['activeTabId'].set(null);
+      expect(component.activeTabHelpKey()).toBe('');
+    });
   });
 
   describe('onHelpRequested', () => {
@@ -1141,6 +2292,73 @@ describe('PatientDataManagementComponent', () => {
       component.onHelpRequested();
 
       expect(helpService.loadHelpDocument).toHaveBeenCalledWith(component.activeTabHelpKey());
+    });
+
+    it('should handle empty help key', () => {
+      create();
+      component.ngOnInit();
+      component['activeTabId'].set(null);
+
+      component.onHelpRequested();
+
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('');
+    });
+  });
+
+  describe('syncPillToTab', () => {
+    it('should be a no-op for a null function code', () => {
+      create();
+      component.ngOnInit();
+      location.replaceState.calls.reset();
+
+      component['syncPillToTab'](null);
+
+      expect(location.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('should update functionCode, componentKey, and URL for a real code', () => {
+      create();
+      component.ngOnInit();
+      spyOn<any>(component, 'updateMyFooter');
+      location.replaceState.calls.reset();
+
+      component['syncPillToTab'](MidasFunctions.PTDEL);
+
+      expect(component.functionCode).toBe(MidasFunctions.PTDEL);
+      expect(component['updateMyFooter']).toHaveBeenCalledWith({ componentKey: MidasFunctions.PTDEL });
+      expect(location.replaceState).toHaveBeenCalledWith('/patient-data-management/PTDEL');
+    });
+  });
+
+  describe('pillCloseEvent subscription', () => {
+    it('should call cancelForm when the close event matches this component footerItemIndex', () => {
+      create();
+      component.ngOnInit();
+      spyOn(component, 'cancelForm');
+
+      (openItemsService as any).pillCloseEvent.next({ id: component.footerItemIndex, closeDirtyForm: false });
+
+      expect(component.cancelForm).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, false);
+    });
+
+    it('should pass closeDirtyForm flag through to cancelForm', () => {
+      create();
+      component.ngOnInit();
+      spyOn(component, 'cancelForm');
+
+      (openItemsService as any).pillCloseEvent.next({ id: component.footerItemIndex, closeDirtyForm: true });
+
+      expect(component.cancelForm).toHaveBeenCalledWith(component.theForm, component.theData, component.accessLog, true);
+    });
+
+    it('should not call cancelForm when close event is for a different component', () => {
+      create();
+      component.ngOnInit();
+      spyOn(component, 'cancelForm');
+
+      (openItemsService as any).pillCloseEvent.next({ id: 999, closeDirtyForm: false });
+
+      expect(component.cancelForm).not.toHaveBeenCalled();
     });
   });
 });

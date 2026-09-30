@@ -15,6 +15,8 @@ import {
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
+import { ModuleConflictService } from 'src/cm-services/app/module-conflict.service';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -46,6 +48,7 @@ describe('MenuService', () => {
   let mockOpenitemsService: any;
   let mockHelpService: any;
   let mockToastService: any;
+  let mockModuleConflictService: any;
 
   beforeEach(() => {
     logoutEventSubject = new Subject<void>();
@@ -74,6 +77,11 @@ describe('MenuService', () => {
       genericToast: jasmine.createSpy('genericToast'),
     };
 
+    mockModuleConflictService = {
+      isRoleMaintenanceBlocked: jasmine.createSpy('isRoleMaintenanceBlocked').and.returnValue(false),
+      getBlockingModuleName: jasmine.createSpy('getBlockingModuleName').and.returnValue(null),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         MenuService,
@@ -88,6 +96,8 @@ describe('MenuService', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
+        { provide: SmartReportService,    useValue: {}                },
+        { provide: ModuleConflictService, useValue: mockModuleConflictService },
       ],
     });
 
@@ -672,6 +682,28 @@ describe('MenuService', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'GRPT', AlternateFunctionCodes: ['RSPRE'] }));
       expect(navigateSpy).toHaveBeenCalledWith('GRPT', 0, 0, 0, '', null, null, null, 0);
+    });
+
+    it('should show lock modal and NOT navigate when Role Maintenance is blocked', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(true);
+      mockModuleConflictService.getBlockingModuleName.and.returnValue('User Definition');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: MidasFunctions.ROLEMT }));
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should navigate normally for Role Maintenance when NOT blocked', () => {
+      const navigateSpy = spyOn(Navigation.prototype, 'navigate');
+      mockModuleConflictService.isRoleMaintenanceBlocked.and.returnValue(false);
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: MidasFunctions.ROLEMT }));
+      expect(navigateSpy).toHaveBeenCalled();
+    });
+
+    it('should NOT check blocking for non-ROLEMT functions', () => {
+      spyOn(Navigation.prototype, 'navigate');
+      service.openDefaultRouteFunction(makeCMFunction({ FunctionCode: 'DC' }));
+      expect(mockModuleConflictService.isRoleMaintenanceBlocked).not.toHaveBeenCalled();
     });
   });
 });

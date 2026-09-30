@@ -27,6 +27,7 @@ import {
   OTHER_WINDOWS_OPEN_MESSAGE,
   UNKNOWN_FAILURE_REASON,
   WORKLIST_OPEN_MESSAGE,
+  activeSiblingTabsMessage,
   deletionFailedMessage,
   messageToHtml,
 } from './record-delete.constants';
@@ -55,6 +56,9 @@ const mockPatientService = {
   get patientLookupDetails() {
     return patientLookupDetails;
   },
+  // AB#1763182 (reopened): registerRecentPatientAccess fires this as a side effect on every patient
+  // pick — see that method's own comment.
+  getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
 };
 
 const mockAccessLogService = {
@@ -140,6 +144,8 @@ function resetMocks(): void {
   mockOpenItems.getItemList.and.returnValue([]);
   mockEncMove.getDestinationPatient.calls.reset();
   mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '' }));
+  mockPatientService.getPatDemo.calls.reset();
+  mockPatientService.getPatDemo.and.returnValue(of({}));
   mockBsModalService.show.calls.reset();
   mockBsModalService.show.and.returnValue({ content: {}, hide: () => undefined });
   mockAccessLogService.setAccessLogAction.calls.reset();
@@ -282,6 +288,43 @@ describe('RecordDeleteTabComponent — D-5 open-windows gate', () => {
     ]);
 
     expect(component.openWindowsRefusal()).toBe('');
+  });
+
+  // Step 5 — the sibling-tab gap the class doc describes: Change Encounter Facility, Move Encounter,
+  // Merge Patient and Merge Encounter share this shell's one pill, so the Step 1 route filter above
+  // always excludes them from the pill scan regardless of what state they hold. `activeSiblingTabNames`
+  // is the shell's own signal — the display name(s) of whichever of those four tabs still has a patient
+  // picked, empty when none does.
+  it('refuses with the named-tab message when a sibling tab has activity, even with no pill open', () => {
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.activeSiblingTabNames = ['Move Encounter'];
+
+    expect(component.openWindowsRefusal()).toBe(activeSiblingTabsMessage(['Move Encounter']));
+  });
+
+  it('names every active sibling tab in one message when more than one has activity', () => {
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.activeSiblingTabNames = ['Change Encounter Facility', 'Merge Encounter'];
+
+    expect(component.openWindowsRefusal()).toBe(
+      activeSiblingTabsMessage(['Change Encounter Facility', 'Merge Encounter'])
+    );
+  });
+
+  it('proceeds when no sibling tab has activity and no other pill is open', () => {
+    mockOpenItems.getItemList.and.returnValue([]);
+    component.activeSiblingTabNames = [];
+
+    expect(component.openWindowsRefusal()).toBe('');
+  });
+
+  it('refuses on the Worklist message, not the sibling-tab message, when both conditions hold', () => {
+    // The worklist branch still runs first — sibling-tab activity is checked last (Step 5), only once
+    // the pill scan itself found nothing to refuse on.
+    mockOpenItems.getItemList.and.returnValue([pill({ componentKey: 'STW|999|0|0', route: '/smartrack/worklist' })]);
+    component.activeSiblingTabNames = ['Move Encounter'];
+
+    expect(component.openWindowsRefusal()).toBe(WORKLIST_OPEN_MESSAGE);
   });
 
   it('proceeds when the Home pill is open on the same patient', () => {
@@ -534,6 +577,20 @@ describe('RecordDeleteTabComponent — real MRN fetch (AB#1763182)', () => {
 
     expect(component.patientMRN()).toBe('12345678');
     expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+  });
+
+  // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+  // Patients" list on a later open — see `registerRecentPatientAccess`'s own comment.
+  it('registers the picked patient for the "recent" cache via getPatDemo', () => {
+    pickPatient();
+
+    expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(THIS_PATIENT, 0);
+  });
+
+  it('does not register a recent access when no patient is picked (OID 0)', () => {
+    pickPatient({ OID: 0, Name: '', BirthDate: '', IDNumber1: '' } as PatientLookupDetails);
+
+    expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
   });
 });
 
@@ -1036,6 +1093,157 @@ describe('RecordDeleteTabComponent — CF-008 confirmation read-back', () => {
     dismissConfirmWith('yes');
 
     expect(deleteCallCount()).toBe(0);
+  });
+});
+
+/**
+ * The "Clear" button beside "Change patient" — resets this tab back to its own default state, reachable
+ * directly by the user rather than only as a side effect of a successful whole-patient delete
+ * (`onDeleteSucceeded`'s own reset to the same `emptyRecordDeleteState()` target).
+ */
+describe('RecordDeleteTabComponent — clearPatient', () => {
+  let component: RecordDeleteTabComponent;
+
+  /**
+   * Answers the "Clear this tab?" confirmation — mirrors `confirmThenDelete`'s own read-back
+   * (`messageRef.content.value === 'yes'`), not the `formsaved`-based pattern the sibling tabs use.
+   */
+  function answerClearConfirmWith(value: string | undefined): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as { content: { value?: string } };
+    ref.content.value = value;
+    mockBsModalService.onHide.next();
+  }
+
+  beforeEach(async () => {
+    resetMocks();
+    mockBsModalService.onHide = new Subject<void>();
+    mockBsModalService.show.and.returnValue({ content: {} as { value?: string }, hide: () => undefined });
+    component = (await createTab()).componentInstance;
+    component.patientOID.set(THIS_PATIENT);
+    component.patientLabel.set('Doe, John');
+  });
+
+  it('should do nothing when isInquiry is true', () => {
+    component.isInquiry = true;
+
+    component.clearPatient();
+
+    expect(component.patientOID()).toBe(THIS_PATIENT);
+  });
+
+  it('should show a confirmation modal and NOT reset until answered', () => {
+    component.clearPatient();
+
+    expect(mockBsModalService.show).toHaveBeenCalled();
+    expect(component.patientOID()).toBe(THIS_PATIENT);
+  });
+
+  it('should reset the patient fields to the empty state when the user confirms Yes', () => {
+    component.clearPatient();
+    answerClearConfirmWith('yes');
+
+    expect(component.patientOID()).toBe(0);
+    expect(component.patientLabel()).toBe('');
+  });
+
+  it('should NOT reset when the user answers No', () => {
+    component.clearPatient();
+    answerClearConfirmWith('no');
+
+    expect(component.patientOID()).toBe(THIS_PATIENT);
+  });
+
+  it('should clear the tree and details signals once confirmed', () => {
+    component.tree.set({ Nodes: [] } as any);
+    component.details.set({ ColumnHeaders: [], Records: [] } as any);
+
+    component.clearPatient();
+    answerClearConfirmWith('yes');
+
+    expect(component.tree()).toBeNull();
+    expect(component.details()).toBeNull();
+  });
+
+  it('should preserve deletionCount across the reset, so a later delete keeps chaining off the same entry log', () => {
+    component.deletionCount.set(2);
+
+    component.clearPatient();
+    answerClearConfirmWith('yes');
+
+    expect(component.deletionCount()).toBe(2);
+  });
+
+  it('should release the session lock once confirmed', () => {
+    component.clearPatient();
+    answerClearConfirmWith('yes');
+
+    expect(mockRecordDelete.releaseLock).toHaveBeenCalled();
+  });
+
+  it('should emit stateChange once confirmed', () => {
+    const emissions: unknown[] = [];
+    component.stateChange.subscribe((state) => emissions.push(state));
+
+    component.clearPatient();
+    answerClearConfirmWith('yes');
+
+    expect(emissions.length).toBe(1);
+  });
+
+  // Security fix: releasing the session lock here previously left no audit record at all — a silent
+  // gap in the PHI audit trail. `logClearAccess` posts an Access exit log mirroring `logDeleteOutcome`'s
+  // own shape.
+  describe('audit trail (logClearAccess)', () => {
+    it('should post an Access exit log for the patient that was loaded, once confirmed', () => {
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        jasmine.any(Number),
+        jasmine.anything()
+      );
+      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(logged.FunctionCode).toBe(MidasFunctions.PTDEL);
+      expect(logged.EntryLog).toBeFalse();
+      expect(logged.DataSaved).toBeFalse();
+      expect(logged.PatientOID).toBe(THIS_PATIENT);
+    });
+
+    it('should NOT post an audit log when no patient was loaded', () => {
+      component.patientOID.set(0);
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should NOT post an audit log when the user is not logged in', () => {
+      mockAuthenticationService.isUserLoggedIn.and.returnValue(false);
+      Object.defineProperty(mockAuthenticationService, 'loggedIn', { value: false, configurable: true });
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+
+      // Restore for later tests in this file.
+      Object.defineProperty(mockAuthenticationService, 'loggedIn', { value: true, configurable: true });
+      mockAuthenticationService.isUserLoggedIn.and.returnValue(true);
+    });
+
+    it('should NOT post an audit log when accessLog.Action is null', () => {
+      mockAccessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      component.clearPatient();
+      answerClearConfirmWith('yes');
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
   });
 });
 

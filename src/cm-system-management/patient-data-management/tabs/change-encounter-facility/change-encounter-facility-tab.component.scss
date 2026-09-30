@@ -1,0 +1,329 @@
+/*
+ * Change Encounter Facility (CFAC) — tab content styles.
+ *
+ * A straight mirror of `move-encounter-tab.component.scss`, whose every value was established
+ * empirically or by sampling the design against Alloy tokens; the two tabs render the same two stages in
+ * the same card, so re-deriving numbers here would only let them drift. The docked panel's own dimensions
+ * are the SHELL's concern (`patient-data-management.component.scss`'s
+ * `.patient-data-management-sidebar-area`), since the panel is mounted there — this file keeps only
+ * `.with-sidebar`'s effect on the content area's own width, because `panelOpen()` lives on this tab.
+ */
+
+/*
+ * `height: auto`, NOT `height: 100%` — an explicit percentage height here resolves against nothing
+ * definite in the flex chain above and collapses to the content's own height (measured on the sibling
+ * tab). Default `align-items: stretch` fills the row correctly, and `height: auto` is what keeps the item
+ * eligible for that stretch (a non-auto cross-size opts an item out of it, per spec).
+ */
+.change-encounter-facility-content-area {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  transition: width 0.3s ease;
+
+  /* Stage 1 keeps its natural content height; only the table below flexes. */
+  > .instruction-text,
+  > .field-label,
+  > .d-flex,
+  > .mb-3 {
+    flex: 0 0 auto;
+  }
+
+  .field-label {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .instruction-text {
+    color: var(--alloy-alias-color-text-subtle);
+    margin-bottom: 1.5rem;
+    font-size: 0.815rem;
+  }
+
+  /*
+   * `flex: 1 1 auto`, not a percentage: this tab sits inside a padded `.form-area` card, so a percentage
+   * would be a share of a narrower box than the full-width pages that use one, and would read as a
+   * different proportion. Taking "whatever is left" after the shell's sidebar width keeps the panel a
+   * consistent size regardless of the card's width.
+   */
+  &.with-sidebar {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
+/* ── Stage 1: the patient ───────────────────────────────────────────────── */
+
+.patient-info-row {
+  gap: 0.75rem;
+}
+
+.patient-info-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-default, #627388);
+  border-radius: 0.25rem;
+  background-color: var(--alloy-alias-color-background-default, #f2f6fa);
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.patient-info-name {
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.patient-info-sep {
+  color: var(--alloy-alias-color-border-default, #627388);
+}
+
+.patient-info-field {
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  .patient-info-key {
+    font-size: 0.65rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  /*
+   * `inline-flex`, not a plain (blockified) span. An unbroken long MRN/ID has no natural line-break
+   * point, so `flex-wrap` on `.patient-info-card` alone does not stop it growing past the card
+   * (AB#1763182, reopened on Record Delete). A plain span here — the shape Move Encounter's own CSS
+   * still uses — is wrong twice over: the label's trailing space is a valid break point, so the browser
+   * wraps the value onto its own line before `max-width` ever gets a chance to matter; and even with
+   * that suppressed, `.patient-info-mrn-value`'s `max-width: 100%` would resolve against this box's
+   * *whole* width rather than "this width minus the label's own width", so the ellipsis boundary sits
+   * past where the label ends and the remainder overflows into whatever sits next to the card. Flex
+   * fixes both: the label is `flex: none` (its own content size, never shrinks) and the value is
+   * `flex: 1 1 auto` with `min-width: 0` (so it can shrink below its content size), which makes "the
+   * rest of the 12rem" the value's real, computed width.
+   */
+  &--mrn {
+    display: inline-flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
+  }
+}
+
+.patient-info-mrn-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Stage 2: encounters table ──────────────────────────────────────────── */
+
+/*
+ * The bounding box the table's own `max-height` (below) actually needs. Without this wrapper, the
+ * heading and `<p-table>` are direct flex children of `.change-encounter-facility-content-area`
+ * alongside Stage 1's `flex: 0 0 auto` items — nothing wrong on paper, but Stage 1's own content
+ * (the patient card + its wrapped id/tooltip spans) has no *fixed* height, so the flex box computing
+ * "space left for Stage 2" varies with Stage 1's actual rendered height rather than being capped —
+ * and when that computed remainder plus the table's `.p-datatable-wrapper` max-height together exceed
+ * the viewport, the PAGE gets its own scrollbar instead of only the table scrolling internally, which
+ * is what pushed the shell's footer below the fold until the user scrolled the whole page. This
+ * wrapper gives Stage 2 one definite flexible box (`flex: 1 1 auto; min-height: 0`) to size the table
+ * against, exactly like the sibling tab's own (previously unused) `.encounters-section` rule.
+ */
+.encounters-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.encounters-heading {
+  flex: 0 0 auto;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/*
+ * CF-022: text cells truncate instead of wrapping and each carries its full value as a tooltip, so a long
+ * facility, diagnosis or physician name never widens the grid past the viewport.
+ */
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * `<p-table>` is left `display: inline` by the browser, so without this it has no sized box to hand down
+ * to its own root `.p-datatable` div and the wrapper's height has nothing definite to resolve against.
+ */
+:host ::ng-deep p-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/*
+ * `table-layout: fixed` + `width: 100%` makes the grid flex to the content area's width instead of
+ * growing to its content's natural nowrap width and forcing a horizontal scrollbar. Column widths are
+ * percentages so they resize together — and they are the sibling grid's own eight widths, because it is
+ * the same eight columns.
+ */
+:host ::ng-deep .change-encounter-facility-grid {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * `max-height: calc(100vh - …)`, not `flex: 1 1 auto` — tried the flex-fill approach (let this wrapper
+   * grow to whatever the ancestor chain gives it) and it broke the fixed footer: `.change-encounter-
+   * facility-content-area` above is `height: auto` (deliberately, so it stretches within the shell's own
+   * row rather than carrying its own definite height — see that class's comment), so there is no bounded
+   * height for a flex-fill to resolve against, and the wrapper grew unbounded instead, pushing the page
+   * back into its own scroll. A capped `max-height` is what keeps this wrapper's own scroll internal;
+   * the number just needs to be closer to the actual chrome above/below it than the old guess was.
+   */
+  .p-datatable-wrapper {
+    max-height: calc(100vh - 360px);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  /*
+   * `table-layout: fixed` clips a column to its width but NOT a cell's overflowing content — without
+   * this, long text paints over the neighbouring cell instead of truncating, which is most visible once
+   * the panel opens and narrows every column.
+   */
+  th,
+  td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /*
+   * Fixed header while only the body scrolls. `position: sticky` positions against the nearest
+   * scrolling ancestor — `.p-datatable-wrapper` (`overflow-y: auto` above) — without needing PrimeNG's
+   * `[scrollable]` mode, which the sibling tab's own comment already ruled out here (no definite height
+   * for `scrollHeight="flex"` to resolve against). An opaque background is required on the header cells
+   * themselves, not just the `<tr>`, or the rows scrolling underneath show through as the table scrolls.
+   *
+   * `--alloy-comp-color-table-background-subtle` — NOT `--alloy-alias-color-background-default` — is
+   * the token, because it is the one the PrimeNG/Alloy grid theme itself already paints `thead th` with
+   * everywhere this sticky override doesn't exist (Move Encounter's own grid has no header rule at all
+   * and still renders this exact colour). The previous `background-default` value resolved to a
+   * visibly different, lighter background, so this tab's header looked mismatched against every sibling
+   * grid on the page even though nothing else in this block differs from theirs.
+   */
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--alloy-comp-color-table-background-subtle, #d9e4f1);
+
+    /*
+     * Promotes each sticky header cell to its own GPU compositing layer. Without it, resizing this
+     * table's ancestor by a CSS width transition rather than a scroll/reflow (e.g. toggling the page
+     * layout's docked Favorites/right-rail panel) can leave a small rectangular stale-paint fragment of
+     * the sticky cell's previous boundary behind on a handful of rows — a known Blink/Chromium repaint
+     * gap for `position: sticky` under non-scroll resizes. Forcing layer promotion here makes the browser
+     * repaint the whole layer on the next frame instead of patching around a stale one.
+     */
+    will-change: transform;
+  }
+
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 10%;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 8%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 15%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 15%;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 13%;
+  }
+
+  th:nth-child(6),
+  td:nth-child(6) {
+    width: 13%;
+  }
+
+  th:nth-child(7),
+  td:nth-child(7) {
+    width: 10%;
+  }
+
+  /*
+   * The action column holds a `sympl-tertiary-button`, not text — ellipsis-truncating a button is
+   * meaningless (there is no overflowing text node for the browser to shorten, so the button either
+   * paints clipped or the shrink-to-fit component squashes its own label) and there is no sibling
+   * column to its right for it to bleed into. Widened from 14% (barely enough for "Change facility" at
+   * the default table width) to 16% by shaving a point each off `nth-child(1)`/`nth-child(2)` above —
+   * both are short, fixed-format date/type text that was never at risk of truncating — and the global
+   * `th, td { overflow/text-overflow/white-space }` rule three rules up is overridden back to `visible`/
+   * `clip`/`nowrap` here so a still-too-narrow viewport lets the button render at its own width instead
+   * of getting cut mid-label.
+   */
+  th:nth-child(8),
+  td:nth-child(8) {
+    width: 16%;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+/* The whole row opens the panel, not just the per-row button, so it must read as clickable. */
+:host ::ng-deep .change-encounter-facility-grid tr.encounter-row {
+  cursor: pointer;
+}
+
+/* The row whose panel is open, so the table and the panel visibly agree on the same encounter. */
+:host ::ng-deep .change-encounter-facility-grid tr.selected-encounter-row {
+  border-left: 3px solid var(--alloy-alias-color-border-primary-default);
+
+  > td {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+:host ::ng-deep p-sorticon.p-element {
+  float: right;
+}
+
+::ng-deep .patient-info-link .sympl-tertiary-button--xs,
+.change-patient-link .sympl-tertiary-button--xs {
+  padding: 0px;
+}
+
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
+}

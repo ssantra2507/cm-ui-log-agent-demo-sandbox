@@ -29,8 +29,8 @@ export const MERGE_ENCOUNTER_WARNING =
  * facility has nothing to merge with. ⚠ **Double space** after the first sentence, preserved byte for
  * byte.
  *
- * Rendered as a standing `sympl-message-bar` rather than legacy's modal: the refusal describes the
- * current selection, so it must stay visible for as long as that selection does.
+ * Shown as a modal (matching legacy's MessageBox) **and** as a standing `sympl-message-bar`: the modal
+ * announces the refusal once; the bar keeps it visible for as long as the selection does.
  */
 export const NO_MERGEABLE_ENCOUNTER_MESSAGE =
   // The apostrophe is escaped rather than the string being double-quoted: the repo's `quotes` rule is
@@ -55,8 +55,12 @@ export const SAME_ENCOUNTER_MESSAGE = 'Correct Encounter may not be the same as 
  * shipped sibling's wording shape (`NO_ENCOUNTER_SELECTED_MESSAGE` = `'No Encounter has been
  * selected.'`) adapted to the two cards, so they are `Codebase standard` strings, not legacy quotes.
  */
-export const NO_DUPLICATE_SELECTED_MESSAGE = 'No duplicate encounter has been selected.';
+export const NO_DUPLICATE_SELECTED_MESSAGE = 'Please select one Encounter to merge';
 export const NO_KEEPER_SELECTED_MESSAGE = 'No encounter to keep has been selected.';
+/** Raised when the footer "Merge encounter" button is clicked before a patient has been selected. */
+export const NO_PATIENT_FOR_MERGE_MESSAGE = 'Please select a Patient and continue';
+/** Raised when e1 "Select encounter" is clicked before a duplicate encounter (d1) has been selected. */
+export const SELECT_DUPLICATE_FIRST_MESSAGE = 'Please select \'Duplicate encounter\'';
 
 /**
  * D-12 — the Patient-Explorer-open gate.
@@ -92,6 +96,11 @@ export const MERGE_SUCCEEDED_MESSAGE = 'Encounter has been merged.';
 
 /** Modal / toast titles. */
 export const MERGE_ENCOUNTER_TITLE = 'Merge Encounter';
+
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and encounter picks, and reset the Merge Encounter tab. This cannot be undone.';
 
 /** Instruction line above the cards. Legacy has none; the same-patient constraint it states is one legacy
  * enforces silently (D-7). */

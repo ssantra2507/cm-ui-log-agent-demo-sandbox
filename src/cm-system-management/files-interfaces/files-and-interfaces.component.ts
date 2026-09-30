@@ -1,5 +1,6 @@
 import { CommonModule, Location } from '@angular/common';
 import {
+  AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
@@ -36,6 +37,9 @@ import { PatientDataLoadComponent } from './patient-data-load/patient-data-load.
 export interface FilesAndInterfacesStorageEntity extends PillEntity {
   Title: string;
   ActiveTab: string;
+  DictionaryDataLoadSearchFilter?: string;
+  PatientDataLoadSearchFilter?: string;
+  OutboundInterfaceExportSearchFilter?: string;
 }
 
 /**
@@ -97,7 +101,7 @@ const HELP_DOCUMENT_KEY_TODO = '';
 })
 export class FilesAndInterfacesComponent
   extends OpenComponent<FilesAndInterfacesStorageEntity>
-  implements OnInit, OnDestroy, DoCheck
+  implements OnInit, AfterViewInit, OnDestroy, DoCheck
 {
   title: string = 'Files and Interfaces';
 
@@ -117,6 +121,11 @@ export class FilesAndInterfacesComponent
 
   /** Reference to Interface Mapping component for save actions. */
   @ViewChild(InterfaceMappingComponent) interfaceMappingComponent: InterfaceMappingComponent;
+
+  /** References to tab components for state persistence. */
+  @ViewChild(DictionaryDataLoadComponent) dictionaryDataLoadComponent: DictionaryDataLoadComponent;
+  @ViewChild(PatientDataLoadComponent) patientDataLoadComponent: PatientDataLoadComponent;
+  @ViewChild(OutboundInterfaceExportComponent) outboundInterfaceExportComponent: OutboundInterfaceExportComponent;
 
   /** `sympl-tabs` host handle, used to force-correct its `activeIndex` — see {@link forceTabResync}. */
   @ViewChild('ifiTabsRef') private tabsRef: ElementRef<HTMLElement>;
@@ -138,6 +147,14 @@ export class FilesAndInterfacesComponent
     [FILES_AND_INTERFACES_TABS.interfaceMapping]: MidasFunctions.IFDM,
     [FILES_AND_INTERFACES_TABS.outboundInterfaceExport]: MidasFunctions.OUTB,
   };
+
+  /**
+   * Stored search filter values to restore to child components in ngAfterViewInit.
+   * Held temporarily because ViewChild components aren't available until after ngOnInit.
+   */
+  private storedDictionaryDataLoadSearchFilter: string = '';
+  private storedPatientDataLoadSearchFilter: string = '';
+  private storedOutboundInterfaceExportSearchFilter: string = '';
 
   /**
    * Access logging - tracks which function codes (tabs) have been accessed this session.
@@ -217,6 +234,11 @@ export class FilesAndInterfacesComponent
       if (storedData) {
         this.title = storedData.Title ?? this.title;
 
+        // Store search filter values to restore in ngAfterViewInit when ViewChild components are available
+        this.storedDictionaryDataLoadSearchFilter = storedData.DictionaryDataLoadSearchFilter ?? '';
+        this.storedPatientDataLoadSearchFilter = storedData.PatientDataLoadSearchFilter ?? '';
+        this.storedOutboundInterfaceExportSearchFilter = storedData.OutboundInterfaceExportSearchFilter ?? '';
+
         // activeTab stays as setTabAccess() resolved it — restoring storedData.ActiveTab would undo a
         // deliberate Favorite/mega-menu click on a different tab of an already-open pill.
       }
@@ -246,6 +268,20 @@ export class FilesAndInterfacesComponent
         this.cancelForm();
       }
     });
+  }
+
+  ngAfterViewInit(): void {
+    // Restore search filter state to child tab components after they've been initialized.
+    // ViewChild references are only available after ngAfterViewInit.
+    if (this.dictionaryDataLoadComponent && this.storedDictionaryDataLoadSearchFilter) {
+      this.dictionaryDataLoadComponent.searchFilter = this.storedDictionaryDataLoadSearchFilter;
+    }
+    if (this.patientDataLoadComponent && this.storedPatientDataLoadSearchFilter) {
+      this.patientDataLoadComponent.searchFilter = this.storedPatientDataLoadSearchFilter;
+    }
+    if (this.outboundInterfaceExportComponent && this.storedOutboundInterfaceExportSearchFilter) {
+      this.outboundInterfaceExportComponent.searchFilter = this.storedOutboundInterfaceExportSearchFilter;
+    }
   }
 
   /**
@@ -526,7 +562,13 @@ export class FilesAndInterfacesComponent
   }
 
   protected getDataToStore(): FilesAndInterfacesStorageEntity {
-    return { Title: this.title, ActiveTab: this.activeTab };
+    return {
+      Title: this.title,
+      ActiveTab: this.activeTab,
+      DictionaryDataLoadSearchFilter: this.dictionaryDataLoadComponent?.searchFilter ?? '',
+      PatientDataLoadSearchFilter: this.patientDataLoadComponent?.searchFilter ?? '',
+      OutboundInterfaceExportSearchFilter: this.outboundInterfaceExportComponent?.searchFilter ?? '',
+    };
   }
 
   /**

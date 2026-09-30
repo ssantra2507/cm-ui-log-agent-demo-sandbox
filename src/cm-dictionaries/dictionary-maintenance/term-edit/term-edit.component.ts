@@ -28,6 +28,7 @@ import {
   applyValueToField,
   buildRenderFields,
   buildTermForm,
+  descriptionMaxLengthFor,
 } from '../dictionary-maintenance.model';
 import { applyDictionaryCascades, resolveSecureComments } from '../dictionary-maintenance.rules';
 import { DynamicPanelComponent } from '../dynamic-panel/dynamic-panel.component';
@@ -146,6 +147,12 @@ export class TermEditComponent implements OnChanges, OnDestroy {
   /** The dictionary's own maximum code length — runtime data, never a constant. */
   public get maximumCodeLength(): number {
     return this.dictDefn?.MaximumCodeLength ?? 0;
+  }
+
+  /** This dictionary's own Description max length — 200 by default, narrower for a configured
+   * dictionary (Privacy Profile, Agency) — see `descriptionMaxLengthFor`. */
+  public get descriptionMaxLength(): number {
+    return descriptionMaxLengthFor(this.dictionary);
   }
 
   public get dictionaryName(): string {
@@ -419,7 +426,14 @@ export class TermEditComponent implements OnChanges, OnDestroy {
     const code = (fields[CODE_FIELD_INDEX]?.Values?.[0]?.Name ?? '') as string;
     const description = (fields[DESCRIPTION_FIELD_INDEX]?.Values?.[0]?.Name ?? '') as string;
 
-    this.theForm = buildTermForm(this.renderFields, description, code, this.maximumCodeLength, this.validators);
+    this.theForm = buildTermForm(
+      this.renderFields,
+      description,
+      code,
+      this.maximumCodeLength,
+      this.validators,
+      this.descriptionMaxLength
+    );
     this.lastAcceptedCode = code;
     this.lastAcceptedDescription = description;
     this.autoAssignedCode = '';

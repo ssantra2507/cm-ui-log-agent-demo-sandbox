@@ -339,8 +339,34 @@ describe('CMValidators', () => {
       });
 
       it('should not flag dates when both are today', () => {
-        const form = buildGroup(todayFormatted, '8:00 AM', todayFormatted, '5:00 PM');
+        // 11:59 PM so the end-time-in-the-past check can't fire whatever time of day the suite runs at
+        const form = buildGroup(todayFormatted, '12:00 AM', todayFormatted, '11:59 PM');
         expect(buildTodayValidator()(form)).toBeNull();
+      });
+
+      it('should flag endTimePast when the end time has already passed today', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2099, 5, 15, 15, 0, 0));
+        try {
+          const form = buildGroup('06/15/2099', '7:00 AM', '06/15/2099', '8:00 AM');
+          const result = buildTodayValidator()(form);
+          expect(result.endTimePast).toBe('Time cannot be before 3:00 PM');
+          expect(result.endDatePast).toBeUndefined();
+        } finally {
+          jasmine.clock().uninstall();
+        }
+      });
+
+      it('should not flag endTimePast when the end date is past - the date error already says it', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2020', '9:00 AM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toContain('Date cannot be before');
+        expect(result.endTimePast).toBeUndefined();
+      });
+
+      it('should not flag endTimePast while the end time is empty', () => {
+        const form = buildGroup(todayFormatted, '12:00 AM', todayFormatted, '');
+        expect(buildTodayValidator()(form)?.endTimePast).toBeUndefined();
       });
 
       it('should return both endDatePast and dateRangeInvalid when end is past and before start', () => {
