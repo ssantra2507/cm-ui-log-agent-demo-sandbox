@@ -14,13 +14,15 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, of, take } from 'rxjs';
+import { catchError, of, Subscription, take } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
+import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   bandIsTabular,
   CanvasSection,
@@ -56,8 +58,27 @@ import {
   specialFieldsForBand,
   toAlignment,
 } from '../../services/report-canvas-data';
-import { AddFieldChoice, AddFieldModalComponent } from './components/add-field-modal/add-field-modal.component';
+import { AddFieldChoice, FieldNavigatorComponent } from './components/field-navigator/field-navigator.component';
 import { CardPropertiesModalComponent } from './components/card-properties-modal/card-properties-modal.component';
+
+/** Menu icons for the page-band Add field dropdown (prototype `SPECIAL_FIELDS`); the vocabulary itself is legacy's. */
+const SPECIAL_FIELD_ICONS: Partial<Record<ReportItemType, string>> = {
+  [ReportItemType.SpecialFieldConfidentialityStatement]: 'si-shield',
+  [ReportItemType.SpecialFieldCptNotice]: 'si-file-text',
+  [ReportItemType.SpecialFieldPageNumber]: 'si-hash',
+  [ReportItemType.SpecialFieldPageTotal]: 'si-hash',
+  [ReportItemType.SpecialFieldPageNofM]: 'si-book-open',
+  [ReportItemType.SpecialFieldReportTitle]: 'si-file-text',
+  [ReportItemType.SpecialFieldPrintDate]: 'si-calendar',
+  [ReportItemType.SpecialFieldPrintTime]: 'si-clock',
+  [ReportItemType.SpecialFieldPrintDateTime]: 'si-calendar-clock',
+  [ReportItemType.SpecialFieldSelectionCriteria]: 'si-filter',
+  [ReportItemType.SpecialFieldTracer]: 'si-tag',
+};
+
+/** Keys of the page-band dropdown's non-special entries. */
+const PAGE_MENU_TEXT_KEY = 'text';
+const PAGE_MENU_SPECIAL_PREFIX = 'special:';
 
 /** A canvas change: the new definition, plus sources a newly placed subtable field needs listed. */
 export interface CanvasChange {
@@ -72,6 +93,7 @@ export const ReportCanvasTestIds = {
   navToggle: 'rde-canvas-nav-toggle',
   section: 'rde-canvas-section',
   addField: 'rde-canvas-add-field',
+  addFieldMenu: 'rde-canvas-add-field-menu',
   orderBy: 'rde-canvas-order-by',
   fullscreen: 'rde-canvas-fullscreen',
   band: 'rde-canvas-band',
@@ -82,6 +104,10 @@ export const ReportCanvasTestIds = {
   alignCenter: 'rde-canvas-align-center',
   alignRight: 'rde-canvas-align-right',
   wrap: 'rde-canvas-wrap',
+  truncate: 'rde-canvas-truncate',
+  dragHandle: 'rde-canvas-drag-handle',
+  editLabel: 'rde-canvas-edit-label',
+  labelInput: 'rde-canvas-label-input',
   properties: 'rde-canvas-properties',
   orderByField: 'rde-canvas-order-by-field',
   remove: 'rde-canvas-remove',
@@ -122,7 +148,7 @@ const DRAG_THRESHOLD_PX = 5;
 @Component({
   selector: 'cm-app-rde-report-canvas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, FieldNavigatorComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-canvas.component.html',
   styleUrl: './report-canvas.component.scss',
@@ -155,7 +181,19 @@ export class ReportCanvasComponent {
   readonly dragDelta = signal({ dx: 0, dy: 0 });
   readonly insertIndex = signal<number | null>(null);
 
+  // ---- Add field: a dropdown on Page Header / Footer, the field navigator drawer on every other band
+  readonly pageMenuOpen = signal(false);
+  readonly pickerOpen = signal(false);
+  readonly pickerFormulas = signal<ReporTrackFormula[]>([]);
+  readonly pickerFormulasLoading = signal(false);
+  private formulaLoad?: Subscription;
+
   private readonly bandRef = viewChild<ElementRef<HTMLElement>>('band');
+
+  // ---- Inline label edit
+  readonly editingOid = signal<number | null>(null);
+  readonly editingValue = signal('');
+  private readonly labelInputRef = viewChild<ElementRef<HTMLInputElement>>('labelInput');
 
   readonly sections = computed(() => sectionsOf(this.report()));
   readonly activeSection = computed<CanvasSection | null>(() => {
@@ -178,6 +216,47 @@ export class ReportCanvasComponent {
     return `${r?.PageWidth ?? 8.5} × ${r?.PageLength ?? 11} in${r?.Landscape ? ', landscape' : ''}`;
   });
   readonly selected = computed(() => this.bandItems().find((i) => i.OID === this.selectedOid()) ?? null);
+  readonly pickerPlacedKeys = computed<ReadonlySet<string>>(() => {
+    const section = this.activeSection();
+    return section ? placedKeysIn(this.report(), section.item.OID) : new Set();
+  });
+  /** Text + special fields are free-form-band only; a tabular Details takes fields and formulas (`ReporTrack.vb:5963-5967`). */
+  readonly pickerSpecialFields = computed(() => {
+    const section = this.activeSection();
+    return section ? specialFieldsForBand(section.name, this.isTabular()) : [];
+  });
+  /**
+   * Page Header / Footer take no data fields or formulas — legacy disables the field picker and Formulas there
+   * (`ReporTrack.vb:6531`, `:5966`) — so their Add field is a Text + special-fields dropdown (prototype HeaderFieldDropdown).
+   */
+  readonly isPageBand = computed(() => {
+    const name = this.activeSection()?.name;
+    return name === SectionName.PageHeader || name === SectionName.PageFooter;
+  });
+  /**
+   * The page-band dropdown: Regular (Text), then the band's special fields minus those already placed in it — so the
+   * Header and Footer lists differ as their contents do (prototype; legacy's menu never hid a placed one).
+   */
+  readonly pageBandMenu = computed<ISymplContextualMenuItem[]>(() => {
+    const section = this.activeSection();
+    if (!section || !this.isPageBand()) {
+      return [];
+    }
+    const placed = new Set(itemsIn(this.report(), section.item.OID).map((item) => item.Type));
+    const available = this.pickerSpecialFields().filter((option) => !placed.has(option.type));
+    return [
+      { key: 'hdr-regular', text: 'Regular', isHeader: true },
+      { key: PAGE_MENU_TEXT_KEY, text: 'Text', icon: 'si-type' },
+      { key: 'hdr-special', text: 'Special fields', isHeader: true },
+      ...(available.length
+        ? available.map((option) => ({
+            key: `${PAGE_MENU_SPECIAL_PREFIX}${option.type}`,
+            text: option.text,
+            icon: SPECIAL_FIELD_ICONS[option.type] ?? 'si-user',
+          }))
+        : [{ key: 'none', text: 'All special fields added', disabled: true }]),
+    ];
+  });
 
   constructor() {
     // Drop a selection that no longer exists (removed, or the band changed).
@@ -185,6 +264,14 @@ export class ReportCanvasComponent {
       const oid = this.selectedOid();
       if (oid !== null && !this.bandItems().some((i) => i.OID === oid)) {
         this.selectedOid.set(null);
+      }
+    });
+    // Focus and select the inline label input as soon as it renders.
+    effect(() => {
+      const field = this.labelInputRef()?.nativeElement;
+      if (field) {
+        field.focus();
+        field.select();
       }
     });
   }
@@ -202,8 +289,36 @@ export class ReportCanvasComponent {
   }
 
   selectSection(section: CanvasSection): void {
+    const changed = this.activeSection()?.item.OID !== section.item.OID;
+    this.cancelLabelEdit();
     this.activeSectionOid.set(section.item.OID);
     this.selectedOid.set(null);
+    this.pageMenuOpen.set(false);
+    // The open drawer follows the band (formulas and placed fields are per band); a page band has no drawer.
+    if (changed && this.pickerOpen()) {
+      if (this.isPageBand()) {
+        this.closeAddField();
+      } else {
+        this.loadPickerFormulas();
+      }
+    }
+  }
+
+  /** The collapsed nav's icon per band (prototype SECTION_ICONS); sort-created group bands get a stack. */
+  sectionIcon(section: CanvasSection): string {
+    if (section.isGroup) {
+      return 'si-layers';
+    }
+    switch (section.name) {
+      case SectionName.PageHeader:
+        return 'si-panel-top';
+      case SectionName.GrandTotal:
+        return 'si-sigma';
+      case SectionName.PageFooter:
+        return 'si-panel-bottom';
+      default:
+        return 'si-rows';
+    }
   }
 
   toggleNav(): void {
@@ -243,9 +358,9 @@ export class ReportCanvasComponent {
       hasFontStyle(style, FontStyleFlag.Underline) ? 'underline' : '',
       hasFontStyle(style, FontStyleFlag.Strikeout) ? 'line-through' : '',
     ].filter((d) => !!d);
+    // Family and size stay the Alloy type scale on the canvas (see .scss); the item's own Font / FontSize are still
+    // persisted and edited in Field properties — they govern the compiled report, not the design surface.
     return {
-      'font-family': item.Font || 'inherit',
-      'font-size': `${item.FontSize ?? 10}pt`,
       'font-weight': hasFontStyle(style, FontStyleFlag.Bold) ? 'bold' : 'normal',
       'font-style': hasFontStyle(style, FontStyleFlag.Italic) ? 'italic' : 'normal',
       'text-decoration': decorations.length ? decorations.join(' ') : 'none',
@@ -397,11 +512,57 @@ export class ReportCanvasComponent {
     return toAlignment(this.selected()?.Justification) === toAlignment(code);
   }
 
-  toggleWrap(): void {
+  /** Word wrap (`WordWrap = true`) or Truncate (`false`) — two explicit buttons, as in the prototype. */
+  setWrap(wrap: boolean): void {
     const item = this.selected();
-    if (item && !this.readOnly()) {
-      this.emit(updateItem(this.report(), item.OID, { WordWrap: !item.WordWrap }));
+    if (item && !this.readOnly() && !!item.WordWrap !== wrap) {
+      this.emit(updateItem(this.report(), item.OID, { WordWrap: wrap }));
     }
+  }
+
+  alignOf(item: ReporTrackReportItem): string {
+    return toAlignment(item?.Justification);
+  }
+
+  /** The column being dragged by its grip — dimmed while the insert line tracks the drop point. */
+  isReordering(label: ReporTrackReportItem): boolean {
+    const d = this.drag();
+    return !!d?.active && d.mode === 'reorder' && d.oid === label.OID;
+  }
+
+  // ---- Inline label edit
+
+  /** Labels and free text carry editable text — the same items Field properties offers Display name for. */
+  isTextEditable(item: ReporTrackReportItem): boolean {
+    return item?.Type === ReportItemType.Label || item?.Type === ReportItemType.FreeText;
+  }
+
+  startLabelEdit(item: ReporTrackReportItem, event?: Event): void {
+    event?.stopPropagation();
+    if (this.readOnly() || !this.isTextEditable(item)) {
+      return;
+    }
+    this.selectedOid.set(item.OID);
+    this.editingValue.set(item.DisplayName ?? '');
+    this.editingOid.set(item.OID);
+  }
+
+  /** Enter / blur. An emptied label keeps its old text rather than leaving a blank column heading. */
+  commitLabelEdit(): void {
+    const oid = this.editingOid();
+    if (oid === null) {
+      return;
+    }
+    this.editingOid.set(null);
+    const item = itemsIn(this.report(), this.activeSection()?.item.OID ?? -1).find((i) => i.OID === oid);
+    const value = this.editingValue();
+    if (item && !this.readOnly() && value.trim() && value !== (item.DisplayName ?? '')) {
+      this.emit(updateItem(this.report(), oid, { DisplayName: value }));
+    }
+  }
+
+  cancelLabelEdit(): void {
+    this.editingOid.set(null);
   }
 
   readonly alignments = [
@@ -457,36 +618,73 @@ export class ReportCanvasComponent {
 
   // ---- Add field
 
-  openAddField(): void {
-    const section = this.activeSection();
-    if (!section || this.readOnly()) {
+  /** "+ Add field" — the page-band dropdown, or the in-canvas field navigator drawer (prototype DetailsFieldNavigator). */
+  toggleAddField(): void {
+    if (this.isPageBand()) {
+      this.pageMenuOpen.update((open) => !open && !this.readOnly());
       return;
     }
-    const tabular = this.isTabular();
-    const detail = section.name === SectionName.Details;
+    if (this.pickerOpen()) {
+      this.closeAddField();
+      return;
+    }
+    if (!this.activeSection() || this.readOnly()) {
+      return;
+    }
+    this.pickerOpen.set(true);
+    this.loadPickerFormulas();
+  }
+
+  closeAddField(): void {
+    this.pickerOpen.set(false);
+    this.formulaLoad?.unsubscribe();
+  }
+
+  /** Details takes detail formulas, the other bands group formulas (`ReporTrack.vb:8727-8731`) — reloaded per band. */
+  private loadPickerFormulas(): void {
+    const section = this.activeSection();
+    this.formulaLoad?.unsubscribe();
+    this.pickerFormulas.set([]);
     const sources = (this.report()?.DataSources ?? []).map(schemaTableOf);
-    const formulas$ = sources.length
-      ? this.reportingService.getAvailableFormulas(sources, detail).pipe(catchError(() => of([])))
-      : of([]);
-    formulas$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((formulas) => {
-      const ref = this.modalService.show(
-        AddFieldModalComponent,
-        Utilities.getModalOptions<AddFieldModalComponent>(
-          {
-            bandName: this.sectionLabel(section),
-            trees: this.trees() ?? [],
-            placedKeys: placedKeysIn(this.report(), section.item.OID),
-            specialFields: specialFieldsForBand(section.name, tabular),
-            allowText: !tabular,
-            formulas,
-          },
-          'modal-xl rde-add-field-dialog'
-        )
-      );
-      ref.content?.chosen
-        ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
-        ?.subscribe((choice: AddFieldChoice) => this.place(section, choice));
-    });
+    if (!section || !sources.length) {
+      this.pickerFormulasLoading.set(false);
+      return;
+    }
+    this.pickerFormulasLoading.set(true);
+    this.formulaLoad = this.reportingService
+      .getAvailableFormulas(sources, section.name === SectionName.Details)
+      .pipe(
+        catchError(() => of([])),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((formulas) => {
+        this.pickerFormulas.set(formulas ?? []);
+        this.pickerFormulasLoading.set(false);
+      });
+  }
+
+  onPageMenuSelected(event: Event): void {
+    const key = String((event as CustomEvent<string | number>).detail ?? '');
+    this.pageMenuOpen.set(false);
+    if (key === PAGE_MENU_TEXT_KEY) {
+      this.onFieldChosen({ kind: 'text' });
+      return;
+    }
+    if (key.startsWith(PAGE_MENU_SPECIAL_PREFIX)) {
+      const type = key.slice(PAGE_MENU_SPECIAL_PREFIX.length);
+      const option = this.pickerSpecialFields().find((o) => String(o.type) === type);
+      if (option) {
+        this.onFieldChosen({ kind: 'special', option });
+      }
+    }
+  }
+
+  onFieldChosen(choice: AddFieldChoice): void {
+    const section = this.activeSection();
+    if (section && !this.readOnly()) {
+      this.place(section, choice);
+    }
   }
 
   private place(section: CanvasSection, choice: AddFieldChoice): void {

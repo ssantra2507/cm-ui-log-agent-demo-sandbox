@@ -12,6 +12,7 @@
         <span class="nav-title">Sections</span>
       }
       <sympl-icon-button
+class="compact-icon-button"
         [icon]="navCollapsed() ? 'si-chevron-right' : 'si-chevron-left'"
         size="sm"
         [attr.aria-label]="navCollapsed() ? 'Expand sections' : 'Collapse sections'"
@@ -19,26 +20,31 @@
         (click)="toggleNav()"
       ></sympl-icon-button>
     </div>
-    @if (!navCollapsed()) {
-      <ul class="nav-list" role="list">
-        @for (section of sections(); track section.item.OID; let i = $index) {
-          <li>
-            <button
-              type="button"
-              class="nav-item"
-              [class.active]="activeSection()?.item.OID === section.item.OID"
-              [class.group]="section.isGroup"
-              [attr.aria-current]="activeSection()?.item.OID === section.item.OID ? 'true' : null"
-              [attr.data-testid]="testIds.section + '-' + i"
-              (click)="selectSection(section)"
-            >
+    <!-- Collapsed: the same list as icon-only buttons (prototype SECTION_ICONS), the name on hover and for AT. -->
+    <ul class="nav-list" role="list">
+      @for (section of sections(); track section.item.OID; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="nav-item"
+            [class.active]="activeSection()?.item.OID === section.item.OID"
+            [class.group]="section.isGroup"
+            [attr.aria-current]="activeSection()?.item.OID === section.item.OID ? 'true' : null"
+            [attr.aria-label]="navCollapsed() ? sectionLabel(section) : null"
+            [attr.title]="navCollapsed() ? sectionLabel(section) : null"
+            [attr.data-testid]="testIds.section + '-' + i"
+            (click)="selectSection(section)"
+          >
+            @if (navCollapsed()) {
+              <sympl-icon [name]="sectionIcon(section)" size="sm"></sympl-icon>
+            } @else {
               <span class="nav-name">{{ sectionLabel(section) }}</span>
               <span class="nav-count">{{ countOf(section) || 'Empty' }}</span>
-            </button>
-          </li>
-        }
-      </ul>
-    }
+            }
+          </button>
+        </li>
+      }
+    </ul>
   </nav>
 
   <div class="band-area flex-grow-1">
@@ -52,125 +58,267 @@
           }
         </div>
         @if (!readOnly()) {
-          <sympl-secondary-button icon="si-plus" text="Add field" size="sm" [attr.data-testid]="testIds.addField" (click)="openAddField()"></sympl-secondary-button>
+          <!-- Page Header / Footer: a Text + special-fields dropdown overlay. Every other band: toggles the field
+               navigator drawer beside the canvas. Tinted while either is open. -->
+          <sympl-secondary-button
+            #addFieldButton
+            icon="si-plus"
+            text="Add field"
+            size="sm"
+            [class.add-field-active]="pickerOpen() || pageMenuOpen()"
+            [attr.aria-haspopup]="isPageBand() ? 'menu' : null"
+            [attr.aria-expanded]="isPageBand() ? pageMenuOpen() : pickerOpen()"
+            [attr.data-testid]="testIds.addField"
+            (click)="toggleAddField()"
+          ></sympl-secondary-button>
+          @if (isPageBand()) {
+            <sympl-contextual-menu
+              class="add-field-menu"
+              aria-label="Add field options"
+              directional-hint="bottom-end"
+              [maxHeight]="'20rem'"
+              [target]="addFieldButton"
+              [items]="pageBandMenu()"
+              [visible]="pageMenuOpen()"
+              [attr.data-testid]="testIds.addFieldMenu"
+              (selected)="onPageMenuSelected($event)"
+              (menuClose)="pageMenuOpen.set(false)"
+            ></sympl-contextual-menu>
+          }
         }
       </div>
 
-      <!-- Card toolbar: alignment (Justification N/C/F), wrap, order by (Details), properties, remove. -->
-      @if (selected(); as card) {
-        <div class="card-toolbar d-flex align-items-center gap-1" role="toolbar" aria-label="Field actions" [attr.data-testid]="testIds.toolbar">
-          @for (align of alignments; track align.code) {
-            <sympl-icon-button
-              [icon]="align.icon"
-              size="sm"
-              [class.pressed]="isAligned(align.code)"
-              [attr.aria-pressed]="isAligned(align.code)"
-              [attr.aria-label]="align.label"
-              [attr.data-testid]="align.testId"
-              [attr.disabled]="readOnly() ? '' : null"
-              (click)="setAlignment(align.code)"
-            ></sympl-icon-button>
-          }
-          <sympl-toggle
-            textOn="Wrap"
-            textOff="Truncate"
-            [value]="!!card.WordWrap"
-            [disabled]="readOnly()"
-            [attr.data-testid]="testIds.wrap"
-            (symplvalue)="toggleWrap()"
-          ></sympl-toggle>
-          @if (canOrderBySelected()) {
-            <sympl-icon-button icon="si-arrow-up-down" size="sm" aria-label="Order by this field" [attr.data-testid]="testIds.orderByField" [attr.disabled]="readOnly() ? '' : null" (click)="orderBySelected()"></sympl-icon-button>
-          }
-          <sympl-icon-button icon="si-settings-2" size="sm" aria-label="Field properties" [attr.data-testid]="testIds.properties" (click)="openProperties()"></sympl-icon-button>
-          @if (!readOnly()) {
-            <sympl-icon-button icon="si-trash" size="sm" aria-label="Remove field" class="critical" [attr.data-testid]="testIds.remove" (click)="removeSelected()"></sympl-icon-button>
-          }
-        </div>
-      }
+      <!-- Canvas + the Add field drawer, side by side: the canvas compresses beside it rather than being overlaid. -->
+      <div class="band-body d-flex">
+        <div class="band-viewport">
+          <!-- Full-screen toggle floats over the canvas background, top-right — outside the scroller so it stays put. -->
+          <sympl-icon-button
+class="compact-icon-button fullscreen-toggle"
+            [icon]="fullscreen() ? 'si-minimize-2' : 'si-maximize-2'"
+            size="sm"
+            [attr.aria-label]="fullscreen() ? 'Exit full screen' : 'Full screen'"
+            [attr.data-testid]="testIds.fullscreen"
+            (click)="toggleFullscreen()"
+          ></sympl-icon-button>
+          <div class="band-scroll">
+            <div
+              #band
+              class="band"
+              [class.tabular]="isTabular()"
+              [style.width.px]="pageWidthPx()"
+              [style.min-height.px]="bandHeightPx()"
+              [attr.data-testid]="testIds.band"
+              (mousedown)="selectedOid.set(null)"
+            >
+              <!-- Page edge, margin lines and boundary caption. -->
+              <span class="margin-line" [style.left.px]="marginLeftPx()" aria-hidden="true"></span>
+              <span class="margin-line" [style.left.px]="marginRightPx()" aria-hidden="true"></span>
+              <span class="page-edge-label">
+                <span class="page-edge-caption">Page edge</span>
+                <span class="page-edge-size">{{ pageSizeLabel() }}</span>
+              </span>
 
-      <div class="band-viewport">
-        <!-- Full-screen toggle floats over the canvas background, top-right — outside the scroller so it stays put. -->
-        <sympl-icon-button
-          class="fullscreen-toggle"
-          [icon]="fullscreen() ? 'si-minimize-2' : 'si-maximize-2'"
-          size="sm"
-          [attr.aria-label]="fullscreen() ? 'Exit full screen' : 'Full screen'"
-          [attr.data-testid]="testIds.fullscreen"
-          (click)="toggleFullscreen()"
-        ></sympl-icon-button>
-        <div class="band-scroll">
-          <div
-            #band
-            class="band"
-            [class.tabular]="isTabular()"
-            [style.width.px]="pageWidthPx()"
-            [style.min-height.px]="bandHeightPx()"
-            [attr.data-testid]="testIds.band"
-            (mousedown)="selectedOid.set(null)"
-          >
-            <!-- Page edge, margin lines and boundary caption. -->
-            <span class="margin-line" [style.left.px]="marginLeftPx()" aria-hidden="true"></span>
-            <span class="margin-line" [style.left.px]="marginRightPx()" aria-hidden="true"></span>
-            <span class="page-edge-label">
-              <span class="page-edge-caption">Page edge</span>
-              <span class="page-edge-size">{{ pageSizeLabel() }}</span>
-            </span>
-  
-            @if (isTabular()) {
-              <div class="columns d-flex" [style.margin-left.px]="marginLeftPx()">
-                @for (column of columns(); track column.label.OID; let i = $index) {
-                  @if (insertIndex() === i) {
+              @if (isTabular()) {
+                <div class="columns d-flex" [style.margin-left.px]="marginLeftPx()">
+                  @for (column of columns(); track column.label.OID; let i = $index) {
+                    @if (insertIndex() === i) {
+                      <span class="insert-line" aria-hidden="true"></span>
+                    }
+                    <div
+                      class="column"
+                      [class.selected]="selectedOid() === column.label.OID || selectedOid() === column.data?.OID"
+                      [class.dragging]="isReordering(column.label)"
+                      [style.width.px]="columnWidth(column.label)"
+                      [attr.data-column-index]="i"
+                      [attr.data-testid]="testIds.column + '-' + i"
+                    >
+                      <!-- The column's text formatter floats just above it while its label or data cell is selected. -->
+                      @if (selected(); as card) {
+                        @if (card.OID === column.label.OID || card.OID === column.data?.OID) {
+                          <ng-container [ngTemplateOutlet]="cardToolbar" [ngTemplateOutletContext]="{ $implicit: card, below: false }"></ng-container>
+                        }
+                      }
+                      @if (!readOnly()) {
+                        <!-- Drag handle — spans label and data, the only reorder grip (prototype DetailsBandRow). -->
+                        <span
+                          class="drag-handle"
+                          role="button"
+                          aria-label="Drag to reorder column"
+                          title="Drag to reorder"
+                          [attr.data-testid]="testIds.dragHandle + '-' + i"
+                          (mousedown)="startReorder(column.label, i, $event)"
+                        ><sympl-icon name="si-grip-vertical" size="xs"></sympl-icon></span>
+                      }
+                      <div
+                        class="column-label"
+                        [class.selected]="selectedOid() === column.label.OID"
+                        [ngStyle]="cardStyle(column.label)"
+                        (mousedown)="select(column.label, $event)"
+                        (dblclick)="startLabelEdit(column.label, $event)"
+                      >
+                        <ng-container [ngTemplateOutlet]="editableText" [ngTemplateOutletContext]="{ $implicit: column.label, index: i }"></ng-container>
+                      </div>
+                      @if (column.data; as data) {
+                        <div class="column-data" [class.selected]="selectedOid() === data.OID" [ngStyle]="cardStyle(data)" (mousedown)="select(data, $event)">
+                          <span class="cell-text">{{ cardText(data) }}</span>
+                        </div>
+                      }
+                      @if (!readOnly()) {
+                        <span class="resize-handle" role="separator" aria-label="Resize column" (mousedown)="startResize(column.label, $event)"></span>
+                      }
+                    </div>
+                  }
+                  @if (insertIndex() === columns().length) {
                     <span class="insert-line" aria-hidden="true"></span>
                   }
+                </div>
+                @if (!columns().length) {
+                  <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
+                }
+              } @else {
+                @for (item of bandItems(); track item.OID; let i = $index) {
                   <div
-                    class="column"
-                    [class.selected]="selectedOid() === column.label.OID || selectedOid() === column.data?.OID"
-                    [style.width.px]="columnWidth(column.label)"
-                    [attr.data-column-index]="i"
-                    [attr.data-testid]="testIds.column + '-' + i"
+                    class="canvas-card"
+                    [class.selected]="selectedOid() === item.OID"
+                    [class.editable]="isTextEditable(item)"
+                    [style.left.px]="cardLeft(item)"
+                    [style.top.px]="cardTop(item)"
+                    [style.width.px]="cardWidth(item)"
+                    [style.min-height.px]="cardHeight(item)"
+                    [ngStyle]="cardStyle(item)"
+                    [attr.data-testid]="testIds.card + '-' + i"
+                    (mousedown)="startMove(item, $event)"
+                    (dblclick)="startLabelEdit(item, $event)"
                   >
-                    <div class="column-label" [ngStyle]="cardStyle(column.label)" (mousedown)="startReorder(column.label, i, $event)">{{ cardText(column.label) }}</div>
-                    @if (column.data; as data) {
-                      <div class="column-data" [ngStyle]="cardStyle(data)" (mousedown)="select(data, $event)">{{ cardText(data) }}</div>
+                    @if (selectedOid() === item.OID) {
+                      <!-- Above the card, or below it when the card sits against the top of the band. -->
+                      <ng-container [ngTemplateOutlet]="cardToolbar" [ngTemplateOutletContext]="{ $implicit: item, below: cardTop(item) < 44 }"></ng-container>
                     }
+                    <ng-container [ngTemplateOutlet]="editableText" [ngTemplateOutletContext]="{ $implicit: item, index: i }"></ng-container>
                     @if (!readOnly()) {
-                      <span class="resize-handle" role="separator" aria-label="Resize column" (mousedown)="startResize(column.label, $event)"></span>
+                      <span class="resize-handle" role="separator" aria-label="Resize field" (mousedown)="startResize(item, $event)"></span>
                     }
                   </div>
+                } @empty {
+                  <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
                 }
-                @if (insertIndex() === columns().length) {
-                  <span class="insert-line" aria-hidden="true"></span>
-                }
-              </div>
-              @if (!columns().length) {
-                <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
               }
-            } @else {
-              @for (item of bandItems(); track item.OID; let i = $index) {
-                <div
-                  class="card"
-                  [class.selected]="selectedOid() === item.OID"
-                  [style.left.px]="cardLeft(item)"
-                  [style.top.px]="cardTop(item)"
-                  [style.width.px]="cardWidth(item)"
-                  [style.min-height.px]="cardHeight(item)"
-                  [ngStyle]="cardStyle(item)"
-                  [attr.data-testid]="testIds.card + '-' + i"
-                  (mousedown)="startMove(item, $event)"
-                >
-                  {{ cardText(item) }}
-                  @if (!readOnly()) {
-                    <span class="resize-handle" role="separator" aria-label="Resize field" (mousedown)="startResize(item, $event)"></span>
-                  }
-                </div>
-              } @empty {
-                <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
-              }
-            }
+            </div>
           </div>
         </div>
+
+        @if (pickerOpen() && !readOnly()) {
+          <cm-app-rde-field-navigator
+            [trees]="trees()"
+            [placedKeys]="pickerPlacedKeys()"
+            [formulas]="pickerFormulas()"
+            [formulasLoading]="pickerFormulasLoading()"
+            [allowText]="!isTabular()"
+            [specialFields]="pickerSpecialFields()"
+            (chosen)="onFieldChosen($event)"
+            (closed)="closeAddField()"
+          ></cm-app-rde-field-navigator>
+        }
       </div>
     }
   </div>
 </div>
+
+
+<!-- Text formatter — floats just above the selected item (prototype CardToolbar): alignment (Justification N/C/F) |
+     wrap / truncate | order by (Details data) | properties | remove. -->
+<ng-template #cardToolbar let-card let-below="below">
+  <div
+    class="card-toolbar d-flex align-items-center"
+    [class.below]="below"
+    role="toolbar"
+    aria-label="Field actions"
+    [attr.data-testid]="testIds.toolbar"
+    (mousedown)="$event.stopPropagation()"
+    (dblclick)="$event.stopPropagation()"
+  >
+    @for (align of alignments; track align.code) {
+      <sympl-icon-button
+class="compact-icon-button"
+        [icon]="align.icon"
+        size="sm"
+        [class.pressed]="isAligned(align.code)"
+        [attr.aria-pressed]="isAligned(align.code)"
+        [attr.aria-label]="align.label"
+        [attr.title]="align.label"
+        [attr.data-testid]="align.testId"
+        [attr.disabled]="readOnly() ? '' : null"
+        (click)="setAlignment(align.code)"
+      ></sympl-icon-button>
+    }
+    <span class="toolbar-divider" aria-hidden="true"></span>
+    <sympl-icon-button
+class="compact-icon-button"
+      icon="si-wrap-text"
+      size="sm"
+      aria-label="Word wrap"
+      title="Word wrap"
+      [class.pressed]="!!card.WordWrap"
+      [attr.aria-pressed]="!!card.WordWrap"
+      [attr.data-testid]="testIds.wrap"
+      [attr.disabled]="readOnly() ? '' : null"
+      (click)="setWrap(true)"
+    ></sympl-icon-button>
+    <sympl-icon-button
+class="compact-icon-button"
+      icon="si-minimize-2"
+      size="sm"
+      aria-label="Truncate"
+      title="Truncate"
+      [class.pressed]="!card.WordWrap"
+      [attr.aria-pressed]="!card.WordWrap"
+      [attr.data-testid]="testIds.truncate"
+      [attr.disabled]="readOnly() ? '' : null"
+      (click)="setWrap(false)"
+    ></sympl-icon-button>
+    @if (canOrderBySelected()) {
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <sympl-icon-button class="compact-icon-button" icon="si-arrow-up-down" size="sm" aria-label="Order by this field" title="Order by this field" [attr.data-testid]="testIds.orderByField" [attr.disabled]="readOnly() ? '' : null" (click)="orderBySelected()"></sympl-icon-button>
+    }
+    <span class="toolbar-divider" aria-hidden="true"></span>
+    <sympl-icon-button class="compact-icon-button" icon="si-settings-2" size="sm" aria-label="Field properties" title="Field properties" [attr.data-testid]="testIds.properties" (click)="openProperties()"></sympl-icon-button>
+    @if (!readOnly()) {
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <sympl-icon-button class="compact-icon-button critical" icon="si-trash" size="sm" aria-label="Remove field" title="Remove field" [attr.data-testid]="testIds.remove" (click)="removeSelected()"></sympl-icon-button>
+    }
+  </div>
+</ng-template>
+
+<!-- A card / label's text. Labels and free text edit inline — pencil or double-click; Enter / blur saves, Escape cancels. -->
+<ng-template #editableText let-item let-index="index">
+  @if (editingOid() === item.OID) {
+    <input
+      #labelInput
+      type="text"
+      class="label-input"
+      aria-label="Label text"
+      [value]="editingValue()"
+      [style.text-align]="alignOf(item)"
+      [attr.data-testid]="testIds.labelInput"
+      (input)="editingValue.set($any($event.target).value)"
+      (keydown.enter)="$event.preventDefault(); commitLabelEdit()"
+      (keydown.escape)="$event.stopPropagation(); cancelLabelEdit()"
+      (blur)="commitLabelEdit()"
+      (mousedown)="$event.stopPropagation()"
+      (dblclick)="$event.stopPropagation()"
+    />
+  } @else {
+    <span class="cell-text">{{ cardText(item) }}</span>
+    @if (isTextEditable(item) && !readOnly()) {
+      <button
+        type="button"
+        class="edit-label"
+        aria-label="Edit label"
+        title="Edit label"
+        [attr.data-testid]="testIds.editLabel + '-' + index"
+        (mousedown)="$event.stopPropagation()"
+        (click)="startLabelEdit(item, $event)"
+      ><sympl-icon name="si-pencil" size="xs"></sympl-icon></button>
+    }
+  }
+</ng-template>

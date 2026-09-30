@@ -1,0 +1,213 @@
+<aside class="field-navigator d-flex" aria-label="Add field" [attr.data-testid]="testIds.drawer">
+  <!-- Left pane: sources (recursive — every ChildDataSources level, D-37), Formulas, and Text & special fields. -->
+  <div class="nav-pane d-flex flex-column">
+    <div class="pane-header d-flex align-items-center justify-content-between">
+      <span class="pane-title">Fields</span>
+      <sympl-icon-button class="compact-icon-button" icon="si-x" size="sm" aria-label="Close add field" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon-button>
+    </div>
+    <div class="pane-scroll">
+      @if (!roots().length) {
+        <p class="pane-empty">No data sources added.</p>
+      }
+      <!-- Native rows, not sympl-tree-list-item: its text is fixed at 0.875rem inside its shadow root (no part or custom
+           property), too large for long source names in a 165px column. Same approach as the canvas section nav. -->
+      <ul class="tree-root" role="tree" aria-label="Data sources">
+        @for (root of roots(); track sourceKey(root); let i = $index) {
+          <ng-container [ngTemplateOutlet]="sourceNode" [ngTemplateOutletContext]="{ $implicit: root, level: 0, path: [], index: i }"></ng-container>
+        }
+        <li role="none">
+          <div class="tree-row" [style.--level]="0">
+            <span class="tree-toggle-spacer" aria-hidden="true"></span>
+            <button
+              type="button"
+              role="treeitem"
+              class="tree-label"
+              [class.selected]="!searching() && selectedKey() === 'formulas'"
+              [attr.aria-selected]="!searching() && selectedKey() === 'formulas'"
+              [attr.data-testid]="testIds.formulas"
+              (click)="selectFormulas()"
+            >
+              <sympl-icon name="si-function-square" size="sm"></sympl-icon>
+              <span class="tree-text">Formulas</span>
+            </button>
+          </div>
+        </li>
+        @if (showRegular()) {
+          <li role="none">
+            <div class="tree-row" [style.--level]="0">
+              <span class="tree-toggle-spacer" aria-hidden="true"></span>
+              <button
+                type="button"
+                role="treeitem"
+                class="tree-label"
+                [class.selected]="!searching() && selectedKey() === 'regular'"
+                [attr.aria-selected]="!searching() && selectedKey() === 'regular'"
+                [attr.data-testid]="testIds.regular"
+                (click)="selectRegular()"
+              >
+                <sympl-icon name="si-type" size="sm"></sympl-icon>
+                <span class="tree-text">Text &amp; special fields</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <!-- Right pane: global search, or the selected node's contents. Each row adds on click; the drawer stays open. -->
+  <div class="list-pane d-flex flex-column">
+    <div class="pane-header search-header">
+      <sympl-search-box
+        label="Search all fields"
+        placeholder="Search all fields…"
+        [value]="term()"
+        [attr.data-testid]="testIds.search"
+        (symplvalue)="onSearch($event)"
+        (clear)="onSearchCleared()"
+      ></sympl-search-box>
+    </div>
+    <div class="pane-scroll">
+      @if (searching()) {
+        @for (result of results(); track key(result.field) + '|' + result.breadcrumb; let i = $index) {
+          <ng-container
+            [ngTemplateOutlet]="fieldRow"
+            [ngTemplateOutletContext]="{ $implicit: result.field, source: result.source, path: result.sourcePath, crumb: result.breadcrumb, testId: testIds.result + '-' + i }"
+          ></ng-container>
+        } @empty {
+          <p class="pane-empty" [attr.data-testid]="testIds.empty">No fields match "{{ term().trim() }}".</p>
+        }
+      } @else {
+        @switch (selection()?.kind) {
+          @case ('source') {
+            @if (selection(); as sel) {
+              @if (sel.kind === 'source') {
+                @for (field of sel.source.Fields ?? []; track key(field); let i = $index) {
+                  <ng-container
+                    [ngTemplateOutlet]="fieldRow"
+                    [ngTemplateOutletContext]="{ $implicit: field, source: sel.source, path: sel.path, crumb: '', testId: testIds.field + '-' + i }"
+                  ></ng-container>
+                } @empty {
+                  <p class="pane-empty" [attr.data-testid]="testIds.empty">No fields available.</p>
+                }
+              }
+            }
+          }
+          @case ('formulas') {
+            @if (formulasLoading()) {
+              <p class="pane-empty">Loading formulas…</p>
+            } @else {
+              @for (formula of formulas(); track formula.OID; let i = $index) {
+                <button type="button" class="field-row" [attr.data-testid]="testIds.formula + '-' + i" (click)="addFormula(formula)">
+                  <span class="row-text d-flex align-items-center">
+                    <sympl-icon name="si-function-square" size="sm"></sympl-icon>
+                    <span class="row-name">{{ formula.DisplayName }}</span>
+                  </span>
+                  <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
+                </button>
+              } @empty {
+                <p class="pane-empty" [attr.data-testid]="testIds.empty">No formulas are available for this band.</p>
+              }
+            }
+          }
+          @case ('regular') {
+            @if (allowText()) {
+              <button type="button" class="field-row" [attr.data-testid]="testIds.text" (click)="addText()">
+                <span class="row-text d-flex align-items-center">
+                  <sympl-icon name="si-type" size="sm"></sympl-icon>
+                  <span class="row-name">Text</span>
+                </span>
+                <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
+              </button>
+            }
+            @for (option of specialFields(); track option.type; let i = $index) {
+              <button type="button" class="field-row" [attr.data-testid]="testIds.special + '-' + i" (click)="addSpecial(option)">
+                <span class="row-text d-flex align-items-center">
+                  <span class="row-name">{{ option.text }}</span>
+                </span>
+                <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
+              </button>
+            }
+          }
+          @default {
+            <p class="pane-hint" [attr.data-testid]="testIds.empty">Select a source or folder on the left to browse fields.</p>
+          }
+        }
+      }
+    </div>
+  </div>
+</aside>
+
+<!-- One source row + (when open) its subtables. Selecting shows its fields on the right; the chevron expands. -->
+<ng-template #sourceNode let-ds let-level="level" let-path="path" let-index="index">
+  <li role="none">
+    <div class="tree-row" [style.--level]="level">
+      @if (hasSubtables(ds)) {
+        <button
+          type="button"
+          class="tree-toggle"
+          [attr.aria-label]="(isOpen(ds, level) ? 'Collapse ' : 'Expand ') + ds.DisplayName"
+          [attr.aria-expanded]="isOpen(ds, level)"
+          (click)="setOpen(ds, level, !isOpen(ds, level))"
+        >
+          <sympl-icon [name]="isOpen(ds, level) ? 'si-chevron-down' : 'si-chevron-right'" size="sm"></sympl-icon>
+        </button>
+      } @else {
+        <span class="tree-toggle-spacer" aria-hidden="true"></span>
+      }
+      <button
+        type="button"
+        role="treeitem"
+        class="tree-label"
+        [class.selected]="!searching() && selectedKey() === sourceKey(ds)"
+        [attr.aria-selected]="!searching() && selectedKey() === sourceKey(ds)"
+        [attr.title]="ds.DisplayName"
+        [attr.data-testid]="level === 0 ? testIds.source + '-' + index : null"
+        (click)="selectSource(ds, path)"
+      >
+        @if (level === 0) {
+          <sympl-icon name="si-layout-grid" size="sm"></sympl-icon>
+        }
+        <span class="tree-text">{{ ds.DisplayName }}</span>
+      </button>
+    </div>
+    @if (hasSubtables(ds) && isOpen(ds, level)) {
+      <ul role="group">
+        @for (child of ds.ChildDataSources ?? []; track sourceKey(child)) {
+          <ng-container
+            [ngTemplateOutlet]="sourceNode"
+            [ngTemplateOutletContext]="{ $implicit: child, level: level + 1, path: path.concat([ds]) }"
+          ></ng-container>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>
+
+<!-- One addable field. Placed fields are really disabled (D-36); traversal fields stay addable and are marked. -->
+<ng-template #fieldRow let-field let-source="source" let-path="path" let-crumb="crumb" let-testId="testId">
+  <button
+    type="button"
+    class="field-row"
+    [disabled]="isDisabled(field)"
+    [attr.aria-label]="isDisabled(field) ? field.DisplayName + ' (already added)' : 'Add ' + field.DisplayName"
+    [attr.title]="crumb ? field.DisplayName + ' — ' + crumb : field.DisplayName"
+    [attr.data-testid]="testId"
+    (click)="pickField(source, path, field)"
+  >
+    <span class="row-text d-flex align-items-center">
+      @if (traversable(field)) {
+        <sympl-icon name="si-link" size="sm"></sympl-icon>
+      }
+      <span class="d-flex flex-column row-labels">
+        <span class="row-name">{{ field.DisplayName }}</span>
+        @if (crumb) {
+          <span class="row-crumb">{{ crumb }}</span>
+        }
+      </span>
+    </span>
+    @if (!isDisabled(field)) {
+      <span class="row-add" aria-hidden="true"><sympl-icon name="si-plus" size="sm"></sympl-icon>Add</span>
+    }
+  </button>
+</ng-template>
