@@ -260,10 +260,18 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
  * One line per row, with the overflow ellipsised and the full value on the CF-022 hover tooltip — the
  * same treatment as the equivalent grid in Patient Explorer. No fixed row `height`: that was only ever
  * needed to keep rows in step with `virtualScrollItemSize`, and the grid is no longer windowed.
+ *
+ * Excludes `.indicator-col`/`.open-col` (`:not(...)` below) — those two are icon-only with a
+ * permanently blank header (see their own rules) and never carry text to truncate. Squeeze either
+ * column's already-tiny 32px width further — which the pane's own width does the moment the Favorites
+ * rail opens and narrows it — and `text-overflow: ellipsis` on an empty cell paints a stray "…" dot in
+ * the corner even though there is no text overflowing, because the ellipsis glyph is a paint decision
+ * made from the box's overflow state, not from whether there is content to elide. Reported live: an
+ * orange-ish dot appearing at the foot of this grid specifically when Favorites opens.
  */
 .record-episodes-pane ::ng-deep .record-delete-episodes-grid {
-  td,
-  th {
+  td:not(.indicator-col):not(.open-col),
+  th:not(.indicator-col):not(.open-col) {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

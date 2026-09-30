@@ -238,9 +238,18 @@
             click, which must keep selecting the delete target — see the class doc and
             `onOpenRowClick`'s note. Disabled, with its own tooltip, for a Focus episode (not yet wired
             — `isFocusEpisode`) or a privacy-blocked field (`isRowOpenDisabled`).
+
+            `#openTooltip="bs-tooltip"` + the explicit `.hide()` before `onOpenRowClick` navigates: this
+            click routes to a different module (`navigateToFunction`), which can destroy this row before
+            the mouse ever leaves the button — there is no `mouseleave` to close a `container="body"`
+            tooltip that was portaled outside the row being destroyed, so without this it survives the
+            navigation and is left floating over wherever the user lands. Mirrors the same
+            template-ref-then-`.hide()` pattern `header.component.ts:222` already uses for its own
+            iPad tooltip dismissal.
           -->
           <td class="open-col">
             <sympl-icon-button
+              #openTooltip="bs-tooltip"
               icon="si-external-link"
               text=""
               size="xs"
@@ -252,7 +261,7 @@
               container="body"
               [adaptivePosition]="false"
               triggers="mouseenter:mouseleave"
-              (click)="$event.stopPropagation(); onOpenRowClick(row)"
+              (click)="$event.stopPropagation(); openTooltip.hide(); onOpenRowClick(row)"
               [attr.data-testid]="testIds.openRecordBtn + '-' + rowIndex"
             ></sympl-icon-button>
           </td>
