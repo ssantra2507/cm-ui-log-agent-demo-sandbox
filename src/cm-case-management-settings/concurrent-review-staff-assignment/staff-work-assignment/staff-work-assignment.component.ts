@@ -109,6 +109,8 @@ export interface StaffWorkAssignmentStorageEntity {
    * read rather than left to expire.
    */
   lockID?: number;
+  /** Whether the Work Assignment sidebar was open — true while it is showing, false once it is closed. */
+  isSideBar?: boolean;
 }
 
 /**
@@ -294,6 +296,20 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   private workAssignmentSidebarEnabled = false;
 
   /**
+   * Whether the user wants the drawer showing, persisted as `isSideBar` in `WORK_ASSIGNMENT_STORAGE_KEY`.
+   * Set true when the user opens an employee and false when they close the drawer; a restore or a return
+   * to the tab only puts the drawer back up while it is true. Starts true so a copy stored before this
+   * existed still restores with its drawer.
+   */
+  private isSideBar = true;
+
+  /**
+   * Set while the tab itself closes the drawer - the tab being left or torn down - so that close is not
+   * mistaken for the user's and `isSideBar` keeps what the user last chose.
+   */
+  private keepSideBarState = false;
+
+  /**
    * Whether this is the tab on screen. Every tab is handed its stored state when the pill is returned
    * to, so a restore arriving while another tab is showing must not force this tab's drawer open over
    * it. The employee is still restored; `onTabActivated` puts the drawer up on the next visit.
@@ -387,7 +403,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   override ngOnDestroy(): void {
     // Closing the pill destroys this tab, so this is the last chance to give the employee's record back.
     this.releaseLock();
-    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+    this.closeSidebarKeepingState();
     this.writeOwnState();
     super.ngOnDestroy();
   }
@@ -465,6 +481,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         : retained?.editedNodes,
       // Zero once the lock has been given back, so an ordinary teardown stores nothing to release.
       lockID: this.lockID || retained?.lockID || undefined,
+      isSideBar: this.isSideBar,
     };
   }
 
@@ -485,6 +502,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.sortColumn = state.sortColumn ?? this.sortColumn;
     this.sortAscending = state.sortAscending ?? this.sortAscending;
     this.currentPage = state.currentPage ?? this.currentPage;
+    this.isSideBar = state.isSideBar ?? this.isSideBar;
     this.restoreState = state;
     if (this.employees.length) {
       this.applyRestoreState();
@@ -533,20 +551,41 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * granted a lock of its own and the screen comes back editable.
    */
   private reopenEmployee(row: EmployeeGridRow, staleLockID: number | undefined): void {
+    // A restore, not the user clicking the row - `isSideBar` decides whether the drawer comes back up.
     if (!staleLockID) {
-      this.selectEmployee(row);
+      this.selectEmployee(row, false);
       return;
     }
     // Either way the employee is read: a release that fails leaves the record locked, which GetRules
     // reports the same way it reports anyone else's lock.
-    const reopen = (): void => this.selectEmployee(row);
+    const reopen = (): void => this.selectEmployee(row, false);
+    this.subSink.sink = this.apiCoreService
+      .unlockFunction({ LockID: staleLockID })
+      .subscribe({ next: reopen, error: reopen });
+  }
+
+  /**
+   * The tab is being switched away from. Closes the drawer without touching `isSideBar`, so coming back
+   * shows the drawer only if the user had left it open.
+   */
+  onTabDeactivated(): void {
+    this.isActive = false;
+    this.closeSidebarKeepingState();
+  }
+
+  /** Closes the drawer on the tab's own account, leaving the user's `isSideBar` choice as it was. */
+  private closeSidebarKeepingState(): void {
+    this.keepSideBarState = true;
+    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+    this.keepSideBarState = false;
   }
 
   /**
    * The tab has been switched back to. Leaving it closed the drawer, and the sidebar only re-reads the
-   * details it was showing when the open/closed status turns back on — so the drawer is reopened here.
-   * The employee, the drill-down step, and the facility that step was on were never cleared, so this
-   * pushes the same facility list back rather than making the user find their employee again.
+   * details it was showing when the open/closed status turns back on — so the drawer is reopened here,
+   * provided `isSideBar` says the user left it open. The employee, the drill-down step, and the facility
+   * that step was on were never cleared, so this pushes the same facility list back rather than making
+   * the user find their employee again.
    */
   onTabActivated(): void {
     // The shell calls this before its own `activeTab` changes, so the input has not caught up yet.
@@ -732,10 +771,18 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
   // ── Opening an employee ─────────────────────────────────────────────────────
 
-  /** Reads the employee's facilities and rules, then opens the drawer at the facility list. */
-  selectEmployee(row: EmployeeGridRow): void {
+  /**
+   * Reads the employee's facilities and rules, then opens the drawer at the facility list.
+   *
+   * @param userInitiated the user clicked the row, which always opens the drawer. A restore passes false,
+   *   so the drawer only comes back if `isSideBar` says it was left open.
+   */
+  selectEmployee(row: EmployeeGridRow, userInitiated = true): void {
     if (!row?.oid) {
       return;
+    }
+    if (userInitiated) {
+      this.isSideBar = true;
     }
     // Reopening the same employee keeps their in-progress edits; switching employee discards nothing,
     // because unsaved edits are keyed per facility/rule and only ever belong to one employee.
@@ -1119,7 +1166,15 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.subSink.sink = this.sidebarCommentsService.getWorkAssignmentSidebarStatus().subscribe((status: boolean) => {
       // Closing the drawer leaves the employee selected and their unsaved edits intact — the page
       // footer still owns the save, and clicking the row reopens the drawer where it left off.
+      const changed = this.workAssignmentSidebarEnabled !== status;
       this.workAssignmentSidebarEnabled = status;
+      // Keeps `isSideBar` in session storage in step with the drawer. Only on an actual open/close, so
+      // the status replayed on subscribe does not overwrite a stored copy before it has been restored,
+      // and not when the tab closed the drawer itself on the way out (`keepSideBarState`).
+      if (changed && !this.keepSideBarState) {
+        this.isSideBar = status;
+        this.writeOwnState();
+      }
       this.cdr.markForCheck();
     });
 
@@ -1632,8 +1687,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       return;
     }
     // Off screen the details are still pushed and the tab's copy kept current below; only the drawer
-    // itself waits for the tab to be shown. See `isActive`.
-    if (this.isActive) {
+    // itself waits for the tab to be shown (see `isActive`), and stays down once the user has closed it
+    // (see `isSideBar`) until they open an employee again.
+    if (this.isActive && this.isSideBar) {
       if (!this.authenticationService.getSideBarState()) {
         this.authenticationService.setSideBarState(true, false);
       }
