@@ -9,7 +9,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FieldType } from '@ngx-formly/core';
+import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { BehaviorSubject } from 'rxjs';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -23,7 +23,12 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   template: `
     <tabset class="formly-tabs" id="cm-formly-tabs" #userFieldFormTabs type="pills">
       @for (f of field.fieldGroup; track f; let index = $index) {
-      <tab [id]="f.id" [heading]="f.templateOptions.tabTitle" (selectTab)="this.onSelectTab(index)">
+      <tab
+        [id]="f.id"
+        [heading]="f.templateOptions.tabTitle"
+        [customClass]="isTabHidden(f) ? 'd-none' : ''"
+        (selectTab)="this.onSelectTab(index)"
+      >
         @if (activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])) {
         <div
           class="tab-body"
@@ -85,23 +90,35 @@ export class FormlyTabTypeComponent
     this.handleTabVisibilityCheck();
     for (let i = 0; i < this.field?.fieldGroup?.length; i++) {
       this.tabMapping[this.field?.fieldGroup[i]?.id] = i;
-      if (!this.field?.fieldGroup[i]?.hide) {
+      if (!this.isTabHidden(this.field?.fieldGroup[i])) {
         this.renderedTabs.push(i);
       }
     }
   }
 
   ngAfterContentChecked() {
-    if (this.field?.fieldGroup[this.tabIndex]?.hide) {
+    if (this.isTabHidden(this.field?.fieldGroup[this.tabIndex])) {
       this.selectFirstVisibleTab();
     }
+  }
+
+  /**
+   * Whether a tab is hidden by a rule. Bound to the tab's customClass so the header (and pane) are hidden by the template
+   * on the same change-detection pass the rule result lands in, instead of rendering and being hidden afterwards by the
+   * DOM-query hide in RulesService.applyTabDomVisibility.
+   * @param tabField the tab's formly field
+   * @returns true when the tab is hidden
+   */
+  isTabHidden(tabField: FormlyFieldConfig): boolean {
+    const fieldID = tabField?.id?.split('-')[1];
+    return !!tabField?.hide || (!!fieldID && this.ruleService.context?.theModel?.isVisible?.get(fieldID) === false);
   }
 
   /** selectFirstInvalidTab - A helper routine set the focus to the first tab that is invalid. */
   private selectFirstVisibleTab(): void {
     for (let i = 0; i < this.field?.fieldGroup?.length; i++) {
       let fieldGroup = this.field?.fieldGroup[i];
-      if (fieldGroup?.hide === false) {
+      if (!this.isTabHidden(fieldGroup)) {
         this.selectTab(i);
         break;
       }

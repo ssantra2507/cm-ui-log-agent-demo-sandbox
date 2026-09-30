@@ -1278,7 +1278,7 @@ export class RulesService {
       if (fieldValue === null && this.context?.formRawData?.Data) {
         const userFieldData = this.context?.formRawData?.Data.find((d) => d.FieldID === condition?.FieldID);
         if (userFieldData) {
-          fieldValue = userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+          fieldValue = this.getRawDataFieldValue(condition.FieldID, userFieldData);
         }
       }
     } else if (condition.ApplicationVariableOID) {
@@ -1287,6 +1287,33 @@ export class RulesService {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.GenericValue(fieldValue);
   }
+  /**
+   * Value of a field read from the saved data, shaped like the value its control would give once built.
+   * On a deferred User Fields tab the on-load rules can run before formly has created the controls; a single-select
+   * control's value is its item value / OID (LogicalValue), not the label (DisplayValue), so comparing the label would
+   * make the condition fail on load even though it passes once the control exists.
+   * @param fieldID field ID
+   * @param userFieldData saved data row of the field
+   * @returns the field value
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private getRawDataFieldValue(fieldID: string, userFieldData: UserFormFieldData): any {
+    const hasLogicalValue = userFieldData.LogicalValue !== null && userFieldData.LogicalValue !== undefined && userFieldData.LogicalValue !== '';
+    switch (this.context?.userFields?.get(fieldID)?.Type) {
+      case BaseFieldTypes.SelectSingleFromList:
+        if (hasLogicalValue) {
+          return userFieldData.LogicalValue;
+        }
+        break;
+      case BaseFieldTypes.SelectSingleFromLookup:
+        if (hasLogicalValue) {
+          return Number(userFieldData.LogicalValue);
+        }
+        break;
+    }
+    return userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private GenericValue(value: any): any {
     if (typeof value === 'string') {
