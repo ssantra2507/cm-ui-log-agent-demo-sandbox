@@ -37,7 +37,6 @@ import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SYSTEM_MANAGER_SECURITY_OID } from './tabs/system-tab/system-security-tree/system-security-tree.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -68,6 +67,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
+import { SYSTEM_MANAGER_SECURITY_OID } from './tabs/system-tab/system-security-tree/system-security-tree.component';
 import { UserDefinitionEmailGroupsTabComponent } from './tabs/email-groups-tab/email-groups-tab.component';
 import { UserDefinitionFacilitiesTabComponent } from './tabs/facilities-tab/facilities-tab.component';
 import { UserDefinitionIndicatorsTabComponent } from './tabs/indicators-tab/indicators-tab.component';
@@ -159,7 +159,7 @@ export class UserDefinitionComponent
   readonly testIds = UserDefinitionTestIds.detail;
   readonly TabId = UserDefinitionTabId;
   protected readonly context = signal<'U' | 'R'>('U');
-  readonly allTabs = computed(() => this.context() === 'U' ? USER_DEFINITION_TABS : ROLE_DEFINITION_TABS);
+  readonly allTabs = computed(() => (this.context() === 'U' ? USER_DEFINITION_TABS : ROLE_DEFINITION_TABS));
   readonly excludedTreeBranches = EXCLUDED_TREE_BRANCHES;
 
   protected readonly activeTabId = signal<UserDefinitionTabId>(USER_DEFINITION_TABS[0].id);
@@ -722,7 +722,6 @@ export class UserDefinitionComponent
       reviewers: lookup(UserDefinitionLookup.Reviewers),
     }).subscribe({
       next: (data) => {
-        const isRole = this.context() === 'R';
         this.securities.set(data.securities?.SystemSecurities ?? []);
         this.treeDefinitions.set(data.treeDefinitions?.TreeNodeDefinition ?? []);
         this.hasPasswordSecurityOnly.set(data.passwordOnly);
@@ -1198,11 +1197,7 @@ export class UserDefinitionComponent
         );
       },
       error: () => {
-        this.toastService.genericToast(
-          'Unable to check for a duplicate name',
-          'Try again before saving.',
-          'warning'
-        );
+        this.toastService.genericToast('Unable to check for a duplicate name', 'Try again before saving.', 'warning');
       },
     });
   }
@@ -1558,16 +1553,22 @@ export class UserDefinitionComponent
       Comments: this.stripCommentStagingMarker(`${header.Comments ?? ''}`),
 
       // Context-aware: User context has privacy/email/roles/dashboards, Role context has assigned users
-      PrivacyProfile: isRole ? (base.PrivacyProfile ?? { OID: 0, Name: '', Code: '' }) : this.term(tab1.PrivacyProfile),
-      EMailAddress: isRole ? (base.EMailAddress ?? '') : `${tab1.EMailAddress ?? ''}`,
-      AllowUserToChangePassword: isRole ? false : (tab1.AllowUserToChangePassword === true),
-      PatientLvlSecurity: isRole ? false : (tab1.PatientLvlSecurity === true),
-      Roles: isRole ? (base.Roles ?? []) : numbers(tab1.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
-      Dashboards: isRole ? (base.Dashboards ?? []) : numbers(tab1.DashboardOIDs).map((oid) => ({
-        Dashboard: this.lookupDashboard(this.dashboards(), oid),
-      })),
+      PrivacyProfile: isRole ? base.PrivacyProfile ?? { OID: 0, Name: '', Code: '' } : this.term(tab1.PrivacyProfile),
+      EMailAddress: isRole ? base.EMailAddress ?? '' : `${tab1.EMailAddress ?? ''}`,
+      AllowUserToChangePassword: isRole ? false : tab1.AllowUserToChangePassword === true,
+      PatientLvlSecurity: isRole ? false : tab1.PatientLvlSecurity === true,
+      Roles: isRole
+        ? base.Roles ?? []
+        : numbers(tab1.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
+      Dashboards: isRole
+        ? base.Dashboards ?? []
+        : numbers(tab1.DashboardOIDs).map((oid) => ({
+            Dashboard: this.lookupDashboard(this.dashboards(), oid),
+          })),
       // RoleUsers: populated for Role context from tab1.UserOIDs
-      RoleUsers: isRole ? numbers(tab1.UserOIDs).map((oid) => ({ User: this.lookupTerm(this.users(), oid) })) : (base.RoleUsers ?? []),
+      RoleUsers: isRole
+        ? numbers(tab1.UserOIDs).map((oid) => ({ User: this.lookupTerm(this.users(), oid) }))
+        : base.RoleUsers ?? [],
 
       AllowEmergencyAccess: system.AllowEmergencyAccess === true,
       SystemSecurity: this.buildSystemSecurity(system),
