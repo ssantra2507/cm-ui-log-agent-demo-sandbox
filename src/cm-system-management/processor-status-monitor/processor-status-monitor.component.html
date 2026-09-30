@@ -83,17 +83,15 @@
                     is the visual pairing only.
                   -->
                   <span class="psm-refresh-interval-label">Refresh Interval</span>
-                  <sympl-dropdown
-                    class="refresh-interval-select"
-                    aria-label="Refresh Interval"
-                    name="refreshInterval"
-                    [searchable]="false"
-                    [showClear]="false"
-                    [options]="refreshIntervalOptions"
+                  <cm-staticdropdown
+                    Id="psmRefreshInterval"
+                    className="refresh-interval-select"
+                    labelName=""
+                    [optionList]="refreshIntervalOptions"
                     [value]="refreshIntervalSeconds"
-                    (symplvalue)="onRefreshIntervalChange($event)"
+                    (dropdownValueChanged)="onRefreshIntervalChange($event)"
                     [attr.data-testid]="'psm-refresh-interval'"
-                  ></sympl-dropdown>
+                  ></cm-staticdropdown>
                   <sympl-primary-button
                     text="Refresh"
                     aria-label="Refresh"
