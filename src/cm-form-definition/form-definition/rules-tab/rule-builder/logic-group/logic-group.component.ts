@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
   EventEmitter,
   Input,
   Output,
@@ -75,7 +77,17 @@ export class LogicGroupComponent {
   public readonly ruleOperator = RuleOperator;
   readonly testIds: Readonly<Record<string, string>> = LogicGroupTestIds;
 
-  constructor(public rulesTabService: RulesTabService) {}
+  constructor(
+    public rulesTabService: RulesTabService,
+    private cdRef: ChangeDetectorRef
+  ) {
+    // A blocked Done re-expands groups holding a problem and marks the rule touched; neither emits into this
+    // OnPush view, so repaint on the builder's reveal signal — otherwise a re-expanded group stays closed.
+    effect(() => {
+      this.rulesTabService.revealErrorsTick();
+      this.cdRef.markForCheck();
+    });
+  }
 
   // -------------------------------------------------------------------------------------------
   // Readers — all take the node, because one instance renders the whole subtree.
@@ -87,6 +99,14 @@ export class LogicGroupComponent {
 
   public isExpanded(node: FormGroup): boolean {
     return node?.get('ExpandNode')?.value !== false;
+  }
+
+  /** A group may only collapse while everything in it (its `GroupName` and every descendant condition)
+   * is valid — collapsing an invalid group would hide the very errors the user has to fix. Expanding is
+   * never blocked, so a group persisted collapsed can always be reopened. Two checks, because a condition's
+   * mandatory Field name / Condition / Value are enforced by the legacy gate, not by control validators. */
+  public canCollapse(node: FormGroup): boolean {
+    return !!node && !node.invalid && !this.rulesTabService.getGroupBlockMessage(node);
   }
 
   public logicalOperatorOf(node: FormGroup): string {
@@ -117,8 +137,14 @@ export class LogicGroupComponent {
   // -------------------------------------------------------------------------------------------
 
   /** D-13 — writes the persisted control, not a local flag, so the collapse survives save/reload. */
-  public toggleExpand(node: FormGroup): void {
+  public toggleExpand(node: FormGroup, event?: Event): void {
+    // In View mode the whole logic area is a click-to-Edit target (`rule-builder.onLogicClick`). The
+    // chevron only expands/collapses, so its click must not bubble up and flip the pane into Edit.
+    event?.stopPropagation();
     const control = node?.get('ExpandNode');
+    if (this.isExpanded(node) && !this.canCollapse(node)) {
+      return;
+    }
     control?.setValue(control?.value === false);
     // Deliberately NOT `markAsDirty()`: a user who only collapsed a node to read it has not edited the
     // rule, and dirtying the form would spring the unsaved-changes gate on them for a no-op.

@@ -386,6 +386,12 @@ export class RulesTabService {
   /** True while a rule is open in the builder's Edit state — the CF-021 containment flag. */
   readonly isEditing: Signal<boolean> = computed(() => this._builderMode() === 'edit');
 
+  /** Bumped when a blocked Done has just marked the rule touched. The builder's nested nodes are OnPush and
+   * render off `touched` (which emits nothing), so `logic-group` / `logic-block` react to this signal to
+   * repaint their inline errors before the builder scrolls to the first one. */
+  private readonly _revealErrorsTick = signal(0);
+  readonly revealErrorsTick: Signal<number> = this._revealErrorsTick.asReadonly();
+
   /** Whether the Rules tab as a whole is valid (all rules pass validation). The parent reads this
    * for save-gating and tab-validity indicators. */
   private readonly _tabValid = signal(true);
@@ -476,8 +482,12 @@ export class RulesTabService {
       ),
       IsValue: new FormControl(condition?.IsValue ?? true),
       LogicalOperator: new FormControl(condition?.LogicalOperator || LOGICAL_AND),
+      // `required` only on a real (non-root) group: leaves and the root carry `GroupName = ''` by design, and
+      // requiring it there would leave every rule permanently invalid. A node's `Operator` is fixed at build
+      // time for groups (no UI turns a leaf into a group or back), so deciding it here is safe.
       GroupName: new FormControl(condition?.GroupName ?? '',{
         validators: [
+          ...(!isRoot && condition?.Operator === RuleOperator.Group ? [Validators.required] : []),
           Validators.maxLength(100),
           this.customValidators.noInvalidGroupNameCharacters(),
         ],
@@ -1434,6 +1444,46 @@ export class RulesTabService {
   public getConditionsBlockMessage(row: FormGroup): string {
     const rule = row?.getRawValue();
     return this.checkConditions(rule?.RootCondition?.Conditions ?? []);
+  }
+
+  /** The condition gate scoped to one group's subtree — the same "mandatory Field name / Condition / Value"
+   * and "group has children" checks Done runs, but only for the conditions inside `group`. Those checks
+   * are not Angular validators, so `group.invalid` alone never reflects them. Returns the first failing
+   * message, or `''` when the whole group is complete. */
+  public getGroupBlockMessage(group: AbstractControl | null): string {
+    return group ? this.checkConditions([group.getRawValue() as UserFormDefnRuleCondition]) : '';
+  }
+
+  /** Asks every rendered builder node to repaint its inline errors (see `revealErrorsTick`). */
+  public revealErrors(): void {
+    this._revealErrorsTick.update((n) => n + 1);
+  }
+
+  /** Re-expands every group under `node` that holds a problem (invalid control or failing condition gate),
+   * so a blocked Done can scroll to the offending field — a collapsed group does not render its children.
+   * Groups that are complete keep whatever collapse state the user chose. */
+  public expandGroupsWithProblems(node: AbstractControl | null): void {
+    const conditions = node?.get('Conditions') as FormArray;
+    for (const child of conditions?.controls ?? []) {
+      if (child.get('Operator')?.value !== RuleOperator.Group) {
+        continue;
+      }
+      if (child.invalid || this.getGroupBlockMessage(child)) {
+        child.get('ExpandNode')?.setValue(true);
+        this.expandGroupsWithProblems(child);
+      }
+    }
+  }
+
+  /** True when any group under `node` has an invalid `GroupName` (blank, too long, or invalid characters).
+   * Walks the live controls, not `getRawValue()`, because it is the control's validators that decide. */
+  public hasInvalidGroupName(node: AbstractControl | null): boolean {
+    const conditions = node?.get('Conditions') as FormArray;
+    return (conditions?.controls ?? []).some(
+      (child) =>
+        (child.get('Operator')?.value === RuleOperator.Group && !!child.get('GroupName')?.invalid) ||
+        this.hasInvalidGroupName(child)
+    );
   }
 
   private checkConditions(conditions: UserFormDefnRuleCondition[]): string {
