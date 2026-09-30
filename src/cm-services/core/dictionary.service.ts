@@ -587,6 +587,14 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.CFAC) {
               item[label] = 'Change Encounter Facility';
             }
+            // NHSN Recomputation (task 18.31, CF-037). The legacy form's caption is the pre-rename
+            // "NNIS Recomputation", and the live Cache FunctionList caption for `NHSN` could not be read
+            // (no live Cache instance) — so, like PTDEL above, the override is unconditional: a no-op
+            // when Cache already says 'NHSN Recomputation', the fix when it does not. Keeps the
+            // Favorites label equal to the page title, mega-menu leaf and pill (D-1).
+            if (item[code] === MidasFunctions.NHSN) {
+              item[label] = 'NHSN Recomputation';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

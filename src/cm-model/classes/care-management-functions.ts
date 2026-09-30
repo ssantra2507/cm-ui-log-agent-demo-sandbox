@@ -1684,6 +1684,33 @@ export class CMFunctionsTree {
   };
 
   /**
+   * NHSN Recomputation (`NHSN`, legacy `SystemManager/NNISRecompute.vb`) — the System Manager utility
+   * that starts the IRIS background job re-scoring Surgery NHSN risk (All Scores / Missing Scores Only).
+   *
+   * No `IDView`: the legacy form has no inquiry sibling and no inquiry code exists for `NHSN`.
+   *
+   * `MidFMNumber: 1` and `FeatureLevel.System` match Display Jobs: the system-level lock-check id is the
+   * constant 1, so the pre-navigation lock check always passes — correct here, because this screen
+   * writes no record and locks nothing (its only action starts a background job).
+   *
+   * `GetPillKey` returns the function code itself, like every other System Management shell, so a pill
+   * restore and a Favorite/mega-menu re-launch resolve to the same single pill.
+   */
+  public static NhsnRecomputation: CMModuleFunction = {
+    IDEdit: MidasFunctions.NHSN,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/nhsn-recomputation/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.NHSN],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
    * function code MPS). A read-only, auto-refreshing system-health dashboard — no patient/encounter/
    * episode context, no record and no lock. `FeatureLevel.System` pins `lockCheckID = 1` so the
@@ -2740,6 +2767,15 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DJB,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // NHSN Recomputation — one row, one code, for the same three reasons as Display Jobs above:
+    // `isFunctionSupported(NHSN)` must be true or `routeToPage` refuses to navigate;
+    // `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts`'s `clickEventHandler`, so
+    // a Favorite on this form launches it (CF-023); and the mega-menu leaf resolves its DisplayName here.
+    {
+      DisplayName: 'NHSN Recomputation',
+      FunctionCode: MidasFunctions.NHSN,
+      ClickAction: 'openDefaultRouteFunction',
+    },
     {
       DisplayName: 'Message Board',
       FunctionCode: MidasFunctions.MBALL,
@@ -3372,6 +3408,11 @@ export class CareManagementFunctions {
        * One submenu entry and no alternates: DJB is the screen's only function code — its two tabs are two
        * views of one permission, not two functions.
        */
+      /*
+       * NHSN Recomputation (18.31) is a leaf here too (D-6). No NHSN alternate on the group node: in
+       * `MenuService.traverseCMFunctionForAccess` a group without its own code is removed only when its
+       * SubMenus also end up empty, so an NHSN-only user keeps the group through the surviving NHSN leaf.
+       */
       {
         FunctionCode: MidasFunctions.DJB,
         DisplayName: 'System Management Utilities',
@@ -3389,7 +3430,10 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.MPS,
-          }
+          },
+          {
+            FunctionCode: MidasFunctions.NHSN,
+          },
         ],
       },
     ];
@@ -3673,7 +3717,6 @@ MRQC: 0
 MRR: 0
 MRS: 0
 NAV: 0
-NHSN: 0
 NHSNFIL: 0
 NNE: 0
 NNI: 0

@@ -190,6 +190,20 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
+  /*
+   * NHSN Recomputation (System Management -> System Management Utilities -> NHSN Recomputation).
+   * Top-level for the same reason as display-jobs: 'system-management' children are a bare
+   * ':FunctionCode' catch-all owned by the dictionaries screen, so NHSN would be swallowed by it.
+   */
+  {
+    path: 'nhsn-recomputation',
+    loadChildren: () =>
+      import('src/cm-system-management/nhsn-recomputation/nhsn-recomputation-routing.module').then(
+        (m) => m.nhsnRecomputationRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
   {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
