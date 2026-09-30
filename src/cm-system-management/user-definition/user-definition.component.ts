@@ -738,8 +738,9 @@ export class UserDefinitionComponent
           this.users.set(data.rolesOrUsers);
         } else {
           this.roles.set(data.rolesOrUsers);
-          this.dashboards.set(data.dashboards);
         }
+        // Dashboards used in BOTH contexts (User context and Role context per legacy UserDefinition.vb:3092)
+        this.dashboards.set(data.dashboards);
         this.facilities.set(data.facilities);
         this.payers.set(data.payers);
         this.indicators.set(data.indicators);
@@ -1047,7 +1048,8 @@ export class UserDefinitionComponent
       return [...selected, ...unselected];
     };
 
-    // User tab: Roles and Dashboards
+    // User tab: context-aware
+    // User context: Roles and Dashboards
     const roleOIDs = oids(user.Roles, (row) => row.Role);
     console.log('[Sort] Roles - selected OIDs:', roleOIDs);
     console.log('[Sort] Roles - current list length:', this.roles().length);
@@ -1060,6 +1062,13 @@ export class UserDefinitionComponent
       this.roles.set(sorted);
     }
 
+    // Role context: Users assigned to this role
+    const userOIDs = oids(user.RoleUsers, (row) => row.User);
+    if (userOIDs.length > 0) {
+      this.users.set(sortBySelection(this.users(), userOIDs));
+    }
+
+    // Both contexts: Dashboards
     const dashboardOIDs = oids(user.Dashboards, (row) => row.Dashboard);
     if (dashboardOIDs.length > 0) {
       this.dashboards.set(sortBySelection(this.dashboards(), dashboardOIDs));
