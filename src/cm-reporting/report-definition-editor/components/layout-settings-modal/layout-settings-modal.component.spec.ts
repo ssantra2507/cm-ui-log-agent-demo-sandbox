@@ -127,4 +127,57 @@ describe('LayoutSettingsModalComponent (Phase 11, legacy PageLayout)', () => {
     component.onOrientation(detail('portrait'));
     expect(component.landscape()).toBeFalse();
   });
+
+  it('fontFamilyOptions includes all 6 standard fonts and no Custom for a known family', () => {
+    const component = create({ DataFont: 'Arial' });
+    const keys = component.fontFamilyOptions(component.data()).map((o) => o.key);
+    expect(keys).toContain('Arial');
+    expect(keys).toContain('Courier New');
+    expect(keys).toContain('Helvetica');
+    expect(keys.some((k) => String(k).startsWith('Custom'))).toBeFalse();
+  });
+
+  it('fontFamilyOptions appends a Custom entry for an out-of-list font family', () => {
+    const component = create({ DataFont: 'Comic Sans MS' });
+    const opt = component.fontFamilyOptions(component.data()).find((o) => String(o.text).startsWith('Custom'));
+    expect(opt).toBeDefined();
+    expect(opt?.key).toBe('Comic Sans MS');
+  });
+
+  it('fontStyleKey maps Bold+Italic bitmask to bold-italic and Bold-only to bold', () => {
+    const component = create({});
+    expect(component.fontStyleKey({ family: '', size: 10, style: 3, color: 0, applyToExisting: false })).toBe('bold-italic');
+    expect(component.fontStyleKey({ family: '', size: 10, style: 1, color: 0, applyToExisting: false })).toBe('bold');
+    expect(component.fontStyleKey({ family: '', size: 10, style: 5, color: 0, applyToExisting: false })).toBe('bold');
+    expect(component.fontStyleKey({ family: '', size: 10, style: 0, color: 0, applyToExisting: false })).toBe('regular');
+  });
+
+  it('onFontStyleDropdown sets style to 3 for bold-italic and 0 for regular', () => {
+    const component = create({});
+    component.onFontStyleDropdown('data', detail('bold-italic'));
+    expect(component.data().style).toBe(3);
+    component.onFontStyleDropdown('data', detail('regular'));
+    expect(component.data().style).toBe(0);
+  });
+
+  it('fontSizeOptions includes 9 standard sizes and no Custom for a standard size', () => {
+    const component = create({ DataFontSize: 10 });
+    const texts = component.fontSizeOptions(component.data()).map((o) => o.text);
+    expect(texts).toContain('8');
+    expect(texts).toContain('24');
+    expect(texts.some((t) => String(t).startsWith('Custom'))).toBeFalse();
+  });
+
+  it('fontSizeOptions appends a Custom entry for an out-of-list font size', () => {
+    const component = create({ DataFontSize: 13 });
+    const opt = component.fontSizeOptions(component.data()).find((o) => String(o.text).startsWith('Custom'));
+    expect(opt?.key).toBe('13');
+  });
+
+  it('fontColorKey returns black for ARGB_BLACK and onFontColorDropdown sets navy ARGB', () => {
+    const component = create({});
+    expect(component.fontColorKey(component.data())).toBe('black');
+    component.onFontColorDropdown('data', detail('navy'));
+    expect(component.data().color).toBe(-16777088);
+  });
 });

@@ -20,7 +20,6 @@ import {
   normalizeInches,
   ReportStyle,
 } from '../../services/report-canvas-data';
-import { ColorSelectComponent } from '../color-select/color-select.component';
 
 /** `data-testid` constants. */
 export const LayoutSettingsModalTestIds = {
@@ -38,6 +37,10 @@ export const LayoutSettingsModalTestIds = {
   error: 'rde-layout-settings-error',
   cancel: 'rde-layout-settings-cancel',
   apply: 'rde-layout-settings-apply',
+  fontFamily: 'rde-layout-settings-font-family',
+  fontStyle: 'rde-layout-settings-font-style',
+  fontSize: 'rde-layout-settings-font-size',
+  fontColor: 'rde-layout-settings-font-color',
 } as const;
 
 /** One font group (data or label) — all four persisted members, style as the .NET flag integer. */
@@ -83,6 +86,32 @@ const LINE_SPACINGS = [
   { key: '3', text: 'Triple', value: 3 },
 ];
 
+/** Six font families offered by the Default font dropdowns. */
+const FONT_FAMILIES = ['Arial', 'Courier New', 'Helvetica', 'Times New Roman', 'Verdana', 'Tahoma'];
+
+/** Nine standard point sizes offered by the size dropdowns; out-of-list values surface as a Custom entry (D-30). */
+const FONT_SIZE_PRESETS = [8, 9, 10, 11, 12, 14, 16, 18, 24];
+
+/** Four style combinations surfaced by the style dropdown; replaces the WinForms four-checkbox set. */
+const FONT_STYLE_OPTIONS: ReadonlyArray<{ key: string; text: string; value: number }> = [
+  { key: 'regular', text: 'Regular', value: 0 },
+  { key: 'bold', text: 'Bold', value: FontStyleFlag.Bold },
+  { key: 'italic', text: 'Italic', value: FontStyleFlag.Italic },
+  // eslint-disable-next-line no-bitwise
+  { key: 'bold-italic', text: 'Bold italic', value: FontStyleFlag.Bold | FontStyleFlag.Italic },
+];
+
+/** Five named colours for the colour dropdown; Dark gray is new to this design (not in `LEGACY_FONT_DIALOG_COLORS`). */
+// eslint-disable-next-line no-bitwise
+const opaqueArgb = (rgb: number): number => (0xff000000 + rgb) | 0;
+const FONT_COLOR_OPTIONS: ReadonlyArray<{ key: string; text: string; argb: number }> = [
+  { key: 'black',     text: 'Black',     argb: opaqueArgb(0x000000) },
+  { key: 'dark-gray', text: 'Dark gray', argb: opaqueArgb(0xa9a9a9) },
+  { key: 'navy',      text: 'Navy',      argb: opaqueArgb(0x000080) },
+  { key: 'red',       text: 'Red',       argb: opaqueArgb(0xff0000) },
+  { key: 'blue',      text: 'Blue',      argb: opaqueArgb(0x0000ff) },
+];
+
 /**
  * Layout settings — legacy `SQLReporting/PageLayout.vb` ("ReporTrack Page Layout"), three tabs: General Settings,
  * Page Setup, Default Font Settings (the fourth, HTML Settings, is removed at load in legacy — `:1565` — so its
@@ -100,7 +129,7 @@ const LINE_SPACINGS = [
 @Component({
   selector: 'cm-app-rde-layout-settings-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ColorSelectComponent],
+  imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './layout-settings-modal.component.html',
   styleUrl: './layout-settings-modal.component.scss',
@@ -156,12 +185,7 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     { key: 'Tabular', text: 'Tabular' },
     { key: 'Worksheet', text: 'Worksheet' },
   ];
-  readonly styleFlags = [
-    { flag: FontStyleFlag.Bold, text: 'Bold' },
-    { flag: FontStyleFlag.Italic, text: 'Italic' },
-    { flag: FontStyleFlag.Underline, text: 'Underline' },
-    { flag: FontStyleFlag.Strikeout, text: 'Strikeout' },
-  ];
+  readonly fontStyleOptions: ISymplDropdownOption[] = FONT_STYLE_OPTIONS.map((o) => ({ key: o.key, text: o.text }));
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -266,7 +290,7 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
   }
 
   onFontSize(group: 'data' | 'label', event: Event): void {
-    const value = Number(this.detail<number>(event));
+    const value = Number(this.detail<string>(event));
     if (Number.isFinite(value)) {
       this.fontSignal(group).update((f) => ({ ...f, size: value }));
     }
@@ -278,10 +302,6 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     this.fontSignal(group).update((f) => ({ ...f, style: on ? f.style | flag : f.style & ~flag }));
   }
 
-  onFontColor(group: 'data' | 'label', argb: number): void {
-    this.fontSignal(group).update((f) => ({ ...f, color: argb }));
-  }
-
   onApplyExisting(group: 'data' | 'label', event: Event): void {
     const on = !!this.detail<boolean>(event);
     this.fontSignal(group).update((f) => ({ ...f, applyToExisting: on }));
@@ -289,6 +309,56 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
 
   hasStyle(font: FontSettings, flag: FontStyleFlag): boolean {
     return hasFontStyle(font.style, flag);
+  }
+
+  fontFamilyOptions(font: FontSettings): ISymplDropdownOption[] {
+    const options: ISymplDropdownOption[] = FONT_FAMILIES.map((f) => ({ key: f, text: f }));
+    if (font.family && !FONT_FAMILIES.includes(font.family)) {
+      options.push({ key: font.family, text: `Custom (${font.family})` });
+    }
+    return options;
+  }
+
+  fontSizeOptions(font: FontSettings): ISymplDropdownOption[] {
+    const options: ISymplDropdownOption[] = FONT_SIZE_PRESETS.map((n) => ({ key: String(n), text: String(n) }));
+    if (!FONT_SIZE_PRESETS.includes(font.size)) {
+      options.push({ key: String(font.size), text: `Custom (${font.size})` });
+    }
+    return options;
+  }
+
+  fontStyleKey(font: FontSettings): string {
+    // eslint-disable-next-line no-bitwise
+    const boldItalicBits = font.style & (FontStyleFlag.Bold | FontStyleFlag.Italic);
+    return FONT_STYLE_OPTIONS.find((o) => o.value === boldItalicBits)?.key ?? 'regular';
+  }
+
+  fontColorOptions(font: FontSettings): ISymplDropdownOption[] {
+    const options: ISymplDropdownOption[] = FONT_COLOR_OPTIONS.map((o) => ({ key: o.key, text: o.text }));
+    if (!FONT_COLOR_OPTIONS.some((o) => o.argb === font.color)) {
+      options.push({ key: 'custom', text: `Custom (${argbToHex(font.color)})` });
+    }
+    return options;
+  }
+
+  fontColorKey(font: FontSettings): string {
+    return FONT_COLOR_OPTIONS.find((o) => o.argb === font.color)?.key ?? '';
+  }
+
+  onFontStyleDropdown(group: 'data' | 'label', event: Event): void {
+    const key = this.detail<string>(event);
+    const option = FONT_STYLE_OPTIONS.find((o) => o.key === key);
+    if (option !== undefined) {
+      this.fontSignal(group).update((f) => ({ ...f, style: option.value }));
+    }
+  }
+
+  onFontColorDropdown(group: 'data' | 'label', event: Event): void {
+    const key = this.detail<string>(event);
+    const option = FONT_COLOR_OPTIONS.find((o) => o.key === key);
+    if (option !== undefined) {
+      this.fontSignal(group).update((f) => ({ ...f, color: option.argb }));
+    }
   }
 
   /** The live sample's CSS — display only. */

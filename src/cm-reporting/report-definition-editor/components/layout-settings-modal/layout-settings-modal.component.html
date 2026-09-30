@@ -108,29 +108,38 @@
 
       <sympl-tab name="Default font">
         <div class="tab-body row g-3">
-          @for (group of ['data', 'label']; track group) {
+          @for (group of ['label', 'data']; track group) {
             @let font = group === 'data' ? data() : label();
-            <fieldset class="col-md-6 font-group" [attr.data-testid]="testIds.font + '-' + group">
-              <legend class="field-label">{{ group === 'data' ? 'Default data settings' : 'Default label settings' }}</legend>
-              <sympl-text-field label="Font" [value]="font.family" [disabled]="readOnly" (symplvalue)="onFontFamily($any(group), $event)"></sympl-text-field>
-              <sympl-number-field class="d-block pt-2" label="Size" suff="pt" [min]="1" [step]="0.25" [maxFractionDigits]="2" [value]="font.size" [readOnly]="readOnly" (symplvalue)="onFontSize($any(group), $event)"></sympl-number-field>
-              <div class="d-flex flex-wrap gap-2 pt-2">
-                @for (style of styleFlags; track style.flag) {
-                  <sympl-check-box [label]="style.text" [value]="hasStyle(font, style.flag)" [disabled]="readOnly" (symplvalue)="onFontStyle($any(group), style.flag, $event)"></sympl-check-box>
-                }
+            <div class="col-12" [attr.data-testid]="testIds.font + '-' + group">
+              <div class="settings-card">
+                <p class="group-title">{{ group === 'data' ? 'Default data settings' : 'Default label settings' }}</p>
+                <div class="row g-3">
+                  <div class="col-md-8">
+                    <div class="row g-3">
+                      <div class="col-12">
+                        <sympl-dropdown label="Font" [options]="fontFamilyOptions(font)" [value]="font.family" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontFamily + '-' + group" (symplvalue)="onFontFamily($any(group), $event)"></sympl-dropdown>
+                      </div>
+                      <div class="col-md-6">
+                        <sympl-dropdown label="Style" [options]="fontStyleOptions" [value]="fontStyleKey(font)" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontStyle + '-' + group" (symplvalue)="onFontStyleDropdown($any(group), $event)"></sympl-dropdown>
+                      </div>
+                      <div class="col-md-6">
+                        <sympl-dropdown label="Size (pt)" [options]="fontSizeOptions(font)" [value]="'' + font.size" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontSize + '-' + group" (symplvalue)="onFontSize($any(group), $event)"></sympl-dropdown>
+                      </div>
+                      <div class="col-12">
+                        <sympl-dropdown label="Color" [options]="fontColorOptions(font)" [value]="fontColorKey(font)" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontColor + '-' + group" (symplvalue)="onFontColorDropdown($any(group), $event)"></sympl-dropdown>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <p class="field-label">Sample</p>
+                    <p class="font-sample h-100" [ngStyle]="sampleStyle(font)">Sample</p>
+                  </div>
+                  <div class="col-12">
+                    <sympl-check-box label="Apply to existing fields" [value]="font.applyToExisting" [disabled]="readOnly" (symplvalue)="onApplyExisting($any(group), $event)"></sympl-check-box>
+                  </div>
+                </div>
               </div>
-              <cm-app-rde-color-select
-                class="pt-2 d-block"
-                label="Color"
-                [inputId]="'rdeFontColor-' + group"
-                [value]="font.color"
-                [disabled]="readOnly"
-                (valueChange)="onFontColor($any(group), $event)"
-              ></cm-app-rde-color-select>
-              <p class="field-label pt-2">Sample</p>
-              <p class="font-sample" [ngStyle]="sampleStyle(font)">AaBbYyZz 123</p>
-              <sympl-check-box label="Apply to existing fields" [value]="font.applyToExisting" [disabled]="readOnly" (symplvalue)="onApplyExisting($any(group), $event)"></sympl-check-box>
-            </fieldset>
+            </div>
           }
         </div>
       </sympl-tab>
