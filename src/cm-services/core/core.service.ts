@@ -527,9 +527,14 @@ export class CoreService {
   ): void {
     let baseForm;
     if (parentID) {
-      baseForm = theForm.get(parentID).controls[row]?.get(fieldID);
+      baseForm = theForm.get(parentID)?.controls[row]?.get(fieldID);
     } else {
       baseForm = theForm.get(fieldID);
+    }
+    // theForm/theModel can be mid-rebuild (e.g. re-entering a pill) so the control described
+    // by theModel/fieldTypes may not exist yet in theForm - nothing to build in that case.
+    if (!baseForm) {
+      return;
     }
     if (theField) {
       const originalField = fieldTypes.find((field) => field.FieldID === theField.FieldID);
