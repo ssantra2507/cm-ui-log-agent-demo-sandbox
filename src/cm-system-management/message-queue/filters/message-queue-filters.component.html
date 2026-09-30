@@ -12,7 +12,7 @@
         [class.selected]="theForm().get('Error')?.value"
         [attr.data-testid]="'message-queue-error-checkbox'"
       >
-        <input type="checkbox" formControlName="Error" class="filter-type-row-input" />
+        <input type="checkbox" formControlName="Error" class="filter-type-row-input" [attr.data-testid]="testIds.error" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Error</span>
         @if (messageCounts()) {
@@ -24,7 +24,7 @@
         [class.selected]="theForm().get('HighPriority')?.value"
         [attr.data-testid]="'message-queue-high-priority-checkbox'"
       >
-        <input type="checkbox" formControlName="HighPriority" class="filter-type-row-input" />
+        <input type="checkbox" formControlName="HighPriority" class="filter-type-row-input" [attr.data-testid]="testIds.highPriority" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">High Priority</span>
         @if (messageCounts()) {
@@ -36,7 +36,7 @@
         [class.selected]="theForm().get('LowPriority')?.value"
         [attr.data-testid]="'message-queue-low-priority-checkbox'"
       >
-        <input type="checkbox" formControlName="LowPriority" class="filter-type-row-input" />
+        <input type="checkbox" formControlName="LowPriority" class="filter-type-row-input" [attr.data-testid]="testIds.lowPriority" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Low Priority</span>
         @if (messageCounts()) {
@@ -48,7 +48,7 @@
         [class.selected]="theForm().get('Interface')?.value"
         [attr.data-testid]="'message-queue-interface-checkbox'"
       >
-        <input type="checkbox" formControlName="Interface" class="filter-type-row-input" />
+        <input type="checkbox" formControlName="Interface" class="filter-type-row-input" [attr.data-testid]="testIds.interface" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Interface</span>
         @if (messageCounts()) {
@@ -60,7 +60,7 @@
         [class.selected]="theForm().get('Backup')?.value"
         [attr.data-testid]="'message-queue-backup-checkbox'"
       >
-        <input type="checkbox" formControlName="Backup" class="filter-type-row-input" />
+        <input type="checkbox" formControlName="Backup" class="filter-type-row-input" [attr.data-testid]="testIds.backup" />
         <span class="filter-type-row-dot"></span>
         <span class="filter-type-row-label">Backup</span>
         @if (messageCounts()) {

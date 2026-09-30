@@ -37,10 +37,10 @@ describe('MessageQueueFiltersComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should default the contains-mode radio options to Message Contains / Does NOT Contain', () => {
+  it('should default the contains-mode radio options to Contains / Does not contain', () => {
     expect(component.containsModeOptions).toEqual([
-      { key: 'contains', text: 'Message Contains' },
-      { key: 'notContains', text: 'Does NOT Contain' },
+      { key: 'contains', text: 'Contains' },
+      { key: 'notContains', text: 'Does not contain' },
     ]);
   });
 

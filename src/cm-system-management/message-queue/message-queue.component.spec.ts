@@ -2,12 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError, Subject } from 'rxjs';
-import { AccessLogAction } from 'projects/cm-midas-api';
+import { MessageQueueService } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { AccessLogService, AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { MessageQueueService } from 'src/cm-services/system-manager/message-queue.service';
+import { EnvironmentService } from 'src/cm-services/core/environment.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MessageQueueDetailModalComponent } from './message-queue-detail-modal/message-queue-detail-modal.component';
 import { MessageQueueComponent } from './message-queue.component';
 
 describe('MessageQueueComponent', () => {
@@ -15,13 +17,19 @@ describe('MessageQueueComponent', () => {
   let fixture: ComponentFixture<MessageQueueComponent>;
 
   let openItemsServiceMock: jasmine.SpyObj<OpenitemsService> & { pillCloseEvent: Subject<{ id: number }> };
-  let messageQueueServiceMock: jasmine.SpyObj<MessageQueueService>;
+  // Plain spies: the generated API methods are overloaded (body/response/events), which SpyObj cannot type.
+  let messageQueueServiceMock: Record<keyof Pick<MessageQueueService, 'buildQueuesString' | 'anyTypeChecked' | 'getMessageQueueMessages' | 'getMessageQueueBackupLogs' | 'getMessageQueueCounts' | 'getMessageQueueError'>, jasmine.Spy>;
   let patientServiceMock: jasmine.SpyObj<PatientService>;
   let authenticationServiceMock: { isUserLoggedIn: jasmine.Spy; loggedIn: boolean };
   let accesslogServiceMock: jasmine.SpyObj<AccessLogService>;
   let helpServiceMock: jasmine.SpyObj<HelpService>;
   let sessionStorageMock: jasmine.SpyObj<SessionStorageService>;
   let routerMock: jasmine.SpyObj<Router>;
+  let modalServiceMock: jasmine.SpyObj<BsModalService>;
+  let toastServiceMock: jasmine.SpyObj<ToastNotificationService>;
+  let environmentServiceMock: { Config: { DBServerNameSpace: string } };
+
+  const message = { Code: '1', Message: 'm', Queue: 'E', Date: '1/1/2026', Time: '10:00' };
 
   beforeEach(async () => {
     openItemsServiceMock = jasmine.createSpyObj(
@@ -46,16 +54,22 @@ describe('MessageQueueComponent', () => {
     openItemsServiceMock.getPreviousAvailablePill.and.returnValue(0);
     openItemsServiceMock.getItemProp.and.returnValue('/home');
 
-    messageQueueServiceMock = jasmine.createSpyObj('MessageQueueService', [
+    messageQueueServiceMock = jasmine.createSpyObj<typeof messageQueueServiceMock>('MessageQueueService', [
       'buildQueuesString',
       'anyTypeChecked',
-      'getMessages',
-      'getBackupLogs',
+      'getMessageQueueMessages',
+      'getMessageQueueBackupLogs',
+      'getMessageQueueCounts',
+      'getMessageQueueError',
     ]);
     messageQueueServiceMock.buildQueuesString.and.returnValue('E');
     messageQueueServiceMock.anyTypeChecked.and.callFake((selection) => Object.values(selection).some(Boolean));
-    messageQueueServiceMock.getMessages.and.returnValue(of({ Messages: [], NumberFound: 0, NumberReturned: 0 }));
-    messageQueueServiceMock.getBackupLogs.and.returnValue(of({ Server: 's', Folder: 'f', Logs: [] }));
+    messageQueueServiceMock.getMessageQueueMessages.and.returnValue(of({ Messages: [], NumberFound: 0, NumberReturned: 0 }));
+    messageQueueServiceMock.getMessageQueueBackupLogs.and.returnValue(of({ Server: 's', Folder: 'f', Logs: [] }));
+    messageQueueServiceMock.getMessageQueueCounts.and.returnValue(
+      of({ Error: 1, HighPriority: 2, LowPriority: 3, Interface: 4, Backup: 5 })
+    );
+    messageQueueServiceMock.getMessageQueueError.and.returnValue(of({ Code: '1', Variables: [] }));
 
     patientServiceMock = jasmine.createSpyObj('PatientService', ['clearPatient']);
 
@@ -78,12 +92,15 @@ describe('MessageQueueComponent', () => {
     sessionStorageMock.getItemAsValue.and.returnValue(null);
 
     routerMock = jasmine.createSpyObj('Router', ['navigate']);
+    modalServiceMock = jasmine.createSpyObj('BsModalService', ['getModalsCount', 'hide', 'show']);
+    toastServiceMock = jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']);
+    environmentServiceMock = { Config: { DBServerNameSpace: 'NS' } };
 
     await TestBed.configureTestingModule({
       imports: [MessageQueueComponent],
       providers: [
         { provide: OpenitemsService, useValue: openItemsServiceMock },
-        { provide: BsModalService, useValue: jasmine.createSpyObj('BsModalService', ['getModalsCount', 'hide']) },
+        { provide: BsModalService, useValue: modalServiceMock },
         { provide: Router, useValue: routerMock },
         { provide: FieldRulesService, useValue: null },
         { provide: SessionStorageService, useValue: sessionStorageMock },
@@ -92,9 +109,17 @@ describe('MessageQueueComponent', () => {
         { provide: AuthenticationService, useValue: authenticationServiceMock },
         { provide: AccessLogService, useValue: accesslogServiceMock },
         { provide: HelpService, useValue: helpServiceMock },
-        { provide: MessageQueueService, useValue: messageQueueServiceMock },
+        { provide: ToastNotificationService, useValue: toastServiceMock },
+        { provide: EnvironmentService, useValue: environmentServiceMock },
       ],
-    }).compileComponents();
+    })
+      // Imported ngx-bootstrap modules can provide their own BsModalService closer to the component.
+      .overrideProvider(BsModalService, { useValue: modalServiceMock })
+      // The component declares MessageQueueService in its own `providers`, so it must be overridden there.
+      .overrideComponent(MessageQueueComponent, {
+        set: { providers: [{ provide: MessageQueueService, useValue: messageQueueServiceMock }] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(MessageQueueComponent);
     component = fixture.componentInstance;
@@ -177,6 +202,21 @@ describe('MessageQueueComponent', () => {
       expect(component.backupLogs().length).toBe(1);
       expect(component.backupFolder()).toBe('/logs');
       expect(component.hasQueried()).toBeTrue();
+    });
+
+    it('should default every missing stored field when the stored entity is empty', () => {
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(3);
+      sessionStorageMock.getItemAsValue.and.returnValue({});
+
+      fixture.detectChanges();
+
+      expect(component.variables.length).toBe(0);
+      expect(component.results()).toBeNull();
+      expect(component.numberFound()).toBe(0);
+      expect(component.mode()).toBe('messages');
+      expect(component.backupLogs()).toEqual([]);
+      expect(component.backupFolder()).toBe('');
+      expect(component.hasQueried()).toBeFalse();
     });
 
     it('should tolerate a found pill with no stored data at all', () => {
@@ -331,7 +371,7 @@ describe('MessageQueueComponent', () => {
 
     it('should not query and should mark the form touched when no type is checked', () => {
       component.refresh();
-      expect(messageQueueServiceMock.getMessages).not.toHaveBeenCalled();
+      expect(messageQueueServiceMock.getMessageQueueMessages).not.toHaveBeenCalled();
       expect(component.theForm.touched).toBeTrue();
     });
 
@@ -339,11 +379,11 @@ describe('MessageQueueComponent', () => {
       component.theForm.get('Error').setValue(true);
       component.theForm.get('ContainsText').setValue('bad\\char');
       component.refresh();
-      expect(messageQueueServiceMock.getMessages).not.toHaveBeenCalled();
+      expect(messageQueueServiceMock.getMessageQueueMessages).not.toHaveBeenCalled();
     });
 
     it('should query and populate results on success', () => {
-      messageQueueServiceMock.getMessages.and.returnValue(
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(
         of({
           Messages: [{ Code: '1', Message: 'm', Queue: 'E', Date: '1/1/2026', Time: '10:00' }],
           NumberFound: 1,
@@ -368,7 +408,7 @@ describe('MessageQueueComponent', () => {
 
       component.refresh();
 
-      const call = messageQueueServiceMock.getMessages.calls.mostRecent().args[0];
+      const call = messageQueueServiceMock.getMessageQueueMessages.calls.mostRecent().args[0];
       expect(call.Variables).toEqual(['abc']);
     });
 
@@ -376,12 +416,12 @@ describe('MessageQueueComponent', () => {
       component.theForm.get('HighPriority').setValue(true);
       component.refresh();
 
-      const call = messageQueueServiceMock.getMessages.calls.mostRecent().args[0];
+      const call = messageQueueServiceMock.getMessageQueueMessages.calls.mostRecent().args[0];
       expect(call.Variables).toEqual([]);
     });
 
     it('should clear results and stop loading on error', () => {
-      messageQueueServiceMock.getMessages.and.returnValue(throwError(() => new Error('boom')));
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(throwError(() => new Error('boom')));
       component.theForm.get('Error').setValue(true);
 
       component.refresh();
@@ -408,7 +448,7 @@ describe('MessageQueueComponent', () => {
     });
 
     it('should switch to backupLogs mode and populate the folder/logs on success', () => {
-      messageQueueServiceMock.getBackupLogs.and.returnValue(
+      messageQueueServiceMock.getMessageQueueBackupLogs.and.returnValue(
         of({ Server: 's', Folder: '/srv/logs', Logs: [{ Filename: 'a.log', Date: '1/1/2026' }] })
       );
 
@@ -421,7 +461,7 @@ describe('MessageQueueComponent', () => {
     });
 
     it('should clear the folder/logs on error', () => {
-      messageQueueServiceMock.getBackupLogs.and.returnValue(throwError(() => new Error('boom')));
+      messageQueueServiceMock.getMessageQueueBackupLogs.and.returnValue(throwError(() => new Error('boom')));
 
       component.showBackupLogs();
 
@@ -517,6 +557,206 @@ describe('MessageQueueComponent', () => {
       expect(stored.Results?.length).toBe(1);
       expect(stored.NumberFound).toBe(1);
       expect(stored.Mode).toBe('messages');
+    });
+  });
+
+  describe('refresh - payload and side effects', () => {
+    beforeEach(() => {
+      spyOn(console, 'log');
+      fixture.detectChanges();
+      component.theForm.get('Error').setValue(true);
+    });
+
+    const lastRequest = () => messageQueueServiceMock.getMessageQueueMessages.calls.mostRecent().args[0];
+
+    it('should append a keyword for every checked error type', () => {
+      ['ErrorDatabase', 'ErrorDiscard', 'ErrorFileFull', 'ErrorLicenseLimit'].forEach((c) =>
+        component.theForm.get(c).setValue(true)
+      );
+      component.addVariableRow('abc');
+
+      component.refresh();
+
+      expect(lastRequest().Variables).toEqual(['abc', 'DATABASE', 'DISCARD', 'FILE FULL', 'LICENSE']);
+      expect(component.currentVariablesFilter()).toEqual(['abc', 'DATABASE', 'DISCARD', 'FILE FULL', 'LICENSE']);
+    });
+
+    it('should treat a null variable row as empty', () => {
+      component.addVariableRow(null);
+      component.refresh();
+      expect(lastRequest().Variables).toEqual([]);
+    });
+
+    it('should write an empty cell for a null message in the CSV', async () => {
+      component.results.set([{ ...message, Message: null }]);
+      spyOn(URL, 'revokeObjectURL');
+      const createSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:mock');
+      spyOn(HTMLAnchorElement.prototype, 'click');
+
+      component.downloadCsv();
+
+      const text = await (createSpy.calls.mostRecent().args[0] as Blob).text();
+      expect(text).toBe('Type,Time,Message\r\nE,10:00,');
+    });
+
+    it('should send the configured namespace and the contains flag', () => {
+      component.theForm.get('ContainsMode').setValue('notContains');
+      component.refresh();
+      expect(lastRequest().Namespace).toBe('NS');
+      expect(lastRequest().Contains).toBeFalse();
+    });
+
+    it('should fall back to ALL when no namespace is configured', () => {
+      environmentServiceMock.Config.DBServerNameSpace = '';
+      component.refresh();
+      expect(lastRequest().Namespace).toBe('ALL');
+    });
+
+    it('should send an empty string when ContainsText is null', () => {
+      component.theForm.get('ContainsText').setValue(null);
+      component.refresh();
+      expect(lastRequest().ContainsText).toBe('');
+    });
+
+    it('should show a success toast and refresh the counts with the same payload', () => {
+      component.refresh();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Message queue refreshed.', '', 'success');
+      expect(messageQueueServiceMock.getMessageQueueCounts.calls.mostRecent().args[0]).toEqual(lastRequest());
+    });
+
+    it('should default to empty results when the response is empty', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(of(null));
+      component.refresh();
+      expect(component.results()).toEqual([]);
+      expect(component.numberFound()).toBe(0);
+    });
+
+    it('should show an error toast on failure', () => {
+      messageQueueServiceMock.getMessageQueueMessages.and.returnValue(throwError(() => new Error('boom')));
+      component.refresh();
+      expect(toastServiceMock.ErrorToast).toHaveBeenCalled();
+    });
+
+    it('should flag overCap when more than 500 messages are found', () => {
+      component.numberFound.set(501);
+      expect(component.overCap()).toBeTrue();
+    });
+  });
+
+  describe('showBackupLogs - empty response', () => {
+    it('should default to an empty folder and logs when the response is null', () => {
+      spyOn(console, 'log');
+      fixture.detectChanges();
+      messageQueueServiceMock.getMessageQueueBackupLogs.and.returnValue(of(null));
+      component.showBackupLogs();
+      expect(component.backupFolder()).toBe('');
+      expect(component.backupLogs()).toEqual([]);
+    });
+  });
+
+  describe('fetchMessageCounts', () => {
+    beforeEach(() => spyOn(console, 'log'));
+
+    it('should map the counts into the messageCounts signal on init', () => {
+      fixture.detectChanges();
+      expect(component.messageCounts()).toEqual({ error: 1, highPriority: 2, lowPriority: 3, interfaceType: 4, backup: 5 });
+    });
+
+    it('should default missing counts to 0', () => {
+      messageQueueServiceMock.getMessageQueueCounts.and.returnValue(of({}));
+      fixture.detectChanges();
+      expect(component.messageCounts()).toEqual({ error: 0, highPriority: 0, lowPriority: 0, interfaceType: 0, backup: 0 });
+    });
+
+    it('should clear the counts when the request fails', () => {
+      spyOn(console, 'error');
+      messageQueueServiceMock.getMessageQueueCounts.and.returnValue(throwError(() => new Error('boom')));
+      fixture.detectChanges();
+      expect(component.messageCounts()).toBeNull();
+    });
+
+    it('should build a default request from the form on init', () => {
+      fixture.detectChanges();
+      const request = messageQueueServiceMock.getMessageQueueCounts.calls.first().args[0];
+      expect(request.Queues).toBe('E,H,L,I');
+      expect(request.Contains).toBeTrue();
+      expect(request.Namespace).toBe('NS');
+    });
+
+    it('should fall back to today and ALL when the form values and namespace are empty', () => {
+      fixture.detectChanges();
+      component.theForm.get('StartDate').setValue('');
+      component.theForm.get('EndDate').setValue('');
+      environmentServiceMock.Config.DBServerNameSpace = '';
+
+      component['fetchMessageCounts']();
+
+      const request = messageQueueServiceMock.getMessageQueueCounts.calls.mostRecent().args[0];
+      expect(request.StartDate).toMatch(/^\d+\/\d+\/\d{4}$/);
+      expect(request.Namespace).toBe('ALL');
+    });
+
+    it('should tolerate a missing form', () => {
+      component.theForm = undefined;
+      component['fetchMessageCounts']();
+      const request = messageQueueServiceMock.getMessageQueueCounts.calls.mostRecent().args[0];
+      expect(request.Contains).toBeFalse();
+      expect(request.ContainsText).toBe('');
+    });
+
+    it('should bail out when the service has no getMessageQueueCounts method', () => {
+      spyOn(console, 'error');
+      fixture.detectChanges();
+      (messageQueueServiceMock as unknown as { getMessageQueueCounts: unknown }).getMessageQueueCounts = undefined;
+      expect(() => component['fetchMessageCounts']()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+  });
+
+  describe('onMessageRowClick', () => {
+    beforeEach(() => {
+      spyOn(console, 'log');
+      fixture.detectChanges();
+    });
+
+    it('should ignore a message without a Code', () => {
+      component.onMessageRowClick({ ...message, Code: '' });
+      component.onMessageRowClick(null);
+      expect(messageQueueServiceMock.getMessageQueueError).not.toHaveBeenCalled();
+    });
+
+    it('should fetch the detail with the current variables filter and open the modal', () => {
+      component.currentVariablesFilter.set(['DATABASE']);
+      const detail = { Code: '1', Variables: [] };
+      messageQueueServiceMock.getMessageQueueError.and.returnValue(of(detail));
+
+      component.onMessageRowClick(message);
+
+      const request = messageQueueServiceMock.getMessageQueueError.calls.mostRecent().args[0];
+      expect(request.Code).toBe('1');
+      expect(request.Variables).toEqual(['DATABASE']);
+      expect(component.isLoading()).toBeFalse();
+      expect(modalServiceMock.show).toHaveBeenCalledWith(
+        MessageQueueDetailModalComponent,
+        jasmine.objectContaining({ ignoreBackdropClick: true, initialState: { messageDetail: detail } })
+      );
+    });
+
+    it('should fall back to the ALL namespace', () => {
+      environmentServiceMock.Config.DBServerNameSpace = '';
+      component.onMessageRowClick(message);
+      expect(messageQueueServiceMock.getMessageQueueError.calls.mostRecent().args[0].Namespace).toBe('ALL');
+    });
+
+    it('should show an error toast and not open the modal on failure', () => {
+      spyOn(console, 'error');
+      messageQueueServiceMock.getMessageQueueError.and.returnValue(throwError(() => new Error('boom')));
+
+      component.onMessageRowClick(message);
+
+      expect(component.isLoading()).toBeFalse();
+      expect(toastServiceMock.ErrorToast).toHaveBeenCalled();
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
   });
 });
