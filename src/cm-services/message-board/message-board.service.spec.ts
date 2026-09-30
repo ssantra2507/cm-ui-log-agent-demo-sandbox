@@ -85,11 +85,11 @@ describe('MessageBoardService', () => {
   });
 
   describe('saveMessageBoardMessage()', () => {
-    // Verifies the POST target and that the payload wraps the message with the client date-time as an
-    // ISO string, matching the shape the server expects.
-    it('should POST the message wrapped with the ISO clientDateTime', () => {
+    // Verifies the POST target and that the payload wraps the message with the client's local
+    // wall-clock date-time in the legacy "M/d/yyyy HH:mm:ss" format, not a UTC instant.
+    it('should POST the message wrapped with the local clientDateTime', () => {
       const message = { Subject: 'Outage' } as MsgBoardMessageDefinition;
-      const clientDateTime = new Date('2026-01-15T10:30:00.000Z');
+      const clientDateTime = new Date(2026, 0, 15, 9, 5, 7);
 
       service.saveMessageBoardMessage(message, clientDateTime).subscribe();
 
@@ -97,7 +97,7 @@ describe('MessageBoardService', () => {
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual({
         message,
-        clientDateTime: '2026-01-15T10:30:00.000Z',
+        clientDateTime: '1/15/2026 09:05:07',
       });
       req.flush(true);
     });
