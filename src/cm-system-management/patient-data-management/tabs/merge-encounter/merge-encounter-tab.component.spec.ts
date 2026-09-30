@@ -948,6 +948,23 @@ describe('MergeEncounterTabComponent', () => {
       expect(options?.InitialFirstName).toBeUndefined();
     });
 
+    it('should use encounterPatient.PatientName after a pill restore when pickedPatientName is blank', () => {
+      // After restore, applyState blanks pickedPatientName (PHI not persisted). The name instead
+      // comes from rehydrateCards() → loadPatientChip() → encounterPatient. patientName() prefers
+      // encounterPatient over pickedPatientName, so the lookup still gets the name pre-filled.
+      component.patientOID.set(100);
+      component.pickedPatientName.set(''); // blank — as set by applyState on pill restore
+      component.encounterPatient.set({ ...patientInfo, PatientName: 'Richards,Irving' });
+      component.duplicateEncounterOID.set(10);
+      component.keeperPickAllowed.set(true);
+
+      component.openKeeperLookup();
+
+      const options = mockBsModalService.show.calls.mostRecent()?.args[1]?.initialState?.cmFunction?.LookupOptions;
+      expect(options?.InitialLastName).toBe('Richards');
+      expect(options?.InitialFirstName).toBe('Irving');
+    });
+
     it('should not add name options when autoLoadPatientOID is 0 (patient pick)', () => {
       component.openPatientPicker();
 

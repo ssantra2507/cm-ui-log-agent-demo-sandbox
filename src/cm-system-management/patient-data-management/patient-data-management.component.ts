@@ -16,11 +16,13 @@ import {
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subscription } from 'rxjs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -57,6 +59,11 @@ import {
   MoveEncounterState,
   RecordDeleteState,
 } from './models/patient-data-management-tab';
+import {
+  MULTI_TAB_UNSAVED_CHANGES_TITLE,
+  multiTabUnsavedChangesMessage,
+  singleTabUnsavedChangesMessage,
+} from './patient-data-management.constants';
 import { PatientDataManagementTestIds } from './patient-data-management.testids';
 import { ChangeEncounterFacilitySidebarComponent } from './tabs/change-encounter-facility/change-encounter-facility-sidebar/change-encounter-facility-sidebar.component';
 import { ChangeEncounterFacilityTabComponent } from './tabs/change-encounter-facility/change-encounter-facility-tab.component';
@@ -64,6 +71,7 @@ import { MergeEncounterTabComponent } from './tabs/merge-encounter/merge-encount
 import { MergePatientTabComponent } from './tabs/merge-patient/merge-patient-tab.component';
 import { MoveEncounterSidebarComponent } from './tabs/move-encounter/move-encounter-sidebar/move-encounter-sidebar.component';
 import { MoveEncounterTabComponent } from './tabs/move-encounter/move-encounter-tab.component';
+import { messageToHtml } from './tabs/record-delete/record-delete.constants';
 import { RecordDeleteTabComponent } from './tabs/record-delete/record-delete-tab.component';
 
 /**
@@ -598,12 +606,103 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * Footer Cancel — runs the same dirty-check flow as every other module's Cancel
-   * (`ModuleComponent.cancelForm`): prompts Unsaved-Changes when a destination patient is picked,
-   * closes immediately otherwise. Mirrors `SystemSecurityComponent.onCancel`.
+   * Footer Cancel — routes through {@link closeShell}, the one gate every way of closing this page
+   * shares with the pill's own "X" (`pillCloseEvent`, in `initializePageTracking`).
    */
   onCancel(): void {
-    this.cancelForm(this.theForm, this.theData, this.accessLog);
+    this.closeShell(false);
+  }
+
+  /**
+   * The single gate every "close this page" path must go through — today that is the footer Cancel
+   * button above and the pill's own "X" — so neither can silently skip whichever warning the other
+   * shows. `closeDirtyForm` is threaded through unchanged from `pillCloseEvent`'s own flag: when some
+   * upstream flow (e.g. a forced logout) has already decided this page closes regardless of dirty state,
+   * this gate must not re-prompt either.
+   *
+   * A single active tab still gets the base class's own Unsaved-Changes modal (`cancelForm`'s existing
+   * `theForm.dirty` check) — one tab's pending edit is one thing to reason about, and that modal already
+   * names the fact there is one. **Two or more** active tabs at once is different: closing would discard
+   * several, unrelated pieces of in-progress work in a single action, so this raises its own warning
+   * naming every affected tab first — reusing Record Delete's own confirm-before-destructive-action shape
+   * (`openMessage`, warning icon, No/Yes, value read back with no `formsaved` gate) rather than inventing
+   * a new modal pattern. Confirming "Yes" there bypasses the base modal via `cancelForm`'s existing
+   * `closeDirtyForm` escape hatch, straight into `leavePage()` — the same lock-release/audit/navigate
+   * logic every other Cancel already runs, not a second copy of it.
+   */
+  private closeShell(closeDirtyForm: boolean): void {
+    if (!closeDirtyForm) {
+      const activeTabNames = this.allActivePatientDataManagementTabNames();
+      if (activeTabNames.length > 1) {
+        this.confirmMultiTabUnsavedChanges(activeTabNames);
+        return;
+      }
+      if (activeTabNames.length === 1) {
+        // Names the one dirty tab in the base class's own modal via its `customMessage` override — the
+        // modal only actually shows when `theForm.dirty` is also true (this list is broader than that:
+        // Record Delete never sets it, and the other four tabs' own bar for "dirty" is narrower than
+        // "any activity" — see `computeIsDirty()`), so a merely-picked-but-incomplete tab still leaves
+        // silently, exactly as before; this only changes what the popup says when it was already going
+        // to show. Passed through `messageToHtml()` — the same `[innerHTML]` sink the multi-tab warning
+        // renders into — so the tab name's own line actually breaks instead of collapsing.
+        this.cancelForm(
+          this.theForm,
+          this.theData,
+          this.accessLog,
+          closeDirtyForm,
+          messageToHtml(singleTabUnsavedChangesMessage(activeTabNames[0]))
+        );
+        return;
+      }
+    }
+    this.cancelForm(this.theForm, this.theData, this.accessLog, closeDirtyForm);
+  }
+
+  /**
+   * The cross-tab Unsaved-Changes warning `closeShell` raises when more than one tab has activity.
+   *
+   * Button labels/roles mirror the base class's own single-tab Unsaved-Changes modal exactly (`Cancel` —
+   * tertiary, closes the modal, nothing else happens — and `Discard Changes` — secondary, the destructive
+   * path) rather than a bare Yes/No, so the choice reads the same way across both the single- and
+   * multi-tab prompts. `Discard Changes` bypasses the base modal via `cancelForm`'s own `closeDirtyForm`
+   * escape hatch straight into `leavePage()` — the same lock-release/audit/navigate logic every other
+   * Cancel already runs, so "release every lock and close" is not a second copy of that logic.
+   *
+   * Guarded on `modalService.getModalsCount() === 0`, the same re-entrancy check `cancelForm` itself uses
+   * before it calls `modalService.show(...)` — `openMessage` has no such guard of its own, so without this
+   * a double Cancel-click (or Cancel racing the pill's own "X") would stack a second identical modal on
+   * top of the first instead of no-op'ing like every other Unsaved-Changes prompt in the app does.
+   *
+   * The subscription is routed through `subSink` (unlike the base class's own `openMessage` callers, which
+   * self-unsubscribe only on first emission) because `modalService.onHide` is one `EventEmitter` shared by
+   * every modal in the app: if this component were destroyed while the warning was still open — a forced
+   * navigation away, not a button click — an un-sunk subscription would keep listening for the *next*
+   * unrelated modal anywhere in the app to close and then call `cancelForm` on an already-destroyed
+   * instance. `ngOnDestroy` already calls `subSink.unsubscribe()`, so this closes that window for free.
+   */
+  private confirmMultiTabUnsavedChanges(tabNames: string[]): void {
+    if (this.modalService.getModalsCount() !== 0) {
+      return;
+    }
+    const onHide = this.openMessage(
+      MULTI_TAB_UNSAVED_CHANGES_TITLE,
+      messageToHtml(multiTabUnsavedChangesMessage(tabNames)),
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+        { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      ]
+    );
+    let confirmSubscription: Subscription | undefined;
+    confirmSubscription = onHide?.subscribe(() => {
+      confirmSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value === 'Discard') {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, true);
+      }
+    });
+    if (confirmSubscription) {
+      this.subSink.sink = confirmSubscription;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -725,45 +824,78 @@ export class PatientDataManagementComponent
     } else {
       // Access audit on first open only (the Create/Modify/Access matrix): a pill restore is not a new
       // access. Logged against the tab the user actually landed on, which can differ from the
-      // requested code when that code's tab was not accessible.
-      this.logAccessOnce();
+      // requested code when that code's tab was not accessible. Routed through the same
+      // `logTabAccessOnce` gate every later tab switch uses, so switching away and back to this same
+      // tab within the visit never logs Access twice.
+      this.logTabAccessOnce(this.activeTabDescriptor);
     }
 
     this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
 
     // CF-005: the pill "X" must run the same path as Cancel, and the subscription has to be outside
     // the `fromStorage` branch — the footer only emits for the selected pill, and a freshly opened
-    // pill must be able to close itself too.
+    // pill must be able to close itself too. Routed through `closeShell` (not `cancelForm` directly) so
+    // the pill "X" gets the identical cross-tab check the footer Cancel button does.
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
-        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.closeShell(!!event.closeDirtyForm);
       }
     });
   }
 
   /**
-   * One Access entry for the shell, on first open.
+   * Which tabs have already logged their once-per-session Access entry, and the `AccessLogID` each of
+   * them logged it under. Mirrors `SystemSecurityComponent`'s own `accessLoggedTabs` (`Set`) /
+   * `tabAccessLogIds` (`Map`) pairing exactly: the Set is the "don't log Access twice for the same tab"
+   * gate, checked and marked *before* the POST fires so a fast double-call (e.g. re-selecting a tab
+   * during a slow request) can't double-log while the first is still in flight; the Map exists so a
+   * *later* Modify entry for the same tab (Move Encounter, Change Facility, a merge, a delete) updates
+   * that same row instead of inserting an unrelated second one.
+   */
+  private readonly accessLoggedTabs = new Set<PatientDataManagementTabId>();
+  private readonly tabAccessLogIds = new Map<PatientDataManagementTabId, number>();
+
+  /**
+   * The once-per-tab-per-session Access gate — call this, never {@link logTabAccessLog} directly, for an
+   * Access entry. Mirrors `SystemSecurityComponent.logTabAccessOnce` exactly.
+   */
+  private logTabAccessOnce(tab: PatientDataManagementTabDescriptor | undefined): void {
+    if (!tab || this.accessLoggedTabs.has(tab.id)) {
+      return;
+    }
+    this.accessLoggedTabs.add(tab.id);
+    this.logTabAccessLog(tab, AccessLogAction.Access);
+  }
+
+  /**
+   * Writes one audit entry against the given tab's function code. Reused for both the first-open Access
+   * entry (from `initializePageTracking`, replacing the old shell-level `logAccessOnce`) and every later
+   * tab switch, so a user reaching Move Encounter, Merge Patient, Merge Encounter, or Record Delete via
+   * the mega menu (which always lands on Change Encounter Facility first) or a Favorite deep-linking
+   * straight to one of them still gets an Access entry for the tab they actually land on, not just the
+   * one the page happened to open on.
    *
    * Not routed through `subSink`: an audit entry that has been earned must not be cancelled by a
    * teardown that happens to arrive first (the same reasoning `SystemSecurityComponent.logTabAccessLog`
    * documents).
    */
-  private logAccessOnce(): void {
+  private logTabAccessLog(tab: PatientDataManagementTabDescriptor, action: AccessLogAction): void {
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
-    const code = this.activeTabDescriptor?.functionCode ?? this.functionCode;
+    const code = tab.functionCode;
     if (!code) {
       // A reserved tab has no code, so there is no function to log an access against. Nothing is read
       // and nothing is shown, so there is also nothing to audit.
       return;
     }
 
-    const accessLog = this.accesslogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
+    const existingId = this.tabAccessLogIds.get(tab.id);
+    const accessLog = this.accesslogService.setAccessLogAction(action, existingId, GetDefaultAccessLog());
 
     // A system-wide utility with no record of its own: no patient, encounter, employee or record OID
     // at shell level. `GenericID` carries the function code so the tab is identifiable in the trail.
-    // The move itself posts its own Modify entry, with both patient OIDs, from inside the tab.
+    // The mutating action itself posts its own Modify entry, with both patient OIDs, from inside the tab.
     accessLog.FunctionCode = code;
     accessLog.GenericID = code;
     accessLog.EncounterOID = 0;
@@ -780,8 +912,11 @@ export class PatientDataManagementComponent
 
     this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
-        if (!this.AccessLogID) {
-          this.AccessLogID = response;
+        if (!existingId) {
+          this.tabAccessLogIds.set(tab.id, response);
+          if (!this.AccessLogID) {
+            this.AccessLogID = response;
+          }
         }
       },
       error: (err) => console.error('Error adding audit log', err),
@@ -856,10 +991,24 @@ export class PatientDataManagementComponent
   /**
    * Tab switching never saves and is never gated on dirty state — there is nothing to save.
    *
-   * It does, however, release Record Delete's session lock on the way out (D-4). Switching away is an
-   * exit path the tab itself cannot see — it stays mounted, so neither `ngOnDestroy` nor `cleanupPage`
-   * fires — and the lock it may hold is the one Merge Patient, Merge Encounter and Move Encounter share,
-   * so leaving it held would lock the user out of the very tab they just switched to.
+   * It does, however, release every lock any of the five tabs may be holding on the way out. Switching
+   * away is an exit path none of them can see on their own — every tab stays mounted (Alloy's
+   * `<sympl-tabs>` hides an inactive tab rather than destroying it), so neither that tab's own
+   * `ngOnDestroy` nor the shell's `cleanupPage` fires for it — and a lock left standing blocks every
+   * other session, including the legacy WinForms client sharing the same globref, for as long as the
+   * user happens to stay on a different tab. This used to release only Record Delete's own session lock
+   * (D-4); Change Encounter Facility's and Move Encounter's *record* locks had no equivalent, so picking
+   * an encounter on either, then working in a sibling tab, left it locked with nothing on screen to say
+   * so. Calling every release method here is safe even when nothing is held — each one is already
+   * individually guarded on its own state and is a no-op otherwise, the same way `cleanupPage` already
+   * calls all five unconditionally on page close.
+   *
+   * It also logs the tab being switched TO, via `logTabAccessOnce` — mirrors
+   * `SystemSecurityComponent.onTabSelect`'s own `ensureTabLoaded`/`logTabAccessOnce` pairing (the Access
+   * matrix requires one entry per function a user actually reaches, not just the one they land on).
+   * Without this, only the tab the page opened on ever got an Access entry — clicking through the other
+   * four left no audit trail for them at all, whether the page was reached via the mega menu (which lands
+   * on Change Encounter Facility) or a Favorite deep-linking straight to a different tab.
    */
   override onTabSelect(event): void {
     super.onTabSelect(event);
@@ -870,14 +1019,17 @@ export class PatientDataManagementComponent
       return;
     }
 
-    if (this.activeTabId() === PatientDataManagementTabId.RecordDelete) {
-      this.releaseRecordDeleteLock();
-    }
+    this.releaseHeldLock();
+    this.releaseHeldFacilityChangeLock();
+    this.releaseHeldEncounterMergeLock();
+    this.releaseRecordDeleteLock();
+    this.releaseHeldPatientMergeLock();
 
     this.activeTabId.set(tab.id);
     this.selectedTab = tab.label;
     this.updateMyFooter({ description: tab.label });
     this.syncPillToTab(tab.functionCode);
+    this.logTabAccessOnce(tab);
   }
 
   // ---------------------------------------------------------------------------
@@ -1244,6 +1396,13 @@ export class PatientDataManagementComponent
     if ((this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 || (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0) {
       names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
     }
+    // Record Delete is deliberately NOT included here: this method's one consumer today
+    // (`[activeSiblingTabNames]` on `<cm-record-delete-tab>`, Step 5 of its own `openWindowsRefusal()`)
+    // reads it as "which OTHER tab is active", and Record Delete itself always has a patient loaded while
+    // it is the one asking — including it here would make every delete attempt see itself as its own
+    // blocking sibling. `allActivePatientDataManagementTabNames()` below adds Record Delete back in for
+    // the one caller (the Cancel/close gate) that genuinely means "any of the five tabs, including this
+    // one".
 
     const unchanged =
       names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
@@ -1251,6 +1410,23 @@ export class PatientDataManagementComponent
       this.cachedActiveTabNames = names;
     }
     return this.cachedActiveTabNames;
+  }
+
+  /**
+   * All FIVE tabs with any activity — {@link activePatientDataManagementTabNames} plus Record Delete's
+   * own. Used only by the Cancel/pill-close gate (`closeShell`), which genuinely means "any of the five
+   * tabs", unlike that method's own sibling-refusal caller, which means "any OTHER tab".
+   *
+   * Not cached like the method above: this is read once per close attempt, not once per change-detection
+   * tick from a template binding, so the reference-stability concern that motivates that cache does not
+   * apply here.
+   */
+  private allActivePatientDataManagementTabNames(): string[] {
+    const names = [...this.activePatientDataManagementTabNames()];
+    if ((this.recordDeleteState?.patientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.RecordDelete));
+    }
+    return names;
   }
 
   /**

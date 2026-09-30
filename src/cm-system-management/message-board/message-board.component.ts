@@ -386,12 +386,30 @@ export class MessageBoardComponent
   }
 
   /**
-   * A row is view-only when the "Sent to you" filter is active (these are messages sent to the
-   * user, so they open read-only as "View message") or when the user otherwise can't modify it.
+   * Returns true when the message was sent TO the current user (they are a recipient — explicit or
+   * broadcast — but not the author). Mirrors the filter predicate in loadMessages so the read-only
+   * guard applies regardless of which filter tab is active.
+   */
+  private isSentToCurrentUser(message: MsgBoardMessageDefinition): boolean {
+    if (this.isAuthor(message)) return false;
+    const currentUserOID = this.authenticationService.getUser()?.OID;
+    return (
+      message.SendToAll === true ||
+      (message.Recipients?.some(r => r.Recipient?.OID === currentUserOID) ?? false)
+    );
+  }
+
+  /**
+   * A row is view-only when the "Sent to you" filter is active, when the message was sent TO the
+   * current user (regardless of active filter), or when the user otherwise can't modify it.
    * Drives both the row's Open/Delete affordances and the panel's read-only state.
    */
   isViewOnly(message: MsgBoardMessageDefinition): boolean {
-    return this.selectedFilter() === 'sentToYou' || !this.canModify(message);
+    return (
+      this.selectedFilter() === 'sentToYou' ||
+      this.isSentToCurrentUser(message) ||
+      !this.canModify(message)
+    );
   }
 
   deleteMessage(definition: MsgBoardMessageDefinition): void {
