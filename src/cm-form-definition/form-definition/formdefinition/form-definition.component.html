@@ -1,4 +1,5 @@
-<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<!-- Named, not the default `primary` spinner — see `FORM_DEFINITION_SPINNER`. -->
+<ngx-spinner [name]="spinnerName" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
 <form
   [formGroup]="theForm"
@@ -408,6 +409,7 @@
                             !isEsd
                         }"
                         [attr.data-testid]="testIds.cmAppFieldsTabV2"
+                        (fieldsLoaded)="onFieldsLoaded()"
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>

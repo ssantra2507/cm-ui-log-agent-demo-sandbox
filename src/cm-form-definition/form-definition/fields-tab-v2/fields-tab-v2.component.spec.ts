@@ -2941,6 +2941,42 @@ describe('FieldsTabV2Component', () => {
       expect(open).not.toHaveBeenCalled();
     });
 
+    /**
+     * The unbound-store exit still has to report, or the shell is left holding its load overlay open
+     * with nothing on the way to release it.
+     */
+    it('reports the load as finished when the store name is unbound', () => {
+      spyOn(window.indexedDB, 'open');
+      fixture.componentRef.setInput('storeName', '');
+      const loaded = jasmine.createSpy('fieldsLoaded');
+      component.fieldsLoaded.subscribe(loaded);
+
+      component.getFieldsData(false);
+
+      expect(loaded).toHaveBeenCalled();
+    });
+
+    /**
+     * The tab must not touch the overlay itself. It used to `show()`/`hide()` around this read, which
+     * read as a *second* loader because the shell's own cycle had already been cut short — the whole
+     * point of `FORM_DEFINITION_SPINNER` and `fieldsLoaded`.
+     */
+    it('never raises the overlay itself — the shell owns the load cycle', () => {
+      const database = {
+        objectStoreNames: { contains: () => false },
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+      const spinner = TestBed.inject(NgxSpinnerService);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+
+      expect(spinner.show).not.toHaveBeenCalled();
+      expect(spinner.hide).not.toHaveBeenCalled();
+    });
+
     it('opens the shell-supplied store, not the function code', () => {
       const open = spyOn(window.indexedDB, 'open').and.returnValue(null);
       component.functionCode = 'FD' as never;
@@ -2953,12 +2989,14 @@ describe('FieldsTabV2Component', () => {
 
     it('shows the empty state when indexedDB.open returns null', () => {
       spyOn(window.indexedDB, 'open').and.returnValue(null);
-      const spinner = TestBed.inject(NgxSpinnerService);
+      const loaded = jasmine.createSpy('fieldsLoaded');
+      component.fieldsLoaded.subscribe(loaded);
 
       component.getFieldsData(false);
 
       expect(component.hasNoFields()).toBeTrue();
-      expect(spinner.hide).toHaveBeenCalled();
+      // The shell holds its load overlay open until this fires, so every exit has to report.
+      expect(loaded).toHaveBeenCalled();
     });
 
     it('shows the empty state when the transaction returns no dataRequest', () => {
@@ -2969,13 +3007,14 @@ describe('FieldsTabV2Component', () => {
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
-      const spinner = TestBed.inject(NgxSpinnerService);
+      const loaded = jasmine.createSpy('fieldsLoaded');
+      component.fieldsLoaded.subscribe(loaded);
 
       component.getFieldsData(false);
       (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
 
       expect(component.hasNoFields()).toBeTrue();
-      expect(spinner.hide).toHaveBeenCalled();
+      expect(loaded).toHaveBeenCalled();
       expect(database.close).toHaveBeenCalled();
     });
 
@@ -3034,7 +3073,7 @@ describe('FieldsTabV2Component', () => {
       expect(database.close).toHaveBeenCalled();
     });
 
-    it('stops the spinner when the stored-data request itself fails', () => {
+    it('reports the load as finished when the stored-data request itself fails', () => {
       const dataRequest = { onsuccess: null as never, onerror: null as never } as unknown as IDBRequest;
       const database = {
         objectStoreNames: { contains: () => true },
@@ -3043,25 +3082,27 @@ describe('FieldsTabV2Component', () => {
       };
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
-      const spinner = TestBed.inject(NgxSpinnerService);
+      const loaded = jasmine.createSpy('fieldsLoaded');
+      component.fieldsLoaded.subscribe(loaded);
 
       component.getFieldsData(false);
       (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
       (dataRequest.onerror as () => void)();
 
-      expect(spinner.hide).toHaveBeenCalled();
+      expect(loaded).toHaveBeenCalled();
       expect(database.close).toHaveBeenCalled();
     });
 
-    it('stops the spinner when the database itself fails to open', () => {
+    it('reports the load as finished when the database itself fails to open', () => {
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
-      const spinner = TestBed.inject(NgxSpinnerService);
+      const loaded = jasmine.createSpy('fieldsLoaded');
+      component.fieldsLoaded.subscribe(loaded);
 
       component.getFieldsData(false);
       (request.onerror as () => void)();
 
-      expect(spinner.hide).toHaveBeenCalled();
+      expect(loaded).toHaveBeenCalled();
     });
 
     it('closes the connection when getAll succeeds with data', () => {
@@ -3151,13 +3192,14 @@ describe('FieldsTabV2Component', () => {
     it('does not close when open request errors because no connection exists', () => {
       const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
       spyOn(window.indexedDB, 'open').and.returnValue(request);
-      const spinner = TestBed.inject(NgxSpinnerService);
+      const loaded = jasmine.createSpy('fieldsLoaded');
+      component.fieldsLoaded.subscribe(loaded);
 
       component.getFieldsData(false);
       (request.onerror as () => void)();
 
       // No database connection to close; only finishLoading() is called
-      expect(spinner.hide).toHaveBeenCalled();
+      expect(loaded).toHaveBeenCalled();
     });
 
     it('loads RDE mandatory fields and reveals rows that hydrate already invalid', () => {

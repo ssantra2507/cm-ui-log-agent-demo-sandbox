@@ -2,6 +2,19 @@ import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnRule 
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
 
+/**
+ * The name of the Form Designer's own `<ngx-spinner>` overlay.
+ *
+ * Deliberately **not** the default (`primary`) spinner. `ModuleComponent` toggles `primary` from
+ * places that are mid-load for this screen — `assignFields()` hides it once the app-var/user-field
+ * round trip settles (`modulecomponent.ts:1639`), which for a definition happens while `loadData` is
+ * still waiting on the IndexedDB write that reveals the Fields tab. Sharing `primary` therefore made
+ * the overlay come down and go straight back up when the tab started hydrating: two loaders for one
+ * open. Naming it hands this screen sole ownership of its overlay, so the shell can hold it open for
+ * the whole load and drop it exactly once.
+ */
+export const FORM_DEFINITION_SPINNER = 'form-definition';
+
 export interface FormDefinitionStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   patientOID: number;

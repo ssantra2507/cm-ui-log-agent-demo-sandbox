@@ -12,6 +12,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -36,7 +37,7 @@ import {
   PROBLEMS_FOUND_TOAST_TITLE,
   showProblemsFoundToast,
 } from 'src/cm-core/classes/grid-messages';
-import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
+import { ExcludeList, FORM_DEFINITION_SPINNER, MemberOfTypes } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -197,6 +198,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * `getFieldsData` then reads nothing rather than opening the shared pre-pill database.
    */
   readonly storeName = input<string>('');
+
+  /**
+   * Fires once every `getFieldsData` run has settled — rows built, or the empty state accepted, or the
+   * read failed. The shell holds the load overlay open until this arrives, so it must be emitted on
+   * **every** exit of `getFieldsData`, success or not; a missed emit leaves the overlay up for good.
+   *
+   * This tab used to raise and drop the overlay itself, which is what produced the second loader: the
+   * shell's cycle had already been cut short by `ModuleComponent.assignFields()` (see
+   * `FORM_DEFINITION_SPINNER`), so the tab's own `show()` read as a fresh loader rather than a
+   * continuation. Reporting instead of showing leaves exactly one owner.
+   */
+  readonly fieldsLoaded = output<void>();
 
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
 
@@ -667,18 +680,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // would read an empty (or pre-fix, stale) store instead of failing visibly.
     const store = this.storeName();
     if (!store) {
+      // Still a completed run as far as the shell is concerned — there is nothing to read, so the
+      // overlay it is holding open on this tab's behalf has to be released.
+      this.fieldsLoaded.emit();
       return;
     }
     this.isFieldsLoading.set(true);
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const finishLoading = (): void => {
       this.isFieldsLoading.set(false);
-      this.spinner?.hide();
+      this.fieldsLoaded.emit();
     };
     const request = window?.indexedDB?.open(store);
     if (!request) {
       // No IndexedDB at all (blocked storage / private browsing). Nothing cached to read, so this is
-      // the empty state — and the spinner must still come down.
+      // the empty state — and the shell's overlay must still come down.
       this.markRowsChanged();
       finishLoading();
       return;
@@ -1815,16 +1830,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * session and every other user is refused edit access to it.
    */
   private copyFieldsFrom(focusOID: number): void {
-    this.spinner?.show();
+    // `FORM_DEFINITION_SPINNER`, not the default spinner: this screen's only `<ngx-spinner>` element is
+    // the named one, so an unnamed `show()` here would raise no overlay at all.
+    this.spinner?.show(FORM_DEFINITION_SPINNER, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.formDefinitionService
       ?.getRdeUserFormData(focusOID, true)
       ?.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (definition) => {
           this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
-          this.spinner?.hide();
+          this.spinner?.hide(FORM_DEFINITION_SPINNER);
         },
-        error: () => this.spinner?.hide(),
+        error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
       });
   }
 
