@@ -509,7 +509,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     !this.displayDeactivatedItems()
   );
 
-  public get isRdeForm(): boolean {
+  /** User Fields Definition (`ESD`): no Copy-from, and its own empty-state wording (Figma `17639:111781`). */
+  public get isUserFieldsForm(): boolean {
+    return this.functionCode === MidasFunctions.ESD;
+  }
+
+    public get isRdeForm(): boolean {
     return this.fieldTabService?.isRDEForm(this.functionCode);
   }
 

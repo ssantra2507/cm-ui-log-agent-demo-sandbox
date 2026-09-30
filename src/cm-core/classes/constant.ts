@@ -169,6 +169,14 @@ export class deleteFMsg {
   static caseEMsg = ' will be deleted. Continue?';
   static indStartMsg = 'You must delete the indicator definitions ';
   static indEndMsg = ' before you can delete ';
+  /** User Fields (`ESD`) delete confirm: `<name> contains data on <n> records. …` (legacy `UserFormDefinition.vb:8832`, Figma `17794:108465`). */
+  static ufDataMidMsg = ' contains data on ';
+  static ufDataEndMsg = ' records. All User Field data will be deleted. Are you sure you want to delete the record?';
+  /** Appended for standard file numbers 90 / 91 (legacy `:8833-8835`). */
+  static ufTemplateMsg =
+    'Any online application template definitions referencing User Fields from this definition need to be updated due to this deletion.';
+  /** Post-delete toast header (Figma `17639:111781`, its "delete" typo corrected). */
+  static ufDeletedMsg = 'Your record has been deleted successfully';
 }
 export class warningMessages {
   static warningStart = 'Field name ';

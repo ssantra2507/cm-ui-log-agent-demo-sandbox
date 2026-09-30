@@ -69,6 +69,9 @@
                   -->
                   @if (draft) {
                   <span class="draftcheckbox">Draft</span>
+                  } @else if (isEsd) {
+                  <!-- User Fields status badge (D-6): Draft until activated and saved, then Active. -->
+                  <span class="option">Active</span>
                   } @if (authentication && functionCode !== 'ESD') {
                   <span class="option">Authentication</span>
                   } @if (displayDeactivatedItems) {
@@ -84,6 +87,11 @@
                     `Settings` and `Preview` keep the default tertiary teal. `.tools-strong` is what
                     makes that distinction.
                   -->
+                  <!--
+                    No Details tool for User Fields: the name is the extended screen's (read-only, legacy
+                    `UserFormDefinition.vb:9109`) and there is no type, so there is nothing to edit.
+                  -->
+                  @if (!isEsd) {
                   <sympl-tertiary-button
                     id="studydetailslnk"
                     icon="si-edit-2"
@@ -96,6 +104,7 @@
                   >
                   </sympl-tertiary-button>
                   <span class="tools-divider" aria-hidden="true">|</span>
+                  }
                   <sympl-tertiary-button
                     id="studyhelplnk"
                     icon="si-help-circle"
@@ -169,6 +178,11 @@
                           behaviour the template is asking for. The directive still instantiates; its
                           `value` input just stays `undefined`, making its one push a no-op.
                         -->
+                        <!--
+                          No Draft toggle for User Fields (U-3): a Draft UF definition is activated
+                          through `Activate` under Status options instead, one-way.
+                        -->
+                        @if (!isEsd) {
                         <div class="settings-option">
                           <sympl-toggle
                             name="chkDraft"
@@ -181,6 +195,7 @@
                           ></sympl-toggle>
                           <span class="settings-option-name">Draft</span>
                         </div>
+                        }
                         @if (functionCode !== 'ESD') {
                         <div class="settings-option">
                           <sympl-toggle
@@ -297,10 +312,10 @@
                 id="form-def-tabpanel"
                 class="bg-white form-area px-0 p-relative"
                 [ngClass]="{
-                  'd-none': !isFD && screenMode !== 'default' && screenMode !== 'expandFeild' && screenMode !== 'iPadDefault',
-                  'col-lg-12 expanded width-95': !isFD && screenMode === 'expandFeild' && !isTabDevice,
-                  'col-lg-6 col-md-12 col-sm-12': !isFD && screenMode === 'default',
-                  'col-lg-12 col-md-12 col-sm-12': isFD || screenMode === 'iPadDefault'
+                  'd-none': !usesFocusShell && screenMode !== 'default' && screenMode !== 'expandFeild' && screenMode !== 'iPadDefault',
+                  'col-lg-12 expanded width-95': !usesFocusShell && screenMode === 'expandFeild' && !isTabDevice,
+                  'col-lg-6 col-md-12 col-sm-12': !usesFocusShell && screenMode === 'default',
+                  'col-lg-12 col-md-12 col-sm-12': usesFocusShell || screenMode === 'iPadDefault'
                 }"
               >
                 <div class="sympalloy-icon">
@@ -353,7 +368,7 @@
                     </sympl-icon-button>
                     }
                   </div>
-                  @if (isTabDevice && !isFD) {
+                  @if (isTabDevice && !usesFocusShell) {
                   <div class="mt-2">
                     <sympl-icon-button
                       icon="si-eye"
@@ -489,7 +504,8 @@
                 </div>
               </div>
 
-              @if (!isFD) {
+              <!-- The pre-redesign split view (min panels + side preview). Focus and User Fields preview in a modal. -->
+              @if (!usesFocusShell) {
               <div
                 #minviewpanel
                 id="minviewpanel-div"

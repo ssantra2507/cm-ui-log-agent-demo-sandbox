@@ -90,6 +90,7 @@ import {
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
 import { FormPreviewModalComponent } from '../form-preview-modal/form-preview-modal.component';
+import { RDE_LINKED_UF_DEFINITIONS } from '../../form-definition.constant';
 import { IndexDbService } from './service/index-db.service';
 import { FormDefinitionTestIds } from './form-definition.testids';
 @Component({
@@ -183,6 +184,13 @@ export class FormDefinitionComponent
   public isEsd: boolean = false;
   public isRDE: boolean = false;
   public isFD: boolean = false;
+  /**
+   * The redesigned Focus Study shell — full-width Fields grid, Preview in a modal, no legacy side
+   * preview panel. Focus Definition (`FD`) and User Fields Definition (`ESD`) both use it; the RDE
+   * definitions keep the pre-redesign split view. A plain boolean set once in `ngAfterViewInit`,
+   * like `isFD` / `isEsd`, rather than a template-bound getter.
+   */
+  public usesFocusShell: boolean = false;
   /**
    * The only one of the four display options that starts `true` — deliberately: a brand-new
    * definition is a draft and never goes through `loadData`, so this default *is* the new-form
@@ -430,6 +438,11 @@ export class FormDefinitionComponent
     }
     if (this.isNewFormSlot && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
+      // A User Fields screen with no definition yet opens straight onto the blank definition — there is
+      // no Study details step (the name is the extended screen's and cannot be changed), so the
+      // `newPageStatus` branch above never runs for it. Seed the Form tab the same way: prompt width 120
+      // (legacy `UserFormDefinition.vb:6402`).
+      this.setDefaultFormsTabValues();
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
@@ -515,10 +528,11 @@ export class FormDefinitionComponent
     });
     if (this.functionCode === MidasFunctions.FD) {
       this.isFD = true;
-    } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
+    } else if (this.functionCode === MidasFunctions.ESD) {
       this.isEsd = true;
       this.maxcount = 41;
     }
+    this.usesFocusShell = this.isFD || this.isEsd;
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       this.isFormCommentInlineError = data;
       this.cdRef.detectChanges();
@@ -534,7 +548,9 @@ export class FormDefinitionComponent
    * This replaces the old inline `Name` + `Type` + `Apply` strip.
    */
   private promptForNewDefinitionDetails(): void {
-    if (this.studyDetailsPrompted || this.isInquiryMode) {
+    // User Fields: the name is the extended screen's (read-only, legacy `:9109`) and there is no type,
+    // so there is nothing for the Study details prompt to ask.
+    if (this.studyDetailsPrompted || this.isInquiryMode || this.isEsd) {
       return;
     }
     if (!(this.openItemsService?.newPageStatus && this.isNewFormSlot)) {
@@ -1194,6 +1210,10 @@ export class FormDefinitionComponent
    * * Save and continue/Close Logic
    */
   private saveAndContinueMessage(response) {
+    // Read before `rewriteURL` promotes the pill off its negative slot (Save & Continue) — the RDE
+    // re-save reminder applies to an existing definition only (U-10).
+    const wasNewForm = this.isNewFormSlot;
+    const listingFileNumber = this.listingStandardFileNumber();
     // `theData.OID` is refreshed first since a first-time save's `theData` still carries the pre-save
     // (0/undefined) OID and accessLogAdd's EncounterOID/GenericID fallbacks (modulecomponent.ts:1220
     // `theData?.EncounterOID || theData?.OID`) read straight off it.
@@ -1248,14 +1268,15 @@ export class FormDefinitionComponent
         // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
       }
-      this.toastService.successToast();
+      this.raiseSaveSuccessToast(wasNewForm);
 
       // Notify listing component that definition has been updated
       this.formDefinitionService.notifyDefinitionUpdated({
         oid: response.OID,
         name: response.Name || this.name,
         draft: response.Draft,
-        type: response.Type
+        type: response.Type,
+        ...(listingFileNumber !== undefined ? { standardFileNumber: listingFileNumber } : {}),
       });
     } else {
       this.formDefinitionService.formNameRef = '';
@@ -1272,7 +1293,8 @@ export class FormDefinitionComponent
         oid: Number(response),
         name: this.name,
         draft: this.draft,
-        type: this.type
+        type: this.type,
+        ...(listingFileNumber !== undefined ? { standardFileNumber: listingFileNumber } : {}),
       });
 
       // Save & close: `afterSuccessfulSave` releases the definition's lock and navigates away, so the
@@ -1289,7 +1311,14 @@ export class FormDefinitionComponent
       // so leaving the argument off left it `undefined` and Save & close completed silently. This module
       // has no document-generation step to defer the toast to, so `null` — "nothing was generated,
       // announce the save" — is the correct value, matching every other module's call.
-      this.afterSuccessfulSave(true, false, false, null);
+      //
+      // User Fields with an RDE re-save reminder (U-10) raise their own toast first; passing `undefined`
+      // instead of `null` is then what stops the base class raising a second, plain one.
+      const ownToast = this.isEsd && this.rdeReminderApplies(wasNewForm);
+      if (ownToast) {
+        this.raiseSaveSuccessToast(wasNewForm);
+      }
+      this.afterSuccessfulSave(true, false, false, ownToast ? undefined : null);
     }
   }
 
@@ -1478,18 +1507,87 @@ export class FormDefinitionComponent
    * shell also serves RDE and User Field definitions, where there is no study to speak of.
    */
   public get activationLabel(): string {
+    // User Fields: the one-way Draft -> Active action (U-3). There is no Deactivate for UF (legacy
+    // hides `btnAddActDeact`, `UserFormDefinition.vb:9112`).
+    if (this.isEsd) {
+      return 'Activate';
+    }
     const verb = this.isDeactivated ? 'Activate' : 'Deactivate';
     return this.isFD ? `${verb} study` : verb;
   }
 
-  /** Same gates the header quick menu used: not ESD, and the definition must exist. */
+  /**
+   * Focus: Activate/Deactivate an existing definition. ESD: the one-way `Activate` while Draft (new or
+   * after a delete) — `draft` is the live control value, so the entry disappears the moment it is
+   * clicked and reappears if the user cancels without saving.
+   */
   public get canToggleActivation(): boolean {
-    return !this.isEsd && !this.isNewFormSlot;
+    return this.isEsd ? !!this.draft : !this.isNewFormSlot;
   }
 
   /** Same gate the header quick menu used: an existing definition that has at least one field. */
   public get canDelete(): boolean {
     return !this.isNewFormSlot && this.fieldsTabData?.length > 0;
+  }
+
+  /**
+   * The User Fields listing row key to flag stale after a save/delete (`undefined` for FD/RDE).
+   *
+   * A definition created on an undefined screen is still OID 0 on its listing row, so the OID alone
+   * cannot find it. While the pill sits on its slot the slot *is* `-StandardFileNumber` (the row's full
+   * number — `theData` only holds the two-digit seed); once saved, `theData` carries the server's.
+   * Read it before `rewriteURL` moves the pill off the slot.
+   */
+  private listingStandardFileNumber(): number | string | undefined {
+    if (!this.isEsd) {
+      return undefined;
+    }
+    return this.formOID < 0 ? Math.abs(this.formOID) : this.theData?.StandardFileNumber;
+  }
+
+  /** True when the saved User Fields definition is one an RDE definition can reference (U-10). */
+  private isRdeLinkedDefinition(): boolean {
+    return RDE_LINKED_UF_DEFINITIONS.includes(this.displayName.trim().toUpperCase());
+  }
+
+  /**
+   * The RDE re-save reminder rides only on a save of an **existing** RDE-linked UF definition — legacy's
+   * `If Not mbAddNew` (`UserFormDefinition.vb:6997`): a first save has nothing an RDE definition could
+   * reference yet.
+   */
+  private rdeReminderApplies(wasNewForm: boolean): boolean {
+    return this.isEsd && !wasNewForm && this.isRdeLinkedDefinition();
+  }
+
+  /**
+   * The save success toast. For an RDE-linked UF definition it is `successToast()`'s header and text plus
+   * the re-save reminder as the toast's detail line (U-10 / D-14), replacing legacy's blocking
+   * `MessageBox` (`UserFormDefinition.vb:6996-7011`).
+   */
+  private raiseSaveSuccessToast(wasNewForm: boolean): void {
+    if (this.rdeReminderApplies(wasNewForm)) {
+      this.toastService.genericToast(
+        'Save Success!',
+        'Form Saved Successfully',
+        'success',
+        `Re-save all RDE Definitions referencing ${this.displayName.trim()} modified here`
+      );
+      return;
+    }
+    this.toastService.successToast();
+  }
+
+  /**
+   * User Fields: Cancel / Save & Close / pill X return to the `ESD|` listing pill (U-7), opening it again
+   * if the user closed it — the listing registers its own pill on load. Every other definition keeps the
+   * base behaviour (the traversal or last-accessed pill).
+   */
+  public override getReturnRoute(): string {
+    if (this.functionCode !== MidasFunctions.ESD) {
+      return super.getReturnRoute();
+    }
+    const listing = this.openItemsService?.getItemByProp('componentKey', MidasFunctions.ESD + '|');
+    return (listing?.route as string) || '/formdefinition/' + MidasFunctions.ESD;
   }
 
   /**
@@ -1832,7 +1930,32 @@ export class FormDefinitionComponent
    */
   public onActivationFromSettings(): void {
     this.settingsPanel?.hide();
+    if (this.isEsd) {
+      this.activateUserFields();
+      return;
+    }
     this.toggleActivation();
+  }
+
+  /**
+   * User Fields `Activate` (U-3): a **local** state change only — nothing is persisted here.
+   *
+   * Writes the `draft` **control** (the save payload reads `theForm.getRawValue().draft`,
+   * `FormDefinitionService.saveFocusDefinition`), not only the display field, so Save / Save & close /
+   * Preview's save-first path send `Draft: false`. The zero-field gate and the one-way
+   * `UserField_UncheckDraft` confirmation in `saveForm` then apply exactly as they did to the old
+   * Draft checkbox. Cancel discards it like any other unsaved edit.
+   */
+  public activateUserFields(): void {
+    if (this.isInquiryMode || !this.isEsd || !this.draft) {
+      return;
+    }
+    this.theForm?.get('draft')?.setValue(false);
+    this.draft = false;
+    this.theForm?.markAsDirty();
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+    this.setHeaderSectionConfig();
+    this.cdRef.detectChanges();
   }
 
   public onDeleteFromSettings(): void {
@@ -1979,11 +2102,7 @@ export class FormDefinitionComponent
         Draft: this.draft,
         LockID: -1,
         LockMessage: '',
-        StandardFileNumber:
-          (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
-          this.isNewFormSlot
-            ? this.openItemsService?.standardFileNumber
-            : '',
+        StandardFileNumber: this.newDefinitionStandardFileNumber(),
       };
       // Same handshake as `loadData`: the seed has to be committed before the Fields tab is revealed,
       // because revealing it is what makes the tab read this store.
@@ -2304,11 +2423,12 @@ export class FormDefinitionComponent
         this.setEntryInquiryCodes(MidasFunctions.RDEDP, 'RDEDPI' as MidasFunctions);
         break;
       }
-      case MidasFunctions.ESD:
-      case 'ESDI': {
+      // No `ESDI` case: User Fields Definition has no inquiry code (it was a phantom, absent from
+      // `MidasFunctions`); read-only rides `isInquiryMode`/`readOnly`, as for `FD` below.
+      case MidasFunctions.ESD: {
         definitionName = constantRDE.UserFieldDefinition;
         this.formTitle = constantRDE.UserFieldDefinition;
-        this.setEntryInquiryCodes(MidasFunctions.ESD, 'ESDI' as MidasFunctions);
+        this.setEntryInquiryCodes(MidasFunctions.ESD, null);
         break;
       }
       // No `FDI` case: `FDI` is Focus Definition *Import*, not an inquiry code, and Focus Definition
@@ -2653,7 +2773,14 @@ export class FormDefinitionComponent
   public handleCaseCount(caseCount: number): void {
     let message = '';
     let modalOptions = null;
-    if (caseCount === 1) {
+    if (this.isEsd && caseCount > 0) {
+      // User Fields: one dialog carrying the record count (legacy asks twice, `:8813-8837`; D-11).
+      // Plural for every n > 0, as legacy words it.
+      message = this.displayName.trim() + deleteFMsg.ufDataMidMsg + caseCount + deleteFMsg.ufDataEndMsg;
+      if (['90', '91'].includes(String(Number(this.theData?.StandardFileNumber)))) {
+        message += '<br/><br/>' + deleteFMsg.ufTemplateMsg;
+      }
+    } else if (caseCount === 1) {
       message =
         deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else if (caseCount > 1) {
@@ -2690,6 +2817,10 @@ export class FormDefinitionComponent
         // Legacy's `LogAccessExitGenerically = False` (`UserFormDefinition.vb:8875`): `closePill` runs
         // `cancelForm` -> `leavePage`, and without this the delete row would be chased by a Cancel entry.
         this.AccessLogSaved = true;
+        if (this.isEsd) {
+          this.afterUserFieldsDeleted();
+          return;
+        }
         // The listing pill was destroyed when this editor opened, so it cannot observe an event —
         // record the OID on the singleton service *before* `closePill` navigates, because that
         // navigation is what rebuilds the listing and makes it read the set.
@@ -2750,6 +2881,76 @@ export class FormDefinitionComponent
     });
   }
 
+  /**
+   * User Fields delete result (U-6 / D-11): **stay on the same pill** as a blank Draft — deliberately not
+   * the Focus flow, which closes the pill. The Delete audit row was already posted and `AccessLogSaved`
+   * set by `DeletingFormIfOk`; the server released the lock (`ProceduceDeleteForm` → `LockRelease`), so
+   * it is not released again here.
+   */
+  private afterUserFieldsDeleted(): void {
+    const name = this.displayName.trim();
+    const wasRdeLinked = this.isRdeLinkedDefinition();
+    // Keyed on the OID *and* the file number, so the listing refetches this row when the user returns.
+    this.formDefinitionService.markDefinitionStale(this.formOID, this.theData?.StandardFileNumber);
+    this.resetToBlankUserFieldsDraft();
+    this.toastService?.genericToast(
+      deleteFMsg.ufDeletedMsg,
+      name,
+      'success',
+      wasRdeLinked ? `Update all RDE Definitions referencing ${name} — its User Fields were deleted` : undefined
+    );
+  }
+
+  /**
+   * Resets this pill to the screen's new-definition state after a delete, through the same path a
+   * brand-new definition takes: the pill moves to the screen's fixed slot `-StandardFileNumber` (D-12 —
+   * the slot the listing opens an undefined screen on, so a later listing click activates this pill),
+   * the Fields and Rules tabs are torn down, the store is re-seeded empty and the tabs are revealed again.
+   */
+  private resetToBlankUserFieldsDraft(): void {
+    const fileNumber = this.theData?.StandardFileNumber;
+    // Before `isDataLoaded` drops: `rewriteURL` writes through to the (still rendered) Fields tab.
+    this.rewriteURL(-Math.abs(Number(fileNumber)));
+    this.isEdit = false;
+    this.isDataLoaded = false;
+    this.cdRef.detectChanges();
+
+    this.theData = {
+      OID: 0,
+      Name: this.theForm?.getRawValue()?.name,
+      Draft: true,
+      LockID: -1,
+      LockMessage: '',
+      StandardFileNumber: fileNumber,
+    };
+    this.openItemsService?.setItemLockId(this.footerItemIndex, 0);
+    this.theForm?.get('OID')?.setValue(0);
+    // `loadData` disables `draft` once a UF definition is Active; a fresh Draft can be activated again.
+    this.theForm?.get('draft')?.enable({ emitEvent: false });
+    this.theForm?.get('draft')?.setValue(true);
+    this.draft = true;
+    this.displayDeactivatedItems = false;
+    this.theForm?.get('displayDeactivatedItems')?.setValue(false);
+    (this.theForm?.get('fieldsTab') as FormArray)?.clear();
+    (this.theForm?.get('rulesTab') as FormArray)?.clear();
+    this.fieldsTabData = [];
+    this.rulesTabData = [];
+    this.setDefaultFormsTabValues();
+    this.formDefinitionService.fieldActiveStatusChanged = false;
+    // A-12: the pill is a *new* definition now, so the new-definition audit rules apply from here on.
+    this.AccessLogID = 0;
+    this.AccessLogSaved = false;
+    this.theForm?.markAsUntouched();
+    this.theForm?.markAsPristine();
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.setHeaderSectionConfig();
+
+    this.indexDbService
+      .addDataIntoStore(this.storeName, { Criteria: [] })
+      .catch(() => undefined)
+      .then(() => this.revealLoadedForm());
+  }
+
   private buildTheData(data) {
     if (data) {
       const theData: theDataInterface = {
@@ -2768,13 +2969,29 @@ export class FormDefinitionComponent
         Draft: this.draft,
         LockID: -1,
         LockMessage: '',
-        StandardFileNumber:
-          (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) &&
-          this.isNewFormSlot
-            ? this.openItemsService?.standardFileNumber
-            : '',
+        StandardFileNumber: this.newDefinitionStandardFileNumber(),
       };
     }
+  }
+
+  /**
+   * The standard file number a **new** User Fields definition is saved against; `''` for every other
+   * case (FD/RDE carry none, and an existing definition reads its own from the server).
+   *
+   * The listing seeds `openItemsService.standardFileNumber` (already the last two digits, exactly as the
+   * retired selector modal seeded it) just before it navigates, so it is read at mount. When there is no
+   * seed, the slot `-StandardFileNumber` the listing opened the pill on is the fallback, sliced the same
+   * way. A post-delete reset builds its `theData` itself and does not come through here.
+   */
+  private newDefinitionStandardFileNumber(): string {
+    if (this.functionCode !== MidasFunctions.ESD || !this.isNewFormSlot) {
+      return '';
+    }
+    const seeded = this.openItemsService?.standardFileNumber;
+    if (seeded) {
+      return String(seeded);
+    }
+    return this.formOID < 0 ? String(Math.abs(this.formOID)).slice(-2) : '';
   }
 
   getSessionData() {

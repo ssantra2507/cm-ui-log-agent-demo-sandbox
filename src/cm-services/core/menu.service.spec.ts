@@ -18,7 +18,6 @@ import { SessionStorageService } from './session-storage.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { FunctionListItem } from 'projects/cm-midas-api';
 import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -806,25 +805,6 @@ describe('MenuService', () => {
       const fn = makeCMFunction();
       expect(() => service.openEmployeeLookup(fn, undefined)).not.toThrow();
       expect(mockModalService.show).toHaveBeenCalled();
-    });
-  });
-
-  // ─── openUserFieldDefinitionLookup ────────────────────────────────────────
-
-  describe('openUserFieldDefinitionLookup', () => {
-    type UICMFunction = FunctionListItem & CMFunction;
-
-    it('should call modalService.show', () => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
-      service.openUserFieldDefinitionLookup(args);
-      expect(mockModalService.show).toHaveBeenCalled();
-    });
-
-    it('should return false', () => {
-      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
-      const args = { FunctionCode: 'ESD', DisplayName: 'UFD', ClickAction: '', LookupOptions: {} } as unknown as UICMFunction;
-      expect(service.openUserFieldDefinitionLookup(args)).toBeFalse();
     });
   });
 

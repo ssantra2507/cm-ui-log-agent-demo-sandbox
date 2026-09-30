@@ -44,6 +44,12 @@ export interface DefinitionUpdatedPayload {
   name: string;
   draft?: boolean;
   type?: string;
+  /**
+   * User Fields (`ESD`) only: the extended screen's standard file number. A User Fields listing row
+   * for a screen with no definition yet carries OID 0, so a definition *created* in the editor can
+   * only be matched back to its row by this number, never by OID.
+   */
+  standardFileNumber?: number | string;
 }
 
 @Injectable({
@@ -73,6 +79,12 @@ export class FormDefinitionService {
    * the rebuilt listing can *read* it instead of having to have been listening.
    */
   private readonly staleDefinitionOIDs = new Set<number>();
+  /**
+   * The same, keyed by standard file number, for the User Fields listing — see
+   * `DefinitionUpdatedPayload.standardFileNumber`. Stored as the numeric value, so `'90'` and `90`
+   * match.
+   */
+  private readonly staleStandardFileNumbers = new Set<number>();
   private subSink = new SubSink();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -279,7 +291,7 @@ export class FormDefinitionService {
    * @param payload - Contains OID, name, draft status, and type of the updated definition
    */
   public notifyDefinitionUpdated(payload: DefinitionUpdatedPayload): void {
-    this.markDefinitionStale(payload.oid);
+    this.markDefinitionStale(payload.oid, payload.standardFileNumber);
     this.definitionUpdatedSubject.next(payload);
   }
 
@@ -293,9 +305,13 @@ export class FormDefinitionService {
    * Non-positive OIDs are ignored: a negative `FormOID` is a client-side new-definition pill slot
    * (`CF-024`) and can never match a row the server listed.
    */
-  public markDefinitionStale(oid: number): void {
+  public markDefinitionStale(oid: number, standardFileNumber?: number | string): void {
     if (oid > 0) {
       this.staleDefinitionOIDs.add(oid);
+    }
+    const fileNumber = Number(standardFileNumber);
+    if (standardFileNumber !== undefined && standardFileNumber !== null && standardFileNumber !== '' && fileNumber > 0) {
+      this.staleStandardFileNumbers.add(fileNumber);
     }
   }
 
@@ -304,9 +320,18 @@ export class FormDefinitionService {
     return this.staleDefinitionOIDs.has(oid);
   }
 
+  /**
+   * User Fields listing: true when the extended screen `standardFileNumber` was saved or deleted in an
+   * editor pill since the last listing refresh (see `DefinitionUpdatedPayload.standardFileNumber`).
+   */
+  public isStandardFileNumberStale(standardFileNumber: number | string): boolean {
+    return this.staleStandardFileNumbers.has(Number(standardFileNumber));
+  }
+
   /** Called by the listing once it has fetched fresh rows from the server. */
   public clearStaleDefinitions(): void {
     this.staleDefinitionOIDs.clear();
+    this.staleStandardFileNumbers.clear();
   }
 
   /**
@@ -728,7 +753,8 @@ export class FormDefinitionService {
        * straight into the preview launch's `PreviewBlockRules` parameter and is never persisted at all.
        */
       Preview: previewSave,
-      PromptColumnWidth: theForm?.getRawValue()?.formTab?.PromptColumnWidth,
+      // `cm-text` yields a string; `FocusCriteriaDefn.PromptColumnWidth` is an Integer on the server.
+      PromptColumnWidth: Number(theForm?.getRawValue()?.formTab?.PromptColumnWidth),
       AllowLoadFromLastEntry: theForm?.getRawValue()?.formTab?.AllowLoadFromLastEntry,
       FocusRestriction: theForm?.getRawValue()?.formTab?.FocusRestriction,
       UpdateBy: UserInfo,
