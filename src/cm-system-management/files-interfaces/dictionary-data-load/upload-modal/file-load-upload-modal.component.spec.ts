@@ -798,8 +798,8 @@ describe('FileLoadUploadModalComponent', () => {
       expect(component['pendingFileToUpload']).toBeTruthy();
       // File object sent to API has sanitized name
       expect(component['pendingFileToUpload'].name).toBe('testdata.txt');
-      // User sees original filename in the text box
-      expect(component.theForm.get('DiskFile').value).toBe('test~data.txt');
+      // The text box shows the same sanitized name — never a value its own validator would reject
+      expect(component.theForm.get('DiskFile').value).toBe('testdata.txt');
     });
 
     /** onFileSelected sanitizes filenames by removing ^ characters */
@@ -814,8 +814,8 @@ describe('FileLoadUploadModalComponent', () => {
       expect(component['pendingFileToUpload']).toBeTruthy();
       // File object sent to API has sanitized name
       expect(component['pendingFileToUpload'].name).toBe('exportfinal.csv');
-      // User sees original filename in the text box
-      expect(component.theForm.get('DiskFile').value).toBe('export^final.csv');
+      // The text box shows the same sanitized name — never a value its own validator would reject
+      expect(component.theForm.get('DiskFile').value).toBe('exportfinal.csv');
     });
 
     /** onFileSelected sanitizes filenames by removing both ~ and ^ characters */
@@ -830,8 +830,8 @@ describe('FileLoadUploadModalComponent', () => {
       expect(component['pendingFileToUpload']).toBeTruthy();
       // File object sent to API has sanitized name
       expect(component['pendingFileToUpload'].name).toBe('report2024Q1.txt');
-      // User sees original filename in the text box
-      expect(component.theForm.get('DiskFile').value).toBe('report~2024^Q1.txt');
+      // The text box shows the same sanitized name — never a value its own validator would reject
+      expect(component.theForm.get('DiskFile').value).toBe('report2024Q1.txt');
     });
 
     /** onFileSelected resets input value after selection */
