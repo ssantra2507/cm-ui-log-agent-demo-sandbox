@@ -1805,10 +1805,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /**
+   * Read the picked definition's fields into this one.
+   *
+   * `inquiryMode: true` is load-bearing, not a hint: the server's `UserFormDefnGet` takes an edit lock on
+   * the definition whenever it is false, and the only thing that ever releases that lock is the editor
+   * saving or cancelling *that* definition. Copying is a read — nothing here owns the source's lock or has
+   * any way to give it back — so without this the source definition stays locked for the rest of the
+   * session and every other user is refused edit access to it.
+   */
   private copyFieldsFrom(focusOID: number): void {
     this.spinner?.show();
     this.formDefinitionService
-      ?.getRdeUserFormData(focusOID)
+      ?.getRdeUserFormData(focusOID, true)
       ?.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (definition) => {

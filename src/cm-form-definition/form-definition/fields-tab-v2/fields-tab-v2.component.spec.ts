@@ -387,7 +387,7 @@ describe('FieldsTabV2Component', () => {
       component.openCopyFieldsLookup();
       onHide.next();
 
-      expect(formDefinitionService.getRdeUserFormData).toHaveBeenCalledWith(42);
+      expect(formDefinitionService.getRdeUserFormData).toHaveBeenCalledWith(42, true);
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Source A', 'Source B']);
       // Fresh IDs and no stored location: a copy is a new field, not a second reference to the
       // source definition's storage — the same rule `duplicateRow` follows.
@@ -429,6 +429,18 @@ describe('FieldsTabV2Component', () => {
 
       expect(formDefinitionService.getRdeUserFormData).not.toHaveBeenCalled();
       expect(component.fieldsTab.length).toBe(0);
+    });
+
+    it('reads the source definition in inquiry mode so it is not left locked', () => {
+      // `UserFormDefnGet` locks the definition unless inquiryMode is true, and nothing in the copy flow
+      // owns or releases the source's lock — so a non-inquiry read leaves it locked for the session.
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of({ Criteria: [] }) as never);
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      expect(formDefinitionService.getRdeUserFormData).toHaveBeenCalledWith(42, true);
     });
   });
 
