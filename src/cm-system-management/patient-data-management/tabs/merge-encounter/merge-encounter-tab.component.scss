@@ -107,25 +107,36 @@
   }
 
   /*
-   * AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so `flex-wrap` on
-   * `.patient-info-card` alone does not stop it growing past the card. Bounded to a share of the
-   * card's own width, with `.patient-info-mrn-value` (below) doing the actual ellipsis — the tooltip on
-   * that element carries the untruncated value. Mirrors move-encounter-tab.component.scss's identical
-   * fix.
+   * `inline-flex`, not a plain (blockified) span. An unbroken long MRN/ID has no natural line-break
+   * point, so `flex-wrap` on `.patient-info-card` alone does not stop it growing past the card
+   * (AB#1763182, reopened here — Change Encounter Facility / Record Delete already carry this fix). A
+   * plain span is wrong twice over: the label's trailing space is a valid break point, so the browser
+   * wraps the value onto its own line before `max-width` ever gets a chance to matter; and even with
+   * that suppressed, `.patient-info-mrn-value`'s `max-width: 100%` would resolve against this box's
+   * *whole* width rather than "this width minus the label's own width", so the ellipsis boundary sits
+   * past where the label ends. Flex fixes both: the label is `flex: none` (its own content size, never
+   * shrinks) and the value is `flex: 1 1 auto` with `min-width: 0` (so it can shrink below its content
+   * size), which makes "the rest of the 12rem" the value's real, computed width. Mirrors
+   * move-encounter-tab.component.scss's identical fix.
    */
   &--mrn {
+    display: inline-flex;
+    align-items: baseline;
     min-width: 0;
     max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
   }
 }
 
 .patient-info-mrn-value {
-  display: inline-block;
-  max-width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: bottom;
 }
 
 /*

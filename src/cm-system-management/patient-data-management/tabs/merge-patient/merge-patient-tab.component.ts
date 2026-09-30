@@ -19,13 +19,16 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { forkJoin, Observable, Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
-import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -37,6 +40,7 @@ import { MergePatientCard, MergePatientState } from '../../models/patient-data-m
 import { findOpenPatientExplorerPill } from './explorer-open-gate';
 import { findOtherPillReferencingPatient } from './referencing-pills-gate';
 import {
+  activeSiblingTabsMessage,
   BLOCKED_FIELD_TOOLTIP,
   BLOCKED_FIELD_VALUE,
   CLEAR_CONFIRM_MESSAGE,
@@ -89,18 +93,22 @@ export const emptyMergePatientState = (): MergePatientState => {
  * - **This tab never takes a lock of its own, and checks nothing on pick.** Merging is a single,
  *   server-committed write — the merge endpoint locks, merges and releases in one server-side transaction
  *   — so there is nothing for the client to hold between picking the pair and clicking Merge. Clicking
- *   Merge runs three gates, in order, **before** the confirm modal:
- *   0. Refuse outright if any OTHER pill in this session — Registration, an Encounter, another Merge tab,
- *      etc. — already has either patient open (`findOtherPillReferencingPatient`, client-side and
- *      synchronous). Legacy's own version of this is a walk of the WinForms `FormsCollection`, not a
- *      record lock, so it fires on ANY other open form, locked or not — this is the same idea for pills.
- *      Patient Explorer is excluded here on purpose: it gets its own gate (2) instead of this refusal.
- *   1. *Check* (never take) the ordinary `MPT`/`MENC` record locks any other Midas+ screen — web or legacy
+ *   Merge runs four gates, in order, **before** the confirm modal:
+ *   0. Refuse outright if either the source or destination patient is currently in use by another tab in
+ *      this same module (Move Encounter, Change Encounter Facility, Merge Encounter, or Record Delete).
+ *      Matches Record Delete's sibling-tab check. More specific and more actionable than gate 1, so it
+ *      runs first — tells the user exactly which tabs to clear.
+ *   1. Refuse outright if any OTHER pill in this session — Registration, an Encounter, another Patient
+ *      Data Management instance, etc. — already has either patient open (`findOtherPillReferencingPatient`,
+ *      client-side and synchronous). Legacy's own version of this is a walk of the WinForms `FormsCollection`,
+ *      not a record lock, so it fires on ANY other open form, locked or not — this is the same idea for pills.
+ *      Patient Explorer is excluded here on purpose: it gets its own gate (3) instead of this refusal.
+ *   2. *Check* (never take) the ordinary `MPT`/`MENC` record locks any other Midas+ screen — web or legacy
  *      WinForms, sharing the same Cache globref — takes while editing that patient or its current
- *      encounter. Refused with the same legacy `PatEncMerge.vb` wording as gate 0, naming the offending
+ *      encounter. Refused with the same legacy `PatEncMerge.vb` wording as gate 1, naming the offending
  *      patient — two different reasons a patient can be "in use elsewhere" (another pill vs. an actual
  *      record lock), one shared refusal.
- *   2. Offer Yes/No if either patient has a **Patient Explorer pill open in this session**, matching
+ *   3. Offer Yes/No if either patient has a **Patient Explorer pill open in this session**, matching
  *      legacy `PatEncMerge.vb`'s own `NavigatorOpenForPatient` prompt: "Yes" closes that pill (the same
  *      soft-close the footer's own "×" uses) and goes straight to the write, on the reasoning that a
  *      Yes/No that already asks "close it and proceed with the merge?" is itself the commit confirmation
@@ -108,12 +116,12 @@ export const emptyMergePatientState = (): MergePatientState => {
  *      a deliberate DIVERGENCE from the Merge Encounter sibling's own `explorer-open-gate.ts` (D-12), which
  *      refuses outright instead of offering to close; the two tabs made different product calls on the
  *      same legacy prompt.
- *   None of the three run eagerly on pick: a proactive per-pick lock acquire previously raced its own two
+ *   None of the four run eagerly on pick: a proactive per-pick lock acquire previously raced its own two
  *   concurrent card loads (two overlapping takes for the same pair), and there is no reason to ask twice
  *   for something that can change between picking and clicking Merge anyway.
- * - **An explicit confirm before the write — except after gate 2's own Yes.** Merging destroys the source
+ * - **An explicit confirm before the write — except after gate 3's own Yes.** Merging destroys the source
  *   patient record, which moving an encounter does not, so a single click must not commit it; the CF-008
- *   confirm runs after gates 0-1 pass with no Explorer pill open. When gate 2 finds one, its own Yes/No
+ *   confirm runs after gates 0-2 pass with no Explorer pill open. When gate 3 finds one, its own Yes/No
  *   already served that purpose.
  *
  * READ-ONLY comes from a single source, never from a second function code (there is no `MGI`): the shell's
@@ -151,6 +159,16 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    */
   @Input() accessLogID = 0;
 
+  /**
+   * Function provided by the shell to check which sibling tabs (Move Encounter, Change Encounter Facility,
+   * Merge Encounter, Record Delete) are currently using specific patient OIDs.
+   *
+   * Used BEFORE the merge API call to refuse when either the source or destination patient is already in
+   * use by another tab in the same module — matching Record Delete's sibling-tab check pattern.
+   * Returns the display names of sibling tabs using those patients.
+   */
+  @Input() siblingTabsUsingPatients?: (patientOIDs: number[]) => string[];
+
   /** Every state mutation, so the shell can persist it into the pill. */
   @Output() stateChange = new EventEmitter<MergePatientState>();
 
@@ -169,6 +187,8 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   private readonly openItemsService = inject(OpenitemsService);
   private readonly encMove = inject(EncMoveDataService);
   private readonly cd = inject(ChangeDetectorRef);
+  private readonly accessLogService = inject(AccessLogService);
+  private readonly authenticationService = inject(AuthenticationService);
 
   /** Held so a second lookup cannot leave the first one's subscription racing to fill a stale slot. */
   private lookupResultSubscription?: Subscription;
@@ -314,6 +334,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     this.destinationPatientOID.set(patientOID);
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
     this.registerRecentPatientAccess(patientOID);
+    this.logAccessForDestinationPatient(patientOID);
     this.emitState();
   }
 
@@ -479,14 +500,18 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * When `canMerge()` is false this explains *which* precondition failed (showing appropriate error
    * messages) rather than performing the merge — validation happens at click time, not as a disable condition.
    *
-   * Three gates run here, fresh on every click, **before** the CF-008 confirm:
-   * 0. {@link findOtherPillReferencingPatient} — refuses outright (no way to proceed) if any OTHER pill in
-   *    THIS session — Registration, an Encounter, another Merge tab, etc. — already has either patient
-   *    open. Client-side and synchronous, so it runs before either patient even reaches the server.
-   * 1. {@link checkPatientLocks} — the `MPT`/`MENC` record-lock check (never a take).
-   * 2. {@link checkExplorerOpen} — the Patient Explorer Yes/No (auto-close and proceed on Yes).
+   * Four gates run here, fresh on every click, **before** the merge API call and CF-008 confirm:
+   * 0. {@link siblingTabsUsingPatients} — refuses outright (no way to proceed) if either the source or
+   *    destination patient is currently in use by another tab in this same module (Move Encounter, Change
+   *    Encounter Facility, Merge Encounter, or Record Delete). Matches Record Delete's sibling-tab check.
+   *    More specific and more actionable than gate 1, so it runs first.
+   * 1. {@link findOtherPillReferencingPatient} — refuses outright (no way to proceed) if any OTHER pill in
+   *    THIS session — Registration, an Encounter, another Patient Data Management instance, etc. — already
+   *    has either patient open. Client-side and synchronous, so it runs before either patient reaches the server.
+   * 2. {@link checkPatientLocks} — the `MPT`/`MENC` record-lock check (never a take).
+   * 3. {@link checkExplorerOpen} — the Patient Explorer Yes/No (auto-close and proceed on Yes).
    *
-   * None of the three run eagerly on pick: what each reports can change between picking the pair and
+   * None of the four run eagerly on pick: what each reports can change between picking the pair and
    * clicking Merge, so checking then re-trusting a stale result on click would be worse than not checking
    * early at all — and a proactive per-pick lock TAKE previously raced its own two concurrent card loads.
    *
@@ -511,6 +536,25 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     const sourceName = this.sourcePatient()?.patientName || 'the duplicate record';
     const destinationName = this.destinationPatient()?.patientName || 'the record to keep';
 
+    // GATE 0 - Check if either patient is being used in OTHER tabs of this same module BEFORE the merge API call
+    // Matches Record Delete's sibling-tab check pattern (step 5 in its openWindowsRefusal).
+    // Check Move Encounter, Change Encounter Facility, Merge Encounter, and Record Delete tabs.
+    // If either the source or destination patient is in use by a sibling tab, refuse outright with an error
+    // modal naming which tabs to clear (no way to proceed). This runs BEFORE checking other pills so the
+    // "clear these tabs" message (more specific, more actionable) beats the generic "close other windows".
+    if (this.siblingTabsUsingPatients) {
+      const conflictingTabs = this.siblingTabsUsingPatients([this.sourcePatientOID(), this.destinationPatientOID()]);
+      if (conflictingTabs.length > 0) {
+        this.showSiblingTabsConflictMessage(conflictingTabs);
+        return;
+      }
+    }
+
+    // GATE 1 - Check if either patient is open in other tabs/pills (OTHER modules) BEFORE the merge API call
+    // Matches Record Delete's openWindowsRefusal() pattern - this check runs client-side first
+    // to protect against data corruption. If either patient is referenced by another open pill
+    // (Registration, Encounter, another Patient Data Management instance, etc.), refuse outright with an
+    // error modal that has only a Close button (no way to proceed).
     const openItems = this.openItemsService.cmItemList?.OpenItems;
     const referencedPatientName = findOtherPillReferencingPatient(openItems, this.sourcePatientOID())
       ? sourceName
@@ -528,9 +572,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
-   * Gate 1 — checks (never takes) the `MPT` record lock on both patients, plus the `MENC` lock on either
+   * Gate 2 — checks (never takes) the `MPT` record lock on both patients, plus the `MENC` lock on either
    * one's current encounter when it has one. Refused with the legacy `PatEncMerge.vb` wording, naming
-   * whichever patient came back locked — the same wording and same "OK only, no merge" shape as gate 0's
+   * whichever patient came back locked — the same wording and same "OK only, no merge" shape as gate 1's
    * refusal above, since both name the same legacy prompt for two different reasons a patient can be "in
    * use elsewhere" (another open pill vs. an actual record lock, web or legacy WinForms).
    *
@@ -576,7 +620,15 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     });
   }
 
-  /** Names the patient whose record-lock check came back held, per legacy `PatEncMerge.vb`'s wording. */
+  /**
+   * Shows error popup when a patient is referenced by another open tab/pill.
+   *
+   * Matches Record Delete's pattern - error modal with only a Close button (no way to proceed).
+   * This is shown BEFORE the merge API call to protect against data corruption.
+   * Names the specific patient that is open elsewhere so the user knows which tab to close.
+   *
+   * Per legacy `PatEncMerge.vb`'s wording.
+   */
   private showReferencingWindowsMessage(patientName: string): void {
     this.openMessage(
       MERGE_PATIENT_TITLE,
@@ -587,7 +639,28 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
-   * Gate 2 — checks whether either patient has a Patient Explorer pill open in THIS session,
+   * Shows error popup when either the source or destination patient is currently selected in another tab
+   * of the Patient Data Management module (Move Encounter, Change Encounter Facility, Merge Encounter, or
+   * Record Delete).
+   *
+   * Matches Record Delete's sibling-tab refusal pattern - error modal with only a Close button (no way to
+   * proceed). This is shown BEFORE the merge API call to protect against data corruption. Names the specific
+   * tabs so the user knows which ones to clear first.
+   *
+   * This check runs BEFORE checking other pills so the "clear these tabs" message (more specific, more
+   * actionable) beats the generic "close other windows" message.
+   */
+  private showSiblingTabsConflictMessage(tabNames: string[]): void {
+    this.openMessage(
+      MERGE_PATIENT_TITLE,
+      activeSiblingTabsMessage(tabNames),
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    );
+  }
+
+  /**
+   * Gate 3 — checks whether either patient has a Patient Explorer pill open in THIS session,
    * client-side, before any request. Matches legacy `PatEncMerge.vb`'s `NavigatorOpenForPatient` prompt
    * (~:1604-1633): a Yes/No offer to close that pill and proceed, not a bare refusal — see
    * {@link mergeAfterClosingExplorerPill} for what "Yes" does.
@@ -795,6 +868,39 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
   private emitState(): void {
     this.stateChange.emit(this.currentState());
+  }
+
+  /**
+   * Logs an Access entry for the destination patient (Record to keep).
+   *
+   * Called after selecting the destination patient to record that the user accessed this patient's
+   * information. Similar to Move Encounter's logModify but uses Access action instead.
+   *
+   * Not routed through `subSink`: the entry has been earned by viewing the patient, and a teardown
+   * should not cancel the POST.
+   */
+  private logAccessForDestinationPatient(patientOID: number): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.MG;
+    accessLog.PatientOID = patientOID;
+    accessLog.EncounterOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = false;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding access log for destination patient', err),
+    });
   }
 
   // ---------------------------------------------------------------------------------------------

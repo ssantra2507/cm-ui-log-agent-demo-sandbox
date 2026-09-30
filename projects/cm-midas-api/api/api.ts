@@ -48,6 +48,8 @@ export * from './mCGIntegration.service';
 import { MCGIntegrationService } from './mCGIntegration.service';
 export * from './messageBoard.service';
 import { MessageBoardService } from './messageBoard.service';
+export * from './messageQueue.service';
+import { MessageQueueService } from './messageQueue.service';
 export * from './neonatal.service';
 import { NeonatalService } from './neonatal.service';
 export * from './patMerge.service';

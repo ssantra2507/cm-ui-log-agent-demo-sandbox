@@ -1,6 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -8,7 +7,7 @@ import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLog, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -30,7 +29,7 @@ import { ConfirmResetModalComponent } from './confirm-reset-modal/confirm-reset-
   styleUrls: ['./role-maintenance.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, FormsModule, AlloyFormsModule, NgxSpinnerModule, TableModule],
+  imports: [CommonModule, AlloyFormsModule, NgxSpinnerModule, TableModule],
 })
 export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStorageEntity> implements OnInit, OnDestroy {
   /** All roles fetched from the API (complete dataset — loaded once) */
@@ -61,11 +60,14 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   /** Lock ID acquired from the server on form load — released on close */
   private lockID = 0;
 
-  /** Audit log ID returned by the entry access log — used to close the exit log */
+  /** ^MPLOG ID returned by the entry access log — the exit log closes this row */
   private accessLogId = 0;
 
-  /** Tracks whether any reset was executed during this session (for exit log DataSaved flag) */
+  /** Tracks whether any reset succeeded during this visit (exit log DataSaved flag) */
   private dataSaved = false;
+
+  /** Set in ngOnDestroy — lets an entry log that resolves after teardown close its own row */
+  private destroyed = false;
 
   /** Pagination state */
   currentPage = 1;
@@ -118,6 +120,8 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
         this.searchText = storedData.searchText || '';
         this.currentPage = storedData.currentPage || 1;
         this.pageSize = storedData.pageSize || 10;
+        this.sortField = storedData.sortField || '';
+        this.sortOrder = storedData.sortOrder !== undefined ? storedData.sortOrder : 1;
         if (storedData.selectedRoleIDs?.length) {
           this.selectedRoleIDs = new Set(storedData.selectedRoleIDs);
         }
@@ -253,15 +257,13 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
     this.displayedRoles = this.filteredRoles.slice(startIndex, startIndex + this.pageSize);
   }
 
-  /** Called when search input changes — resets to first page */
-  onSearchChange(): void {
-    this.currentPage = 1;
-    this.applyFilterAndPaginate();
+  /** Sync the search text from the Alloy search box's symplvalue event */
+  onSearchValueChange(event: CustomEvent<string>): void {
+    this.searchText = event?.detail ?? '';
   }
 
-  /** Clear the search input */
-  clearSearch(): void {
-    this.searchText = '';
+  /** Called when search input changes — resets to first page */
+  onSearchChange(): void {
     this.currentPage = 1;
     this.applyFilterAndPaginate();
   }
@@ -346,6 +348,11 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
 
   /** Open confirmation modal for the reset action */
   confirmReset(): void {
+    if (this.selectedCount === 0) {
+      this.toastService.genericToast('No roles selected.', '', 'warning');
+      return;
+    }
+
     const modalOptions = Utilities.getModalOptions<ConfirmResetModalComponent>(
       { selectedCount: this.selectedCount },
       'role-maintenance-confirm-dialog'
@@ -368,8 +375,13 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
     this.subSink.sink = this.roleMaintenanceService.resetRoleSecurity(roleIDs).subscribe({
       next: (response) => {
         this.spinner?.hide();
+        // Legacy writes no row at save time — the reset is recorded as DataSaved on the exit log
         this.dataSaved = true;
-        this.logResetExecution(roleIDs, true);
+        // RoleMaintenanceClear releases the lock server-side; the backend re-acquires it
+        // and returns the new LockID so the form stays protected while still open.
+        if (response.LockID) {
+          this.lockID = response.LockID;
+        }
         this.toastService.genericToast(
           'Security reset complete',
           `Security reset for ${response.AffectedRoleCount} role(s).`,
@@ -389,7 +401,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       },
       error: () => {
         this.spinner?.hide();
-        this.logResetExecution(roleIDs, false);
         this.toastService.ErrorToast(
           'Reset failed',
           'An error occurred while resetting user security. Selection has been preserved.'
@@ -427,32 +438,30 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       currentPage: this.currentPage,
       pageSize: this.pageSize,
       allRoles: this.allRoles,
+      sortField: this.sortField,
+      sortOrder: this.sortOrder,
     };
   }
 
   /**
-   * Entry access log — one per form open. `GenericID` carries the function code so the row is
-   * identifiable in the audit trail. All patient/encounter/employee OIDs are zeroed because this
-   * is a system-level function. Mirrors MessageBoardComponent.logEntry.
+   * Entry access log — posted on every mount, paired with the exit log in ngOnDestroy, the same way the
+   * form lock is acquired per mount. Legacy ROLEMT is logged generically (^GUIMENU("FUNC","ROLEMT")
+   * piece 19 = Y): MainMDI/StartFunction.vb:314-320 posts EntryLog=True, DataSaved=False and keeps the
+   * returned ^MPLOG ID for the exit log. Not on subSink, so a fast navigate-away cannot cancel it.
    */
   private logEntry(): void {
-    const accessLog = GetDefaultAccessLog();
-
-    accessLog.FunctionCode = MidasFunctions.ROLEMT;
-    accessLog.Action = null;
-    accessLog.DataSaved = false;
+    const accessLog = this.buildAccessLog();
     accessLog.EntryLog = true;
     accessLog.OID = 0;
-    accessLog.GenericID = MidasFunctions.ROLEMT;
-    accessLog.EncounterOID = 0;
-    accessLog.PatientOID = 0;
-    accessLog.EmployeeOID = 0;
-    accessLog.IncorrectPatientOID = 0;
-    accessLog.NonPatientName = null;
+    accessLog.DataSaved = false;
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
       next: (logId: number) => {
         this.accessLogId = logId;
+        // Page already torn down before the ID came back — close the row now so it is not left open
+        if (this.destroyed) {
+          this.logExit();
+        }
       },
       error: (err) => {
         console.error('Failed to create entry access log:', err);
@@ -461,8 +470,11 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   }
 
   /**
-   * Exit access log. Fire-and-forget — the component may already be tearing down when this fires.
-   * Mirrors MessageBoardComponent.logExit.
+   * Exit access log — closes the entry row (ModuleBaseForm.vb FormClose:2208-2218): EntryLog=False,
+   * OID = entry ^MPLOG ID, DataSaved = whether a reset succeeded this visit. Posted from ngOnDestroy,
+   * the one place every exit path converges — Cancel, pill ✕ (including a pill closed from another
+   * page, where this component is never re-mounted) and navigation (display-jobs.component.ts). Not on
+   * subSink — teardown would cancel the POST in flight.
    */
   private logExit(): void {
     if (!this.accessLogId) {
@@ -473,19 +485,13 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       return;
     }
 
-    const accessLog = GetDefaultAccessLog();
-
-    accessLog.FunctionCode = MidasFunctions.ROLEMT;
-    accessLog.Action = null;
-    accessLog.DataSaved = this.dataSaved;
+    const accessLog = this.buildAccessLog();
     accessLog.EntryLog = false;
     accessLog.OID = this.accessLogId;
-    accessLog.GenericID = MidasFunctions.ROLEMT;
-    accessLog.EncounterOID = 0;
-    accessLog.PatientOID = 0;
-    accessLog.EmployeeOID = 0;
-    accessLog.IncorrectPatientOID = 0;
-    accessLog.NonPatientName = null;
+    accessLog.DataSaved = this.dataSaved;
+
+    // Clear first so a second close event cannot post the exit log twice
+    this.accessLogId = 0;
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
       error: (err) => {
@@ -495,33 +501,27 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
   }
 
   /**
-   * Audit log for batch reset execution (success or failure).
-   * Logs a Delete action with the affected role IDs captured in GenericID.
+   * Common shape for both rows. ROLEMT has no FormType, so its level is None and legacy
+   * General.LogAccess (FormFunctions/General.vb:55-80) never sets Action or GenericID and zeroes the
+   * patient/encounter OIDs — Action is left null (stored blank in ^MPLOG) and GenericID empty.
    */
-  private logResetExecution(roleIDs: string[], success: boolean): void {
+  private buildAccessLog(): AccessLog {
     const accessLog = GetDefaultAccessLog();
 
     accessLog.FunctionCode = MidasFunctions.ROLEMT;
-    accessLog.Action = 'Delete';
-    accessLog.DataSaved = success;
-    accessLog.EntryLog = false;
-    accessLog.OID = this.accessLogId;
-    accessLog.GenericID = roleIDs.join(',');
-    accessLog.DataDeletedUsingFunction = success;
+    accessLog.Action = null;
+    accessLog.GenericID = '';
     accessLog.EncounterOID = 0;
     accessLog.PatientOID = 0;
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
 
-    this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) => {
-        console.error('Failed to create reset access log:', err);
-      },
-    });
+    return accessLog;
   }
 
   override ngOnDestroy(): void {
+    this.destroyed = true;
     this.logExit();
     this.releaseLock();
     this.saveDataToSessionStorage();

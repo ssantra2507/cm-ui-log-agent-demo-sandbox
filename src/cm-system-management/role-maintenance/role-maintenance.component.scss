@@ -23,7 +23,6 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  gap: 0.5rem;
 }
 
 // Content card — bordered container matching Dictionary Maintenance / Scheduled Reports pattern.
@@ -50,6 +49,7 @@
   justify-content: space-between;
   gap: 1rem;
   flex: 0 0 auto;
+  margin-bottom: 0.5rem;
 
   .page-title {
     font-size: 1.75rem;
@@ -99,60 +99,6 @@
   flex: 0 1 320px;
 }
 
-.search-input-wrapper {
-  position: relative;
-}
-
-.search-icon {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--alloy-alias-color-text-secondary, #5a6872);
-  font-size: 16px;
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  padding: 8px 34px 8px 34px;
-  border: 1px solid var(--alloy-alias-color-border-default, #dde1e6);
-  border-radius: 4px;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  outline: none;
-  transition: border-color 0.15s;
-
-  &:focus {
-    border-color: var(--alloy-alias-color-border-focus, #2d7d8e);
-    box-shadow: 0 0 0 1px var(--alloy-alias-color-border-focus, #2d7d8e);
-  }
-
-  &:disabled {
-    background: var(--alloy-alias-color-surface-disabled, #f4f4f4);
-    cursor: not-allowed;
-  }
-
-  &::placeholder {
-    color: var(--alloy-alias-color-text-placeholder, #a2a9b0);
-  }
-}
-
-.search-clear-btn {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 2px;
-  color: var(--alloy-alias-color-text-secondary, #5a6872);
-
-  &:hover {
-    color: var(--alloy-alias-color-text-primary, #161616);
-  }
-}
 
 .selected-badge {
   display: inline-flex;
@@ -168,8 +114,18 @@
 
 // Column widths
 .checkbox-col {
-  width: 3rem;
-  text-align: center;
+  width: 5rem;
+  padding-left: 1rem !important;
+  vertical-align: middle !important;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  cursor: pointer;
+  font-weight: inherit;
 }
 
 .role-id-col {

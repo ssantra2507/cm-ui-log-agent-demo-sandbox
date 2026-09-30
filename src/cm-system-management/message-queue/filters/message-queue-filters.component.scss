@@ -1,0 +1,324 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* See the results component's `:host` note — an unstyled host collapses the parent's flex chain,
+   so the sidebar card can't stretch and its own `height: 100%` resolves to content height. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.message-queue-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Only the filter sections scroll; the refresh footer sits below as a fixed flex item
+.message-queue-filters > .filter-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  margin-bottom: 0;
+}
+
+.filter-section {
+   
+  padding-top: 0;
+  margin-bottom: 16px;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+
+.filter-section-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.filter-section-heading {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.variable-row {
+  margin-bottom: 8px;
+}
+
+.form-icon-wrapper {
+  margin-bottom: 12px;
+
+  &:last-of-type {
+    margin-bottom: 0;
+  }
+}
+
+.form-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+sympl-radio-group {
+  display: block;
+  margin-bottom: 12px;
+
+  ::ng-deep {
+    .sympl-radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label {
+      display: flex !important;
+      align-items: center !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    input[type="radio"] {
+      margin: 0 8px 0 0 !important;
+      flex-shrink: 0;
+    }
+
+    .radio-label,
+    span {
+      line-height: 1.5;
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+    }
+  }
+}
+
+cm-text {
+  display: block;
+  width: 100%;
+}
+
+sympl-check-box {
+  display: block;
+
+  ::ng-deep {
+    .sympl-check-box-wrapper,
+    .checkbox-wrapper,
+    label {
+      display: flex !important;
+      align-items: center !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+    }
+
+    input[type="checkbox"] {
+      margin: 0 8px 0 0 !important;
+      vertical-align: middle !important;
+      flex-shrink: 0;
+    }
+
+    .checkbox-label,
+    span {
+      line-height: 1.5 !important;
+      vertical-align: middle !important;
+      @include typography-content('bodymd', --alloy-alias-color-text-default);
+    }
+  }
+}
+
+// Message-type selectable rows — visual match for the UX prototype's colored-dot toggle
+// buttons (verified against https://ux-research.caremanagement.symplr.com/prototypes/MCM-AWS-Proto-2026-06/message-queue).
+// Functionally these remain plain checkboxes bound via formControlName.
+.filter-type-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  @include border(--alloy-alias-color-border-default);
+  border-radius: 6px;
+  cursor: pointer;
+  background-color: var(--alloy-alias-color-background-light);
+  transition: all 0.2s ease;
+  border-width: 1px;
+  border-style: solid;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &:hover {
+    border-color: var(--alloy-alias-color-border-strong);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+  }
+
+  // Prototype's selected accent - left border indicator
+  &.selected {
+    background-color: var(--alloy-alias-color-background-primary-light);
+    border-left-width: 3px;
+    border-left-color: var(--alloy-alias-color-border-primary-default);
+    padding-left: 10px;
+  }
+}
+
+.filter-type-row-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.filter-type-row-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.filter-type-row-label {
+  flex: 1 1 auto;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+// Dot colors mapped to Alloy status tokens
+.filter-type-row-error .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-critical-default); // Error
+}
+
+.filter-type-row-high-priority .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-warning-default); // High Priority
+}
+
+.filter-type-row-low-priority .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-draft-default); // Low Priority
+}
+
+.filter-type-row-interface .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-info-default); // Interface
+}
+
+.filter-type-row-backup .filter-type-row-dot {
+  background-color: var(--alloy-alias-color-status-success-default); // Backup
+}
+
+.filter-type-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-subtle);
+  flex-shrink: 0;
+  margin-left: auto;
+  line-height: 1;
+}
+
+// Search Error type checkboxes (only shown when Error message type is selected)
+.error-type-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  user-select: none;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.error-type-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.error-type-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 14px;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+// Wrap text section - checkbox FIRST (left), then label (right)
+.wrap-text-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+.wrap-text-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.wrap-text-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-size: 14px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.filter-refresh-footer {
+  flex-shrink: 0;
+  padding: 12px;
+  background-color: var(--alloy-alias-color-background-light);
+  border-top: 1px solid var(--alloy-alias-color-border-dark);
+
+  sympl-primary-button {
+    display: block;
+    width: 100%;
+
+    ::ng-deep {
+      button {
+        width: 100% !important;
+        min-width: 100% !important;
+        justify-content: center !important;
+        padding: 10px 16px !important;
+        background-color: var(--alloy-comp-color-action-primarycta-background-default) !important;
+        border-color: var(--alloy-comp-color-action-primarycta-background-default) !important;
+        font-size: 14px !important;
+        font-weight: 500 !important;
+
+        &:hover:not(:disabled) {
+          background-color: var(--alloy-comp-color-action-primarycta-background-hover) !important;
+          border-color: var(--alloy-comp-color-action-primarycta-background-hover) !important;
+        }
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+      }
+    }
+  }
+}

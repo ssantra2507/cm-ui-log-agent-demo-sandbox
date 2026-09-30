@@ -54,6 +54,7 @@ describe('RoleMaintenanceComponent', () => {
     AffectedRoleCount: 2,
     AffectedUserCount: 25,
     ResetTimestamp: '2026-09-24T15:45:00Z',
+    LockID: 12346,
   };
 
   beforeEach(async () => {
@@ -205,6 +206,7 @@ describe('RoleMaintenanceComponent', () => {
     it('should have totalPages as 0', () => {
       expect(component.totalPages).toBe(0);
     });
+
   });
 
   describe('ngOnInit', () => {
@@ -225,6 +227,8 @@ describe('RoleMaintenanceComponent', () => {
         currentPage: 2,
         pageSize: 25,
         allRoles: mockGetResponse.Roles,
+        sortField: '',
+        sortOrder: 1,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -241,6 +245,8 @@ describe('RoleMaintenanceComponent', () => {
         currentPage: 1,
         pageSize: 10,
         allRoles: mockGetResponse.Roles,
+        sortField: '',
+        sortOrder: 1,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -260,6 +266,8 @@ describe('RoleMaintenanceComponent', () => {
         currentPage: 2,
         pageSize: 2,
         allRoles: [],
+        sortField: '',
+        sortOrder: 1,
       };
       spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
       spyOn(component as any, 'getStoredData').and.returnValue(storedData);
@@ -268,6 +276,25 @@ describe('RoleMaintenanceComponent', () => {
 
       expect(component.currentPage).toBe(2);
       expect(component.pageSize).toBe(2);
+    });
+
+    it('should restore sortField and sortOrder from stored data', () => {
+      const storedData: RoleMaintenanceStorageEntity = {
+        selectedRoleIDs: [],
+        searchText: '',
+        currentPage: 1,
+        pageSize: 10,
+        allRoles: mockGetResponse.Roles,
+        sortField: 'RoleName',
+        sortOrder: -1,
+      };
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+
+      component.ngOnInit();
+
+      expect(component.sortField).toBe('RoleName');
+      expect(component.sortOrder).toBe(-1);
     });
 
     it('should subscribe to pill close events', () => {
@@ -312,15 +339,29 @@ describe('RoleMaintenanceComponent', () => {
       expect(component['lockID']).toBe(12345);
     });
 
-    it('should call logEntry after successful load (no lock)', () => {
+    it('should post the entry access log after successful load (no lock)', () => {
       component.ngOnInit();
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(mockAccessLogService.addAuditLog.calls.mostRecent().args[0].EntryLog).toBeTrue();
     });
 
-    it('should store accessLogId from logEntry response', () => {
+    it('should store accessLogId from the entry log response', () => {
       mockAccessLogService.addAuditLog.and.returnValue(of(456));
       component.ngOnInit();
       expect(component['accessLogId']).toBe(456);
+    });
+
+    it('should post a fresh entry log when the pill is restored (previous visit was closed on destroy)', () => {
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
+      component.ngOnInit();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(mockAccessLogService.addAuditLog.calls.mostRecent().args[0].EntryLog).toBeTrue();
+    });
+
+    it('should not post an entry log when the form is locked', () => {
+      mockRoleMaintenanceService.getRoles.and.returnValue(of({ ...mockGetResponse, LockMessage: 'Locked' }));
+      component.ngOnInit();
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should hide spinner on success', () => {
@@ -533,22 +574,24 @@ describe('RoleMaintenanceComponent', () => {
     });
   });
 
-  describe('clearSearch', () => {
-    it('should clear search text and reset currentPage', () => {
-      component.searchText = 'test';
-      component.currentPage = 3;
-      component.allRoles = mockGetResponse.Roles;
-
-      component.clearSearch();
-
-      expect(component.searchText).toBe('');
-      expect(component.currentPage).toBe(1);
+  describe('onSearchValueChange', () => {
+    it('should update searchText from CustomEvent detail', () => {
+      const event = { detail: 'new search' } as CustomEvent<string>;
+      component.onSearchValueChange(event);
+      expect(component.searchText).toBe('new search');
     });
 
-    it('should call applyFilterAndPaginate', () => {
-      spyOn(component, 'applyFilterAndPaginate');
-      component.clearSearch();
-      expect(component.applyFilterAndPaginate).toHaveBeenCalled();
+    it('should set searchText to empty string when detail is null', () => {
+      component.searchText = 'old';
+      const event = { detail: null } as any;
+      component.onSearchValueChange(event);
+      expect(component.searchText).toBe('');
+    });
+
+    it('should set searchText to empty string when event is null', () => {
+      component.searchText = 'old';
+      component.onSearchValueChange(null as any);
+      expect(component.searchText).toBe('');
     });
   });
 
@@ -608,6 +651,7 @@ describe('RoleMaintenanceComponent', () => {
       component.toggleRoleSelection('ADMN');
       expect(component.selectedRoleIDs.has('ADMN')).toBeFalse();
     });
+
   });
 
   describe('isSelected', () => {
@@ -651,6 +695,7 @@ describe('RoleMaintenanceComponent', () => {
 
       expect(component.selectedRoleIDs.size).toBe(3);
     });
+
   });
 
   describe('areAllFilteredSelected', () => {
@@ -779,6 +824,17 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('confirmReset', () => {
+    it('should show warning toast when no roles are selected', () => {
+      component.confirmReset();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'No roles selected.',
+        '',
+        'warning'
+      );
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
     it('should open ConfirmResetModal with selectedCount', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
@@ -842,18 +898,10 @@ describe('RoleMaintenanceComponent', () => {
       expect(mockSpinnerService.show).toHaveBeenCalled();
     });
 
-    it('should set dataSaved to true on success', () => {
+    it('should set dataSaved to true on success without posting an audit row', () => {
       component['executeReset']();
       expect(component['dataSaved']).toBeTrue();
-    });
-
-    it('should call logResetExecution with success on completion', () => {
-      spyOn(component as any, 'logResetExecution');
-      component['executeReset']();
-      expect(component['logResetExecution']).toHaveBeenCalledWith(
-        jasmine.arrayContaining(['ADMN', 'NURS']),
-        true
-      );
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should show success toast on completion', () => {
@@ -900,18 +948,15 @@ describe('RoleMaintenanceComponent', () => {
       );
     });
 
-    it('should call logResetExecution with failure on error', () => {
+    it('should leave dataSaved false and post no audit row when the reset fails', () => {
       mockRoleMaintenanceService.resetRoleSecurity.and.returnValue(
         throwError(() => new Error('Reset failed'))
       );
-      spyOn(component as any, 'logResetExecution');
 
       component['executeReset']();
 
-      expect(component['logResetExecution']).toHaveBeenCalledWith(
-        jasmine.arrayContaining(['ADMN', 'NURS']),
-        false
-      );
+      expect(component['dataSaved']).toBeFalse();
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should preserve selection on error', () => {
@@ -943,6 +988,15 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('cancelForm', () => {
+    it('should leave the exit access log to ngOnDestroy', () => {
+      component['accessLogId'] = 123;
+      spyOn(component as any, 'purgeSelf');
+
+      component.cancelForm();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
     it('should release lock before navigating', () => {
       component['lockID'] = 999;
       spyOn(component as any, 'getReturnRoute').and.returnValue('/dashboard');
@@ -979,13 +1033,15 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('getDataToStore', () => {
-    it('should return storage entity with selected roles, search text, pagination, and allRoles', () => {
+    it('should return storage entity with selected roles, search text, pagination, sort, and allRoles', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.searchText = 'test';
       component.currentPage = 3;
       component.pageSize = 25;
       component.allRoles = mockGetResponse.Roles;
+      component.sortField = 'RoleName';
+      component.sortOrder = -1;
 
       const data = component['getDataToStore']();
 
@@ -994,6 +1050,8 @@ describe('RoleMaintenanceComponent', () => {
       expect(data.currentPage).toBe(3);
       expect(data.pageSize).toBe(25);
       expect(data.allRoles).toEqual(mockGetResponse.Roles);
+      expect(data.sortField).toBe('RoleName');
+      expect(data.sortOrder).toBe(-1);
     });
 
     it('should return defaults when no state is set', () => {
@@ -1006,15 +1064,32 @@ describe('RoleMaintenanceComponent', () => {
       expect(data.currentPage).toBe(1);
       expect(data.pageSize).toBe(10);
       expect(data.allRoles).toEqual([]);
+      expect(data.sortField).toBe('');
+      expect(data.sortOrder).toBe(1);
+    });
+
+    it('should not persist access-log state (each visit logs its own entry/exit pair)', () => {
+      component['accessLogId'] = 321;
+      component['dataSaved'] = true;
+
+      const data = component['getDataToStore']() as any;
+
+      expect(data.accessLogId).toBeUndefined();
+      expect(data.dataSaved).toBeUndefined();
     });
   });
 
   describe('ngOnDestroy', () => {
-    it('should call logExit on destroy', () => {
-      spyOn(component as any, 'logExit');
+    it('should post the exit log closing the entry row on destroy', () => {
+      component['accessLogId'] = 123;
+      component['dataSaved'] = true;
       spyOn(component as any, 'saveDataToSessionStorage');
       component.ngOnDestroy();
-      expect(component['logExit']).toHaveBeenCalled();
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      const log = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+      expect(log.EntryLog).toBeFalse();
+      expect(log.OID).toBe(123);
+      expect(log.DataSaved).toBeTrue();
     });
 
     it('should release lock on destroy', () => {
@@ -1046,19 +1121,46 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('AUDIT LOGGING', () => {
+    const lastLog = () => mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
+
     describe('logEntry', () => {
-      it('should call addAuditLog with EntryLog true', () => {
+      it('should post an entry log with no Action, no saved data and OID 0', () => {
         component['logEntry']();
-        expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.EntryLog).toBeTrue();
-        expect(logArg.DataSaved).toBeFalse();
+        expect(lastLog().Action).toBeNull();
+        expect(lastLog().EntryLog).toBeTrue();
+        expect(lastLog().DataSaved).toBeFalse();
+        expect(lastLog().OID).toBe(0);
+        expect(lastLog().FunctionCode).toBe('ROLEMT');
+        expect(lastLog().GenericID).toBe('');
+      });
+
+      it('should zero patient, encounter and employee OIDs', () => {
+        component['logEntry']();
+        expect(lastLog().PatientOID).toBe(0);
+        expect(lastLog().EncounterOID).toBe(0);
+        expect(lastLog().EmployeeOID).toBe(0);
+        expect(lastLog().IncorrectPatientOID).toBe(0);
       });
 
       it('should store accessLogId from response', () => {
         mockAccessLogService.addAuditLog.and.returnValue(of(789));
         component['logEntry']();
         expect(component['accessLogId']).toBe(789);
+      });
+
+      it('should close its own row when the entry ID arrives after the page was destroyed', () => {
+        const entry$ = new Subject<number>();
+        mockAccessLogService.addAuditLog.and.returnValues(entry$.asObservable(), of(0));
+        spyOn(component as any, 'saveDataToSessionStorage');
+        component['logEntry']();
+        component.ngOnDestroy();
+        expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+
+        entry$.next(555);
+
+        expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+        expect(lastLog().EntryLog).toBeFalse();
+        expect(lastLog().OID).toBe(555);
       });
 
       it('should handle logEntry error gracefully', () => {
@@ -1068,79 +1170,70 @@ describe('RoleMaintenanceComponent', () => {
     });
 
     describe('logExit', () => {
-      it('should not call addAuditLog when accessLogId is 0', () => {
+      it('should not post when accessLogId is 0', () => {
         component['accessLogId'] = 0;
-        mockAccessLogService.addAuditLog.calls.reset();
         component['logExit']();
         expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
       });
 
-      it('should not call addAuditLog when user is not logged in', () => {
+      it('should not post when user is not logged in', () => {
         component['accessLogId'] = 123;
         mockAuthenticationService.isUserLoggedIn.and.returnValue(false);
         (Object.getOwnPropertyDescriptor(mockAuthenticationService, 'loggedIn')?.get as jasmine.Spy)?.and?.returnValue(false);
-        mockAccessLogService.addAuditLog.calls.reset();
         component['logExit']();
         expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
       });
 
-      it('should call addAuditLog with EntryLog false when accessLogId is set and user is logged in', () => {
+      it('should close the entry row: EntryLog false, OID = accessLogId, no Action', () => {
         component['accessLogId'] = 123;
-        mockAccessLogService.addAuditLog.calls.reset();
         component['logExit']();
-        expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.EntryLog).toBeFalse();
-        expect(logArg.OID).toBe(123);
+        expect(lastLog().EntryLog).toBeFalse();
+        expect(lastLog().OID).toBe(123);
+        expect(lastLog().Action).toBeNull();
+        expect(lastLog().DataSaved).toBeFalse();
+        expect(lastLog().FunctionCode).toBe('ROLEMT');
       });
 
-      it('should set DataSaved to true when dataSaved flag is true', () => {
+      it('should set DataSaved true when a reset succeeded this visit', () => {
         component['accessLogId'] = 123;
         component['dataSaved'] = true;
-        mockAccessLogService.addAuditLog.calls.reset();
         component['logExit']();
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.DataSaved).toBeTrue();
+        expect(lastLog().DataSaved).toBeTrue();
+      });
+
+      it('should post the exit log only once', () => {
+        component['accessLogId'] = 123;
+        component['logExit']();
+        component['logExit']();
+        expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      });
+
+      it('should handle logExit error gracefully', () => {
+        component['accessLogId'] = 123;
+        mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('Log failed')));
+        expect(() => component['logExit']()).not.toThrow();
       });
     });
 
-    describe('logResetExecution', () => {
-      beforeEach(() => {
-        component['accessLogId'] = 100;
-        mockAccessLogService.addAuditLog.calls.reset();
-      });
+    it('should write one entry and one linked exit for open, reset, reset, close', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(900));
+      component.ngOnInit();
+      component.selectedRoleIDs = new Set(['ADMN']);
+      mockRoleMaintenanceService.resetRoleSecurity.and.returnValue(of(mockResetResponse));
+      component['executeReset']();
+      component.selectedRoleIDs = new Set(['NURS']);
+      component['executeReset']();
+      spyOn(component as any, 'purgeSelf');
+      component.cancelForm();
+      // cancelForm navigates away, which destroys the component
+      component.ngOnDestroy();
 
-      it('should call addAuditLog with Delete action', () => {
-        component['logResetExecution'](['ADMN', 'NURS'], true);
-        expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.Action).toBe('Delete');
-      });
-
-      it('should set GenericID to comma-separated role IDs', () => {
-        component['logResetExecution'](['ADMN', 'NURS'], true);
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.GenericID).toBe('ADMN,NURS');
-      });
-
-      it('should set DataSaved to true on success', () => {
-        component['logResetExecution'](['ADMN'], true);
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.DataSaved).toBeTrue();
-        expect(logArg.DataDeletedUsingFunction).toBeTrue();
-      });
-
-      it('should set DataSaved to false on failure', () => {
-        component['logResetExecution'](['ADMN'], false);
-        const logArg = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-        expect(logArg.DataSaved).toBeFalse();
-        expect(logArg.DataDeletedUsingFunction).toBeFalse();
-      });
-
-      it('should handle logResetExecution error gracefully', () => {
-        mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('Log failed')));
-        expect(() => component['logResetExecution'](['ADMN'], true)).not.toThrow();
-      });
+      const logs = mockAccessLogService.addAuditLog.calls.allArgs().map((args) => args[0]);
+      expect(logs.length).toBe(2);
+      expect(logs[0].EntryLog).toBeTrue();
+      expect(logs[1].EntryLog).toBeFalse();
+      expect(logs[1].OID).toBe(900);
+      expect(logs[1].DataSaved).toBeTrue();
     });
   });
 

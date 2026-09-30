@@ -24,6 +24,8 @@ export interface RoleMaintenanceResetResponse {
   AffectedUserCount: number;
   /** ISO timestamp of when the reset was applied */
   ResetTimestamp: string;
+  /** New lock ID — the server re-acquires the lock after RoleMaintenanceClear releases it */
+  LockID: number;
 }
 
 /** Response wrapper for GET api/RoleMaintenance/roles including lock status. */
@@ -50,4 +52,8 @@ export interface RoleMaintenanceStorageEntity extends PillEntity {
   pageSize: number;
   /** All roles with their LastReset timestamps — persisted so reset dates survive pill switches */
   allRoles: RoleSummary[];
+  /** Active sort column field name */
+  sortField: string;
+  /** Sort direction (1 = ascending, -1 = descending, null = unsorted) */
+  sortOrder: number | null;
 }
