@@ -30,6 +30,7 @@ import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   isNhsnMode,
   NHSN_MODES,
@@ -44,15 +45,19 @@ export interface NhsnRecomputationStorageEntity extends PillEntity {
 }
 
 /**
- * TODO(help-key): the web help document key for this screen is not known (legacy topic:
- * `NHSNRecomputation_NNISRecompute`). An empty key opens the help root; a guessed topic name would
- * silently open the wrong document. Same placeholder convention as Display Jobs.
+ * Help topic, `FunctionName_FormName` as in the legacy help map (System Management Manual
+ * `wwhdata/xml/files.xml`: `NHSNRecomputation_NNISRecompute` → `SysMgr_3_PtDataMgt.03.15.html`).
+ * The WebAPI resolves it through `wwwroot/help/CareMgmt.h`; until that file carries the entry,
+ * `getTopicMapID` returns 0 and the help root opens — same as Workers' Comp's unmapped key.
  */
-const HELP_DOCUMENT_KEY_TODO = '';
+const HELP_DOCUMENT_KEY = 'NHSNRecomputation_NNISRecompute';
 
 /** Legacy `NNISRecompute.vb` success text, verbatim (two lines), shown in a `Midas` message box. */
 export const NHSN_RECOMPUTE_STARTED_MESSAGE =
   'NHSN recompute started in background.\nCheck Surgery NHSN update in high priority message queue for status.';
+
+/** Error toast when the job could not be started, as Display Jobs does for its failed actions. */
+export const NHSN_RECOMPUTE_FAILED_MESSAGE = 'The NHSN recomputation could not be started.';
 
 /**
  * NHSN Recomputation (18.31) — legacy `SystemManager/NNISRecompute.vb`, function code `NHSN`.
@@ -107,6 +112,7 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
   private readonly helpService = inject(HelpService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly nhsnService = inject(NhsnRecomputationService);
+  private readonly toastService = inject(ToastNotificationService);
 
   private accessLogId = 0;
 
@@ -134,7 +140,8 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      // Description is the pill's second line; no record here, so it stays empty (as Message Board).
+      Description: '',
       Route: `/nhsn-recomputation/${this.functionCode}`,
       componentKey: this.functionCode,
     });
@@ -148,7 +155,7 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
       }
     }
 
-    this.updateMyFooter({ description: this.title });
+    this.updateMyFooter({ description: '' });
 
     // CF-005: the footer only *emits* pillCloseEvent — without this subscription the pill's ✕ does
     // nothing. Subscribed on both the found-pill and new-pill paths.
@@ -174,7 +181,8 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
   /**
    * Starts the recomputation job. The Boolean result is not branched on: legacy ignores it
    * (`NNISRecompute.vb`) and the server documents it as "always true", so any 2xx shows the message.
-   * On error the standard interceptor handling applies and the form stays open with the choice intact.
+   * On error (including a 403 for a user without `NHSN`) an error toast is shown, no success message
+   * opens, and the form stays open with the choice intact.
    */
   protected compute(): void {
     if (this.computing()) {
@@ -196,14 +204,14 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
       )
       .subscribe({
         next: () => this.showMessage(NHSN_RECOMPUTE_STARTED_MESSAGE),
-        error: (err) => {
-          console.error('Failed to start the NHSN recomputation:', err);
+        error: () => {
+          this.toastService.genericToast(NHSN_RECOMPUTE_FAILED_MESSAGE, '', 'error');
         },
       });
   }
 
   protected onHelp(): void {
-    this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
+    this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY);
   }
 
   /** No save, no dirty state, no unsaved-changes gate — legacy Cancel just closes. Same path as the pill ✕. */

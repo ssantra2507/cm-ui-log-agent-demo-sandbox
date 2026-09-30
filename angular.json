@@ -203,6 +203,8 @@
               "../cm-system-management/patient-data-management/**/*.spec.ts",
               "../cm-system-management/message-board/**/*.spec.ts",
               "../cm-services/system-management/enc-move.service.spec.ts",
+              "../cm-system-management/nhsn-recomputation/**/*.spec.ts",
+              "../cm-services/system-management/nhsn-recomputation.service.spec.ts",
               "../cm-dictionaries/cpms-mapping/**/*.spec.ts",
               "../cm-services/core/cpms.service.spec.ts",
               "../cm-infection-control/**/*.spec.ts",

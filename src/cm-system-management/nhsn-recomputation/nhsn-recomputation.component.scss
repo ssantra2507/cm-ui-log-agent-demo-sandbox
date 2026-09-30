@@ -1,7 +1,8 @@
 /*
  * Page frame for NHSN Recomputation. Same flex chain as the sibling System Management shells
  * (files-interfaces/files-and-interfaces.component.scss, display-jobs.component.scss): the content
- * column grows, the Close band stays at the bottom. No rule here targets sympl-* internals.
+ * column grows, the Close band stays at the bottom. The one rule reaching into sympl-* internals is
+ * the radio alignment fix below (user-approved exception).
  */
 .nhsn-recomputation-page {
   display: flex;
@@ -21,6 +22,25 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem 2rem;
+}
+
+/* "Recompute:" label — typography from Alloy body-md--bold (14px bold); colour is the alias text-strong token. */
+.nhsn-recomputation-label {
+  margin: 0 0 -0.5rem;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/*
+ * The global `label { padding-top: .5rem }` (cm-core/styles/controls.scss) also hits Alloy's radio labels,
+ * pushing the text below the circle. Scoped to this form, same approach as report-quick-menu's
+ * .vertical-radio-group rule: centre each row and drop the inherited padding.
+ */
+:host ::ng-deep .nhsn-recomputation-radios .sympl-radio {
+  align-items: center;
+}
+
+:host ::ng-deep .nhsn-recomputation-radios .sympl-radio__label {
+  padding-top: 0;
 }
 
 /* D-2: the legacy lblTitle text, as a note that reads under the Missing Scores Only radio. */
