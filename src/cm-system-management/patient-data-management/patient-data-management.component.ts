@@ -775,12 +775,16 @@ export class PatientDataManagementComponent
    */
   protected initializePageTracking(): void {
     const componentKey = this.moduleFunction.GetPillKey(this.functionCode, 0, 0, 0);
-    const routeArr = this.moduleFunction.GetRouteParams(this.moduleFunction.DefaultRoute, this.functionCode, 0, 0, 0);
 
     const fromStorage = this.getOrInitializePill({
       Name: this.title,
       Description: this.activeTabDescriptor?.label ?? '',
-      Route: routeArr.join('/'),
+      // Use the actual router URL (path only, no query params or fragment) rather than
+      // GetRouteParams(...).join('/') — the latter produces a double slash ('/patient-data-management//CFAC')
+      // because DefaultRoute ends with '/' and GetRouteParams returns ['/patient-data-management/', functionCode].
+      // The double slash means subsequent route lookups in getOrInitializePill fail once the stored pill's
+      // route is later rewritten to a clean URL by syncPillToTab. Mirrors system-security.component.ts.
+      Route: this.router.url.split('?')[0].split('#')[0],
       componentKey,
     });
 
@@ -799,13 +803,6 @@ export class PatientDataManagementComponent
       }
     });
 
-    // Covers both sibling-switch delivery paths (a live `pillTabSwitch` emission when this shell is
-    // already mounted, and a replayed `requestedSiblingFunctionCode` when it was just constructed for
-    // the click). Called before the access-log call below reads `activeTabId()`, so a not-mounted-case
-    // correction lands before it — otherwise a Favorite click for a sibling code would log Access
-    // against the wrong tab. Mirrors files-and-interfaces.component.ts / system-security.component.ts.
-    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
-
     if (fromStorage) {
       const stored = this.getStoredData();
       if (stored) {
@@ -821,7 +818,22 @@ export class PatientDataManagementComponent
         this.setFormStatus();
         this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isDirty);
       }
-    } else {
+    }
+
+    // Set footer AFTER assignDataFromStorage so activeTabDescriptor reflects the restored tab rather
+    // than the stale initial-route tab. Still before listenForSiblingTabSwitch so the sync
+    // not-mounted-case replay (requestedSiblingFunctionCode → syncPillToTab) can override componentKey
+    // without being overwritten by this call. Mirrors system-security.component.ts.
+    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
+
+    // Covers both sibling-switch delivery paths (a live `pillTabSwitch` emission when this shell is
+    // already mounted, and a replayed `requestedSiblingFunctionCode` when it was just constructed for
+    // the click). Called before the access-log call below reads `activeTabId()`, so a not-mounted-case
+    // correction lands before it — otherwise a Favorite click for a sibling code would log Access
+    // against the wrong tab. Mirrors files-and-interfaces.component.ts / system-security.component.ts.
+    this.listenForSiblingTabSwitch(this.tabToFunctionCode, (tabId) => this.focusSiblingTab(tabId), this.destroyRef);
+
+    if (!fromStorage) {
       // Access audit on first open only (the Create/Modify/Access matrix): a pill restore is not a new
       // access. Logged against the tab the user actually landed on, which can differ from the
       // requested code when that code's tab was not accessible. Routed through the same
@@ -829,8 +841,6 @@ export class PatientDataManagementComponent
       // tab within the visit never logs Access twice.
       this.logTabAccessOnce(this.activeTabDescriptor);
     }
-
-    this.updateMyFooter({ componentKey, description: this.activeTabDescriptor?.label ?? '' });
 
     // CF-005: the pill "X" must run the same path as Cancel, and the subscription has to be outside
     // the `fromStorage` branch — the footer only emits for the selected pill, and a freshly opened

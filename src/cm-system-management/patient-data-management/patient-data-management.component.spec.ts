@@ -1192,6 +1192,60 @@ describe('PatientDataManagementComponent', () => {
     });
   });
 
+  describe('initializePageTracking — footer/sibling-switch ordering and clean Route', () => {
+    // Regression coverage for the reported bug: updateMyFooter({ componentKey }) used to run AFTER
+    // listenForSiblingTabSwitch, so a not-mounted-case sibling replay (a Favorites click landing here
+    // while this pill sat open on a different tab elsewhere) would sync componentKey to the requested
+    // tab and then have that immediately reverted back to the launch code — corrupting the pill's key
+    // and, on the NEXT Favorites click, causing Navigation.renavigate() to miss it and open a duplicate
+    // pill. Fixed order mirrors system-security.component.ts: assignDataFromStorage -> updateMyFooter ->
+    // listenForSiblingTabSwitch -> access audit.
+
+    it("should register the pill with the router's clean URL (no query params or fragment) as Route", () => {
+      Object.defineProperty(router, 'url', {
+        value: '/patient-data-management/MVENC?ref=fav#anchor',
+        configurable: true,
+      });
+
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+
+      expect(openItemsService.registerItem).toHaveBeenCalledWith(
+        jasmine.any(String),
+        jasmine.any(String),
+        '/patient-data-management/MVENC',
+        MidasFunctions.MVENC
+      );
+    });
+
+    it("should not let the launch-code footer update revert a not-mounted-case sibling replay's componentKey correction", () => {
+      // Simulate Navigation.renavigate() having re-navigated here (shell wasn't mounted) to switch to
+      // Record Delete while the pill was launched on Change Encounter Facility.
+      (router as any).currentNavigation = jasmine
+        .createSpy('currentNavigation')
+        .and.returnValue({ extras: { state: { navParams: { pillTabSwitchFunctionCode: MidasFunctions.PTDEL } } } });
+
+      create(MidasFunctions.CFAC);
+      component.ngOnInit();
+
+      const mostRecentKeyCall = openItemsService.setItemKey.calls.mostRecent();
+      expect(mostRecentKeyCall.args).toEqual([component.footerItemIndex, MidasFunctions.PTDEL]);
+      expect(component.functionCode).toBe(MidasFunctions.PTDEL);
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.RecordDelete);
+    });
+
+    it('should apply a live pillTabSwitch emission (mounted-shell case) and land on the requested sibling tab', () => {
+      create(MidasFunctions.CFAC);
+      component.ngOnInit();
+      openItemsService.setItemKey.calls.reset();
+
+      openItemsService.pillTabSwitch.next(MidasFunctions.PTDEL);
+
+      expect(openItemsService.setItemKey).toHaveBeenCalledWith(component.footerItemIndex, MidasFunctions.PTDEL);
+      expect(component.activeTabId()).toBe(PatientDataManagementTabId.RecordDelete);
+    });
+  });
+
   describe('onTabSelect', () => {
     it('should rewrite the pill URL when syncPillToTab runs for a real function code', () => {
       create();

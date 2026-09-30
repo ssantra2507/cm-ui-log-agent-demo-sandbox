@@ -1598,8 +1598,11 @@ export class CMFunctionsTree {
   /**
    * Merge Encounter (`MGENC`) — required for pill/state management only.
    *
-   * NOT in `functionList` (no Favorites) and NOT in `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` (no
-   * sibling-tab switch). Kept here solely so `getFunctionFromFunctionCode('MGENC')` returns a valid
+   * NOT in the static `functionList` (no auth-derived Favorites row of its own — a personal Favorite
+   * can still reference it directly via the server-side `midasUser.Favorites.Items` list). IS in
+   * `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS`'s `PatientDataManagement` group so a Favorites click or
+   * deep link to it reuses an already-open Patient Data Management pill instead of spawning a
+   * duplicate one. Kept here solely so `getFunctionFromFunctionCode('MGENC')` returns a valid
    * `CMModuleFunction` when the shell initialises at `/patient-data-management/MGENC` — without it
    * `this.moduleFunction` is `undefined` and `GetPillKey` / `GetRouteParams` crash on tab switch or
    * pill restore.
