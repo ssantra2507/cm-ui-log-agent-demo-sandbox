@@ -1274,9 +1274,22 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
 
       service.loadReportDocumentList().subscribe((rows) => {
         expect(rows).toEqual([
-          { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report' },
-          { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document' },
+          { oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', lastModified: '' },
+          { oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document', lastModified: '' },
         ]);
+        done();
+      });
+    });
+
+    /** AB#1736926 — the lookup's own "Last Modified" column, matched header-name-first (space intact). */
+    it('should read the "Last Modified" column onto lastModified', (done) => {
+      stubLookups(
+        [{ OID: 1, Name: 'Census Report', 'Last Modified': '9/22/2026 12:04 PM' }],
+        [{ OID: 2, Name: 'Discharge Letter' }]
+      );
+
+      service.loadReportDocumentList().subscribe((rows) => {
+        expect(rows.map((row) => row.lastModified)).toEqual(['9/22/2026 12:04 PM', '']);
         done();
       });
     });
@@ -1285,7 +1298,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       stubLookups([{ Name: 'Census Report' }], [], true);
 
       service.loadReportDocumentList().subscribe((rows) => {
-        expect(rows).toEqual([{ oid: 0, name: 'Census Report', reportType: 'ReporTrack Report' }]);
+        expect(rows).toEqual([{ oid: 0, name: 'Census Report', reportType: 'ReporTrack Report', lastModified: '' }]);
         done();
       });
     });
@@ -1304,7 +1317,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
       stubLookups([{ OID: 1 }, { Name: '   ' }, { Name: 'Real' }], []);
 
       service.loadReportDocumentList().subscribe((rows) => {
-        expect(rows).toEqual([{ oid: 0, name: 'Real', reportType: 'ReporTrack Report' }]);
+        expect(rows).toEqual([{ oid: 0, name: 'Real', reportType: 'ReporTrack Report', lastModified: '' }]);
         done();
       });
     });
@@ -1374,7 +1387,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     it('should pass isDocument=false for a ReporTrack Report row', () => {
       reporTrack.reporTrackReportDocumentExport.and.returnValue(of({ FileStream: '', Name: '' }) as never);
 
-      service.exportReportDocument({ oid: 1, name: 'Census Report', reportType: 'ReporTrack Report' });
+      service.exportReportDocument({ oid: 1, name: 'Census Report', reportType: 'ReporTrack Report', lastModified: '' });
 
       expect(reporTrack.reporTrackReportDocumentExport).toHaveBeenCalledWith('Census Report', false);
     });
@@ -1382,7 +1395,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     it('should pass isDocument=true for a ReporTrack Document row', () => {
       reporTrack.reporTrackReportDocumentExport.and.returnValue(of({ FileStream: '', Name: '' }) as never);
 
-      service.exportReportDocument({ oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document' });
+      service.exportReportDocument({ oid: 2, name: 'Discharge Letter', reportType: 'ReporTrack Document', lastModified: '' });
 
       expect(reporTrack.reporTrackReportDocumentExport).toHaveBeenCalledWith('Discharge Letter', true);
     });
@@ -1446,7 +1459,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     const duplicateUrl = '/api/ReporTrack/ReporTrackReportDocumentDuplicate';
 
     it('should POST the source name, the new name and IsDocument=false for a report row', () => {
-      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report', lastModified: '' };
 
       service.duplicateReportDocument(row, '  MONTHLY_CENSUS_COPY  ').subscribe();
 
@@ -1462,7 +1475,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     });
 
     it('should send IsDocument=true for a document row', () => {
-      const row: ReportDocumentRow = { oid: 8, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document' };
+      const row: ReportDocumentRow = { oid: 8, name: 'DISCHARGE_LTR', reportType: 'ReporTrack Document', lastModified: '' };
 
       service.duplicateReportDocument(row, 'DISCHARGE_LTR_COPY').subscribe();
 
@@ -1480,7 +1493,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     });
 
     it('should pass the partial-success result through untouched', (done) => {
-      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report', lastModified: '' };
 
       service.duplicateReportDocument(row, 'MONTHLY_CENSUS_COPY').subscribe((result) => {
         expect(result.Status).toBe(ReportDocumentImportStatus.UnresolvedElements);
@@ -1497,7 +1510,7 @@ describe('ReportingService (17.15 Report Group definition + 17.1 User Report Def
     });
 
     it('should propagate the underlying HTTP error', () => {
-      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report' };
+      const row: ReportDocumentRow = { oid: 7, name: 'MONTHLY_CENSUS', reportType: 'ReporTrack Report', lastModified: '' };
       let caught: unknown;
 
       service.duplicateReportDocument(row, 'MONTHLY_CENSUS_COPY').subscribe({ error: (err) => (caught = err) });
