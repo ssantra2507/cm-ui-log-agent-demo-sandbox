@@ -36,13 +36,14 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { SYSTEM_MANAGER_SECURITY_OID } from 'src/cm-core/system-security/public_api';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { SYSTEM_MANAGER_SECURITY_OID } from './tabs/system-tab/system-security-tree/system-security-tree.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import {
   DictTermRef,
+  ROLE_DEFINITION_TABS,
   USER_DEFINITION_TABS,
   UserDefinitionEntity,
   UserDefinitionLookup,
@@ -157,7 +158,8 @@ export class UserDefinitionComponent
 {
   readonly testIds = UserDefinitionTestIds.detail;
   readonly TabId = UserDefinitionTabId;
-  readonly allTabs = USER_DEFINITION_TABS;
+  protected readonly context = signal<'U' | 'R'>('U');
+  readonly allTabs = computed(() => this.context() === 'U' ? USER_DEFINITION_TABS : ROLE_DEFINITION_TABS);
   readonly excludedTreeBranches = EXCLUDED_TREE_BRANCHES;
 
   protected readonly activeTabId = signal<UserDefinitionTabId>(USER_DEFINITION_TABS[0].id);
@@ -174,6 +176,7 @@ export class UserDefinitionComponent
 
   /** The dictionary-backed pick lists, one signal per surface. */
   protected readonly roles = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly users = signal<UserDefinitionLookupItem[]>([]); // For Role context (Users tab)
   protected readonly dashboards = signal<UserDefinitionLookupItem[]>([]);
 
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
@@ -270,7 +273,7 @@ export class UserDefinitionComponent
   private lastCommentStatus = false;
 
   protected readonly activeTabDescriptor = computed<UserDefinitionTabDescriptor | undefined>(() =>
-    this.allTabs.find((tab) => tab.id === this.activeTabId())
+    this.allTabs().find((tab) => tab.id === this.activeTabId())
   );
 
   /**
@@ -305,10 +308,12 @@ export class UserDefinitionComponent
    * `isDeactivated()` purely as a reactivity anchor: `userOID` itself is a plain field (set at
    * `loadUser`'s response, right alongside the `isDeactivated.set(...)` on the same line), not a signal,
    * so without a signal read inside, this `computed()` would never re-run once memoized.
+   * Context-aware: shows "User Definition" or "Role Definition" based on context.
    */
   protected readonly pageTitle = computed(() => {
     this.isDeactivated();
-    return this.userOID > 0 ? 'Edit User Definition' : 'Create User Definition';
+    const entity = this.context() === 'U' ? 'User' : 'Role';
+    return this.userOID > 0 ? `Edit ${entity} Definition` : `Create ${entity} Definition`;
   });
 
   constructor(
@@ -458,7 +463,7 @@ export class UserDefinitionComponent
       byField[controlName] = 0;
     }
 
-    this.allTabs.forEach((tab, index) => {
+    this.allTabs().forEach((tab, index) => {
       const group = this.tabForm(tab.id);
       for (const controlName of Object.keys(group?.controls ?? {})) {
         byField[controlName] = index;
@@ -495,6 +500,8 @@ export class UserDefinitionComponent
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
 
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DP;
+    // Set context based on function code: DP = User ('U'), ROLEDF = Role ('R')
+    this.context.set(this.functionCode === MidasFunctions.ROLEDF ? 'R' : 'U');
     this.userOID = Number(this.route.snapshot.paramMap.get('UserOID') ?? 0) || 0;
     // Captured from the ROUTE param, before `loadUser` overwrites `userOID` with the allocated OID — see
     // the field's own doc comment for why the allocated OID cannot be used for this test.
@@ -678,29 +685,34 @@ export class UserDefinitionComponent
   }
 
   private loadReferenceData(): void {
+    const isRole = this.context() === 'R';
+
     const lookup = (which: UserDefinitionLookup) =>
       this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
 
-    // Dashboards use the dashboard service (cached from login), not a dictionary lookup
-    const dashboards$ = this.dashboardService.getDashboards().pipe(
-      map((dashboards: Dashboard[]) =>
-        dashboards.map(
-          (d) =>
-            ({
-              OID: d.ID ?? 0,
-              Code: d.Name ?? '',
-              Name: d.Name ?? '',
-            } as UserDefinitionLookupItem)
+    // Dashboards use the dashboard service (cached from login), not a dictionary lookup - User context only
+    const dashboards$ = !isRole
+      ? this.dashboardService.getDashboards().pipe(
+          map((dashboards: Dashboard[]) =>
+            dashboards.map(
+              (d) =>
+                ({
+                  OID: d.ID ?? 0,
+                  Code: d.Name ?? '',
+                  Name: d.Name ?? '',
+                } as UserDefinitionLookupItem)
+            )
+          ),
+          catchError(() => of([] as UserDefinitionLookupItem[]))
         )
-      ),
-      catchError(() => of([] as UserDefinitionLookupItem[]))
-    );
+      : of([] as UserDefinitionLookupItem[]);
 
     this.subSink.sink = forkJoin({
       securities: this.userDefinitionService.getSecurities(),
       treeDefinitions: this.userDefinitionService.getTreeDefinitions(),
       passwordOnly: this.userDefinitionService.hasPasswordSecurityOnly().pipe(catchError(() => of(false))),
-      roles: lookup(UserDefinitionLookup.Roles),
+      // For User context, load Roles; for Role context, load Users (same lookup, different filter)
+      rolesOrUsers: lookup(isRole ? UserDefinitionLookup.Users : UserDefinitionLookup.Roles),
       dashboards: dashboards$,
       facilities: lookup(UserDefinitionLookup.Facilities),
       payers: lookup(UserDefinitionLookup.Payers),
@@ -710,11 +722,17 @@ export class UserDefinitionComponent
       reviewers: lookup(UserDefinitionLookup.Reviewers),
     }).subscribe({
       next: (data) => {
+        const isRole = this.context() === 'R';
         this.securities.set(data.securities?.SystemSecurities ?? []);
         this.treeDefinitions.set(data.treeDefinitions?.TreeNodeDefinition ?? []);
         this.hasPasswordSecurityOnly.set(data.passwordOnly);
-        this.roles.set(data.roles);
-        this.dashboards.set(data.dashboards);
+        // Context-aware: rolesOrUsers is Roles for User context, Users for Role context
+        if (isRole) {
+          this.users.set(data.rolesOrUsers);
+        } else {
+          this.roles.set(data.rolesOrUsers);
+          this.dashboards.set(data.dashboards);
+        }
         this.facilities.set(data.facilities);
         this.payers.set(data.payers);
         this.indicators.set(data.indicators);
@@ -755,6 +773,7 @@ export class UserDefinitionComponent
    */
   private loadUser(): void {
     // Page-level spinner removed - the tab-level spinner for roles/dashboards is sufficient
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
     const target = this.userDefinitionService.getUser(this.userOID);
     const source =
       this.copyFromOID > 0 ? this.userDefinitionService.getUser(this.copyFromOID) : of(null as UserDefnRecord | null);
@@ -1370,6 +1389,7 @@ export class UserDefinitionComponent
     // an in-flight audit POST.
     const action = this.logAccessOnSave(this.theData);
 
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
     this.subSink.sink = this.userDefinitionService
       .saveUser({
         User: this.buildPayload(),
@@ -1504,14 +1524,16 @@ export class UserDefinitionComponent
    * save: a *successful* save whose values legacy can no longer see (CF-027).
    */
   private buildPayload(): UserDefnRecord {
+    const isRole = this.context() === 'R';
     const header = this.headerForm.getRawValue() as Record<string, unknown>;
-    const user = this.tabForm(UserDefinitionTabId.User).getRawValue() as Record<string, unknown>;
-    const system = this.tabForm(UserDefinitionTabId.System).getRawValue() as Record<string, unknown>;
-    const facilities = this.tabForm(UserDefinitionTabId.Facilities).getRawValue() as Record<string, unknown>;
-    const payers = this.tabForm(UserDefinitionTabId.Payers).getRawValue() as Record<string, unknown>;
-    const indicators = this.tabForm(UserDefinitionTabId.Indicators).getRawValue() as Record<string, unknown>;
-    const worklist = this.tabForm(UserDefinitionTabId.Worklist).getRawValue() as Record<string, unknown>;
-    const emailGroups = this.tabForm(UserDefinitionTabId.EmailGroups).getRawValue() as Record<string, unknown>;
+    // Context-aware: Tab 1 is different (User tab vs Users tab)
+    const tab1 = this.tabForm(this.allTabs()[0].id).getRawValue() as Record<string, unknown>;
+    const system = this.tabForm(this.allTabs()[1].id).getRawValue() as Record<string, unknown>;
+    const facilities = this.tabForm(this.allTabs()[2].id).getRawValue() as Record<string, unknown>;
+    const payers = this.tabForm(this.allTabs()[3].id).getRawValue() as Record<string, unknown>;
+    const indicators = this.tabForm(this.allTabs()[4].id).getRawValue() as Record<string, unknown>;
+    const worklist = this.tabForm(this.allTabs()[5].id).getRawValue() as Record<string, unknown>;
+    const emailGroups = this.tabForm(this.allTabs()[6].id).getRawValue() as Record<string, unknown>;
 
     const base: UserDefnRecord =
       this.loadedUser ?? ({ OID: this.userOID, LockID: this.lockId, LockMessage: '' } as UserDefnRecord);
@@ -1522,9 +1544,8 @@ export class UserDefinitionComponent
       ...base,
       OID: this.userOID,
       LockID: this.lockId,
-      // This screen only ever instantiates `ServerClasses.Context.User` (class doc, `Case "DP"`),
-      // whose enum value is 0 (`ServerClasses.vb:12260-12263`, unvalued VB Enum).
-      Context: 0,
+      // Context-aware: 'U' for User (DP), 'R' for Role (ROLEDF)
+      Context: this.context(),
 
       Name: `${header.Name ?? ''}`,
       UserID: `${header.UserID ?? ''}`,
@@ -1536,14 +1557,17 @@ export class UserDefinitionComponent
       SSOLogin: `${header.SSOLogin ?? ''}`,
       Comments: this.stripCommentStagingMarker(`${header.Comments ?? ''}`),
 
-      PrivacyProfile: this.term(user.PrivacyProfile),
-      EMailAddress: `${user.EMailAddress ?? ''}`,
-      AllowUserToChangePassword: user.AllowUserToChangePassword === true,
-      PatientLvlSecurity: user.PatientLvlSecurity === true,
-      Roles: numbers(user.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
-      Dashboards: numbers(user.DashboardOIDs).map((oid) => ({
+      // Context-aware: User context has privacy/email/roles/dashboards, Role context has assigned users
+      PrivacyProfile: isRole ? (base.PrivacyProfile ?? { OID: 0, Name: '', Code: '' }) : this.term(tab1.PrivacyProfile),
+      EMailAddress: isRole ? (base.EMailAddress ?? '') : `${tab1.EMailAddress ?? ''}`,
+      AllowUserToChangePassword: isRole ? false : (tab1.AllowUserToChangePassword === true),
+      PatientLvlSecurity: isRole ? false : (tab1.PatientLvlSecurity === true),
+      Roles: isRole ? (base.Roles ?? []) : numbers(tab1.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
+      Dashboards: isRole ? (base.Dashboards ?? []) : numbers(tab1.DashboardOIDs).map((oid) => ({
         Dashboard: this.lookupDashboard(this.dashboards(), oid),
       })),
+      // RoleUsers: populated for Role context from tab1.UserOIDs
+      RoleUsers: isRole ? numbers(tab1.UserOIDs).map((oid) => ({ User: this.lookupTerm(this.users(), oid) })) : (base.RoleUsers ?? []),
 
       AllowEmergencyAccess: system.AllowEmergencyAccess === true,
       SystemSecurity: this.buildSystemSecurity(system),
@@ -1721,6 +1745,7 @@ export class UserDefinitionComponent
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const action = this.logAccessOnSave(this.theData);
 
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
     this.subSink.sink = this.userDefinitionService
       .deactivateUser({ User: this.buildPayload(), DeleteReminderNotes: deleteReminderNotes })
       .subscribe({
@@ -1788,7 +1813,7 @@ export class UserDefinitionComponent
   override onTabSelect(event): void {
     super.onTabSelect(event);
     const name: string = event?.detail?.name ?? '';
-    const tab = this.allTabs.find((candidate) => candidate.label === name);
+    const tab = this.allTabs().find((candidate) => candidate.label === name);
     if (!tab || tab.id === this.activeTabId()) {
       return;
     }
@@ -1799,7 +1824,7 @@ export class UserDefinitionComponent
   /** Tab index -> tab key, in rendered order. The base uses it to name the offending tab. */
   private get tabsEnum(): { [key: number]: string } {
     const result: { [key: number]: string } = {};
-    this.allTabs.forEach((tab, index) => (result[index] = tab.id));
+    this.allTabs().forEach((tab, index) => (result[index] = tab.id));
     return result;
   }
 
@@ -1900,10 +1925,12 @@ export class UserDefinitionComponent
   private releaseLock(extraLockId?: number): void {
     const ids = new Set<number>([this.lockId, extraLockId ?? 0]);
     this.lockId = 0;
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
+    const entityName = this.context() === 'R' ? 'Role Definition' : 'User Definition';
     ids.forEach((lockId) => {
       if (lockId > 0) {
         this.userDefinitionService.releaseLock(lockId).subscribe({
-          error: (err) => console.error(`Unable to release User Definition lock ${lockId}`, err),
+          error: (err) => console.error(`Unable to release ${entityName} lock ${lockId}`, err),
         });
       }
     });
@@ -1979,7 +2006,7 @@ export class UserDefinitionComponent
     this.sidebarEnabled = stored.commentSidebarState === true;
     this.lastCommentStatus = this.sidebarEnabled;
 
-    const restoredTab = this.allTabs.find((tab) => tab.id === stored.activeTabId);
+    const restoredTab = this.allTabs().find((tab) => tab.id === stored.activeTabId);
     if (restoredTab) {
       this.activeTabId.set(restoredTab.id);
       this.selectedTab = restoredTab.label;

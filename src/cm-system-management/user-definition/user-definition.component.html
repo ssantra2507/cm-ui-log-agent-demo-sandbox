@@ -101,7 +101,8 @@
                 }
               </div>
 
-              <!-- Password field -->
+              <!-- Password field - User context only -->
+              @if (context() === 'U') {
               <div class="user-definition__grid-field user-definition__grid-field--password">
                 <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
                 <cm-password
@@ -119,7 +120,7 @@
                 }
               </div>
 
-              <!-- Employee field -->
+              <!-- Employee field - User context only -->
               <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--employee">
                 <label for="userEmployee" class="pb-1">Employee</label>
                 <cm-dictionary
@@ -136,7 +137,7 @@
                 <!-- No validation errors for Employee -->
               </div>
 
-              <!-- Provider field -->
+              <!-- Provider field - User context only -->
               <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--provider">
                 <label for="userProvider" class="pb-1">Provider</label>
                 <cm-dictionary
@@ -151,6 +152,7 @@
               <div class="user-definition__grid-error user-definition__grid-error--provider">
                 <!-- No validation errors for Provider -->
               </div>
+              }
 
               <!-- Locked Out checkbox - spans both rows -->
               <div class="user-definition-checkbox user-definition__grid-checkbox">
@@ -211,32 +213,34 @@
                 [attr.data-testid]="testIds.tabs"
               >
                 <sympl-tab
-                  [name]="allTabs[0].label"
-                  [selected]="activeTabId() === TabId.User"
-                  [icon]="isTabValid(TabId.User) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.User"
+                  [name]="allTabs()[0].label"
+                  [selected]="activeTabId() === allTabs()[0].id"
+                  [icon]="isTabValid(allTabs()[0].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[0].id"
                 >
                   <cm-user-definition-user-tab
-                    [theForm]="tabForm(TabId.User)"
+                    [theForm]="tabForm(allTabs()[0].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
+                    [context]="context()"
                     [roles]="roles()"
                     [dashboards]="dashboards()"
+                    [users]="users()"
                     [selectedRoleOIDs]="selectedRoleOIDs()"
                     [selectedDashboardOIDs]="selectedDashboardOIDs()"
                   ></cm-user-definition-user-tab>
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[1].label"
-                  [selected]="activeTabId() === TabId.System"
-                  [icon]="isTabValid(TabId.System) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.System"
+                  [name]="allTabs()[1].label"
+                  [selected]="activeTabId() === allTabs()[1].id"
+                  [icon]="isTabValid(allTabs()[1].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[1].id"
                 >
                   <cm-user-definition-system-tab
-                    [theForm]="tabForm(TabId.System)"
+                    [theForm]="tabForm(allTabs()[1].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -251,13 +255,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[2].label"
-                  [selected]="activeTabId() === TabId.Facilities"
-                  [icon]="isTabValid(TabId.Facilities) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Facilities"
+                  [name]="allTabs()[2].label"
+                  [selected]="activeTabId() === allTabs()[2].id"
+                  [icon]="isTabValid(allTabs()[2].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[2].id"
                 >
                   <cm-user-definition-facilities-tab
-                    [theForm]="tabForm(TabId.Facilities)"
+                    [theForm]="tabForm(allTabs()[2].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -268,13 +272,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[3].label"
-                  [selected]="activeTabId() === TabId.Payers"
-                  [icon]="isTabValid(TabId.Payers) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Payers"
+                  [name]="allTabs()[3].label"
+                  [selected]="activeTabId() === allTabs()[3].id"
+                  [icon]="isTabValid(allTabs()[3].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[3].id"
                 >
                   <cm-user-definition-payers-tab
-                    [theForm]="tabForm(TabId.Payers)"
+                    [theForm]="tabForm(allTabs()[3].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -285,13 +289,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[4].label"
-                  [selected]="activeTabId() === TabId.Indicators"
-                  [icon]="isTabValid(TabId.Indicators) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Indicators"
+                  [name]="allTabs()[4].label"
+                  [selected]="activeTabId() === allTabs()[4].id"
+                  [icon]="isTabValid(allTabs()[4].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[4].id"
                 >
                   <cm-user-definition-indicators-tab
-                    [theForm]="tabForm(TabId.Indicators)"
+                    [theForm]="tabForm(allTabs()[4].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -302,13 +306,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[5].label"
-                  [selected]="activeTabId() === TabId.Worklist"
-                  [icon]="isTabValid(TabId.Worklist) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Worklist"
+                  [name]="allTabs()[5].label"
+                  [selected]="activeTabId() === allTabs()[5].id"
+                  [icon]="isTabValid(allTabs()[5].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[5].id"
                 >
                   <cm-user-definition-worklist-tab
-                    [theForm]="tabForm(TabId.Worklist)"
+                    [theForm]="tabForm(allTabs()[5].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -323,13 +327,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[6].label"
-                  [selected]="activeTabId() === TabId.EmailGroups"
-                  [icon]="isTabValid(TabId.EmailGroups) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.EmailGroups"
+                  [name]="allTabs()[6].label"
+                  [selected]="activeTabId() === allTabs()[6].id"
+                  [icon]="isTabValid(allTabs()[6].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[6].id"
                 >
                   <cm-user-definition-email-groups-tab
-                    [theForm]="tabForm(TabId.EmailGroups)"
+                    [theForm]="tabForm(allTabs()[6].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
