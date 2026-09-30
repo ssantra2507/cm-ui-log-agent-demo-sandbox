@@ -42,6 +42,17 @@
 
 /* ── Patient card ─────────────────────────────────────────────────────────── */
 
+/*
+ * The row that holds the patient card and the "Change patient" link. Restates Move Encounter's own
+ * fix for the same defect (AB#1762452, `move-encounter-tab.component.scss:79-81`): the `gap: 0.5rem`
+ * on `.patient-info-card` below is the card's *inner* fields only, so without a gap on this outer row
+ * the "Change patient" link sat flush against the card's border. The gap (rather than a margin on the
+ * link) also gives the wrapped layout a row gap, since this row is `flex-wrap`.
+ */
+.patient-info-row {
+  gap: 0.75rem;
+}
+
 .patient-info-card {
   display: flex;
   align-items: center;
@@ -65,11 +76,51 @@
 
 .patient-info-field {
   color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  /*
+   * Mirrors `move-encounter-tab.component.scss`'s own AB#1763182 (reopened) fix: an unbroken long
+   * MRN/ID has no natural line-break point, so `flex-wrap` on `.patient-info-card` alone does not stop
+   * it growing past the card. `.patient-info-mrn-value` does the actual ellipsis — the tooltip on that
+   * element carries the untruncated value.
+   *
+   * `inline-flex`, not a plain (blockified) span — that was tried first and was wrong twice over:
+   *
+   * 1. The label span's own trailing space (`ID: </span><span>…`, no whitespace between the two spans
+   *    themselves) is a valid, inherited-`normal` break point. A plain span wraps exactly there — "MRN /
+   *    ID:" stays on the card's line and the value drops to a line of its own — which is the label/value
+   *    split first reported. `flex-wrap`'s default `nowrap` keeps the label and value on one line without
+   *    having to fight text break points at all.
+   * 2. `.patient-info-mrn-value`'s `max-width: 100%` on a plain span resolves against this container's
+   *    *whole* width, not "this width minus the label's own width" — so the ellipsis boundary sat past
+   *    where the label already ends, and the untruncated remainder overflowed this box (no
+   *    `overflow: hidden` on it either) straight into "Open in Patient Explorer". Flex fixes both: the
+   *    label is `flex: none` (its own content size, never shrinks) and the value is `flex: 1 1 auto` with
+   *    `min-width: 0` (so it can shrink below its content size), which makes "the rest of the 12rem" the
+   *    value's real, computed width — the one the ellipsis needs to trigger at the right point.
+   */
+  &--mrn {
+    display: inline-flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
+  }
 }
 
 .patient-info-key {
   font-size: 0.65rem;
   color: var(--alloy-alias-color-text-subtle);
+}
+
+.patient-info-mrn-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*
@@ -137,38 +188,16 @@
   font-style: italic;
 }
 
-/* ── Refusal / failure bar (D-9) ──────────────────────────────────────────── */
+/*
+ * ── Refusal / failure bar (D-9) — REMOVED on product feedback ──────────────
+ *
+ * The persistent inline restatement of the modal's own message read as a second, redundant
+ * validation error next to the footer. The modal alone (via `messageToHtml`, which independently
+ * satisfies D-9's verbatim-whitespace requirement — see its own doc comment) is now the sole
+ * announcement. `.refusal-bar`/`.refusal-bar-icon`/`.refusal-bar-text` no longer have a template
+ * consumer; left out entirely rather than kept as dead rules.
+ */
 
-.refusal-bar {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--alloy-alias-color-status-critical-strong);
-  border-radius: 0.25rem;
-  background: var(--alloy-alias-color-status-critical-subtle);
-}
-
-.refusal-bar-icon {
-  flex-shrink: 0;
-  margin-top: 0.125rem;
-}
-
-.refusal-bar-text {
-  margin: 0;
-  font-size: 0.825rem;
-  line-height: 1.25rem;
-  color: var(--alloy-alias-color-text-strong, #2d4460);
-  /*
-   * Load-bearing. Every refusal string is carried verbatim from `PatDelete.vb`, newlines included
-   * (D-9), and the default `normal` would collapse them into one reflowed run.
-   *
-   * `pre-wrap`, not `pre-line`: legacy's wording carries *runs of spaces* as well as newlines —
-   * `LOCK_REFUSAL_SUFFIX` (`record-delete.constants.ts:151`) is `'.  The deletion cannot be
-   * completed.'`, two spaces after the period — and `pre-line` preserves newlines but still collapses
-   * whitespace runs, so it silently reflows text D-9 says is verbatim. `pre-wrap` preserves both and
-   * still wraps at the container edge (`pre` would not).
-   */
-  white-space: pre-wrap;
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
 }

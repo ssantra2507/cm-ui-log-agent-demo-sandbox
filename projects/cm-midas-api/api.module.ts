@@ -13,6 +13,7 @@ import { DictionaryService } from './api/dictionary.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
 import { EmployeeService } from './api/employee.service';
+import { EncFacilityChangeService } from './api/encFacilityChange.service';
 import { EncMergeService } from './api/encMerge.service';
 import { EncMoveService } from './api/encMove.service';
 import { EncounterService } from './api/encounter.service';
@@ -28,6 +29,7 @@ import { InterQualIntegrationService } from './api/interQualIntegration.service'
 import { MCGIntegrationService } from './api/mCGIntegration.service';
 import { MessageBoardService } from './api/messageBoard.service';
 import { NeonatalService } from './api/neonatal.service';
+import { PatMergeService } from './api/patMerge.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
@@ -57,6 +59,7 @@ import { WorklistService } from './api/worklist.service';
     DocumentListService,
     DocumentViewerService,
     EmployeeService,
+    EncFacilityChangeService,
     EncMergeService,
     EncMoveService,
     EncounterService,
@@ -72,6 +75,7 @@ import { WorklistService } from './api/worklist.service';
     MCGIntegrationService,
     MessageBoardService,
     NeonatalService,
+    PatMergeService,
     PatientService,
     QMService,
     RDEService,

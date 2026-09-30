@@ -85,15 +85,6 @@
                 'si-arrow-down': sortField() === 'status' && sortOrder() === -1
               }"></i>
             </th>
-            <!-- Legacy's label for Namespace is "Area". Kept, so the two clients read the same. -->
-            <th pSortableColumn="Namespace" [attr.data-testid]="testIds.sortArea">
-              Area
-              <i class="si-sm float-end" [ngClass]="{
-                'si-arrow-up-down': sortField() !== 'Namespace',
-                'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
-                'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
-              }"></i>
-            </th>
             <!-- D-19: sorts on the NUMERIC IdleTime while displaying the server's formatted string. -->
             <th pSortableColumn="IdleTime" [attr.data-testid]="testIds.sortIdleTime">
               Idle time
@@ -101,6 +92,22 @@
                 'si-arrow-up-down': sortField() !== 'IdleTime',
                 'si-arrow-up': sortField() === 'IdleTime' && sortOrder() === 1,
                 'si-arrow-down': sortField() === 'IdleTime' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="SessionID" [attr.data-testid]="testIds.sortSessionId">
+              Session ID
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'SessionID',
+                'si-arrow-up': sortField() === 'SessionID' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'SessionID' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="IPAddress" [attr.data-testid]="testIds.sortIpAddress">
+              IP address
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'IPAddress',
+                'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
               }"></i>
             </th>
             <th pSortableColumn="Workstation" [attr.data-testid]="testIds.sortWorkstation">
@@ -111,12 +118,13 @@
                 'si-arrow-down': sortField() === 'Workstation' && sortOrder() === -1
               }"></i>
             </th>
-            <th pSortableColumn="IPAddress" [attr.data-testid]="testIds.sortIpAddress">
-              IP address
+            <!-- Legacy's label for Namespace is "Area". Kept, so the two clients read the same. -->
+            <th pSortableColumn="Namespace" [attr.data-testid]="testIds.sortArea">
+              Area
               <i class="si-sm float-end" [ngClass]="{
-                'si-arrow-up-down': sortField() !== 'IPAddress',
-                'si-arrow-up': sortField() === 'IPAddress' && sortOrder() === 1,
-                'si-arrow-down': sortField() === 'IPAddress' && sortOrder() === -1
+                'si-arrow-up-down': sortField() !== 'Namespace',
+                'si-arrow-up': sortField() === 'Namespace' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Namespace' && sortOrder() === -1
               }"></i>
             </th>
             <th pSortableColumn="Server" [attr.data-testid]="testIds.sortServer">
@@ -163,21 +171,25 @@
               <span class="status-pill" [ngClass]="'status-pill--' + row.status.toLowerCase()">{{ row.status }}</span>
             </td>
 
-            <td class="p-2 text-ellipsis" [tooltip]="row.Namespace" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
-              {{ row.Namespace }}
-            </td>
-
             <!-- The server's own formatted string is rendered; only the sort uses the numeric minutes. -->
             <td class="p-2 text-ellipsis" [tooltip]="row.IdleTimeDisplay" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
               {{ row.IdleTimeDisplay }}
+            </td>
+
+            <td class="p-2 text-ellipsis" [tooltip]="row.SessionID" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.SessionID }}
+            </td>
+
+            <td class="p-2 text-ellipsis" [tooltip]="row.IPAddress" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.IPAddress }}
             </td>
 
             <td class="p-2 text-ellipsis" [tooltip]="row.Workstation" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
               {{ row.Workstation }}
             </td>
 
-            <td class="p-2 text-ellipsis" [tooltip]="row.IPAddress" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
-              {{ row.IPAddress }}
+            <td class="p-2 text-ellipsis" [tooltip]="row.Namespace" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
+              {{ row.Namespace }}
             </td>
 
             <td class="p-2 text-ellipsis" [tooltip]="row.Server" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">
@@ -190,7 +202,7 @@
 
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="8" class="p-2 text-center">
+            <td colspan="9" class="p-2 text-center">
               @if (loadFailed()) {
                 <!-- Never conflated with "no sessions": on a screen about who is logged in, the
                      difference between an empty list and an unread list is the whole answer. -->

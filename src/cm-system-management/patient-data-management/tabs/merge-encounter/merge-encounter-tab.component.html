@@ -56,7 +56,7 @@
   -->
   <div class="field-label">Patient</div>
   @if (patientOID() > 0) {
-  <div class="d-flex align-items-center flex-wrap gap-2 mb-3" [attr.data-testid]="testIds.patientCard">
+  <div class="patient-info-row d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.patientCard">
     <div class="patient-info-card">
       <span class="patient-info-name">{{ patientName() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
@@ -64,8 +64,21 @@
         ><span class="fw-bold patient-info-key">DOB: </span> {{ pickedPatientDOB() || '—' }}</span
       >
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ pickedPatientMRN() || '—' }}</span
+      <!--
+        AB#1763182 (reopened): an unbroken long MRN/ID has no natural line-break point, so it could grow
+        past the card even with the row's own `flex-wrap` — truncate with an ellipsis and carry the
+        full value in a tooltip (same treatment as Move Encounter's own source card).
+      -->
+      <span class="patient-info-field patient-info-field--mrn"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span
+          class="patient-info-mrn-value"
+          [tooltip]="pickedPatientMRN() || ''"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ pickedPatientMRN() || '—' }}</span
+        ></span
       >
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
@@ -81,13 +94,25 @@
       type="button"
       size="xs"
       text="Change patient"
+      class="change-patient-link"
       [disabled]="isInquiry"
       (click)="openPatientPicker()"
       [attr.data-testid]="testIds.changePatientBtn"
     ></sympl-tertiary-button>
+    <!-- Resets the tab back to its own default state — no confirmation, matching "Change patient"'s own
+         unconfirmed, immediate behaviour. -->
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Clear"
+      class="clear-patient-link"
+      [disabled]="isInquiry"
+      (click)="clearPatient()"
+      [attr.data-testid]="testIds.clearPatientBtn"
+    ></sympl-tertiary-button>
   </div>
   } @else {
-  <div class="mb-3">
+  <div class="adjust-btm-margin">
     <sympl-primary-button
       type="button"
       size="sm"
@@ -123,27 +148,21 @@
       <sympl-tertiary-button
         type="button"
         size="xs"
-        text="Open in Patient Explorer"
-        (click)="openPatientExplorer(keeperEncounterOID())"
-        [attr.data-testid]="testIds.keeperExplorerLink"
-      ></sympl-tertiary-button>
-      <sympl-tertiary-button
-        type="button"
-        size="xs"
         text="Change encounter"
-        [disabled]="!canPickKeeper()"
+        [disabled]="isInquiry"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.changeKeeperBtn"
       ></sympl-tertiary-button>
       } @else {
-      <sympl-primary-button
+      <sympl-secondary-button
         type="button"
         size="sm"
+        icon="si-search"
         text="Select encounter"
-        [disabled]="!canPickKeeper()"
+        [disabled]="isInquiry"
         (click)="openKeeperLookup()"
         [attr.data-testid]="testIds.selectKeeperBtn"
-      ></sympl-primary-button>
+      ></sympl-secondary-button>
       }
     </cm-pdm-record-card>
 
@@ -166,30 +185,23 @@
         [attr.data-testid]="testIds.changeDuplicateBtn"
       ></sympl-tertiary-button>
       } @else {
-      <sympl-primary-button
+      <sympl-secondary-button
         type="button"
         size="sm"
+        icon="si-search"
         text="Select encounter"
         [disabled]="!canPickDuplicate()"
         (click)="openDuplicateLookup()"
         [attr.data-testid]="testIds.selectDuplicateBtn"
-      ></sympl-primary-button>
+      ></sympl-secondary-button>
       }
     </cm-pdm-record-card>
   </div>
   }
 
-  <!-- Merge action — right-aligned, inside the tab content area (not in the page footer). -->
-  @if (patientOID() > 0) {
-  <div class="d-flex justify-content-end mt-2">
-    <sympl-primary-button
-      type="button"
-      size="sm"
-      text="Merge encounter"
-      [disabled]="!canMerge()"
-      (click)="mergeEncounter()"
-      [attr.data-testid]="testIds.mergeBtn"
-    ></sympl-primary-button>
-  </div>
-  }
+  <!--
+    Merge action lives in the page-level cm-form-footer (the shell's saveClose slot, label
+    "Merge encounter"), not here — matching the Record Delete pattern. The shell's onSave()
+    routes saveClose → mergeEncounter(false) when this tab is active.
+  -->
 </div>

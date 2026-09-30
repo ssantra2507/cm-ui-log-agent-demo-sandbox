@@ -1,0 +1,1139 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
+import { ReactiveFormsModule, UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { DynamicPanelComponent } from './dynamic-panel.component';
+import { DictMaintRenderField, buildPanelSections } from '../dictionary-maintenance.model';
+
+describe('DynamicPanelComponent', () => {
+  let component: DynamicPanelComponent;
+  let fixture: ComponentFixture<DynamicPanelComponent>;
+  let mockChangeDetectorRef: jasmine.SpyObj<ChangeDetectorRef>;
+  let mockNgZone: any;
+
+  const createMockRenderField = (overrides?: Partial<DictMaintRenderField>): DictMaintRenderField => ({
+    index: 2,
+    key: 'Field1',
+    label: 'Test Label:',
+    kind: 'text',
+    field: {
+      Label: 'Test Label',
+      FieldWidth: 100,
+      ReadOnly: false,
+      Mandatory: false,
+      Values: [{ Name: 'test value' }],
+    } as any,
+    hasControl: true,
+    options: [],
+    multi: undefined,
+    checklistItems: undefined,
+    gridItemKeys: undefined,
+    gridSummaryKeys: undefined,
+    gridSummaryHeaders: undefined,
+    gridColumnLabels: undefined,
+    structuredKey: undefined,
+    gridExpandable: false,
+    ...overrides,
+  });
+
+  beforeEach(async () => {
+    mockChangeDetectorRef = jasmine.createSpyObj('ChangeDetectorRef', ['markForCheck']);
+    mockNgZone = jasmine.createSpyObj('NgZone', ['runOutsideAngular', 'run']);
+    mockNgZone.runOutsideAngular.and.callFake((fn: () => void) => fn());
+    mockNgZone.run.and.callFake((fn: () => void) => fn());
+
+    await TestBed.configureTestingModule({
+      imports: [
+        DynamicPanelComponent,
+        CommonModule,
+        ReactiveFormsModule,
+        CmCoreModule,
+        AlloyFormsModule,
+      ],
+      providers: [
+        CMValidators,
+        { provide: ChangeDetectorRef, useValue: mockChangeDetectorRef },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(DynamicPanelComponent);
+    component = fixture.componentInstance;
+  });
+
+  describe('INITIAL STATE', () => {
+    it('should create the component', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should have empty renderFields by default', () => {
+      expect(component.renderFields()).toEqual([]);
+    });
+
+    it('should have isInquiry false by default', () => {
+      expect(component.isInquiry).toBe(false);
+    });
+
+    it('should have empty secureFields by default', () => {
+      expect(component.secureFields).toEqual({});
+    });
+
+    it('should have commentOverride false by default', () => {
+      expect(component.commentOverride).toBe(false);
+    });
+
+    it('should have layout as "rows" by default', () => {
+      expect(component.layout).toBe('rows');
+    });
+  });
+
+  describe('labelWidth', () => {
+    it('should return null when layout is stacked', () => {
+      component.layout = 'stacked';
+      fixture.componentRef.setInput('renderFields', [
+        createMockRenderField({ label: 'Very Long Label:' }),
+      ]);
+      expect(component.labelWidth).toBeNull();
+    });
+
+    it('should calculate width based on longest label in rows layout', () => {
+      component.layout = 'rows';
+      fixture.componentRef.setInput('renderFields', [
+        createMockRenderField({ label: 'Short:' }),
+        createMockRenderField({ label: 'Very Long Label:' }),
+      ]);
+      const width = component.labelWidth;
+      expect(width).toContain('ch');
+    });
+
+    it('should use minimum width of 8ch', () => {
+      component.layout = 'rows';
+      fixture.componentRef.setInput('renderFields', [
+        createMockRenderField({ label: 'A:' }),
+      ]);
+      expect(component.labelWidth).toContain('8');
+    });
+  });
+
+  describe('isSecure', () => {
+    it('should return true by default (fail closed)', () => {
+      const field = createMockRenderField({ index: 0 });
+      component.secureFields = {};
+      expect(component.isSecure(field)).toBe(true);
+    });
+
+    it('should return false when secureFields explicitly marks field as not secure', () => {
+      const field = createMockRenderField({ index: 0 });
+      component.secureFields = { 0: false };
+      expect(component.isSecure(field)).toBe(false);
+    });
+
+    it('should return true when secureFields marks field as secure', () => {
+      const field = createMockRenderField({ index: 1 });
+      component.secureFields = { 1: true };
+      expect(component.isSecure(field)).toBe(true);
+    });
+  });
+
+  describe('control', () => {
+    it('should get control from form by renderField key', () => {
+      const mockControl = new UntypedFormControl('test value');
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({ key: 'Field1' });
+      const result = component.control(field);
+      expect(result).toBe(mockControl);
+    });
+
+    it('should return null when form or control does not exist', () => {
+      component.theForm = new UntypedFormGroup({});
+      const field = createMockRenderField({ key: 'NonExistent' });
+      const result = component.control(field);
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('multiParentArray', () => {
+    it('should return current control value if it exists and has length', () => {
+      const multiData = [{ name: 'item1' }, { name: 'item2' }];
+      const mockControl = new UntypedFormControl(multiData);
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({
+        key: 'Field1',
+        multi: { rows: [], nameKey: 'Name', valueKey: 'Value', template: {} },
+      });
+      const result = component.multiParentArray(field);
+      expect(result).toEqual(multiData);
+    });
+
+    it('should fall back to renderField multi rows if control value is empty', () => {
+      const multiRows = [{ name: 'fallback1' }];
+      const mockControl = new UntypedFormControl([]);
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({
+        key: 'Field1',
+        multi: { rows: multiRows, nameKey: 'Name', valueKey: 'Value', template: {} },
+      });
+      const result = component.multiParentArray(field);
+      expect(result).toEqual(multiRows);
+    });
+
+    it('should return empty array if no data available', () => {
+      const mockControl = new UntypedFormControl(null);
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({
+        key: 'Field1',
+        multi: { rows: [], nameKey: 'Name', valueKey: 'Value', template: {} },
+      });
+      const result = component.multiParentArray(field);
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('validationError', () => {
+    it('should return validation error message for invalid control', () => {
+      const mockControl = new UntypedFormControl(null, { validators: [] });
+      mockControl.setErrors({ required: true });
+      mockControl.markAsTouched();
+
+      spyOn(Utilities, 'validationError').and.returnValue('Field is required');
+      const result = component.validationError(mockControl, 'Test Field');
+      expect(result).toBe('Field is required');
+    });
+
+    it('should pass true as third parameter to Utilities.validationError', () => {
+      const mockControl = new UntypedFormControl();
+      spyOn(Utilities, 'validationError').and.returnValue('Error');
+      component.validationError(mockControl, 'Test');
+      expect(Utilities.validationError).toHaveBeenCalledWith(mockControl, 'Test', true);
+    });
+  });
+
+  describe('multiRowError', () => {
+    it('should return error message for first invalid row', () => {
+      const invalidControl = new UntypedFormControl('');
+      invalidControl.setErrors({ required: true });
+      invalidControl.markAsDirty();
+
+      const validControl = new UntypedFormControl('valid');
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({ Name: invalidControl }),
+        new UntypedFormGroup({ Name: validControl }),
+      ]);
+      const mockForm = new UntypedFormGroup({ Field1: formArray });
+      component.theForm = mockForm;
+
+      spyOn(Utilities, 'validationError').and.returnValue('Name is required');
+      const field = createMockRenderField({
+        key: 'Field1',
+        multi: { nameKey: 'Name', valueKey: 'Value', template: {}, rows: [] },
+      });
+      const result = component.multiRowError(field);
+      expect(result).toBe('Name is required');
+    });
+
+    it('should return empty string if no errors in rows', () => {
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl('valid1') }),
+        new UntypedFormGroup({ Name: new UntypedFormControl('valid2') }),
+      ]);
+      const mockForm = new UntypedFormGroup({ Field1: formArray });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({
+        key: 'Field1',
+        multi: { nameKey: 'Name', valueKey: 'Value', template: {}, rows: [] },
+      });
+      const result = component.multiRowError(field);
+      expect(result).toBe('');
+    });
+  });
+
+  describe('textMultiRowError', () => {
+    it('should check errors in textmulti value column', () => {
+      const invalidControl = new UntypedFormControl('');
+      invalidControl.setErrors({ required: true });
+      invalidControl.markAsDirty();
+
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({ Value: invalidControl }),
+      ]);
+      const mockForm = new UntypedFormGroup({ Field1: formArray });
+      component.theForm = mockForm;
+
+      spyOn(Utilities, 'validationError').and.returnValue('Value is required');
+      const field = createMockRenderField({
+        key: 'Field1',
+        multi: { valueKey: 'Value', nameKey: 'Name', template: {}, rows: [] },
+      });
+      const result = component.textMultiRowError(field);
+      expect(result).toBe('Value is required');
+    });
+  });
+
+  describe('onDropdownChange', () => {
+    it('should update control value with event detail', () => {
+      const mockControl = new UntypedFormControl('');
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({ key: 'Field1' });
+      const customEvent = new CustomEvent('change', { detail: 'new value' });
+      component.onDropdownChange(field, customEvent);
+
+      expect(mockControl.value).toBe('new value');
+    });
+
+    it('should mark control as dirty', () => {
+      const mockControl = new UntypedFormControl('');
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({ key: 'Field1' });
+      const customEvent = new CustomEvent('change', { detail: 'value' });
+      component.onDropdownChange(field, customEvent);
+
+      expect(mockControl.dirty).toBe(true);
+    });
+
+    it('should set empty string if event detail is missing', () => {
+      const mockControl = new UntypedFormControl('old');
+      const mockForm = new UntypedFormGroup({ Field1: mockControl });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({ key: 'Field1' });
+      const customEvent = new CustomEvent('change', { detail: undefined });
+      component.onDropdownChange(field, customEvent);
+
+      expect(mockControl.value).toBe('');
+    });
+  });
+
+  describe('dictionaryName', () => {
+    it('should return dictionary key for a valid dictionary ID', () => {
+      const field = createMockRenderField({
+        field: { Dictionary: 'ServiceRegion_517' } as any,
+      });
+      const result = component.dictionaryName(field);
+      expect(result).toBeTruthy();
+    });
+
+    it('should return empty string if dictionary name is not valid', () => {
+      const field = createMockRenderField({
+        field: { Dictionary: undefined } as any,
+      });
+      const result = component.dictionaryName(field);
+      expect(result).toBe('');
+    });
+  });
+
+  describe('getNumericFieldMaxlength', () => {
+    it('should return 8 for Agency bed count fields', () => {
+      const field = createMockRenderField({ structuredKey: 'TotalBeds' });
+      expect(component.getNumericFieldMaxlength(field)).toBe(8);
+    });
+
+    it('should return 2 for Privacy minimum character fields', () => {
+      const field = createMockRenderField({
+        structuredKey: 'MinCharsForLastnameLookup',
+      });
+      expect(component.getNumericFieldMaxlength(field)).toBe(2);
+    });
+
+    it('should return field width if available', () => {
+      const field = createMockRenderField({
+        structuredKey: 'SomeField',
+        field: { FieldWidth: 50 } as any,
+      });
+      expect(component.getNumericFieldMaxlength(field)).toBe(50);
+    });
+
+    it('should return null if no specific restriction', () => {
+      const field = createMockRenderField({
+        structuredKey: 'GenericField',
+        field: {} as any,
+      });
+      expect(component.getNumericFieldMaxlength(field)).toBeNull();
+    });
+  });
+
+  describe('isFullRow', () => {
+    it('should identify full row fields', () => {
+      const field = createMockRenderField();
+      const result = component.isFullRow(field);
+      expect(typeof result).toBe('boolean');
+    });
+  });
+
+  describe('arrayFor', () => {
+    it('should get FormArray for grid field', () => {
+      const formArray = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+      const result = component.arrayFor(field);
+      expect(result).toBe(formArray);
+    });
+  });
+
+  describe('gridHeaderTitle', () => {
+    it('should return grid title with row count', () => {
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl('item1') }),
+        new UntypedFormGroup({ Name: new UntypedFormControl('item2') }),
+      ]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({
+        key: 'Grid1',
+        label: 'Items:',
+        kind: 'grid',
+      });
+      const result = component.gridHeaderTitle(field);
+      expect(result).toBe('Items (2)');
+    });
+
+    it('should handle label with trailing colon', () => {
+      const formArray = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({
+        key: 'Grid1',
+        label: 'My Grid:',
+      });
+      const result = component.gridHeaderTitle(field);
+      expect(result).toContain('My Grid (0)');
+    });
+  });
+
+  describe('checklistControl', () => {
+    it('should get control at index in checklist array', () => {
+      const control0 = new UntypedFormControl(false);
+      const control1 = new UntypedFormControl(true);
+      const formArray = new UntypedFormArray([control0, control1]);
+      const mockForm = new UntypedFormGroup({ Checklist: formArray });
+      component.theForm = mockForm;
+
+      const field = createMockRenderField({ key: 'Checklist' });
+      expect(component.checklistControl(field, 0)).toBe(control0);
+      expect(component.checklistControl(field, 1)).toBe(control1);
+    });
+  });
+
+  describe('checklistBranchLabel', () => {
+    it('should remove trailing colon and "block list"', () => {
+      const field = createMockRenderField({
+        label: 'Care Management Block List:',
+      });
+      const result = component.checklistBranchLabel(field);
+      expect(result).toBe('Care Management');
+    });
+
+    it('should handle case insensitivity', () => {
+      const field = createMockRenderField({
+        label: 'CARE MANAGEMENT BLOCK LIST:',
+      });
+      const result = component.checklistBranchLabel(field);
+      expect(result).toContain('CARE MANAGEMENT');
+    });
+  });
+
+  describe('showChecklistBlockHeading', () => {
+    it('should return true for Care Management Block List', () => {
+      const field = createMockRenderField({
+        label: 'Care Management Block List:',
+      });
+      expect(component.showChecklistBlockHeading(field)).toBe(true);
+    });
+
+    it('should return false for other checklist fields', () => {
+      const field = createMockRenderField({
+        label: 'Other Checklist:',
+      });
+      expect(component.showChecklistBlockHeading(field)).toBe(false);
+    });
+  });
+
+  describe('expandedGridIndices', () => {
+    it('should return empty array by default', () => {
+      const field = createMockRenderField();
+      expect(component.expandedGridIndices(field)).toEqual([]);
+    });
+  });
+
+  describe('toggleGridRow', () => {
+    it('should add index to expanded rows', () => {
+      const field = createMockRenderField({ key: 'Grid1' });
+      component.toggleGridRow(field, 0);
+      expect(component.expandedGridIndices(field)).toContain(0);
+    });
+
+    it('should remove index if already expanded', () => {
+      const field = createMockRenderField({ key: 'Grid1' });
+      component.toggleGridRow(field, 0);
+      component.toggleGridRow(field, 0);
+      expect(component.expandedGridIndices(field)).not.toContain(0);
+    });
+  });
+
+  describe('addGridRow', () => {
+    it('should add new row to grid FormArray', () => {
+      const field = createMockRenderField({
+        key: 'Grid1',
+        kind: 'grid',
+        gridItemKeys: [{ key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false }],
+      });
+      const formArray = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [field]);
+
+      component.addGridRow(field);
+      expect(formArray.length).toBe(1);
+    });
+
+    it('should expand newly added row for expandable grid', () => {
+      const field = createMockRenderField({
+        key: 'Grid1',
+        kind: 'grid',
+        gridExpandable: true,
+        gridItemKeys: [{ key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false }],
+      });
+      const formArray = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [field]);
+
+      component.addGridRow(field);
+      expect(component.expandedGridIndices(field)).toContain(0);
+    });
+
+    it('should NOT process VersionItems logic for non-VersionItems fields', () => {
+      const field = createMockRenderField({
+        key: 'RegularGrid',
+        kind: 'grid',
+        structuredKey: 'RegularField',
+        gridItemKeys: [{ key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false }],
+      });
+      const formArray = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ RegularGrid: formArray });
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [field]);
+
+      component.addGridRow(field);
+      expect(formArray.length).toBe(1);
+      // New row should not have Dictionary field set by VersionItems logic
+      const newRow = formArray.at(0) as UntypedFormGroup;
+      expect(newRow.get('Dictionary')).toBeNull();
+    });
+
+    it('should process VersionItems when structuredKey is VersionItems', () => {
+      const versionField = createMockRenderField({
+        key: 'VersionItems',
+        kind: 'grid',
+        structuredKey: 'VersionItems',
+        gridItemKeys: [
+          { key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false },
+          { key: 'Dictionary', lookupDictionary: undefined, hidden: false, isTerm: false },
+        ],
+      });
+
+      const versionedDictField = createMockRenderField({
+        key: 'VersionedDictionaries',
+        structuredKey: 'VersionedDictionaries',
+        kind: 'lookupmulti',
+      });
+
+      const versionItemsArray = new UntypedFormArray([]);
+      const versionedDictArray = new UntypedFormArray([
+        new UntypedFormGroup({
+          VersionedDictionaries: new UntypedFormControl({ OID: 1, Name: 'Dict1' }),
+        }),
+      ]);
+
+      const mockForm = new UntypedFormGroup({
+        VersionItems: versionItemsArray,
+        VersionedDictionaries: versionedDictArray,
+      });
+
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.addGridRow(versionField);
+
+      expect(versionItemsArray.length).toBe(1);
+      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
+      expect(newRow.get('Dictionary')?.value).toEqual({ OID: 1, Name: 'Dict1' });
+    });
+
+    it('should set Dictionary value to first versionedDictRows entry', () => {
+      const versionField = createMockRenderField({
+        key: 'VersionItems',
+        kind: 'grid',
+        structuredKey: 'VersionItems',
+        gridItemKeys: [
+          { key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false },
+          { key: 'Dictionary', lookupDictionary: undefined, hidden: false, isTerm: false },
+        ],
+      });
+
+      const versionedDictField = createMockRenderField({
+        key: 'VersionedDictionaries',
+        structuredKey: 'VersionedDictionaries',
+        kind: 'lookupmulti',
+      });
+
+      const dictEntry1 = { OID: 1, Name: 'Dict1' };
+      const dictEntry2 = { OID: 2, Name: 'Dict2' };
+
+      const versionItemsArray = new UntypedFormArray([]);
+      const versionedDictArray = new UntypedFormArray([
+        new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(dictEntry1) }),
+        new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(dictEntry2) }),
+      ]);
+
+      const mockForm = new UntypedFormGroup({
+        VersionItems: versionItemsArray,
+        VersionedDictionaries: versionedDictArray,
+      });
+
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.addGridRow(versionField);
+
+      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
+      expect(newRow.get('Dictionary')?.value).toEqual(dictEntry1);
+    });
+
+    it('should handle missing VersionedDictionaries field gracefully', () => {
+      const versionField = createMockRenderField({
+        key: 'VersionItems',
+        kind: 'grid',
+        structuredKey: 'VersionItems',
+        gridItemKeys: [{ key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false }],
+      });
+
+      const versionItemsArray = new UntypedFormArray([]);
+      const mockForm = new UntypedFormGroup({ VersionItems: versionItemsArray });
+
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [versionField]);
+
+      component.addGridRow(versionField);
+
+      expect(versionItemsArray.length).toBe(1);
+      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
+      // Dictionary should not be set if VersionedDictionaries field is not found
+      expect(newRow.get('Dictionary')).toBeNull();
+    });
+
+    it('should handle empty VersionedDictionaries rows gracefully', () => {
+      const versionField = createMockRenderField({
+        key: 'VersionItems',
+        kind: 'grid',
+        structuredKey: 'VersionItems',
+        gridItemKeys: [{ key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false }],
+      });
+
+      const versionedDictField = createMockRenderField({
+        key: 'VersionedDictionaries',
+        structuredKey: 'VersionedDictionaries',
+        kind: 'lookupmulti',
+      });
+
+      const versionItemsArray = new UntypedFormArray([]);
+      const versionedDictArray = new UntypedFormArray([]);
+
+      const mockForm = new UntypedFormGroup({
+        VersionItems: versionItemsArray,
+        VersionedDictionaries: versionedDictArray,
+      });
+
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.addGridRow(versionField);
+
+      expect(versionItemsArray.length).toBe(1);
+      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
+      expect(newRow.get('Dictionary')).toBeNull();
+    });
+
+    it('should patch Dictionary value correctly', () => {
+      const versionField = createMockRenderField({
+        key: 'VersionItems',
+        kind: 'grid',
+        structuredKey: 'VersionItems',
+        gridItemKeys: [
+          { key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false },
+          { key: 'Dictionary', lookupDictionary: undefined, hidden: false, isTerm: false },
+        ],
+      });
+
+      const versionedDictField = createMockRenderField({
+        key: 'VersionedDictionaries',
+        structuredKey: 'VersionedDictionaries',
+        kind: 'lookupmulti',
+      });
+
+      const dictEntry = { OID: 1, Name: 'Dict1' };
+      const versionItemsArray = new UntypedFormArray([]);
+      const versionedDictArray = new UntypedFormArray([
+        new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(dictEntry) }),
+      ]);
+
+      const mockForm = new UntypedFormGroup({
+        VersionItems: versionItemsArray,
+        VersionedDictionaries: versionedDictArray,
+      });
+
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.addGridRow(versionField);
+
+      expect(versionItemsArray.length).toBe(1);
+      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
+      expect(newRow.get('Dictionary')?.value).toEqual(dictEntry);
+    });
+
+    it('should only patch Dictionary if both firstDictEntry and newRow exist', () => {
+      const versionField = createMockRenderField({
+        key: 'VersionItems',
+        kind: 'grid',
+        structuredKey: 'VersionItems',
+        gridItemKeys: [{ key: 'Name', lookupDictionary: undefined, hidden: false, isTerm: false }],
+      });
+
+      const versionedDictField = createMockRenderField({
+        key: 'VersionedDictionaries',
+        structuredKey: 'VersionedDictionaries',
+        kind: 'lookupmulti',
+      });
+
+      const versionItemsArray = new UntypedFormArray([]);
+      const versionedDictArray = new UntypedFormArray([
+        new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(null) }),
+      ]);
+
+      const mockForm = new UntypedFormGroup({
+        VersionItems: versionItemsArray,
+        VersionedDictionaries: versionedDictArray,
+      });
+
+      component.theForm = mockForm;
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.addGridRow(versionField);
+
+      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
+      // Dictionary should not be patched when firstDictEntry is null
+      expect(newRow.get('Dictionary')).toBeNull();
+    });
+  });
+
+  describe('removeGridRow', () => {
+    it('should remove row at specified index', () => {
+      const field = createMockRenderField({ key: 'Grid1' });
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({ Name: new UntypedFormControl('item1') }),
+        new UntypedFormGroup({ Name: new UntypedFormControl('item2') }),
+      ]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+
+      component.removeGridRow(field, 0);
+      expect(formArray.length).toBe(1);
+      expect(formArray.at(0).get('Name')?.value).toBe('item2');
+    });
+
+    it('should adjust expanded indices after removal', () => {
+      const field = createMockRenderField({ key: 'Grid1', gridExpandable: true });
+      const formArray = new UntypedFormArray([
+        new UntypedFormGroup({}),
+        new UntypedFormGroup({}),
+      ]);
+      const mockForm = new UntypedFormGroup({ Grid1: formArray });
+      component.theForm = mockForm;
+
+      component.toggleGridRow(field, 0);
+      component.toggleGridRow(field, 1);
+      component.removeGridRow(field, 0);
+
+      expect(component.expandedGridIndices(field)).toContain(0);
+      expect(component.expandedGridIndices(field)).not.toContain(1);
+    });
+  });
+
+  describe('rowErrors', () => {
+    it('should return error message for dateRangeInvalid', () => {
+      const row = new UntypedFormGroup({});
+      row.setErrors({ dateRangeInvalid: 'End date must be after start date' });
+      expect(component.rowErrors(row)).toBe('End date must be after start date');
+    });
+
+    it('should return null if no errors', () => {
+      const row = new UntypedFormGroup({});
+      expect(component.rowErrors(row)).toBeNull();
+    });
+  });
+
+  describe('isEndDateKey', () => {
+    it('should identify end date columns', () => {
+      const itemKey = { key: 'EndDate' } as any;
+      expect(component.isEndDateKey(itemKey)).toBe(true);
+    });
+
+    it('should handle case insensitivity', () => {
+      const itemKey = { key: 'end date' } as any;
+      expect(component.isEndDateKey(itemKey)).toBe(true);
+    });
+
+    it('should return false for non-end-date fields', () => {
+      const itemKey = { key: 'StartDate' } as any;
+      expect(component.isEndDateKey(itemKey)).toBe(false);
+    });
+  });
+
+  describe('visibleGridItemKeys', () => {
+    it('should filter out hidden columns', () => {
+      const field = createMockRenderField({
+        gridItemKeys: [
+          { key: 'Name', hidden: false },
+          { key: 'Secret', hidden: true },
+          { key: 'Code', hidden: false },
+        ] as any,
+      });
+      const result = component.visibleGridItemKeys(field);
+      expect(result.length).toBe(2);
+      expect(result.some((k) => k.key === 'Secret')).toBe(false);
+    });
+  });
+
+  describe('onGridDropdownChange', () => {
+    it('should update grid cell control value with event detail', () => {
+      const control = new UntypedFormControl('');
+      const row = new UntypedFormGroup({ Name: control });
+      const customEvent = new CustomEvent('change', { detail: 'new value' });
+
+      component.onGridDropdownChange(row, 'Name', customEvent);
+
+      expect(control.value).toBe('new value');
+    });
+
+    it('should mark control as dirty', () => {
+      const control = new UntypedFormControl('');
+      const row = new UntypedFormGroup({ Name: control });
+      const customEvent = new CustomEvent('change', { detail: 'value' });
+
+      component.onGridDropdownChange(row, 'Name', customEvent);
+
+      expect(control.dirty).toBe(true);
+    });
+
+    it('should set empty string if event detail is missing', () => {
+      const control = new UntypedFormControl('old');
+      const row = new UntypedFormGroup({ Name: control });
+      const customEvent = new CustomEvent('change', { detail: undefined });
+
+      component.onGridDropdownChange(row, 'Name', customEvent);
+
+      expect(control.value).toBe('');
+    });
+  });
+
+  describe('gridColumnDictionaryName', () => {
+    it('should return dictionary name for valid lookup dictionary', () => {
+      const itemKey = { key: 'Code', lookupDictionary: 'ServiceRegion_517', hidden: false, isTerm: false } as any;
+      const result = component.gridColumnDictionaryName(itemKey);
+      expect(typeof result).toBe('string');
+    });
+
+    it('should return empty string when no lookup dictionary', () => {
+      const itemKey = { key: 'Code', lookupDictionary: undefined, hidden: false, isTerm: false } as any;
+      const result = component.gridColumnDictionaryName(itemKey);
+      expect(result).toBe('');
+    });
+
+    it('should return empty string for invalid lookup dictionary', () => {
+      const itemKey = { key: 'Code', lookupDictionary: 'INVALID_999', hidden: false, isTerm: false } as any;
+      const result = component.gridColumnDictionaryName(itemKey);
+      expect(result).toBe('');
+    });
+  });
+
+  describe('gridCellLabel', () => {
+    it('should return label from gridSummaryHeaders when available', () => {
+      const itemKey = { key: 'Code', hidden: false, isTerm: false } as any;
+      const field = createMockRenderField({
+        gridSummaryKeys: ['Code', 'Name'],
+        gridSummaryHeaders: ['Identifier', 'Description'],
+      });
+
+      const result = component.gridCellLabel(field, itemKey);
+      expect(result).toBe('Identifier');
+    });
+
+    it('should return label from gridColumnLabels as fallback', () => {
+      const itemKey = { key: 'Code', hidden: false, isTerm: false } as any;
+      const field = createMockRenderField({
+        gridColumnLabels: { Code: 'Item Code' },
+      });
+
+      const result = component.gridCellLabel(field, itemKey);
+      expect(result).toBe('Item Code');
+    });
+
+    it('should return key when no label found', () => {
+      const itemKey = { key: 'UnknownField', hidden: false, isTerm: false } as any;
+      const field = createMockRenderField({});
+
+      const result = component.gridCellLabel(field, itemKey);
+      expect(result).toBe('UnknownField');
+    });
+  });
+
+  describe('gridCellControl', () => {
+    it('should get form control from row by key', () => {
+      const control = new UntypedFormControl('value');
+      const row = new UntypedFormGroup({ Name: control });
+
+      const result = component.gridCellControl(row, 'Name');
+      expect(result).toBe(control);
+    });
+
+    it('should return null for non-existent key', () => {
+      const row = new UntypedFormGroup({ Name: new UntypedFormControl('value') });
+
+      const result = component.gridCellControl(row, 'NonExistent');
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('checklistTreeLinks', () => {
+    it('should return cached links if available', () => {
+      const items = [{ label: 'Item 1', group: 'Group 1', checked: false }];
+      const field = createMockRenderField({
+        key: 'checklist1',
+        checklistItems: items,
+      });
+
+      const mockControl = new UntypedFormControl([false]);
+      const mockForm = new UntypedFormGroup({ checklist1: mockControl });
+      component.theForm = mockForm;
+
+      const result1 = component.checklistTreeLinks(field);
+      const result2 = component.checklistTreeLinks(field);
+
+      expect(result1).toBe(result2);
+    });
+
+    it('should rebuild tree if items reference changes', () => {
+      const items1 = [{ label: 'Item 1', group: 'Group 1', checked: false }];
+      const items2 = [{ label: 'Item 2', group: 'Group 2', checked: false }];
+
+      const field1 = createMockRenderField({
+        key: 'checklist1',
+        checklistItems: items1,
+      });
+
+      const field2 = createMockRenderField({
+        key: 'checklist1',
+        checklistItems: items2,
+      });
+
+      const mockControl = new UntypedFormControl([false, false]);
+      const mockForm = new UntypedFormGroup({ checklist1: mockControl });
+      component.theForm = mockForm;
+
+      const result1 = component.checklistTreeLinks(field1);
+      const result2 = component.checklistTreeLinks(field2);
+
+      expect(result1).not.toBe(result2);
+    });
+  });
+
+  describe('buildChecklistTree', () => {
+    it('should build tree structure with groups', () => {
+      const items = [
+        { label: 'Item 1', group: 'Group A', checked: false },
+        { label: 'Item 2', group: 'Group A', checked: true },
+        { label: 'Item 3', group: 'Group B', checked: false },
+      ];
+
+      const field = createMockRenderField({
+        key: 'checklist1',
+        checklistItems: items,
+      });
+
+      const mockControl = new UntypedFormControl([false, true, false]);
+      const mockForm = new UntypedFormGroup({ checklist1: mockControl });
+      component.theForm = mockForm;
+
+      const result = (component as any).buildChecklistTree(field);
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBe(1);
+      expect(result[0].isExpanded).toBe(false);
+    });
+
+    it('should use live control values not cached items', () => {
+      const items = [
+        { label: 'Item 1', group: 'Group A', checked: false },
+        { label: 'Item 2', group: 'Group A', checked: false },
+      ];
+
+      const field = createMockRenderField({
+        key: 'checklist1',
+        checklistItems: items,
+      });
+
+      const mockControl = new UntypedFormControl([true, false]);
+      const mockForm = new UntypedFormGroup({ checklist1: mockControl });
+      component.theForm = mockForm;
+
+      const result = (component as any).buildChecklistTree(field);
+
+      expect(result[0].links[0].links[0].isSelected).toBe(true);
+      expect(result[0].links[0].links[1].isSelected).toBe(false);
+    });
+  });
+
+  describe('onChecklistTreeSelect', () => {
+    it('should not apply changes in inquiry mode', () => {
+      component.isInquiry = true;
+      const field = createMockRenderField({ key: 'checklist1' });
+      const link = { key: 'item-0', isSelected: true } as any;
+
+      spyOn(component as any, 'applyChecklistLeafState');
+      component.onChecklistTreeSelect(field, link);
+
+      expect((component as any).applyChecklistLeafState).not.toHaveBeenCalled();
+    });
+
+    it('should not apply changes for read-only fields', () => {
+      component.isInquiry = false;
+      const field = createMockRenderField({
+        key: 'checklist1',
+        field: { ReadOnly: true } as any,
+      });
+      const link = { key: 'item-0', isSelected: true } as any;
+
+      spyOn(component as any, 'applyChecklistLeafState');
+      component.onChecklistTreeSelect(field, link);
+
+      expect((component as any).applyChecklistLeafState).not.toHaveBeenCalled();
+    });
+
+    it('should apply changes for editable fields', () => {
+      component.isInquiry = false;
+      const field = createMockRenderField({
+        key: 'checklist1',
+        field: { ReadOnly: false } as any,
+      });
+      const link = { key: 'item-0', isSelected: true } as any;
+
+      spyOn(component as any, 'applyChecklistLeafState');
+      component.onChecklistTreeSelect(field, link);
+
+      expect((component as any).applyChecklistLeafState).toHaveBeenCalledWith(field, link);
+    });
+  });
+
+  describe('applyChecklistLeafState', () => {
+    it('should update checkbox control value', () => {
+      const field = createMockRenderField({ key: 'checklist1' });
+      const control = new UntypedFormControl(false);
+      const mockForm = new UntypedFormGroup({ checklist1: new UntypedFormArray([control]) });
+      component.theForm = mockForm;
+
+      const link = { key: 'checklist1-item-0', isSelected: true } as any;
+      (component as any).applyChecklistLeafState(field, link);
+
+      expect(control.value).toBe(true);
+    });
+
+    it('should mark control as dirty', () => {
+      const field = createMockRenderField({ key: 'checklist1' });
+      const control = new UntypedFormControl(false);
+      const mockForm = new UntypedFormGroup({ checklist1: new UntypedFormArray([control]) });
+      component.theForm = mockForm;
+
+      const link = { key: 'checklist1-item-0', isSelected: true } as any;
+      (component as any).applyChecklistLeafState(field, link);
+
+      expect(control.dirty).toBe(true);
+    });
+
+    it('should recursively apply to child nodes', () => {
+      const field = createMockRenderField({ key: 'checklist1' });
+      const control0 = new UntypedFormControl(false);
+      const control1 = new UntypedFormControl(false);
+      const mockForm = new UntypedFormGroup({ checklist1: new UntypedFormArray([control0, control1]) });
+      component.theForm = mockForm;
+
+      const childLink0 = { key: 'checklist1-item-0', isSelected: true } as any;
+      const childLink1 = { key: 'checklist1-item-1', isSelected: true } as any;
+      const parentLink = { key: 'group', links: [childLink0, childLink1] } as any;
+
+      (component as any).applyChecklistLeafState(field, parentLink);
+
+      expect(control0.value).toBe(true);
+      expect(control1.value).toBe(true);
+    });
+  });
+
+  describe('gridSummaryValue', () => {
+    it('should return Name property for lookup dictionary items', () => {
+      const itemKey = { key: 'Facility', lookupDictionary: true, hidden: false, isTerm: false } as any;
+      const value = { Name: 'Facility A', OID: 123 };
+      const row = new UntypedFormGroup({ Facility: new UntypedFormControl(value) });
+      const field = createMockRenderField({ gridItemKeys: [itemKey] });
+
+      const result = component.gridSummaryValue(field, row, 'Facility');
+      expect(result).toBe('Facility A');
+    });
+
+    it('should return string value for non-lookup fields', () => {
+      const itemKey = { key: 'Code', lookupDictionary: undefined, hidden: false, isTerm: false } as any;
+      const row = new UntypedFormGroup({ Code: new UntypedFormControl('CODE123') });
+      const field = createMockRenderField({ gridItemKeys: [itemKey] });
+
+      const result = component.gridSummaryValue(field, row, 'Code');
+      expect(result).toBe('CODE123');
+    });
+
+    it('should return empty string for null/undefined lookup items', () => {
+      const itemKey = { key: 'Facility', lookupDictionary: true, hidden: false, isTerm: false } as any;
+      const row = new UntypedFormGroup({ Facility: new UntypedFormControl(null) });
+      const field = createMockRenderField({ gridItemKeys: [itemKey] });
+
+      const result = component.gridSummaryValue(field, row, 'Facility');
+      expect(result).toBe('');
+    });
+
+    it('should return string representation of values', () => {
+      const itemKey = { key: 'Count', lookupDictionary: undefined, hidden: false, isTerm: false } as any;
+      const row = new UntypedFormGroup({ Count: new UntypedFormControl(42) });
+      const field = createMockRenderField({ gridItemKeys: [itemKey] });
+
+      const result = component.gridSummaryValue(field, row, 'Count');
+      expect(result).toBe('42');
+    });
+  });
+});

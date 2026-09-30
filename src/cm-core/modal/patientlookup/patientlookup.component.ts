@@ -308,6 +308,26 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.loaderService.isLoading.subscribe((val) => {
       this.opening = val;
     });
+    // Initialise params with all defaults so that the recent/current patient path
+    // (which calls setCurrentPatient → getRecentEncounterWithFacilityRestriction without ever
+    // going through the search handler that normally builds this.params at line 1250) never
+    // operates on an undefined object. The search handler overwrites these with the user's actual
+    // criteria; for the recent path they stay as defaults and the PatientOID / FunctionCode are
+    // patched on just before the API call.
+    this.params = {
+      LastName: '',
+      FirstName: '',
+      MaxToReturn: 100,
+      FunctionCode: this.cmFunction?.FunctionCode,
+      PatientOID: 0,
+      IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
+      ExistingDataOnly: false,
+      BirthDate: '',
+      IDTypeOID: 0,
+      FacilityOID: 0,
+      IDNumber: '',
+      IsReportFunction: false,
+    };
     const muser = this.authservice.getUser();
     this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
@@ -340,6 +360,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.setDefaultIdType(muser);
     this.setDefaultFacility(muser);
     this.getRecentPatients(); // load recent patient list.
+
+    // Pre-fill name search fields when provided by the caller.
+    if (this.cmFunction?.LookupOptions?.InitialLastName) {
+      this.lastname = this.cmFunction.LookupOptions.InitialLastName;
+    }
+    if (this.cmFunction?.LookupOptions?.InitialFirstName) {
+      this.firstname = this.cmFunction.LookupOptions.InitialFirstName;
+    }
+
+    // Auto-load a specific patient's data and encounters on open (e.g. Merge Encounter
+    // keeper lookup pre-loading the already-selected patient) without hiding the search form.
+    const autoLoadOID = this.cmFunction?.LookupOptions?.AutoLoadPatientOID;
+    if (autoLoadOID > 0 && !this.enteringPatientOID) {
+      const autoParams: PatLUParams = {
+        ...this.params,
+        PatientOID: autoLoadOID,
+      };
+      this.getRecentEncounterWithFacilityRestriction(autoParams, null);
+    }
     this.showAddToPatientTypeButtons = false;
     this.showButtonNewPatient = true;
     this.showButtonNewEncounter = true;
@@ -543,6 +582,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.opening = false;
     this.patientservice.patientLookupDetails.next({
       ...this.selectedPatient,
+      // AB#1762452: on the main Search path `selectedPatient` is taken from the
+      // `getPatientInfoByParamsWithoutEnc` response, so it carries no `Encounters` — the encounters are
+      // merged into a separate result graph and only ever reach `currentEncounters`, which is what this
+      // modal's own encounters grid renders. Spreading `selectedPatient` alone therefore handed consumers
+      // (Move Encounter, Merge Encounter) an empty encounter list even though the user could see
+      // encounter rows in the modal. Prefer the patient's own encounters when the patient-row-click path
+      // populated them, otherwise fall back to the rows the user was just looking at.
+      Encounters: this.selectedPatient?.Encounters?.length
+        ? this.selectedPatient.Encounters
+        : this.currentEncounters ?? [],
       SelectedEncounter: this.selectedEncounter,
     });
   }
@@ -871,7 +920,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   selectCurrentPatient(selEncounter: boolean = false): void {
     this.closeAllToasts();
 
-    if (this.currentPatient) {
+    // Prefer enteringPatientOID (explicitly scoped caller) over the app's last patient.
+    const patientOIDToLoad = this.enteringPatientOID > 0
+      ? this.enteringPatientOID
+      : this.currentPatient?.Info?.PatientOID;
+
+    if (patientOIDToLoad) {
       // Reset selected items
       this.resetSelectedPatient();
 
@@ -881,7 +935,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         MaxToReturn: 50,
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        PatientOID: this.currentPatient.Info.PatientOID,
+        PatientOID: patientOIDToLoad,
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
       };
       const viewFunction = this.inquiryFunctionCode;
       let inquiryParams = Object.assign({}, tPayload);
@@ -1257,7 +1313,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           // eslint-disable-next-line @typescript-eslint/naming-convention
           IsReportFunction: false,
           // eslint-disable-next-line @typescript-eslint/naming-convention
-          IncorrectEncounterOID: 0,
+          IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FunctionCode: this.entryFunctionCode,
           PatientOID: 0,
@@ -1401,9 +1457,16 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         if (curentPatient) {
           const patientDetails = this.cleanPatientResults(response[0]);
 
-          if (!patientDetails?.Patients || !this.results?.Patients) {
+          if (!patientDetails?.Patients) {
             this.searchStatusMessage = 'No results found.';
             return;
+          }
+
+          // No prior search in this modal instance — bootstrap results from the fresh API
+          // response so the encounter mapping below can proceed. This is the common path for
+          // the "Encounter to keep" lookup where the user selects from recents without searching.
+          if (!this.results?.Patients) {
+            this.results = patientDetails;
           }
 
           const patientMap = new Map();
@@ -1833,6 +1896,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     return this.recentresults?.RecentPatients?.length > 0;
   }
 
+  /** True when the caller pre-selected a patient — search fields and recents are locked. */
+  get isSearchLocked(): boolean {
+    return (this.cmFunction?.LookupOptions?.AutoLoadPatientOID ?? 0) > 0;
+  }
+
   spellCheckSet() {
     let functionCode;
     this.helpService.routeNo.subscribe((res) => {
@@ -2193,6 +2261,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
+      // Carry IncorrectEncounterOID so the server excludes the already-selected duplicate
+      // encounter from the keeper lookup results when selecting via recents.
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      IncorrectEncounterOID: this.cmFunction?.LookupOptions?.IncorrectEncounterOID ?? 0,
     };
 
     this.getRecentEncounterWithFacilityRestriction(tPayload);

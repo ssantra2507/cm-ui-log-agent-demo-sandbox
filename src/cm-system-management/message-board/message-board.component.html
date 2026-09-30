@@ -1,3 +1,4 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <!-- Page Header -->
 <div class="message-board-container">
   <div class="message-board-content">
@@ -92,7 +93,6 @@
         class="overflow-class table-selector"
         [value]="filteredMessages()"
         [sortMode]="'single'"
-        [loading]="isLoading()"
         [scrollable]="true"
         scrollHeight="flex"
         [columnResizeMode]="'expand'"
@@ -103,60 +103,36 @@
         <ng-template pTemplate="header">
           <tr>
             <th class="border-gap end-date-width" pSortableColumn="EndDate">
-              <div class="th-content">
-                End date
-                <i
-                  class="si-sm"
-                  [ngClass]="{
-                    'si-arrow-up-down': sortField !== 'EndDate' || sortOrder === null,
-                    'si-arrow-up': sortField === 'EndDate' && sortOrder === 1,
-                    'si-arrow-down': sortField === 'EndDate' && sortOrder === -1
-                  }"
-                ></i>
-              </div>
-              <span class="border-space-between"></span>
+              End date
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== 'EndDate' || sortOrder === null,
+                'si-arrow-up': sortField === 'EndDate' && sortOrder === 1,
+                'si-arrow-down': sortField === 'EndDate' && sortOrder === -1
+              }"></i>
             </th>
             <th class="border-gap end-time-width" pSortableColumn="EndTime">
-              <div class="th-content">
-                End time
-                <i
-                  class="si-sm"
-                  [ngClass]="{
-                    'si-arrow-up-down': sortField !== 'EndTime' || sortOrder === null,
-                    'si-arrow-up': sortField === 'EndTime' && sortOrder === 1,
-                    'si-arrow-down': sortField === 'EndTime' && sortOrder === -1
-                  }"
-                ></i>
-              </div>
-              <span class="border-space-between"></span>
+              End time
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== 'EndTime' || sortOrder === null,
+                'si-arrow-up': sortField === 'EndTime' && sortOrder === 1,
+                'si-arrow-down': sortField === 'EndTime' && sortOrder === -1
+              }"></i>
             </th>
             <th class="border-gap from-width" pSortableColumn="From.Name">
-              <div class="th-content">
-                From
-                <i
-                  class="si-sm"
-                  [ngClass]="{
-                    'si-arrow-up-down': sortField !== 'From.Name' || sortOrder === null,
-                    'si-arrow-up': sortField === 'From.Name' && sortOrder === 1,
-                    'si-arrow-down': sortField === 'From.Name' && sortOrder === -1
-                  }"
-                ></i>
-              </div>
-              <span class="border-space-between"></span>
+              From
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== 'From.Name' || sortOrder === null,
+                'si-arrow-up': sortField === 'From.Name' && sortOrder === 1,
+                'si-arrow-down': sortField === 'From.Name' && sortOrder === -1
+              }"></i>
             </th>
             <th class="border-gap" pSortableColumn="Subject">
-              <div class="th-content">
-                Subject
-                <i
-                  class="si-sm"
-                  [ngClass]="{
-                    'si-arrow-up-down': sortField !== 'Subject' || sortOrder === null,
-                    'si-arrow-up': sortField === 'Subject' && sortOrder === 1,
-                    'si-arrow-down': sortField === 'Subject' && sortOrder === -1
-                  }"
-                ></i>
-              </div>
-              <span class="border-space-between"></span>
+              Subject
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField !== 'Subject' || sortOrder === null,
+                'si-arrow-up': sortField === 'Subject' && sortOrder === 1,
+                'si-arrow-down': sortField === 'Subject' && sortOrder === -1
+              }"></i>
             </th>
             <th class="actions-width">Actions</th>
           </tr>
@@ -164,9 +140,9 @@
 
         <ng-template pTemplate="body" let-message>
           <tr class="align-top" [class.expired-row]="isExpired(message)" (dblclick)="openEditPanel(message)">
-            <td class="p-2"><span class="cell-text">{{ message.EndDate ? (message.EndDate | date: 'M/d/yyyy') : '' }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ message.EndDate ? (message.EndDate | date: 'MM/dd/yyyy') : '' }}</span></td>
             <td class="p-2"><span class="cell-text">{{ formatTime(message.EndTime) }}</span></td>
-            <td class="p-2"><span class="cell-text">{{ message.From?.Name }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ formatName(message.From?.Name) }}</span></td>
             <td class="p-2 subject-col">
               <div class="subject-cell">
                 <span class="cell-text">{{ message.Subject }}</span>
@@ -177,13 +153,27 @@
             </td>
             <td class="p-2 actions-col">
               <div class="action-buttons">
+                @if (isViewOnly(message)) {
+                <!-- "Sent to you" (or otherwise non-modifiable) message: view read-only, no edit/delete -->
+                <sympl-tertiary-button
+                  icon="si-eye"
+                  text="Open"
+                  size="sm"
+                  (click)="openEditPanel(message)"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-trash-2"
+                  text="Delete"
+                  size="sm"
+                  [disabled]="true"
+                ></sympl-tertiary-button>
+                } @else {
                 <sympl-tertiary-button
                   icon="si-pencil"
                   text="Edit"
                   size="sm"
                   (click)="openEditPanel(message)"
                 ></sympl-tertiary-button>
-                @if (canModify(message)) {
                 <sympl-tertiary-button
                   icon="si-trash-2"
                   text="Delete"
@@ -199,11 +189,7 @@
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="5" class="empty-message">
-              @if (isLoading()) {
-                Loading messages...
-              } @else {
-                No messages found.
-              }
+              No messages found.
             </td>
           </tr>
         </ng-template>

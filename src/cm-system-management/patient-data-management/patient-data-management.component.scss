@@ -1,16 +1,24 @@
 /*
  * Page frame — the same flex chain System Security and Files & Interfaces use
- * (page -> content -> padding-content), so the whole area between the app header and the bottom of the
- * page scrolls as one and the scrollbar sits at the page edge, outside the tabs.
+ * (page -> content-area -> content -> padding-content). The scrollbar sits on `.patient-data-management-
+ * content` (one level in from the page edge, below the fixed footer band), not on `.patient-data-
+ * management-content-area` itself — see that rule's own comment for why the scroll responsibility lives
+ * there and not one level up.
  *
  * Everything is scoped under `.patient-data-management-page` on purpose: this component uses
  * ViewEncapsulation.None (required to reach inside Alloy's shadow-less <sympl-tabs> internals), so an
  * unscoped rule here would leak to every screen in the app.
  *
- * `cm-form-footer` sits as a sibling AFTER `.patient-data-management-layout-container`, not nested
- * inside the content column — a full-width band spanning both the content area and the docked sidebar
- * when it's open, matching the Concurrent Review reference pattern. Only rendered while the Move
- * Encounter tab is active (see the `.html`); the reserved tabs have no footer.
+ * `cm-form-footer` is nested INSIDE `.patient-data-management-content-area`, as the last child of that
+ * flex column (a flex *sibling* of `.patient-data-management-content`, the scroll container) — NOT a
+ * sibling of `.patient-data-management-layout-container` spanning the full row width. Two requirements
+ * come out of that placement: (1) the footer's own `.lower-button-bar { width: 100% }` now resolves
+ * against the content area's width, the same width `.tabs-container` has, so the footer band stops at the
+ * docked sidebar's edge instead of running under it; (2) the docked sidebar — a row sibling of the
+ * content area, stretched via the row's default `align-items: stretch` — now stretches to the content
+ * area's height INCLUDING the footer band, so the sidebar spans the complete page height instead of
+ * stopping above the footer. Only rendered while a tab with a mutating action is active (see the `.html`);
+ * the reserved tabs have no footer.
  */
 
 /*
@@ -86,6 +94,9 @@ cm-patient-data-management {
       left: auto !important;
       right: auto !important;
     }
+    sympl-tertiary-button {
+      margin-right: 0.4rem;
+    }
   }
 
   /*
@@ -102,36 +113,40 @@ cm-patient-data-management {
      * Performance: Instant layout calculation instead of animating width, eliminates jank when
      * switching between Move Encounter and Favorites sidebars.
      *
-     * ## The single scroll container for the screen
+     * ## NOT the scroll container — `.patient-data-management-content` below is
      *
-     * Same pattern, same intent as `.system-security-content` (`system-security.component.scss:39-47`)
-     * on the sibling screen: one scrollbar, at the page edge, and everything inside grows to its
-     * natural height.
+     * This box used to carry `overflow-y: auto` itself, on the theory that it was the "one scroller,
+     * at the page edge" and the footer (nested as its last child so its width narrows for the docked
+     * sidebar — see the file-header comment) would sit outside whatever scrolled. That theory was
+     * wrong for the CFAC / Move Encounter / Merge Encounter footer specifically: because THIS box was
+     * the thing that scrolled, and the footer is *inside* it (a flex sibling of `.patient-data-
+     * management-content`, not of this box's own parent), the footer scrolled away with the tab
+     * content instead of staying pinned — confirmed live (Change Encounter Facility, a 12-row
+     * encounter table: the footer's `getBoundingClientRect()` sat below this box's own bounded
+     * height, reachable only by scrolling this box to its own bottom, which also scrolled the page
+     * title and tab strip out of view). Record Delete and Merge Patient's footers don't have this
+     * problem because they're page-level siblings of `.patient-data-management-layout-container`
+     * entirely, outside this box.
      *
-     * This box previously declared no `overflow` at all, which is what let a tall tab push the page
-     * footer out of the bounded frame above (`cm-patient-data-management` is `height: 100%;
-     * max-height: calc(100dvh - 85px); overflow: hidden` — see :21-33). The footer is a sibling of
-     * `.patient-data-management-layout-container`, not a child of this box, so it stays put while this
-     * scrolls — that sibling relationship is what makes this the right box to scroll and is why the
-     * footer must never be moved inside it.
+     * The fix keeps the width-matching behaviour (this box still narrows for `.with-sidebar`, and the
+     * footer, still nested inside it, still inherits that width) but moves the actual scrolling down
+     * one level, onto `.patient-data-management-content` — so the footer, as that element's flex
+     * sibling, is outside the scrolled region and only the tab content underneath it scrolls.
      *
-     * `height: auto` is gone deliberately: it read as a claim that this box is content-sized, which is
-     * now the opposite of the truth. Its height is the stretch of the row container above, which is
+     * `height: auto` stays gone: this box's height is the stretch of the row container above, which is
      * definite because the whole chain from `cm-patient-data-management` down is bounded and every
      * link carries `min-height: 0`.
      *
-     * `min-height: 0` is load-bearing here, not tidiness: without it a flex item's automatic minimum
-     * size is its content, so this box would refuse to shrink, never overflow, and the scrollbar would
-     * silently never appear.
+     * `min-height: 0` is still load-bearing: without it a flex item's automatic minimum size is its
+     * content, so this box would refuse to shrink and would never hand overflow down to its scrolling
+     * child.
      */
     flex: 1 1 auto;
     min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    scrollbar-gutter: stable;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
     // Removed width transition - prevents layout recalculation on every animation frame
 
     &.with-sidebar {
@@ -180,28 +195,27 @@ cm-patient-data-management {
   }
 
   /*
-   * No longer a scroll container: the page's height is bounded by `cm-patient-data-management`'s own
-   * `height: 100%; max-height: calc(100dvh - 85px)`, and every container between here and the Move
-   * Encounter tab's own table is now `flex: 1 1 auto; min-height: 0` (NOT the `flex: 1 0 auto` this
-   * used to be, which had `flex-shrink: 0` and so refused to give up any space) so that bound propagates
-   * all the way down instead of stopping here. The one scrollbar left is the table's own — see
-   * `move-encounter-tab.component.scss`'s `.encounters-section`/`p-table` rules.
-   */
-  /*
-   * `flex: 0 0 auto`, not `0 1 auto`. The two are identical until there is negative free space — which
-   * is exactly the case the new scroller on `.patient-data-management-content-area` introduces. Left
-   * shrinkable, this wrapper would absorb the overflow by squeezing itself, the tab inside it, and
-   * finally a tab's own panes down to their `min-height`, so the tall content would sprout small
-   * *inner* scrollbars and the page-edge scrollbar would never appear. Refusing to shrink is what makes
-   * the overflow reach the scroll container. It is also what this rule's own comment above already
-   * claims ("content-sized all the way down").
+   * The single scroll container for the screen — moved down from `.patient-data-management-content-area`
+   * (see that rule's own comment for why: the footer nested in that box, sibling to this one, must stay
+   * outside whatever actually scrolls, and it wasn't).
+   *
+   * `flex: 1 1 auto; min-height: 0` (not the old `1 0 auto`/no-shrink) is what lets this element both
+   * grow to fill leftover height under a short tab (the same "sticky footer" trick as before — `cm-
+   * form-footer`, this element's flex sibling in `.patient-data-management-content-area`, ends up flush
+   * against the bottom either way) AND shrink to the space `.patient-data-management-content-area`
+   * actually has under a tall tab, so a `flex: 1 1 auto` child with a *definite* bound has an overflow to
+   * hand to `overflow-y: auto` here instead of nowhere. Refusing to shrink (the old behaviour) is what
+   * pushed the overflow up into the now-non-scrolling parent, where it had nowhere left to go but past
+   * the footer.
    */
   .patient-data-management-content {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     scrollbar-gutter: stable;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
 
     .padding-content {
       flex: 0 0 auto;
@@ -317,11 +331,12 @@ cm-patient-data-management {
     /*
      * Every implemented tab host needs this, not just the first one: a bare custom element is
      * `display: inline` by default, so without it the tab's own internal flex column has no block-level
-     * host to lay out in and the content collapses. Grouped so the next sibling task (18.26a Merge
-     * Patient, 18.25 Record Delete) adds a selector rather than rediscovering the rule.
+     * host to lay out in and the content collapses. Grouped so the next sibling task (18.25 Record
+     * Delete) adds a selector rather than rediscovering the rule.
      */
     cm-move-encounter-tab,
-    cm-merge-encounter-tab {
+    cm-merge-encounter-tab,
+    cm-merge-patient-tab {
       display: flex;
       flex-direction: column;
       flex: 0 0 auto;
@@ -393,6 +408,21 @@ cm-patient-data-management {
  * file is: this component is `ViewEncapsulation.None`, so an unscoped selector here is emitted globally.
  */
 .patient-data-management-page .record-delete-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Merge Patient's footer wrapper — the same fix as `.record-delete-footer` immediately above, and for
+ * the identical reason: a wrapper `<div>` around `cm-form-footer` has no `flex` of its own, defaults to
+ * `flex: 0 1 auto` (shrinkable), and `.patient-data-management-layout-container`'s own `flex: 1 1 auto`
+ * claims all the free space in this column — so without this rule the wrapper (and the footer inside it)
+ * gets squeezed down to a sliver under a tall tab instead of staying pinned at the bottom. The bare
+ * `cm-form-footer` the Move/Merge Encounter footer above uses is immune to this specific defect (see that
+ * rule's own doc comment) — it is only a *wrapped* footer, like this one and Record Delete's, that needs
+ * the wrapper itself pinned explicitly.
+ */
+.patient-data-management-page .merge-patient-footer {
   flex: 0 0 auto;
   width: 100%;
 }

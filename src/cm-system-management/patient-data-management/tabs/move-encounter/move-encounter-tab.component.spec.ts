@@ -48,6 +48,9 @@ describe('MoveEncounterTabComponent', () => {
     get patientLookupDetails() {
       return patientLookupDetails;
     },
+    // AB#1763182 (reopened): `registerRecentPatientAccess` fires this as a side effect on every
+    // source/destination patient pick — see that method's own comment.
+    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(of({})),
   };
 
   const mockAccessLogService = {
@@ -139,6 +142,9 @@ describe('MoveEncounterTabComponent', () => {
 
     mockSidebarCommentsService.setMoveEncounterSidebarStatus.calls.reset();
     mockSidebarCommentsService.requestCloseMoveEncounterSidebar.calls.reset();
+
+    mockPatientService.getPatDemo.calls.reset();
+    mockPatientService.getPatDemo.and.returnValue(of({}));
 
     await TestBed.configureTestingModule({
       imports: [MoveEncounterTabComponent],
@@ -518,8 +524,55 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.sourcePatientOID()).toBe(100);
       expect(component.sourcePatientLabel()).toBe('Richards,Irving');
       expect(component.sourcePatientDOB()).toBe('12/2/1971');
-      expect(component.sourcePatientMRN()).toBe('557-11-8580');
       expect(component.encounters()).toEqual([sourceRow]);
+    });
+
+    // AB#1763182: the lookup payload's `IDNumber1` is whatever a site configured as its first id
+    // slot — SSN on the environment this was reported from, not guaranteed to be MRN anywhere — so it
+    // must never be shown under the "MRN" label. The real MRN comes from `EncMoveGetPatData` instead,
+    // fetched below by patient OID (the same call `applyDestinationPatient` uses for its own card).
+    it('should NOT populate sourcePatientMRN from the lookup payload’s IDNumber1', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({} as EncMove));
+      component.openSourcePatientLookup();
+
+      patientLookupDetails.next(selectSourcePatientDetails({ IDNumber1: '557-11-8580' }));
+
+      expect(component.sourcePatientMRN()).toBe('');
+    });
+
+    it('should fetch and display the real MRN via EncMoveGetPatData when a source patient is picked', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '123-45-6789' } as EncMove));
+
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(100);
+      expect(component.sourcePatientMRN()).toBe('123-45-6789');
+    });
+
+    it('should NOT call getDestinationPatient for the source MRN when the picked patient has no OID', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails({ OID: 0 }));
+
+      expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+    });
+
+    // AB#1763182 (reopened): a patient picked here never showed up in the lookup modal's own "Recent
+    // Patients" list on a later open. `ModuleComponent.beforeOnInit()`'s `getPatDemo` call is what a
+    // navigating module fires (and what the server-side "recent" cache is keyed off), and this
+    // patient-less shell skips `beforeOnInit()` entirely — so the pick must register itself explicitly.
+    it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 0);
+    });
+
+    it('should NOT register a recent access when the picked patient has no OID', () => {
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails({ OID: 0 }));
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
     });
 
     it('should reset the encounter/destination selection and keep the panel closed on a new source pick', () => {
@@ -552,8 +605,27 @@ describe('MoveEncounterTabComponent', () => {
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails());
 
-      expect(emissions.length).toBe(1);
+      // AB#1763182 (reopened): a SECOND emission follows the first, once the MRN fetch (mocked
+      // synchronous here via `of(...)`) resolves — see the next test.
+      expect(emissions.length).toBe(2);
       expect(emissions[0].sourcePatientOID).toBe(100);
+    });
+
+    // AB#1763182 (reopened): switching pills stores/restores whatever `stateChange` last emitted.
+    // Without a second `emitState()` after the MRN fetch resolves, that snapshot was taken BEFORE the
+    // fetch completed and always carried a blank MRN — so a pill switch away and back showed no MRN
+    // even though the card itself displayed the right value a moment earlier.
+    it('should re-emit stateChange with the resolved MRN once EncMoveGetPatData completes', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '123-45-6789' } as EncMove));
+      const emissions: MoveEncounterState[] = [];
+      component.stateChange.subscribe((state) => emissions.push(state));
+
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(emissions.length).toBe(2);
+      expect(emissions[0].sourcePatientMRN).toBe('');
+      expect(emissions[1].sourcePatientMRN).toBe('123-45-6789');
     });
 
     it('should default missing encounter row fields to empty/0', () => {
@@ -620,6 +692,25 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.destinationPatientOID()).toBe(0);
     });
 
+    // AB#1763182 (reopened): same "recent" cache registration as the source pick — see the
+    // `registerRecentPatientAccess` comment above `applySourcePatient`.
+    it('should register the picked destination patient for the "recent" cache via getPatDemo', () => {
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 200, Name: 'Dee,Laura' } as PatientLookupDetails);
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
+    });
+
+    it('should NOT register a recent access when the destination pick is rejected (no OID / same patient)', () => {
+      component.sourcePatientOID.set(100);
+
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 0, Name: '' } as PatientLookupDetails);
+      patientLookupDetails.next({ OID: 100, Name: 'Richards,Irving' } as PatientLookupDetails);
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
+
     it('should apply the destination patient and fetch the four To-side fields', () => {
       mockEncMove.getDestinationPatient.and.returnValue(
         of({ MRNTo: 'M1', PatientNameTo: 'Dee,Laura', SSNTo: '365-44-8699', UniversalIDTo: 'U1' } as EncMove)
@@ -641,6 +732,32 @@ describe('MoveEncounterTabComponent', () => {
       expect(component.encounter()?.MRNTo).toBe('M1');
       expect(component.encounter()?.PatientNameTo).toBe('Dee,Laura');
       expect(component.encounter()?.UniversalIDTo).toBe('U1');
+      // AB#1763182: the "Moving to" card's MRN comes from this same response, not from the lookup
+      // payload's IDNumber1 ('365-44-8699' above, which on the reporting environment is actually SSN).
+      expect(component.destinationPatientMRN()).toBe('M1');
+    });
+
+    // AB#1763182: blank until the real MRN arrives — the lookup payload's own IDNumber1 must never be
+    // shown under the "MRN" label (see the class-level comment on applyDestinationPatient).
+    it('should NOT populate destinationPatientMRN from the lookup payload’s IDNumber1', () => {
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({
+        OID: 200,
+        Name: 'Dee,Laura',
+        BirthDate: '5/13/1958',
+        IDNumber1: '365-44-8699',
+      } as PatientLookupDetails);
+
+      expect(component.destinationPatientMRN()).toBe('');
+    });
+
+    it('should blank destinationPatientMRN when getDestinationPatient returns no MRNTo', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({} as EncMove));
+
+      component.openDestinationPatientLookup();
+      patientLookupDetails.next({ OID: 200, Name: 'Dee,Laura' } as PatientLookupDetails);
+
+      expect(component.destinationPatientMRN()).toBe('');
     });
 
     it('should blank SSNTo instead of merging the value the API returns', () => {
@@ -732,6 +849,23 @@ describe('MoveEncounterTabComponent', () => {
       component.selectEncounter(10);
 
       expect(component.encounter()?.SSNFrom).toBe('');
+    });
+
+    // AB#1763182: `sourcePatientMRN` is NOT sourced from `getEncounter`'s `MRNFrom` — the source MRN is
+    // fetched once, in `applySourcePatient`, via `EncMoveGetPatData` (see that describe block above).
+    // Picking an encounter must not disturb that already-correct display value.
+    it('should NOT change sourcePatientMRN when an encounter is selected', () => {
+      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '999-99-9999' } as EncMove));
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+      expect(component.sourcePatientMRN()).toBe('999-99-9999');
+
+      mockEncMove.getEncounter.and.returnValue(
+        of({ LockID: 5, LockMessage: '', MRNFrom: 'should-be-ignored' } as EncMove)
+      );
+      component.selectEncounter(10);
+
+      expect(component.sourcePatientMRN()).toBe('999-99-9999');
     });
 
     it('should set encounter() to null when the response is falsy', () => {
@@ -832,24 +966,57 @@ describe('MoveEncounterTabComponent', () => {
     });
   });
 
+  /**
+   * Answers the "Clear this tab?" confirmation exactly the way a real button click does — see the
+   * identical helper on the CFAC sibling spec for why `content` is set on the object `show` returned.
+   */
+  function answerClearConfirmWith(formsaved: boolean, value?: string): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
+      content: { formsaved?: boolean; value?: string };
+    };
+    ref.content = { formsaved, value };
+    mockBsModalService.onHide.next();
+  }
+
   describe('clearSourcePatient', () => {
-    it('should release the current lock and reset to the empty state', () => {
+    it('should show a confirmation modal and NOT reset until answered', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    it('should release the current lock and reset to the empty state when the user confirms Yes', () => {
       component.lockId.set(77);
       component.sourcePatientOID.set(100);
       component.panelOpen.set(true);
 
       component.clearSourcePatient();
+      answerClearConfirmWith(true, 'Yes');
 
       expect(mockEncMove.releaseLock).toHaveBeenCalledWith(77);
       expect(component.sourcePatientOID()).toBe(0);
       expect(component.panelOpen()).toBeFalse();
     });
 
-    it('should emit stateChange with the empty state', () => {
+    it('should NOT reset when the user answers No', () => {
+      component.sourcePatientOID.set(100);
+
+      component.clearSourcePatient();
+      answerClearConfirmWith(true, 'No');
+
+      expect(component.sourcePatientOID()).toBe(100);
+      expect(mockEncMove.releaseLock).not.toHaveBeenCalled();
+    });
+
+    it('should emit stateChange with the empty state once confirmed', () => {
       const emissions: MoveEncounterState[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
 
       component.clearSourcePatient();
+      answerClearConfirmWith(true, 'Yes');
 
       expect(emissions.length).toBe(1);
       expect(emissions[0]).toEqual(emptyMoveEncounterState());
@@ -1201,8 +1368,12 @@ describe('MoveEncounterTabComponent', () => {
       component.encounters.set([row]);
       fixture.detectChanges();
 
+      // Scoped to the grid row itself: `sourcePatientOID.set(100)` above also renders the
+      // "Selected patient" card, which (AB#1763182 reopened) now carries its own tooltip on the
+      // MRN/ID value — an unscoped query would pick that up too and shift every index below.
       return fixture.debugElement
-        .queryAll(By.directive(TooltipDirective))
+        .queryAll(By.css('tr.encounter-row'))
+        .flatMap((row) => row.queryAll(By.directive(TooltipDirective)))
         .map((cell) => cell.injector.get(TooltipDirective).tooltip as string);
     }
 
@@ -1264,12 +1435,68 @@ describe('MoveEncounterTabComponent', () => {
       expect(btn?.getAttribute('type')).toBe('button');
     });
 
+    // AB#1762452 (issue 3): the card's own `gap` only spaces its inner fields, so the row that holds the
+    // card and the "Change patient" link needs its own gap — without `patient-info-row` the link sits
+    // flush against the card border, unlike the prototype.
+    it('should put the patient card and "Change patient" in a gapped patient-info-row', () => {
+      component.sourcePatientOID.set(100);
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const row = host.querySelector('.patient-info-row');
+      expect(row).toBeTruthy();
+      expect(row?.querySelector('.patient-info-card')).toBeTruthy();
+      expect(row?.querySelector('sympl-tertiary-button[text="Change patient"]')).toBeTruthy();
+    });
+
+    // AB#1763182 (reopened): an overlong MRN/ID must ellipsize rather than break the card's layout,
+    // and carry the untruncated value in a tooltip.
+    it('should ellipsize the source card’s MRN/ID and carry the full value in a tooltip', () => {
+      const longMrn = '6453219876543212345678908';
+      component.sourcePatientOID.set(100);
+      component.sourcePatientMRN.set(longMrn);
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      const valueEl = host.querySelector('.patient-info-mrn-value');
+      expect(valueEl?.textContent?.trim()).toBe(longMrn);
+
+      const tooltipDirective = fixture.debugElement
+        .query(By.css('.patient-info-mrn-value'))
+        ?.injector.get(TooltipDirective);
+      expect(tooltipDirective?.tooltip).toBe(longMrn);
+    });
+
     it('should disable "Change patient" button when isInquiry is true', () => {
       component.sourcePatientOID.set(100);
       component.isInquiry = true;
       fixture.detectChanges();
 
       const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Change patient"]') as any;
+      expect(btn?.disabled).toBe(true);
+    });
+
+    it('should render a "Clear" button beside "Change patient" and reset the tab once confirmed', () => {
+      component.sourcePatientOID.set(100);
+      component.selectedEncounterOID.set(10);
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]');
+      expect(btn).toBeTruthy();
+
+      btn?.dispatchEvent(new Event('click'));
+      answerClearConfirmWith(true, 'Yes');
+
+      expect(component.sourcePatientOID()).toBe(0);
+      expect(component.selectedEncounterOID()).toBe(0);
+    });
+
+    it('should disable the "Clear" button when isInquiry is true', () => {
+      component.sourcePatientOID.set(100);
+      component.isInquiry = true;
+      fixture.detectChanges();
+
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
       expect(btn?.disabled).toBe(true);
     });
 

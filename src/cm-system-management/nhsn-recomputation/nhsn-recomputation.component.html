@@ -1,0 +1,73 @@
+<!--
+  NHSN Recomputation (legacy SystemManager/NNISRecompute.vb, function code NHSN).
+
+  Header: the shared cm-form-header (title + Help, D-5) — the repo standard for new forms.
+  Footer: Close + Compute in the `.bottom-buttons` band (D-4, D-7), following files-and-interfaces.component.html.
+  cm-form-footer is not used: its band is absolutely positioned for the ModuleComponent page frame and
+  would need ::ng-deep overrides in this OpenComponent shell (see cpms-mapping.component.scss).
+
+  One card: "Recompute:" label, a vertical radio pair bound to the `mode` control, the legacy note
+  under Missing Scores Only (D-2). Compute sits bottom-right in the footer, like other pages (D-7).
+-->
+<div class="nhsn-recomputation-page">
+  <div class="d-flex flex-column pt-5 scrollbar nhsn-recomputation-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <cm-form-header
+        [title]="title"
+        [showHelp]="true"
+        (helpRequested)="onHelp()"
+        [attr.data-testid]="testIds.header"
+      ></cm-form-header>
+
+      <div class="no-padding alloybody form-background">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-4">
+          <form [formGroup]="form" class="nhsn-recomputation-card">
+            <!-- Own label (14px bold, text-strong per the prototype) rather than the radio group's built-in one,
+                 whose styling can't be changed without targeting sympl-* internals. -->
+            <p class="body-md--bold nhsn-recomputation-label" [attr.data-testid]="testIds.modeLabel">Recompute:</p>
+
+            <sympl-radio-group
+              formControlName="mode"
+              class="nhsn-recomputation-radios"
+              aria-label="Recompute"
+              inline="false"
+              [options]="modeOptions"
+              [attr.data-testid]="testIds.modeRadioGroup"
+            ></sympl-radio-group>
+
+            <p class="nhsn-recomputation-note" [attr.data-testid]="testIds.missingScoresNote">
+              All procedures in the Surgery file will be examined.
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid bottom-buttons global-actions py-2">
+    <div class="padding-content">
+      <div class="row">
+        <div class="col">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center gap-2">
+            <!-- Close (secondary) then Compute (primary, rightmost) — same order as cm-form-footer. -->
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad"
+              (click)="cancelForm()"
+              [attr.data-testid]="testIds.closeButton"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="button"
+              text="Compute"
+              class="text-nowrap button-pad"
+              [disabled]="computing()"
+              (click)="compute()"
+              [attr.data-testid]="testIds.computeButton"
+            ></sympl-primary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

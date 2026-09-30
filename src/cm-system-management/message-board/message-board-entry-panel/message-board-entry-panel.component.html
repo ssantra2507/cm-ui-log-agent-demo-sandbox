@@ -1,12 +1,4 @@
-<!-- Read-only warning banner -->
-@if (isReadOnly()) {
-<div class="alert alert-warning mb-3" role="alert">
-  <sympl-icon name="si-alert-triangle" size="sm"></sympl-icon>
-  Only the author or a System Manager can edit this message.
-</div>
-}
-
-<form [formGroup]="entryForm()" (ngSubmit)="onSave()">
+<form [formGroup]="entryForm()" (ngSubmit)="onSave()" (keydown.enter)="onEnterKeydown($event)">
   <div class="form-content">
   <!-- Subject -->
   <div class="mb-3">
@@ -48,7 +40,7 @@
   </div>
 
   <!-- Start Date / Time -->
-  <div class="date-time-row d-flex gap-2 mb-3">
+  <div class="date-time-row  end-date-time-row d-flex gap-2 mb-3">
     <div class="date-field">
       <label class="form-label pb-1 required">Start date</label>
       <div class="form-icon-wrapper">
@@ -56,13 +48,16 @@
           formControlName="startDate"
           [required]="true"
           [disabled]="isReadOnly()"
+          [dpConfig]="noPastDatesDpConfig"
           placeholder="MM/DD/YYYY"
-          [cmclass]="hasError(entryForm()?.get('startDate'), submittedInvalid()) ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError(entryForm()?.get('startDate'), submittedInvalid()) || startDatePastError() ? 'form-icon-field-invalid' : ''"
         ></cm-date>
       </div>
       <div class="field-error">
         @if (hasError(entryForm()?.get('startDate'), submittedInvalid())) {
         <span class="text-invalid">{{ validationError(entryForm()?.get('startDate'), '', submittedInvalid()) }}</span>
+        } @else if (startDatePastError()) {
+        <span class="text-invalid">{{ startDatePastError() }}</span>
         }
       </div>
     </div>
@@ -94,13 +89,16 @@
           formControlName="endDate"
           [required]="true"
           [disabled]="isReadOnly()"
+          [dpConfig]="noPastDatesDpConfig"
           placeholder="MM/DD/YYYY"
-          [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) || dateRangeError() ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError(entryForm()?.get('endDate'), submittedInvalid()) || endDatePastError() || dateRangeError() ? 'form-icon-field-invalid' : ''"
         ></cm-date>
       </div>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endDate'), submittedInvalid())) {
         <span class="text-invalid">{{ validationError(entryForm()?.get('endDate'), '', submittedInvalid()) }}</span>
+        } @else if (endDatePastError()) {
+        <span class="text-invalid">{{ endDatePastError() }}</span>
         } @else if (dateRangeError()) {
         <span class="text-invalid">{{ dateRangeError() }}</span>
         }
@@ -114,12 +112,14 @@
           [required]="true"
           [disabled]="isReadOnly()"
           placeholder="HH:MM PM"
-          [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError(entryForm()?.get('endTime'), submittedInvalid()) || dateRangeError() || endTimePastError() ? 'form-icon-field-invalid' : ''"
         ></cm-time>
       </div>
       <div class="field-error">
         @if (hasError(entryForm()?.get('endTime'), submittedInvalid())) {
         <span class="text-invalid">{{ validationError(entryForm()?.get('endTime'), '', submittedInvalid()) }}</span>
+        } @else if (endTimePastError()) {
+        <span class="text-invalid">{{ endTimePastError() }}</span>
         }
       </div>
     </div>
@@ -137,7 +137,7 @@
 
   <!-- Recipients section (visible when sendToAll is unchecked) -->
   @if (!sendToAll()) {
-  <div class="mb-3">
+  <div class="mb-3 recipients-section">
     <label class="form-label pb-1 required">Recipients</label>
 
     @if (!isReadOnly()) {
@@ -167,7 +167,7 @@
     <div class="recipients-list">
       @for (recipient of recipientList(); track $index) {
       <div class="recipient-card">
-        <span class="recipient-name">{{ recipient?.Recipient?.Name ?? 'Recipient' }}</span>
+        <span class="recipient-name">{{ formatName(recipient?.Recipient?.Name) ?? 'Recipient' }}</span>
         @if (!isReadOnly()) {
         <sympl-icon
           name="si-x"

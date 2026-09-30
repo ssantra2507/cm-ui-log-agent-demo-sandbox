@@ -565,10 +565,35 @@ export class DictionaryService {
             // unconditional rather than conditional on a caption we could not observe. That is safe in
             // both directions: the tab is labelled 'Record Delete'
             // (patient-data-management-tab.ts, PATIENT_DATA_MANAGEMENT_TABS), so forcing the Favorites
-            // caption to the tab label is a no-op when Cache already agrees and the fix when it does
+            // caption is to the tab label is a no-op when Cache already agrees and the fix when it does
             // not. Note MVENC needs no override — its Cache caption already matches its tab.
             if (item[code] === MidasFunctions.PTDEL) {
               item[label] = 'Record Delete';
+            }
+            // Same reconciliation for Merge (task 18.26a). Cache's FunctionList caption for `MG`
+            // is the legacy menu's "Patient/Encounter Merge" — one form that handled both halves — while
+            // the migrated screen splits it into two tabs and `MG` lands on 'Merge Patient'
+            // (patient-data-management-tab.ts). Without this, a favourited MG opens a tab labelled
+            // 'Merge' from a Favorites entry labelled 'Patient/Encounter Merge'.
+            if (item[code] === MidasFunctions.MG) {
+              item[label] = 'Merge';
+            }
+            // Same reconciliation for Change Encounter Facility (task 18.28). Cache's FunctionList caption
+            // for `CFAC` predates this tab and could not be read while implementing the task (no live Cache
+            // instance), so the override is deliberately unconditional rather than conditional on a caption
+            // we could not observe — a no-op when Cache already agrees, and the fix when it does not. The
+            // tab is labelled 'Change Encounter Facility' (patient-data-management-tab.ts,
+            // PATIENT_DATA_MANAGEMENT_TABS), so the Favorites entry and the tab it opens now read the same.
+            if (item[code] === MidasFunctions.CFAC) {
+              item[label] = 'Change Encounter Facility';
+            }
+            // NHSN Recomputation (task 18.31, CF-037). The legacy form's caption is the pre-rename
+            // "NNIS Recomputation", and the live Cache FunctionList caption for `NHSN` could not be read
+            // (no live Cache instance) — so, like PTDEL above, the override is unconditional: a no-op
+            // when Cache already says 'NHSN Recomputation', the fix when it does not. Keeps the
+            // Favorites label equal to the page title, mega-menu leaf and pill (D-1).
+            if (item[code] === MidasFunctions.NHSN) {
+              item[label] = 'NHSN Recomputation';
             }
           }
           // If ENTRY function, do not filter

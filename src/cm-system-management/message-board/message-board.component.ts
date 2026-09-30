@@ -16,9 +16,11 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
+import moment from 'moment';
 import { take } from 'rxjs/operators';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -35,6 +37,7 @@ import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
 import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
@@ -58,6 +61,7 @@ interface MessageBoardState extends PillEntity {
     ReactiveFormsModule,
     AlloyFormsModule,
     CmCoreModule,
+    NgxSpinnerModule,
     TableModule,
   ],
   templateUrl: './message-board.component.html',
@@ -75,6 +79,8 @@ export class MessageBoardComponent
   private authenticationService = inject(AuthenticationService);
   private helpService = inject(HelpService);
   private accessLogService = inject(AccessLogService);
+  private loaderService = inject(LoaderService);
+  private spinner = inject(NgxSpinnerService);
   private cdr = inject(ChangeDetectorRef);
 
   /** Set once the entry Access row's id comes back, so the exit log (logExit) can close it out. */
@@ -83,7 +89,7 @@ export class MessageBoardComponent
   functionCode: MidasFunctions = 'MBALL' as MidasFunctions;
 
   /** Display filter: 'all' | 'sentByYou' | 'sentToYou' */
-  selectedFilter = signal<string>('sentByYou');
+  selectedFilter = signal<string>('all');
   includeExpired = signal<boolean>(false);
   /** Current subject search text — filters the grid client-side as the user types */
   searchInputValue = signal<string>('');
@@ -135,15 +141,34 @@ export class MessageBoardComponent
     // path. Mirrors system-security.component.ts:472 and files-and-interfaces.component.ts:171.
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
 
+    // Show spinner on first load (mirrors ModuleComponent.beforeOnInit)
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    // Track HTTP activity via interceptor (mirrors ModuleComponent constructor)
+    this.loaderService.isLoading
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((v) => this.isLoading.set(v));
+
     this.functionCode =
       (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? this.functionCode;
 
     // CF-030: Clear patient context for system-level utility
     this.patientService.clearPatient();
 
-    // Check MBALL security
+    // Check MBALL ("Access to Messages from all Users") security. Mirror legacy
+    // MsgBoardEntry.vb:691 — mbLimitedToUser = Not CurrentUser.HasFunctionSecurity("MBALL"),
+    // where HasFunctionSecurity = AuthorizedFunctions.ContainsKey (UserInfo.vb:219-222). That is
+    // an AUTH-functions-only presence check: NOT the worklist union, and no edit-from-view/module
+    // gating. Using the default (worklist-unioned) overload wrongly grants "All Messages" to users
+    // who only carry MBALL as a worklist function.
     this.hasMBALL.set(
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('MBALL' as MidasFunctions)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        'MBALL' as MidasFunctions,
+        true,
+        false,
+        false,
+        false
+      )
     );
 
     // Default filter: users without MBALL only see "sentByYou"
@@ -206,6 +231,7 @@ export class MessageBoardComponent
     // it can be restored on return, then close the global sidebar so it never bleeds into
     // other pills.
     this.destroyRef.onDestroy(() => {
+      this.spinner?.hide();
       this.saveDataToSessionStorage();
       this.sidebarCommentService.setMessageBoardSidebarStatus(false);
       this.logExit();
@@ -290,14 +316,13 @@ export class MessageBoardComponent
         next: (response) => {
           let definitions = response?.Definitions ?? [];
 
-          // getAll=true causes the backend to ignore includeExpired for both 'all' and 'sentToYou'.
-          // Re-apply the expired rule client-side for those two filters.
-          if (getAll && !this.includeExpired()) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            definitions = definitions.filter(m =>
-              !m.EndDate || new Date(m.EndDate) >= today
-            );
+          // Enforce the expired rule client-side for every filter when the
+          // checkbox is unchecked. The backend does not reliably exclude
+          // expired messages (it ignores includeExpired when getAll=true, and
+          // its date-only definition differs from our time-based isExpired),
+          // so isExpired() is the single source of truth for display.
+          if (!this.includeExpired()) {
+            definitions = definitions.filter(m => !this.isExpired(m));
           }
 
           // For 'sentToYou': keep only messages where the logged-in user is an explicit recipient
@@ -312,10 +337,12 @@ export class MessageBoardComponent
 
           this.messages.set(definitions);
           this.isLoading.set(false);
+          this.spinner.hide();
         },
         error: () => {
           this.messages.set([]);
           this.isLoading.set(false);
+          this.spinner.hide();
         },
       });
   }
@@ -353,8 +380,36 @@ export class MessageBoardComponent
       message: definition,
       recipients: definition.Recipients ?? [],
       isCreateMode: false,
+      viewOnly: this.isViewOnly(definition),
       id: 'sidebarMessageBoard',
     });
+  }
+
+  /**
+   * Returns true when the message was sent TO the current user (they are a recipient — explicit or
+   * broadcast — but not the author). Mirrors the filter predicate in loadMessages so the read-only
+   * guard applies regardless of which filter tab is active.
+   */
+  private isSentToCurrentUser(message: MsgBoardMessageDefinition): boolean {
+    if (this.isAuthor(message)) return false;
+    const currentUserOID = this.authenticationService.getUser()?.OID;
+    return (
+      message.SendToAll === true ||
+      (message.Recipients?.some(r => r.Recipient?.OID === currentUserOID) ?? false)
+    );
+  }
+
+  /**
+   * A row is view-only when the "Sent to you" filter is active, when the message was sent TO the
+   * current user (regardless of active filter), or when the user otherwise can't modify it.
+   * Drives both the row's Open/Delete affordances and the panel's read-only state.
+   */
+  isViewOnly(message: MsgBoardMessageDefinition): boolean {
+    return (
+      this.selectedFilter() === 'sentToYou' ||
+      this.isSentToCurrentUser(message) ||
+      !this.canModify(message)
+    );
   }
 
   deleteMessage(definition: MsgBoardMessageDefinition): void {
@@ -399,14 +454,28 @@ export class MessageBoardComponent
     return this.isAuthor(message) || this.hasMBALL();
   }
 
-  /** Returns true when the message EndDate is in the past (expired) */
+  /**
+   * Returns true when the message end date/time is in the past (expired).
+   * Expiry is stored across two fields — EndDate ('MM/DD/YYYY') and
+   * EndTime ('h:mm A') — so both are combined to respect the time of day
+   * rather than expiring at the start of the EndDate. Single source of truth
+   * for expiry, used for both display and filtering.
+   */
   isExpired(message: MsgBoardMessageDefinition): boolean {
     if (!message?.EndDate) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const endDate = new Date(message.EndDate);
-    endDate.setHours(0, 0, 0, 0);
-    return endDate < today;
+    const dateTimeFormats = ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY H:mm', 'MM/DD/YYYY HH:mm:ss'];
+    let end = message.EndTime
+      ? moment(`${message.EndDate} ${message.EndTime}`, dateTimeFormats, false)
+      : moment(message.EndDate);
+    if (!end.isValid()) {
+      // Fall back to a date-only parse if the combined value can't be parsed.
+      end = moment(message.EndDate);
+    }
+    return end.isValid() && end.valueOf() < Date.now();
+  }
+
+  formatName(name?: string): string {
+    return Utilities.formatLastFirst(name);
   }
 
   /** Format time string for display */
@@ -478,7 +547,7 @@ export class MessageBoardComponent
     const foundPill = this.getOrInitializePill({
       Name: 'Message Board',
       Description: '',
-      Route: `/files-interfaces/message-board/${this.functionCode}`,
+      Route: `/message-board/${this.functionCode}`,
       componentKey: `${this.functionCode}`,
     });
 
@@ -502,7 +571,13 @@ export class MessageBoardComponent
     const storedData = this.getStoredData();
     if (storedData) {
       if (storedData.selectedFilter) {
-        this.selectedFilter.set(storedData.selectedFilter);
+        // Never restore 'all' for a user without MBALL security — that selection isn't
+        // available to them (Scenario 16). Fall back to 'sentByYou' instead.
+        const restoredFilter =
+          storedData.selectedFilter === 'all' && !this.hasMBALL()
+            ? 'sentByYou'
+            : storedData.selectedFilter;
+        this.selectedFilter.set(restoredFilter);
       }
       if (storedData.includeExpired !== undefined) {
         this.includeExpired.set(storedData.includeExpired);

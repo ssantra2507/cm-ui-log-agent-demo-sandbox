@@ -1,5 +1,6 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
+import { PatLUResultsEncounter } from 'projects/cm-midas-api/model/patLUResultsEncounter';
 import { IDEntity, PillEntity } from 'src/cm-model/core';
 
 import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-scope';
@@ -8,11 +9,10 @@ import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-sco
  * Tabs of the **Patient / Encounter Data** shell (System Management), one per legacy System Manager
  * data-correction utility.
  *
- * Implemented so far: `MoveEncounter` (task 18.27, legacy `EncMove.vb`), `MergeEncounter`
- * (task 18.26b — the **encounter half** of legacy `PatEncMerge.vb`), and `RecordDelete`
- * (task 18.25, `SystemManager/PatDelete.vb`). The remaining two are reserved scaffolding:
- * `ChangeEncounterFacility` (18.28 `EncFacilityChange.vb`) and `MergePatient`
- * (18.26a — the **patient half** of `PatEncMerge.vb`).
+ * Implemented so far: `ChangeEncounterFacility` (task 18.28, legacy `EncFacilityChange.vb`),
+ * `MoveEncounter` (task 18.27, legacy `EncMove.vb`), `MergeEncounter` (task 18.26b — the **encounter
+ * half** of legacy `PatEncMerge.vb`), `MergePatient` (18.26a — the **patient half** of the same form)
+ * and `RecordDelete` (task 18.25, `SystemManager/PatDelete.vb`).
  *
  * ⚠ The one legacy form `PatEncMerge.vb` becomes **two** tabs here (divergence D-1, 18.26a/18.26b),
  * so 18.26 is not a single task.
@@ -58,8 +58,12 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.ChangeEncounterFacility,
     label: 'Change Encounter Facility',
-    functionCode: null,
-    implemented: false,
+    // CFAC has no inquiry sibling (there is no CFACI), exactly like MVENC — see
+    // `EncFacilityChangeController`'s remarks. Setting the code here is also what registers CFAC with
+    // `tabToFunctionCode` in the shell (it is derived from this array), so no second edit is needed for
+    // the pill's sibling-tab switch to find this tab.
+    functionCode: MidasFunctions.CFAC,
+    implemented: true,
     helpDocumentKey: '',
   },
   {
@@ -72,16 +76,18 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   {
     id: PatientDataManagementTabId.MergePatient,
     label: 'Merge Patient',
-    functionCode: null,
-    implemented: false,
+    functionCode: MidasFunctions.MG,
+    implemented: true,
     helpDocumentKey: '',
   },
   {
     id: PatientDataManagementTabId.MergeEncounter,
     label: 'Merge Encounter',
-    // Its OWN code, not MG: legacy shares one function code between the patient and encounter halves of
-    // PatEncMerge.vb, and those halves are now separate tabs that must be securable and favouritable
-    // independently (divergence D-11). MGENC has no inquiry pair — there is no view-only merge.
+    // Uses MGENC for routing only (URL /patient-data-management/MGENC vs /MG for Merge Patient).
+    // The API security uses MG (EncMergeController [RequiredPermissions(MG)]) — no separate IRIS
+    // FunctionList entry is needed. MGENC here is purely a routing discriminator, not a new
+    // permission boundary. Access is gated by getSubLevelSecurityLevelForFunction(MGENC) which maps
+    // to MG via groupAuthFunctions(['MG'], 'MGENC') → both tabs accessible to any user with MG.
     functionCode: MidasFunctions.MGENC,
     implemented: true,
     helpDocumentKey: '',
@@ -107,12 +113,170 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
  *   below, and `cleanupPage` is overridden to release it.
  */
 export interface PatientDataManagementEntity extends IDEntity {
+  /** Change Encounter Facility tab state that has to survive a pill round-trip. */
+  encFacilityChange?: EncFacilityChangeState;
   /** Move Encounter tab state that has to survive a pill round-trip. */
   moveEncounter?: MoveEncounterState;
   /** Merge Encounter tab state that has to survive a pill round-trip. */
   mergeEncounter?: MergeEncounterState;
   /** Record Delete tab state that has to survive a pill round-trip. */
   recordDelete?: RecordDeleteState;
+  /** Merge Patient tab state that has to survive a pill round-trip. */
+  mergePatient?: MergePatientState;
+}
+
+/**
+ * The Merge Patient tab's restorable state.
+ *
+ * Same principle as {@link MoveEncounterState}: only what cannot be recomputed. Both patients' cards
+ * come back from `PatMergePatInfoGet`, so they are stored whole — unlike Move Encounter there is no
+ * grid to rebuild, and the two cards *are* the screen.
+ *
+ * The tab never takes a merge-specific lock of its own — it only *checks* the ordinary `MPT`/`MENC`
+ * record locks (the same ones any other Midas+ screen, web or legacy WinForms, takes while editing that
+ * patient or encounter) via `LockingService.lockCheck`, and disables the merge action if either comes
+ * back locked. `lockHeld` therefore always restores/persists as `false` — kept only so this interface's
+ * shape stays stable for the shell's teardown code, which already no-ops when it is falsy.
+ */
+export interface MergePatientState {
+  /** The patient being merged away (its records move to the destination). 0 when none selected. */
+  sourcePatientOID: number;
+  /** The source patient's card, as returned by `PatMergePatInfoGet`. */
+  sourcePatient: MergePatientCard | null;
+  /** The surviving patient. 0 when none selected. */
+  destinationPatientOID: number;
+  /** The destination patient's card. */
+  destinationPatient: MergePatientCard | null;
+  /** Always `false` — retained only for shape-compatibility with the shell's teardown code. */
+  lockHeld: boolean;
+  /** "In use by someone else" message from the `MPT`/`MENC` lock check; non-empty blocks the merge. */
+  lockMessage: string;
+}
+
+/**
+ * One patient's merge summary card — the client-side shape of `ServerClasses.PatMergeInfo`.
+ *
+ * `items` is the server-composed prompt/value demographic list the legacy screen shows under each
+ * patient's name. It is rendered **as given** rather than reconstructed from named fields, which is
+ * what keeps the web UI and the WinForms client showing the same comparison to the user deciding
+ * whether to merge — the server owns which demographics matter, and it has changed over time.
+ */
+export interface MergePatientCard {
+  /** `PatMergeInfo.PatientOID`. */
+  patientOID: number;
+  /** `PatMergeInfo.PatientName`. */
+  patientName: string;
+  /** `PatMergeInfo.Facility.Name`, flattened — the card shows the name, never the OID or code. */
+  facilityName: string;
+  /**
+   * `PatientLookupDetails.BirthDate` — captured from the **patient-lookup pick**, not from
+   * `PatMergeInfo.Items`. `PatMergePatInfoGet`'s `Items` list does not carry a DOB row (confirmed against
+   * the Merge Encounter sibling, whose chip sources the same two fields from the lookup payload), so a
+   * `Prompt`-text filter over `Items` can never find one.
+   */
+  dob: string;
+  /** `PatientLookupDetails.IDNumber1` — same lookup-payload source as {@link dob}, same reason. */
+  mrn: string;
+  /** `PatMergeInfo.Items`, in server order. */
+  items: MergePatientCardItem[];
+  /**
+   * `PatMergeInfo.EncounterOID`, `0` when the patient has none. Not displayed — carried so the tab can
+   * also check the `MENC` lock on this patient's current encounter, not just the `MPT` lock on the
+   * patient record itself, before allowing a merge.
+   */
+  encounterOID: number;
+}
+
+/** One prompt/value row of a merge card — `ServerClasses.ValueList`. */
+export interface MergePatientCardItem {
+  prompt: string;
+  value: string;
+}
+
+/**
+ * One row of the Change Encounter Facility encounters table.
+ *
+ * Structurally identical to {@link MoveEncounterRow} — both are fed from the same
+ * `PatLUResultsEncounter` payload — but declared separately on purpose: the two tabs are independent
+ * features whose columns are free to diverge, and a shared alias would make one tab's column change
+ * silently alter the other's contract.
+ *
+ * ⚠ `PatLUResultsEncounter` carries the facility **name only, no OID** (see that generated model), which
+ * is why {@link EncFacilityChangeState.currentFacilityOID} is sourced from patient demographics instead
+ * of from the row.
+ */
+export interface EncFacilityChangeRow {
+  OID: number;
+  StartDate: string;
+  EndDate: string;
+  EncounterType: string;
+  FacilityName: string;
+  Diagnosis: string;
+  AdmittingPhys: string;
+  AttendingPhys: string;
+}
+
+/**
+ * The Change Encounter Facility tab's restorable state (task 18.28, legacy
+ * `SystemManager/EncFacilityChange.vb`, function code `CFAC`).
+ *
+ * Same principle as {@link MoveEncounterState}: only what cannot be recomputed, and `lockId` stored
+ * separately from everything else so a restored pill can release a lock it still holds even when the
+ * rest of the payload failed to restore.
+ *
+ * The new facility is persisted as an **OID + name pair** rather than as the `cm-dictionary` control's
+ * `{ OID, Code, Name }` value object: this state round-trips through client-writable session storage,
+ * and the control is rehydrated from the pair on restore so a tampered object can never be written
+ * straight back into a form control.
+ */
+export interface EncFacilityChangeState {
+  /** Source patient OID, 0 when none selected. */
+  sourcePatientOID: number;
+  /** Source patient name, as the info card's first field. */
+  sourcePatientLabel: string;
+  /** Source patient date of birth, as the info card's `DOB:` field. */
+  sourcePatientDOB: string;
+  /**
+   * Source patient MRN/ID, as the info card's `MRN / ID:` field.
+   *
+   * Sourced from `EncMoveGetPatData`'s `MRNTo` (`EncMoveDataService.getDestinationPatient`), the same
+   * real, unambiguous MRN Move Encounter's and Record Delete's own cards use — never from the
+   * patient-lookup payload's `IDNumber1`/demographics' `PatientID1`, either of which is whatever a site
+   * configured as its first id slot (SSN on some environments) — AB#1763182's lesson, reused here rather
+   * than reintroduced a third time.
+   */
+  sourcePatientMRN: string;
+  /** The source patient's encounters, exactly as the lookup payload returned them. */
+  encounters: EncFacilityChangeRow[];
+  /** The encounter the user picked, 0 when none. */
+  selectedEncounterOID: number;
+  /** The lock this session holds on `selectedEncounterOID`, 0 when none. */
+  lockId: number;
+  /** Lock-contention text from `EncFacilityChangeGet`, `''` when uncontended. */
+  lockMessage: string;
+  /**
+   * The facility the selected encounter is currently on — legacy's read-only `dicCurrentFacility`,
+   * sourced exactly as legacy sources it (`MidasObj.CurrentPatient.DemographicInfo.EncFacility`,
+   * `EncFacilityChange.vb:286-288`), i.e. from patient demographics for that encounter.
+   */
+  currentFacilityOID: number;
+  /** Display text for {@link currentFacilityOID}. */
+  currentFacilityName: string;
+  /** The picked new facility's OID, 0 when none picked. */
+  newFacilityOID: number;
+  /** The picked new facility's display name. */
+  newFacilityName: string;
+  /** The picked new facility's dictionary code, needed to rehydrate the control on restore. */
+  newFacilityCode: string;
+  /**
+   * The inline "New Facility is required" error text raised by a `changeFacility()` click with nothing
+   * picked, `''` when there is none. Persisted (not just held on the tab component) so that navigating
+   * away — e.g. to Home — and back doesn't silently drop a validation error the user has not yet
+   * resolved; a restore that force-cleared it would make the panel look valid when it isn't.
+   */
+  newFacilityError: string;
+  /** True while the side panel is open. */
+  panelOpen: boolean;
 }
 
 /**
@@ -157,17 +321,12 @@ export interface MoveEncounterState {
 /**
  * The Merge Encounter tab's restorable state (task 18.26b).
  *
- * **Narrower than `MoveEncounterState` on purpose: it carries no PHI at all.** `getDataToStore()`
- * writes to *unencrypted* session storage, and the three cards this tab renders are built from
- * `PatMergeInfo.Items` — a **server-authored** `Prompt`/`Value` list. The client composes none of those
- * field names and therefore cannot know which row holds an SSN, a diagnosis or a privacy-blocked value,
- * so the sibling's trick of blanking two named fields (`SSNFrom` / `SSNTo`) has no equivalent here.
- *
- * The resolution is to persist **only the identifiers and the verdicts** and re-issue the three GETs on
- * restore. They are cheap, they already exist, and re-fetching re-runs
- * `[RequiredPermissions(MidasFunctions.MGENC)]` on the way back — a *stronger* guarantee than trusting a
- * client-writable store. Consequence to keep in mind: a restored pill shows its cards after the GETs
- * settle, not synchronously.
+ * Persists OIDs, verdicts, the patient's DOB / MRN (unavailable from `PatMergePatInfoGet`), and
+ * the two encounter lookup payloads (source of StartDate / EncounterType / FacilityName / Diagnosis
+ * displayed on the cards — `PatMergeEncInfoGet` does not return these named fields).
+ * The unstructured `PatMergeInfo.Items` lists are **not** stored: the client cannot know which
+ * server-authored row holds an SSN or a privacy-blocked value and therefore cannot sanitise them,
+ * so those cards are re-fetched on restore.
  *
  * `merging` and `loadingCard` are deliberately absent for the reason `MoveEncounterState` omits
  * `moving` / `loadingEncounter`: a restored pill is by definition not mid-request, and persisting `true`
@@ -206,6 +365,27 @@ export interface MergeEncounterState {
    * can only ever release its own.
    */
   mergeLockHeld: boolean;
+  /**
+   * DOB from the patient lookup payload (`PatientLookupDetails.BirthDate`).
+   * `PatMergePatInfoGet` does not return a DOB row, so this must be persisted to survive a pill
+   * round-trip. Mirrors the pattern established by `MoveEncounterState.sourcePatientDOB`.
+   */
+  pickedPatientDOB: string;
+  /**
+   * MRN / ID from the patient lookup payload (`PatientLookupDetails.IDNumber1`).
+   * Same reason as {@link pickedPatientDOB}.
+   */
+  pickedPatientMRN: string;
+  /**
+   * The lookup payload for the duplicate encounter. Provides StartDate / EncounterType / FacilityName /
+   * Diagnosis for card display — `PatMergeEncInfoGet` does not expose these as named fields. `null`
+   * when no duplicate has been picked.
+   */
+  selectedDuplicateLookup: PatLUResultsEncounter | null;
+  /**
+   * Same as {@link selectedDuplicateLookup} for the keeper encounter.
+   */
+  selectedKeeperLookup: PatLUResultsEncounter | null;
 }
 
 /**
@@ -251,7 +431,14 @@ export interface RecordDeleteState {
   patientLabel: string;
   /** Patient date of birth, as the info card's `DOB:` field. */
   patientDOB: string;
-  /** Patient MRN/ID, as the info card's `MRN/ID:` field. */
+  /**
+   * Patient MRN/ID, as the info card's `MRN/ID:` field.
+   *
+   * Sourced from `EncMoveGetPatData`'s `MRNTo` (`EncMoveDataService.getDestinationPatient`), the same
+   * real, unambiguous MRN Move Encounter's own card uses — never from the patient-lookup payload's
+   * `IDNumber1`, which is whatever a site configured as its first id slot (AB#1763182). Persisted so a
+   * pill round-trip does not need to re-fetch it.
+   */
   patientMRN: string;
   /**
    * The `p-tree` key of the selected node (`'n-0-3-1'`), `''` when none.

@@ -369,6 +369,21 @@ describe('CareManagementFunctions', () => {
         });
       });
     });
+
+    // Regression: the Patient Data Management group's CFAC leaf sets its own DisplayName literal
+    // ('Patient Encounter Management') so a generic mega-menu launch can resolve CFAC as the primary
+    // FunctionCode (for "default active tab, by security") without also relabeling this menu leaf to
+    // CFAC's own functionList row ('Change Encounter Facility'). `applyFunctionProperty`'s
+    // `Object.assign(cmFunction, template)` would otherwise silently clobber that literal — this pins the
+    // fix in place.
+    it('should preserve the Patient Data Management group\'s explicit sub-menu DisplayName over the functionList template', () => {
+      const patientDataManagement = smMenu.find((m) => m.DisplayName === 'Patient Data Management');
+      expect(patientDataManagement).toBeDefined();
+
+      const leaf = patientDataManagement.SubMenus.find((s) => s.FunctionCode === MidasFunctions.CFAC);
+      expect(leaf).toBeDefined();
+      expect(leaf.DisplayName).toBe('Patient Encounter Management');
+    });
   });
 
   // ─── CMFunctionsTree static module functions ──────────────────────────────────
@@ -462,6 +477,38 @@ describe('CareManagementFunctions', () => {
         expect(
           CMFunctionsTree.FocusStudyPatient.GetPillKey(MidasFunctions.FPE, 100, 200, 300, 400)
         ).toBe(`${MidasFunctions.FPE}|100|200|400|300`);
+      });
+    });
+
+    describe('MessageBoard (System-level)', () => {
+      it('GetPillKey returns just functionCode', () => {
+        expect(CMFunctionsTree.MessageBoard.GetPillKey(MidasFunctions.MBALL, null)).toBe(MidasFunctions.MBALL);
+      });
+
+      it('GetRouteParams returns [baseRoute, functionCode]', () => {
+        expect(
+          CMFunctionsTree.MessageBoard.GetRouteParams('/message-board/', MidasFunctions.MBALL, null)
+        ).toEqual(['/message-board/', MidasFunctions.MBALL]);
+      });
+
+      it('has FeatureLevel.System', () => {
+        expect(CMFunctionsTree.MessageBoard.FeatureLevel).toBe(FeatureLevel.System);
+      });
+    });
+
+    describe('MessageBoardMyEntries (System-level)', () => {
+      it('GetPillKey returns just functionCode', () => {
+        expect(CMFunctionsTree.MessageBoardMyEntries.GetPillKey(MidasFunctions.MBME, null)).toBe(MidasFunctions.MBME);
+      });
+
+      it('GetRouteParams returns [baseRoute, functionCode]', () => {
+        expect(
+          CMFunctionsTree.MessageBoardMyEntries.GetRouteParams('/message-board/', MidasFunctions.MBME, null)
+        ).toEqual(['/message-board/', MidasFunctions.MBME]);
+      });
+
+      it('has FeatureLevel.System', () => {
+        expect(CMFunctionsTree.MessageBoardMyEntries.FeatureLevel).toBe(FeatureLevel.System);
       });
     });
 
@@ -1457,6 +1504,22 @@ describe('CareManagementFunctions', () => {
     it('MicroResult has GlobalReference [MIDMICR, MIDMICRE]', () => {
       expect(CMFunctionsTree.MicroResult.GlobalReference).toEqual(['MIDMICR', 'MIDMICRE']);
     });
+
+    it('MessageBoard has MidFMNumber 1', () => {
+      expect(CMFunctionsTree.MessageBoard.MidFMNumber).toBe(1);
+    });
+
+    it('MessageBoard has GlobalReference [MBALL]', () => {
+      expect(CMFunctionsTree.MessageBoard.GlobalReference).toEqual([MidasFunctions.MBALL]);
+    });
+
+    it('MessageBoardMyEntries has MidFMNumber 1', () => {
+      expect(CMFunctionsTree.MessageBoardMyEntries.MidFMNumber).toBe(1);
+    });
+
+    it('MessageBoardMyEntries has GlobalReference [MBME]', () => {
+      expect(CMFunctionsTree.MessageBoardMyEntries.GlobalReference).toEqual([MidasFunctions.MBME]);
+    });
   });
 
   // ─── CMFunctionsTree – DefaultRoute validation ──────────────────────────────
@@ -1516,6 +1579,14 @@ describe('CareManagementFunctions', () => {
 
     it('MicroResult DefaultRoute is /microbiology/microresult/', () => {
       expect(CMFunctionsTree.MicroResult.DefaultRoute).toBe('/microbiology/microresult/');
+    });
+
+    it('MessageBoard DefaultRoute is /message-board/', () => {
+      expect(CMFunctionsTree.MessageBoard.DefaultRoute).toBe('/message-board/');
+    });
+
+    it('MessageBoardMyEntries DefaultRoute is /message-board/', () => {
+      expect(CMFunctionsTree.MessageBoardMyEntries.DefaultRoute).toBe('/message-board/');
     });
   });
 
@@ -1734,6 +1805,14 @@ describe('CareManagementFunctions', () => {
       expect(instance.isInList('GIND')).toBeTrue();
     });
 
+    it('should return true for MBALL (Message Board)', () => {
+      expect(instance.isInList('MBALL')).toBeTrue();
+    });
+
+    it('should return true for MBME (Message Board - My Entries)', () => {
+      expect(instance.isInList('MBME')).toBeTrue();
+    });
+
     it('should return false for null-like inputs', () => {
       expect(instance.isInList(null)).toBeFalse();
       expect(instance.isInList(undefined)).toBeFalse();
@@ -1766,6 +1845,31 @@ describe('CareManagementFunctions', () => {
     it('should return correct ClickAction for ANGFE (openDefaultRouteFunction)', () => {
       const result = instance.getFavoriteListDataForItem(MidasFunctions.ANGFE);
       expect(result.ClickAction).toBe('openDefaultRouteFunction');
+    });
+
+    it('should return correct ClickAction for MBALL (openDefaultRouteFunction)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBALL);
+      expect(result.ClickAction).toBe('openDefaultRouteFunction');
+    });
+
+    it('should return correct DisplayName for MBALL', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBALL);
+      expect(result.DisplayName).toBe('Message Board');
+    });
+
+    it('should return MBME as AlternateFunctionCodes for MBALL', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBALL);
+      expect(result.AlternateFunctionCodes).toEqual([MidasFunctions.MBME]);
+    });
+
+    it('should return correct ClickAction for MBME (openDefaultRouteFunction)', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBME);
+      expect(result.ClickAction).toBe('openDefaultRouteFunction');
+    });
+
+    it('should return correct DisplayName for MBME', () => {
+      const result = instance.getFavoriteListDataForItem(MidasFunctions.MBME);
+      expect(result.DisplayName).toBe('Message Board - My Entries');
     });
 
     it('should return correct ClickAction for STW (routerLink)', () => {
@@ -2017,6 +2121,22 @@ describe('CareManagementFunctions', () => {
     it('should return module for DBM (Dashboards)', () => {
       const result = instance.getFunctionFromFunctionCode(MidasFunctions.DBM);
       expect(result.DefaultRoute).toBe('/dashboards/');
+    });
+
+    it('should return module for MBALL (MessageBoard)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.MBALL);
+      expect(result).toBeDefined();
+      expect(result.IDEdit).toBe(MidasFunctions.MBALL);
+      expect(result.FeatureLevel).toBe(FeatureLevel.System);
+      expect(result.DefaultRoute).toBe('/message-board/');
+    });
+
+    it('should return module for MBME (MessageBoardMyEntries)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.MBME);
+      expect(result).toBeDefined();
+      expect(result.IDEdit).toBe(MidasFunctions.MBME);
+      expect(result.FeatureLevel).toBe(FeatureLevel.System);
+      expect(result.DefaultRoute).toBe('/message-board/');
     });
   });
 

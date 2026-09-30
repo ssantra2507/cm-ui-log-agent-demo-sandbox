@@ -97,15 +97,18 @@
         -->
         <div class="d-flex align-items-end gap-2 p-2 fm-toolbar">
           <div class="fm-lookup">
-            <sympl-text-field
-              label="Lookup"
+            <label class="ControlLabel" for="file-manager-lookup">Lookup</label>
+            <sympl-search-box
+              id="file-manager-lookup"
               placeholder="File name contains"
               [value]="lookup"
               [disabled]="!selectedFolder || isLocked"
+              show-icon="true"
+              search-icon="Search"
               (symplvalue)="onLookupChange($event.detail)"
-              (keyup.enter)="runLookup()"
+              (searchMethod)="runLookup()"
               [attr.data-testid]="'file-manager-lookup-input'"
-            ></sympl-text-field>
+            ></sympl-search-box>
           </div>
 
           <div class="flex-grow-1"></div>
@@ -371,59 +374,15 @@
               -->
               <td class="p-2 text-center">
                 @if (isActionable(row)) {
-                <div class="dropdown" (keydown.escape)="closeRowActionsMenu($event)">
-                  <sympl-icon
-                    [id]="'file-manager-row-actions-toggle-' + rowIndex"
-                    name="si-more-horizontal"
-                    class="action-button-dropdown"
-                    data-bs-toggle="dropdown"
-                    tabindex="0"
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                    [attr.data-testid]="'file-manager-row-actions-' + rowIndex"
-                  ></sympl-icon>
-                  <ul
-                    class="dropdown-menu dropdown-menu-right grid-row-actions-menu p-1"
-                    [attr.aria-labelledby]="'file-manager-row-actions-toggle-' + rowIndex"
-                  >
-                    <li
-                      class="dropdown-item"
-                      (click)="openRow(row)"
-                      [attr.data-testid]="'file-manager-open-btn-' + rowIndex"
-                    >
-                      <sympl-icon name="si-eye" size="sm"></sympl-icon>
-                      Open
-                    </li>
-                    <li
-                      class="dropdown-item"
-                      (click)="downloadRow(row)"
-                      [attr.data-testid]="'file-manager-export-btn-' + rowIndex"
-                    >
-                      <sympl-icon name="si-download" size="sm"></sympl-icon>
-                      Export
-                    </li>
-                    @if (canModify) {
-                    <li
-                      class="dropdown-item"
-                      [ngClass]="isLocked ? 'dropdown-item-disabled' : ''"
-                      (click)="startRename(row)"
-                      [attr.data-testid]="'file-manager-rename-btn-' + rowIndex"
-                    >
-                      <sympl-icon name="si-pencil" size="sm"></sympl-icon>
-                      Rename
-                    </li>
-                    <li
-                      class="dropdown-item"
-                      [ngClass]="isLocked ? 'dropdown-item-disabled' : ''"
-                      (click)="deleteRow(row)"
-                      [attr.data-testid]="'file-manager-delete-btn-' + rowIndex"
-                    >
-                      <sympl-icon name="si-trash" size="sm"></sympl-icon>
-                      Delete
-                    </li>
-                    }
-                  </ul>
-                </div>
+                <button
+                  type="button"
+                  class="btn btn-link p-0 file-manager-actions-btn"
+                  (click)="showRowActionsMenu($event, row)"
+                  [attr.data-testid]="'file-manager-row-actions-' + rowIndex"
+                  aria-label="Row actions"
+                >
+                  <i class="si si-more-horizontal"></i>
+                </button>
                 }
               </td>
             </tr>
@@ -438,6 +397,14 @@
           </ng-template>
         </p-table>
         </div>
+
+        <!-- Row actions context menu -->
+        <p-contextMenu
+          #rowActionsMenu
+          [model]="rowMenuItems"
+          appendTo="body"
+          [attr.data-testid]="'file-manager-row-actions-menu'"
+        ></p-contextMenu>
       </div>
     </div>
 

@@ -1386,6 +1386,71 @@ describe('PatientlookupComponent', () => {
     });
   });
 
+  // ─── isSearchLocked ──────────────────────────────────────────────────────────
+
+  describe('isSearchLocked', () => {
+    it('should return true when AutoLoadPatientOID is set (pre-selected patient — Merge Encounter)', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: { AutoLoadPatientOID: 100 },
+      } as any;
+
+      expect(component.isSearchLocked).toBeTrue();
+    });
+
+    it('should return false when AutoLoadPatientOID is 0', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: { AutoLoadPatientOID: 0 },
+      } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+
+    it('should return false when AutoLoadPatientOID is absent (all other callers)', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+
+    it('should return false when LookupOptions is absent', () => {
+      component.cmFunction = { FunctionCode: 'RE' } as any;
+
+      expect(component.isSearchLocked).toBeFalse();
+    });
+  });
+
+  // ─── ngOnInit — search field pre-fill (AutoLoadPatientOID / InitialLastName) ─
+
+  describe('ngOnInit — InitialLastName / InitialFirstName pre-fill', () => {
+    it('should pre-fill lastname and firstname when provided in LookupOptions', () => {
+      component.cmFunction = {
+        FunctionCode: 'MG',
+        LookupOptions: {
+          AutoLoadPatientOID: 100,
+          InitialLastName: 'Richards',
+          InitialFirstName: 'Irving',
+        },
+      } as any;
+
+      component.ngOnInit();
+
+      expect(component.lastname).toBe('Richards');
+      expect(component.firstname).toBe('Irving');
+    });
+
+    it('should not override lastname/firstname when InitialLastName is absent', () => {
+      component.lastname = 'Smith';
+      component.firstname = 'John';
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+
+      component.ngOnInit();
+
+      expect(component.lastname).toBe('Smith');
+      expect(component.firstname).toBe('John');
+    });
+  });
+
   describe('hasCurrentEncounters', () => {
     it('should return true when there are current encounters', () => {
       component.currentEncounters = [{ OID: 1 }] as any;
@@ -2196,7 +2261,12 @@ describe('PatientlookupComponent', () => {
       component.openPatientLookupDocumentUtility();
       expect(closeSpy).toHaveBeenCalled();
       expect(component.opening).toBeFalse();
-      expect(nextSpy).toHaveBeenCalledWith({ OID: 1, Name: 'Test', SelectedEncounter: { OID: 2 } } as any);
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 1,
+        Name: 'Test',
+        Encounters: [],
+        SelectedEncounter: { OID: 2 },
+      } as any);
     });
   });
 
@@ -7858,6 +7928,7 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 100,
         Name: 'John Doe',
+        Encounters: [],
         SelectedEncounter: { OID: 200, FacilityName: 'Main Hospital' },
       });
     });
@@ -7875,6 +7946,7 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 300,
         Name: 'Jane Smith',
+        Encounters: [],
         SelectedEncounter: null,
       });
     });
@@ -7892,8 +7964,72 @@ describe('PatientlookupComponent', () => {
       expect(nextSpy).toHaveBeenCalledWith({
         OID: 400,
         Name: 'Bob Johnson',
+        Encounters: [],
         SelectedEncounter: undefined,
       });
+    });
+
+    // ==========================================================================
+    // AB#1762452 (issue 2): the payload must always carry the encounters the modal was showing.
+    // On the main Search path `selectedPatient` comes from `getPatientInfoByParamsWithoutEnc`, so it has
+    // no `Encounters` of its own and the rows live only in `currentEncounters`.
+    // ==========================================================================
+
+    it('should fall back to currentEncounters when selectedPatient carries no Encounters', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 500, Name: 'Search Path' } as any;
+      component.currentEncounters = [{ OID: 11 }, { OID: 12 }] as any;
+      component.selectedEncounter = { OID: 11 } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 500,
+        Name: 'Search Path',
+        Encounters: [{ OID: 11 }, { OID: 12 }],
+        SelectedEncounter: { OID: 11 },
+      } as any);
+    });
+
+    it("should prefer selectedPatient's own Encounters when the row-click path populated them", () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 600, Name: 'Row Click', Encounters: [{ OID: 21 }] } as any;
+      component.currentEncounters = [{ OID: 99 }] as any;
+      component.selectedEncounter = { OID: 21 } as any;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 600,
+        Name: 'Row Click',
+        Encounters: [{ OID: 21 }],
+        SelectedEncounter: { OID: 21 },
+      } as any);
+    });
+
+    it('should emit an empty Encounters array when there are no encounters anywhere', () => {
+      const patientService = TestBed.inject(PatientService);
+      const nextSpy = spyOn(patientService.patientLookupDetails, 'next');
+      spyOn(component, 'close');
+
+      component.selectedPatient = { OID: 700, Name: 'No Encounters' } as any;
+      component.currentEncounters = null;
+      component.selectedEncounter = null;
+
+      component.openPatientLookupDocumentUtility();
+
+      expect(nextSpy).toHaveBeenCalledWith({
+        OID: 700,
+        Name: 'No Encounters',
+        Encounters: [],
+        SelectedEncounter: null,
+      } as any);
     });
   });
 

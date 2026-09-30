@@ -1,0 +1,143 @@
+<div class="modal-header">
+  <h4 class="modal-title">Error Detail</h4>
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Close"
+    (click)="close()"
+    [attr.data-testid]="'message-detail-modal-close'"
+  >
+    <i class="si si-x si-sm"></i>
+  </button>
+</div>
+
+<div class="modal-body">
+  <!-- Error Message Display -->
+  <div class="error-section" [attr.data-testid]="'message-detail-error-section'">
+    <h5 class="section-label">Error</h5>
+    <div class="error-message" [attr.data-testid]="'message-detail-error-message'">
+      {{ errorMessage() }}
+    </div>
+  </div>
+
+  <!-- Search Variables Section -->
+  <div class="variables-section" [attr.data-testid]="'message-detail-variables-section'">
+    <h5 class="section-label">Search Variables</h5>
+
+    <!-- Tab Navigation -->
+    <div class="search-tabs" [attr.data-testid]="'message-detail-search-tabs'">
+      <span class="search-label">Search in</span>
+      <button
+        type="button"
+        class="tab-button"
+        [class.active]="activeTab() === 'name'"
+        (click)="setActiveTab('name')"
+        [attr.data-testid]="'message-detail-tab-name'"
+      >
+        Variable name
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.active]="activeTab() === 'data'"
+        (click)="setActiveTab('data')"
+        [attr.data-testid]="'message-detail-tab-data'"
+      >
+        Variable data
+      </button>
+      <span class="search-label">Match</span>
+      <button
+        type="button"
+        class="tab-button"
+        [class.active]="matchMode() === 'contains'"
+        (click)="setMatchMode('contains')"
+        [attr.data-testid]="'message-detail-tab-contains'"
+      >
+        Contains
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        [class.active]="matchMode() === 'does-not-contain'"
+        (click)="setMatchMode('does-not-contain')"
+        [attr.data-testid]="'message-detail-tab-not-contain'"
+      >
+        Does not contain
+      </button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="search-input-container" [attr.data-testid]="'message-detail-search-container'">
+      <input
+        type="text"
+        class="form-control search-input"
+        placeholder="Search..."
+        [formControl]="searchControl"
+        [attr.data-testid]="'message-detail-search-input'"
+      />
+    </div>
+
+    <!-- Variables Count -->
+    <div class="variables-count" [attr.data-testid]="'message-detail-variables-count'">
+      {{ variableCount() }} variable{{ variableCount() === 1 ? '' : 's' }}
+    </div>
+
+    <!-- Variables Table -->
+    <div class="variables-table-container">
+      <p-table
+        [value]="filteredVariables()"
+        styleClass="p-datatable-sm"
+        [scrollable]="true"
+        scrollHeight="12rem"
+        [attr.data-testid]="'message-detail-variables-table'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 40%">Variable</th>
+            <th style="width: 60%">Value</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-variable>
+          <tr>
+            <td style="width: 40%">{{ variable.Variable }}</td>
+            <td style="width: 60%">{{ variable.Value }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="2">
+              @if (searchTerm()) {
+                No variables match your search.
+              } @else {
+                No variables available.
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-footer">
+  <!-- Download Variables -->
+  <div class="download-section" [attr.data-testid]="'message-detail-download-section'">
+    <button
+      type="button"
+      class="btn-link download-link"
+      (click)="downloadVariables()"
+      [disabled]="allVariables().length === 0"
+      [attr.data-testid]="'message-detail-download-button'"
+    >
+      <i class="si si-download"></i> Download variables
+    </button>
+  </div>
+  <button
+    type="button"
+    class="btn btn-secondary"
+    (click)="close()"
+    [attr.data-testid]="'message-detail-close-button'"
+  >
+    Close
+  </button>
+</div>

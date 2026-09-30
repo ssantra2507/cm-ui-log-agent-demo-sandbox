@@ -10,39 +10,3 @@
     white-space: nowrap;
   }
 }
-
-/* Clear button positioned inside the search field */
-.btn-clear-search {
-  position: absolute;
-  right: 8px;
-  bottom: 5px;
-  width: 24px;
-  height: 24px;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  color: #6b7280;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  border-radius: 4px;
-
-  &:hover {
-    color: #1f2937;
-    background-color: #f3f4f6;
-  }
-
-  &:focus {
-    outline: 2px solid #0066cc;
-    outline-offset: 2px;
-  }
-
-  &::before {
-    content: '×';
-    font-size: 20px;
-    font-weight: 300;
-    line-height: 1;
-  }
-}

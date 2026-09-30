@@ -52,8 +52,6 @@
    */
   .sidebar-footer {
     padding: 0.5rem 1rem;
-    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
-    background: var(--alloy-alias-color-background-default, #fff);
     flex-shrink: 0;
     min-height: 50px;
 
@@ -162,6 +160,25 @@
     padding-left: 0;
     border-left: none;
   }
+
+  /*
+   * AB#1763182 (reopened): a flex item's default min-width is its content's own (min-content) width,
+   * so this cell could never shrink below an unbroken long MRN/ID value — it, and the value inside it,
+   * just kept growing past the card's border and out past the sidebar's own edge. `min-width: 0` here
+   * on the cell bounds the CELL's own box, but the cell's actual flex ITEM is the unclassed wrapper div
+   * in the template (stacking the label above the value) — THAT is the element whose automatic min-size
+   * is content-based, so it needs the same override directly, or the outer cell's cap has nothing to
+   * act on. `max-width` on this cell only (not Moving-to/DOB) bounds it to a reasonable share of the
+   * row regardless of how long a site's MRN format happens to be.
+   */
+  &--mrn {
+    min-width: 0;
+    max-width: 40%;
+
+    > div {
+      min-width: 0;
+    }
+  }
 }
 
 .destination-card-label {
@@ -175,6 +192,16 @@
 .destination-card-value {
   font-size: 0.82rem;
   color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+// AB#1763182 (reopened): truncate an overlong MRN/ID with an ellipsis instead of breaking the card's
+// layout — the `[tooltip]` on this element (move-encounter-sidebar.component.html) carries the full
+// value. Scoped to `--mrn` only; Moving-to/DOB have no reported length problem.
+.destination-card-cell--mrn .destination-card-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .destination-card-clear {

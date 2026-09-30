@@ -44,22 +44,38 @@
 
   <div class="field-label">Patient</div>
   @if (patientOID() > 0) {
-  <div class="d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.patientCard">
+  <div class="patient-info-row d-flex align-items-center flex-wrap mb-3" [attr.data-testid]="testIds.patientCard">
     <div class="patient-info-card">
       <span class="patient-info-name">{{ patientLabel() || 'Selected patient' }}</span>
       <span class="patient-info-sep">|</span>
-      <span class="patient-info-field"><span class="fw-bold patient-info-key">DOB: </span> {{ patientDOB() || '—' }}</span>
-      <span class="patient-info-sep">|</span>
       <span class="patient-info-field"
-        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span> {{ patientMRN() || '—' }}</span
+        ><span class="fw-bold patient-info-key">DOB: </span> {{ patientDOB() || '—' }}</span
       >
-    <!--
+      <span class="patient-info-sep">|</span>
+      <!--
+        Mirrors Move Encounter's own AB#1763182 (reopened) fix: an unbroken long MRN/ID has no natural
+        line-break point, so it could grow past the card even with the row's own `flex-wrap` —
+        truncate with an ellipsis and carry the full value in a tooltip (same treatment as Move
+        Encounter's source-patient card).
+      -->
+      <span class="patient-info-field patient-info-field--mrn"
+        ><span class="fw-bold patient-info-key">MRN&nbsp;/&nbsp;ID: </span
+        ><span
+          class="patient-info-mrn-value"
+          [tooltip]="patientMRN() || ''"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ patientMRN() || '—' }}</span
+        ></span
+      >
+      <!--
       Gated on the TARGET function's code (`NAV`), not on this tab's. A cross-form launch is an entry
       point into another secured function, so a user without Patient Explorer must not be offered it —
       offering it and letting the route's own guard bounce them is a worse outcome than not offering it.
       The separator is inside the gate so a hidden link leaves no orphan pipe.
     -->
-    @if (canOpenPatientExplorer()) {
+      @if (canOpenPatientExplorer()) {
       <span class="patient-info-sep">|</span>
       <sympl-tertiary-button
         type="button"
@@ -85,9 +101,20 @@
       (click)="openPatientLookup()"
       [attr.data-testid]="testIds.changePatientBtn"
     ></sympl-tertiary-button>
+    <!-- Resets the tab back to its own default state — no confirmation, matching "Change patient"'s own
+         unconfirmed, immediate behaviour. -->
+    <sympl-tertiary-button
+      type="button"
+      size="xs"
+      text="Clear"
+      class="clear-patient-link"
+      [disabled]="isInquiry"
+      (click)="clearPatient()"
+      [attr.data-testid]="testIds.clearPatientBtn"
+    ></sympl-tertiary-button>
   </div>
   } @else {
-  <div class="mb-3">
+  <div class="adjust-btm-margin">
     <sympl-primary-button
       type="button"
       size="sm"
@@ -116,40 +143,18 @@
     [treeEmptyMessage]="treeEmptyMessage"
     (nodeSelected)="onNodeSelected($event)"
     (rowSelected)="onRowSelected($event)"
+    (openEpisodeRequested)="onOpenEpisodeRequested($event)"
   ></cm-pdm-record-tree>
-
-  <!--
-    D-3, the core of it. Legacy shows nothing here: what gets deleted depends on which of the two
-    controls last had focus, and the only statement of it is the confirmation prompt — by which point a
-    user who believes they selected one episode has already been shown a prompt about an encounter. The
-    resolved scope is therefore named in words, continuously, before the Delete in the footer is
-    reachable.
-  -->
-  <div class="scope-line" [attr.data-testid]="testIds.scopeLine">
-    <span class="scope-line-label">{{ scopeLabel }}</span>
-    <span class="scope-line-value" [class.scope-line-value--empty]="scope().kind === 'none'">
-      {{ scopeDescription() }}
-    </span>
-  </div>
   }
 
   <!--
-    The inline half of a refusal (D-9) — also where a failed delete's reason lands. `white-space:
-    pre-wrap` in the SCSS is load-bearing: every one of these strings is carried verbatim from
-    `PatDelete.vb`, newlines *and* space runs included, and collapsing them would silently reflow
-    legacy-worded text whose wording is still an open question for the PO.
-
-    Deliberately **outside** the `patientOID() > 0` gate it used to live inside. Not every refusal is
-    about a selected record: the D-5 "close your other windows first" gate and a patient-lookup
-    failure both raise one while no patient is loaded, and nesting the bar under the gate meant those
-    refusals appeared in the modal, were dismissed, and then left no trace on the page — the user's
-    only remaining evidence of why nothing happened. The modal is the announcement; this bar is the
-    record of it, and it has to outlive the dismissal in every case, not just the selected-record one.
+    D-9's inline bar (the modal announced once, this bar for as long as the selection stood) was
+    reversed on product feedback: the modal alone is enough, and a persistent inline restatement of the
+    same message next to the footer read as a second, redundant validation error. `refusalMessage` is
+    still tracked on the tab's state — `requestDelete`/`performDelete` still set it, and it still
+    round-trips through a pill restore — because other logic reads it (e.g. `openWindowsRefusal`'s
+    D-5 gate reasons about it being cleared on a fresh selection); only the persistent on-page rendering
+    is gone. Every refusal and every failed-delete reason is still shown, in the modal, at the moment it
+    happens — see `requestDelete`/`performDelete`'s `openMessage` calls.
   -->
-  @if (refusalMessage()) {
-  <div class="refusal-bar" role="alert" [attr.data-testid]="testIds.refusalBar">
-    <sympl-icon name="si-alert-triangle" size="md" color="critical" class="refusal-bar-icon"></sympl-icon>
-    <p class="refusal-bar-text">{{ refusalMessage() }}</p>
-  </div>
-  }
 </div>

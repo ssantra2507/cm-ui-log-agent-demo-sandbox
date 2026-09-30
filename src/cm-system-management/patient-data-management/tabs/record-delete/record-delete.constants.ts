@@ -33,6 +33,11 @@
  *  action. `Authority: Codebase standard`. */
 export const RECORD_DELETE_TITLE = 'Record Delete';
 
+/** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
+export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
+export const CLEAR_CONFIRM_MESSAGE =
+  'This will clear the selected patient and reset the Record Delete tab. This cannot be undone.';
+
 // ---------------------------------------------------------------------------
 // Standing warning — added, no legacy counterpart (D-3)
 // ---------------------------------------------------------------------------
@@ -83,8 +88,7 @@ export const QM_REVIEW_REFUSAL =
   'also delete the attached reviews.';
 
 /** `PatDelete.vb:422-426` — global `MPAY`. See D-9 for the "Navigator" wording. */
-export const HCM_CERTIFICATION_REFUSAL =
-  'HCM Certification data is not allowed to be deleted from the Navigator.';
+export const HCM_CERTIFICATION_REFUSAL = 'HCM Certification data is not allowed to be deleted from the Navigator.';
 
 /**
  * `PatDelete.vb:428-436` — global `MCM` with entry function `CMGRE` (interventions) or `CMGPE`
@@ -130,8 +134,7 @@ export const allEpisodesConfirmLine = (nodeText: string): string =>
   `All ${nodeText} episodes will be permanently deleted.`;
 
 /** `PatDelete.vb:460` — the list-selection confirmation's first line. */
-export const singleEpisodeConfirmLine = (rowText: string): string =>
-  `Episode: ${rowText} will be permanently deleted.`;
+export const singleEpisodeConfirmLine = (rowText: string): string => `Episode: ${rowText} will be permanently deleted.`;
 
 /**
  * `PatDelete.vb:455-457`. The one node caption legacy rewrites before interpolating, so the
@@ -258,12 +261,40 @@ export const INQUIRY_ONLY_ROW_TOOLTIP = 'Read-Only';
 /** Tooltip on a row or node whose `CanDelete` is `false` for a reason other than security. */
 export const NOT_DELETABLE_TOOLTIP = 'This item cannot be deleted.';
 
+/**
+ * The server's **cell sentinel** for a privacy-blocked value — shared here so the "Open" affordance's
+ * secured-entry check (`goToEpisode`'s `event.data[Object.keys(event.data)[0]] !== '<Secured Entry>'`,
+ * `pt-explorer.component.ts:1226`) and `pdm-record-tree.component.ts`'s own display rewrite
+ * (`fieldMarkupText`) read the same literal instead of each declaring their own copy of it.
+ */
+export const SECURED_ENTRY_SENTINEL = '<Secured Entry>';
+
+// ---------------------------------------------------------------------------
+// "Open" — navigating to the record's own module (Patient Explorer parity)
+// ---------------------------------------------------------------------------
+
+/** Tooltip on an episode/detail row's Open affordance. */
+export const OPEN_RECORD_TOOLTIP = 'Open this record';
+
+/**
+ * `pt-explorer.component.ts:1220-1222` routes a Focus episode (`Global` starting `MIDFOC(`) through
+ * `goToForm`, which pre-fetches a `MidUserFormInit` lock/init response via `CoreService` before
+ * `Navigation.navigate()` — a materially different, HTTP-round-tripping flow from every other module's
+ * plain lock-check-and-navigate. Not reproduced here yet: shown instead of the Open icon so a Focus
+ * episode is honestly unopenable from this tab rather than silently mis-routed through the generic path
+ * (which has no Focus lock model at all).
+ */
+export const OPEN_FOCUS_NOT_SUPPORTED_TOOLTIP = 'Opening a Focus episode from here is not yet supported.';
+
+/** Toast shown if the Open icon is somehow reached for a Focus episode despite being disabled. */
+export const OPEN_FOCUS_NOT_SUPPORTED_MESSAGE = 'Opening a Focus episode from Record Delete is not yet supported.';
+
 // ---------------------------------------------------------------------------
 // Patient picker
 // ---------------------------------------------------------------------------
 
 /** Title on the shared patient-lookup modal when opened from this tab. */
-export const PATIENT_LOOKUP_TITLE = 'Record Delete — select patient';
+export const PATIENT_LOOKUP_TITLE = 'Patient Delete';
 
 /** Raised when the tree could not be read for the chosen patient. `Authority: Codebase standard`. */
 export const TREE_LOAD_ERROR_HEADER = 'Unable to open patient';
@@ -317,6 +348,16 @@ export const DISCHARGE_NODE_NAME = 'DISCHARGE';
 export const OTHER_WINDOWS_OPEN_MESSAGE =
   'To protect against data corruption, please close all other Midas+ windows and forms.';
 
+/**
+ * Step 5 of `openWindowsRefusal()` — the sibling-tab gap `OTHER_WINDOWS_OPEN_MESSAGE` alone cannot name:
+ * Change Encounter Facility, Move Encounter, Merge Patient and Merge Encounter share this shell's own
+ * pill, so a patient/encounter picked on one of them is invisible to the open-pill scan above. Unlike
+ * that generic message, this one names the specific tab(s) so the user knows exactly what to clear,
+ * rather than being told to close "all other windows" when none are open.
+ */
+export const activeSiblingTabsMessage = (tabNames: string[]): string =>
+  `To protect against data corruption, please clear the following Patient Data Management tab(s) before deleting: ${tabNames.join(', ')}.`;
+
 /** The worklist branch's message. Note legacy says "Worklist", capitalised. */
 export const WORKLIST_OPEN_MESSAGE = 'Close the Worklist to continue.';
 
@@ -361,7 +402,9 @@ export const WORKLIST_FUNCTION_CODE = 'STW';
  * list is keyed on the form *name* — `htIgnoreForms.Add(Me.Name, …)` is `PatDelete` alone — so an open
  * Move Encounter (`EncMove.vb`) or either merge screen *would* trip the gate there. Here they are tabs
  * of one shell sharing one route prefix, one pill, one patient context and one `PatMergeLock`, so the
- * whole prefix is excluded and they do not block.
+ * whole prefix is excluded from *this* pill scan — but `openWindowsRefusal()`'s Step 5 checks those four
+ * tabs' own state directly, so the practical protection is restored through a different mechanism rather
+ * than left as a gap.
  */
 export const IGNORED_OPEN_ITEM_ROUTE = '/patient-data-management';
 

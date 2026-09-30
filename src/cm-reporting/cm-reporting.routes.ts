@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 export const REPORTS_ROUTES: Routes = [
   {
@@ -74,6 +75,8 @@ export const REPORTS_ROUTES: Routes = [
       import('./file-structure-explorer/file-structure-explorer.component').then(
         (c) => c.FileStructureExplorerComponent
       ),
+    // AB#1763731: function-security gate — FSE was reachable via direct URL with the code disabled.
+    canActivate: [FeatureAccessGuard],
   },
   {
     path: 'report-data-transfer/:FunctionCode',

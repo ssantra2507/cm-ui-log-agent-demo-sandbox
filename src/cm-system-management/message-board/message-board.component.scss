@@ -176,8 +176,10 @@
     transition: all 0.2s ease;
     line-height: 1;
 
+    // Highlight only the text on hover (no grey background fill), matching the
+    // native tertiary-CTA hover treatment used elsewhere in the app.
     &:hover:not(.is-active) {
-      background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
+      color: var(--alloy-comp-color-action-tertiary-cta-text-hover, #00586c);
     }
 
     &.is-active {
@@ -257,15 +259,6 @@
 // Border and spacing styles matching certification pattern
 .border-gap {
   border-right-width: 0.125rem !important;
-}
-
-.border-space-between {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background-color: var(--alloy-comp-color-table-border-light, #e8eef4);
 }
 
 // Overflow and table selector styles matching certification
@@ -350,42 +343,32 @@
         font-weight: 700;
         font-size: 0.75rem;
         color: var(--alloy-comp-color-table-strong, #2d4460);
-        padding: 0;
+        padding: 0.625rem 0.75rem;
         border: none;
         border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
         vertical-align: middle;
         position: relative;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.2s ease;
 
-        .th-content {
-          display: flex;
-          align-items: center;
-          gap: 0.375rem;
-          padding: 0.625rem 0.75rem;
-          cursor: pointer;
-          user-select: none;
-          transition: background-color 0.2s ease;
-
-          &:hover {
-            background-color: var(--alloy-comp-color-table-background-light, #eef2f6);
-          }
+        &:hover {
+          background-color: var(--alloy-comp-color-table-background-light, #eef2f6);
         }
 
-        // Sort icon styles
+        // Sort icon anchored to the column's trailing edge via `float-end`,
+        // matching the display-jobs/jobs-tab convention.
+        i.si-sm.float-end {
+          margin-top: 0.125rem;
+        }
+
+        // Sort icon styles — match display-jobs/jobs-tab: same full color for
+        // every state (inactive up-down and active up/down), only the glyph changes.
         i.si-sm {
           font-size: 0.75rem;
           flex-shrink: 0;
-          transition: opacity 0.2s ease, color 0.2s ease;
-
-          &.si-arrow-up-down {
-            opacity: 0.3;
-            color: var(--alloy-comp-color-table-strong, #2d4460);
-          }
-
-          &.si-arrow-up,
-          &.si-arrow-down {
-            opacity: 1;
-            color: var(--alloy-comp-color-table-strong, #2d4460);
-          }
+          opacity: 1;
+          color: var(--alloy-comp-color-table-strong, #2d4460);
         }
       }
 
@@ -473,9 +456,10 @@
                 font-size: 0.75rem;
               }
 
-              &:hover {
-                background-color: var(--alloy-alias-color-background-subtle, #e8eef3);
-              }
+              // No custom hover background - matches the Scheduled Report Maintenance grid
+              // (report-table.component), which leaves sympl-tertiary-button's native hover
+              // (text-colour change on a transparent background) in place. The previous grey
+              // fill made these buttons look different from the rest of the app's grid actions.
             }
           }
         }
@@ -492,12 +476,10 @@
         font-size: 0.875rem;
         color: var(--alloy-alias-color-text-subtle, #6b7c93);
         font-weight: 400;
-      }
 
-      // Loading spinner styles
-      .p-datatable-loading-icon {
-        font-size: 2rem;
-        color: var(--alloy-alias-color-text-subtle);
+        .d-flex {
+          justify-content: center;
+        }
       }
     }
   }

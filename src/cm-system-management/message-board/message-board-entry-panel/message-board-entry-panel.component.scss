@@ -123,6 +123,12 @@ form {
   height: calc(2 * var(--alloy-alias-type-bodysm-height, 1.25rem));
 }
 
+.recipients-section .field-error {
+  height: auto;
+  min-height: 1rem;
+  overflow: visible;
+}
+
 // Message section styling
 .message-section {
   margin-bottom: 1rem;

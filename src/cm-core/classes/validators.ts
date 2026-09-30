@@ -316,23 +316,63 @@ export class CMValidators {
    * @param endDateName control name of the end/to date
    * @param endTimeName control name of the end/to time (an "h:mm A" string, as cm-time emits)
    * @param label optional human label for the range (used in the error payload)
-   * @return a JSON object with the validation error ({ dateRangeInvalid }) or null
+   * @param allowToday when true, also validates that neither side is in the past: both dates must be
+   *        today or later (date-level comparison, today is valid), and the end time must not already
+   *        have passed when the end date is today. The end-time check is skipped while the end time is
+   *        empty or unparseable, so the midnight degradation above can't read as a past time mid-entry.
+   * @return a JSON object with the validation errors
+   *         ({ dateRangeInvalid, startDatePast, endDatePast, endTimePast }) or null
    */
   startDateTimeNotAfterEndDateTimeValidator(
     startDateName: string,
     startTimeName: string,
     endDateName: string,
     endTimeName: string,
-    label?: string
+    label?: string,
+    allowToday?: boolean
   ): ValidatorFn {
-    return (group: AbstractControl): { dateRangeInvalid: string } | null => {
+    return (group: AbstractControl): ValidationErrors | null => {
       const start = this.toDateWithTimeOfDay(group.get(startDateName)?.value, group.get(startTimeName)?.value);
       const end = this.toDateWithTimeOfDay(group.get(endDateName)?.value, group.get(endTimeName)?.value);
-      if (!start || !end) {
-        return null;
+
+      const errors: ValidationErrors = {};
+
+      if (allowToday) {
+        const now = new Date();
+        const today = this.toDateWithTimeOfDay(now, null);
+        const startDate = this.toDateWithTimeOfDay(group.get(startDateName)?.value, null);
+        const endDate = this.toDateWithTimeOfDay(group.get(endDateName)?.value, null);
+        const pastMsg = today
+          ? `Date cannot be before ${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(
+              2,
+              '0'
+            )}/${today.getFullYear()}`
+          : '';
+        if (today && startDate && startDate < today) {
+          errors.startDatePast = pastMsg;
+        }
+        if (today && endDate && endDate < today) {
+          errors.endDatePast = pastMsg;
+        } else if (end && this.hasParsableTime(group.get(endTimeName)?.value)) {
+          // Truncated to the minute so an end time equal to the current minute stays valid - the
+          // controls only carry h:mm, so comparing against seconds would reject the current minute.
+          const nowToMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes());
+          if (end < nowToMinute) {
+            errors.endTimePast = `Time cannot be before ${moment(nowToMinute).format('h:mm A')}`;
+          }
+        }
       }
-      return end < start ? { dateRangeInvalid: label || 'End date cannot be before start date.' } : null;
+
+      if (start && end && end < start) {
+        errors.dateRangeInvalid = label || 'End date cannot be before start date.';
+      }
+
+      return Object.keys(errors).length ? errors : null;
     };
+  }
+
+  private hasParsableTime(timeValue: unknown): boolean {
+    return !!timeValue && this.isTimeValid(timeValue);
   }
 
   /** private toDateWithTimeOfDay combines a date control value with an "h:mm A" time control value into

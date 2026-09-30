@@ -1,0 +1,157 @@
+@import 'src/cm-app/commonmixins.scss';
+
+/*
+ * Structure, spacing and palette are the sibling panel's
+ * (`move-encounter-sidebar/move-encounter-sidebar.component.scss`), which in turn matches
+ * `crosstab-sidebar.component.scss:25-58`. Only the facility block at the bottom is new.
+ *
+ * No `position: fixed` and no `z-index` anywhere in this file, deliberately (CF-038): the panel is
+ * docked — the shell's `.patient-data-management-sidebar-area`/`.visible` pair gives it its width and
+ * its place in the flex row, and a floating panel would paint over the pill bar.
+ */
+.change-encounter-facility-sidebar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .sidebar-header {
+    padding: 1rem 1rem 1rem 1rem;
+    background-color: #fff;
+    flex-shrink: 0;
+
+    /* The same mixin the reference crosstab sidebar's title uses (`700 16px/20px` in
+       `--alloy-alias-color-text-strong`), not a re-guessed literal. */
+    .sidebar-title {
+      @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    }
+
+    sympl-icon {
+      cursor: pointer;
+      color: #6c757d;
+
+      &:hover {
+        color: #212529;
+      }
+    }
+  }
+
+  /* `flex: 1` against the two `flex-shrink: 0` bands (header, footer) is what pins the footer to the
+     bottom of the panel: the body absorbs all the slack and scrolls, the footer never moves. */
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1rem;
+  }
+
+  /* The panel's own action band (Change Facility). Right-aligned, and padded with the body's own 1rem so
+     its right edge lands on the same vertical line as the banner, the summary and the facility fields. */
+  .sidebar-footer {
+    padding: 0.5rem 1rem;
+    flex-shrink: 0;
+    min-height: 50px;
+
+    .footer-buttons {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
+  }
+}
+
+.panel-section {
+  margin-bottom: 1.25rem;
+}
+
+/*
+ * Hand-built replacement for `sympl-message-bar` (see the HTML comment for why) — matches that
+ * component's own "warning" palette (`sympl-message-bar--warning`) so the visual weight is the same,
+ * just laid out as one running paragraph instead of two flex items.
+ */
+.warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-status-warning-strong);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-status-warning-subtle);
+}
+
+.warning-banner-icon {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.warning-banner-text {
+  margin: 0;
+  font-size: 0.825rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.panel-section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  margin-bottom: 0.35rem;
+}
+
+.summary-date {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+.summary-line {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+  padding: 0.125rem 0;
+}
+
+/* The encounter block is followed by a rule, matching the sibling panel — the facility block below it
+   runs to the footer, so the rule is scoped to Encounter only. */
+.panel-section--encounter {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+}
+
+/* ── Facility block ─────────────────────────────────────────────────────── */
+
+.field-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  color: var(--alloy-alias-color-text-subtle, #627388);
+
+  /* `.required`'s asterisk comes from the global form styles; this only keeps the spacing right when it
+     is present. */
+  &.required {
+    margin-top: 0.75rem;
+  }
+}
+
+/*
+ * Legacy renders Current Facility in a dictionary control made read-only
+ * (`FormReadOnly.MakeControlReadOnly(Me.dicCurrentFacility, True)`). Plain text here instead: there is
+ * nothing to look up, and a disabled lookup control invites a click that can never do anything.
+ */
+.current-facility {
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+}
+
+/* Matches the inline-error row every other form in the codebase uses under a `cm-*` control (see
+   `general.component.html`'s Facility validation row) — the message sits against the field, not in a
+   toast. */
+.validation-row {
+  margin-top: 0.25rem;
+  min-height: 1rem;
+}

@@ -45,7 +45,19 @@
       }
     </div>
 
-    @if (nodes().length === 0) {
+    @if (loadingTree && nodes().length === 0) {
+    <!--
+      The *first* load — a pill restore (tab-switch-away-and-back, or Home-and-back) included, since the
+      tree is never persisted (`RecordDeleteState`'s own doc) and always refetches on restore. Before
+      this branch existed, `nodes().length === 0` was also true for that whole in-flight window, so the
+      empty-state branch below rendered "no items" while the request was still on the wire — reported
+      live as the pane going blank on a tab switch. `[loading]` on `p-tree` itself only helps once
+      there is a tree to overlay it on, which this window by definition does not have yet.
+    -->
+    <div class="pane-loading" [attr.data-testid]="testIds.treeLoading">
+      <sympl-spinner aria-label="Loading patient record tree"></sympl-spinner>
+    </div>
+    } @else if (nodes().length === 0) {
     <!--
       Explicit empty state rather than an empty `p-tree`, which renders as a bare bordered box
       indistinguishable from a failed load.
@@ -68,6 +80,9 @@
           Custom node template so a non-deletable node can carry its own tooltip and test id. The node
           stays selectable: legacy allows the selection and then explains the refusal, and an
           unselectable node would drop the explanation.
+
+          No Open affordance here (product decision) — unlike the episode row, the tree node's click
+          must always keep selecting a delete target and never navigate away.
         -->
         <ng-template let-node pTemplate="default">
           <span
@@ -99,7 +114,20 @@
       <span class="pane-header-title">{{ episodesHeading }}</span>
     </div>
 
-    @if (noEpisodeList && !loadingDetails) {
+    @if (loadingTree) {
+    <!--
+      The tree hasn't finished its own first load (a pill restore included — see the tree pane's
+      matching branch), so no node has been selected yet and neither `noEpisodeList` nor
+      `isEpisodesEmpty()` below means anything yet; both still hold whatever they were left at by the
+      *previous* patient. Showing this pane's own empty state during that window is what read as
+      "blank" on a tab-switch-away-and-back restore. Once `loadingTree` clears, `loadTree`'s success
+      handler has already auto-selected a default node and kicked off its own `loadingDetails`, so
+      control falls through to the branches below exactly as before.
+    -->
+    <div class="pane-loading" [attr.data-testid]="testIds.episodesLoading">
+      <sympl-spinner aria-label="Loading episodes"></sympl-spinner>
+    </div>
+    } @else if (noEpisodeList && !loadingDetails) {
     <!--
       The selected node has no globref, so no request was made (see the tab's `loadDetails`). Its own
       message, not D-8's: "this folder has no list" and "this list is empty" are different facts, and
@@ -146,6 +174,8 @@
           @for (column of columns(); track column.fieldIndex) {
           <th [style.width.px]="column.width > 0 ? column.width : null">{{ column.header }}</th>
           }
+          <!-- Open column: Patient Explorer parity, header intentionally blank like the indicator column. -->
+          <th class="open-col"></th>
         </tr>
       </ng-template>
 
@@ -203,6 +233,38 @@
             </span>
           </td>
           }
+          <!--
+            Open — Patient Explorer parity (`goToEpisode`'s row branch). Separate from the row's own
+            click, which must keep selecting the delete target — see the class doc and
+            `onOpenRowClick`'s note. Disabled, with its own tooltip, for a Focus episode (not yet wired
+            — `isFocusEpisode`) or a privacy-blocked field (`isRowOpenDisabled`).
+
+            `#openTooltip="bs-tooltip"` + the explicit `.hide()` before `onOpenRowClick` navigates: this
+            click routes to a different module (`navigateToFunction`), which can destroy this row before
+            the mouse ever leaves the button — there is no `mouseleave` to close a `container="body"`
+            tooltip that was portaled outside the row being destroyed, so without this it survives the
+            navigation and is left floating over wherever the user lands. Mirrors the same
+            template-ref-then-`.hide()` pattern `header.component.ts:222` already uses for its own
+            iPad tooltip dismissal.
+          -->
+          <td class="open-col">
+            <sympl-icon-button
+              #openTooltip="bs-tooltip"
+              icon="si-external-link"
+              text=""
+              size="xs"
+              type="button"
+              class="open-record-btn"
+              [disabled]="isRowOpenDisabled(row)"
+              [attr.aria-label]="isFocusEpisode(row) ? openFocusNotSupportedTooltip : openRecordTooltip"
+              [tooltip]="isFocusEpisode(row) ? openFocusNotSupportedTooltip : openRecordTooltip"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              (click)="$event.stopPropagation(); openTooltip.hide(); onOpenRowClick(row)"
+              [attr.data-testid]="testIds.openRecordBtn + '-' + rowIndex"
+            ></sympl-icon-button>
+          </td>
         </tr>
       </ng-template>
 

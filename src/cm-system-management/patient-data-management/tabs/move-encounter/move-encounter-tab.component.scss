@@ -43,8 +43,9 @@
   }
 
   .instruction-text {
-    color: #6c757d;
-    margin-bottom: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+    margin-bottom: 1.5rem;
+    font-size: 0.815rem;
   }
 
   /*
@@ -70,6 +71,16 @@
  * role below, land exactly on an existing `--alloy-alias-color-*` value — this is a design-system
  * card, not a plain Bootstrap one.
  */
+/*
+ * AB#1762452 (issue 3): the row that holds the patient card and the "Change patient" link. The
+ * `gap: 0.5rem` below belongs to the card's *inner* fields only, so without a gap here the link sat
+ * flush against the card's border. The gap (rather than a margin on the link) also gives the wrapped
+ * layout a row gap, since this row is `flex-wrap`.
+ */
+.patient-info-row {
+  gap: 0.75rem;
+}
+
 .patient-info-card {
   display: flex;
   align-items: center;
@@ -97,6 +108,37 @@
     font-size: 0.65rem;
     color: var(--alloy-alias-color-text-subtle);
   }
+
+  /*
+   * `inline-flex`, not a plain (blockified) span. An unbroken long MRN/ID has no natural line-break
+   * point, so `flex-wrap` on `.patient-info-card` alone does not stop it growing past the card
+   * (AB#1763182, reopened here — Change Encounter Facility / Record Delete already carry this fix). A
+   * plain span is wrong twice over: the label's trailing space is a valid break point, so the browser
+   * wraps the value onto its own line before `max-width` ever gets a chance to matter; and even with
+   * that suppressed, `.patient-info-mrn-value`'s `max-width: 100%` would resolve against this box's
+   * *whole* width rather than "this width minus the label's own width", so the ellipsis boundary sits
+   * past where the label ends. Flex fixes both: the label is `flex: none` (its own content size, never
+   * shrinks) and the value is `flex: 1 1 auto` with `min-width: 0` (so it can shrink below its content
+   * size), which makes "the rest of the 12rem" the value's real, computed width.
+   */
+  &--mrn {
+    display: inline-flex;
+    align-items: baseline;
+    min-width: 0;
+    max-width: 12rem;
+
+    .patient-info-key {
+      flex: none;
+    }
+  }
+}
+
+.patient-info-mrn-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── Stage 2: encounters table ──────────────────────────────────────────── */
@@ -191,12 +233,12 @@
 
   th:nth-child(1),
   td:nth-child(1) {
-    width: 11%;
+    width: 10%;
   }
 
   th:nth-child(2),
   td:nth-child(2) {
-    width: 9%;
+    width: 8%;
   }
 
   th:nth-child(3),
@@ -221,12 +263,25 @@
 
   th:nth-child(7),
   td:nth-child(7) {
-    width: 11%;
+    width: 10%;
   }
 
+  /*
+   * The action column holds a `sympl-tertiary-button`, not text — ellipsis-truncating a button is
+   * meaningless (there is no overflowing text node for the browser to shorten, so the button either
+   * paints clipped or the shrink-to-fit component squashes its own label) and there is no sibling
+   * column to its right for it to bleed into. Widened from 14% (barely enough for "Move encounter" at
+   * the default table width) to 16% by shaving a point each off `nth-child(1)`/`nth-child(2)` above —
+   * both are short, fixed-format date/type text that was never at risk of truncating — and the global
+   * `th, td { overflow/text-overflow/white-space }` rule three rules up is overridden back to `visible`/
+   * `clip`/`nowrap` here so a still-too-narrow viewport lets the button render at its own width instead
+   * of getting cut mid-label. Mirrors change-encounter-facility-tab.component.scss's identical fix.
+   */
   th:nth-child(8),
   td:nth-child(8) {
-    width: 14%;
+    width: 16%;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 
@@ -253,4 +308,8 @@
 ::ng-deep .patient-info-link .sympl-tertiary-button--xs,
 .change-patient-link .sympl-tertiary-button--xs {
   padding: 0px;
+}
+
+.adjust-btm-margin {
+  margin-bottom: -0.5rem;
 }

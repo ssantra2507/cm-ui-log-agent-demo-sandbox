@@ -307,6 +307,89 @@ describe('CMValidators', () => {
       const form = buildGroup('01/01/2020', '2:00 PM', '01/01/2020', '1:00 PM');
       expect(validator(form)).toEqual({ dateRangeInvalid: 'End date cannot be before start date.' });
     });
+
+    describe('with allowToday', () => {
+      const buildTodayValidator = () =>
+        cmv.startDateTimeNotAfterEndDateTimeValidator('startDate', 'startTime', 'endDate', 'endTime', 'Range invalid', true);
+
+      const todayFormatted = (() => {
+        const d = new Date();
+        return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${d.getFullYear()}`;
+      })();
+
+      it('should flag startDatePast when start date is before today', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toContain('Date cannot be before');
+        expect(result.endDatePast).toBeUndefined();
+      });
+
+      it('should flag endDatePast when end date is before today', () => {
+        const form = buildGroup('01/01/2099', '8:00 AM', '01/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toContain('Date cannot be before');
+        expect(result.startDatePast).toBeUndefined();
+      });
+
+      it('should flag both dates when both are before today', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '06/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toContain('Date cannot be before');
+        expect(result.endDatePast).toContain('Date cannot be before');
+      });
+
+      it('should not flag dates when both are today', () => {
+        // 11:59 PM so the end-time-in-the-past check can't fire whatever time of day the suite runs at
+        const form = buildGroup(todayFormatted, '12:00 AM', todayFormatted, '11:59 PM');
+        expect(buildTodayValidator()(form)).toBeNull();
+      });
+
+      it('should flag endTimePast when the end time has already passed today', () => {
+        jasmine.clock().install();
+        jasmine.clock().mockDate(new Date(2099, 5, 15, 15, 0, 0));
+        try {
+          const form = buildGroup('06/15/2099', '7:00 AM', '06/15/2099', '8:00 AM');
+          const result = buildTodayValidator()(form);
+          expect(result.endTimePast).toBe('Time cannot be before 3:00 PM');
+          expect(result.endDatePast).toBeUndefined();
+        } finally {
+          jasmine.clock().uninstall();
+        }
+      });
+
+      it('should not flag endTimePast when the end date is past - the date error already says it', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2020', '9:00 AM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toContain('Date cannot be before');
+        expect(result.endTimePast).toBeUndefined();
+      });
+
+      it('should not flag endTimePast while the end time is empty', () => {
+        const form = buildGroup(todayFormatted, '12:00 AM', todayFormatted, '');
+        expect(buildTodayValidator()(form)?.endTimePast).toBeUndefined();
+      });
+
+      it('should return both endDatePast and dateRangeInvalid when end is past and before start', () => {
+        const form = buildGroup('01/01/2099', '8:00 AM', '01/01/2020', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.endDatePast).toBeDefined();
+        expect(result.dateRangeInvalid).toBe('Range invalid');
+      });
+
+      it('should still flag dateRangeInvalid when dates are future but end is before start', () => {
+        const form = buildGroup('06/01/2099', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.dateRangeInvalid).toBe('Range invalid');
+        expect(result.startDatePast).toBeUndefined();
+        expect(result.endDatePast).toBeUndefined();
+      });
+
+      it('should include formatted today date in the error message', () => {
+        const form = buildGroup('01/01/2020', '8:00 AM', '01/01/2099', '5:00 PM');
+        const result = buildTodayValidator()(form);
+        expect(result.startDatePast).toBe(`Date cannot be before ${todayFormatted}`);
+      });
+    });
   });
 
   describe('convertToMinutes', () => {
@@ -520,6 +603,7 @@ describe('CMValidators', () => {
       // The result depends on exact timing, so just verify it doesn't throw
       expect(result === null || result.pastDate === true).toBeTrue();
     });
+
   });
 
   describe('monthYearValidator', () => {

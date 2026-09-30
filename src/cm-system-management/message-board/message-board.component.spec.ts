@@ -3,12 +3,15 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EventEmitter } from '@angular/core';
-import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
+import moment from 'moment';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 
@@ -27,6 +30,8 @@ describe('MessageBoardComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItems: any;
   let mockAccessLogService: any;
+  let mockSpinner: jasmine.SpyObj<NgxSpinnerService>;
+  let mockLoaderService: { isLoading: BehaviorSubject<boolean> };
 
   const mockDefinitions = {
     Definitions: [
@@ -119,6 +124,10 @@ describe('MessageBoardComponent', () => {
       markTraversal: jasmine.createSpy('markTraversal'),
     };
 
+    mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
+    mockSpinner.getSpinner.and.returnValue(EMPTY);
+    mockLoaderService = { isLoading: new BehaviorSubject<boolean>(false) };
+
     mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of(mockDefinitions));
     mockMessageBoardService.deleteMessageBoardMessages.and.returnValue(of(true));
     mockMessageBoardService.getMessageBoardRecipient.and.returnValue(of(null));
@@ -131,6 +140,8 @@ describe('MessageBoardComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: LoaderService, useValue: mockLoaderService },
+        { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: OpenitemsService, useValue: mockOpenItems },
@@ -173,8 +184,8 @@ describe('MessageBoardComponent', () => {
       expect(component).toBeTruthy();
     });
 
-    it('should default selectedFilter to sentByYou', () => {
-      expect(component.selectedFilter()).toBe('sentByYou');
+    it('should default selectedFilter to all before ngOnInit narrows it for non-MBALL users', () => {
+      expect(component.selectedFilter()).toBe('all');
     });
 
     it('should default includeExpired to false', () => {
@@ -195,9 +206,16 @@ describe('MessageBoardComponent', () => {
       expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
-    it('should check MBALL security on init', () => {
+    it('should check MBALL security on init using the auth-functions-only overload (mirrors legacy HasFunctionSecurity)', () => {
       fixture.detectChanges();
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('MBALL');
+      // checkAuth=true, checkWorklist=false, checkEditFromView=false, moduleFunction=false
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'MBALL',
+        true,
+        false,
+        false,
+        false
+      );
     });
 
     it('should load messages on init', () => {
@@ -269,14 +287,22 @@ describe('MessageBoardComponent', () => {
       expect(component.isExpired({ EndDate: '1/1/2020' } as any)).toBeTrue();
     });
 
-    it('should return false when EndDate is today', () => {
-      const now = new Date();
-      const todayStr = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
-      expect(component.isExpired({ EndDate: todayStr } as any)).toBeFalse();
+    it('should combine EndDate and EndTime — expired when the time earlier today has passed', () => {
+      const past = new Date(Date.now() - 60 * 60 * 1000); // 1 hour ago
+      const endDate = `${past.getMonth() + 1}/${past.getDate()}/${past.getFullYear()}`;
+      const endTime = moment(past).format('h:mm A');
+      expect(component.isExpired({ EndDate: endDate, EndTime: endTime } as any)).toBeTrue();
+    });
+
+    it('should combine EndDate and EndTime — not expired when the time later today has not passed', () => {
+      const future = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+      const endDate = `${future.getMonth() + 1}/${future.getDate()}/${future.getFullYear()}`;
+      const endTime = moment(future).format('h:mm A');
+      expect(component.isExpired({ EndDate: endDate, EndTime: endTime } as any)).toBeFalse();
     });
 
     it('should return false when EndDate is in the future', () => {
-      expect(component.isExpired({ EndDate: '12/31/2099' } as any)).toBeFalse();
+      expect(component.isExpired({ EndDate: '12/31/2099', EndTime: '11:59 PM' } as any)).toBeFalse();
     });
   });
 
@@ -545,7 +571,7 @@ describe('MessageBoardComponent', () => {
       expect(component.messages().length).toBe(2);
     });
 
-    it('should not apply client-side expired filter for sentByYou (getAll=false)', () => {
+    it('should exclude expired messages client-side for sentByYou when includeExpired is false', () => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
       const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
@@ -560,7 +586,26 @@ describe('MessageBoardComponent', () => {
       component.includeExpired.set(false);
       component.loadMessages();
 
-      // Backend handles filtering for sentByYou; no client-side expired filter applied
+      // Client-side filter now enforces expiry for every filter, not just getAll=true
+      expect(component.messages().length).toBe(1);
+      expect(component.messages().some(m => m.Subject === 'Expired')).toBeFalse();
+    });
+
+    it('should include expired messages for sentByYou when includeExpired is true', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const expiredDateStr = `${yesterday.getMonth() + 1}/${yesterday.getDate()}/${yesterday.getFullYear()}`;
+
+      mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
+        Definitions: [
+          { Subject: 'Active', EndDate: '12/31/2099' },
+          { Subject: 'Expired', EndDate: expiredDateStr },
+        ],
+      }));
+      component.selectedFilter.set('sentByYou');
+      component.includeExpired.set(true);
+      component.loadMessages();
+
       expect(component.messages().length).toBe(2);
     });
 
@@ -615,8 +660,27 @@ describe('MessageBoardComponent', () => {
         message: testDef,
         recipients: [],
         isCreateMode: false,
+        viewOnly: false,
         id: 'sidebarMessageBoard',
       });
+    });
+
+    it('should open the panel in view-only mode when the "Sent to you" filter is active', () => {
+      component.selectedFilter.set('sentToYou');
+      const testDef = { ...mockDefinitions.Definitions[0], Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ viewOnly: true })
+      );
+    });
+
+    it('should open the panel in view-only mode for a message the user cannot modify', () => {
+      component.hasMBALL.set(false);
+      const testDef = { ...mockDefinitions.Definitions[0], From: { OID: 999 }, Recipients: [] };
+      component.openEditPanel(testDef as any);
+      expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ viewOnly: true })
+      );
     });
 
     it('should default to empty recipients array when definition has no Recipients', () => {
@@ -738,10 +802,21 @@ describe('MessageBoardComponent', () => {
     });
 
     it('should not change defaults when storedData is null', () => {
+      // `fixture.detectChanges()` in this describe's `beforeEach` already ran ngOnInit with the outer
+      // mock's `hasFunctionOrWorklistFunctionSecurity` returning true, so hasMBALL is true and
+      // selectedFilter stays at its field-initializer default ('all') rather than narrowing to
+      // 'sentByYou' — a null storedData must leave that untouched.
       spyOn(component as any, 'getStoredData').and.returnValue(null);
       component['assignDataFromStorage']();
-      expect(component.selectedFilter()).toBe('sentByYou');
+      expect(component.selectedFilter()).toBe('all');
       expect(component.includeExpired()).toBeFalse();
+    });
+
+    it('should fall back to sentByYou when restoring an "all" filter for a user without MBALL (Scenario 16)', () => {
+      component.hasMBALL.set(false);
+      spyOn(component as any, 'getStoredData').and.returnValue({ selectedFilter: 'all' });
+      component['assignDataFromStorage']();
+      expect(component.selectedFilter()).toBe('sentByYou');
     });
 
     it('should reopen sidebar when pendingEntry is present in stored state', () => {
@@ -752,6 +827,122 @@ describe('MessageBoardComponent', () => {
       expect(mockSidebarCommentService.setMessageBoardFormSnapshot).toHaveBeenCalledWith(snapshot);
       expect(mockSidebarCommentService.setMessageBoardSidebarStatus).toHaveBeenCalledWith(true);
       expect(mockSidebarCommentService.setMessageBoardDetails).toHaveBeenCalled();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // isSentToCurrentUser (private) — AB#1764753
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('isSentToCurrentUser', () => {
+    // mockAuthService.getUser() returns { OID: 100 }
+    beforeEach(() => fixture.detectChanges());
+
+    it('should return false when the user is the author (regardless of recipient status)', () => {
+      const msg = { From: { OID: 100 }, SendToAll: true, Recipients: [] } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return true when SendToAll is true and the user is not the author', () => {
+      const msg = { From: { OID: 999 }, SendToAll: true, Recipients: [] } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeTrue();
+    });
+
+    it('should return true when the user is an explicit recipient and not the author', () => {
+      const msg = {
+        From: { OID: 999 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 100 } }],
+      } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeTrue();
+    });
+
+    it('should return false when not the author, not SendToAll, and not in Recipients', () => {
+      const msg = {
+        From: { OID: 999 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 200 } }],
+      } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return false when not the author and Recipients is undefined', () => {
+      const msg = { From: { OID: 999 }, SendToAll: false } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return false when not the author and Recipients is an empty array', () => {
+      const msg = { From: { OID: 999 }, SendToAll: false, Recipients: [] } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+
+    it('should return false when the user is both the author and an explicit recipient (author wins)', () => {
+      const msg = {
+        From: { OID: 100 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 100 } }],
+      } as any;
+      expect(component['isSentToCurrentUser'](msg)).toBeFalse();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // isViewOnly – ALL-tab fix (AB#1764753)
+  // ─────────────────────────────────────────────────────────────────────────────
+  describe('isViewOnly – ALL-tab received-message guard (AB#1764753)', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('should be view-only in ALL tab for a broadcast message the user did not author', () => {
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 999 }, SendToAll: true, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should be view-only in ALL tab for an explicitly targeted message the user did not author', () => {
+      component.selectedFilter.set('all');
+      const msg = {
+        From: { OID: 999 },
+        SendToAll: false,
+        Recipients: [{ Recipient: { OID: 100 } }],
+      } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should NOT be view-only in ALL tab for a message the user authored (Edit/Delete available)', () => {
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeFalse();
+    });
+
+    it('should be view-only in ALL tab even for an MBALL user who is a recipient but not the author', () => {
+      // hasMBALL is already true (set in beforeEach via mockAuthService)
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 999 }, SendToAll: true, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should NOT be view-only in ALL tab for an MBALL user who IS the author', () => {
+      component.selectedFilter.set('all');
+      const msg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeFalse();
+    });
+
+    it('should be view-only in SENT TO YOU tab regardless of authorship (existing guard unchanged)', () => {
+      component.selectedFilter.set('sentToYou');
+      const ownMsg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(ownMsg)).toBeTrue();
+    });
+
+    it('should be view-only in SENT BY YOU tab for a message the user cannot modify (no MBALL, not author)', () => {
+      component.selectedFilter.set('sentByYou');
+      component.hasMBALL.set(false);
+      const msg = { From: { OID: 999 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeTrue();
+    });
+
+    it('should NOT be view-only in SENT BY YOU tab for the author with MBALL', () => {
+      component.selectedFilter.set('sentByYou');
+      const msg = { From: { OID: 100 }, SendToAll: false, Recipients: [] } as any;
+      expect(component.isViewOnly(msg)).toBeFalse();
     });
   });
 

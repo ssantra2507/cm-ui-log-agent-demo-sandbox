@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import moment from 'moment';
 import {
   MsgBoardMessageDefinition,
   MsgBoardMessageDefinitions,
@@ -40,7 +41,7 @@ export class MessageBoardService {
   saveMessageBoardMessage(message: MsgBoardMessageDefinition, clientDateTime: Date): Observable<boolean> {
     const payload = {
       message,
-      clientDateTime: clientDateTime.toISOString(),
+      clientDateTime: moment(clientDateTime).format('M/D/YYYY HH:mm:ss'),
     };
     return this.http.post<boolean>(`${this.baseUrl}/api/MessageBoard/save`, payload);
   }
