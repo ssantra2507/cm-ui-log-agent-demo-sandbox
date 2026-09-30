@@ -94,6 +94,7 @@ export const emptyRecordDeleteState = (): RecordDeleteState => {
     patientDOB: '',
     patientMRN: '',
     selectedNodeKey: '',
+    expandedNodeKeys: [],
     selectedRowIndex: -1,
     source: 'none',
     scope: null,
@@ -222,6 +223,26 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   @Output() deleteSucceeded = new EventEmitter<void>();
 
   @ViewChild(PdmRecordTreeComponent) private recordTree?: PdmRecordTreeComponent;
+
+  /**
+   * The expand/collapse snapshot handed down from `restoredState`, held until `loadTree`'s restore
+   * branch can apply it (AB#1766513) — the tree itself refetches on every mount, so this can only be
+   * applied once the freshly-rebuilt nodes exist, mirroring how `selectedNodeKey` is re-applied via
+   * `selectNodeByKey` in that same branch. `[]` on a fresh (non-restored) open, which is a no-op for
+   * `PdmRecordTreeComponent.applyExpandedKeys`.
+   */
+  private restoredExpandedKeys: string[] = [];
+
+  /**
+   * The in-flight `loadTree` request, held so a second call (e.g. a fast navigate-away-and-back that
+   * remounts this tab before the first request's response has landed) can cancel it explicitly rather
+   * than leaving it to resolve later and mutate `tree`/selection state out from under whatever the
+   * second call already set up. Unlike every other subscription on this tab, this one is **not** routed
+   * through `subSink` for that reason — `subSink` only unsubscribes wholesale on `ngOnDestroy`, which is
+   * too late to stop an earlier call's response from landing in between two calls on the *same*
+   * instance (a tab that stays mounted across an in-page tab switch, unlike a full pill teardown).
+   */
+  private treeLoadSubscription?: Subscription;
 
   private readonly router = inject(Router);
   private readonly recordDelete = inject(RecordDeleteDataService);
@@ -684,7 +705,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     // (`onDeleteSucceeded`), so nothing is re-selected there — which is the intended behaviour.
     const rowIndex = this.selectedRowIndex();
 
-    this.subSink.sink = this.recordDelete.getRecordTree(patientOID).subscribe({
+    // Cancel a still-in-flight previous call before starting this one — see the field's own doc.
+    this.treeLoadSubscription?.unsubscribe();
+    this.treeLoadSubscription = this.recordDelete.getRecordTree(patientOID).subscribe({
       next: (payload) => {
         this.loadingTree.set(false);
         this.tree.set(payload ?? null);
@@ -710,6 +733,26 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           // see `selectDefaultNode()`'s own doc comment), so the pane is never blank before the user has
           // clicked anything.
           this.recordTree?.selectDefaultNode();
+        }
+        // AB#1766513: applied LAST, deliberately after selection restore, not before. `selectNodeByKey`
+        // above calls `expandAncestorsOf`, which unconditionally forces every root open (its own,
+        // pre-existing contract: a restored selection must never come back hidden inside a collapsed
+        // ancestor) — running that first and this after means this is the one that actually sticks, so
+        // a root the user explicitly collapsed (Collapse All) doesn't get silently re-opened by the
+        // selection restore that happens to run after it. Safe to apply last even when the selection is
+        // nested deep: whichever ancestors were open when the user selected that node are exactly the
+        // ancestors this snapshot already has recorded as expanded (selecting a node only ever happens
+        // while it — and therefore its whole ancestor chain — is visible), so this never re-collapses an
+        // ancestor `expandAncestorsOf` just opened for a real reason. Gated on `options.reselect` (never
+        // a fresh patient selection) precisely so `applyExpandedKeys` never has to guess whether an empty
+        // `restoredExpandedKeys` means "nothing persisted yet" or "the user collapsed everything" — only
+        // a genuine restore reaches it at all.
+        if (options.reselect) {
+          this.recordTree?.applyExpandedKeys(this.restoredExpandedKeys);
+          // Re-confirms the just-restored expansion (and selection) immediately, rather than leaving
+          // the shell's persisted snapshot stale until the user's next unrelated interaction happens to
+          // call `emitState()` again.
+          this.emitState();
         }
         this.cd.detectChanges();
       },
@@ -1472,6 +1515,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       patientDOB: this.patientDOB(),
       patientMRN: this.patientMRN(),
       selectedNodeKey: this.selectedNodeKey(),
+      // Read fresh off the tree every time rather than cached: `expandAll`/`collapseAll`/an individual
+      // node's own chevron never touch a signal on this component, only `PdmRecordTreeComponent`'s own
+      // `nodes()` — this is the one place that state gets pulled into what the shell persists (AB#1766513).
+      expandedNodeKeys: this.recordTree?.getExpandedKeys() ?? [],
       selectedRowIndex: this.selectedRowIndex(),
       source: this.source(),
       // The resolved scope, so the D-3 line and Delete are correct the instant the pill reopens rather
@@ -1502,6 +1549,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.patientDOB.set(`${state?.patientDOB ?? ''}`);
     this.patientMRN.set(`${state?.patientMRN ?? ''}`);
     this.selectedNodeKey.set(`${state?.selectedNodeKey ?? ''}`);
+    this.restoredExpandedKeys = Array.isArray(state?.expandedNodeKeys)
+      ? state.expandedNodeKeys.map((key) => `${key}`)
+      : [];
     this.selectedRowIndex.set(Number(state?.selectedRowIndex) >= 0 ? Number(state.selectedRowIndex) : -1);
     this.source.set(
       state?.source === 'tree' || state?.source === 'list' || state?.source === 'none' ? state.source : 'none'

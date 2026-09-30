@@ -254,6 +254,16 @@ export class PdmRecordTreeComponent {
   @Output() openEpisodeRequested = new EventEmitter<EpisodeSelection>();
 
   /**
+   * Any node's `expanded` flag changed — Expand All / Collapse All ({@link setExpandedAll}) or an
+   * individual node's own chevron (`(onNodeExpand)`/`(onNodeCollapse)` on `<p-tree>` in the template).
+   * Carries no payload; the consuming tab reads the current shape back via {@link getExpandedKeys} and
+   * re-emits its own state (AB#1766513) so a pill round-trip persists whichever nodes were actually
+   * left open, rather than the tree silently snapping back to its first-load default on the next
+   * restore.
+   */
+  @Output() expandStateChanged = new EventEmitter<void>();
+
+  /**
    * The underlying PrimeNG `Tree`, needed only to correct its own single-selection toggle-off — see
    * {@link onTreeSelectionChange}.
    */
@@ -602,6 +612,65 @@ export class PdmRecordTreeComponent {
         const children = (node.children ?? []) as RecordTreeNode[];
         if (children.length > 0) {
           node.expanded = expanded;
+          walk(children);
+        }
+      }
+    };
+    walk(this.nodes());
+    this.nodes.set([...this.nodes()]);
+    this.expandStateChanged.emit();
+  }
+
+  /**
+   * Snapshot of every currently-expanded node's key, parent and child, any depth — the read half of the
+   * AB#1766513 round-trip. Leaves are never included: they carry no `children` and so never carry
+   * `expanded` either (see {@link setExpandedAll}'s own `children.length > 0` guard), which keeps this
+   * symmetric with what {@link applyExpandedKeys} can ever restore.
+   */
+  getExpandedKeys(): string[] {
+    const keys: string[] = [];
+    const walk = (nodes: RecordTreeNode[]): void => {
+      for (const node of nodes) {
+        const children = (node.children ?? []) as RecordTreeNode[];
+        if (children.length > 0) {
+          if (node.expanded) {
+            keys.push(node.key ?? '');
+          }
+          walk(children);
+        }
+      }
+    };
+    walk(this.nodes());
+    return keys;
+  }
+
+  /**
+   * Restores a previously-captured {@link getExpandedKeys} snapshot onto the current tree — the write
+   * half of the AB#1766513 round-trip. Called only from the tab's own restore path, **after** the
+   * `[tree]` setter has already applied its first-load default, so this is what actually overrides that
+   * default with what the user had left open.
+   *
+   * **Deliberately unconditional on `keys.length` — an empty array is a real, distinct value, not
+   * "nothing to restore".** `getExpandedKeys()` returns `[]` for a tree the user fully collapsed
+   * (nothing is expanded, root included), which is exactly as valid a snapshot as a non-empty one. An
+   * earlier version of this method treated `keys.length === 0` as "no snapshot, keep the default" to
+   * protect a genuinely first-ever load — but that guard cannot tell "never persisted" apart from
+   * "persisted, and it's legitimately empty", so it silently discarded a full Collapse All on every
+   * restore (reported live: Collapse All, navigate away, come back — tree is expanded again). The
+   * caller already draws that distinction correctly — this is only ever invoked on `options.reselect`
+   * (an actual restore), never on a fresh patient selection — so this method can, and must, apply
+   * whatever it is given without guessing further.
+   *
+   * Same fresh-array re-set as {@link setExpandedAll}, for the same reason: `expanded` is mutated on
+   * objects PrimeNG already holds, so the `[value]` binding needs a new array reference to notice.
+   */
+  applyExpandedKeys(keys: string[] | null | undefined): void {
+    const keySet = new Set(Array.isArray(keys) ? keys : []);
+    const walk = (nodes: RecordTreeNode[]): void => {
+      for (const node of nodes) {
+        const children = (node.children ?? []) as RecordTreeNode[];
+        if (children.length > 0) {
+          node.expanded = keySet.has(node.key ?? '');
           walk(children);
         }
       }
