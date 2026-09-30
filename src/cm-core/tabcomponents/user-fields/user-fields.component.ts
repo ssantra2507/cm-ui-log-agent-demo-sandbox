@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { SubSink } from 'subsink';
 import { Router } from '@angular/router';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { from } from 'linq-to-typescript';
@@ -413,9 +413,41 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       return this.formRawData;
     }
 
-    this.coreService.buildExtScreenData(this.theForm, this.theModel, this.formRawData);
+    this.coreService.buildExtScreenData(this.theForm, this.theModel, this.formRawData, this.getHiddenTabControls());
 
     return this.formRawData;
+  }
+
+  /**
+   * Collects the controls of fields inside a tab hidden by a rule. Formly unregisters them from theForm when the tab's
+   * hideExpression turns true, so without this their values (resetOnHide is off) are silently left out of the save -
+   * and a rule-driving field inside the tab is then blank on reload, so the onload rule no longer hides the tab.
+   * Fields that are themselves invisible are skipped - buildExtScreenData already saves those from the model.
+   * @returns detached controls keyed by FieldID
+   */
+  private getHiddenTabControls(): Map<string, AbstractControl> {
+    const detached = new Map<string, AbstractControl>();
+    const collect = (field: FormlyFieldConfig): void => {
+      const key = field?.key;
+      if (
+        typeof key === 'string' &&
+        field.formControl &&
+        !this.theForm.get(key) &&
+        this.theModel?.isVisible?.get(key) !== false
+      ) {
+        detached.set(key, field.formControl);
+      }
+      // Grid rows are keyed by row index - the grid's own FormArray carries them
+      if (!field?.fieldArray) {
+        field?.fieldGroup?.forEach(collect);
+      }
+    };
+    try {
+      this.fields?.flat().forEach(collect);
+    } catch (error) {
+      console.error('[userFieldsData] Could not collect hidden-tab fields', error);
+    }
+    return detached;
   }
 
   /**
