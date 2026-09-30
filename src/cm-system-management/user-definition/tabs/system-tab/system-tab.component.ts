@@ -1,11 +1,15 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
+  inject,
   Input,
+  OnChanges,
   Output,
+  SimpleChanges,
   ViewChild,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -13,7 +17,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { SystemSecurityTreeComponent } from 'src/cm-core/system-security/public_api';
 import {
   UserDefnRecord,
-  UserDefnSystemSecurity, 
+  UserDefnSystemSecurity,
   UserDefnTreeNodeDefinition,
 } from 'src/cm-model/user-definition';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
@@ -48,7 +52,8 @@ import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/
  * {@link syncSelectAllOnLoad} extends rule 1 to a record that *arrives* with System Manager set, where the
  * parent patches `SecurityOIDs` to `[]` (there is nothing else to patch — legacy stored only OID 1 on such a
  * record). Without it the tree would render empty next to a ticked box, and rule 2 would then hand that
- * empty list to the save.
+ * empty list to the save. It runs once from `ngAfterViewInit`, and again on every `refreshTrigger` bump —
+ * the second path is what covers Duplicate, whose `forkJoin` source load resolves after the view-init pass.
  *
  * The tree itself is excluded from the Seeker branch (`excludedNamePrefixes`): Seeker is out of scope for
  * this migration. An excluded security the record already holds is still round-tripped, so hiding the
@@ -63,8 +68,10 @@ import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/
   imports: [CommonModule, ReactiveFormsModule, SystemSecurityTreeComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefnRecord> {
+export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefnRecord> implements OnChanges {
   readonly testIds = UserDefinitionTestIds.systemTab;
+
+  private readonly cdRef = inject(ChangeDetectorRef);
 
   @Input() securities: UserDefnSystemSecurity[] = [];
   @Input() treeDefinitions: UserDefnTreeNodeDefinition[] = [];
@@ -82,8 +89,33 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
    */
   @Input() hasPasswordSecurityOnly = false;
 
+  /**
+   * Bumped by the parent (`formPatchRevision`) after every `patchForm()` — including the Duplicate flow's
+   * `forkJoin({target, source})` load, which resolves after this tab's own `ngAfterViewInit` has already
+   * run its one-shot {@link syncSelectAllOnLoad} check. Without this, a duplicated record whose source had
+   * System Manager checked patches `SystemManager: true` too late for that one-shot check to see it, and
+   * the tree renders unticked next to a ticked box.
+   */
+  @Input() set refreshTrigger(value: number) {
+    if (value > 0) {
+      setTimeout(() => this.syncSelectAllOnLoad());
+    }
+  }
+
   /** Raised with the offending node name so the parent shows legacy's incomplete-tree modal. */
   @Output() treeBuildIncomplete = new EventEmitter<string>();
+
+  /**
+   * The reference-data load (`securities`/`treeDefinitions`) is a separate HTTP round trip from the user
+   * load that drives `refreshTrigger`, so either can resolve second. When reference data is the one that
+   * lands last, the tree does not even exist to read `visibleSecurityOIDs()` from at the time
+   * `refreshTrigger` fired — so this input change is the sync's other trigger, covering that ordering.
+   */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes?.securities || changes?.treeDefinitions) {
+      setTimeout(() => this.syncSelectAllOnLoad());
+    }
+  }
 
   /**
    * The rendered tree, for its `visibleSecurityOIDs()`. Optional on purpose: the tree is not rendered for a
@@ -158,7 +190,15 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
     this.grantAllVisibleSecurities(false);
   }
 
-  /** Writes the tree's whole visible OID set onto `SecurityOIDs`. No-op until the tree has built. */
+  /**
+   * Writes the tree's whole visible OID set onto `SecurityOIDs`. No-op until the tree has built.
+   *
+   * `markForCheck()` matters here specifically: every caller of this method runs from a `setTimeout`
+   * (`ngAfterViewInit`, `refreshTrigger`, `ngOnChanges`'s deferred re-check) rather than from a template
+   * event bound to this OnPush component, so nothing else schedules the check that would let the tree's
+   * `[selectedSecurityOIDs]` binding (a plain `theForm.get(...)` read, not a signal) pick up the new value
+   * — the FormControl updates but the checkboxes stay visually unticked without it.
+   */
   private grantAllVisibleSecurities(markDirty: boolean): void {
     const control = this.theForm?.get('SecurityOIDs');
     const oids = this.treeSecurityOIDs();
@@ -169,6 +209,7 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
     if (markDirty) {
       control.markAsDirty();
     }
+    this.cdRef.markForCheck();
   }
 
   /**

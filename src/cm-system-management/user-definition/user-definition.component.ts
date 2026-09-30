@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -324,7 +324,8 @@ export class UserDefinitionComponent
     helpService: HelpService,
     toastService: ToastNotificationService,
     private readonly userDefinitionService: UserDefinitionService,
-    private readonly dashboardService: DashboardService
+    private readonly dashboardService: DashboardService,
+    private readonly location: Location
   ) {
     super(
       authenticationService,
@@ -1449,6 +1450,7 @@ export class UserDefinitionComponent
     if (this.loadedUser) {
       this.loadedUser = { ...this.loadedUser, OID: this.userOID };
     }
+    this.rewriteURL();
     this.theData = { ...this.theData, OID: this.userOID, user: this.loadedUser ?? undefined };
     this.isDeactivated.set(`${this.headerForm?.get('UserID')?.value ?? ''}` === '');
     this.newPassword = null;
@@ -1460,6 +1462,32 @@ export class UserDefinitionComponent
     // noAccessLog: the Create/Modify entry was already posted before the call (CF-034).
     this.afterSuccessfulSave(true, !saveAndClose, false, null);
     this.cd?.detectChanges();
+  }
+
+  /**
+   * Rewrites the trailing `/0` in the address bar to the OID a first Save just allocated, and updates this
+   * pill's stored `route`/`componentKey` to match — the same pattern `avoidable-denied.component.ts` and
+   * `support-services-entry.component.ts` use for their own OID-in-path routes.
+   *
+   * Without this, the URL and this pill's stored `Route` both stay `/user-definition/DP/0` after Save.
+   * `OpenComponent.getOrInitializePill` matches an existing pill **by route before componentKey**
+   * (`opencomponent.ts`), so the next time the list's New button navigates to that same `/DP/0` path — for
+   * a second, genuinely new record, without closing the first — it resolves back to THIS pill instead of
+   * opening a blank one. `Location.go` rewrites history in place rather than `router.navigate`, so this
+   * never re-triggers `ngOnInit`/a reload on the record that just saved.
+   */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router.parseUrl(this.router.url);
+    const segments = currentUrlTree.root.children.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+
+    segments[segments.length - 1].path = `${this.userOID}`;
+    const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${this.userOID}`;
+    const newUrl = this.router.serializeUrl(currentUrlTree);
+    this.updateMyFooter({ route: newUrl, componentKey });
+    this.location.go(newUrl);
   }
 
   /**

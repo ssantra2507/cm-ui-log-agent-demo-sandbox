@@ -246,6 +246,7 @@
                     [treeDefinitions]="treeDefinitions()"
                     [excludedNamePrefixes]="excludedTreeBranches"
                     [hasPasswordSecurityOnly]="hasPasswordSecurityOnly()"
+                    [refreshTrigger]="formPatchRevision()"
                     (treeBuildIncomplete)="onTreeBuildIncomplete($event)"
                   ></cm-user-definition-system-tab>
                 </sympl-tab>
