@@ -3430,7 +3430,7 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.MPS,
-          }
+          },
           {
             FunctionCode: MidasFunctions.NHSN,
           },
