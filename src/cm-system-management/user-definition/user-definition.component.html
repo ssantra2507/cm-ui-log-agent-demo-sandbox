@@ -19,8 +19,10 @@
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header
         [title]="pageTitle()"
+        [showComments]="true"
         [showHelp]="true"
         helpDocumentKey=""
+        (toggleComments)="toggleCommentSidebar()"
         [attr.data-testid]="testIds.header"
       ></cm-form-header>
 
@@ -169,13 +171,6 @@
                   [attr.data-testid]="testIds.activate"
                 ></sympl-tertiary-button>
                 }
-                <sympl-secondary-button
-                  icon="si-message-square"
-                  text="Comments"
-                  aria-label="Open Comments Panel"
-                  (click)="toggleCommentSidebar()"
-                  [attr.data-testid]="testIds.comments"
-                ></sympl-secondary-button>
               </div>
             </div>
           </div>

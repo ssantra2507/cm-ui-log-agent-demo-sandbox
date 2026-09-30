@@ -26,7 +26,6 @@ export const UserDefinitionTestIds = {
     lockMessage: 'user-definition-lock-message',
     deactivate: 'user-definition-deactivate',
     activate: 'user-definition-activate',
-    comments: 'user-definition-comments',
     help: 'user-definition-help',
     name: 'user-definition-name',
     userId: 'user-definition-user-id',
