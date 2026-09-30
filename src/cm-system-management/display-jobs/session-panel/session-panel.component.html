@@ -39,8 +39,12 @@
         <!--
           Hidden, not disabled, when the target form's function code is unknown or not held (CF-026): a
           permanently disabled link advertises a capability that is not there.
+
+          The predicate was inverted here until User Definition (18.20) landed — it rendered the link
+          exactly when the capability was absent, and the click emitted an event the host did not handle.
+          Now that DP exists and the host navigates, the guard reads the way its own comment describes.
         -->
-        @if (!canOpenUserDefinition) {
+        @if (canOpenUserDefinition) {
           <sympl-tertiary-button
             type="button"
             text="Open User Definition"

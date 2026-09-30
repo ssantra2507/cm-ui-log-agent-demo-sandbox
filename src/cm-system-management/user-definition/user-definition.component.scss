@@ -1,0 +1,760 @@
+/*
+ * User Definition detail — page frame and tab chrome.
+ *
+ * Copied from the closest sibling, system-security.component.scss: same composition (ViewEncapsulation.None
+ * + Alloy <sympl-tabs> + cm-form-footer + the shared security trees), so the same chain applies. Page ->
+ * content -> padding-content scrolls as one, with the scrollbar at the page edge rather than inside the
+ * tabs.
+ *
+ * Everything is scoped under `.user-definition-page` on purpose: this component is ViewEncapsulation.None
+ * (required to reach inside Alloy's shadow-less <sympl-tabs> internals), so an unscoped rule here would
+ * leak to every screen in the app. For the same reason there is no `::ng-deep` anywhere below — Angular
+ * emits None styles verbatim, and a surviving `::ng-deep` makes the selector invalid and drops the rule.
+ */
+
+/*
+ * The routed host element. Angular leaves custom elements `display: inline`, so without a rule here the
+ * page's flex chain has no sized parent to hang off. Styled by element selector rather than `:host`
+ * because this component is ViewEncapsulation.None; it stays scoped to this screen either way.
+ *
+ * The bound is `height: 100%` restated as a `max-height`, not a bare `calc()` the fragment invents: the
+ * app's `.content-wrapper` is `calc(100dvh - 85px)` (header + pill bar), but any ancestor resolving to
+ * `auto` would turn this into a content-sized box, the chain below would have nothing definite to shrink
+ * against, and the footer strip would end up below the fold. Restating it guarantees a definite height
+ * either way. This replaces the previous `height: calc(100dvh - 10rem)` on the inner wrapper, which is the
+ * height-arithmetic antipattern `feedback_no_height_arithmetic.md` records.
+ */
+cm-user-definition {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+}
+
+.user-definition-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  /*
+   * NOT a page-level scroll container: the page itself no longer scrolls. The header-field card is fixed
+   * to its own content height; the tabset card below it takes the rest of the space and is where
+   * `min-height: 0` bottoms out. There is no scrollbar at `.sympl-tabs__content` either — the ONLY
+   * scrolling in this screen happens inside each tab's own `cm-access-grid`, in its fixed 18rem box
+   * (access-grid.component.scss). A tab with no grid (e.g. a tab whose content overflows the remaining
+   * space) simply clips rather than gaining a second scrollbar stacked on top of the grid's own one.
+   */
+  .user-definition-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .padding-content {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      /*
+       * The page gutter. Every page-level component defines its own copy — 3.5rem is the app-wide value
+       * used by Dictionary Maintenance, DataVision and File Structure Explorer.
+       */
+      padding-left: 3.5rem !important;
+      padding-right: 3.5rem !important;
+      /* The gap between the tabset card's bottom edge and the footer strip below it. */
+      padding-bottom: 0.75rem;
+    }
+  }
+
+  .form-top-bar {
+    flex: 0 0 auto;
+  }
+
+  .form-background {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .form-area {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  }
+
+  /*
+   * The header-field card sizes to its one row; only the tabset card takes the leftover space. Its own
+   * `.form-area` overflow stays `visible` (not the `hidden` the generic rule above sets) — `cm-dictionary`
+   * (Employee/Provider) opens a search popover UNDER the field, and `hidden` here would clip it.
+   */
+  .user-definition__header-card {
+    flex: 0 0 auto;
+    overflow: visible;
+    padding: 0.5rem 0;
+
+    .form-area {
+      flex: 0 0 auto;
+      overflow: visible;
+    }
+  }
+
+  /*
+   * CSS Grid layout for header fields. Each input and its error message occupy the same column, ensuring
+   * error text appears directly below its corresponding input. The checkbox and action buttons span both
+   * rows (inputs + errors) and align with the input baselines.
+   *
+   * Grid structure:
+   * - Columns: name | userId | password | employee | provider | checkbox | actions
+   * - Row 1: input fields (label + input)
+   * - Row 2: error messages (or empty space to maintain alignment)
+   * - Checkbox and actions span rows 1-2
+   */
+  .user-definition__header-grid {
+    display: grid;
+    grid-template-columns:
+      [name-start] minmax(10rem, 15rem) [name-end userId-start] minmax(6.5rem, 9rem) [userId-end password-start]
+      minmax(8rem, 10rem) [password-end employee-start] minmax(9rem, 12rem) [employee-end provider-start]
+      minmax(8rem, 10rem) [provider-end checkbox-start] auto [checkbox-end actions-start] 1fr [actions-end];
+    grid-template-rows: [inputs] auto [errors] auto;
+    column-gap: 0.75rem;
+    align-items: end; /* Aligns all row 1 items (inputs, checkbox, buttons) at their bottom edge */
+  }
+
+  /*
+   * Grid field (label + input) - sits in row 1. Each field is a column, label above input.
+   */
+  .user-definition__grid-field {
+    display: flex;
+    flex-direction: column;
+    grid-row: inputs;
+
+    &--name {
+      grid-column: name;
+    }
+    &--userId {
+      grid-column: userId;
+    }
+    &--password {
+      grid-column: password;
+    }
+    &--employee {
+      grid-column: employee;
+    }
+    &--provider {
+      grid-column: provider;
+    }
+  }
+
+  /*
+   * Grid error - sits in row 2, same column as its corresponding field. Always present (even when empty)
+   * so error text appearing/disappearing never shifts the input controls. Height matches one line of
+   * .text-invalid + its pt-1 top padding.
+   */
+  .user-definition__grid-error {
+    display: flex;
+    flex-direction: column;
+    grid-row: errors;
+    min-height: 1.5rem;
+
+    &--name {
+      grid-column: name;
+    }
+    &--userId {
+      grid-column: userId;
+    }
+    &--password {
+      grid-column: password;
+    }
+    &--employee {
+      grid-column: employee;
+    }
+    &--provider {
+      grid-column: provider;
+    }
+  }
+
+  /*
+   * The inline message row shared by Name's and User ID's invalid state. `.text-invalid` alone is just
+   * typography/color (styles.scss); the vertical padding is local, since the shared `.pt-1` Bootstrap
+   * utility only ever added padding-top, which is why the message previously sat flush against the input
+   * above it with nothing below it either.
+   */
+  .user-definition__field-invalid-info {
+    display: block;
+    padding: 0.25rem 0 0.5rem;
+  }
+
+  /*
+   * The duplicate-name info line ("Name already exists. You can still use it.") — shares the error slot's
+   * grid cell but is not an error: legacy allows the duplicate, it only warns, so this is styled off the
+   * tertiary-CTA text token rather than `.text-invalid`. Unlike the invalid-info rule above, this one
+   * keeps its icon, so it needs its own flex row.
+   */
+  .user-definition__name-duplicate-info {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0 0.5rem;
+    color: var(--alloy-comp-color-action-tertiarycta-text-default);
+
+    /*
+     * `sympl-icon` is an unstyled custom element (shrink-to-fit inline by default, same gap
+     * `.sympl-virtual-checkbox__box` documents above) with its own internal line-height taller than the
+     * text sitting next to it, which pushes it visually above the message's baseline despite the flex
+     * row's own `align-items: center`. Sizing it to one line-height and centering ITS content the same
+     * way settles it back onto the text.
+     */
+    sympl-icon {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      line-height: 1;
+      color: var(--alloy-comp-color-action-tertiarycta-text-default);
+    }
+  }
+
+  /*
+   * Checkbox - sits in row 1 (inputs row), aligns with input baselines via grid's align-items: end.
+   */
+  .user-definition__grid-checkbox {
+    grid-column: checkbox;
+    grid-row: inputs;
+  }
+
+  /*
+   * Action buttons - sit in row 1 (inputs row), pushed to the right via 1fr column, align with input baselines.
+   */
+  .user-definition__grid-actions {
+    grid-column: actions;
+    grid-row: inputs;
+    justify-self: end; /* Push buttons to the right edge of the 1fr column */
+  }
+
+  /*
+   * Action buttons (Deactivate/Comments). Icon/label gap and padding tightened on the Alloy button's own
+   * --sm class (light DOM, no ::ng-deep needed) to save horizontal space.
+   */
+  .user-definition__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+
+    .sympl-tertiary-button--sm,
+    .sympl-secondary-button--sm {
+      column-gap: 0.25rem;
+      padding: 0.375rem 0.625rem;
+    }
+  }
+
+  .user-definition__body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .bottom-buttons {
+    flex: 0 0 auto;
+  }
+
+  /*
+   * cm-form-footer's template positions its action band with Bootstrap's bare `.position-absolute` (no
+   * offsets), which only renders correctly in a static-flow page. This shell is a flex column, so the band
+   * goes back into flow: that gives the footer host real height, the scroll container above gets the rest,
+   * and the strip stays visible. Deliberately without `::ng-deep` — see the file header.
+   */
+  cm-form-footer {
+    flex: 0 0 auto;
+
+    .position-absolute,
+    .global-actions {
+      position: static !important;
+    }
+
+    /*
+     * `.lower-button-bar` also carries styles.scss's global `body.sidebar-is-open` rule
+     * (`width: 75%; right: 25%`), written for a footer that is still `position: absolute` against the full
+     * page. Here it is already static inside a container whose own ancestor shrinks to 75% when Favorites
+     * is open, so the global 75% compounded on top of that and left the buttons short of the sidebar edge.
+     */
+    .lower-button-bar {
+      width: 100% !important;
+      left: auto !important;
+      right: auto !important;
+    }
+    .padding-right {
+      padding-right: 1.5rem !important;
+    }
+  }
+
+  .tabs-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0;
+    overflow: hidden;
+  }
+
+  .user-definition__footer {
+    flex: 0 0 auto;
+  }
+
+  /*
+   * Tab chrome — bold label + 2px underline on the active tab, regular + 1px on the rest, hover fill on
+   * the inactive tabs only. The tokens are Alloy's own (`border-strong` for the active underline,
+   * `background-primary-light` for hover) rather than a second set that only looks close. What is local is
+   * the layout (flex chain, header padding, no inner scroll) and the one deviation from Alloy: the active
+   * tab takes no fill.
+   */
+  sympl-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+
+    .sympl-tabs__header__container {
+      padding-left: 1rem;
+      flex: 0 0 auto;
+    }
+
+    /*
+     * NOT a scroll owner. Each grid inside a tab (`cm-access-grid`) already scrolls itself in its own
+     * fixed 18rem box — a second scrollbar here, above content that already scrolls internally, is the
+     * "scroll within a scroll" look the redundant outer bar produced. `min-height: 0` still matters: it
+     * lets this box shrink to the space left by the header card and the tab strip rather than growing past
+     * the viewport, it just no longer needs its own scrollbar to do it.
+     */
+    .sympl-tabs__content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /*
+     * The real `<sympl-tab>` custom element TAG (not to be confused with the `.sympl-tab`/`.sympl-tab--
+     * selected` CLASSES, which land on the `<sympl-segment>` it wraps) is left unstyled by Alloy and
+     * defaults to `display: inline; height: 0`, same "unstyled custom element" gap as `cm-user-definition`
+     * and `cm-user-definition-system-tab` below. An inline box passes no height to its children at all, so
+     * without this rule the bounded 312px-ish `.sympl-tabs__content` box above never reaches the
+     * `<sympl-segment>` panel or anything projected inside it — the security tree's own `overflow: auto`
+     * then has nothing bounded to scroll within, and its content just grows past the viewport instead.
+     *
+     * `:has(.sympl-tab--selected)`, not the bare tag: ALL SEVEN `<sympl-tab>` wrappers exist in the DOM at
+     * once (one per tab, Alloy toggles visibility by hiding the *inner* `<sympl-segment>` rather than the
+     * outer tag), and the outer tag itself carries no class of its own to distinguish the active one. A
+     * bare `sympl-tab { height: 100% }` sized every one of them to the full panel height regardless of
+     * visibility, and since they are plain block boxes they stack in normal flow — seven panels' worth of
+     * height inside `.sympl-tabs__content`, which is exactly the "page-level scroll came back" regression
+     * this selector avoids by only sizing the one wrapper that actually contains the selected panel.
+     */
+    sympl-tab:has(.sympl-tab--selected) {
+      /*
+       * `display: flex`, not `block`: the `<sympl-segment class="sympl-tab--selected">` this wraps uses
+       * `flex: 1 1 auto` (the rule below) to shrink itself to the available 312px-ish space instead of
+       * growing to its content's full height — but `flex: *` on a child is inert unless its OWN parent is
+       * a flex container. `display: block` here left that child's flex properties doing nothing, so it
+       * grew to its content height and got hard-clipped by this element's own `overflow: hidden` instead
+       * of handing the shrink-to-fit constraint down to the tree's `overflow: auto` box.
+       */
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /*
+     * The chain has to continue INTO the Alloy tab panel: `sympl-tab.css` ships
+     * `.sympl-tab--selected { display: block }`, a plain block box with no height of its own, so a
+     * `height: 100%` on the projected tab component below would have nothing to resolve against. This is
+     * the link whose absence made the tab bodies collapse and the tabs look missing.
+     */
+    .sympl-tab--selected {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /*
+     * The unclassed `<div>` Angular puts directly inside `.sympl-tab--selected` to project the tab
+     * component into (no selector of its own to target other than this parent-scoped child combinator).
+     * A flex ITEM's default `min-height` is `auto`, not `0` — meaning it refuses to shrink below its
+     * content's natural height even inside a flex column that itself has `min-height: 0` — so without
+     * overriding it here, this div (and everything under it, including the tree) grew to full content
+     * height and got hard-clipped by `.sympl-tab--selected`'s own `overflow: hidden` instead of shrinking
+     * to the available space and letting the tree's own `overflow: auto` take over.
+     */
+    .sympl-tab--selected > div {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /*
+     * System tab's own host tag — like `cm-user-definition` itself, an Angular custom element left
+     * unstyled defaults to `display: inline`, so it never joined the flex/overflow chain above and its
+     * tall security tree grew past the viewport instead of clipping/scrolling inside its own box. Only
+     * this tab needs it today (it is the one tab whose content can genuinely exceed the available
+     * height); the tree's own `max-height`/`overflow: auto` (system-security-tree.component.scss) is
+     * what actually scrolls once this tag participates in the chain.
+     */
+    cm-user-definition-system-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /*
+     * Worklist tab - NOT a single scroll container like System tab. Instead, it has TWO independent
+     * scrolling sections side-by-side (Security tree on the left, Reviewer grid on the right), each with
+     * its own scrollbar. The tab itself is static; only the content within each section scrolls.
+     */
+    cm-user-definition-worklist-tab {
+      display: block;
+    }
+
+    button.sympl-tab__header {
+      border: none;
+      border-bottom: 0.0625rem solid transparent;
+      background: transparent;
+      cursor: pointer;
+      line-height: 1.5;
+
+      /*
+       * `sympl-tab__header--selected` — NOT `sympl-tab--selected`. The two are different elements:
+       * `sympl-tabs.js` puts `--selected` on the header <button>, while `sympl-tab--selected` is the
+       * *panel* class on <sympl-tab>. Matching a button against the panel class can never succeed.
+       */
+      &:not(.sympl-tab__header--selected) {
+        border-bottom-color: var(--alloy-alias-color-border-midtone);
+        font-weight: 400;
+      }
+
+      /*
+       * Active tab — Alloy's own 2px `border-strong` underline and a bold label, with no fill: the
+       * underline is the selection cue, so a background as well reads as a hover state that is stuck.
+       */
+      &.sympl-tab__header--selected {
+        border-bottom: 0.125rem solid var(--alloy-alias-color-border-strong);
+        background-color: transparent;
+      }
+
+      /* Only where the tab is not already active; out-specifies Alloy's own fill-every-tab hover rule. */
+      &:hover {
+        background-color: var(--alloy-alias-color-background-primary-light);
+      }
+    }
+  }
+
+  /*
+   * Some tabs have multiple sections where padding the top and bottom of the section is not needed.
+   */
+  .user-definition-top-section {
+    padding-top: 0 !important;
+  }
+
+  /*
+   * Override grid heights for User Definition tabs. Each tab has different content layout above the grid,
+   * so they need different calculations. The grids should fill the available viewport space (accounting
+   * for header, pills, tab chrome, and footer) so there's no page-level scroll - only the grid's internal
+   * scroll.
+   */
+
+  /* User tab - has Privacy Profile row above the grids */
+  cm-user-definition-user-tab {
+    cm-access-grid .access-grid__body {
+      height: calc(100vh - 35.5rem);
+    }
+  }
+
+  /* Facilities and Payers tabs - use permission-grid, simpler layout */
+  cm-user-definition-facilities-tab,
+  cm-user-definition-payers-tab {
+    .permission-grid__body {
+      height: calc(100vh - 29rem);
+    }
+  }
+
+  /* Indicators and E-mail Groups tabs - both use access-grids with same layout */
+  cm-user-definition-indicators-tab,
+  cm-user-definition-email-groups-tab {
+    cm-access-grid .access-grid__body {
+      height: calc(100vh - 30.5rem);
+    }
+  }
+
+  /*
+   * Section band and title used by all seven tab components. They live here, not in each tab, because
+   * none of the tabs ships its own stylesheet — this component's ViewEncapsulation.None styles are what
+   * reach the projected tab content, so deleting these rules would silently strip the padding and
+   * dividers from every tab at once. Still scoped under `.user-definition-page`, which the tabs render
+   * inside, so nothing leaks to other screens.
+   */
+  .user-definition-section {
+    padding: 0.75rem 0 0.75rem 0;
+    label {
+      padding-top: 0 !important;
+    }
+  }
+
+  /*
+   * The divider line under the checkboxes, for both the User tab (Account settings) and the System tab
+   * (System Manager / Allow Emergency Access). Scoped to the direct child of `.container-fluid` so it
+   * only ever hits the top checkbox section: on the User tab the Roles/Dashboard grid sections further
+   * down are nested inside `.row > .col-md-6` and never match this direct-child selector; on the System
+   * tab `:not(.user-definition-section--tree)` excludes the tree wrapper below the checkboxes, which is
+   * also a direct child of `.container-fluid` and doesn't need a border under it.
+   */
+  cm-user-definition-user-tab .container-fluid > .user-definition-section,
+  cm-user-definition-system-tab .container-fluid > .user-definition-section:not(.user-definition-section--tree) {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  /*
+   * Worklist tab's two sections sit side-by-side (Bootstrap `.col-md-6`/`.col-md-6`), not stacked, so
+   * their divider is a vertical rule rather than a border-bottom. A `left: 50%` pseudo-element pinned to
+   * `.row` looked centered on paper but `.row` carries Bootstrap's own negative gutter margins, and the
+   * two columns' content never actually fills their 50% track — so the line landed off from where the
+   * tree/grid panels visually end, unlike the prototype's rule which sits flush against both panels'
+   * inner edge. A `border-right` on the first column is pinned to that column's own true edge instead of
+   * `.row`'s midpoint, and `align-items: stretch` (Bootstrap's row default, restated here since `display:
+   * flex` on `.row` isn't otherwise guaranteed) makes both columns match height so the rule spans the full
+   * card height like the prototype's, not just the shorter panel's content height.
+   *
+   * Bootstrap's `.col-md-6` also gives each side a flat 50% of the row, but the tree never needs that
+   * much width — its content (checkbox + label per node) tops out well short of half the page, so a flat
+   * 50/50 split left a dead strip of white space between the tree and the divider and pushed the
+   * reviewer grid needlessly far right of where the prototype puts it. Capping the first column to a
+   * fixed, content-hugging width (overriding Bootstrap's `width: 50%`, which a plain class rule can't
+   * out-specify — hence the `:first-child`/`:last-child` compound selectors) and letting the second
+   * column absorb the rest of the row closes that gap.
+   */
+  cm-user-definition-worklist-tab .row {
+    display: flex;
+    align-items: stretch;
+  }
+  cm-user-definition-worklist-tab .row > .col-md-6:first-child {
+    flex: 0 0 35rem;
+    width: 35rem;
+    max-width: 35rem;
+    border-right: 1px solid var(--alloy-alias-color-border-subtle);
+    padding-right: 1.5rem;
+  }
+  cm-user-definition-worklist-tab .row > .col-md-6:last-child {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    padding-left: 1.5rem;
+  }
+
+  /*
+   * Worklist tab sections need bounded heights so each scrolls independently. The tree section (left)
+   * and the Reviewer grid (right) each get their own scrollbar, with fixed headers.
+   */
+  cm-user-definition-worklist-tab .user-definition-section {
+    display: flex;
+    flex-direction: column;
+    max-height: 28rem; /* Bounded height so content scrolls within */
+  }
+
+  /*
+   * The tree hint (title + instructions) stays fixed at the top. The tree component below it scrolls.
+   */
+  cm-user-definition-worklist-tab .user-definition-tree-hint {
+    flex: 0 0 auto;
+  }
+
+  /*
+   * The tree wrapper needs to participate in the flex chain so it can scroll within the bounded section.
+   */
+  cm-user-definition-worklist-tab cm-worklist-security-tree {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .user-definition-section-title {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Instructional copy above the System/Worklist security trees — no border, unlike .user-definition-section-title, since it's guidance text rather than a section label. */
+  .user-definition-tree-hint {
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-midtone);
+  }
+
+  .user-definition-tree-hint-title {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    font-size: 0.875rem;
+  }
+
+  /* Shared inline checkbox for all tabs — plain input+label so it sits on the input baseline, reuse this instead of sympl-check-box. */
+  .user-definition-checkbox {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+
+    input[type='checkbox'] {
+      margin: 0 0.5rem 0 0;
+      padding: 0;
+    }
+
+    .check-box-label {
+      margin: 0;
+      padding: 0;
+      line-height: 1;
+    }
+
+    /* Checkbox with a two-line label + hint underneath (e.g. System Manager's "Grants access to all modules") — checkbox stays top-aligned to the label line, not centered against the whole stack. */
+    &--top {
+      align-items: flex-start;
+
+      input[type='checkbox'] {
+        margin-top: 0.15rem;
+      }
+    }
+
+    .check-box-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .check-box-hint {
+      font-size: 0.75rem;
+      line-height: 1.2;
+      color: var(--alloy-alias-color-text-midtone);
+    }
+  }
+
+  /*
+   * Centers the checked-state tick (shared `input[type=checkbox]:checked::before` in controls.scss uses a
+   * fixed margin nudge instead of true centering, which drifts the tick off-centre). Scoped to this page
+   * only — every checkbox rendered inside it, including cm-access-grid's Roles/Dashboard row checkboxes,
+   * not just `.user-definition-checkbox`. The tree checkboxes are PrimeNG's own check icon, unaffected.
+   */
+  input[type='checkbox']:checked::before {
+    margin: 0;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  /*
+   * Every grid row/column checkbox on this page (Roles, Dashboard, Facilities, Payers, Indicators, Focus,
+   * E-mail Groups, Reviewer) renders through Alloy's `sympl-check-box`, whose read-only tick is
+   * `.sympl-virtual-checkbox__box .sympl-icon`, hard-sized to 1rem (sympl-check-box.css) to match its 1rem
+   * box. The app's global `* { box-sizing: border-box }` (primeng.scss) eats that box's 1px border into the
+   * same 1rem, leaving only a 14px content area for the 16px icon — so the tick overflows/clips against the
+   * border. Sizing the icon to the box's actual content area (1rem minus the 1px border each side) instead
+   * of Alloy's own stylesheet keeps the fix local to this page.
+   */
+  .sympl-virtual-checkbox__box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .sympl-icon,
+    .sympl-icon::before {
+      height: 0.875rem;
+      width: 0.875rem;
+    }
+  }
+
+  /*
+   * `access-grid__check-col`/`permission-grid__check-col` (access-grid/permission-access-grid.component.scss)
+   * size the checkbox column's width but never center its content, and `text-align: center` on the cell
+   * alone did not move it — `sympl-check-box` is an unstyled custom element (shrink-to-fit inline by
+   * default) sitting inside PrimeNG's virtual-scroll table, where the cell's own box model isn't the plain
+   * text-align-driven inline layout it looks like. Making the checkbox itself a full-width flex container
+   * that centers its own (inline-flex) content sidesteps that instead of fighting the table's layout.
+   * Applies to both the header "All" toggle and every row checkbox, in every grid on this page.
+   */
+  .access-grid__check-col,
+  .permission-grid__check-col {
+    sympl-check-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+  }
+}
+
+/*
+ * Comments panel height.
+ *
+ * layout.component.scss sizes `.side-bar` per screen, and the default for a screen it doesn't name is
+ * `calc(100dvh - 8.4rem)` — the SHORTEST of the set. sidebar.component.scss's `.sidenav-section` then takes
+ * another `calc(100% - 37px)` off that (room for the Favorites/Reminder-Notes strip this panel replaces), so
+ * the sheet stopped ~171px short of the content area and read as a half-height panel.
+ *
+ * The named screens in layout.component.scss exist for exactly this reason: avoidable-denied and its
+ * siblings claim `calc(100dvh - 6.1rem)`, patient-relations/risk-event `- 6.4rem` — both sized around a
+ * patient header. This screen has no patient header at all, so it takes the same treatment as the app's
+ * other headerless panel, Message Board's `:has(.messageboard-template-section)` block: the full content
+ * height (`.content-wrapper` is `calc(100dvh - 85px)` — app header + pill bar) with `.sidenav-section`
+ * taking all of it. The footer strip renders full-bleed behind the panel (the rule below), as on
+ * avoidable-denied.
+ *
+ * Lives here rather than in layout.component.scss because `:has(cm-user-definition)` already scopes it to
+ * this screen, and this component is ViewEncapsulation.None so the rule is emitted verbatim. `.side-bar` is
+ * a SIBLING of the container this page renders in, hence the `+` — it cannot be reached from inside
+ * `.user-definition-page`.
+ */
+.sidebar-section-visible .left-container:has(cm-user-definition) + .side-bar {
+  height: calc(100dvh - 85px) !important;
+
+  .sidenav-section {
+    height: 100% !important;
+    margin-bottom: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+/*
+ * Comments sidebar open (`sidebar-section-visible`, added to `.layout-container-div` — an ancestor well
+ * outside this component — by sidebar.component.ts's `getCommentSidebarStatus()` subscription):
+ * styles.scss's own `body .sidebar-section-visible .lower-button-bar` rule expects the footer to stay
+ * `position: fixed; width: 100%` so it renders full-bleed BEHIND the Comments panel, same as every screen
+ * that never overrides `.lower-button-bar` at all (avoidable-denied.component.scss has no override). The
+ * `position: static` + local `width: 100%` inside `.user-definition-page cm-form-footer` above — needed
+ * only to stop the Favorites/Notifications `.side-bar`'s `width: 75%` from compounding with this
+ * flex-column shell — cancelled that out first, which is why the footer stopped short of the Comments
+ * panel instead of running underneath it.
+ */
+.sidebar-section-visible .user-definition-page cm-form-footer {
+  .position-absolute,
+  .global-actions,
+  .lower-button-bar {
+    position: fixed !important;
+  }
+
+  .lower-button-bar {
+    width: 100% !important;
+    left: 0 !important;
+    right: 0 !important;
+  }
+}

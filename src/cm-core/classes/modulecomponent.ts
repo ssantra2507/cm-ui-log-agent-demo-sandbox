@@ -1311,6 +1311,26 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.IncorrectPatientOID = 0;
         accessLog.NonPatientName = null;
         break;
+      case MidasFunctions.DP:
+        // User Definition (System Management -> System/User Securities). Keyed by the user record, not by
+        // a patient, encounter or employee: legacy sets `objAccess.UserDefinitionOID = miUserDefnOID`
+        // (SystemManager/UserDefinition.vb:3259-3267) and nothing else.
+        //
+        // `UserDefinitionOID` already existed on the AccessLog model (src/cm-model/accesslog.ts) and was
+        // used by no case until now.
+        //
+        // Every patient/encounter/employee default above has to be zeroed explicitly. The generic
+        // `accessLog.EncounterOID = theData?.EncounterOID || theData?.OID` would otherwise log the USER's
+        // OID as an EncounterOID — the same trap the employee-keyed cases above zero out, and the reason
+        // the zeros are written rather than left to the defaults.
+        accessLog.UserDefinitionOID = theData?.OID ?? 0;
+        accessLog.GenericID = theData?.user?.UserID ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
     }
 
     // When user logged out automatically, its happening before page leave, so we cannot add a log

@@ -4,6 +4,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DisplayJobsLicenseRow, parseLicenseBlob } from '../display-jobs.model';
 import { LicenseInfoModalTestIds } from './license-info-modal.testids';
 
@@ -25,7 +26,10 @@ import { LicenseInfoModalTestIds } from './license-info-modal.testids';
   templateUrl: './license-info-modal.component.html',
   styleUrls: ['./license-info-modal.component.scss'],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, TableModule],
+  // CmCoreModule is what supplies `appDraggable`, used on the modal header below. Without it the
+  // attribute matches nothing and is silently ignored — no build error, the dialog just isn't draggable.
+  // Its sibling send-message-modal already imports it; this one did not.
+  imports: [CommonModule, AlloyFormsModule, CmCoreModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class LicenseInfoModalComponent extends CleanUpComponent implements OnInit {

@@ -71,6 +71,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
+
+  /** Placeholder text for the typeahead input, e.g. "Search employee...". Empty by default so a
+   *  consumer that doesn't set one keeps today's blank-input look. */
+  @Input() public placeholder = '';
   /** getStyledText function to be local so that template can use it */
   protected getStyledText = getStyledText;
 

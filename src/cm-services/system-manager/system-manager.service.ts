@@ -1,17 +1,48 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import {
+  DictLookupResults,
+  FileFolderItem,
+  FileItem,
+  SystemManagerService as SystemManagerApiService,
+} from 'projects/cm-midas-api';
+/*
+ * Imported from their own files, not from the `projects/cm-midas-api` barrel: the build.bat run that
+ * generated these models added them under `model/` but did NOT add them to `model/models.ts`, so the barrel
+ * re-exports only `dictLookupResults`, `fileFolderItem`, `fileFolders` and `fileItem` out of this whole set.
+ * Direct model imports are the existing workaround for that gap (see
+ * `src/cm-services/system-management/user-definition.service.ts`, which imports
+ * `model/userDefnSystemSecurities` the same way) — the generated client is never hand-edited to fix it.
+ */
+import { DeleteFileManagerFileRequest } from 'projects/cm-midas-api/model/deleteFileManagerFileRequest';
+import { FileFolder } from 'projects/cm-midas-api/model/fileFolder';
+import { FileLoadGetFilename } from 'projects/cm-midas-api/model/fileLoadGetFilename';
+import { FileLoadProcessFile } from 'projects/cm-midas-api/model/fileLoadProcessFile';
+import { InterfaceDictMappings } from 'projects/cm-midas-api/model/interfaceDictMappings';
+import { OutboundInterface } from 'projects/cm-midas-api/model/outboundInterface';
+import { OutboundInterfaceExportResult } from 'projects/cm-midas-api/model/outboundInterfaceExportResult';
+import { RenameFileManagerFileRequest } from 'projects/cm-midas-api/model/renameFileManagerFileRequest';
 import { Observable, from, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 /*
- * Raw wire shapes for api/SystemManager/*.
+ * Public shapes for System Management -> Files and Interfaces.
  *
- * Declared locally rather than imported from `projects/cm-midas-api` because the generated client is
- * produced by `projects/cm-midas-api/build.bat` (swagger-codegen against a running WebAPI) and must
- * never be hand-edited. Once the client is regenerated these interfaces can be replaced by the
- * generated models and `SystemManagerService` (generated); the public surface of this service does
- * not change. Same precedent as `src/cm-services/reporting/file-structure-explorer.service.ts`.
+ * The HTTP calls now go through the **generated** `SystemManagerService`
+ * (`projects/cm-midas-api/api/systemManager.service.ts`, produced by `projects/cm-midas-api/build.bat`
+ * via swagger-codegen against a running WebAPI — never hand-edited), following the same
+ * wrapper-over-generated-client pattern as `src/cm-services/system-management/user-definition.service.ts`.
+ *
+ * The interfaces below stay: they are this service's public surface — what every component in the module
+ * imports — and several are **projections**, not wire shapes. Where a generated model now backs one, the
+ * mapping notes it. Three calls deliberately still use `HttpClient` directly, each for a reason the
+ * generated method cannot cover; they are marked `NOT ROUTED THROUGH THE GENERATED CLIENT` below.
+ *
+ * Where the generated model is a strict subset of what the mapping reads, the extra members are read
+ * through a narrow cast rather than dropped, so a server that does send them keeps working. Those places
+ * are called out individually — each one is a spec/implementation disagreement worth resolving, not a
+ * detail to bury.
  */
 
 /** One ^MIDILD load specification — a row of the Dictionary Data Load table. */
@@ -26,15 +57,19 @@ export interface FileLoadDictionary {
   Code: string;
 }
 
-interface FileLoadDictionaryListResponse {
-  Results?: {
-    Dict?: Array<{
-      OID: string;
-      DisplayValue: string;
-      Code: string;
-      Description: string;
-    }>;
-  };
+/**
+ * One row of `DictLookupResults.Results.Dict`.
+ *
+ * `DictLookupResults.Results` is typed `any` by the generator (the swagger schema leaves it open), so the
+ * three dictionary reads on this screen narrow it here instead of indexing into `any` — which the repo's
+ * `no-unsafe-member-access` lint would reject anyway. `OID` really is a string on the wire.
+ */
+interface DictLookupRow {
+  OID?: string;
+  DisplayValue?: string;
+  Code?: string;
+  Description?: string;
+  SuggestedFilename?: string;
 }
 
 /** Default disk-file name a specification suggests. */
@@ -56,6 +91,11 @@ export interface FileLoadVersionRequirement {
   VersionLookupPrimed: boolean;
 }
 
+/**
+ * Wire shape of `fileload/versionrequirement/{oid}`. Kept local: the generated method returns `any` (no
+ * schema in swagger), so there is no model to import — and the `Results`-or-flat ambiguity has to be
+ * handled either way.
+ */
 interface FileLoadVersionRequirementResponse {
   DictionaryNumber?: number;
   IsVersioned?: boolean;
@@ -94,17 +134,6 @@ export interface PatientDataInterface {
   SuggestedFilename: string;
 }
 
-interface PatientDataInterfaceListResponse {
-  Results?: {
-    Dict?: Array<{
-      OID: string;
-      DisplayValue: string;
-      Code: string;
-      Description?: string;
-      SuggestedFilename?: string;
-    }>;
-  };
-}
 
 /** Suggested filename + last-load date for one interface, re-read when the load dialog opens. */
 export interface PatientDataFileNameInfo {
@@ -118,9 +147,16 @@ export interface PatientDataFileNameInfo {
   LoadedToday: boolean;
 }
 
-interface PatientDataFileNameInfoResponse {
-  Filename?: string;
-  LastProcessDate?: string;
+/**
+ * What {@link SystemManagerService.getPatientDataFileName} reads, on top of the generated
+ * `FileLoadGetFilename`.
+ *
+ * **The generated model has only `Filename` and `LastProcessDate`** — no `LoadedToday`, and no `Results`
+ * envelope. `LoadedToday` is what gates the duplicate-load warning (D-5), so it is read through this shape
+ * rather than dropped; it simply stays `false` if the deployed API does not send it. Worth resolving in the
+ * WebAPI/swagger rather than leaving as a silent default.
+ */
+interface PatientDataFileNameInfoResponse extends FileLoadGetFilename {
   LoadedToday?: boolean;
   Results?: Partial<PatientDataFileNameInfo>;
 }
@@ -202,6 +238,11 @@ export interface FileManagerFileInfo {
 }
 
 /** Whether a User Defined Report references the file, blocking delete/rename. */
+export interface FileManagerReferenceCheck {
+  IsReferenced: boolean;
+  Message: string;
+}
+
 /** Result of importing one file. */
 export interface FileManagerImportResult {
   OK: boolean;
@@ -327,18 +368,6 @@ export interface OutboundInterfaceItem {
   Code: string;
 }
 
-/** The whole "Interface to Export" list, primed then read server-side. */
-export interface OutboundInterfaceList {
-  Results?: {
-    Dict?: Array<{
-      OID: string;
-      DisplayValue: string;
-      Code: string;
-      Description?: string;
-    }>;
-  };
-}
-
 /**
  * The date this interface's files were last created.
  * Legacy stores it in `mLastDate`, shows it in the read-only `datLastLoaded` (:371, :677) **and**
@@ -423,9 +452,14 @@ export interface OutboundExportSetLastResult {
   providedIn: 'root',
 })
 export class SystemManagerService {
+  private api = inject(SystemManagerApiService);
   private environmentService = inject(EnvironmentService);
   private http = inject(HttpClient);
 
+  /**
+   * Only for the three calls the generated client cannot express (see the file header). Everything else
+   * gets its base path from the generated client's own `Configuration`.
+   */
   private get baseUrl(): string {
     return this.environmentService?.Config?.ApiUrl ?? '';
   }
@@ -439,14 +473,12 @@ export class SystemManagerService {
    * Legacy: the `dicFileLoad` DictLookup over Dictionary.FileLoadSpecifications.
    */
   getFileLoadDictionaries(): Observable<FileLoadDictionary[]> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/dictionaries`;
-
-    return this.http.get<FileLoadDictionaryListResponse>(url).pipe(
-      map((response) =>
-        (response?.Results?.Dict ?? []).map((dictionary) => ({
+    return this.api.getFileLoadDictionaries().pipe(
+      map((response: DictLookupResults) =>
+        this.dictRows(response).map((dictionary) => ({
           Code: dictionary.Code ?? '',
           Name: dictionary.DisplayValue ?? '',
-          OID: parseInt(dictionary.OID, 10) || 0,
+          OID: parseInt(dictionary.OID ?? '', 10) || 0,
         }))
       ),
       catchError(() => of([] as FileLoadDictionary[]))
@@ -458,9 +490,10 @@ export class SystemManagerService {
    * Legacy: `dicFileLoad_Validated` (SystemManager/FileLoad.vb:511-530).
    */
   getFileLoadFileName(fileLoadOID: number): Observable<string> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/filename/${fileLoadOID}`;
-
-    return this.http.get(url, { responseType: 'text' }).pipe(
+    // The generated method is typed `Observable<string>` and negotiates `application/json`
+    // (`Configuration.selectHeaderAccept` prefers a JSON mime), so the raw string arrives as a JSON string
+    // and Angular parses it — no `responseType: 'text'` needed any more.
+    return this.api.getFileLoadFileName(fileLoadOID).pipe(
       map((response) => response ?? ''),
       catchError(() => of(''))
     );
@@ -471,12 +504,12 @@ export class SystemManagerService {
    * DictionaryVersions lookup has been primed for.
    */
   getFileLoadVersionRequirement(fileLoadOID: number): Observable<FileLoadVersionRequirement> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/versionrequirement/${fileLoadOID}`;
-
     // No catchError on purpose. Falling back to "no version needed" would let the caller preview a
     // versioned file with VersionOID 0 and blame the server for the resulting failure; the error is
     // left to propagate so the modal can report it.
-    return this.http.get<FileLoadVersionRequirementResponse>(url).pipe(
+    return (
+      this.api.getFileLoadVersionRequirement(fileLoadOID) as Observable<FileLoadVersionRequirementResponse>
+    ).pipe(
       map((response) => {
         // Try Results wrapper first (standard pattern), fallback to direct property
         const data = response?.Results ?? response;
@@ -498,14 +531,15 @@ export class SystemManagerService {
    * Legacy: `PreProcessFile` (SystemManager/FileLoad.vb:411-467).
    */
   previewFileLoad(serverFilename: string, fileLoadOID: number, versionOID: number): Observable<FileLoadPreviewResult> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/preview`;
-
-    return this.http
-      .post<FileLoadPreviewResult>(url, {
+    // Body typed by the generated `PreviewFileLoadRequest`; response by `FileLoadProcessFile`, which is
+    // this method's own `FileLoadPreviewResult` plus `EndMessage` (the member tab 2 uses).
+    return (
+      this.api.previewFileLoad({
         FileLoadOID: fileLoadOID,
         ServerFilename: serverFilename,
         VersionOID: versionOID,
-      })
+      }) as Observable<FileLoadProcessFile>
+    )
       .pipe(
         map((response) => ({
           Code: response?.Code ?? '',
@@ -539,9 +573,9 @@ export class SystemManagerService {
    * the user supply it (SystemManager/FileLoad.vb:436-439, :556-580).
    */
   startFileLoad(serverFilename: string, code: string): Observable<boolean> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/start`;
-
-    return this.http.post<{ Success?: boolean }>(url, { Code: code, ServerFilename: serverFilename }).pipe(
+    return (
+      this.api.startFileLoad({ Code: code, ServerFilename: serverFilename }) as Observable<{ Success?: boolean }>
+    ).pipe(
       map((response) => response?.Success === true),
       catchError(() => of(false))
     );
@@ -554,25 +588,23 @@ export class SystemManagerService {
   uploadFileLoad(
     file: File
   ): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/upload`;
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return this.http.post<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }>(
-      url,
-      formData,
-      {
-        headers: { originalFileName: encodeURIComponent(file.name) },
-      }
-    );
+    // The generated method builds the multipart body and sets the `originalFileName` header. The name is
+    // still percent-encoded HERE, not left to the generated method: an HTTP header cannot carry non-ASCII,
+    // so a file named with an accent or a space would otherwise throw in the browser before the request
+    // left. The generated method sets whatever string it is handed, so encoding travels as before.
+    return this.api.uploadFileLoadFileForm(file, encodeURIComponent(file.name)) as Observable<{
+      OK: boolean;
+      ServerFilename: string;
+      ClientFilename: string;
+      FileSize: number;
+    }>;
   }
 
   /**
    * Cleans up a temp file after Dictionary Data Load processing.
    */
   cleanupFileLoad(serverFilename: string): Observable<{ OK: boolean }> {
-    const url = `${this.baseUrl}/api/SystemManager/fileload/cleanup`;
-    return this.http.post<{ OK: boolean }>(url, { ServerFilename: serverFilename });
+    return this.api.cleanupFileLoadFile({ ServerFilename: serverFilename }) as Observable<{ OK: boolean }>;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -594,14 +626,12 @@ export class SystemManagerService {
    * (SystemManager/PatDataBatchLoad.vb:124).
    */
   getPatientDataInterfaces(): Observable<PatientDataInterface[]> {
-    const url = `${this.baseUrl}/api/SystemManager/patientdataload/interfaces`;
-
-    return this.http.get<PatientDataInterfaceListResponse>(url).pipe(
-      map((response) =>
-        (response?.Results?.Dict ?? []).map((item) => ({
+    return this.api.getPatientDataInterfaces().pipe(
+      map((response: DictLookupResults) =>
+        this.dictRows(response).map((item) => ({
           Code: item.Code ?? '',
           Name: item.DisplayValue ?? '',
-          OID: parseInt(item.OID, 10) || 0,
+          OID: parseInt(item.OID ?? '', 10) || 0,
           SuggestedFilename: item.SuggestedFilename ?? '',
         }))
       ),
@@ -619,9 +649,11 @@ export class SystemManagerService {
    * refuses the load instead.
    */
   getPatientDataFileName(interfaceTypeOID: number): Observable<PatientDataFileNameInfo> {
-    const url = `${this.baseUrl}/api/SystemManager/patientdataload/filename/${interfaceTypeOID}`;
-
-    return this.http.get<PatientDataFileNameInfoResponse>(url).pipe(
+    // Generated response model is `FileLoadGetFilename`; widened to read `LoadedToday` — see
+    // {@link PatientDataFileNameInfoResponse} for why that member is read through a cast.
+    return (
+      this.api.getPatientDataFileName(interfaceTypeOID) as Observable<PatientDataFileNameInfoResponse>
+    ).pipe(
       map((response) => {
         // Try Results wrapper first (standard pattern), fallback to direct property
         const data = response?.Results ?? response;
@@ -641,13 +673,14 @@ export class SystemManagerService {
    * `PatLoadEndMessage` (:342).
    */
   processPatientDataLoad(serverFilename: string, interfaceTypeOID: number): Observable<PatientDataProcessResult> {
-    const url = `${this.baseUrl}/api/SystemManager/patientdataload/process`;
-
-    return this.http
-      .post<PatientDataProcessResult>(url, {
+    // `ProcessPatientDataLoadRequest` in, `FileLoadProcessFile` out — the same generated response model as
+    // tab 1's preview, and it does carry `EndMessage`, which is the member this tab renders.
+    return (
+      this.api.processPatientDataLoad({
         InterfaceTypeOID: interfaceTypeOID,
         ServerFilename: serverFilename,
-      })
+      }) as Observable<FileLoadProcessFile>
+    )
       .pipe(
         map((response) => ({
           Code: response?.Code ?? '',
@@ -687,25 +720,23 @@ export class SystemManagerService {
   uploadPatientDataFile(
     file: File
   ): Observable<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }> {
-    const url = `${this.baseUrl}/api/SystemManager/patientdataload/upload`;
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return this.http.post<{ OK: boolean; ServerFilename: string; ClientFilename: string; FileSize: number }>(
-      url,
-      formData,
-      {
-        headers: { originalFileName: encodeURIComponent(file.name) },
-      }
-    );
+    // Percent-encoded here for the same reason as `uploadFileLoad` — see that method.
+    return this.api.uploadPatientDataFileForm(file, encodeURIComponent(file.name)) as Observable<{
+      OK: boolean;
+      ServerFilename: string;
+      ClientFilename: string;
+      FileSize: number;
+    }>;
   }
 
   /**
    * Cleans up a temp file after Patient Data Load processing.
    */
   cleanupPatientDataFile(serverFilename: string): Observable<{ OK: boolean }> {
-    const url = `${this.baseUrl}/api/SystemManager/patientdataload/cleanup`;
-    return this.http.post<{ OK: boolean }>(url, { ServerFilename: serverFilename });
+    // Distinct generated method (`cleanupPatientDataFile`), distinct endpoint — NOT tab 1's
+    // `cleanupFileLoadFile`, even though both take the same `CleanupFileLoadRequest` body. The two tabs are
+    // gated by different function codes (LOAD vs FLOAD), which is the rule stated at the top of this block.
+    return this.api.cleanupPatientDataFile({ ServerFilename: serverFilename }) as Observable<{ OK: boolean }>;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -726,14 +757,14 @@ export class SystemManagerService {
    * tree (divergence D-2) is composed client-side from `ParentName`.
    */
   getFileManagerFolders(): Observable<FileManagerFolder[]> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/folders`;
-
     // The endpoint returns a bare `FileFolders[]` — a flat array of enum-member NAME strings
     // (Newtonsoft `StringEnumConverter`), already filtered server-side (None/Seeker/DataVision
-    // removed). The tree is flat here: legacy's SMIDS-only visibility rule is sunsetted, so there is
-    // no `ParentName` metadata on the wire and every folder is a root.
-    return this.http.get<string[]>(url).pipe(
-      map((names) => (names ?? []).map((name) => ({ Name: name ?? '', ParentName: '' }))),
+    // removed). The generated model agrees: `FileFolders` is a string-union type, so the generated method's
+    // `Array<FileFolders>` IS the `string[]` this used to declare by hand. The tree is flat here: legacy's
+    // SMIDS-only visibility rule is sunsetted, so there is no `ParentName` metadata on the wire and every
+    // folder is a root.
+    return this.api.getFileManagerFolders().pipe(
+      map((names) => (names ?? []).map((name) => ({ Name: `${name ?? ''}`, ParentName: '' }))),
       catchError(() => of([] as FileManagerFolder[]))
     );
   }
@@ -746,9 +777,14 @@ export class SystemManagerService {
    * folder's row cap is hit. Filtering client-side would silently change which files are returned.
    */
   getFileManagerFiles(folder: string, lookup: string): Observable<FileManagerFileList> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/files/${encodeURIComponent(folder)}`;
-
-    return this.http.get<FileManagerFileList>(url, { params: { lookup: lookup ?? '' } }).pipe(
+    // Generated response model is `FileFolder` = `{ Name, Files: FileFolderItem[], MaxReached }`, and
+    // `FileFolderItem` is `{ OID, Name, DateModified, DateModifiedDisplay, FileSize, FileSizeDisplay }`.
+    // {@link FileManagerFileList} is a **projection over that**, not the wire shape: `Lookup`,
+    // `StatusMessage`, `MaxReachedMessage`, `Extension`, `DateModifiedSort` and `IsMaxReachedPlaceholder`
+    // have no counterpart in the generated model. `mapFileManagerFileList` already reads every field
+    // defensively off `unknown`, so it is unchanged and nothing is lost either way — but the three status
+    // strings the tab binds are NOT in the generated contract, which is worth settling in the WebAPI.
+    return (this.api.getFileManagerFiles(folder, lookup ?? '') as Observable<FileFolder>).pipe(
       map((response) => this.mapFileManagerFileList(response, folder, lookup)),
       catchError(() =>
         of({
@@ -772,12 +808,16 @@ export class SystemManagerService {
    * file the user was never asked about, so the error propagates and the caller abandons that file.
    */
   getFileManagerFileInfo(folder: string, filename: string): Observable<FileManagerFileInfo> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/fileinfo/${encodeURIComponent(folder)}`;
-
-    return this.http.get<FileManagerFileInfo>(url, { params: { filename: filename ?? '' } }).pipe(
+    // Generated response model is `FileFolderItem`, which has **no `Exists`** — so the flag is read if the
+    // server sends it and otherwise derived from the OID: `FileInfoGet` answers a miss with an empty item,
+    // and a real file always has an OID. The derivation only ever runs when `Exists` is absent, so a server
+    // that does send the flag still wins.
+    return (
+      this.api.getFileManagerFileInfo(folder, filename ?? '') as Observable<FileFolderItem & { Exists?: boolean }>
+    ).pipe(
       map((response) => ({
         DateModifiedDisplay: response?.DateModifiedDisplay ?? '',
-        Exists: response?.Exists === true,
+        Exists: response?.Exists === undefined ? (response?.OID ?? 0) > 0 : response.Exists === true,
         FileSizeDisplay: response?.FileSizeDisplay ?? '',
         Name: response?.Name ?? filename ?? '',
         OID: response?.OID ?? 0,
@@ -792,13 +832,16 @@ export class SystemManagerService {
    *
    * No catchError: the same guard re-runs inside both commands, so a failed courtesy check must not
    * be read as "not referenced". The caller stops instead.
+   *
+   * Callers only ever check the boolean, so the response body is normalized to that regardless of
+   * shape: a bare boolean body is read as-is, and a `{ IsReferenced, Message }` body is unwrapped. A
+   * bare boolean body previously read as `response?.IsReferenced`, i.e. `undefined`, i.e. **never
+   * referenced**, which would have waved through a delete legacy refuses.
    */
   getFileManagerReferenceCheck(folder: string, filename: string): Observable<boolean> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/referenced/${encodeURIComponent(folder)}`;
-
-    return this.http.get<boolean>(url, {
-      params: { filename: filename ?? '' },
-    });
+    return (
+      this.api.getFileManagerReferenceCheck(folder, filename ?? '') as Observable<FileManagerReferenceCheck | boolean>
+    ).pipe(map((response) => (typeof response === 'boolean' ? response : response?.IsReferenced === true)));
   }
 
   /**
@@ -809,6 +852,10 @@ export class SystemManagerService {
    * Deliberately NOT `FileService.downloadFile`, which routes through the guest-accessible
    * `api/Core/file/download/{OID}` and names the download from `OriginalFilename` — a field legacy's
    * own imports never set (ServerFactory.vb:4404-4424). The FM-gated endpoint falls back to `Name`.
+   *
+   * **NOT ROUTED THROUGH THE GENERATED CLIENT.** No generated method sets `responseType`, so
+   * `downloadFileManagerFile` there issues a JSON request; Angular would then try to parse the file's bytes
+   * as JSON and fail. A binary download needs `responseType: 'blob'`, which only a direct call can set.
    */
   downloadFileManagerFile(fileOID: number): Observable<Blob> {
     const url = `${this.baseUrl}/api/SystemManager/filemanager/download/${fileOID}`;
@@ -822,6 +869,16 @@ export class SystemManagerService {
    *
    * `replaceExisting` is the answer already collected from the replace prompt; the server refuses
    * rather than overwriting when it is false and a file of that name is present.
+   *
+   * **NOT ROUTED THROUGH THE GENERATED CLIENT**, for two independent reasons:
+   *  - the generated `importFileManagerFileForm(file, originalFileName, folder, replace)` cannot send the
+   *    `fileLastModified` header, and that header is the only way the workstation file's last-write time
+   *    reaches the server at all (see below);
+   *  - it names the flag **`replace`**, while this call sends **`replaceExisting`**. One of the two is wrong
+   *    against `SystemManagerController`, and if it is this one the flag has been arriving as its default
+   *    the whole time — i.e. every confirmed replace silently refused. Flagged rather than guessed: the
+   *    WebAPI branch carrying these endpoints is not the one checked out here, so the parameter name could
+   *    not be verified.
    */
   importFileManagerFile(folder: string, file: File, replaceExisting: boolean): Observable<FileManagerImportResult> {
     const url = `${this.baseUrl}/api/SystemManager/filemanager/import`;
@@ -878,8 +935,6 @@ export class SystemManagerService {
    * are {@link getFileManagerFileInfo} and the caller's own dialog, both run BEFORE this.
    */
   fileSetFromObject(folder: string, file: File): Observable<FileManagerImportResult> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/filesetfromobject`;
-
     return from(file.arrayBuffer()).pipe(
       switchMap((buffer) => {
         // `FileItem.FileStream` is a .NET `Byte()`; Newtonsoft (de)serialises byte arrays as base64
@@ -890,21 +945,19 @@ export class SystemManagerService {
           binary += String.fromCharCode(byte);
         }
 
-        return this.http.post<FileManagerImportResult>(
-          url,
-          {
-            Name: file.name,
-            FileStream: window.btoa(binary),
-            // Legacy: FileItemCreate sets `obj.DateModified = File.GetLastWriteTime(Filename).ToString`
-            // (ServerFactory.vb:4421) — the WORKSTATION file's own last-write time, which only the
-            // browser can see, in legacy's exact "M/D/YYYY H:MM:SS AM/PM" shape — see
-            // {@link formatDateModified}.
-            DateModified: this.formatDateModified(new Date(file.lastModified)),
-          },
-          {
-            headers: new HttpHeaders({ folder: folder ?? '' }),
-          }
-        );
+        // Body typed by the generated `FileItem` model, and the generated method puts `folder` in the
+        // `folder` HEADER — the same place this call always sent it, because the body is the payload.
+        const body: FileItem = {
+          Name: file.name,
+          FileStream: window.btoa(binary),
+          // Legacy: FileItemCreate sets `obj.DateModified = File.GetLastWriteTime(Filename).ToString`
+          // (ServerFactory.vb:4421) — the WORKSTATION file's own last-write time, which only the
+          // browser can see, in legacy's exact "M/D/YYYY H:MM:SS AM/PM" shape — see
+          // {@link formatDateModified}.
+          DateModified: this.formatDateModified(new Date(file.lastModified)),
+        };
+
+        return this.api.fileSetFromObject(body, folder ?? '') as Observable<FileManagerImportResult>;
       }),
       map((response) => ({
         ErrorMessage: response?.ErrorMessage ?? '',
@@ -955,9 +1008,17 @@ export class SystemManagerService {
    * asks per file, defaulting to No (:1477-1478).
    */
   deleteFileManagerFile(folder: string, oid: number, filename: string): Observable<FileManagerDeleteResult> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/delete`;
-
-    return this.http.post<FileManagerDeleteResult>(url, { Filename: filename, Folder: folder, OID: oid }).pipe(
+    // The generated `DeleteFileManagerFileRequest` declares **only `OID`**. `Filename` and `Folder` are kept
+    // on the body through a cast rather than dropped: they cost nothing if the server ignores them, and
+    // removing a field a server might read is not a refactor — it is a behaviour change made blind. Same
+    // reasoning on rename below.
+    return (
+      this.api.deleteFileManagerFile({
+        Filename: filename,
+        Folder: folder,
+        OID: oid,
+      } as DeleteFileManagerFileRequest) as Observable<FileManagerDeleteResult>
+    ).pipe(
       map((response) => ({
         ErrorMessage: response?.ErrorMessage ?? '',
         IsReferenced: response?.IsReferenced === true,
@@ -990,15 +1051,17 @@ export class SystemManagerService {
     currentFilename: string,
     newFilename: string
   ): Observable<FileManagerRenameResult> {
-    const url = `${this.baseUrl}/api/SystemManager/filemanager/rename`;
-
-    return this.http
-      .post<FileManagerRenameResult>(url, {
+    // `RenameFileManagerFileRequest` declares `OID` + `NewName`; `CurrentFilename`/`Folder` are retained for
+    // the reason given on delete above. The generated model confirms the key really is `NewName`, which is
+    // the mismatch documented in this method's own note.
+    return (
+      this.api.renameFileManagerFile({
         CurrentFilename: currentFilename,
         Folder: folder,
         NewName: newFilename,
         OID: oid,
-      })
+      } as RenameFileManagerFileRequest) as Observable<FileManagerRenameResult>
+    )
       .pipe(
         map((response) => ({
           ErrorMessage: response?.ErrorMessage ?? '',
@@ -1081,12 +1144,11 @@ export class SystemManagerService {
    * InterfaceMappingCodes.MIDICNum} is the key every subsequent Get/Save uses.
    */
   getInterfaceMappingCodes(facilityOID: number, dictionaryOID: number): Observable<InterfaceMappingCodes> {
-    const url = `${this.baseUrl}/api/SystemManager/interfacemapping/codes`;
-
-    return this.http
-      .get<InterfaceMappingCodes>(url, {
-        params: { facilityOID: facilityOID ?? 0, dictionaryOID: dictionaryOID ?? 0 },
-      })
+    // Generated return type is `any` (no response schema in swagger), so the local interface stays as the
+    // read shape.
+    return (
+      this.api.getInterfaceMappingCodes(facilityOID ?? 0, dictionaryOID ?? 0) as Observable<InterfaceMappingCodes>
+    )
       .pipe(
         map((response) => ({
           DictionaryNumber: response?.DictionaryNumber ?? '',
@@ -1113,9 +1175,11 @@ export class SystemManagerService {
    * (:598). The error is left to propagate so the caller can say so instead of silently defaulting.
    */
   getInterfaceDictMappings(facilityOID: number, midicNum: number): Observable<InterfaceDictMappingList> {
-    const url = `${this.baseUrl}/api/SystemManager/interfacemapping/mappings/${facilityOID}/${midicNum}`;
-
-    return this.http.get<InterfaceDictMappingList>(url).pipe(
+    // Generated return type is `any`. The generated `InterfaceDictMappings` model is deliberately NOT used
+    // as the read type: it lacks `MidasCodeDictionary` and `ExistingMappingCount`, and both are load-bearing
+    // here (the first points the grid's DictLookup at a dictionary, the second decides whether the
+    // unmapped-codes checkbox auto-checks). It IS used for the save body below, where it matches exactly.
+    return (this.api.getInterfaceDictMappings(facilityOID, midicNum) as Observable<InterfaceDictMappingList>).pipe(
       map((response) => ({
         DefaultUnmappedCodes: response?.DefaultUnmappedCodes === true,
         ExistingMappingCount: response?.ExistingMappingCount ?? 0,
@@ -1139,9 +1203,13 @@ export class SystemManagerService {
    * which is why the legacy grid has no delete (`AllowDelete = False`, :234).
    */
   saveInterfaceDictMappings(request: InterfaceDictMappingSaveRequest): Observable<InterfaceDictMappingSaveResult> {
-    const url = `${this.baseUrl}/api/SystemManager/interfacemapping/save`;
-
-    return this.http.post<InterfaceDictMappingSaveResult>(url, request).pipe(
+    // {@link InterfaceDictMappingSaveRequest} is member-for-member the generated `InterfaceDictMappings`
+    // (`FacilityOID`, `MIDICNum`, `DefaultUnmappedCodes`, `Mappings[]` of
+    // `InterfaceDictMappingsMapping` = HISCode/MidasCode/MidasDescription/MidasOID), so the body goes over
+    // as the generated model and the hidden `MidasOID` column still round-trips.
+    return (
+      this.api.saveInterfaceDictMappings(request as InterfaceDictMappings) as Observable<InterfaceDictMappingSaveResult>
+    ).pipe(
       map((response) => ({
         ErrorMessage: response?.ErrorMessage ?? '',
         OK: response?.OK === true,
@@ -1172,14 +1240,12 @@ export class SystemManagerService {
    * generic `cm-dictionary` binding — the same reason tab 2 has `getPatientDataInterfaces`.
    */
   getOutboundInterfaces(): Observable<OutboundInterfaceItem[]> {
-    const url = `${this.baseUrl}/api/SystemManager/outboundexport/interfaces`;
-
-    return this.http.get<OutboundInterfaceList>(url).pipe(
-      map((response) =>
-        (response?.Results?.Dict ?? []).map((item) => ({
+    return this.api.getOutboundInterfaces().pipe(
+      map((response: DictLookupResults) =>
+        this.dictRows(response).map((item) => ({
           Code: item?.Code ?? '',
           Name: item?.DisplayValue ?? '',
-          OID: parseInt(item?.OID, 10) || 0,
+          OID: parseInt(item?.OID ?? '', 10) || 0,
         }))
       ),
       catchError(() => of([] as OutboundInterfaceItem[]))
@@ -1191,9 +1257,7 @@ export class SystemManagerService {
    * Legacy: `dicInterface_Validated` → `OutboundInterfaceExportLast(dicInterface.Text)` (:676).
    */
   getOutboundExportLastDate(interfaceName: string): Observable<OutboundExportLastDate> {
-    const url = `${this.baseUrl}/api/SystemManager/outboundexport/lastdate`;
-
-    return this.http.get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' }).pipe(
+    return this.api.getOutboundExportLastDate(interfaceName ?? '').pipe(
       map((response: string) => ({
         InterfaceName: interfaceName ?? '',
         LastExportedDate: response ?? '',
@@ -1213,9 +1277,7 @@ export class SystemManagerService {
    * (:678), assigned to `txtDirectory` at :703.
    */
   getOutboundExportDefaultDirectory(interfaceName: string): Observable<OutboundExportDefaultDirectory> {
-    const url = `${this.baseUrl}/api/SystemManager/outboundexport/defaultdir`;
-
-    return this.http.get(url, { params: { interfaceName: interfaceName ?? '' }, responseType: 'text' }).pipe(
+    return this.api.getOutboundExportDefaultDirectory(interfaceName ?? '').pipe(
       map((response: string) => ({
         Directory: response ?? '',
         InterfaceName: interfaceName ?? '',
@@ -1234,11 +1296,18 @@ export class SystemManagerService {
    * `OutboundInterfaceExport(mOutBoundInterface, MidasObj.SessionID)` (OutboundExportStatus.vb:302).
    *
    * Returns "accepted", never "finished" — poll {@link getOutboundExportStatus} afterwards.
+   *
+   * **The generated `OutboundInterface` model is deliberately not used as the body type.** Swagger-codegen
+   * renamed the interface-name member to `_Interface` because `Interface` is a reserved word — and a TS
+   * interface carries no serialisation mapping, so an object keyed `_Interface` would go over the wire
+   * keyed `_Interface` and `obi.Interface` (OutboundInterfaceExport.vb:488) would arrive null: an export of
+   * nothing, reported as accepted. {@link OutboundExportRequest} keeps the real wire key and is sent
+   * through a cast for exactly that reason.
    */
   startOutboundExport(request: OutboundExportRequest): Observable<OutboundExportStartResult> {
-    const url = `${this.baseUrl}/api/SystemManager/outboundexport/export`;
-
-    return this.http.post<OutboundExportStartResult>(url, request).pipe(
+    return (
+      this.api.startOutboundExport(request as unknown as OutboundInterface) as Observable<OutboundExportStartResult>
+    ).pipe(
       map((response) => ({
         ErrorMessage: response?.ErrorMessage ?? '',
         OK: response?.OK === true,
@@ -1260,12 +1329,13 @@ export class SystemManagerService {
    * "finished with nothing" — the caller's poll budget, not this fallback, is what ends the wait.
    */
   getOutboundExportStatus(): Observable<OutboundExportStatus> {
-    const url = `${this.baseUrl}/api/SystemManager/outboundexport/status`;
-
-    return this.http.get<OutboundExportStatus>(url).pipe(
-      map((response) => ({
+    return this.api.getOutboundExportStatus().pipe(
+      map((response: OutboundInterfaceExportResult) => ({
         ClientDirectory: response?.ClientDirectory ?? '',
-        Files: response?.Files ?? [],
+        // The generated model types `Files` as `OutboundInterfaceExportedFile[]` (`{ FileName }` objects),
+        // not `string[]` — the previous `response?.Files ?? []` would have handed the component objects
+        // where it renders strings, producing a list of `[object Object]`. Both shapes are flattened here.
+        Files: this.exportedFileNames(response?.Files),
         InterfaceType: response?.InterfaceType ?? '',
         NumberOfFiles: response?.NumberOfFiles ?? 0,
         ProcessComplete: response?.ProcessComplete === true,
@@ -1290,9 +1360,10 @@ export class SystemManagerService {
    * acknowledged, so a failed or abandoned export leaves the previous stamp alone.
    */
   setOutboundExportLastDate(request: OutboundExportSetLastRequest): Observable<OutboundExportSetLastResult> {
-    const url = `${this.baseUrl}/api/SystemManager/outboundexport/setlast`;
-
-    return this.http.post<boolean>(url, request).pipe(
+    // `SetOutboundExportLastDateRequest` is member-identical to {@link OutboundExportSetLastRequest}
+    // (`InterfaceName`, `DateLastCreated`), and the generated method's return type confirms the endpoint
+    // really does answer with a bare boolean — which is what the mapping below already assumed.
+    return this.api.setOutboundExportLastDate(request).pipe(
       map((response) => ({
         DateLastCreated: '', // Server returns only bool, not an object with DateLastCreated
         ErrorMessage: '',
@@ -1311,10 +1382,35 @@ export class SystemManagerService {
   /**
    * Downloads one exported file from the server.
    * Legacy: TransferFiles (SystemManager/OutboundExportStatus.vb:487-527).
+   *
+   * **NOT ROUTED THROUGH THE GENERATED CLIENT** — `responseType: 'blob'`, same reason as
+   * {@link downloadFileManagerFile}.
    */
   downloadOutboundExportFile(filename: string): Observable<Blob> {
     const url = `${this.baseUrl}/api/SystemManager/outboundexport/download/${encodeURIComponent(filename)}`;
 
     return this.http.get(url, { responseType: 'blob' });
+  }
+
+  /**
+   * The `Results.Dict` rows of a dictionary lookup, narrowed off `DictLookupResults.Results` (typed `any`
+   * by the generator). One helper for the three lookups on this screen rather than an `any` walk in each.
+   */
+  private dictRows(response: DictLookupResults): DictLookupRow[] {
+    return (response?.Results as { Dict?: DictLookupRow[] })?.Dict ?? [];
+  }
+
+  /**
+   * Flattens the export's file list to names, accepting either wire shape — the generated
+   * `OutboundInterfaceExportedFile[]` (`{ FileName }`) or a bare `string[]`. See
+   * {@link getOutboundExportStatus} for why both are handled.
+   */
+  private exportedFileNames(files: OutboundInterfaceExportResult['Files'] | string[] | undefined): string[] {
+    // Narrowed to ONE array type before mapping: `.map` over a union of two array types resolves to `any`,
+    // which the repo's `no-unsafe-return` lint rejects — and rightly, since the element type is the whole
+    // point here.
+    const rows = (files ?? []) as Array<string | { FileName?: string }>;
+
+    return rows.map((file) => (typeof file === 'string' ? file : file?.FileName ?? '')).filter((name) => name !== '');
   }
 }

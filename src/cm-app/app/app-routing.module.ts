@@ -122,6 +122,22 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   /*
+   * User Definition (System Management -> System/User Securities -> User Definition, function code DP).
+   * Top-level for the same reason system-security and files-interfaces are: 'system-management' children
+   * are a bare ':FunctionCode' catch-all owned by the dictionaries screen, so DP would be swallowed by it.
+   * Its own child routing declares both the list (':FunctionCode') and the detail
+   * (':FunctionCode/:UserOID') routes.
+   */
+  {
+    path: 'user-definition',
+    loadChildren: () =>
+      import('src/cm-system-management/user-definition/user-definition-routing.module').then(
+        (m) => m.userDefinitionRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
    * Patient / Encounter Data (System Management -> Patient / Encounter Data). Top-level for the same
    * reason system-security and files-interfaces are: 'system-management' children are a bare
    * ':FunctionCode' catch-all owned by the dictionaries screen, so MVENC would be swallowed by it.

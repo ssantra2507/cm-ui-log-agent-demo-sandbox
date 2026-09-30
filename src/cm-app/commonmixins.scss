@@ -179,6 +179,8 @@ patient lookup screen table height adjustments
       .p-datatable-table {
         border-left: 1px solid var(--sympl-color-border-subtle, #e0e0e0) !important;
         border-right: 1px solid var(--sympl-color-border-subtle, #e0e0e0) !important;
+        table-layout: fixed !important;
+        width: 100% !important;
       }
 
       .p-datatable-tbody > tr {
