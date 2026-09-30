@@ -26,7 +26,7 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr>
+          <tr class="no-hover-row">
             <td>No backup logs found.</td>
           </tr>
         </ng-template>
@@ -39,13 +39,35 @@
         styleClass="p-datatable-sm"
         sortField="Time"
         [sortOrder]="1"
+        (onSort)="onSort($event)"
         [attr.data-testid]="'message-queue-table'"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th style="width: 130px" pSortableColumn="Queue">Type <p-sortIcon field="Queue"></p-sortIcon></th>
-            <th style="width: 96px" pSortableColumn="Time">Time <p-sortIcon field="Time"></p-sortIcon></th>
-            <th pSortableColumn="Message">Message <p-sortIcon field="Message"></p-sortIcon></th>
+            <th style="width: 130px" pSortableColumn="Queue">
+              Type
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Queue',
+                'si-arrow-up': sortField() === 'Queue' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Queue' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th style="width: 96px" pSortableColumn="Time">
+              Time
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Time',
+                'si-arrow-up': sortField() === 'Time' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Time' && sortOrder() === -1
+              }"></i>
+            </th>
+            <th pSortableColumn="Message">
+              Message
+              <i class="si-sm float-end" [ngClass]="{
+                'si-arrow-up-down': sortField() !== 'Message',
+                'si-arrow-up': sortField() === 'Message' && sortOrder() === 1,
+                'si-arrow-down': sortField() === 'Message' && sortOrder() === -1
+              }"></i>
+            </th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
@@ -55,13 +77,19 @@
             [attr.data-testid]="'message-queue-row'"
           >
             <td style="width: 130px">
-              <span class="chip">{{ typeLabel(row.Queue) }}</span>
+              @if(typeLabel(row.Queue)){
+                <span class="chip" [ngClass]="typeClass(row.Queue)">{{ typeLabel(row.Queue) }}</span>
+              }
             </td>
             <td style="width: 96px" class="mono">{{ row.Time }}</td>
             <td
               class="mono"
               [class.truncate]="!wrapText()"
               [tooltip]="!wrapText() ? row.Message : ''"
+              container="body"
+              placement="top"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
               [attr.data-testid]="'message-queue-row-message'"
             >
               {{ row.Message }}
@@ -69,7 +97,7 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr>
+          <tr class="no-hover-row">
             <td colspan="3">
               @if (!hasQueried()) {
                 <div class="message-queue-empty" [attr.data-testid]="'message-queue-empty-prequery'">

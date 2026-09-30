@@ -82,6 +82,31 @@
   border-radius: 12px;
   background-color: var(--alloy-comp-color-table-background-subtle);
   @include typography-content('supportlabelsm');
+
+  /* Per-queue colour, set by typeClass(); Backup keeps the neutral default background. */
+  &.chip-error {
+    background-color: var(--alloy-alias-color-status-critical-subtle);
+    color: var(--alloy-alias-color-status-critical-strong)!important;
+  }
+
+  &.chip-high-priority {
+    background-color: var(--alloy-alias-color-status-warning-subtle);
+    color: var(--alloy-alias-color-status-warning-strong)!important;
+  }
+
+  &.chip-low-priority {
+    background-color: var(--alloy-alias-color-status-info-subtle);
+    color: var(--alloy-alias-color-status-info-strong)!important;
+  }
+
+  &.chip-interface {
+    background-color: var(--alloy-alias-color-status-success-subtle);
+    color: var(--alloy-alias-color-status-success-strong)!important;
+  }
+
+  &.chip-backup {
+    color: var(--alloy-alias-color-text-subtle)!important;
+  }
 }
 
 .message-queue-empty {
@@ -96,6 +121,16 @@
   background-color: var(--alloy-comp-color-table-background-subtle);
   @include border(--alloy-comp-color-table-border-default, 'top');
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+
+// Non-interactive row (empty-state message): cancel the global table hover tint and pointer.
+:host ::ng-deep .message-queue-results .p-datatable-tbody > tr.no-hover-row {
+  cursor: default;
+
+  &:hover,
+  &:hover > td {
+    background-color: transparent;
+  }
 }
 
 // Clickable row styling for message detail modal
