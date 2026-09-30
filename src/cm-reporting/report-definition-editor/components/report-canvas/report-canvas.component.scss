@@ -1,12 +1,15 @@
 @import 'src/cm-app/commonmixins.scss';
 
+// Fills the host's canvas card (editor `.editor-body-canvas`), so the band area scrolls inside it.
 :host {
   display: block;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .report-canvas {
-  gap: 0.75rem;
-  min-height: 24rem;
+  height: 100%;
+  min-height: 18rem;
   outline: none;
 
   // Full screen (§6 Phase 7): the canvas takes the viewport; Escape exits.
@@ -14,46 +17,71 @@
     position: fixed;
     inset: 0;
     z-index: 1050;
-    padding: 1rem;
-    background: var(--alloy-alias-color-background-default);
+    height: auto;
+    background: var(--alloy-alias-color-background-light, #fff);
   }
 }
 
+// Section nav (prototype SectionNav): 136px, white, divided from the band by a rule — not a padded column.
 .section-nav {
   flex: 0 0 136px;
+  overflow-y: auto;
   border-right: 1px solid var(--alloy-alias-color-border-subtle);
-  padding-right: 0.5rem;
+  background: var(--alloy-alias-color-background-light, #fff);
 
   &.collapsed {
     flex-basis: 40px;
+
+    .nav-header {
+      justify-content: center !important;
+      padding: 0.75rem 0;
+    }
   }
 }
 
-.nav-title,
+.nav-header {
+  padding: 0.75rem 0.5rem 0.75rem 0.75rem;
+}
+
+.nav-title {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-subtle);
+  text-transform: uppercase;
+}
+
 .band-title {
-  @include typography-content('bodymdbold', --alloy-alias-color-text-strong);
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
   margin: 0;
 }
 
 .nav-list {
   list-style: none;
-  margin: 0.5rem 0 0;
+  margin: 0;
   padding: 0;
 }
 
+// Active row: brand-tinted fill + a 2px brand rule on the left, brand-coloured name (prototype SectionNav).
 .nav-item {
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding: 0.375rem 0.5rem;
+  padding: 0.625rem 0.75rem;
   border: 0;
-  border-radius: 4px;
+  border-left: 2px solid transparent;
   background: transparent;
   text-align: left;
   cursor: pointer;
 
+  &:hover {
+    background: var(--alloy-alias-color-background-subtle);
+  }
+
   &.active {
-    background: var(--alloy-alias-color-background-default);
+    border-left-color: var(--alloy-comp-color-action-primarycta-background-default);
+    background: var(--alloy-alias-color-background-secondary-subtle);
+
+    .nav-name {
+      color: var(--alloy-comp-color-action-primarycta-background-default) !important;
+    }
   }
 
   &.group {
@@ -62,7 +90,7 @@
 }
 
 .nav-name {
-  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   word-break: break-word;
 }
 
@@ -71,11 +99,24 @@
 }
 
 .band-area {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+// Section header (prototype CanvasBody: px-6 py-3, bottom rule, white).
+.band-header {
+  flex: 0 0 auto;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
 }
 
 .card-toolbar {
-  padding: 0.25rem 0;
+  flex: 0 0 auto;
+  padding: 0.25rem 1.5rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 
   .pressed {
     background: var(--alloy-alias-color-background-default);
@@ -83,19 +124,41 @@
   }
 }
 
-.band-scroll {
-  overflow: auto;
-  padding: 0.5rem 0 1rem;
-}
-
-// Dot-matrix page, 20px pitch, solid page edge on the right.
-.band {
+// The canvas background — dot matrix, 20px pitch — fills the whole area, not just the page.
+.band-viewport {
   position: relative;
-  background-color: var(--alloy-alias-color-background-light, #fff);
+  flex: 1 1 auto;
+  min-height: 0;
+  background-color: var(--alloy-alias-color-background-default);
   background-image: radial-gradient(circle, #d0d0d0 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+.fullscreen-toggle {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 20;
   border: 1px solid var(--alloy-alias-color-border-subtle);
-  border-right: 2px solid var(--alloy-alias-color-border-strong);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+// Column so the page stretches to the viewport height (its min-height binding still wins when taller).
+.band-scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  overflow: auto;
+}
+
+// The page: transparent over the dots, a solid page edge on the right; room is left beyond it for the caption.
+.band {
+  position: relative;
+  flex: 1 0 auto;
+  margin-right: 9rem;
+  border-right: 1px solid var(--alloy-alias-color-border-strong);
   user-select: none;
 }
 
@@ -108,11 +171,22 @@
 }
 
 .page-edge-label {
-  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
   position: absolute;
-  right: 0.25rem;
-  bottom: 0.25rem;
+  top: 0.5rem;
+  left: calc(100% + 0.5rem);
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
   pointer-events: none;
+}
+
+.page-edge-caption {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-subtle);
+  text-transform: uppercase;
+}
+
+.page-edge-size {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
 }
 
 .card {

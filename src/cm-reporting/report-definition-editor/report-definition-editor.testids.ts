@@ -24,7 +24,9 @@ export const ReportDefinitionEditorTestIds = {
   actionRecordSelection: 'report-definition-editor-action-record-selection',
   actionSchedule: 'report-definition-editor-action-schedule',
   actionExport: 'report-definition-editor-action-export',
+  actionExportMenu: 'report-definition-editor-action-export-menu',
   actionCompile: 'report-definition-editor-action-compile',
+  actionCompileMenu: 'report-definition-editor-action-compile-menu',
 
   // ---- States 2 / 3
   noSources: 'report-definition-editor-no-sources',

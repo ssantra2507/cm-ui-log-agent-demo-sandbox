@@ -172,9 +172,10 @@ export class ReportCanvasComponent {
     const bottom = Math.max(0, ...this.bandItems().map((i) => inchesToPx(i.Y ?? 0) + cardHeightPx(i)));
     return Math.max(160, bottom + 48);
   });
-  readonly pageLabel = computed(() => {
+  /** Size line under the "Page edge" caption — from the report's own page setup, never a hard-coded paper name. */
+  readonly pageSizeLabel = computed(() => {
     const r = this.report();
-    return `Page edge — ${r?.PageWidth ?? 8.5} × ${r?.PageLength ?? 11} in${r?.Landscape ? ', landscape' : ''}`;
+    return `${r?.PageWidth ?? 8.5} × ${r?.PageLength ?? 11} in${r?.Landscape ? ', landscape' : ''}`;
   });
   readonly selected = computed(() => this.bandItems().find((i) => i.OID === this.selectedOid()) ?? null);
 

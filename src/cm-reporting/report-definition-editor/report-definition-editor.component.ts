@@ -315,6 +315,10 @@ export class ReportDefinitionEditorComponent
     { key: 'autoView', text: 'Auto view', icon: 'si-table' },
   ];
 
+  /** Open state of the Export ▾ / Compile ▾ tertiary menus (each a `sympl-contextual-menu` targeting its button). */
+  readonly exportMenuOpen = signal(false);
+  readonly compileMenuOpen = signal(false);
+
   readonly compileMenuItems: ISymplMenuItem[] = [
     { key: 'report', text: 'Report', icon: 'si-play' },
     { key: 'preview', text: 'Preview', icon: 'si-eye' },
@@ -1405,10 +1409,6 @@ export class ReportDefinitionEditorComponent
     return this.exportMenuCache.items;
   }
 
-  onExportDefault(): void {
-    this.requestCompile('excel');
-  }
-
   onExportSelected(event: Event): void {
     const key = (event as CustomEvent<string>).detail;
     if (key === 'autoView') {
@@ -1418,10 +1418,6 @@ export class ReportDefinitionEditorComponent
     } else {
       this.requestCompile('excel');
     }
-  }
-
-  onCompileDefault(): void {
-    this.requestCompile('gen');
   }
 
   onCompileSelected(event: Event): void {

@@ -94,10 +94,25 @@
   }
 }
 
+// Its own white bordered card above the workspace, actions right-aligned (prototype "Header bar": px-5 py-4, mb-6).
 .action-bar {
-  gap: 0.25rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+.action-bar + .editor-workspace {
+  margin-top: 1.5rem;
+}
+
+// With the canvas showing, the card is the canvas: fixed to the viewport the way the prototype's is, so the band
+// area scrolls inside it and the footer stays in reach. Clipped so the nav/band borders meet the card's radius.
+.form-area.editor-body.editor-body-canvas {
+  height: max(300px, calc(100vh - 380px));
+  overflow: hidden;
 }
 
 .empty-state {

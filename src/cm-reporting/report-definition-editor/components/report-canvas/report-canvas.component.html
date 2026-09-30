@@ -43,23 +43,17 @@
 
   <div class="band-area flex-grow-1">
     @if (activeSection(); as section) {
+      <!-- Section header: title + section-level Order by on the left, Add field on the right (prototype CanvasBody). -->
       <div class="band-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <h3 class="band-title">{{ fullscreen() ? 'Full screen configuration — ' : '' }}{{ sectionLabel(section) }}</h3>
-        <div class="d-flex align-items-center gap-2">
-          @if (!readOnly()) {
-            <sympl-secondary-button icon="si-plus" text="Add field" size="sm" [attr.data-testid]="testIds.addField" (click)="openAddField()"></sympl-secondary-button>
-          }
+        <div class="d-flex align-items-center gap-3">
+          <h3 class="band-title">{{ fullscreen() ? 'Full screen configuration — ' : '' }}{{ sectionLabel(section) }}</h3>
           @if (section.name === 'Details') {
             <sympl-tertiary-button icon="si-arrow-up-down" text="Order by" size="sm" [attr.data-testid]="testIds.orderBy" (click)="orderByRequested.emit()"></sympl-tertiary-button>
           }
-          <sympl-icon-button
-            [icon]="fullscreen() ? 'si-minimize-2' : 'si-maximize-2'"
-            size="sm"
-            [attr.aria-label]="fullscreen() ? 'Exit full screen' : 'Full screen'"
-            [attr.data-testid]="testIds.fullscreen"
-            (click)="toggleFullscreen()"
-          ></sympl-icon-button>
         </div>
+        @if (!readOnly()) {
+          <sympl-secondary-button icon="si-plus" text="Add field" size="sm" [attr.data-testid]="testIds.addField" (click)="openAddField()"></sympl-secondary-button>
+        }
       </div>
 
       <!-- Card toolbar: alignment (Justification N/C/F), wrap, order by (Details), properties, remove. -->
@@ -95,72 +89,86 @@
         </div>
       }
 
-      <div class="band-scroll">
-        <div
-          #band
-          class="band"
-          [class.tabular]="isTabular()"
-          [style.width.px]="pageWidthPx()"
-          [style.min-height.px]="bandHeightPx()"
-          [attr.data-testid]="testIds.band"
-          (mousedown)="selectedOid.set(null)"
-        >
-          <!-- Page edge, margin lines and boundary caption. -->
-          <span class="margin-line" [style.left.px]="marginLeftPx()" aria-hidden="true"></span>
-          <span class="margin-line" [style.left.px]="marginRightPx()" aria-hidden="true"></span>
-          <span class="page-edge-label">{{ pageLabel() }}</span>
-
-          @if (isTabular()) {
-            <div class="columns d-flex" [style.margin-left.px]="marginLeftPx()">
-              @for (column of columns(); track column.label.OID; let i = $index) {
-                @if (insertIndex() === i) {
+      <div class="band-viewport">
+        <!-- Full-screen toggle floats over the canvas background, top-right — outside the scroller so it stays put. -->
+        <sympl-icon-button
+          class="fullscreen-toggle"
+          [icon]="fullscreen() ? 'si-minimize-2' : 'si-maximize-2'"
+          size="sm"
+          [attr.aria-label]="fullscreen() ? 'Exit full screen' : 'Full screen'"
+          [attr.data-testid]="testIds.fullscreen"
+          (click)="toggleFullscreen()"
+        ></sympl-icon-button>
+        <div class="band-scroll">
+          <div
+            #band
+            class="band"
+            [class.tabular]="isTabular()"
+            [style.width.px]="pageWidthPx()"
+            [style.min-height.px]="bandHeightPx()"
+            [attr.data-testid]="testIds.band"
+            (mousedown)="selectedOid.set(null)"
+          >
+            <!-- Page edge, margin lines and boundary caption. -->
+            <span class="margin-line" [style.left.px]="marginLeftPx()" aria-hidden="true"></span>
+            <span class="margin-line" [style.left.px]="marginRightPx()" aria-hidden="true"></span>
+            <span class="page-edge-label">
+              <span class="page-edge-caption">Page edge</span>
+              <span class="page-edge-size">{{ pageSizeLabel() }}</span>
+            </span>
+  
+            @if (isTabular()) {
+              <div class="columns d-flex" [style.margin-left.px]="marginLeftPx()">
+                @for (column of columns(); track column.label.OID; let i = $index) {
+                  @if (insertIndex() === i) {
+                    <span class="insert-line" aria-hidden="true"></span>
+                  }
+                  <div
+                    class="column"
+                    [class.selected]="selectedOid() === column.label.OID || selectedOid() === column.data?.OID"
+                    [style.width.px]="columnWidth(column.label)"
+                    [attr.data-column-index]="i"
+                    [attr.data-testid]="testIds.column + '-' + i"
+                  >
+                    <div class="column-label" [ngStyle]="cardStyle(column.label)" (mousedown)="startReorder(column.label, i, $event)">{{ cardText(column.label) }}</div>
+                    @if (column.data; as data) {
+                      <div class="column-data" [ngStyle]="cardStyle(data)" (mousedown)="select(data, $event)">{{ cardText(data) }}</div>
+                    }
+                    @if (!readOnly()) {
+                      <span class="resize-handle" role="separator" aria-label="Resize column" (mousedown)="startResize(column.label, $event)"></span>
+                    }
+                  </div>
+                }
+                @if (insertIndex() === columns().length) {
                   <span class="insert-line" aria-hidden="true"></span>
                 }
+              </div>
+              @if (!columns().length) {
+                <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
+              }
+            } @else {
+              @for (item of bandItems(); track item.OID; let i = $index) {
                 <div
-                  class="column"
-                  [class.selected]="selectedOid() === column.label.OID || selectedOid() === column.data?.OID"
-                  [style.width.px]="columnWidth(column.label)"
-                  [attr.data-column-index]="i"
-                  [attr.data-testid]="testIds.column + '-' + i"
+                  class="card"
+                  [class.selected]="selectedOid() === item.OID"
+                  [style.left.px]="cardLeft(item)"
+                  [style.top.px]="cardTop(item)"
+                  [style.width.px]="cardWidth(item)"
+                  [style.min-height.px]="cardHeight(item)"
+                  [ngStyle]="cardStyle(item)"
+                  [attr.data-testid]="testIds.card + '-' + i"
+                  (mousedown)="startMove(item, $event)"
                 >
-                  <div class="column-label" [ngStyle]="cardStyle(column.label)" (mousedown)="startReorder(column.label, i, $event)">{{ cardText(column.label) }}</div>
-                  @if (column.data; as data) {
-                    <div class="column-data" [ngStyle]="cardStyle(data)" (mousedown)="select(data, $event)">{{ cardText(data) }}</div>
-                  }
+                  {{ cardText(item) }}
                   @if (!readOnly()) {
-                    <span class="resize-handle" role="separator" aria-label="Resize column" (mousedown)="startResize(column.label, $event)"></span>
+                    <span class="resize-handle" role="separator" aria-label="Resize field" (mousedown)="startResize(item, $event)"></span>
                   }
                 </div>
+              } @empty {
+                <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
               }
-              @if (insertIndex() === columns().length) {
-                <span class="insert-line" aria-hidden="true"></span>
-              }
-            </div>
-            @if (!columns().length) {
-              <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
             }
-          } @else {
-            @for (item of bandItems(); track item.OID; let i = $index) {
-              <div
-                class="card"
-                [class.selected]="selectedOid() === item.OID"
-                [style.left.px]="cardLeft(item)"
-                [style.top.px]="cardTop(item)"
-                [style.width.px]="cardWidth(item)"
-                [style.min-height.px]="cardHeight(item)"
-                [ngStyle]="cardStyle(item)"
-                [attr.data-testid]="testIds.card + '-' + i"
-                (mousedown)="startMove(item, $event)"
-              >
-                {{ cardText(item) }}
-                @if (!readOnly()) {
-                  <span class="resize-handle" role="separator" aria-label="Resize field" (mousedown)="startResize(item, $event)"></span>
-                }
-              </div>
-            } @empty {
-              <p class="band-empty" [attr.data-testid]="testIds.empty">No fields yet — use Add field.</p>
-            }
-          }
+          </div>
         </div>
       </div>
     }
