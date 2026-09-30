@@ -557,7 +557,21 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       return;
     }
   }
+ /**
+   * The tab is being switched away from. Closes the drawer without touching `isSideBar`, so coming back
+   * shows the drawer only if the user had left it open.
+   */
+  onTabDeactivated(): void {
+    this.isActive = false;
+    this.closeSidebarKeepingState();
+  }
 
+  /** Closes the drawer on the tab's own account, leaving the user's `isSideBar` choice as it was. */
+  private closeSidebarKeepingState(): void {
+    this.keepSideBarState = true;
+    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+    this.keepSideBarState = false;
+  }
   /**
    * The tab has been switched back to. Leaving it closed the drawer, and the sidebar only re-reads the
    * details it was showing when the open/closed status turns back on — so the drawer is reopened here,
