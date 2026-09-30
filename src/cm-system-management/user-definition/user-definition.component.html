@@ -14,7 +14,7 @@
   The footer sits OUTSIDE .user-definition-content, as a direct child of the page, so the scroll container
   above it can take the remaining space and the action strip stays visible.
 -->
-<div class="user-definition-page position-relative" [attr.data-testid]="testIds.root">
+<div class="user-definition-page position-relative" [class.user-definition-page--role]="context() === 'R'" [attr.data-testid]="testIds.root">
   <div class="d-flex flex-column pt-4 scrollbar user-definition-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header
