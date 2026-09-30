@@ -327,13 +327,6 @@ export class ProcessorStatusMonitorComponent
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
   }
 
-  /** Cancel (close) — mirrors MessageBoardComponent.onCancel. Navigates to the return route or home. */
-  onCancel(): void {
-    const returnRoute = this.getReturnRoute();
-    const targetRoute = returnRoute && returnRoute !== '' ? returnRoute : '/home';
-    this.router.navigate([targetRoute]);
-  }
-
   /**
    * Launches Interface Status (Monitor Processor Status / Midas Interface) in its own pill.
    * Legacy `ProcessorStatusMonitor.vb` has a "Midas Interface" button that opens `InterfaceStatus.vb`
