@@ -95,7 +95,7 @@
           <sympl-tertiary-button
             #exportButton
             icon="si-chevron-down"
-            iconPosition="right"
+            [iconPosition]="'right'"
             text="Export"
             aria-haspopup="menu"
             [attr.aria-expanded]="exportMenuOpen()"
@@ -119,7 +119,7 @@
         <sympl-tertiary-button
           #compileButton
           icon="si-chevron-down"
-          iconPosition="right"
+          [iconPosition]="'right'"
           text="Compile"
           aria-haspopup="menu"
           [attr.aria-expanded]="compileMenuOpen()"
