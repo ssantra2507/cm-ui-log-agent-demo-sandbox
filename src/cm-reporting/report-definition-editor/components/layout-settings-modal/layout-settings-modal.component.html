@@ -50,24 +50,59 @@
             <sympl-dropdown label="Page size" [options]="pageSizeOptions()" [value]="pageSizeKey()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.pageSize" (symplvalue)="onPageSize($event)"></sympl-dropdown>
           </div>
           <div class="col-md-6">
-            <sympl-radio-group label="Orientation" [inline]="true" [options]="orientationOptions" [value]="landscape() ? 'landscape' : 'portrait'" [disabled]="readOnly" [attr.data-testid]="testIds.orientation" (symplvalue)="onOrientation($event)"></sympl-radio-group>
+            <sympl-dropdown label="Orientation" [options]="orientationOptions" [value]="landscape() ? 'landscape' : 'portrait'" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.orientation" (symplvalue)="onOrientation($event)"></sympl-dropdown>
           </div>
-          @for (side of ['top', 'bottom', 'left', 'right']; track side) {
-            <div class="col-md-3">
-              <sympl-number-field
-                [label]="'Margin ' + side"
-                suff="in"
-                [min]="0"
-                [step]="0.0625"
-                [maxFractionDigits]="4"
-                [value]="marginOf(side)"
-                [readOnly]="readOnly"
-                [attr.data-testid]="testIds.margin + '-' + side"
-                (symplvalue)="onMargin($any(side), $event)"
-              ></sympl-number-field>
-            </div>
-          }
-          <p class="field-hint col-md-12">Margins snap to the nearest 1/16 inch.</p>
+          <div class="col-md-12">
+            <p class="field-label">Margins (inches)</p>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Top"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('top')"
+              [attr.data-testid]="testIds.margin + '-top'"
+              (symplvalue)="onMargin('top', $event)"
+            ></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Bottom"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('bottom')"
+              [attr.data-testid]="testIds.margin + '-bottom'"
+              (symplvalue)="onMargin('bottom', $event)"
+            ></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Left"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('left')"
+              [attr.data-testid]="testIds.margin + '-left'"
+              (symplvalue)="onMargin('left', $event)"
+            ></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Right"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('right')"
+              [attr.data-testid]="testIds.margin + '-right'"
+              (symplvalue)="onMargin('right', $event)"
+            ></sympl-number-field>
+          </div>
         </div>
       </sympl-tab>
 

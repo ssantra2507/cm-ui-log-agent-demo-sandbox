@@ -72,7 +72,7 @@ interface PageSizeOption {
 const PAGE_SIZES: PageSizeOption[] = [
   { key: 'letter', text: 'Letter (8.5 × 11 in)', width: 8.5, length: 11 },
   { key: 'legal', text: 'Legal (8.5 × 14 in)', width: 8.5, length: 14 },
-  { key: 'a4', text: 'A4 (8.27 × 11.69 in)', width: 8.27, length: 11.69 },
+  { key: 'a4', text: 'A4 (210 × 297 mm)', width: 8.27, length: 11.69 },
   { key: 'tabloid', text: 'Tabloid (11 × 17 in)', width: 11, length: 17 },
 ];
 

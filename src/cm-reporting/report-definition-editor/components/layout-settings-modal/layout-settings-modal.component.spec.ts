@@ -102,4 +102,29 @@ describe('LayoutSettingsModalComponent (Phase 11, legacy PageLayout)', () => {
     component.apply();
     expect(component.errorMessage()).toBe('');
   });
+
+  it('displays A4 with metric dimensions (210 × 297 mm)', () => {
+    const component = create({});
+    const a4 = component.pageSizeOptions().find((o) => o.key === 'a4');
+    expect(a4?.text).toBe('A4 (210 × 297 mm)');
+  });
+
+  it('provides Portrait and Landscape as orientation dropdown options', () => {
+    const component = create({});
+    const keys = component.orientationOptions.map((o) => o.key);
+    expect(keys).toContain('portrait');
+    expect(keys).toContain('landscape');
+  });
+
+  it('sets landscape when orientation dropdown selects Landscape', () => {
+    const component = create({});
+    component.onOrientation(detail('landscape'));
+    expect(component.landscape()).toBeTrue();
+  });
+
+  it('clears landscape when orientation dropdown selects Portrait', () => {
+    const component = create({ Landscape: true });
+    component.onOrientation(detail('portrait'));
+    expect(component.landscape()).toBeFalse();
+  });
 });
