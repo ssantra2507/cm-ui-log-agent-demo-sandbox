@@ -1,0 +1,55 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Fixed to the viewport at the anchor (see `position()`), above the canvas and its drawer; never a backdrop.
+.field-properties {
+  position: fixed;
+  z-index: 1060;
+  border: 1px solid var(--alloy-alias-color-border-default);
+  border-radius: 6px;
+  background: var(--alloy-alias-color-background-light, #fff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.popover-header {
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.popover-title {
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+}
+
+.popover-section {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.section-label {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-subtle);
+  margin: 0 0 0.25rem;
+  text-transform: uppercase;
+}
+
+.read-out-value {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.font-family {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.font-size {
+  flex: 0 0 5rem;
+}
+
+.popover-error {
+  display: block;
+  margin: 0.5rem 0 0;
+}
+
+.popover-footer {
+  padding: 0.5rem 1rem;
+}

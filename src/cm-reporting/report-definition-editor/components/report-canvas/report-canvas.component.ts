@@ -15,12 +15,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of, Subscription, take } from 'rxjs';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
@@ -59,7 +57,7 @@ import {
   toAlignment,
 } from '../../services/report-canvas-data';
 import { AddFieldChoice, FieldNavigatorComponent } from './components/field-navigator/field-navigator.component';
-import { CardPropertiesModalComponent } from './components/card-properties-modal/card-properties-modal.component';
+import { FieldPropertiesPopoverComponent } from './components/field-properties-popover/field-properties-popover.component';
 
 /** Menu icons for the page-band Add field dropdown (prototype `SPECIAL_FIELDS`); the vocabulary itself is legacy's. */
 const SPECIAL_FIELD_ICONS: Partial<Record<ReportItemType, string>> = {
@@ -142,13 +140,13 @@ const DRAG_THRESHOLD_PX = 5;
  * draw at 96 px/in (spike 0.1). The page edge is the page width (landscape swaps), with dashed margin lines.
  *
  * Deliberate structure differences from §5's fixed tree, recorded in §7: section nav, band canvas and card toolbar are
- * one component; card properties is a dialog, not `sympl-overlay-panel`. Every item change goes through
+ * one component; field properties is an anchored overlay (`field-properties-popover`). Every item change goes through
  * `services/canvas-rules.ts` and is emitted whole (`changed`) — the host owns the definition.
  */
 @Component({
   selector: 'cm-app-rde-report-canvas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FieldNavigatorComponent],
+  imports: [CommonModule, FieldNavigatorComponent, FieldPropertiesPopoverComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './report-canvas.component.html',
   styleUrl: './report-canvas.component.scss',
@@ -158,7 +156,6 @@ const DRAG_THRESHOLD_PX = 5;
   },
 })
 export class ReportCanvasComponent {
-  private modalService = inject(BsModalService);
   private reportingService = inject(ReportingService);
   private destroyRef = inject(DestroyRef);
 
@@ -189,6 +186,15 @@ export class ReportCanvasComponent {
   private formulaLoad?: Subscription;
 
   private readonly bandRef = viewChild<ElementRef<HTMLElement>>('band');
+
+  // ---- Field properties overlay: the item it edits and the button rect it hangs from
+  readonly propertiesOid = signal<number | null>(null);
+  readonly propertiesAnchor = signal<DOMRect | null>(null);
+  /** Shown only while its item is still the selection — selecting anything else (or nothing) dismisses it. */
+  readonly propertiesItem = computed(() => {
+    const item = this.selected();
+    return item && item.OID === this.propertiesOid() && this.propertiesAnchor() ? item : null;
+  });
 
   // ---- Inline label edit
   readonly editingOid = signal<number | null>(null);
@@ -291,6 +297,7 @@ export class ReportCanvasComponent {
   selectSection(section: CanvasSection): void {
     const changed = this.activeSection()?.item.OID !== section.item.OID;
     this.cancelLabelEdit();
+    this.closeProperties();
     this.activeSectionOid.set(section.item.OID);
     this.selectedOid.set(null);
     this.pageMenuOpen.set(false);
@@ -598,22 +605,42 @@ export class ReportCanvasComponent {
     this.emit(removeItem(this.report(), section, item.OID));
   }
 
-  openProperties(): void {
+  /** Opens the Field properties overlay anchored to the toolbar button that was clicked (toggles if already open). */
+  openProperties(event: Event): void {
     const item = this.selected();
-    const section = this.activeSection();
-    if (!item || !section) {
+    if (!item) {
       return;
     }
-    const ref = this.modalService.show(
-      CardPropertiesModalComponent,
-      Utilities.getModalOptions<CardPropertiesModalComponent>(
-        { item, sectionName: section.name, isTabularDetails: this.isTabular(), readOnly: this.readOnly() },
-        'modal-lg rde-card-properties-dialog'
-      )
-    );
-    ref.content?.applied
-      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      ?.subscribe((patch: Partial<ReporTrackReportItem>) => this.emit(updateItem(this.report(), item.OID, patch)));
+    if (this.propertiesOid() === item.OID) {
+      this.closeProperties();
+      return;
+    }
+    const anchor = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    if (anchor) {
+      this.propertiesAnchor.set(anchor);
+      this.propertiesOid.set(item.OID);
+    }
+  }
+
+  closeProperties(): void {
+    this.propertiesOid.set(null);
+    this.propertiesAnchor.set(null);
+  }
+
+  onPropertiesApplied(patch: Partial<ReporTrackReportItem>): void {
+    const oid = this.propertiesOid();
+    this.closeProperties();
+    if (oid !== null && !this.readOnly()) {
+      this.emit(updateItem(this.report(), oid, patch));
+    }
+  }
+
+  /** The "Field" read-out: a label names the data item it heads; everything else names itself. */
+  propertiesFieldName(item: ReporTrackReportItem): string {
+    if (item.Type === ReportItemType.Label && item.AssociatedReportItemOID) {
+      return this.bandItems().find((i) => i.OID === item.AssociatedReportItemOID)?.DisplayName ?? item.DisplayName ?? '';
+    }
+    return item.DisplayName ?? '';
   }
 
   // ---- Add field

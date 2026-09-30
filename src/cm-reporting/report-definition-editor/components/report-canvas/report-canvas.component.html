@@ -222,6 +222,20 @@ class="compact-icon-button fullscreen-toggle"
       </div>
     }
   </div>
+
+  <!-- Field properties: an overlay hung from the toolbar's properties button, not a dialog. -->
+  @if (propertiesItem(); as item) {
+    @if (propertiesAnchor(); as anchor) {
+      <cm-app-rde-field-properties-popover
+        [item]="item"
+        [fieldName]="propertiesFieldName(item)"
+        [anchor]="anchor"
+        [readOnly]="readOnly()"
+        (applied)="onPropertiesApplied($event)"
+        (closed)="closeProperties()"
+      ></cm-app-rde-field-properties-popover>
+    }
+  }
 </div>
 
 
@@ -281,7 +295,7 @@ class="compact-icon-button"
       <sympl-icon-button class="compact-icon-button" icon="si-arrow-up-down" size="sm" aria-label="Order by this field" title="Order by this field" [attr.data-testid]="testIds.orderByField" [attr.disabled]="readOnly() ? '' : null" (click)="orderBySelected()"></sympl-icon-button>
     }
     <span class="toolbar-divider" aria-hidden="true"></span>
-    <sympl-icon-button class="compact-icon-button" icon="si-settings-2" size="sm" aria-label="Field properties" title="Field properties" [attr.data-testid]="testIds.properties" (click)="openProperties()"></sympl-icon-button>
+    <sympl-icon-button class="compact-icon-button" icon="si-settings-2" size="sm" aria-label="Field properties" title="Field properties" aria-haspopup="dialog" [class.pressed]="propertiesOid() === card.OID" [attr.aria-expanded]="propertiesOid() === card.OID" [attr.data-testid]="testIds.properties" (mousedown)="$event.stopPropagation()" (click)="openProperties($event)"></sympl-icon-button>
     @if (!readOnly()) {
       <span class="toolbar-divider" aria-hidden="true"></span>
       <sympl-icon-button class="compact-icon-button critical" icon="si-trash" size="sm" aria-label="Remove field" title="Remove field" [attr.data-testid]="testIds.remove" (click)="removeSelected()"></sympl-icon-button>
