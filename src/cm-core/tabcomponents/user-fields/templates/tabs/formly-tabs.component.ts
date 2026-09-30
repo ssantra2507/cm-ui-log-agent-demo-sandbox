@@ -110,8 +110,19 @@ export class FormlyTabTypeComponent
    * @returns true when the tab is hidden
    */
   isTabHidden(tabField: FormlyFieldConfig): boolean {
-    const fieldID = tabField?.id?.split('-')[1];
+    const fieldID = this.getTabFieldID(tabField);
     return !!tabField?.hide || (!!fieldID && this.ruleService.context?.theModel?.isVisible?.get(fieldID) === false);
+  }
+
+  /**
+   * The FieldID of a tab field. Tab ids are built as `tab-${FieldID}`, so strip the prefix rather than splitting on '-'
+   * (a FieldID may itself contain hyphens).
+   * @param tabField the tab's formly field
+   * @returns the FieldID, or undefined when the id is not a tab id
+   */
+  private getTabFieldID(tabField: FormlyFieldConfig): string | undefined {
+    const id = tabField?.id;
+    return id?.startsWith('tab-') ? id.substring('tab-'.length) : undefined;
   }
 
   /** selectFirstInvalidTab - A helper routine set the focus to the first tab that is invalid. */
@@ -162,7 +173,7 @@ export class FormlyTabTypeComponent
       .subscribe((model: UserFieldsModel) => {
         if (model?.isVisible.size > 0) {
           for (const [key, value] of model.isVisible) {
-            if (key === this.field?.fieldGroup[this.tabIndex]?.id?.split('-')[1] && value === false) {
+            if (key === this.getTabFieldID(this.field?.fieldGroup[this.tabIndex]) && value === false) {
               this.hideStatus.next(true);
             } else {
               this.hideStatus.next(false);
@@ -201,7 +212,7 @@ export class FormlyTabTypeComponent
       return;
     }
     this.field?.fieldGroup?.forEach((f) => {
-      const fieldID = f?.id?.split('-')[1];
+      const fieldID = this.getTabFieldID(f);
       if (fieldID && model.isVisible.has(fieldID)) {
         this.ruleService.applyTabDomVisibility(fieldID, model.isVisible.get(fieldID));
       }

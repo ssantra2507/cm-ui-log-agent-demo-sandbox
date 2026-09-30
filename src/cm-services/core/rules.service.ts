@@ -1307,7 +1307,9 @@ export class RulesService {
         break;
       case BaseFieldTypes.SelectSingleFromLookup:
         if (hasLogicalValue) {
-          return Number(userFieldData.LogicalValue);
+          // Lookup LogicalValue is the row OID; keep the raw value if it isn't numeric rather than returning NaN
+          const oid = Number(userFieldData.LogicalValue);
+          return Number.isNaN(oid) ? userFieldData.LogicalValue : oid;
         }
         break;
     }
