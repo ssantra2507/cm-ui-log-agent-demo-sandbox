@@ -134,6 +134,22 @@ export class UserDefinitionService {
       .pipe(map(response => response?.exists === true));
   }
 
+  /**
+   * Checks if a Name is already in use by another user. Legacy: `dicDesc_Validating`
+   * (UserDefinition.vb:3751) -> `MaintenanceBaseForm.dicDesc_Validating` (:363) ->
+   * `Utilities.NameCheckDuplicate` (:920) against `Dictionary.UserDefn_2006`. Routed through the
+   * generated client (`checkUserDefinitionNameExists`), not a raw `HttpClient` call — unlike
+   * {@link checkUserIdExists}, whose endpoint predates the client's last regeneration.
+   *
+   * @param name The Name to check (trimmed server-side).
+   * @param excludeOID The OID of the current user being edited (to exclude from the check). Pass 0 for new users.
+   */
+  checkNameExists(name: string, excludeOID: number = 0): Observable<boolean> {
+    return (this.api.checkUserDefinitionNameExists(name, excludeOID) as Observable<boolean>).pipe(
+      map(response => response === true)
+    );
+  }
+
   /** Every security the site defines, with each one's loaded `SubLevelSecurity`. */
   getSecurities(): Observable<UserDefnSystemSecuritiesResult> {
     return (this.api.getUserDefinitionSecurities() as Observable<UserDefnSystemSecurities>).pipe(

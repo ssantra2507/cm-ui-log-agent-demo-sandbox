@@ -209,6 +209,21 @@ export class UserDefinitionComponent
   private loaded = false;
 
   /**
+   * Legacy `msDescText` (`dicDesc_Validating`, MaintenanceBaseForm.vb:363) — the last Name value the
+   * duplicate-name check accepted (via Yes, or because there was no duplicate), reverted to on a
+   * declined warning. Set from {@link patchForm}'s loaded value so a load/pill-restore never re-prompts
+   * for a Name the record already holds.
+   */
+  private lastAcceptedName = '';
+
+  /**
+   * True once the user has confirmed Yes on the duplicate-name warning for the value currently sitting in
+   * Name — drives the info line under the field (not an error: legacy allows the duplicate, it only
+   * warns). Cleared the moment the field changes to anything else, in {@link onNameBlur}.
+   */
+  protected nameDuplicateConfirmed = false;
+
+  /**
    * The plaintext the user typed, or `null` while the masked placeholder is untouched. Held here rather
    * than read off the control at save time so the three legacy branches stay distinguishable: the control
    * cannot tell "never touched" from "retyped the placeholder".
@@ -930,6 +945,8 @@ export class UserDefinitionComponent
     );
 
     this.newPassword = null;
+    this.lastAcceptedName = user.Name ?? '';
+    this.nameDuplicateConfirmed = false;
     this.applyPasswordMandatory(user);
     this.theForm.markAsPristine();
 
@@ -1093,6 +1110,74 @@ export class UserDefinitionComponent
     this.newPassword = value === PASSWORD_PLACEHOLDER ? null : value;
   }
 
+  /**
+   * Name blur — legacy `dicDesc_Validating` (UserDefinition.vb:3751 -> MaintenanceBaseForm.vb:363).
+   *
+   * `cm-text.onBlur` never calls `onTouchedFn()` (`text.component.ts`), so the control itself never
+   * becomes Angular-`touched` on blur unless asked to explicitly — `markAsTouched()` is that ask, and it
+   * is what lets the template read the control's own `touched` for the required-on-blur display instead
+   * of a parallel flag.
+   *
+   * The duplicate check itself is the **soft** warning: a hit does not block, it asks Yes/No. Yes keeps
+   * the typed value as-is (and flips {@link nameDuplicateConfirmed} for the info line); No reverts it —
+   * to blank on a new record, or back to the record's own loaded Name when editing (there is always an
+   * accepted value to fall back to there, so blanking a live user's Name on a decline would be a worse
+   * outcome than legacy's own revert-to-`msDescText`).
+   *
+   * Gated on the control being dirty and having actually changed since the last accepted value, so
+   * tabbing back through an untouched field — or back onto a value already confirmed this session — never
+   * re-prompts.
+   */
+  protected onNameBlur(): void {
+    const control = this.headerForm?.get('Name');
+    control?.markAsTouched();
+
+    const name = `${control?.value ?? ''}`.trim();
+
+    if (!control?.dirty || name === this.lastAcceptedName) {
+      return;
+    }
+
+    this.nameDuplicateConfirmed = false;
+
+    if (!name) {
+      this.lastAcceptedName = name;
+      return;
+    }
+
+    this.subSink.sink = this.userDefinitionService.checkNameExists(name, this.userOID).subscribe({
+      next: (exists) => {
+        if (!exists) {
+          this.lastAcceptedName = name;
+          return;
+        }
+
+        this.confirmAndRetry(
+          'This term already exists. Add this term also ?',
+          () => {
+            this.lastAcceptedName = name;
+            this.nameDuplicateConfirmed = true;
+          },
+          () => {
+            // `userOID` alone cannot tell new from existing — `UserDefnGet(0)` allocates a real, non-zero
+            // OID for a brand-new record too (see {@link isNewRecord}'s doc comment). `isNewRecord` is the
+            // authoritative test.
+            const revertTo = this.isNewRecord ? '' : this.loadedUser?.Name ?? '';
+            control.setValue(revertTo);
+            this.lastAcceptedName = revertTo;
+          }
+        );
+      },
+      error: () => {
+        this.toastService.genericToast(
+          'Unable to check for a duplicate name',
+          'Try again before saving.',
+          'warning'
+        );
+      },
+    });
+  }
+
   /** Legacy upper-cases the user code on validation (`txtCode_Validating`, :3781). */
   protected onUserIdBlur(): void {
     const control = this.headerForm?.get('UserID');
@@ -1111,9 +1196,30 @@ export class UserDefinitionComponent
       return `${fieldLabel} is already in use`;
     }
     if (field?.hasError('invalidName')) {
-      return 'Invalid Name.  Enter in LastName,FirstName format';
+      return 'Enter in LastName,FirstName format';
     }
     return super.validationError(field, fieldLabel);
+  }
+
+  /**
+   * Name's own `hasError`: the shared `hasError()` already surfaces every non-`required` error on this
+   * field unconditionally (`Utilities.hasError` only gates `required`/`conditionallyRequired` on
+   * `submittedInvalid`) — the `|| (field.touched && field.hasError('required'))` is only what's missing,
+   * a blank-on-blur showing immediately rather than waiting for Save. Reads the control's own `touched`,
+   * which {@link onNameBlur} sets explicitly since `cm-text.onBlur` does not.
+   */
+  protected nameHasError(): boolean {
+    const field = this.headerForm?.get('Name');
+    return this.hasError(field) || (!!field?.touched && field.hasError('required'));
+  }
+
+  /** Name's own `validationError`, paired with {@link nameHasError}. */
+  protected nameValidationError(): string | boolean {
+    const field = this.headerForm?.get('Name');
+    if (field?.touched && field.hasError('required')) {
+      return 'Name is required';
+    }
+    return this.validationError(field, 'Name');
   }
 
   /** One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security. */

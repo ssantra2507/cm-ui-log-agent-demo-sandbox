@@ -64,13 +64,22 @@
                   id="userName"
                   formControlName="Name"
                   [readonly]="isInquiryMode"
-                  [cmclass]="hasError(headerForm.get('Name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (onblur)="onNameBlur()"
+                  [cmclass]="nameHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [attr.data-testid]="testIds.name"
                 ></cm-text>
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--name">
-                @if (hasError(headerForm.get('Name'))) {
-                <span class="text-invalid pt-1">{{ validationError(headerForm.get('Name'), 'Name') }}</span>
+                @if (nameHasError()) {
+                <span class="text-invalid user-definition__name-invalid-info">
+                  <sympl-icon name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+                  {{ nameValidationError() }}
+                </span>
+                } @else if (nameDuplicateConfirmed) {
+                <span class="user-definition__name-duplicate-info">
+                  <sympl-icon name="si-info-square" size="sm"></sympl-icon>
+                  Name already exists. You can still use it.
+                </span>
                 }
               </div>
 
