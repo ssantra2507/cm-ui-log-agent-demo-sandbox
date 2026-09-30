@@ -39,7 +39,7 @@
   // to fit the content plus dropdown arrow.
   .refresh-interval-select {
     display: inline-block;
-    width: 4rem;
+    width: 3rem; // Very narrow width for short values like "10s"
   }
 
   // The dropdown's own internal label (sympl-label) is bold and stacks above the control with no prop
@@ -133,6 +133,67 @@
       ::ng-deep button {
         padding-right: 0;
       }
+    }
+  }
+}
+
+// Constrain the dropdown field width very aggressively - minimal width for "10s" + arrow
+::ng-deep .processor-status-monitor-page {
+  cm-staticdropdown.refresh-interval-select,
+  .refresh-interval-select {
+    sympl-dropdown {
+      width: 3rem !important;
+      min-width: 3rem !important;
+      max-width: 3rem !important;
+    }
+
+    // Target the actual input element that displays the selected value - minimal for "10s"
+    input[type="text"],
+    .sympl-input,
+    .sympl-dropdown__input {
+      width: 2rem !important;
+      min-width: 2rem !important;
+      padding-left: 0.2rem !important;
+      padding-right: 0.2rem !important;
+    }
+  }
+}
+
+// Fix: The Processors grid's table header (<thead> with <th> columns) renders on top of the dropdown
+// callout when the Refresh Interval dropdown opens. Push the grid's header down in z-index so the
+// dropdown options overlay renders above it.
+::ng-deep .processor-status-monitor-page {
+  // Lower the grid's table header z-index so dropdown callout renders on top
+  .psm-grid,
+  p-table,
+  .p-datatable {
+    thead,
+    .p-datatable-thead {
+      z-index: 1 !important;
+      position: relative !important;
+    }
+  }
+
+  // Ensure dropdown callout has higher z-index than the grid header. Let the component handle
+  // its own positioning (position:fixed is already applied by sympl-dropdown's internal logic
+  // with proper top/left calculations to track the trigger).
+  .refresh-interval-select {
+    // Boost z-index without overriding position - the component already uses position:fixed
+    // with JavaScript-calculated top/left to stay anchored to its trigger on scroll
+    .sympl-callout {
+      z-index: 1060 !important;
+    }
+
+    // Remove max-height and overflow constraints from the options list
+    .sympl-callout__content,
+    ul.sympl-dropdown-container {
+      max-height: none !important;
+      overflow-y: visible !important;
+    }
+
+    .sympl-dropdown-item {
+      position: relative !important;
+      background-color: var(--alloy-alias-color-background-light) !important;
     }
   }
 }

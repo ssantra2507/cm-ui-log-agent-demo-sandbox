@@ -5,6 +5,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subscription, interval } from 'rxjs';
 import { MidasFunctions, ProcStatusDatabase, ProcStatusDrive, ProcStatusProcessor } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -12,6 +13,7 @@ import { PillEntity } from 'src/cm-model/core';
 import { OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ProcessorStatusDataService } from 'src/cm-services/system-management/processor-status.service';
 import { DatabasesTabComponent } from './databases-tab/databases-tab.component';
 import { DisksTabComponent } from './disks-tab/disks-tab.component';
@@ -95,7 +97,7 @@ const HELP_DOCUMENT_KEY_TODO = '';
   styleUrls: ['./processor-status-monitor.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, ProcessorsTabComponent, DisksTabComponent, DatabasesTabComponent],
+  imports: [CommonModule, AlloyFormsModule, CmCoreModule, ProcessorsTabComponent, DisksTabComponent, DatabasesTabComponent],
 })
 export class ProcessorStatusMonitorComponent
   extends OpenComponent<ProcessorStatusMonitorStorageEntity>
@@ -164,7 +166,8 @@ export class ProcessorStatusMonitorComponent
     sessionStorage: SessionStorageService,
     private route: ActivatedRoute,
     private patientService: PatientService,
-    private helpService: HelpService
+    private helpService: HelpService,
+    private readonly toastService: ToastNotificationService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
@@ -238,13 +241,20 @@ export class ProcessorStatusMonitorComponent
   }
 
   /** Processors-tab Refresh Interval selector change (D-4). Restarts the poll on the new interval. */
-  onRefreshIntervalChange(event: CustomEvent<number>): void {
-    const value = event?.detail;
+  onRefreshIntervalChange(event: CustomEvent<number> | number): void {
+    // cm-staticdropdown emits the key directly, sympl-dropdown emits CustomEvent<number>
+    const value = typeof event === 'number' ? event : event?.detail;
     if (value === null || value === undefined) {
       return;
     }
     this.refreshIntervalSeconds = value;
     this.startPolling();
+
+    // Toast feedback matching prototype (MonitorProcessorStatusPage.tsx:118-119)
+    const message = value === 0
+      ? 'Auto-refresh disabled.'
+      : `Auto-refresh interval set to ${value}s.`;
+    this.toastService.genericToast(message, '', 'success');
   }
 
   /** Databases column-click: server-side re-sort (fresh round-trip), mirroring legacy exactly. */
