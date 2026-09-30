@@ -496,6 +496,162 @@ describe('EhExpandableGridComponent', () => {
     });
   });
 
+  // verifies onRowMenuSelected (the sympl-quick-menu callback) dispatches to duplicateRow/removeRow
+  // by key, and ignores any key it doesn't recognize
+  describe('onRowMenuSelected', () => {
+    it('should call duplicateRow for the Duplicate key', () => {
+      const duplicateRowSpy = spyOn(component, 'duplicateRow');
+
+      component.onRowMenuSelected('Duplicate', 2);
+
+      expect(duplicateRowSpy).toHaveBeenCalledWith(2);
+    });
+
+    it('should call removeRow for the Delete key', () => {
+      const removeRowSpy = spyOn(component, 'removeRow');
+
+      component.onRowMenuSelected('Delete', 1);
+
+      expect(removeRowSpy).toHaveBeenCalledWith(1);
+    });
+
+    it('should no-op for an unrecognized key', () => {
+      const duplicateRowSpy = spyOn(component, 'duplicateRow');
+      const removeRowSpy = spyOn(component, 'removeRow');
+
+      expect(() => component.onRowMenuSelected('SomethingElse', 0)).not.toThrow();
+      expect(duplicateRowSpy).not.toHaveBeenCalled();
+      expect(removeRowSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // verifies expandedRow resolves the row FormGroup at expandedRowIndex, and is null when nothing is open
+  describe('expandedRow', () => {
+    it('should return null when no row is expanded', () => {
+      expect(component.expandedRow).toBeNull();
+    });
+
+    it('should return the FormGroup at expandedRowIndex when a row is expanded', () => {
+      component.addRow();
+      component.expandedRowIndex = 0;
+
+      expect(component.expandedRow).toBe(component.getArray().at(0) as any);
+    });
+  });
+
+  // verifies expandedRowInvalid mirrors the open row's own validity (false when nothing is open)
+  describe('expandedRowInvalid', () => {
+    it('should be false when no row is expanded', () => {
+      expect(component.expandedRowInvalid).toBeFalse();
+    });
+
+    it('should be true when the expanded row is invalid', () => {
+      const row = fb.group({ Immunization: ['', Validators.required], Files: fb.array([]) });
+      component.getArray().push(row);
+      component.expandedRowIndex = 0;
+
+      expect(component.expandedRowInvalid).toBeTrue();
+    });
+
+    it('should be false when the expanded row is valid', () => {
+      const row = fb.group({ Immunization: ['BCG', Validators.required], Files: fb.array([]) });
+      component.getArray().push(row);
+      component.expandedRowIndex = 0;
+
+      expect(component.expandedRowInvalid).toBeFalse();
+    });
+  });
+
+  // verifies hiddenInvalidRowMessage delegates to the shared grid-messages helper with this grid's entityLabel
+  describe('hiddenInvalidRowMessage', () => {
+    it('should include the entityLabel in the hint text', () => {
+      component.entityLabel = 'Immunization';
+
+      expect(component.hiddenInvalidRowMessage).toContain('Immunization');
+    });
+  });
+
+  // verifies expandFirstInvalidRow re-surfaces a hidden invalid row on tab arrival, and is a safe no-op
+  // otherwise (clean grid, or a row already mid-edit)
+  describe('expandFirstInvalidRow', () => {
+    beforeEach(() => {
+      component.table = { value: [{}, {}], toggleRow: jasmine.createSpy('toggleRow') } as unknown as Table;
+    });
+
+    it('should do nothing when the grid has no hidden invalid row', () => {
+      const rowExpandSpy = spyOn(component, 'rowExpand');
+
+      component.expandFirstInvalidRow();
+
+      expect(rowExpandSpy).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when an invalid row exists but one is already expanded', () => {
+      const row = fb.group({ Immunization: ['', Validators.required], Files: fb.array([]) });
+      component.getArray().push(row);
+      component.expandedRowIndex = 0;
+      const rowExpandSpy = spyOn(component, 'rowExpand');
+
+      component.expandFirstInvalidRow();
+
+      expect(rowExpandSpy).not.toHaveBeenCalled();
+    });
+
+    it('should expand the first invalid row when the grid has a hidden invalid row', () => {
+      const validRow = fb.group({ Immunization: ['BCG', Validators.required], Files: fb.array([]) });
+      const invalidRow = fb.group({ Immunization: ['', Validators.required], Files: fb.array([]) });
+      component.getArray().push(validRow);
+      component.getArray().push(invalidRow);
+      const rowExpandSpy = spyOn(component, 'rowExpand');
+
+      component.expandFirstInvalidRow();
+
+      expect(rowExpandSpy).toHaveBeenCalledWith(1);
+    });
+  });
+
+  // verifies ngOnChanges reacts to tabIsSelected transitioning to true (a pill-navigation arrival),
+  // but ignores the initial binding so a fresh page load never auto-expands an invalid row
+  describe('ngOnChanges (tabIsSelected)', () => {
+    it('should call expandFirstInvalidRow when tabIsSelected becomes true on a later change', () => {
+      const expandFirstInvalidRowSpy = spyOn(component, 'expandFirstInvalidRow');
+
+      component.ngOnChanges({
+        tabIsSelected: { previousValue: false, currentValue: true, firstChange: false, isFirstChange: () => false },
+      });
+
+      expect(expandFirstInvalidRowSpy).toHaveBeenCalled();
+    });
+
+    it('should not call expandFirstInvalidRow on the first change (initial binding)', () => {
+      const expandFirstInvalidRowSpy = spyOn(component, 'expandFirstInvalidRow');
+
+      component.ngOnChanges({
+        tabIsSelected: { previousValue: undefined, currentValue: true, firstChange: true, isFirstChange: () => true },
+      });
+
+      expect(expandFirstInvalidRowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not call expandFirstInvalidRow when tabIsSelected becomes false', () => {
+      const expandFirstInvalidRowSpy = spyOn(component, 'expandFirstInvalidRow');
+
+      component.ngOnChanges({
+        tabIsSelected: { previousValue: true, currentValue: false, firstChange: false, isFirstChange: () => false },
+      });
+
+      expect(expandFirstInvalidRowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when a change unrelated to tabIsSelected fires', () => {
+      expect(() =>
+        component.ngOnChanges({
+          columnCount: { previousValue: 5, currentValue: 6, firstChange: false, isFirstChange: () => false },
+        })
+      ).not.toThrow();
+    });
+  });
+
   // verifies the invalid-row containment contract: an invalid open row can be neither collapsed nor
   // swapped away from, and no fresh row can be stacked on top of it. Delete stays the escape hatch.
   describe('invalid-row containment', () => {
