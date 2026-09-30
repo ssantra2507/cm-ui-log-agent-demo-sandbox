@@ -1120,9 +1120,6 @@ export class CMValidators {
   }
 
   /** nameValidator Validator that checks to see if name has a , between words.
-   * Legacy: ControlFunctions/validate.vb:181-206 ValidateField.Name()
-   * Pattern: ^[A-Za-z].*[,][A-Za-z].*$
-   * Error: "Invalid Name.  Enter in LastName,FirstName format."
    * @return a JSON object with the validation error or null
    */
   nameValidator() {
