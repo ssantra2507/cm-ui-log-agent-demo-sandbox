@@ -181,6 +181,7 @@ export class UserDefinitionComponent
 
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
   protected readonly selectedRoleOIDs = signal<number[]>([]);
+  protected readonly selectedUserOIDs = signal<number[]>([]); // For Role context (Users tab)
   protected readonly selectedDashboardOIDs = signal<number[]>([]);
 
   /** Loading state to prevent timing issues between reference data and user data loading. */
@@ -530,6 +531,7 @@ export class UserDefinitionComponent
       this.referenceDataLoaded.set(false);
       this.userDataLoaded.set(false);
       this.selectedRoleOIDs.set([]);
+      this.selectedUserOIDs.set([]);
       this.selectedDashboardOIDs.set([]);
       this.loadReferenceData();
     } else if (hasRestoredReferenceData) {
@@ -538,6 +540,7 @@ export class UserDefinitionComponent
         (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
       const restoredUser = this.loadedUser ?? this.theData?.user;
       this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
+      this.selectedUserOIDs.set(oids(restoredUser?.RoleUsers ?? [], (row) => row.User));
       this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
       this.referenceDataLoaded.set(true); // Reference data was restored from storage
       this.userDataLoaded.set(true); // User data is restored, don't reload
@@ -547,6 +550,7 @@ export class UserDefinitionComponent
         (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
       const restoredUser = this.loadedUser ?? this.theData?.user;
       this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
+      this.selectedUserOIDs.set(oids(restoredUser?.RoleUsers ?? [], (row) => row.User));
       this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
       this.userDataLoaded.set(true); // User data is restored, don't reload
       this.loadReferenceData(); // Need to fetch reference data
@@ -678,6 +682,11 @@ export class UserDefinitionComponent
       this.selectedRoleOIDs.set(oids ?? []);
     });
 
+    // Keep selectedUserOIDs signal in sync when user checks/unchecks users (Role context)
+    this.subSink.sink = userTab.get('UserOIDs')?.valueChanges.subscribe((oids: number[]) => {
+      this.selectedUserOIDs.set(oids ?? []);
+    });
+
     // Keep selectedDashboardOIDs signal in sync when user checks/unchecks dashboards
     this.subSink.sink = userTab.get('DashboardOIDs')?.valueChanges.subscribe((oids: number[]) => {
       this.selectedDashboardOIDs.set(oids ?? []);
@@ -690,22 +699,21 @@ export class UserDefinitionComponent
     const lookup = (which: UserDefinitionLookup) =>
       this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
 
-    // Dashboards use the dashboard service (cached from login), not a dictionary lookup - User context only
-    const dashboards$ = !isRole
-      ? this.dashboardService.getDashboards().pipe(
-          map((dashboards: Dashboard[]) =>
-            dashboards.map(
-              (d) =>
-                ({
-                  OID: d.ID ?? 0,
-                  Code: d.Name ?? '',
-                  Name: d.Name ?? '',
-                } as UserDefinitionLookupItem)
-            )
-          ),
-          catchError(() => of([] as UserDefinitionLookupItem[]))
+    // Dashboards use the dashboard service (cached from login), not a dictionary lookup
+    // Loaded for BOTH contexts: User context uses it, Role context uses it (UserDefinition.vb:3092)
+    const dashboards$ = this.dashboardService.getDashboards().pipe(
+      map((dashboards: Dashboard[]) =>
+        dashboards.map(
+          (d) =>
+            ({
+              OID: d.ID ?? 0,
+              Code: d.Name ?? '',
+              Name: d.Name ?? '',
+            } as UserDefinitionLookupItem)
         )
-      : of([] as UserDefinitionLookupItem[]);
+      ),
+      catchError(() => of([] as UserDefinitionLookupItem[]))
+    );
 
     this.subSink.sink = forkJoin({
       securities: this.userDefinitionService.getSecurities(),
@@ -914,6 +922,8 @@ export class UserDefinitionComponent
       (security) => security?.Security?.OID === SYSTEM_MANAGER_SECURITY_OID
     );
 
+    const isRole = this.context() === 'R';
+
     this.theForm.patchValue(
       {
         Header: {
@@ -933,7 +943,9 @@ export class UserDefinitionComponent
           EMailAddress: user.EMailAddress,
           AllowUserToChangePassword: user.AllowUserToChangePassword,
           PatientLvlSecurity: user.PatientLvlSecurity,
-          RoleOIDs: oids(user.Roles, (row) => row.Role),
+          // Context-aware: User context populates RoleOIDs from Roles, Role context populates UserOIDs from RoleUsers
+          RoleOIDs: isRole ? [] : oids(user.Roles, (row) => row.Role),
+          UserOIDs: isRole ? oids(user.RoleUsers, (row) => row.User) : [],
           DashboardOIDs: oids(user.Dashboards, (row) => row.Dashboard),
         },
         [UserDefinitionTabId.System]: {
@@ -982,6 +994,7 @@ export class UserDefinitionComponent
 
     // Update signals for OnPush child components (User tab's access grids)
     this.selectedRoleOIDs.set(oids(user.Roles, (row) => row.Role));
+    this.selectedUserOIDs.set(oids(user.RoleUsers, (row) => row.User));
     this.selectedDashboardOIDs.set(oids(user.Dashboards, (row) => row.Dashboard));
 
     // Sort checkbox lists if reference data is already loaded (otherwise sort will happen when ref data loads)

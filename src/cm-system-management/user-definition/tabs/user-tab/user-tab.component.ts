@@ -56,6 +56,9 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Selected role OIDs - reactive signal from parent for OnPush change detection. User context only. */
   @Input() selectedRoleOIDs: number[] = [];
 
+  /** Selected user OIDs - reactive signal from parent for OnPush change detection. Role context only. */
+  @Input() selectedUserOIDs: number[] = [];
+
   /** Selected dashboard OIDs - reactive signal from parent for OnPush change detection. Used in BOTH contexts. */
   @Input() selectedDashboardOIDs: number[] = [];
 

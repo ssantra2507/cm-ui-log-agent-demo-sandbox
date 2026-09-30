@@ -97,7 +97,7 @@
           searchPlaceholder="Search users"
           [showAllToggle]="false"
           [items]="users"
-          [selectedOIDs]="theForm?.get('UserOIDs')?.value ?? []"
+          [selectedOIDs]="selectedUserOIDs"
           [disabled]="isInquiry"
           [testId]="testIds.roles"
           (selectedOIDsChange)="onUsersChange($event)"
