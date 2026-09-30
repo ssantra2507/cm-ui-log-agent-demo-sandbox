@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { CoreService as ApiCoreService, HCMAssignWorkByRules, HCMService } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
@@ -131,8 +131,10 @@ describe('StaffWorkAssignmentComponent', () => {
 
     lockingService = jasmine.createSpyObj<LockingService>('LockingService', ['removeLock']);
 
-    apiCoreService = jasmine.createSpyObj<ApiCoreService>('CoreService', ['unlockFunction']);
+    apiCoreService = jasmine.createSpyObj<ApiCoreService>('CoreService', ['unlockFunction', 'getSiteParameter']);
     apiCoreService.unlockFunction.and.returnValue(of('') as never);
+    // Rules mode (`HCM - PRIORITY RULE ASSIGNMENT` = Y), the mode GetRules and its lock belong to.
+    apiCoreService.getSiteParameter.and.returnValue(of('Y') as never);
 
     sessionStorage = jasmine.createSpyObj<SessionStorageService>('SessionStorageService', [
       'getItemAsValue',
@@ -397,6 +399,79 @@ describe('StaffWorkAssignmentComponent', () => {
       component.onTabActivated();
 
       expect(sidebarCommentsService.setWorkAssignmentDetails).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('leaving and returning to the tab', () => {
+    let drawerStatus: BehaviorSubject<boolean>;
+
+    beforeEach(() => {
+      // The real service echoes the open/closed status back to its subscribers; the spy does the same here.
+      drawerStatus = new BehaviorSubject<boolean>(false);
+      sidebarCommentsService.getWorkAssignmentSidebarStatus.and.returnValue(drawerStatus.asObservable() as never);
+      sidebarCommentsService.setWorkAssignmentSidebarStatus.and.callFake((status: boolean) => drawerStatus.next(status));
+      store[WORK_ASSIGNMENT_STORAGE_KEY] = storedState();
+      fixture.detectChanges();
+    });
+
+    it('closes the drawer on the way out', () => {
+      component.onTabDeactivated();
+
+      expect(drawerStatus.value).toBeFalse();
+      expect(component.isActive).toBeFalse();
+    });
+
+    it('reopens the drawer on return when it was open as the tab was left', () => {
+      expect(drawerStatus.value).toBeTrue();
+      component.onTabDeactivated();
+      sidebarCommentsService.setWorkAssignmentSidebarStatus.calls.reset();
+
+      component.onTabActivated();
+
+      expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(true);
+      expect(drawerStatus.value).toBeTrue();
+    });
+
+    it('keeps the drawer closed on return when the user had closed it', () => {
+      // The user closes the drawer through the sidebar's own close button.
+      drawerStatus.next(false);
+      component.onTabDeactivated();
+      sidebarCommentsService.setWorkAssignmentSidebarStatus.calls.reset();
+      sidebarCommentsService.setWorkAssignmentDetails.calls.reset();
+
+      component.onTabActivated();
+
+      expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).not.toHaveBeenCalledWith(true);
+      expect(sidebarCommentsService.setWorkAssignmentDetails).not.toHaveBeenCalled();
+      expect(drawerStatus.value).toBeFalse();
+      expect(component.selectedEmployeeOID).toBe(EMPLOYEE_OID);
+    });
+
+    it('reopens again on a later return once the user has reopened the drawer', () => {
+      drawerStatus.next(false);
+      component.onTabDeactivated();
+      component.onTabActivated();
+
+      // Clicking the employee row puts the drawer back up.
+      component.selectEmployee({ oid: EMPLOYEE_OID, code: '117', name: 'Awasthi,Deepak', department: '' });
+      expect(drawerStatus.value).toBeTrue();
+      component.onTabDeactivated();
+      sidebarCommentsService.setWorkAssignmentSidebarStatus.calls.reset();
+
+      component.onTabActivated();
+
+      expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('records nothing when called while another tab is already on screen', () => {
+      component.onTabDeactivated();
+      // A second tab change that does not involve this tab - its drawer is already closed.
+      component.onTabDeactivated();
+      sidebarCommentsService.setWorkAssignmentSidebarStatus.calls.reset();
+
+      component.onTabActivated();
+
+      expect(sidebarCommentsService.setWorkAssignmentSidebarStatus).toHaveBeenCalledWith(true);
     });
   });
 });
