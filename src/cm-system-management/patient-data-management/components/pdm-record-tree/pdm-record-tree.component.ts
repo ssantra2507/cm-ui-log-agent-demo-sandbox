@@ -633,8 +633,14 @@ export class PdmRecordTreeComponent {
       for (const node of nodes) {
         const children = (node.children ?? []) as RecordTreeNode[];
         if (children.length > 0) {
-          if (node.expanded) {
-            keys.push(node.key ?? '');
+          // A node this component builds always has a real key (`toTreeNodes`/`toPatientRootNode` both
+          // assign one) — but `TreeNode.key` is typed optional, and `?? ''` would fold every keyless
+          // node onto one shared `''` sentinel, making them all expand/collapse together as if they
+          // were the same node. Skipping a keyless node instead just leaves it out of the snapshot,
+          // which is the same "no-op, falls back to whatever default applies" behaviour every other
+          // untracked node already gets.
+          if (node.expanded && node.key) {
+            keys.push(node.key);
           }
           walk(children);
         }
@@ -670,7 +676,12 @@ export class PdmRecordTreeComponent {
       for (const node of nodes) {
         const children = (node.children ?? []) as RecordTreeNode[];
         if (children.length > 0) {
-          node.expanded = keySet.has(node.key ?? '');
+          // Mirrors `getExpandedKeys`' own skip of a keyless node — `keySet` can never contain `''` any
+          // more, so leave a keyless node's `expanded` exactly as the `[tree]` setter's default already
+          // left it rather than deciding its state off a lookup that was never meaningful for it.
+          if (node.key) {
+            node.expanded = keySet.has(node.key);
+          }
           walk(children);
         }
       }

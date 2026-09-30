@@ -415,6 +415,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   override ngOnDestroy(): void {
     this.releaseSessionLock();
+    // Deliberately not in `subSink` — see `treeLoadSubscription`'s own doc. Still has to be unsubscribed
+    // somewhere, or a still-in-flight request's callback runs against this now-destroyed instance
+    // (`this.tree.set(...)`, `this.recordTree?.…` etc. on signals/a ViewChild nothing reads any more).
+    this.treeLoadSubscription?.unsubscribe();
     super.ngOnDestroy();
   }
 
