@@ -73,6 +73,7 @@
         <ng-template pTemplate="body" let-row>
           <tr
             class="clickable-row"
+            [class.row-selected]="row === selectedRow()"
             (click)="onRowClick(row)"
             [attr.data-testid]="'message-queue-row'"
           >

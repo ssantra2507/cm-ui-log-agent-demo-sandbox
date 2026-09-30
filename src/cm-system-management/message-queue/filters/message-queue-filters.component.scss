@@ -88,6 +88,17 @@ sympl-radio-group {
       gap: 10px;
     }
 
+    // Suppress Alloy's default hover background and focus-within border (same as cm-reporting modules).
+    // No separate :focus/:focus-within rule is needed: Alloy's focus border isn't !important, so the
+    // `border: none !important` below still wins while the option is focused.
+    .sympl-radio-group .sympl-radio {
+      border: none !important;
+
+      &:hover {
+        background: none !important;
+      }
+    }
+
     label {
       display: flex !important;
       align-items: center !important;

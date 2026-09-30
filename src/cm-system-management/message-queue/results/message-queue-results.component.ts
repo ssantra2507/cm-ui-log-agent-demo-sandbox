@@ -58,6 +58,10 @@ export class MessageQueueResultsComponent {
 
   protected readonly sortOrder = signal(1);
 
+  /** Last clicked row, highlighted so it stays identifiable while/after its detail modal is open.
+   *  Compared by reference, so a Refresh (new row objects) naturally clears the highlight. */
+  protected readonly selectedRow = signal<MessageQueueMessage | null>(null);
+
   typeLabel(queueCode: string): string {
     return TYPE_LABELS[queueCode] ?? queueCode;
   }
@@ -72,6 +76,7 @@ export class MessageQueueResultsComponent {
   }
 
   onRowClick(message: MessageQueueMessage): void {
+    this.selectedRow.set(message);
     this.rowClick.emit(message);
   }
 }

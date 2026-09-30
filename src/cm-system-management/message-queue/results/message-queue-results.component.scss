@@ -31,18 +31,29 @@
   justify-content: space-between;
 
   /* PrimeNG flex scrollable contract: `scrollHeight="flex"` (template) makes PrimeNG size the
-     wrapper to fill the parent and keep the header sticky. These rules establish the flex context. */
+     wrapper to fill the parent and keep the header sticky. These rules establish the flex context.
+     Sized by flex, not a viewport calc(): the page root already anchors the chain to the viewport, and
+     a second, independent calc() came out shorter than the grid, leaving a gap above the count strip.
+     The `<p-table>` host element must join the chain too — left as a plain block it sizes to its rows,
+     the table grows past the grid and pushes the count strip out of view. */
+  p-table {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
   ::ng-deep .p-datatable {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    min-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
-    max-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+    min-height: 0;
   }
 
   ::ng-deep .p-datatable-wrapper {
     flex: 1 1 auto;
-    min-height: calc(100vh - 280px); /* header border is outside the wrapper, so subtract it to avoid a scrollbar */
+    min-height: 0;
+    overflow: auto;
   }
 }
 
@@ -123,6 +134,12 @@
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
 }
 
+// Row dividers (per the UX prototype). No global PrimeNG rule draws them, so set them on the cells —
+// same approach as the detail modal's variables table. The empty-state row stays borderless.
+:host ::ng-deep .message-queue-results .p-datatable-tbody > tr:not(.no-hover-row) > td {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
 // Non-interactive row (empty-state message): cancel the global table hover tint and pointer.
 :host ::ng-deep .message-queue-results .p-datatable-tbody > tr.no-hover-row {
   cursor: default;
@@ -138,11 +155,11 @@
   cursor: pointer;
   transition: background-color 0.2s ease;
 
-  &:hover {
-    background-color: var(--alloy-comp-color-table-background-hovered);
-  }
-
-  &:active {
-    background-color: var(--alloy-comp-color-table-background-pressed);
+  // `-hovered`/`-pressed` table tokens don't exist in the Alloy theme (an undefined var resolves to
+  // transparent and cancels the global hover tint), so use `-light` — the same token the global rule uses.
+  &:hover,
+  &:active,
+  &.row-selected {
+    background-color: var(--alloy-comp-color-table-background-light);
   }
 }
