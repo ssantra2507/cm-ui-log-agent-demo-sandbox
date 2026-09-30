@@ -294,13 +294,6 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   private workAssignmentSidebarEnabled = false;
 
   /**
-   * Whether the drawer was open when the tab was last left, so `onTabActivated` knows to put it back.
-   * Starts true so an employee restored while another tab was on screen still gets its drawer on the
-   * first visit.
-   */
-  private reopenDrawerOnReturn = true;
-
-  /**
    * Whether this is the tab on screen. Every tab is handed its stored state when the pill is returned
    * to, so a restore arriving while another tab is showing must not force this tab's drawer open over
    * it. The employee is still restored; `onTabActivated` puts the drawer up on the next visit.
@@ -547,38 +540,18 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     // Either way the employee is read: a release that fails leaves the record locked, which GetRules
     // reports the same way it reports anyone else's lock.
     const reopen = (): void => this.selectEmployee(row);
-    this.subSink.sink = this.apiCoreService
-      .unlockFunction({ LockID: staleLockID })
-      .subscribe({ next: reopen, error: reopen });
-  }
-
-  /**
-   * The tab is being switched away from. Records whether the drawer was still open, so coming back
-   * only reopens a drawer the user left open rather than one they had already closed, then closes it.
-   * Only the tab actually on screen records anything — the shell calls this on every tab change, and a
-   * hidden tab's drawer is always closed, which would otherwise wipe out a restore awaiting first view.
-   */
-  onTabDeactivated(): void {
-    if (this.isActive) {
-      this.reopenDrawerOnReturn = this.workAssignmentSidebarEnabled;
-    }
-    this.isActive = false;
-    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
   }
 
   /**
    * The tab has been switched back to. Leaving it closed the drawer, and the sidebar only re-reads the
-   * details it was showing when the open/closed status turns back on — so the drawer is reopened here,
-   * provided it was open when the tab was left. The employee, the drill-down step, and the facility that
-   * step was on were never cleared, so this pushes the same facility list back rather than making the
-   * user find their employee again. A drawer the user closed stays closed; clicking the row reopens it.
+   * details it was showing when the open/closed status turns back on — so the drawer is reopened here.
+   * The employee, the drill-down step, and the facility that step was on were never cleared, so this
+   * pushes the same facility list back rather than making the user find their employee again.
    */
   onTabActivated(): void {
     // The shell calls this before its own `activeTab` changes, so the input has not caught up yet.
     this.isActive = true;
-    const reopen = this.reopenDrawerOnReturn;
-    this.reopenDrawerOnReturn = true;
-    if (this.selectedEmployeeOID && reopen) {
+    if (this.selectedEmployeeOID) {
       this.openOrUpdateSidebar();
       this.cdr.markForCheck();
     }
