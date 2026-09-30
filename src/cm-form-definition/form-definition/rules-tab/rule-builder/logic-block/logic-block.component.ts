@@ -165,6 +165,14 @@ export class LogicBlockComponent implements OnChanges {
       this.cdRef.markForCheck();
     });
 
+    // A blocked Done marks the rule touched, which emits nothing into this OnPush view — repaint on the
+    // builder's reveal signal so the "Required" errors (and `form-icon-field-invalid` markers the Done
+    // scroll targets) render, including for blocks nested inside groups.
+    effect(() => {
+      this.rulesTabService.revealErrorsTick();
+      this.cdRef.markForCheck();
+    });
+
     this.fieldPickSubject
       .pipe(
         switchMap(({ fieldId, workId, responseTypeName, pickedRow }) =>

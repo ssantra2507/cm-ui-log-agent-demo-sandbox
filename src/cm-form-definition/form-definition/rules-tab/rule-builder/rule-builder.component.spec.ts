@@ -72,6 +72,8 @@ describe('RuleBuilderComponent', () => {
       'buildResponseTypeMap',
       'getRowChangeBlockMessage',
       'hasInvalidGroupName',
+      'expandGroupsWithProblems',
+      'revealErrors',
     ]);
 
     svc.getConditionsBlockMessage.and.returnValue('');
@@ -439,6 +441,17 @@ describe('RuleBuilderComponent', () => {
       expect(component.mode).toBe('edit');
       expect(blockedSpy).toHaveBeenCalled();
       expect(doneSpy).not.toHaveBeenCalled();
+    });
+
+    it('should re-expand problem groups and repaint the nodes when Done is blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('Field name is mandatory.');
+
+      component.onDone();
+
+      expect(svc.expandGroupsWithProblems).toHaveBeenCalledWith(component.rule.get('RootCondition'));
+      expect(svc.revealErrors).toHaveBeenCalled();
     });
 
     it('should block on a duplicate Name without a banner message, emitting blocked', () => {
@@ -887,6 +900,77 @@ describe('RuleBuilderComponent', () => {
 
       expect(mockSection.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     }));
+
+    describe('against real DOM (first problem in tree order)', () => {
+      let host: HTMLElement;
+
+      const mount = (ifHtml: string, thenHtml = ''): void => {
+        host = document.createElement('div');
+        host.innerHTML =
+          `<div id="cm-fd-if-section">${ifHtml}</div>` + `<div id="cm-fd-then-section">${thenHtml}</div>`;
+        document.body.appendChild(host);
+      };
+      afterEach(() => host?.remove());
+
+      const run = (gate = ''): void => {
+        component['scrollFirstProblemIntoView'](gate);
+        tick(200);
+      };
+
+      it('should target an invalid field nested inside a group condition', fakeAsync(() => {
+        mount(
+          `<div class="leaf"><input id="ok" class="form-icon-field" /></div>
+           <div class="cm-fd-group-card"><div class="leaf">
+             <input id="nested" class="form-icon-field-invalid" /><span class="hasTexError">Required</span>
+           </div></div>`
+        );
+        const nested = document.getElementById('nested')!;
+        const scrollSpy = spyOn(nested, 'scrollIntoView');
+        run();
+        expect(scrollSpy).toHaveBeenCalled();
+        expect(document.activeElement).toBe(nested);
+      }));
+
+      it('should pick the first invalid field when several are invalid, conditions before actions', fakeAsync(() => {
+        mount(
+          `<input id="first" class="form-icon-field-invalid" />
+           <div class="cm-fd-group-card"><input id="second" class="form-icon-field-invalid" /></div>`,
+          `<input id="action" class="form-icon-field-invalid" />`
+        );
+        const first = document.getElementById('first')!;
+        const firstSpy = spyOn(first, 'scrollIntoView');
+        const secondSpy = spyOn(document.getElementById('second')!, 'scrollIntoView');
+        const actionSpy = spyOn(document.getElementById('action')!, 'scrollIntoView');
+        run('An Action is mandatory');
+        expect(firstSpy).toHaveBeenCalled();
+        expect(secondSpy).not.toHaveBeenCalled();
+        expect(actionSpy).not.toHaveBeenCalled();
+      }));
+
+      it('should target a Condition dropdown (sympl-dropdown host, not an input)', fakeAsync(() => {
+        mount(`<div><sympl-dropdown id="op" class="cm-fd-dropdown form-icon-field-invalid"></sympl-dropdown>
+               <span class="hasTexError">Required</span></div>`);
+        const op = document.getElementById('op')!;
+        const spy = spyOn(op, 'scrollIntoView');
+        run();
+        expect(spy).toHaveBeenCalled();
+      }));
+
+      it('should resolve a bare error message to the field in its container', fakeAsync(() => {
+        mount(`<div><input id="field" /><span class="hasTexError">Required</span></div>`);
+        const field = document.getElementById('field')!;
+        const spy = spyOn(field, 'scrollIntoView');
+        run();
+        expect(spy).toHaveBeenCalled();
+      }));
+
+      it('should fall back to the Then section header for an action gate with nothing marked', fakeAsync(() => {
+        mount('<input class="form-icon-field" />', '<input class="form-icon-field" />');
+        const thenSpy = spyOn(document.getElementById('cm-fd-then-section')!, 'scrollIntoView');
+        run('An Action is mandatory');
+        expect(thenSpy).toHaveBeenCalled();
+      }));
+    });
 
     it('should not throw when section element is not found', fakeAsync(() => {
       component.blockMessage = 'error';

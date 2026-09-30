@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LogicGroupComponent } from './logic-group.component';
@@ -46,7 +46,9 @@ describe('LogicGroupComponent', () => {
       'buildConditionGroup',
       'buildGroupCondition',
       'getGroupBlockMessage',
-    ]);
+    ], {
+      revealErrorsTick: signal<number>(0),
+    });
 
     svc.getGroupBlockMessage.and.returnValue('');
     svc.buildConditionGroup.and.callFake(() => makeLeaf({ FieldID: 0, Operator: null }));

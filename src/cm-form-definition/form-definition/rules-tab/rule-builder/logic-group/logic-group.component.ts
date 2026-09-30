@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
   EventEmitter,
   Input,
   Output,
@@ -75,7 +77,17 @@ export class LogicGroupComponent {
   public readonly ruleOperator = RuleOperator;
   readonly testIds: Readonly<Record<string, string>> = LogicGroupTestIds;
 
-  constructor(public rulesTabService: RulesTabService) {}
+  constructor(
+    public rulesTabService: RulesTabService,
+    private cdRef: ChangeDetectorRef
+  ) {
+    // A blocked Done re-expands groups holding a problem and marks the rule touched; neither emits into this
+    // OnPush view, so repaint on the builder's reveal signal — otherwise a re-expanded group stays closed.
+    effect(() => {
+      this.rulesTabService.revealErrorsTick();
+      this.cdRef.markForCheck();
+    });
+  }
 
   // -------------------------------------------------------------------------------------------
   // Readers — all take the node, because one instance renders the whole subtree.

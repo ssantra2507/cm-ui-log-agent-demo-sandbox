@@ -234,13 +234,17 @@ export class RuleBuilderComponent implements OnChanges {
 
     if (gateMessage || nameInvalid || eventInvalid || groupNameInvalid) {
       this.rule?.markAllAsTouched();
+      // A problem inside a collapsed group has no rendered field to scroll to — reopen those groups, then
+      // make the OnPush nodes repaint so the now-touched fields show their inline errors.
+      this.rulesTabService.expandGroupsWithProblems(this.rule?.get('RootCondition'));
+      this.rulesTabService.revealErrors();
       // The banner carries only builder-level problems that have no inline home of their own. The Rule
       // Name and Apply Rule live in the *grid*, so they surface as inline errors on their row (the parent
       // reveals them via `blocked`); the Set Value value surfaces inline beside the Value control. Those
       // are stripped from the banner so a problem is never shown twice, in two places.
       this.blockMessage = this.bannerMessageFor(gateMessage, (this.rule?.get('Name')?.value as string) || '');
       this.blocked.emit();
-      this.scrollFirstProblemIntoView(gateMessage, !gateMessage && groupNameInvalid);
+      this.scrollFirstProblemIntoView(gateMessage);
       this.cdRef.markForCheck();
       return;
     }
@@ -302,44 +306,55 @@ export class RuleBuilderComponent implements OnChanges {
     this.snapshot = null;
   }
 
-  /** D-22 — bring the first offending node into view and focus it. Targets the actual invalid field
-   * inside the builder (which may be nested inside a grouping condition), falling back to the section
-   * header when no invalid element is found. */
-  private scrollFirstProblemIntoView(gateMessage = '', groupNameFirst = false): void {
-    // Which section to fall back to is decided from the **gate** message, not `blockMessage`: the latter is
-    // deliberately stripped to the two banner-only structural problems (`bannerMessageFor`), so it is empty
-    // for every per-field error — including every Then-section one. Reading it here always answered "If",
-    // and a blank Set Value scrolled the user to the conditions instead of to the field at fault.
+  /** D-22 — bring the **first** offending field in the tree into view and focus it.
+   *
+   * "First" is document order: the If section (conditions, then nested groups, at any depth) before the
+   * Then section, which is exactly the order the tree renders. Every inline problem in the builder is
+   * marked one of two ways — the field carries `form-icon-field-invalid` (inputs, `cm-dictionary`, and the
+   * `sympl-dropdown` hosts, which are not `<input>`/`<select>`), and/or a `hasTexError` message follows it —
+   * so the first match of either is the first problem. `.ng-invalid` ancestors are deliberately NOT used:
+   * `input` under an invalid group card matched the first (valid) input in that group instead of the field
+   * at fault. Runs after a tick so the repaint triggered by `revealErrors()` (and any group just re-expanded)
+   * has landed.
+   *
+   * Falls back to a section header only when nothing is marked — picked from the **gate** message, since
+   * `blockMessage` is stripped to the banner-only structural problems and would always answer "If". */
+  private scrollFirstProblemIntoView(gateMessage = ''): void {
     const thenFirst = gateMessage.toLowerCase().includes('action');
     setTimeout(() => {
-      // Search BOTH sections, in the order the offending one is most likely to be in, rather than only the
-      // one the message names: the invalid element itself is the target, and the highlight is applied
-      // per-control regardless of which section the gate happened to report first.
-      const sectionIds = thenFirst
-        ? ['cm-fd-then-section', 'cm-fd-if-section']
-        : ['cm-fd-if-section', 'cm-fd-then-section'];
-      const sections = sectionIds.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+      const sections = ['cm-fd-if-section', 'cm-fd-then-section']
+        .map((id) => document.getElementById(id))
+        .filter((el): el is HTMLElement => !!el);
       if (!sections.length) {
         return;
       }
-      const invalidSelector =
-        'input.form-icon-field-invalid, select.form-icon-field-invalid, ' +
-        '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
-        '.ng-invalid input, .ng-invalid select, ' +
-        'input.ng-invalid, select.ng-invalid';
-      // When only a group name blocked Done, aim straight at it: the generic selector matches in document
-      // order, and an `.ng-invalid` ancestor would otherwise land on an earlier (valid) condition input.
-      const groupNameEl = groupNameFirst
-        ? sections.map((s) => s.querySelector<HTMLElement>('.cm-fd-group-name-input input.form-icon-field-invalid')).find((el) => !!el)
-        : null;
-      const invalidEl =
-        groupNameEl ?? sections.map((s) => s.querySelector<HTMLElement>(invalidSelector)).find((el) => !!el);
-      if (invalidEl) {
-        invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        invalidEl.focus();
+      const target = sections.map((s) => this.firstProblemIn(s)).find((el) => !!el);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.focusField(target);
       } else {
-        sections[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const fallback = (thenFirst && sections.find((s) => s.id === 'cm-fd-then-section')) || sections[0];
+        fallback.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }, 150);
+  }
+
+  /** The first marked problem inside `section`, resolved to the field it belongs to. A `hasTexError`
+   * message matched on its own (a field whose control carries no invalid class) points at the first field
+   * in its container. */
+  private firstProblemIn(section: HTMLElement): HTMLElement | null {
+    const marker = section.querySelector<HTMLElement>('.form-icon-field-invalid, .hasTexError');
+    if (!marker?.classList?.contains('hasTexError')) {
+      return marker ?? null;
+    }
+    return marker.parentElement?.querySelector<HTMLElement>('input, select, textarea, sympl-dropdown') ?? marker;
+  }
+
+  /** Focus the field itself; for a wrapper (a control host, a `sympl-dropdown`) focus the input inside it. */
+  private focusField(el: HTMLElement): void {
+    const focusable = el.matches?.('input, select, textarea')
+      ? el
+      : el.querySelector?.<HTMLElement>('input, select, textarea') ?? el;
+    focusable.focus?.({ preventScroll: true });
   }
 }
