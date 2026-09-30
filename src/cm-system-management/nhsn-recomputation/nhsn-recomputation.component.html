@@ -36,7 +36,7 @@
             ></sympl-radio-group>
 
             <p class="nhsn-recomputation-note" [attr.data-testid]="testIds.missingScoresNote">
-              All procedures in the Surgery file will be examined.
+              All procedures in the surgery file will be examined.
             </p>
           </form>
         </div>
@@ -44,7 +44,8 @@
     </div>
   </div>
 
-  <div class="container-fluid bottom-buttons global-actions py-2">
+  <!-- px-0: drops container-fluid's 12px inset so the buttons end on the same 3.5rem line as the card. -->
+  <div class="container-fluid bottom-buttons global-actions py-2 px-0">
     <div class="padding-content">
       <div class="row">
         <div class="col">
@@ -53,14 +54,14 @@
             <sympl-secondary-button
               type="button"
               text="Close"
-              class="text-nowrap button-pad"
+              class="text-nowrap"
               (click)="cancelForm()"
               [attr.data-testid]="testIds.closeButton"
             ></sympl-secondary-button>
             <sympl-primary-button
               type="button"
               text="Compute"
-              class="text-nowrap button-pad"
+              class="text-nowrap"
               [disabled]="computing()"
               (click)="compute()"
               [attr.data-testid]="testIds.computeButton"
