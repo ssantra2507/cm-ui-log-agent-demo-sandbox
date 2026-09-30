@@ -22,8 +22,9 @@ import { AccessGridComponent } from '../../shared-components/access-grid/access-
  * worse than none.
  *
  * ### Role context ('R'):
- * Shows the list of **users** assigned to this role (legacy `grdRoleUsers`, `Dictionary.UserDefn_2006`).
- * Persists to `UserDefn.RoleUsers`.
+ * Shows the list of **users** assigned to this role (legacy `grdRoleUsers`, `Dictionary.UserDefn_2006`)
+ * and the **dashboard access** grid (legacy: `UserDefinition.vb:3092` adds `grdDashboards` to `tpRole`).
+ * Persists to `UserDefn.RoleUsers` and `UserDefn.Dashboards`.
  *
  * `AlloyFormsModule` is imported because the two checkboxes bind via `formControlName`. Without it
  * `CUSTOM_ELEMENTS_SCHEMA` lets `<sympl-check-box>` ship as an inert element that never writes to the
@@ -46,7 +47,7 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Every active role, from `GET api/UserDefinition/lookup/Roles`. User context only. */
   @Input() roles: UserDefinitionLookupItem[] = [];
 
-  /** Every dashboard, from `GET api/UserDefinition/lookup/Dashboards`. User context only. */
+  /** Every dashboard, from `GET api/UserDefinition/lookup/Dashboards`. Used in BOTH contexts. */
   @Input() dashboards: UserDefinitionLookupItem[] = [];
 
   /** Every user, from `GET api/RoleDefinition/lookup/Users`. Role context only. */
@@ -55,7 +56,7 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Selected role OIDs - reactive signal from parent for OnPush change detection. User context only. */
   @Input() selectedRoleOIDs: number[] = [];
 
-  /** Selected dashboard OIDs - reactive signal from parent for OnPush change detection. User context only. */
+  /** Selected dashboard OIDs - reactive signal from parent for OnPush change detection. Used in BOTH contexts. */
   @Input() selectedDashboardOIDs: number[] = [];
 
   /**
