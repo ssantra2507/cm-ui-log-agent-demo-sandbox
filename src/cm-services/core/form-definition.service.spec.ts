@@ -124,9 +124,13 @@ describe('FormDefinitionService', () => {
   });
 
   describe('getRdeUserFormData', () => {
-    it('should delegate to focusService.getUserFormDefinition', () => {
+    it('should delegate to focusService.getUserFormDefinition, locking by default', () => {
       service.getRdeUserFormData(200);
-      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200);
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200, false);
+    });
+    it('should pass inquiryMode through so a read-only caller takes no lock', () => {
+      service.getRdeUserFormData(200, true);
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200, true);
     });
     it('should return the Observable', () => {
       const obs = of({}) as any;
