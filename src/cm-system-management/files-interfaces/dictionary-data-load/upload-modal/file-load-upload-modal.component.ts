@@ -415,8 +415,11 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
       return;
     }
 
-    // Store the file for upload when Preview is clicked
-    this.pendingFileToUpload = file;
+    // Store the file for upload when Preview is clicked. The name sent to the server is sanitized
+    // (stripped of ~ and ^, same set INVALID_FILENAME_CHARACTERS rejects) so it never reaches Cache with
+    // an invalid character; the DiskFile textbox below keeps the name the user actually picked.
+    const sanitizedName = file.name.replace(new RegExp(INVALID_FILENAME_CHARACTERS, 'g'), '');
+    this.pendingFileToUpload = sanitizedName === file.name ? file : new File([file], sanitizedName, { type: file.type });
     // Show the filename in the DiskFile field
     this.theForm.get('DiskFile').setValue(file.name);
     // Clear any previous upload message

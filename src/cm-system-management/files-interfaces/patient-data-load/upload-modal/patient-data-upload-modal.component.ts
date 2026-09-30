@@ -135,10 +135,11 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
   public dateLastLoaded: string = '';
 
   /**
-   * Client-calculated flag: "the last-loaded date is today". Gates the D-5 duplicate-load acknowledgement.
-   * Computed by comparing LastProcessDate (fetched from server) to today's date in toDateString() format.
-   * Re-read here rather than taken from the grid row, so a load run by another web session or by the
-   * legacy WinForms client since the grid was fetched still raises the warning.
+   * "The last-loaded date is today". Gates the D-5 duplicate-load acknowledgement. Taken verbatim from
+   * `PatientDataFileNameInfo.LoadedToday`, server-resolved against a Cache-formatted date string rather
+   * than recomputed client-side here. Re-read on dialog open rather than taken from the grid row, so a
+   * load run by another web session or by the legacy WinForms client since the grid was fetched still
+   * raises the warning.
    */
   private loadedToday: boolean = false;
 
@@ -205,14 +206,9 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
         this.suggestedFilename = info.Filename;
         this.dateLastLoaded = info.LastProcessDate;
 
-        // Compare LastProcessDate to today to determine if already loaded today
-        if (info.LastProcessDate) {
-          const lastLoaded = new Date(info.LastProcessDate);
-          const today = new Date();
-          this.loadedToday = lastLoaded.toDateString() === today.toDateString();
-        } else {
-          this.loadedToday = false;
-        }
+        // Server-resolved (see PatientDataFileNameInfo.LoadedToday) — the comparison is against a
+        // Cache-formatted date string, which a client-side `new Date()` compare cannot reproduce reliably.
+        this.loadedToday = info.LoadedToday;
 
         // Legacy pre-fills its disk-file box with this name. Only seed an untouched field, so a
         // re-emitting service can never overwrite what the user typed.
@@ -461,8 +457,11 @@ export class PatientDataUploadModalComponent extends CleanUpComponent implements
       return;
     }
 
-    // Store the file for upload when Process Now is clicked
-    this.pendingFileToUpload = file;
+    // Store the file for upload when Process Now is clicked. The name sent to the server is sanitized
+    // (stripped of ~ and ^, same set INVALID_FILENAME_CHARACTERS rejects) so it never reaches Cache with
+    // an invalid character; the DiskFile textbox below keeps the name the user actually picked.
+    const sanitizedName = file.name.replace(new RegExp(INVALID_FILENAME_CHARACTERS, 'g'), '');
+    this.pendingFileToUpload = sanitizedName === file.name ? file : new File([file], sanitizedName, { type: file.type });
     // Show the filename in the DiskFile field
     this.theForm.get('DiskFile').setValue(file.name);
     // Clear any previous upload message
