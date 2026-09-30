@@ -182,43 +182,41 @@ cm-user-definition {
   }
 
   /*
-   * Name's own two grid-error states, both icon + text laid out the same way. `.text-invalid` alone is
-   * just typography/color (styles.scss) — it never placed an icon, so the `si-alert-triangle`/`si-
-   * info-square` need their own flex row rather than relying on the class to lay them out. The vertical
-   * padding is local too: the shared `.pt-1` Bootstrap utility only ever added padding-top, which is why
-   * the message previously sat flush against the input above it with nothing below it either.
+   * The inline message row shared by Name's and User ID's invalid state. `.text-invalid` alone is just
+   * typography/color (styles.scss); the vertical padding is local, since the shared `.pt-1` Bootstrap
+   * utility only ever added padding-top, which is why the message previously sat flush against the input
+   * above it with nothing below it either.
    */
-  .user-definition__name-invalid-info,
+  .user-definition__field-invalid-info {
+    display: block;
+    padding: 0.25rem 0 0.5rem;
+  }
+
+  /*
+   * The duplicate-name info line ("Name already exists. You can still use it.") — shares the error slot's
+   * grid cell but is not an error: legacy allows the duplicate, it only warns, so this is styled off the
+   * tertiary-CTA text token rather than `.text-invalid`. Unlike the invalid-info rule above, this one
+   * keeps its icon, so it needs its own flex row.
+   */
   .user-definition__name-duplicate-info {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     padding: 0.25rem 0 0.5rem;
+    color: var(--alloy-comp-color-action-tertiarycta-text-default);
 
     /*
      * `sympl-icon` is an unstyled custom element (shrink-to-fit inline by default, same gap
      * `.sympl-virtual-checkbox__box` documents above) with its own internal line-height taller than the
-     * text sitting next to it, which is what pushed it visually above the message's baseline despite the
-     * flex row's own `align-items: center`. Sizing it to one line-height and centering ITS content the
-     * same way settles it back onto the text.
+     * text sitting next to it, which pushes it visually above the message's baseline despite the flex
+     * row's own `align-items: center`. Sizing it to one line-height and centering ITS content the same
+     * way settles it back onto the text.
      */
     sympl-icon {
       display: inline-flex;
       align-items: center;
       flex: 0 0 auto;
       line-height: 1;
-    }
-  }
-
-  /*
-   * The duplicate-name info line ("Name already exists. You can still use it.") — shares the error slot's
-   * grid cell but is not an error: legacy allows the duplicate, it only warns, so this is styled off the
-   * tertiary-CTA text token rather than `.text-invalid`.
-   */
-  .user-definition__name-duplicate-info {
-    color: var(--alloy-comp-color-action-tertiarycta-text-default);
-
-    sympl-icon {
       color: var(--alloy-comp-color-action-tertiarycta-text-default);
     }
   }

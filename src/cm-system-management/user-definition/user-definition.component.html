@@ -26,7 +26,11 @@
         [attr.data-testid]="testIds.header"
       ></cm-form-header>
 
-      <form class="user-definition__body d-flex flex-column" [formGroup]="theForm" appSelectFirstInvalid>
+      <form
+        class="user-definition__body d-flex flex-column"
+        [formGroup]="theForm"
+        [(appSelectFirstInvalid)]="focusInvalidField"
+      >
         @if (lockMessage()) {
         <!--
         The lock message is shown persistently as well as in the one-per-session modal. Forcing read-only
@@ -71,10 +75,7 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--name">
                 @if (nameHasError()) {
-                <span class="text-invalid user-definition__name-invalid-info">
-                  <sympl-icon name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-                  {{ nameValidationError() }}
-                </span>
+                <span class="text-invalid user-definition__field-invalid-info">{{ nameValidationError() }}</span>
                 } @else if (nameDuplicateConfirmed) {
                 <span class="user-definition__name-duplicate-info">
                   <sympl-icon name="si-info-square" size="sm"></sympl-icon>
@@ -97,7 +98,7 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--userId">
                 @if (hasError(headerForm.get('UserID'))) {
-                <span class="text-invalid pt-1">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
+                <span class="text-invalid user-definition__field-invalid-info">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
                 }
               </div>
 

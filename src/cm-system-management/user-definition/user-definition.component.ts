@@ -164,6 +164,9 @@ export class UserDefinitionComponent
   protected readonly lockMessage = signal('');
   protected readonly saveInFlight = signal(false);
 
+  /** Focus trigger for `[(appSelectFirstInvalid)]` — the base does not focus for Alloy-tab forms. */
+  protected focusInvalidField = false;
+
   /** Reference data for the two security trees. */
   protected readonly securities = signal<UserDefnSystemSecurity[]>([]);
   protected readonly treeDefinitions = signal<UserDefnTreeNodeDefinition[]>([]);
@@ -1329,6 +1332,11 @@ export class UserDefinitionComponent
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
       this.processInvalidSave(this.tabsEnum);
+      // `processInvalidSave`'s own focus step is tab-scoped (`this.formTabs`/`cmAlloyTabs` tab lookup) and
+      // never reaches the header card, where Name/UserID live outside any tab — same gap
+      // system-security.component.ts's own `focusInvalidField` documents for Alloy-tab forms.
+      // `appSelectFirstInvalid` searches the whole form instead.
+      this.focusInvalidField = true;
       return;
     }
 
