@@ -1,5 +1,18 @@
+@use 'src/cm-risk-mgmt/employee-health/eh-section-card' as eh;
+
 .actions-width {
   width: 6rem;
+}
+
+/* Collapsible section-card wrapper (Figma tab-consolidation refactor) — Immunization and Diagnostic
+ * Testing each get an outer chevron+title card, matching Medical's two-tier section/grid structure.
+ * Shared definition: eh-section-card.scss */
+.eh-section-card {
+  @include eh.eh-section-card;
+}
+
+.eh-section-header {
+  @include eh.eh-section-header;
 }
 
 // PrimeNG's table.css sets `td { vertical-align: middle }`; centered content re-centers when a

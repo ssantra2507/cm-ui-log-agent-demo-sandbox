@@ -1,6 +1,13 @@
 <form [formGroup]="theForm">
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+    @if (collapsible) {
+    <header class="heading-xsmall section-title-collapsible" (click)="sectionOpen = !sectionOpen" [attr.tabindex]="0" (keydown.enter)="sectionOpen = !sectionOpen">
+      <sympl-icon [name]="sectionOpen ? 'si-chevron-down' : 'si-chevron-right'" size="sm" class="me-1" [attr.data-testid]="testIds.sectionChevron"></sympl-icon>
+      {{ titleValue }}
+    </header>
+    } @else {
     <header class="heading-xsmall"> {{ titleValue }}</header>
+    }
     @if (!isInquiry) {
     <sympl-secondary-button
       size="sm"
@@ -13,6 +20,7 @@
     ></sympl-secondary-button>
     }
   </div>
+  @if (!collapsible || sectionOpen) {
   <!-- Add is gated on the whole array, so it can also be disabled by a row that arrived invalid from the
        server with no editor open. Name the reason rather than leaving a dead button. -->
   @if (hasHiddenInvalidRow && !isInquiry) {
@@ -142,4 +150,5 @@
       <tr><td [attr.colspan]="expandedColspan" class="text-center">{{ emptyMessage }}</td></tr>
     </ng-template>
   </p-table>
+  }
 </form>

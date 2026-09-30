@@ -135,4 +135,66 @@ describe('InterviewsTabComponent', () => {
       expect(() => component.onRowExpanded(5)).not.toThrow();
     });
   });
+
+  // The tab-consolidation redesign wrapped the Interview log grid in the outer "Interviews" section-name
+  // layer this tab previously lacked, mirroring medical-tab's sectionExpanded/toggleSection.
+  describe('collapsible section', () => {
+    it('should default the Interviews section to expanded', () => {
+      expect(component.sectionExpanded.interviews).toBeTrue();
+    });
+
+    it('should collapse the section on toggleSection', () => {
+      component.toggleSection('interviews');
+      expect(component.sectionExpanded.interviews).toBeFalse();
+    });
+
+    it('should re-expand the section on a second toggleSection', () => {
+      component.toggleSection('interviews');
+      component.toggleSection('interviews');
+      expect(component.sectionExpanded.interviews).toBeTrue();
+    });
+
+    it('should render the Interviews grid while the section is expanded', () => {
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('cm-eh-expandable-grid')).not.toBeNull();
+    });
+
+    // Mutates before the single detectChanges(): the component uses push change detection, so a
+    // post-render mutation trips NG0100 instead of re-rendering.
+    it('should remove the Interviews grid while the section is collapsed', () => {
+      component.sectionExpanded.interviews = false;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('cm-eh-expandable-grid')).toBeNull();
+    });
+
+    it('should collapse the section when its header is clicked', () => {
+      fixture.detectChanges();
+
+      (fixture.nativeElement.querySelector('.eh-section-header') as HTMLElement).click();
+
+      expect(component.sectionExpanded.interviews).toBeFalse();
+    });
+
+    it('should point the chevron up while expanded', () => {
+      fixture.detectChanges();
+
+      expect(chevronName()).toEqual('si-chevron-up');
+    });
+
+    it('should point the chevron down while collapsed', () => {
+      component.sectionExpanded.interviews = false;
+      fixture.detectChanges();
+
+      expect(chevronName()).toEqual('si-chevron-down');
+    });
+  });
+
+  /** The `name` the section chevron is currently rendering. `sympl-icon` is an Alloy custom element, so
+   *  Angular writes `[name]` as a DOM property rather than an attribute. */
+  function chevronName(): string {
+    const icon = fixture.nativeElement.querySelector('.eh-section-header sympl-icon') as Element;
+    return (icon as unknown as { name?: string }).name ?? icon.getAttribute('name') ?? '';
+  }
 });
