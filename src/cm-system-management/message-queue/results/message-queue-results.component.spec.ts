@@ -270,6 +270,20 @@ describe('MessageQueueResultsComponent', () => {
     });
   });
 
+  // Row click — highlights the row and notifies the parent
+  describe('onRowClick', () => {
+    it('should remember the clicked row and emit rowClick', () => {
+      const row: MessageQueueMessage = { Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' };
+      const emitted: MessageQueueMessage[] = [];
+      component.rowClick.subscribe((m) => emitted.push(m));
+
+      component.onRowClick(row);
+
+      expect(component['selectedRow']()).toBe(row);
+      expect(emitted).toEqual([row]);
+    });
+  });
+
   // Empty-state rows — non-interactive, carry no-hover-row
   describe('empty-state rows', () => {
     it('should mark the messages empty-state row with no-hover-row', () => {

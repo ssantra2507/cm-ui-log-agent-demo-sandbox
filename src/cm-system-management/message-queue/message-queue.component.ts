@@ -33,6 +33,7 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { MessageQueueFiltersComponent } from './filters/message-queue-filters.component';
 import { MessageQueueResultsComponent } from './results/message-queue-results.component';
 import { MessageQueueDetailModalComponent } from './message-queue-detail-modal/message-queue-detail-modal.component';
+import { MessageQueueTestIds } from './message-queue.testids';
 
 /**
  * TODO(help-key): the MIDAS help document key for this screen is not known. Same deliberate
@@ -72,6 +73,8 @@ export interface MessageQueueStorageEntity extends PillEntity {
   styleUrls: ['./message-queue.component.scss'],
 })
 export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEntity> implements OnInit {
+  readonly testIds = MessageQueueTestIds;
+
   title = 'Message Queue';
   functionCode: MidasFunctions;
 

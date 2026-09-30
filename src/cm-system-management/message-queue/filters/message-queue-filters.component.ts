@@ -5,6 +5,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MessageQueueFiltersTestIds } from './message-queue-filters.testids';
 
 interface RadioOption {
   key: string;
@@ -30,6 +31,8 @@ interface RadioOption {
   styleUrls: ['./message-queue-filters.component.scss'],
 })
 export class MessageQueueFiltersComponent {
+  readonly testIds = MessageQueueFiltersTestIds;
+
   /** Legacy radContains.Checked = True default (MsgQueueExam.vb designer). */
   readonly containsModeOptions: RadioOption[] = [
     { key: 'contains', text: 'Contains' },

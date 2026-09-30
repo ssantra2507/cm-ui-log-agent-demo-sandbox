@@ -54,6 +54,7 @@
               [backupFolder]="backupFolder()"
               [checkedTypeLabels]="checkedTypeLabels"
               (rowClick)="onMessageRowClick($event)"
+              [attr.data-testid]="testIds.resultsRegion"
             ></cm-message-queue-results>
           </div>
 
@@ -68,6 +69,7 @@
               (refresh)="refresh()"
               (addVariable)="addVariableRow()"
               (removeVariable)="removeVariableRow($event)"
+              [attr.data-testid]="testIds.filtersRegion"
             ></cm-message-queue-filters>
           </div>
         </div>
