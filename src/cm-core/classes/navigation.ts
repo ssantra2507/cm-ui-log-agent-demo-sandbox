@@ -52,16 +52,21 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       skipPreNavigationLockCheck: true,
     },
     {
-      // Patient / Encounter Data. Four codes — CFAC (Change Encounter Facility, 18.28), MVENC (Move
-      // Encounter, 18.27), MG (Merge, 18.26a/b) and PTDEL (Record Delete, 18.25). Merge Encounter shares MG
-      // and has no separate Favorites route.
+      // Patient / Encounter Data. Five codes — CFAC (Change Encounter Facility, 18.28), MVENC (Move
+      // Encounter, 18.27), MG (Merge Patient, 18.26a), MGENC (Merge Encounter, 18.26b) and PTDEL
+      // (Record Delete, 18.25). MGENC has no FunctionList entry of its own (auth is derived from MG —
+      // see authentication.service.ts's groupAuthFunctions(['MG'], 'MGENC')) but it IS the componentKey
+      // the mounted pill carries whenever the Merge Encounter tab is active, and Favorites can navigate
+      // to it directly — it must be listed here or a Favorites click for it misses the sibling-shell
+      // lookup below and falls through to routeToPage(), spawning a duplicate pill instead of switching
+      // the mounted shell's active tab.
       //
       // CFAC belongs here for the same reason MVENC does: it is a `FeatureLevel.System` shell with no record
       // OID at page load, so the pre-navigation `lockCheck` has nothing to check, and the encounter lock is
       // taken later — by the row selection — which makes this shell the only place contention can be
       // detected and surfaced (it does so from its own GET's `LockMessage`, CF-024).
       shell: 'PatientDataManagement',
-      codes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
+      codes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
       mountedRoutePrefix: '/patient-data-management',
       skipPreNavigationLockCheck: true,
     },
