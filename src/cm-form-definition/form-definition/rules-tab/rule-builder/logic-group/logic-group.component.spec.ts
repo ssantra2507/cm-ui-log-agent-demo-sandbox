@@ -45,8 +45,10 @@ describe('LogicGroupComponent', () => {
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'buildConditionGroup',
       'buildGroupCondition',
+      'getGroupBlockMessage',
     ]);
 
+    svc.getGroupBlockMessage.and.returnValue('');
     svc.buildConditionGroup.and.callFake(() => makeLeaf({ FieldID: 0, Operator: null }));
     svc.buildGroupCondition.and.callFake((count: number, op?: string) =>
       makeGroupNode([], { GroupName: `New Group Condition ${count + 1}`, LogicalOperator: op ?? LOGICAL_AND })
@@ -244,6 +246,54 @@ describe('LogicGroupComponent', () => {
 
     it('should not throw when node is null', () => {
       expect(() => component.toggleExpand(null as any)).not.toThrow();
+    });
+
+    it('should stop the click bubbling to the view-mode click-to-edit handler', () => {
+      const node = makeGroupNode([], { ExpandNode: true });
+      const event = new MouseEvent('click');
+      const stopSpy = spyOn(event, 'stopPropagation');
+      component.toggleExpand(node, event);
+      expect(stopSpy).toHaveBeenCalled();
+      expect(node.get('ExpandNode')!.value).toBeFalse();
+    });
+
+    it('should not collapse a group whose GroupName is invalid', () => {
+      const node = makeGroupNode([], { ExpandNode: true });
+      node.get('GroupName')!.setErrors({ invalidCacheCharacters: true });
+      component.toggleExpand(node);
+      expect(node.get('ExpandNode')!.value).toBeTrue();
+    });
+
+    it('should not collapse a group with an invalid descendant condition', () => {
+      const leaf = makeLeaf();
+      leaf.get('FieldID')!.setErrors({ required: true });
+      const node = makeGroupNode([leaf], { ExpandNode: true });
+      component.toggleExpand(node);
+      expect(node.get('ExpandNode')!.value).toBeTrue();
+    });
+
+    it('should still expand a collapsed group that is invalid', () => {
+      const node = makeGroupNode([], { ExpandNode: false });
+      node.get('GroupName')!.setErrors({ invalidCacheCharacters: true });
+      component.toggleExpand(node);
+      expect(node.get('ExpandNode')!.value).toBeTrue();
+    });
+  });
+
+  describe('canCollapse', () => {
+    it('should be true for a valid group', () => {
+      expect(component.canCollapse(makeGroupNode())).toBeTrue();
+    });
+
+    it('should be false when a condition in the group fails the mandatory-field gate', () => {
+      svc.getGroupBlockMessage.and.returnValue('Field name is mandatory.');
+      expect(component.canCollapse(makeGroupNode())).toBeFalse();
+    });
+
+    it('should be false when the group is invalid', () => {
+      const node = makeGroupNode();
+      node.get('GroupName')!.setErrors({ invalidCacheCharacters: true });
+      expect(component.canCollapse(node)).toBeFalse();
     });
   });
 

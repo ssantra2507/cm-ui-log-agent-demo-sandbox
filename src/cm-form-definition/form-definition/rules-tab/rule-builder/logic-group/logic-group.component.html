@@ -148,16 +148,18 @@
         class="cm-fd-icon-btn"
         [attr.aria-expanded]="isExpanded(node)"
         [attr.aria-label]="(isExpanded(node) ? 'Collapse ' : 'Expand ') + groupNameOf(node)"
+        [disabled]="isExpanded(node) && !canCollapse(node)"
+        [attr.title]="isExpanded(node) && !canCollapse(node) ? 'Fix the invalid fields in this group before collapsing it' : null"
         [attr.data-testid]="testIds.expandBtn + '-' + index"
-        (click)="toggleExpand(node)"
+        (click)="toggleExpand(node, $event)"
       >
-        <i class="si-sm" [ngClass]="isExpanded(node) ? 'si-chevron-down' : 'si-chevron-right'"></i>
+        <i class="si-sm"  [ngClass]="isExpanded(node) ? 'si-chevron-down' : 'si-chevron-right'"></i>
       </button>
 
       @if (readOnly) {
         <span class="cm-fd-group-name">{{ groupNameOf(node) }}</span>
       } @else {
-        <div class="d-flex flex-column">
+        <div class="d-flex flex-column cm-fd-group-name-field">
           <cm-text
             type="text"
             formControlName="GroupName"

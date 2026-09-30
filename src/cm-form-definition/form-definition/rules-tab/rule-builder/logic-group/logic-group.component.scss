@@ -123,10 +123,17 @@
   white-space: nowrap;
 }
 
-.cm-fd-group-name-input {
-  flex: 1 1 auto;
+// The wrapper owns the width, not the content: `cm-text` hides its clear (×) button when the value is
+// empty, and a shrink-to-fit wrapper resized the box every time it appeared or disappeared.
+.cm-fd-group-name-field {
+  flex: 0 1 240px;
+  width: 240px;
   min-width: 0;
-  max-width: 240px;
+}
+
+.cm-fd-group-name-input {
+  display: block;
+  width: 100%;
 }
 
 .cm-fd-group-header-spacer {

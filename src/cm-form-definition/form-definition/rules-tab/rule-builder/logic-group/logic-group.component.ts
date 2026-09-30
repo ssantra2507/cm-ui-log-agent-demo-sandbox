@@ -89,6 +89,14 @@ export class LogicGroupComponent {
     return node?.get('ExpandNode')?.value !== false;
   }
 
+  /** A group may only collapse while everything in it (its `GroupName` and every descendant condition)
+   * is valid — collapsing an invalid group would hide the very errors the user has to fix. Expanding is
+   * never blocked, so a group persisted collapsed can always be reopened. Two checks, because a condition's
+   * mandatory Field name / Condition / Value are enforced by the legacy gate, not by control validators. */
+  public canCollapse(node: FormGroup): boolean {
+    return !!node && !node.invalid && !this.rulesTabService.getGroupBlockMessage(node);
+  }
+
   public logicalOperatorOf(node: FormGroup): string {
     return (node?.get('LogicalOperator')?.value as string) || LOGICAL_AND;
   }
@@ -117,8 +125,14 @@ export class LogicGroupComponent {
   // -------------------------------------------------------------------------------------------
 
   /** D-13 — writes the persisted control, not a local flag, so the collapse survives save/reload. */
-  public toggleExpand(node: FormGroup): void {
+  public toggleExpand(node: FormGroup, event?: Event): void {
+    // In View mode the whole logic area is a click-to-Edit target (`rule-builder.onLogicClick`). The
+    // chevron only expands/collapses, so its click must not bubble up and flip the pane into Edit.
+    event?.stopPropagation();
     const control = node?.get('ExpandNode');
+    if (this.isExpanded(node) && !this.canCollapse(node)) {
+      return;
+    }
     control?.setValue(control?.value === false);
     // Deliberately NOT `markAsDirty()`: a user who only collapsed a node to read it has not edited the
     // rule, and dirtying the form would spring the unsaved-changes gate on them for a no-op.

@@ -71,6 +71,7 @@ describe('RuleBuilderComponent', () => {
       'buildRuleGroup',
       'buildResponseTypeMap',
       'getRowChangeBlockMessage',
+      'hasInvalidGroupName',
     ]);
 
     svc.getConditionsBlockMessage.and.returnValue('');
@@ -90,6 +91,7 @@ describe('RuleBuilderComponent', () => {
     svc.buildRuleGroup.and.callFake((r: any) => makeRuleGroup(r));
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue('');
+    svc.hasInvalidGroupName.and.returnValue(false);
 
     toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', ['genericToast']);
 
@@ -412,6 +414,22 @@ describe('RuleBuilderComponent', () => {
       component.rule = makeRuleGroup({ Name: '', nameRequired: true });
       component.mode = 'edit';
       svc.getRowChangeBlockMessage.and.returnValue('');
+
+      const blockedSpy = spyOn(component.blocked, 'emit');
+      const doneSpy = spyOn(component.done, 'emit');
+      component.onDone();
+
+      expect(component.blockMessage).toBe('');
+      expect(component.mode).toBe('edit');
+      expect(blockedSpy).toHaveBeenCalled();
+      expect(doneSpy).not.toHaveBeenCalled();
+    });
+
+    it('should block on an invalid group name without a banner message, emitting blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('');
+      svc.hasInvalidGroupName.and.returnValue(true);
 
       const blockedSpy = spyOn(component.blocked, 'emit');
       const doneSpy = spyOn(component.done, 'emit');

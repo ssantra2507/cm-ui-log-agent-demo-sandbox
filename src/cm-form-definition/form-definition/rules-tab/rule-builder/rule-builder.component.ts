@@ -228,8 +228,11 @@ export class RuleBuilderComponent implements OnChanges {
     // keeps the rule in Edit until those are supplied, so it can never become an unsaveable View row.
     const nameInvalid = !!this.rule?.get('Name')?.invalid;
     const eventInvalid = !!this.rule?.get('EventType')?.invalid;
+    // Nor does legacy's gate check a grouping's name: a blank / invalid-character `GroupName` shows its
+    // inline error on the group header but would otherwise let Done through into an unsaveable View row.
+    const groupNameInvalid = this.rulesTabService.hasInvalidGroupName(this.rule?.get('RootCondition'));
 
-    if (gateMessage || nameInvalid || eventInvalid) {
+    if (gateMessage || nameInvalid || eventInvalid || groupNameInvalid) {
       this.rule?.markAllAsTouched();
       // The banner carries only builder-level problems that have no inline home of their own. The Rule
       // Name and Apply Rule live in the *grid*, so they surface as inline errors on their row (the parent
@@ -237,7 +240,7 @@ export class RuleBuilderComponent implements OnChanges {
       // are stripped from the banner so a problem is never shown twice, in two places.
       this.blockMessage = this.bannerMessageFor(gateMessage, (this.rule?.get('Name')?.value as string) || '');
       this.blocked.emit();
-      this.scrollFirstProblemIntoView(gateMessage);
+      this.scrollFirstProblemIntoView(gateMessage, !gateMessage && groupNameInvalid);
       this.cdRef.markForCheck();
       return;
     }
@@ -302,7 +305,7 @@ export class RuleBuilderComponent implements OnChanges {
   /** D-22 — bring the first offending node into view and focus it. Targets the actual invalid field
    * inside the builder (which may be nested inside a grouping condition), falling back to the section
    * header when no invalid element is found. */
-  private scrollFirstProblemIntoView(gateMessage = ''): void {
+  private scrollFirstProblemIntoView(gateMessage = '', groupNameFirst = false): void {
     // Which section to fall back to is decided from the **gate** message, not `blockMessage`: the latter is
     // deliberately stripped to the two banner-only structural problems (`bannerMessageFor`), so it is empty
     // for every per-field error — including every Then-section one. Reading it here always answered "If",
@@ -324,7 +327,13 @@ export class RuleBuilderComponent implements OnChanges {
         '.form-icon-field-invalid input, .form-icon-field-invalid select, ' +
         '.ng-invalid input, .ng-invalid select, ' +
         'input.ng-invalid, select.ng-invalid';
-      const invalidEl = sections.map((s) => s.querySelector<HTMLElement>(invalidSelector)).find((el) => !!el);
+      // When only a group name blocked Done, aim straight at it: the generic selector matches in document
+      // order, and an `.ng-invalid` ancestor would otherwise land on an earlier (valid) condition input.
+      const groupNameEl = groupNameFirst
+        ? sections.map((s) => s.querySelector<HTMLElement>('.cm-fd-group-name-input input.form-icon-field-invalid')).find((el) => !!el)
+        : null;
+      const invalidEl =
+        groupNameEl ?? sections.map((s) => s.querySelector<HTMLElement>(invalidSelector)).find((el) => !!el);
       if (invalidEl) {
         invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         invalidEl.focus();
