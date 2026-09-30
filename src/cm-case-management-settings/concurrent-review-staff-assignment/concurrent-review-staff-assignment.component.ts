@@ -641,7 +641,12 @@ export class ConcurrentReviewStaffAssignmentComponent
         this.definitionComponent?.onTabDeactivated();
       }
       if (tabName !== 'Work Assignment') {
-        this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+        // Closed through the tab so its persisted `isSideBar` keeps whether the user had left it open.
+        if (this.workAssignment) {
+          this.workAssignment.onTabDeactivated();
+        } else {
+          this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+        }
       }
       if (tabName !== 'Reschedule Reviews') {
         // Hides the drawer but keeps its row selected, so it reopens on return, as on Work Assignment.
