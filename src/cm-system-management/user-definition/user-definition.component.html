@@ -83,9 +83,9 @@
                 }
               </div>
 
-              <!-- User ID field -->
+              <!-- User ID / Role ID field (context-aware label) -->
               <div class="user-definition__grid-field user-definition__grid-field--userId">
-                <label for="userId" class="pb-1 required">User ID</label>
+                <label for="userId" class="pb-1 required">{{ context() === 'U' ? 'User ID' : 'Role ID' }}</label>
                 <cm-text
                   id="userId"
                   formControlName="UserID"
@@ -97,7 +97,7 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--userId">
                 @if (hasError(headerForm.get('UserID'))) {
-                <span class="text-invalid user-definition__field-invalid-info">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
+                <span class="text-invalid user-definition__field-invalid-info">{{ validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID') }}</span>
                 }
               </div>
 
@@ -154,7 +154,8 @@
               </div>
               }
 
-              <!-- Locked Out checkbox - spans both rows -->
+              <!-- Locked Out checkbox - User context only -->
+              @if (context() === 'U') {
               <div class="user-definition-checkbox user-definition__grid-checkbox">
                 <input
                   type="checkbox"
@@ -164,6 +165,7 @@
                 />
                 <label for="lockedOut" class="check-box-label">Locked Out</label>
               </div>
+              }
 
               <!-- Action buttons - span both rows -->
               <div class="user-definition__header-actions user-definition__grid-actions">

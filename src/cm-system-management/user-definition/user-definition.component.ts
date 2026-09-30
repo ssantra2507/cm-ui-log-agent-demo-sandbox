@@ -387,11 +387,21 @@ export class UserDefinitionComponent
 
     const cv = this.customValidators;
 
+    const isRole = this.context() === 'R';
+
     return this.fb.group({
       Header: this.fb.group({
         // Legacy runs MandatoryValidator over Name and UserID (and clears both when deactivating).
-        // Name also requires "Last,First" format per validate.vb:181-206 ValidateField.Name()
-        Name: ['', [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()]],
+        // Name validation is context-aware:
+        // - User context: requires "Last,First" format per validate.vb:181-206 ValidateField.Name()
+        // - Role context: no comma allowed (legacy: "no commas allowed in role names to distinguish
+        //   them from user names, which must have commas" - UserDefinition.vb around dicDesc validation)
+        Name: [
+          '',
+          isRole
+            ? [Validators.required, cv.noInvalidCacheCharacters()]
+            : [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()],
+        ],
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
         // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
         // than via modal on save.
