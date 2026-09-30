@@ -279,7 +279,15 @@ export class UserDefinitionComponent
    * on an already-deactivated record (:3288). A `computed()`, not a getter — the standards forbid a
    * template-bound getter doing real work.
    */
-  protected readonly showDeactivate = computed(() => !this.isInquiryMode && this.userOID > 0 && !this.isDeactivated());
+  protected readonly showDeactivate = computed(() => {
+    // Read isDeactivated() unconditionally first — same reasoning as pageTitle/isPasswordRequired above.
+    // `userOID` is a plain field, so on a brand-new record the very first evaluation runs with userOID
+    // still 0 (before loadUser() resolves); `&&` short-circuiting there would skip this call entirely,
+    // and a computed() never re-tracks a signal it didn't read on a given run — leaving this permanently
+    // stuck at false even after isDeactivated later flips on save.
+    const deactivated = this.isDeactivated();
+    return !this.isInquiryMode && this.userOID > 0 && !deactivated;
+  });
 
   /**
    * Password is mandatory on create, optional on edit — per the engg-task and legacy's
