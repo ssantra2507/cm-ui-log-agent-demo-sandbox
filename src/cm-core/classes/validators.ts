@@ -913,7 +913,7 @@ export class CMValidators {
     };
   }
   /** noInvalidFieldNameCharacters Validator checks to see if Field (Criteria) names contain a backtick,
-   * tilde, backslash or pipe; all cause downstream lookup/delimiter failures.
+   * tilde, backslash, pipe or caret; all cause downstream lookup/delimiter failures.
    * @return a JSON object with the validation error ({invalidFieldNameCharacter: string}) or null
    */
   noInvalidFieldNameCharacters(): ValidatorFn {
@@ -922,7 +922,7 @@ export class CMValidators {
       if (typeof val !== 'string') {
         return null;
       }
-      const found = ['`', '~', '\\', '|'].filter((char) => val.includes(char));
+      const found = ['`', '~', '\\', '|', '^'].filter((char) => val.includes(char));
       if (!found.length) {
         return null;
       }

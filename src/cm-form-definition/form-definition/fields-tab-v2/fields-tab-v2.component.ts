@@ -32,11 +32,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
-import {
-  countInlineErrors,
-  PROBLEMS_FOUND_TOAST_TITLE,
-  showProblemsFoundToast,
-} from 'src/cm-core/classes/grid-messages';
+import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
 import { ExcludeList, FORM_DEFINITION_SPINNER, MemberOfTypes } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -313,7 +309,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private static readonly gridResponseType = 'GRID';
 
   /** Characters a field name may never contain; mirrored by the strip regex in `stripInvalidFieldNameChars`. */
-  private static readonly INVALID_FIELD_NAME_KEYS: readonly string[] = ['`', '~', '\\', '|'];
+  private static readonly INVALID_FIELD_NAME_KEYS: readonly string[] = ['`', '~', '\\', '|', '^'];
 
   /**
    * Each row's own `Mandatory` value, kept while `applyMandatoryEnablement` forces Required on — so
@@ -1020,9 +1016,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Refuse a row-creating action while the open Customizations panel holds unresolved errors — or is an
-   * elapsed row still missing an operand (`blockedByIncompleteElapsedPanel`) — and take the user to what
-   * they have to fix.
+   * Refuse a row-creating action while the open Customizations panel holds unresolved errors, and take the
+   * user to what they have to fix.
+   *
+   * An elapsed row with no start/end range is deliberately not one of those errors. Nothing on it is an
+   * Angular validator, so it is not INVALID, and the requirement is stated in place by
+   * `ELAPSED_RANGE_REQUIRED_MESSAGE` on the elapsed customization tabs — an incomplete range is an accepted
+   * state end to end: no toast here, no warning on leaving the row, and no save block. The field simply
+   * never calculates.
    *
    * Adding a field on top of an uncommitted panel is the one case the shell's own `Add Row` button
    * cannot catch: it is disabled on `FieldTabService.tabvalid`, which this component publishes from
@@ -1042,36 +1043,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
       return true;
     }
-    return this.blockedByIncompleteElapsedPanel();
-  }
-
-  /**
-   * Refuse a row-creating action while the open panel is an elapsed row (ELAPSED DAYS / TIME / COMBINED
-   * DAYS-TIME) with no start or end field selected.
-   *
-   * Kept out of `blockingPanelRow` on purpose. Nothing on an elapsed row is an Angular validator (see
-   * `FieldTabService.isElapsedOperandMissing`), so the row is not INVALID and this is not a reason to
-   * refuse to *give up* the panel — leaving the row incomplete stays allowed, and is what the existing
-   * leave-row warning (`ResponseTypeSubtabConfigComponent.selectMultple`) and the save gate
-   * (`FormDefinitionComponent.validateElapsedOperands`) are for. What it must not do is let another field
-   * be stacked on top of a calculated field that can never compute, while the user is still in it.
-   *
-   * The message is the row's own warning rather than `showProblemsFoundToast`'s count: the elapsed panel
-   * renders no inline error, so there is nothing for `countInlineErrors` to find and nothing the reveal
-   * on its own would make visible.
-   */
-  private blockedByIncompleteElapsedPanel(): boolean {
-    const row = this.openConfigRow();
-    if (!row || this.isInquiryMode()) {
-      return false;
-    }
-    const warning = this.fieldTabService?.getElapsedRowWarning?.(row);
-    if (!warning) {
-      return false;
-    }
-    this.revealBlockingPanel(row);
-    this.toastService?.genericToast(PROBLEMS_FOUND_TOAST_TITLE, warning, 'error');
-    return true;
+    return false;
   }
 
   /**
@@ -2246,8 +2218,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Backtick, tilde, backslash and pipe break downstream Cache lookups / delimiters on the field name, so
-   * keystrokes for them are swallowed.
+   * Backtick, tilde, backslash, pipe and caret break downstream Cache lookups / delimiters on the field
+   * name, so keystrokes for them are swallowed.
    */
   public blockInvalidFieldNameKeys(event: KeyboardEvent): void {
     if (FieldsTabV2Component.INVALID_FIELD_NAME_KEYS.includes(event?.key)) {
@@ -2271,7 +2243,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   public stripInvalidFieldNameChars(row: FormGroup): void {
     const value = row?.get('Criteria')?.value ?? '';
-    const stripped = value.replace(/[`~\\|]/g, '');
+    const stripped = value.replace(/[`~\\|^]/g, '');
     if (stripped !== value) {
       row.get('Criteria')?.setValue(stripped, { emitEvent: false });
     }

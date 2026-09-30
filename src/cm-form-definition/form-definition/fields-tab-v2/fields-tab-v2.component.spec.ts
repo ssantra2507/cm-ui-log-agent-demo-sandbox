@@ -1494,8 +1494,9 @@ describe('FieldsTabV2Component', () => {
 
   /**
    * The other half of the panel guard: a new row may not be *created* on top of an unresolved panel
-   * either. The Customizations panel is one shared surface, so an added row silently closes the broken
-   * one and the errors only resurface on save.
+   * either — where "unresolved" means an actual validation error. An elapsed row missing its start/end
+   * range is not one; see the elapsed cases at the end of this block. The Customizations panel is one
+   * shared surface, so an added row silently closes the broken one and the errors only resurface on save.
    *
    * The shell's own Add Row button cannot catch this. It is disabled on `FieldTabService.tabvalid`, which
    * this component publishes from `fieldsTab.status` on discrete *row* events only — a panel edit (an
@@ -1506,22 +1507,12 @@ describe('FieldsTabV2Component', () => {
   describe('row creation guard', () => {
     let service: {
       customizeFormValidate: (row: FormGroup) => FormGroup;
-      getElapsedRowWarning?: (row: FormGroup) => string | null;
     };
     let toast: jasmine.Spy;
 
     /** Make every panel report invalid, as a required Calculation Field/Weight left blank would. */
     const blockPanels = (): void => {
       service.customizeFormValidate = () => new FormGroup({ Prompt: new FormControl('', () => ({ required: true })) });
-    };
-
-    /**
-     * Stand in for the row's elapsed verdict. Stubbed rather than seeded from an ELAPSED DAYS row because
-     * the derivation itself (which operand controls each type reads, what counts as "never picked") is
-     * `field-tab.service.spec.ts`'s to cover; what matters here is what the guard does with the answer.
-     */
-    const setElapsedWarning = (warning: string | null): void => {
-      service.getElapsedRowWarning = () => warning;
     };
 
     /**
@@ -1693,37 +1684,20 @@ describe('FieldsTabV2Component', () => {
       expect(type).toBe('error');
     }));
 
-    it('refuses the add while the open panel is an elapsed row with no start/end field picked', () => {
-      // An elapsed row carries no validator, so `customizeFormValidate` reports it clean — the only thing
-      // that knows it cannot calculate is `FieldTabService.getElapsedRowWarning`.
-      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
-      component.onRowExpanded({ key: component.rowKey(a) });
-      const grid = stubGrid();
-      setElapsedWarning('No start/end date defined for A. Calculation will not be performed.');
+    // An incomplete elapsed range is an accepted state: the elapsed customization tabs state the
+    // requirement in place (`ELAPSED_RANGE_REQUIRED_MESSAGE`), so nothing pushes back on the way out. This
+    // used to refuse the add and toast "No start/end date defined for A".
+    ['ELAPSED DAYS', 'ELAPSED TIME', 'ELAPSED COMBINED DAYS/TIME'].forEach((responseType) => {
+      it(`adds the row over an open ${responseType} panel with no start/end field picked`, () => {
+        const [a] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: responseType });
+        component.onRowExpanded({ key: component.rowKey(a) });
+        stubGrid();
 
-      component.addRow();
+        component.addRow();
 
-      expect(component.fieldsTab.length).toBe(1);
-      expect(grid.navigateToRow).toHaveBeenCalledWith(component.rowKey(a));
-      // The elapsed panel renders no inline error, so the toast names the missing operands itself rather
-      // than counting what the reveal made visible — there would be nothing to count.
-      expect(toast).toHaveBeenCalledWith(
-        PROBLEMS_FOUND_TOAST_TITLE,
-        'No start/end date defined for A. Calculation will not be performed.',
-        'error'
-      );
-    });
-
-    it('adds the row once the open elapsed panel has both its operands', () => {
-      const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
-      component.onRowExpanded({ key: component.rowKey(a) });
-      stubGrid();
-      setElapsedWarning(null);
-
-      component.addRow();
-
-      expect(component.fieldsTab.length).toBe(2);
-      expect(toast).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(2);
+        expect(toast).not.toHaveBeenCalled();
+      });
     });
 
     it('reports the blocking panel to the shell’s Preview and reveals it too', () => {
