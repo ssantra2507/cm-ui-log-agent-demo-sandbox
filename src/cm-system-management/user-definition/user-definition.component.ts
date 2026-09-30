@@ -22,7 +22,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, timer } from 'rxjs';
-import { catchError, debounceTime, filter, map, switchMap, take } from 'rxjs/operators';
+import { catchError, filter, map, switchMap, take } from 'rxjs/operators';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -959,7 +959,7 @@ export class UserDefinitionComponent
     this.newPassword = null;
     this.lastAcceptedName = user.Name ?? '';
     this.nameDuplicateConfirmed = false;
-    this.applyPasswordMandatory(user);
+    this.applyPasswordMandatory();
     this.theForm.markAsPristine();
 
     // Update signals for OnPush child components (User tab's access grids)
@@ -1062,12 +1062,10 @@ export class UserDefinitionComponent
    * Design-directed divergence from legacy's own rule (`SetMandatory(txtPassword, objUserDefn.NetworkID =
    * String.Empty)`, UserDefinition.vb:3324 — mandatory only when `NetworkID` is blank): the target spec
    * (`## Target Outcome`, Header fields) calls for Password mandatory on **create** and optional on
-   * **edit**, full stop, regardless of `NetworkID`/SSO. `user` is unused for the mandatory decision now
-   * (kept as the parameter so every call site — load, deactivate, reactivate — stays a one-line call) but
-   * the create/edit split still comes from `userOID`, not the passed-in record, since deactivating an
-   * existing record must stay optional rather than flip back to mandatory.
+   * **edit**, full stop, regardless of `NetworkID`/SSO. The create/edit split comes from `userOID`, not a
+   * record, since deactivating an existing record must stay optional rather than flip back to mandatory.
    */
-  private applyPasswordMandatory(_user: UserDefnRecord): void {
+  private applyPasswordMandatory(): void {
     const control = this.headerForm?.get('Password');
     if (!control) {
       return;
@@ -1750,7 +1748,7 @@ export class UserDefinitionComponent
           if (this.loadedUser) {
             this.loadedUser = { ...this.loadedUser, UserID: '', Password: '' };
           }
-          this.applyPasswordMandatory(this.loadedUser ?? ({ NetworkID: '', UserID: '' } as UserDefnRecord));
+          this.applyPasswordMandatory();
           this.theForm.markAsPristine();
           this.toastService.genericToast('User deactivated', 'The User ID and password have been cleared.', 'success');
           this.cd?.detectChanges();

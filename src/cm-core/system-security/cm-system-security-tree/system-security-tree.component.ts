@@ -8,7 +8,6 @@ import {
   OnChanges,
   Output,
   signal,
-  SimpleChanges,
 } from '@angular/core';
 import { TreeNode } from 'primeng/api';
 import { TreeModule } from 'primeng/tree';
@@ -365,7 +364,8 @@ export class SystemSecurityTreeComponent implements OnChanges {
         parent.children.push(attached);
         attached.parent = parent;
         if (index > 0) {
-          nodesByOID.get(childOID)!.push(attached);
+          // node (pushed at line 329) always seeded nodesByOID.get(childOID) in Pass 1, so this is never empty.
+          nodesByOID.get(childOID)?.push(attached);
         }
       });
     }
