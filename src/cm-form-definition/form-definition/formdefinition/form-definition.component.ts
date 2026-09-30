@@ -1369,12 +1369,13 @@ export class FormDefinitionComponent
 
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
-        if (response) {
-          this.loadData(response);
-        } else {
+        if (!response) {
           // Nothing to reveal the tab with, so nothing will ever report back — release the overlay here.
+          // Everything below reads `response`, so there is nothing further to do on this path either.
           this.onFieldsLoaded();
+          return;
         }
+        this.loadData(response);
         this.NotDuplicateFormName = response.Name;
         this.formDefinitionService.fieldActiveStatusChanged = false;
         this.formDefinitionService.formNameRef = response.Name;

@@ -1830,12 +1830,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * session and every other user is refused edit access to it.
    */
   private copyFieldsFrom(focusOID: number): void {
+    // Resolve the request *before* raising the overlay. Both links in this chain are optional, so if
+    // either yields nothing there is no subscription to ever hide it again — showing first would leave
+    // the screen behind an overlay with nothing running.
+    const request = this.formDefinitionService?.getRdeUserFormData(focusOID, true);
+    if (!request) {
+      return;
+    }
     // `FORM_DEFINITION_SPINNER`, not the default spinner: this screen's only `<ngx-spinner>` element is
     // the named one, so an unnamed `show()` here would raise no overlay at all.
     this.spinner?.show(FORM_DEFINITION_SPINNER, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.formDefinitionService
-      ?.getRdeUserFormData(focusOID, true)
-      ?.pipe(takeUntilDestroyed(this.destroyRef))
+    request
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (definition) => {
           this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
