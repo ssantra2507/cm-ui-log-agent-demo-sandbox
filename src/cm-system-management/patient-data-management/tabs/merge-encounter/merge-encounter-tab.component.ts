@@ -1318,14 +1318,18 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * encounter OID so the lead is never silently empty.
    */
   /**
-   * Parses `pickedPatientName` ("LAST,FIRST" format) into `InitialLastName` / `InitialFirstName`
-   * options for the keeper lookup search fields. Only populated when `autoLoadPatientOID > 0`.
+   * Parses the patient name ("LAST,FIRST" format) into `InitialLastName` / `InitialFirstName`
+   * options for the encounter lookup search fields. Only populated when `autoLoadPatientOID > 0`.
+   *
+   * Uses `patientName()` (which prefers `encounterPatient().PatientName` over `pickedPatientName()`)
+   * so the name is still available after a pill round-trip, where `pickedPatientName` is blanked but
+   * `encounterPatient` is re-fetched via `rehydrateCards()` → `loadPatientChip()`.
    */
   private buildInitialNameOptions(autoLoadPatientOID: number): { InitialLastName?: string; InitialFirstName?: string } {
     if (!(autoLoadPatientOID > 0)) {
       return {};
     }
-    const name = this.pickedPatientName();
+    const name = this.patientName();
     if (!name) {
       return {};
     }
