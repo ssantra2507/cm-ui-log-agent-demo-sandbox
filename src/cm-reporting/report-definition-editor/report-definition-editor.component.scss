@@ -14,6 +14,7 @@
 
 .editor-container {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
   min-height: auto;
@@ -44,14 +45,14 @@
   align-items: stretch;
 }
 
-// 380px rail (§6 Phase 3), a flex sibling of the work area — never position: fixed (CF-038 family).
+// Full-height 30% drawer beside .editor-container, never position: fixed; width and chrome from user-report-definition.component.scss:44.
 .editor-rail {
-  flex: 0 0 380px;
-  max-width: 380px;
-  border: 1px solid var(--alloy-alias-color-border-subtle);
-  border-radius: 4px;
+  flex: 0 0 30%;
+  max-width: 30%;
+  height: 100%;
+  overflow: hidden;
   background: var(--alloy-alias-color-background-light, #fff);
-  min-height: 20rem;
+  border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
 }
 
 .action-bar sympl-tertiary-button.action-active {

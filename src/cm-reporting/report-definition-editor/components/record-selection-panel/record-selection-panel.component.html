@@ -1,7 +1,15 @@
 <section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Record selection">
+  <!-- Title and close on one row; icon and title styles from crystal-file-maintenance.component.html:7-18. -->
   <header class="rail-panel-header d-flex justify-content-between align-items-center">
     <h2 class="rail-panel-title">Record selection</h2>
-    <sympl-icon-button icon="si-x" size="sm" aria-label="Close record selection" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon-button>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="cursor-pointer"
+      aria-label="Close record selection"
+      [attr.data-testid]="testIds.close"
+      (click)="closed.emit()"
+    ></sympl-icon>
   </header>
 
   <!-- Legacy "Criteria Joined By" (ReporTrack.vb:1547-1613), as sympl-radio-group (D-34). -->
@@ -60,7 +68,7 @@
         @if (i > 0) {
           <span class="join-label">{{ nodes[i - 1].parameter.LogicalJoin || 'AND' }}</span>
         }
-        <div class="criterion-row d-flex align-items-start justify-content-between gap-2">
+        <div class="criterion-row d-flex align-items-center justify-content-between gap-2">
           @if (renaming() === node.parameter) {
             <div class="flex-grow-1">
               <sympl-text-field label="Group name" [value]="renameDraft()" (symplvalue)="onRenameDraft($event)" (keyup.enter)="commitRename()"></sympl-text-field>

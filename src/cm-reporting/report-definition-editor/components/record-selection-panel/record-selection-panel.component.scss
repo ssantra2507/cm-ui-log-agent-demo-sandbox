@@ -9,13 +9,18 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   gap: 0.75rem;
   overflow-y: auto;
 }
 
+.rail-panel-header {
+  gap: 1rem;
+}
+
+// Title typography from crystal-file-maintenance.component.scss:27.
 .rail-panel-title {
-  @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
   margin: 0;
 }
 
@@ -59,6 +64,20 @@
 .move-to,
 .level-join {
   padding-top: 0.25rem;
+}
+
+// Global `label { padding-top }` (controls.scss:515) leaks into Alloy light-DOM labels; same fix as infection-ctrl/general/general.component.scss:20.
+:host ::ng-deep sympl-radio-group .sympl-radio__label,
+:host ::ng-deep sympl-check-box .sympl-checkbox__label {
+  padding-top: 0;
+}
+
+// Global `input[type='checkbox']` keeps the hidden input in flow; same fix as infection-ctrl/general/general.component.scss:30.
+:host ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin-right: 0 !important;
 }
 
 .field-error {
