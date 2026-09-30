@@ -10,6 +10,7 @@ import {
   AccessLogApplication,
   FocusCriteriaDefn,
   FocusDefnCriteriaOrigin,
+  FocusImportDiscrepancy,
   FocusImportResult,
   FocusImportStatus,
   MidasFunctions,
@@ -1071,6 +1072,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
             // naming the subject from it listed unrelated definitions.
             this.toastService.genericToast('File Imported Successfully', '', 'success');
             this.loadList();
+          } else if (result?.Status === FocusImportStatus.MissingDictionariesOrTerms) {
+            this.reportImportDiscrepancies(result, file);
           } else {
             this.toastService.genericToast('Import failed', this.importFailureDetail(result, file), 'warning');
           }
@@ -1085,12 +1088,150 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
    * (minus the extension), the same value `FocusImport` is keyed on, so no extra server round-trip is
    * needed. `DuplicateName` is the whole gate — the proxy already parses Cache's sentence into that
    * status (`FocusImportResult.FromCacheResponse`), so matching the text here too would duplicate a
-   * decision the server owns. Every other status shows the message Cache returned, verbatim.
+   * decision the server owns. Every other status shows the message Cache returned, verbatim — except
+   * `MissingDictionariesOrTerms`, which never reaches here (see `reportImportDiscrepancies`) because
+   * Cache's sentence for it points at a report this app cannot open.
    */
   private importFailureDetail(result: FocusImportResult | null | undefined, file: File): string {
     if (result?.Status === FocusImportStatus.DuplicateName) {
       return `A Focus Definition with this name, ${file.name.replace(/\.xml$/i, '')}, already exists`;
     }
     return result?.Message ?? '';
+  }
+
+  // ---- import discrepancy report ----
+
+  /**
+   * The dictionary/term discrepancy outcome. Legacy asks *"Cannot copy Focus Definition. Discrepancies
+   * exist between source and destination. View discrepancies now?"* and, on **Yes**, writes a temp file
+   * and shells out to Notepad (`Focus\FocusExportImport.vb:236-320`). The browser has no Notepad, so the
+   * report is downloaded **unconditionally** and the toast says so — directed on AB#1765190, and the
+   * reason the Yes/No prompt is deliberately not carried forward.
+   *
+   * Cache's own message is **not** surfaced on this branch. It reads *"One or more dictionaries or terms
+   * are missing. Run "Focus Import Discrepancies" Standard Report for more details"*
+   * (`src/mac/mmFocusUtil.MAC:1025`) — authored for the legacy audience, where that Standard Report
+   * exists. It is not reachable from this app, so following it leads nowhere.
+   *
+   * Nothing was imported here (Cache's `IMPORTSTATUS = 2`, `mmFocusUtil.MAC:1008`), so there is
+   * deliberately no success toast and no refetch.
+   */
+  private reportImportDiscrepancies(result: FocusImportResult, file: File): void {
+    const rows = result?.Discrepancies ?? [];
+
+    // An empty report reads as "no problems found", which is worse than admitting we can't list them.
+    // The server drops any row it cannot split into five fields, silently, so an empty list here means
+    // the payload was lost in transit — not that the import was clean.
+    if (rows.length === 0) {
+      this.toastService.genericToast(
+        'Import failed',
+        'Discrepancies exist between the source and destination, but the discrepancy report could not be read.',
+        'warning'
+      );
+      return;
+    }
+
+    saveAs(
+      new Blob([this.buildDiscrepancyReport(rows, file.name)], { type: 'text/plain;charset=utf-8' }),
+      `FocusImportExport${this.reportTimestamp(new Date())}.txt`
+    );
+    this.toastService.genericToast(
+      'Import failed',
+      'Discrepancies exist between the source and destination. The discrepancy report has been downloaded automatically.',
+      'warning'
+    );
+  }
+
+  /**
+   * The legacy report, reproduced write-for-write from `FocusExportImport.vb:261-304`: three header
+   * lines, the *mismatched* (`MH`) section, then the *missing* (`MG`) section. Both `Reason:` headers are
+   * emitted unconditionally, including when their section has no rows — that is what legacy does, and the
+   * reader needs to see that the empty half was considered.
+   *
+   * `writeLine` stands in for `StreamWriter.WriteLine`, so legacy's `WriteLine(Environment.NewLine)`
+   * ports as `writeLine('\r\n')` and the blank-line spacing falls out identical instead of being
+   * eyeballed off a screenshot of the legacy output.
+   */
+  private buildDiscrepancyReport(rows: FocusImportDiscrepancy[], fileName: string): string {
+    const out: string[] = [];
+    const writeLine = (text: string): void => {
+      out.push(`${text}\r\n`);
+    };
+
+    writeLine(`Attempted to copy ${fileName}`);
+    writeLine('Focus was not copied');
+    writeLine('Please resolve discrepancies prior to copying');
+    writeLine('\r\n');
+
+    writeLine(
+      'Reason: The following items are mismatched - code exists in the destination area but the description is different or is inactive'
+    );
+    writeLine('\r\n');
+    this.writeDiscrepancySection(rows, 'Mismatched', writeLine);
+
+    writeLine('\r\n');
+    writeLine('Reason: The following items are missing from the destination area');
+    writeLine('\r\n');
+    this.writeDiscrepancySection(rows, 'Missing', writeLine);
+
+    return out.join('');
+  }
+
+  /**
+   * One `Reason:` section. `Kind` is the server's decode of Cache's `MH`/`MG` exception marker
+   * (`Models/FocusImportResult.cs:157-159`, from `mmFocusUtil.MAC:1096-1098`).
+   *
+   * The `Dictionary <number> <name>` sub-header is written only when the dictionary **number** changes,
+   * via legacy's running comparison seeded with a single space (`FocusExportImport.vb:272`, `:278-281`).
+   * That only groups correctly if rows arrive ordered by dictionary — which they do: Cache builds them
+   * with `$ORDER` over the dictionary subscript (`mmFocusUtil.MAC:1010-1023`).
+   */
+  private writeDiscrepancySection(
+    rows: FocusImportDiscrepancy[],
+    kind: 'Mismatched' | 'Missing',
+    writeLine: (text: string) => void
+  ): void {
+    let lastDictionary = ' ';
+    for (const row of rows) {
+      if (row?.Kind !== kind) {
+        continue;
+      }
+      const dictionaryNumber = row.DictionaryNumber ?? '';
+      if (dictionaryNumber !== lastDictionary) {
+        writeLine(
+          `Dictionary\t${this.toLen(dictionaryNumber, 5)}${' '.repeat(16)}${this.toLen(row.DictionaryName ?? '', 45)}\r\n`
+        );
+        lastDictionary = dictionaryNumber;
+      }
+      writeLine(
+        `Code: ${this.toLen(row.TermCode ?? '', 15)}${' '.repeat(16)}Desc: ${this.toLen(row.TermDescription ?? '', 210)}\r\n`
+      );
+    }
+  }
+
+  /**
+   * Legacy's `ToLen` (`FocusExportImport.vb:328-342`), quirk included: the 120-char wrap is tested
+   * **first** and returns early, so a value longer than 120 is split and continued under a 43-space
+   * indent rather than padded or truncated to `length`. Column alignment is the whole point of this
+   * report being plain text, so the padding is not cosmetic.
+   */
+  private toLen(value: string, length: number): string {
+    const text = value ?? '';
+    if (text.length > 120) {
+      return `${text.substring(0, 120)}\r\n${' '.repeat(43)}${text.substring(120)}`;
+    }
+    return text.length < length ? text.padEnd(length, ' ') : text.substring(0, length);
+  }
+
+  /**
+   * Legacy's file-name stamp: `DateTime.Now.ToString()` with `/` and `:` replaced by `-`
+   * (`FocusExportImport.vb:244-248`) — e.g. `FocusImportExport9-28-2026 10-29-53 AM.txt`. Written out
+   * explicitly rather than through `toLocaleString()`, which would vary the shape by browser locale.
+   */
+  private reportTimestamp(now: Date): string {
+    const pad = (n: number): string => `${n}`.padStart(2, '0');
+    const hours12 = now.getHours() % 12 || 12;
+    const meridiem = now.getHours() < 12 ? 'AM' : 'PM';
+    return `${now.getMonth() + 1}-${now.getDate()}-${now.getFullYear()} ${hours12}-${pad(now.getMinutes())}-${pad(now.getSeconds())} ${meridiem}`;
   }
 }
