@@ -163,7 +163,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      // Empty so the footer pill doesn't render "Message Queue" twice (Name + Description).
+      Description: '',
       Route: newRoute,
       componentKey: pillKey,
     });
@@ -350,6 +351,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.hasQueried.set(true);
           this.results.set(result?.Messages ?? []);
           this.numberFound.set(result?.NumberFound ?? 0);
+          this.toastService.genericToast('Message queue refreshed.', '', 'success');
 
           // Update counts using the exact same request payload
           this.fetchMessageCounts(requestPayload);
@@ -359,6 +361,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.hasQueried.set(true);
           this.results.set([]);
           this.numberFound.set(0);
+          this.toastService.ErrorToast('Unable to refresh the message queue', 'An error occurred while loading messages.');
         },
       });
   }
@@ -585,10 +588,14 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
    * message text, a searchable variables table, and a download-variables action.
    */
   private showMessageDetailModal(messageDetail: MessageQueueError): void {
-    const modalOptions = Utilities.getModalOptions<MessageQueueDetailModalComponent>(
-      { messageDetail },
-      'message-queue-detail-modal modal-lg'
-    );
+    const modalOptions = {
+      ...Utilities.getModalOptions<MessageQueueDetailModalComponent>(
+        { messageDetail },
+        'message-queue-detail-modal'
+      ),
+      // Close only via the Close / X buttons (or Esc), not an outside click.
+      ignoreBackdropClick: true,
+    };
 
     this.modalService.show(MessageQueueDetailModalComponent, modalOptions);
   }
