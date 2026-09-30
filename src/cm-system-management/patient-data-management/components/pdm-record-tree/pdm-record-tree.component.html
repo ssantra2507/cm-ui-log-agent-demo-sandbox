@@ -72,6 +72,8 @@
         selectionMode="single"
         [selection]="selectedTreeNode()"
         (selectionChange)="onTreeSelectionChange($event)"
+        (onNodeExpand)="expandStateChanged.emit()"
+        (onNodeCollapse)="expandStateChanged.emit()"
         styleClass="record-delete-tree color-table"
         emptyMessage=""
         [attr.data-testid]="testIds.tree"

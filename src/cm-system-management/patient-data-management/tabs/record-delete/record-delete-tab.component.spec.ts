@@ -870,6 +870,8 @@ describe('RecordDeleteTabComponent — pill restore keeps the row scope', () => 
         return true;
       },
       selectDefaultNode: () => false,
+      getExpandedKeys: () => [],
+      applyExpandedKeys: () => undefined,
     };
   }
 

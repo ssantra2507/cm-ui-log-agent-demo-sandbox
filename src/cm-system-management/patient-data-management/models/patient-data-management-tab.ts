@@ -448,6 +448,18 @@ export interface RecordDeleteState {
    * simply fails to re-select rather than selecting the wrong node.
    */
   selectedNodeKey: string;
+  /**
+   * The `p-tree` keys (parent and child, any depth) that were expanded, `[]` when none.
+   *
+   * Same positional-key contract as {@link selectedNodeKey} — valid only against a tree built from the
+   * same payload. The tree itself is never persisted (AB#1766513): every remount re-fetches and rebuilds
+   * it from scratch via `PdmRecordTreeComponent`'s `[tree]` setter, which always reapplies legacy's
+   * first-load default expansion. Without this, a user's own Expand All / Collapse All / individual
+   * node toggle was silently discarded the moment the pill was torn down and restored (navigate away,
+   * then back) — restoring `selectedNodeKey` alone re-selected the right node but always inside a tree
+   * that had snapped back to its default shape.
+   */
+  expandedNodeKeys: string[];
   /** Index of the selected episode row within the details payload, `-1` when none. */
   selectedRowIndex: number;
   /** Which pane the selection came from — legacy's `mbTreeHasFocus`. */
