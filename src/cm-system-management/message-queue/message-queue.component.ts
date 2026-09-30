@@ -163,7 +163,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      // Empty so the footer pill doesn't render "Message Queue" twice (Name + Description).
+      Description: '',
       Route: newRoute,
       componentKey: pillKey,
     });
@@ -350,6 +351,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.hasQueried.set(true);
           this.results.set(result?.Messages ?? []);
           this.numberFound.set(result?.NumberFound ?? 0);
+          this.toastService.genericToast('Message queue refreshed.', '', 'success');
 
           // Update counts using the exact same request payload
           this.fetchMessageCounts(requestPayload);
@@ -359,6 +361,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           this.hasQueried.set(true);
           this.results.set([]);
           this.numberFound.set(0);
+          this.toastService.ErrorToast('Unable to refresh the message queue', 'An error occurred while loading messages.');
         },
       });
   }
