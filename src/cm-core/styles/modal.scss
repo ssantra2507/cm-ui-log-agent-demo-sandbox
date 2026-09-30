@@ -648,14 +648,19 @@ cm-core-grid-comment {
 // the dialog to the viewport no matter how little text there is.
 .qualifying-criteria-modal {
   padding-top: 1.6rem !important;
-  min-height: 11rem;
+  /* No height floor. Payer info's `11rem` is a sensible floor for a one-line note, but here it is
+     *taller* than the shortest real case ("No text on file."), so it rendered as dead space below the
+     OK button rather than as a minimum (AB#1765031). The title, text, divider and footer are the
+     height; only the width keeps a floor, so a short title still yields a dialog-shaped modal. */
+  min-height: 0;
   min-width: 18rem;
   max-width: 95%;
   max-height: 95%;
 }
 
 .qualifying-criteria-modal .modal-content {
-  min-height: inherit;
+  /* Explicit `0`, not `inherit` — this has to beat the shared `.modal-content` 490px floor above. */
+  min-height: 0;
   min-width: inherit;
   max-width: inherit;
   max-height: inherit;
@@ -668,7 +673,14 @@ cm-core-grid-comment {
     overflow-y: auto;
     overflow-x: hidden;
     padding: 0rem;
-    max-height: 35.5rem;
+    /* Viewport-relative deliberately, not the `35.5rem` the payer contract uses (AB#1765031). The
+       frame above is capped in `vh` (95% of the dialog's `90vh`), so an *absolute* cap here competes
+       with it: on a short viewport the body claims its full 568px, the fixed chrome — title, divider,
+       OK row, padding — no longer fits in what's left, and the OK button is what overflows. Deriving
+       both caps from the viewport and reserving 12rem for the chrome makes that impossible.
+       `.payer-info-inner-modal` shares this latent flaw; it is hit less often only because payer notes
+       are shorter. */
+    max-height: calc(85vh - 12rem);
   }
 }
 
