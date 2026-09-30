@@ -946,6 +946,7 @@ export class RegistrationComponent
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
         this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar;
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
@@ -968,6 +969,9 @@ export class RegistrationComponent
         setTimeout(() => {
           this.assignFields(fromStorage);
         }, 10);
+        if (this.isInvalidDocSidebar || this.documentSidebarEnabled) {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+        }
       }
     } else {
       if (parameters.FunctionCode) {
