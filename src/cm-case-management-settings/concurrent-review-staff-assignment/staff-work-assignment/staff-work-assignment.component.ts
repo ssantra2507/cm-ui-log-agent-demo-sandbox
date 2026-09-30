@@ -556,28 +556,6 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       this.selectEmployee(row, false);
       return;
     }
-    // Either way the employee is read: a release that fails leaves the record locked, which GetRules
-    // reports the same way it reports anyone else's lock.
-    const reopen = (): void => this.selectEmployee(row, false);
-    this.subSink.sink = this.apiCoreService
-      .unlockFunction({ LockID: staleLockID })
-      .subscribe({ next: reopen, error: reopen });
-  }
-
-  /**
-   * The tab is being switched away from. Closes the drawer without touching `isSideBar`, so coming back
-   * shows the drawer only if the user had left it open.
-   */
-  onTabDeactivated(): void {
-    this.isActive = false;
-    this.closeSidebarKeepingState();
-  }
-
-  /** Closes the drawer on the tab's own account, leaving the user's `isSideBar` choice as it was. */
-  private closeSidebarKeepingState(): void {
-    this.keepSideBarState = true;
-    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
-    this.keepSideBarState = false;
   }
 
   /**
