@@ -14,7 +14,11 @@
   The footer sits OUTSIDE .user-definition-content, as a direct child of the page, so the scroll container
   above it can take the remaining space and the action strip stays visible.
 -->
-<div class="user-definition-page position-relative" [class.user-definition-page--role]="context() === 'R'" [attr.data-testid]="testIds.root">
+<div
+  class="user-definition-page position-relative"
+  [class.user-definition-page--role]="context() === 'R'"
+  [attr.data-testid]="testIds.root"
+>
   <div class="d-flex flex-column pt-4 scrollbar user-definition-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header
@@ -77,9 +81,7 @@
                 @if (nameHasError()) {
                 <span class="text-invalid user-definition__field-invalid-info">{{ nameValidationError() }}</span>
                 } @else if (nameDuplicateConfirmed) {
-                <span class="user-definition__name-duplicate-info">
-                  Name already exists. You can still use it.
-                </span>
+                <span class="user-definition__name-duplicate-info"> Name already exists. You can still use it. </span>
                 }
               </div>
 
@@ -97,7 +99,9 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--userId">
                 @if (hasError(headerForm.get('UserID'))) {
-                <span class="text-invalid user-definition__field-invalid-info">{{ validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID') }}</span>
+                <span class="text-invalid user-definition__field-invalid-info">{{
+                  validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID')
+                }}</span>
                 }
               </div>
 
@@ -171,7 +175,7 @@
               <div class="user-definition__header-actions user-definition__grid-actions">
                 @if (showDeactivate()) {
                 <sympl-tertiary-button
-                  icon="si-pause"
+                  icon="si-slash"
                   text="Deactivate"
                   (click)="onDeactivate()"
                   [attr.data-testid]="testIds.deactivate"
@@ -196,16 +200,29 @@
     -->
         <div class="container-fluid no-padding alloybody form-background p-0">
           <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
-            <div class="tabs-container" style="position: relative;">
+            <div class="tabs-container" style="position: relative">
               @if (isLoadingData()) {
-                <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.8); display: flex; align-items: center; justify-content: center; z-index: 1000;">
-                  <div class="text-center">
-                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
-                      <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <div class="mt-3 text-muted">Loading user data...</div>
+              <div
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: 0;
+                  right: 0;
+                  bottom: 0;
+                  background: rgba(255, 255, 255, 0.8);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  z-index: 1000;
+                "
+              >
+                <div class="text-center">
+                  <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem">
+                    <span class="visually-hidden">Loading...</span>
                   </div>
+                  <div class="mt-3 text-muted">Loading user data...</div>
                 </div>
+              </div>
               }
               <sympl-tabs
                 has-separator="true"
