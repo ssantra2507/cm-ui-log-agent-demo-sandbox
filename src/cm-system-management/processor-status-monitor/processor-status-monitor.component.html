@@ -82,7 +82,7 @@
                     dropdown's own `aria-label` below carries the accessible name instead — this label
                     is the visual pairing only.
                   -->
-                  <span class="psm-refresh-interval-label">Refresh Interval</span>
+                  <label for="psmRefreshInterval" class="psm-refresh-interval-label">Refresh Interval</label>
                   <cm-staticdropdown
                     Id="psmRefreshInterval"
                     className="refresh-interval-select"
@@ -91,6 +91,7 @@
                     [value]="refreshIntervalSeconds"
                     (dropdownValueChanged)="onRefreshIntervalChange($event)"
                     [attr.data-testid]="'psm-refresh-interval'"
+                    [attr.aria-label]="'Refresh Interval'"
                   ></cm-staticdropdown>
                   <sympl-primary-button
                     text="Refresh"

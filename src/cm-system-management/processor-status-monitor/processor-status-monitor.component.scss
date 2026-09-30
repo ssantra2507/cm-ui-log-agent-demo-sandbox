@@ -174,12 +174,13 @@
     }
   }
 
-  // Ensure dropdown callout has higher z-index than the grid header AND escapes the nested
-  // overflow:hidden containers. Only apply position:fixed to the overlay itself, not the trigger.
+  // Ensure dropdown callout has higher z-index than the grid header. Let the component handle
+  // its own positioning (position:fixed is already applied by sympl-dropdown's internal logic
+  // with proper top/left calculations to track the trigger).
   .refresh-interval-select {
-    // Target only the callout overlay that appears when dropdown opens
+    // Boost z-index without overriding position - the component already uses position:fixed
+    // with JavaScript-calculated top/left to stay anchored to its trigger on scroll
     .sympl-callout {
-      position: fixed !important;
       z-index: 1060 !important;
     }
 
