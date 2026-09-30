@@ -15,7 +15,16 @@ import { ResponseTypeSubtabConfigComponent } from './response-type-subtab-config
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { AuthService, CoreService, FocusService, RDEService, PatientService } from 'projects/cm-midas-api';
+import {
+  AuthService,
+  CoreService,
+  EmployeeService,
+  FocusService,
+  NeonatalService,
+  QMService,
+  RDEService,
+  PatientService,
+} from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ResponseTypeSubtabConfigComponent', () => {
@@ -68,6 +77,11 @@ describe('ResponseTypeSubtabConfigComponent', () => {
         ChangeDetectorRef,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
+        // RdeService injects EmployeeService.
+        EmployeeService,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -121,6 +135,58 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       expect(fieldTabService.isRDEForm).toHaveBeenCalled();
       expect(component['updateResponseTab']).toHaveBeenCalled();
       expect(component['checkMandatoryField']).toHaveBeenCalled();
+    });
+
+    it('should key the sub-tab config off formType when the function code is FD', () => {
+      component.defGridRowData = new FormGroup({});
+      fieldTabService.formType = 'QM';
+      spyOn(fieldTabService, 'isRDEForm').and.returnValue(false);
+      spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+      spyOn<any>(component, 'checkMandatoryField');
+
+      component.ngOnInit();
+
+      expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith('QM', false);
+    });
+
+    it('should run selectMultple whenever customization is triggered', () => {
+      component.defGridRowData = new FormGroup({});
+      spyOn(fieldTabService, 'isRDEForm').and.returnValue(false);
+      spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+      spyOn<any>(component, 'checkMandatoryField');
+      spyOn(component, 'selectMultple');
+
+      component.ngOnInit();
+      formDefinitionService.triggercustomization();
+
+      expect(component.selectMultple).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateResponseTab', () => {
+    it('should drop Explorer for a Yes/No row inside a GRID and fall back to the first tab', () => {
+      component.defGridRowData = new FormGroup({ subTabKey: new FormControl('Explorer') });
+      component['responseTypeTabs'] = { 'YES/NO': 'General|Explorer|Prompt' };
+      component['responseType'] = 'YES/NO';
+      component.isMemberOfGrid = true;
+
+      component['updateResponseTab']();
+
+      expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['General', 'Prompt']);
+      expect(component.defGridRowData.get('subTabKey').value).toBe('General');
+      expect(component.tabSetConfig.map((t) => t.active)).toEqual([true, false]);
+    });
+
+    it('should keep the remembered tab active when it is still in the tab set', () => {
+      component.defGridRowData = new FormGroup({ subTabKey: new FormControl('Prompt') });
+      component['responseTypeTabs'] = { TEXT: 'General|Prompt' };
+      component['responseType'] = 'TEXT';
+
+      component['updateResponseTab']();
+
+      expect(component.tabSetConfig.map((t) => t.active)).toEqual([false, true]);
     });
   });
 
@@ -226,6 +292,38 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       expect(component['responseType']).toBe('TEXT');
       expect(component['updateResponseTab']).toHaveBeenCalled();
       expect(component['checkMandatoryField']).toHaveBeenCalled();
+    });
+
+    it('should skip rebuilding tabs on a selectedResponse change before the tab config is loaded', () => {
+      component.defGridRowData = new FormGroup({});
+      spyOn<any>(component, 'updateResponseTab');
+      spyOn<any>(component, 'checkMandatoryField');
+
+      component.ngOnChanges({ selectedResponse: new SimpleChange(null, { responseType: 'TEXT' }, false) });
+
+      expect(component['updateResponseTab']).not.toHaveBeenCalled();
+      expect(component['checkMandatoryField']).toHaveBeenCalled();
+    });
+
+    it('should rebuild tabs when isMemberOfGrid changes after the first change', () => {
+      component['responseTypeTabs'] = { TEXT: 'Tab1|Tab2' };
+      spyOn<any>(component, 'updateResponseTab');
+
+      component.ngOnChanges({ isMemberOfGrid: new SimpleChange(false, true, false) });
+
+      expect(component['updateResponseTab']).toHaveBeenCalled();
+    });
+
+    it('should not rebuild tabs on the first isMemberOfGrid change or without a tab config', () => {
+      spyOn<any>(component, 'updateResponseTab');
+
+      component['responseTypeTabs'] = { TEXT: 'Tab1|Tab2' };
+      component.ngOnChanges({ isMemberOfGrid: new SimpleChange(undefined, true, true) });
+      component['responseTypeTabs'] = undefined;
+      component.ngOnChanges({ isMemberOfGrid: new SimpleChange(false, true, false) });
+      component.ngOnChanges({});
+
+      expect(component['updateResponseTab']).not.toHaveBeenCalled();
     });
   });
 
@@ -519,6 +617,44 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       component.selectMultple();
 
       expect(fieldTabService.selectMultiple.next).toHaveBeenCalledWith(true);
+    });
+
+    it('should still warn for BeginEnd when only the end-with terms are missing', () => {
+      component.defGridRowData = new FormGroup({
+        DictTermsToUse: new FormControl('BeginEnd'),
+        Criteria: new FormControl('TestCriteria'),
+        SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({ Name: 'A' }) })]),
+        SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl({}) })]),
+      });
+      component['selectedTerm'] = true;
+      spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({} as any);
+      spyOn(fieldTabService.selectMultiple, 'next');
+
+      component.selectMultple();
+
+      expect(fieldTabService.selectMultiple.next).toHaveBeenCalledWith(true);
+    });
+
+    it('should use the elapsed-operand warning when an elapsed start/end field is missing', () => {
+      component.defGridRowData = new FormGroup({
+        DictTermsToUse: new FormControl('All'),
+        Criteria: new FormControl('TestCriteria'),
+        ResponseValidation: new FormGroup({ Name: new FormControl('ELAPSED DAYS') }),
+        StartDateField: new FormControl({}),
+        EndDateField: new FormControl({}),
+      });
+      component['selectedTerm'] = true;
+      spyOn(fieldTabService, 'elapsedOperandWarning').and.returnValue('elapsed warning');
+      const modalConfig = spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({} as any);
+      spyOn(fieldTabService.selectTerm, 'next');
+
+      component.selectMultple();
+
+      expect(fieldTabService.selectTerm.next).toHaveBeenCalledWith(true);
+      expect(fieldTabService.elapsedOperandWarning).toHaveBeenCalledWith('TestCriteria', 'date');
+      expect(modalConfig).toHaveBeenCalledWith('elapsed warning', false);
     });
 
     it('should not call tabSelect when form is invalid', () => {

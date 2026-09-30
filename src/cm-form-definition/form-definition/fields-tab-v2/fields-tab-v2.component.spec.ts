@@ -4189,4 +4189,251 @@ describe('FieldsTabV2Component', () => {
       expect(result).toBeTrue();
     });
   });
+
+  describe('branch coverage', () => {
+    it('does nothing to the wheel when there is no host element', () => {
+      Object.defineProperty(component, 'host', { value: undefined, configurable: true });
+      expect(() => component['containDropdownWheel']()).not.toThrow();
+    });
+
+    it('stops a wheel inside a callout from reaching the grid, and leaves others alone', () => {
+      const hostEl = document.createElement('div');
+      const callout = document.createElement('div');
+      callout.className = 'sympl-callout';
+      const inner = document.createElement('span');
+      callout.appendChild(inner);
+      const plain = document.createElement('span');
+      hostEl.append(callout, plain);
+      Object.defineProperty(component, 'host', { value: { nativeElement: hostEl }, configurable: true });
+      component['containDropdownWheel']();
+      const reached = jasmine.createSpy('reached');
+      inner.addEventListener('wheel', reached);
+      plain.addEventListener('wheel', reached);
+
+      inner.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      expect(reached).not.toHaveBeenCalled();
+      plain.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      expect(reached).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats a missing fieldsTab as zero fields in hasOnlyInactiveFields', () => {
+      component['theForm'] = undefined as never;
+      expect(component.hasOnlyInactiveFields()).toBeFalse();
+    });
+
+    it('skips Mandatory enablement for a row without a Mandatory control', () => {
+      expect(() => component['applyMandatoryEnablement'](new FormGroup({}))).not.toThrow();
+    });
+
+    it('reports whether the row belongs to a GRID container', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, MemberOf: 'Grid1' });
+      component['gridFieldNames'].add('Grid1');
+      expect(component.isMemberOfGrid(row)).toBeTrue();
+      component['gridFieldNames'].clear();
+      expect(component.isMemberOfGrid(row)).toBeFalse();
+    });
+
+    describe('scrollPanelIntoView', () => {
+      it('scrolls a row that is not fully visible to the top', async () => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        const rowElement = jasmine.createSpyObj<HTMLElement>('row', ['scrollIntoView']);
+        const getRowElement = jasmine.createSpy('getRowElement').and.returnValue([rowElement]);
+        component['grid'] = { instance: { navigateToRow: () => Promise.resolve(), getRowElement } } as never;
+        spyOn(component as never, 'isRowFullyVisible' as never).and.returnValue(false as never);
+
+        component['scrollPanelIntoView'](row);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(rowElement.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+      });
+
+      it('does not look up an element for a row that is not rendered', async () => {
+        const getRowElement = jasmine.createSpy('getRowElement');
+        component['grid'] = { instance: { navigateToRow: () => Promise.resolve(), getRowElement } } as never;
+
+        component['scrollPanelIntoView'](realRow({ Criteria: 'Detached' }));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(getRowElement).not.toHaveBeenCalled();
+      });
+    });
+
+    it('reveals nothing for a null panel row', () => {
+      expect(() => component['revealPanelErrors'](null)).not.toThrow();
+    });
+
+    it('reveals the blocking panel instead of expanding another row', () => {
+      const [first] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      const collapseAll = jasmine.createSpy('collapseAll');
+      component['grid'] = { instance: { collapseAll, expandRow: jasmine.createSpy('expandRow') } } as never;
+      spyOn(component as never, 'blockingPanelRow' as never).and.returnValue(first as never);
+      const reveal = spyOn(component as never, 'revealPanelErrors' as never);
+
+      component['expandConfig'](1);
+
+      expect(reveal as jasmine.Spy).toHaveBeenCalledWith(first);
+      expect(collapseAll).not.toHaveBeenCalled();
+    });
+
+    describe('onActiveChange', () => {
+      it('ignores events while programmatic writes are suppressed', () => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        component['suppressRowEvents'] = 1;
+        component.onActiveChange(row, false);
+        expect(row.get('Active')?.value).toBeTrue();
+        component['suppressRowEvents'] = 0;
+      });
+
+      it('swallows the [value] echo when the state is unchanged', () => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        component.onActiveChange(row, true);
+        expect(row.get('Edited')?.value).toBeFalse();
+      });
+
+      it('writes a changed checked state onto the row', () => {
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+        component.onActiveChange(row, false);
+        expect(row.get('Active')?.value).toBeFalse();
+        expect(row.get('Edited')?.value).toBeTrue();
+      });
+    });
+
+    describe('deactivating a used container', () => {
+      const seedContainer = (): FormGroup[] => {
+        const rows = seedRows(
+          { Criteria: 'Tab1', FieldID: 1, ResponseType: 'TAB' },
+          { Criteria: 'Child', FieldID: 2, MemberOf: 'Tab1' }
+        );
+        component['memberOfNameSet'].add('Tab1');
+        return rows;
+      };
+
+      it('cascades the deactivation when the user confirms', () => {
+        const [container, child] = seedContainer();
+        component.formOID = 5;
+        const fds = TestBed.inject(FormDefinitionService) as unknown as { fieldActiveStatusChanged: boolean };
+        container.get('Active')?.setValue(false);
+
+        component['selectDeselectActiveItem'](container);
+        expect(modalService.show).toHaveBeenCalled();
+        onHide.next();
+
+        expect(child.get('Active')?.value).toBeFalse();
+        expect(fds.fieldActiveStatusChanged).toBeTrue();
+      });
+
+      it('restores the container to active when the user cancels', () => {
+        const [container, child] = seedContainer();
+        const fts = TestBed.inject(FieldTabService) as unknown as { modalServiceResposeCheck: () => boolean };
+        spyOn(fts, 'modalServiceResposeCheck').and.returnValue(false);
+        container.get('Active')?.setValue(false);
+
+        component['selectDeselectActiveItem'](container);
+        onHide.next();
+
+        expect(container.get('Active')?.value).toBeTrue();
+        expect(child.get('Active')?.value).toBeTrue();
+      });
+
+      it('treats a missing fieldsTab as no members', () => {
+        const row = realRow({ Criteria: 'Tab1', Active: false });
+        component['theForm'] = undefined as never;
+        spyOn(component as never, 'finishActiveChange' as never);
+        component['selectDeselectActiveItem'](row);
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+    });
+
+    it('does not cascade an empty container name', () => {
+      const [, child] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      component['cascadeActiveValue']('', false);
+      expect(child.get('Active')?.value).toBeTrue();
+    });
+
+    it('remembers the pre-edit field name, defaulting to empty', () => {
+      const row = realRow({ Criteria: 'Name' });
+      component.onFieldNameFocus(row);
+      expect(component['previousFieldName']).toBe('Name');
+      row.get('Criteria')?.setValue(null);
+      component.onFieldNameFocus(row);
+      expect(component['previousFieldName']).toBe('');
+    });
+
+    it('swallows disallowed field-name keystrokes only', () => {
+      const bad = { key: '`', preventDefault: jasmine.createSpy('bad') } as unknown as KeyboardEvent;
+      const ok = { key: 'a', preventDefault: jasmine.createSpy('ok') } as unknown as KeyboardEvent;
+      component.blockInvalidFieldNameKeys(bad);
+      component.blockInvalidFieldNameKeys(ok);
+      expect(bad.preventDefault).toHaveBeenCalled();
+      expect(ok.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('treats a null Member Of pick on a nameless container as no change', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      row.get('MemberOf')?.get('Name')?.setValue(null);
+      row.get('Edited')?.setValue(false);
+      component.onMemberOfChange(row, null as never);
+      expect(row.get('Edited')?.value).toBeFalse();
+    });
+
+    it('compares against an empty OID when the row has no Member Of OID', () => {
+      const row = realRow({ Criteria: 'A' });
+      row.get('LocationToStore')?.setValue('X1');
+      row.get('MemberOf')?.get('OID')?.setValue(null);
+      expect(
+        component['isSavedFieldBlockedFromContainer'](row, { ResponseValidation: { Name: 'GRID' }, FieldID: 9 })
+      ).toBeTrue();
+    });
+
+    it('refuses with empty fallbacks when target type and previous Member Of are missing', fakeAsync(() => {
+      const row = realRow({ Criteria: 'A', MemberOf: 'Picked' });
+      component['refuseSavedFieldMemberOf'](row, {}, null as never);
+      tick();
+      expect(modalService.show).toHaveBeenCalled();
+      expect(row.get('MemberOf')?.get('Name')?.value).toBe('');
+    }));
+
+    it('flags nothing for a row whose name changes between the count and flag passes', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      const control = row.get('Criteria') as FormControl;
+      let reads = 0;
+      Object.defineProperty(control, 'value', {
+        get: () => (reads++ === 0 ? 'First' : 'Second'),
+        configurable: true,
+      });
+      expect(component.refreshDuplicateNames()).toEqual([]);
+    });
+
+    it('reports only-inactive fields when every row is hidden', () => {
+      fixture.componentRef.setInput('displayDeactivatedItems', false);
+      seedRows({ Criteria: 'A', FieldID: 1, Active: false });
+      expect(component.rows().length).toBe(0);
+      expect(component.hasOnlyInactiveFields()).toBeTrue();
+    });
+
+    it('cascades through a nested container', () => {
+      const [, , leaf] = seedRows(
+        { Criteria: 'Tab1', FieldID: 1 },
+        { Criteria: 'Grp', FieldID: 2, MemberOf: 'Tab1' },
+        { Criteria: 'Leaf', FieldID: 3, MemberOf: 'Grp' }
+      );
+      component['memberOfNameSet'].add('Grp');
+      component['cascadeActiveValue']('Tab1', false);
+      expect(leaf.get('Active')?.value).toBeFalse();
+    });
+
+    it('strips disallowed characters from pasted field names only when present', () => {
+      const row = realRow({ Criteria: 'a`b|c' });
+      component.stripInvalidFieldNameChars(row);
+      expect(row.get('Criteria')?.value).toBe('abc');
+      const setValue = spyOn(row.get('Criteria') as FormControl, 'setValue').and.callThrough();
+      component.stripInvalidFieldNameChars(row);
+      row.get('Criteria')?.setValue(null);
+      setValue.calls.reset();
+      component.stripInvalidFieldNameChars(row);
+      expect(setValue).not.toHaveBeenCalled();
+    });
+  });
 });

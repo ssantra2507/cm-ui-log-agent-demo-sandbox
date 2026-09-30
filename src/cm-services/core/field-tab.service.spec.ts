@@ -1215,4 +1215,29 @@ describe('FieldTabService', () => {
       expect(mockRenderer.addClass).toHaveBeenCalledWith(mockInput, 'hidden-element');
     });
   });
+
+  describe('branch coverage', () => {
+    it('builds Computed rows from ComputedFields, defaulting missing values', () => {
+      const form = service.populateFieldTable({
+        ComputedFields: [{ ComputedFieldID: 3, ReferenceField: { OID: 1 }, Weight: '2' }, {}],
+      });
+      const computed = form.get('ComputedFields') as FormArray;
+      expect(computed.length).toBe(2);
+      expect(computed.at(0).value).toEqual({ ComputedFieldID: 3, ReferenceField: { OID: 1 }, Weight: '2' });
+      expect(computed.at(1).value).toEqual({ ComputedFieldID: '', ReferenceField: null, Weight: '' });
+    });
+
+    it('offers only Delete row on the Computed table menu', () => {
+      expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Delete row']);
+    });
+
+    it('treats a null or undefined elapsed operand as missing', () => {
+      expect(service.isElapsedOperandMissing(null)).toBeTrue();
+      expect(service.isElapsedOperandMissing(undefined)).toBeTrue();
+    });
+
+    it('returns no elapsed warnings for missing form data', () => {
+      expect(service.getElapsedOperandWarnings(null)).toEqual([]);
+    });
+  });
 });

@@ -2754,4 +2754,109 @@ describe('LogicBlockComponent', () => {
       expect(component.condition.get('Dictionary')?.value).toBe('Race_166');
     });
   });
+
+  // =========================================================================
+  // Defensive fallbacks — null/absent model values
+  // =========================================================================
+
+  describe('defensive fallbacks', () => {
+    /** A condition with no `Values` FormArray, so `valuesArray` is undefined. */
+    function makeConditionWithoutValues(): FormGroup {
+      const cond = makeCondition({ Operator: RuleOperator.None });
+      cond.removeControl('Values');
+      return cond;
+    }
+
+    it('should not treat a null response type as SET', () => {
+      svc.resolveResponseType.and.returnValue(null as never);
+      component.condition = makeCondition({ SetItems: [{ ExternalValue: 'A', InternalValue: 'a' }] });
+      component['rebuildPickerDomains']();
+      expect(component.fixedValueOptions).toEqual([]);
+    });
+
+    it('should yield no options for a SET field with no SetItems', () => {
+      svc.resolveResponseType.and.returnValue('SET');
+      component.condition = makeCondition({ SetItems: null });
+      component['rebuildPickerDomains']();
+      expect(component.fixedValueOptions).toEqual([]);
+    });
+
+    it('should fall back to an empty key/text when ExternalValue reads undefined after passing the filter', () => {
+      // `ExternalValue` is read once by the `!= null` filter and twice by the map; a getter that only
+      // answers the first read reaches the map's `?? ''` fallbacks.
+      let reads = 0;
+      const item = { get ExternalValue(): string | undefined { return reads++ === 0 ? 'A' : undefined; } };
+      svc.resolveResponseType.and.returnValue('SET');
+      component.condition = makeCondition();
+      component.condition.get('SetItems')!.setValue([item]);
+      component['rebuildPickerDomains']();
+      expect(component.fixedValueOptions).toEqual([{ key: '', text: '' }]);
+    });
+
+    it('should treat terms with no OID/Name/Code as equal in stableFieldTerm', () => {
+      const prev = {} as DictTerm;
+      component['lastFieldTerm'] = prev;
+      expect(component['stableFieldTerm']({} as DictTerm)).toBe(prev);
+    });
+
+    it('should report an unconfigured condition when there is no operator and no Values array', () => {
+      component.condition = makeConditionWithoutValues();
+      expect(component['conditionIsConfigured']()).toBeFalse();
+    });
+
+    it('should resolve the clear-condition confirm as false when the modal ref has no onHide', () => {
+      modalSvc.show.and.returnValue({} as never);
+      let result: boolean | undefined;
+      component['confirmClearCondition']().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+    });
+
+    it('should complete the mandatory-field warning at once when the modal ref has no onHide', () => {
+      modalSvc.show.and.returnValue({} as never);
+      let emitted = false;
+      component['showFieldMandatoryWarning']().subscribe(() => (emitted = true));
+      expect(emitted).toBeTrue();
+    });
+
+    it('should re-push the held field term into the field picker on revert', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 3, Code: '', Name: 'Old' } });
+      const dict = { value: null as DictTerm | null };
+      component['fieldDict'] = dict as never;
+      component['revertFieldPick']();
+      expect(dict.value?.Name).toBe('Old');
+    });
+
+    it('should clear the value row when an empty code replaces a held categorical code', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: 'Held', FieldID: 4 }] });
+      component.onDictLocalValueChange(0, { OID: 0, Code: '', Name: '' });
+      const row = component.valuesArray.at(0);
+      expect(row.get('FieldTerm')!.value).toBeNull();
+      expect(row.get('FieldID')!.value).toBe(0);
+      expect(row.get('UserEntered')!.value).toBe('');
+    });
+
+    it('should write a select pick over a null UserEntered', () => {
+      component.condition = makeCondition();
+      component.valuesArray.at(0).get('UserEntered')!.setValue(null);
+      component.onSelectValueChange(0, 'Yes');
+      expect(component.valuesArray.at(0).get('UserEntered')!.value).toBe('Yes');
+    });
+
+    it('should treat null elapsed parts as empty', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: '5' }] });
+      const row = component.valuesArray.at(0) as FormGroup;
+      row.addControl('ElapsedPart1', new FormControl(null));
+      row.addControl('ElapsedPart2', new FormControl(null));
+      component.onElapsedPartChange(0);
+      expect(row.get('UserEntered')!.value).toBe('');
+    });
+
+    it('should fold no held rows into the categorical options when a dictionary condition has no Values array', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'A' }]);
+      component.condition = makeConditionWithoutValues();
+      component['refreshCategoricalOptions']();
+      expect(component.categoricalValueOptions).toEqual([{ key: 'A', text: 'A' }]);
+    });
+  });
 });
