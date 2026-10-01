@@ -218,6 +218,18 @@ export class ChangeEncounterFacilityTabComponent
   readonly selectedEncounterOID = signal(0);
   readonly lockId = signal(0);
   readonly lockMessage = signal('');
+  /**
+   * True only once `getEncounter`'s response has actually landed in THIS component lifetime — never set
+   * by `applyState`'s restore, which hands back `lockId`/`selectedEncounterOID` from client-writable
+   * session storage with no server round-trip to confirm the lock is still genuinely held. A restored
+   * `lockId` is exactly the kind of value that can be stale (TTL expiry, another session/tab having
+   * since taken the encounter, a tampered session-storage value), so `selectEncounter`'s same-row no-op
+   * guard is gated on this, not on `lockId() > 0` alone — otherwise a re-click of the "same" row after a
+   * pill restore would silently no-op instead of re-affirming the lock, and a genuine takeover by
+   * another session/tab would never be detected or reported. Reset to `false` by
+   * {@link releaseCurrentLock}.
+   */
+  private lockAcquiredLive = false;
   readonly currentFacilityOID = signal(0);
   readonly currentFacilityName = signal('');
   readonly newFacilityOID = signal(0);
@@ -497,6 +509,14 @@ export class ChangeEncounterFacilityTabComponent
       this.openMessage(CHANGE_FACILITY_TITLE, NO_ENCOUNTER_SELECTED_MESSAGE, MessageIcon.error);
       return;
     }
+    // Re-clicking the row already locked is a no-op — it must not drop and immediately re-request the
+    // same lock. Without this, every click (same row or not) unconditionally released, then re-acquired,
+    // which is both wasteful and a real contention window: another session could take the lock in the
+    // gap between this session's own release and its re-acquire. Gated on `lockAcquiredLive`, not on
+    // `lockId() > 0` alone — see that field's own doc.
+    if (encounterOID === this.selectedEncounterOID() && this.lockAcquiredLive && this.lockId() > 0) {
+      return;
+    }
 
     this.releaseCurrentLock();
     this.loadingEncounter.set(true);
@@ -509,7 +529,11 @@ export class ChangeEncounterFacilityTabComponent
         next: (payload) => {
           this.loadingEncounter.set(false);
           this.selectedEncounterOID.set(encounterOID);
-          this.lockId.set(payload?.LockID ?? 0);
+          const lockId = payload?.LockID ?? 0;
+          this.lockId.set(lockId);
+          // Genuinely held, not merely "server responded" — a denied lock (LockID 0, contention message)
+          // must leave this false so the same-row no-op guard never masks a stuck read-only encounter.
+          this.lockAcquiredLive = lockId > 0;
           const lockMessage = payload?.LockMessage ?? '';
           this.lockMessage.set(lockMessage);
           this.panelOpen.set(true);
@@ -855,6 +879,7 @@ export class ChangeEncounterFacilityTabComponent
   private releaseCurrentLock(): void {
     const held = this.lockId();
     this.lockId.set(0);
+    this.lockAcquiredLive = false;
     if (held > 0) {
       this.encFacilityChange.releaseLock(held).subscribe({
         error: (err) => console.error(`Unable to release encounter lock ${held}`, err),
