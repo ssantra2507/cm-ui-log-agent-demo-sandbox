@@ -37,6 +37,7 @@ import {
   StaffWorkAssignmentComponent,
   StaffWorkAssignmentStorageEntity,
   WORK_ASSIGNMENT_STORAGE_KEY,
+  WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY,
 } from './staff-work-assignment/staff-work-assignment.component';
 import {
   PendingReviewsStorageEntity,
@@ -514,6 +515,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.workAssignment.discardStoredState();
     } else {
       this.sessionStorage?.removeItem(WORK_ASSIGNMENT_STORAGE_KEY);
+      this.sessionStorage?.removeItem(WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY);
     }
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
