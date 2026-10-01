@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output, computed, signal } from '@angular/core';
 import { TableModule } from 'primeng/table';
+import { UserDefinitionLookupItem } from 'src/cm-model/user-definition';
 import {
   readCheckedDetail,
   readScalarDetail,
-} from 'src/cm-core/system-security/cm-permission-access-grid/permission-access-grid.component';
-import { UserDefinitionLookupItem } from 'src/cm-model/user-definition';
+} from '../permission-access-grid/permission-access-grid.component';
 
 /**
  * Generic "grant this user access to these items" grid: a search box, an optional **All** header toggle,

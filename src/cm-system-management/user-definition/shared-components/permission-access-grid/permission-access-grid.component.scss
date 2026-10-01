@@ -89,4 +89,20 @@
   .text-truncate {
     max-width: 0;
   }
+
+  // Column borders for visual separation between item name and permission columns
+  ::ng-deep .permission-grid__table {
+    th, td {
+      border-right: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+
+      &:last-child {
+        border-right: none;
+      }
+    }
+  }
+
+  // Left-align checkboxes in the check column so they align vertically whether the header has a label (Entry/Inquiry) or not
+  &__check-col ::ng-deep sympl-check-box {
+    justify-content: left;
+  }
 }

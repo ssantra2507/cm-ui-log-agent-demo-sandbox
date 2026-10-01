@@ -79,4 +79,20 @@
   .text-truncate {
     max-width: 0;
   }
+
+  // Column borders for visual separation between checkbox and name columns
+  ::ng-deep .access-grid__table {
+    th, td {
+      border-right: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+
+      &:last-child {
+        border-right: none;
+      }
+    }
+  }
+
+  // Left-align checkboxes in the check column so they align vertically whether the header has a label ("All") or not
+  &__check-col ::ng-deep sympl-check-box {
+    justify-content: left;
+  }
 }

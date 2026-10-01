@@ -1288,12 +1288,14 @@ export class UserDefinitionComponent
 
       // Debounce to avoid hitting the server on every keystroke
       return timer(400).pipe(
-        switchMap(() =>
-          this.userDefinitionService.checkUserIdExists(userId, this.userOID).pipe(
+        switchMap(() => {
+          // Read the current userOID at execution time, not at validator creation time
+          const currentOID = this.userOID;
+          return this.userDefinitionService.checkUserIdExists(userId, currentOID).pipe(
             map((exists) => (exists ? { userIdTaken: true } : null)),
             catchError(() => of(null)) // On error, don't block the form
-          )
-        ),
+          );
+        }),
         take(1)
       );
     };
