@@ -19,6 +19,7 @@ import {
   UntypedFormGroup,
   ValidationErrors,
   Validators,
+  ValidatorFn,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, timer } from 'rxjs';
@@ -28,7 +29,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, Dashboard, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, Dashboard, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -240,6 +241,26 @@ export class UserDefinitionComponent
    * cannot tell "never touched" from "retyped the placeholder".
    */
   private newPassword: string | null = null;
+
+  /**
+   * Dedicated "has the user left the Password field at least once" flag, deliberately **not** read off
+   * `Password.touched`: `UIControlComponent.runChange()` (uicontrol.component.ts) calls `onTouchedFn()` on
+   * every keystroke, not just on blur, so Angular's own `touched` goes true the instant typing starts —
+   * using it as the on-blur gate meant the length error flashed mid-type instead of waiting for blur. Set
+   * only from {@link onPasswordBlur}, reset on a fresh {@link patchForm}, and round-tripped through the
+   * pill's session storage the same way {@link newPassword} is, so a pill switch does not silently drop an
+   * already-surfaced error.
+   */
+  private passwordBlurred = false;
+
+  /**
+   * Password min/max length (plus complexity/expiration, unused here) from System Security > Security
+   * Definition (`SecurityDefn.MinNumberChars`/`MaxNumberChars`). Fetched once per `ngOnInit` via the same
+   * `AuthenticationService.getPasswordInfo()` call `changepassword.component.ts` uses — an `AllowAnonymous`,
+   * server-cached endpoint, so no `[RequiredPermissions(SD)]` gate to worry about for a user who can only
+   * reach User Definition.
+   */
+  private passwordSecurityDefn: SecurityDefn | null = null;
 
   /**
    * True only while this record has never been saved. `UserDefnGet(0)` allocates a real, non-zero OID for
@@ -600,6 +621,7 @@ export class UserDefinitionComponent
     }
 
     this.loadSecureCommentSettings();
+    this.loadPasswordSecurityDefn();
     this.registerForSidebarComments();
     this.subscribeToFormChanges();
 
@@ -1065,10 +1087,18 @@ export class UserDefinitionComponent
     );
 
     this.newPassword = null;
+    this.passwordBlurred = false;
     this.lastAcceptedName = user.Name ?? '';
     this.nameDuplicateConfirmed = false;
     this.applyPasswordMandatory();
     this.theForm.markAsPristine();
+    // `ModuleComponent.ngDoCheck` (modulecomponent.ts) only ever LATCHES the pill dirty — it sets
+    // `isDirty: true` whenever `theForm.dirty` ticks true but has no corresponding `false` branch, so any
+    // transient dirty tick during load (e.g. a lock/inquiry-mode conversion disabling the form after a
+    // control was briefly touched) leaves the pill permanently marked dirty for the rest of the session,
+    // same as `afterSave` already resets it below after a save. A fresh load/patch is the other moment the
+    // form is authoritatively clean, so it must reset the latch too, not just the form's own `pristine`.
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
 
     // Update signals for OnPush child components (User tab's access grids)
     this.selectedRoleOIDs.set(oids(user.Roles, (row) => row.Role));
@@ -1188,12 +1218,47 @@ export class UserDefinitionComponent
       return;
     }
     const required = this.userOID === 0;
-    control.setValidators(
-      required
-        ? [Validators.required, this.customValidators.noInvalidCacheCharacters()]
-        : [this.customValidators.noInvalidCacheCharacters()]
-    );
+    const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
+    if (this.passwordSecurityDefn) {
+      validators.push(this.passwordLengthValidator(this.passwordSecurityDefn));
+    }
+    if (required) {
+      validators.unshift(Validators.required);
+    }
+    control.setValidators(validators);
     control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Legacy's `CheckPWRules` (Utilities.vb:1467-1527) checks typed password length against
+   * `SecurityDefn.MinNumberChars`/`MaxNumberChars` only at Save, server-side (ported in
+   * `SaveUserDefinitionCommand.CheckPasswordRules`). This mirrors that same check client-side, on blur, so
+   * the error surfaces immediately instead of only after a round-trip — never against the masked
+   * {@link PASSWORD_PLACEHOLDER}, which is an unchanged existing password, not a new one being typed.
+   */
+  private passwordLengthValidator(defn: SecurityDefn): ValidatorFn {
+    const min = Number(defn.MinNumberChars) || 0;
+    const max = Number(defn.MaxNumberChars) || 0;
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = control.value;
+      if (!value || value === PASSWORD_PLACEHOLDER || !min || !max) {
+        return null;
+      }
+      return value.length < min || value.length > max ? { lengthRange: { min, max } } : null;
+    };
+  }
+
+  /** Loads the min/max password length (and complexity settings, unused here) once per record visit. */
+  private loadPasswordSecurityDefn(): void {
+    this.subSink.sink = this.authenticationService.getPasswordInfo().subscribe({
+      next: (response) => {
+        this.passwordSecurityDefn = response;
+        this.applyPasswordMandatory();
+      },
+      error: () => {
+        this.passwordSecurityDefn = null;
+      },
+    });
   }
 
   /**
@@ -1328,6 +1393,55 @@ export class UserDefinitionComponent
       return 'Name is required';
     }
     return this.validationError(field, 'Name');
+  }
+
+  /**
+   * UserID's own `hasError`: a locked-record load converts the form to read-only via
+   * `handleLockInfo` → `theForm.disable()`, but Angular's `AbstractControl.disable()` does not cancel an
+   * async validator already in flight (`createUserIdUniqueValidator`'s debounced `check-userid` call) —
+   * when that resolves it calls `setErrors()` on the now-disabled control regardless, and the shared
+   * `hasError()`/`Utilities.hasError` has no disabled check, so the control's own prior-session
+   * `userIdTaken` result can flash onto a record the user never typed a conflicting ID into. Gating here
+   * — rather than in the shared `Utilities.hasError` every other screen also calls — keeps the fix scoped
+   * to the one field whose async validator can outlive a disable.
+   */
+  protected userIdHasError(): boolean {
+    const field = this.headerForm?.get('UserID');
+    if (field?.disabled) {
+      return false;
+    }
+    return this.hasError(field);
+  }
+
+  /** Password blur — `cm-password.onBlur` never calls `onTouchedFn()` either, so mark it explicitly. */
+  protected onPasswordBlur(): void {
+    this.headerForm?.get('Password')?.markAsTouched();
+    this.passwordBlurred = true;
+  }
+
+  /**
+   * Password's own `hasError`: the shared `hasError()` would otherwise surface `lengthRange` immediately
+   * on every keystroke (it only gates `required`/`conditionallyRequired` on `submittedInvalid`) — gating it
+   * on {@link passwordBlurred} instead keeps the length error an on-blur reveal, matching the ask, without
+   * touching how `noInvalidCacheCharacters`/`required` already display. Field's own `touched` cannot do
+   * this gating itself — see {@link passwordBlurred}.
+   */
+  protected passwordHasError(): boolean {
+    const field = this.headerForm?.get('Password');
+    if (field?.hasError('lengthRange') && !this.passwordBlurred) {
+      return false;
+    }
+    return this.hasError(field);
+  }
+
+  /** Password's own `validationError`, paired with {@link passwordHasError}. */
+  protected passwordValidationError(): string | boolean {
+    const field = this.headerForm?.get('Password');
+    if (this.passwordBlurred && field?.hasError('lengthRange')) {
+      const { min, max } = field.errors.lengthRange;
+      return `Password must be between ${min} and ${max} characters in length`;
+    }
+    return this.validationError(field, 'Password');
   }
 
   /** One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security. */
@@ -2047,6 +2161,9 @@ export class UserDefinitionComponent
       lockId: this.lockId,
       lockMessageShown: this.lockMessageShown,
       newPassword: this.newPassword,
+      passwordBlurred: this.passwordBlurred,
+      nameDuplicateConfirmed: this.nameDuplicateConfirmed,
+      lastAcceptedName: this.lastAcceptedName,
       selectedTab: this.selectedTab,
       referenceData: {
         roles: this.roles(),
@@ -2086,6 +2203,9 @@ export class UserDefinitionComponent
     // become a lock this screen will later try to release.
     this.lockId = Number.isInteger(stored.lockId) && stored.lockId > 0 ? stored.lockId : 0;
     this.newPassword = typeof stored.newPassword === 'string' ? stored.newPassword : null;
+    this.passwordBlurred = stored.passwordBlurred === true;
+    this.nameDuplicateConfirmed = stored.nameDuplicateConfirmed === true;
+    this.lastAcceptedName = typeof stored.lastAcceptedName === 'string' ? stored.lastAcceptedName : '';
     // Restored here, acted on in ngAfterViewInit once the view (and the panel's host) exists.
     this.sidebarEnabled = stored.commentSidebarState === true;
     this.lastCommentStatus = this.sidebarEnabled;
@@ -2114,10 +2234,27 @@ export class UserDefinitionComponent
     if (this.loadedUser) {
       this.userOID = this.loadedUser.OID ?? this.userOID;
       this.isDeactivated.set((this.loadedUser.UserID ?? '') === '');
+      // patchForm() unconditionally resets newPassword/passwordBlurred/nameDuplicateConfirmed/
+      // lastAcceptedName (correct for a fresh loadUser() fetch, where there is no in-progress edit yet) —
+      // but this is a pill round-trip, so the values just restored above ARE the in-progress edit and must
+      // survive the call, not be clobbered by it.
+      const restoredNewPassword = this.newPassword;
+      const restoredPasswordBlurred = this.passwordBlurred;
+      const restoredNameDuplicateConfirmed = this.nameDuplicateConfirmed;
+      const restoredLastAcceptedName = this.lastAcceptedName;
       this.patchForm(this.loadedUser);
-      // The typed plaintext survives the round-trip, so put it back on the control too.
+      this.newPassword = restoredNewPassword;
+      this.passwordBlurred = restoredPasswordBlurred;
+      this.nameDuplicateConfirmed = restoredNameDuplicateConfirmed;
+      this.lastAcceptedName = restoredLastAcceptedName;
+      // The typed plaintext survives the round-trip, so put it back on the control too. `setValue` still
+      // runs the validators (`emitEvent` only suppresses the valueChanges/statusChanges emission), so the
+      // `lengthRange` error recomputes immediately — `passwordBlurred` above is what lets it surface again.
       if (this.newPassword !== null) {
         this.headerForm?.get('Password')?.setValue(this.newPassword, { emitEvent: false });
+        if (this.passwordBlurred) {
+          this.headerForm?.get('Password')?.markAsTouched();
+        }
       }
     }
   }

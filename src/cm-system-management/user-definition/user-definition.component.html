@@ -93,12 +93,12 @@
                   formControlName="UserID"
                   [readonly]="isInquiryMode"
                   (onblur)="onUserIdBlur()"
-                  [cmclass]="hasError(headerForm.get('UserID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [cmclass]="userIdHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                   [attr.data-testid]="testIds.userId"
                 ></cm-text>
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--userId">
-                @if (hasError(headerForm.get('UserID'))) {
+                @if (userIdHasError()) {
                 <span class="text-invalid user-definition__field-invalid-info">{{
                   validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID')
                 }}</span>
@@ -114,14 +114,15 @@
                   formControlName="Password"
                   [readonly]="isInquiryMode"
                   (changed)="onPasswordChanged()"
-                  [cmclass]="hasError(headerForm.get('Password')) ? 'form-icon-field-invalid pe-0' : ''"
+                  (onblur)="onPasswordBlur()"
+                  [cmclass]="passwordHasError() ? 'form-icon-field-invalid pe-0' : ''"
                   [attr.data-testid]="testIds.password"
                 ></cm-password>
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--password">
-                @if (hasError(headerForm.get('Password'))) {
+                @if (passwordHasError()) {
                 <span class="text-invalid user-definition__field-invalid-info">{{
-                  validationError(headerForm.get('Password'), 'Password')
+                  passwordValidationError()
                 }}</span>
                 }
               </div>

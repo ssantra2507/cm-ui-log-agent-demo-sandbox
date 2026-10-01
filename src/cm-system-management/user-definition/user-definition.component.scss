@@ -170,8 +170,18 @@ cm-user-definition {
     &--userId {
       grid-column: userId;
     }
+    /*
+     * Password's column (minmax(8rem, 10rem)) is sized for the input, not for its own error text — "Password
+     * must be between X and Y characters in length" is longer than Name's/UserID's messages, so it wrapped
+     * to two lines while they stayed on one, growing the shared `errors` grid row and breaking the
+     * side-by-side alignment every other field's single-line message sits at. `overflow: visible` here plus
+     * `white-space: nowrap` on the message itself (below) lets the text run on in one line past the
+     * password column's right edge, into the Employee column's error cell — which is always empty — instead
+     * of wrapping or being clipped.
+     */
     &--password {
       grid-column: password;
+      overflow: visible;
     }
     &--employee {
       grid-column: employee;
@@ -190,6 +200,11 @@ cm-user-definition {
   .user-definition__field-invalid-info {
     display: block;
     padding: 0.25rem 0 0.5rem;
+  }
+
+  /* Keeps Password's longer "must be between X and Y characters" message on one line — see --password above. */
+  .user-definition__grid-error--password .user-definition__field-invalid-info {
+    white-space: nowrap;
   }
 
   /*
