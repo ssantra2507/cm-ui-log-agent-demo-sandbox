@@ -16,10 +16,10 @@ import {
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { forkJoin, Observable, Subscription } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
-import { AccessLogAction, MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -48,6 +48,7 @@ import {
   confirmMergeMessage,
   CONFIRM_MERGE_HEADER,
   EXPLORER_OPEN_MESSAGE,
+  MERGE_PATIENT_LOCKED_TITLE,
   MERGE_PATIENT_TITLE,
   MERGE_SUCCEEDED_HEADER,
   MERGE_SUCCEEDED_MESSAGE,
@@ -151,11 +152,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * The shell's open access-log entry id, forwarded to the merge so the server-side Modify entry amends
    * that row instead of orphaning a new one.
    *
-   * The audit entry for a merge is written **server-side, before the merge**, because legacy writes it
+   * An audit entry for a merge is written **server-side, before the merge**, because legacy writes it
    * there for a load-bearing reason (`PatEncMerge.vb:1341`): after the merge the source patient no longer
-   * exists, so a row naming it cannot be resolved. That is why this tab has no `logModify` of its own,
-   * unlike the Move Encounter sibling — a client-side POST after the response would be exactly the row
-   * legacy went out of its way to avoid.
+   * exists, so a row naming it cannot be resolved. An additional client-side Modify entry is written
+   * AFTER the merge succeeds ({@link logModify}, AB#1767077) to record the completed operation.
    */
   @Input() accessLogID = 0;
 
@@ -500,7 +500,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * When `canMerge()` is false this explains *which* precondition failed (showing appropriate error
    * messages) rather than performing the merge — validation happens at click time, not as a disable condition.
    *
-   * Four gates run here, fresh on every click, **before** the merge API call and CF-008 confirm:
+   * Three gates run here, fresh on every click, **before** the merge API call and CF-008 confirm:
    * 0. {@link siblingTabsUsingPatients} — refuses outright (no way to proceed) if either the source or
    *    destination patient is currently in use by another tab in this same module (Move Encounter, Change
    *    Encounter Facility, Merge Encounter, or Record Delete). Matches Record Delete's sibling-tab check.
@@ -508,10 +508,14 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * 1. {@link findOtherPillReferencingPatient} — refuses outright (no way to proceed) if any OTHER pill in
    *    THIS session — Registration, an Encounter, another Patient Data Management instance, etc. — already
    *    has either patient open. Client-side and synchronous, so it runs before either patient reaches the server.
-   * 2. {@link checkPatientLocks} — the `MPT`/`MENC` record-lock check (never a take).
-   * 3. {@link checkExplorerOpen} — the Patient Explorer Yes/No (auto-close and proceed on Yes).
+   * 2. {@link checkExplorerOpen} — the Patient Explorer Yes/No (auto-close and proceed on Yes).
    *
-   * None of the four run eagerly on pick: what each reports can change between picking the pair and
+   * The `MPT`/`MENC` record-lock check is **not** performed client-side — the server enforces locks at
+   * commit time inside the merge endpoint and returns an error in `result.Message` when either patient
+   * (or its current encounter) is locked. This lets the server's own message reach the user unchanged,
+   * matching legacy behavior where the merge API returns the lock error directly.
+   *
+   * None of the three run eagerly on pick: what each reports can change between picking the pair and
    * clicking Merge, so checking then re-trusting a stale result on click would be worse than not checking
    * early at all — and a proactive per-pick lock TAKE previously raced its own two concurrent card loads.
    *
@@ -567,71 +571,23 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       return;
     }
 
-    this.checkingMerge.set(true);
-    this.checkPatientLocks(sourceName, destinationName, closeOnSuccess);
+    this.checkExplorerOpen(sourceName, destinationName, closeOnSuccess);
   }
 
   /**
-   * Gate 2 — checks (never takes) the `MPT` record lock on both patients, plus the `MENC` lock on either
-   * one's current encounter when it has one. Refused with the legacy `PatEncMerge.vb` wording, naming
-   * whichever patient came back locked — the same wording and same "OK only, no merge" shape as gate 1's
-   * refusal above, since both name the same legacy prompt for two different reasons a patient can be "in
-   * use elsewhere" (another open pill vs. an actual record lock, web or legacy WinForms).
-   *
-   * Fails OPEN on a check error (matching every other `lockCheck()` consumer in this app —
-   * `navigation.ts` falls through rather than leaving the user stuck): the merge endpoint still enforces
-   * the real locks server-side at commit time, so a failed check here blocks nothing permanently.
-   */
-  private checkPatientLocks(sourceName: string, destinationName: string, closeOnSuccess: boolean): void {
-    const sourceOID = this.sourcePatientOID();
-    const destinationOID = this.destinationPatientOID();
-
-    const checks: { name: string; status$: Observable<UIUXLockStatus> }[] = [
-      { name: sourceName, status$: this.lockingService.lockCheck('MPT', sourceOID) },
-      { name: destinationName, status$: this.lockingService.lockCheck('MPT', destinationOID) },
-    ];
-    const sourceEncounterOID = this.sourcePatient()?.encounterOID ?? 0;
-    const destinationEncounterOID = this.destinationPatient()?.encounterOID ?? 0;
-    if (sourceEncounterOID > 0) {
-      checks.push({ name: sourceName, status$: this.lockingService.lockCheck('MENC', sourceEncounterOID) });
-    }
-    if (destinationEncounterOID > 0) {
-      checks.push({ name: destinationName, status$: this.lockingService.lockCheck('MENC', destinationEncounterOID) });
-    }
-
-    this.subSink.sink = forkJoin(checks.map((check) => check.status$)).subscribe({
-      next: (results) => {
-        // Same shape as every other lockCheck() consumer in this app (navigation.ts, quality-management
-        // etc.): 'Not Locked' means free; anything else names a holder.
-        const lockedIndex = results.findIndex((result) => result.Result !== 'Not Locked');
-
-        if (lockedIndex >= 0) {
-          this.checkingMerge.set(false);
-          this.showReferencingWindowsMessage(checks[lockedIndex].name);
-          return;
-        }
-
-        this.checkExplorerOpen(sourceName, destinationName, closeOnSuccess);
-      },
-      error: (err) => {
-        console.error('Unable to check whether these patients are currently in use', err);
-        this.checkExplorerOpen(sourceName, destinationName, closeOnSuccess);
-      },
-    });
-  }
-
-  /**
-   * Shows error popup when a patient is referenced by another open tab/pill.
+   * Shows error popup when a patient is referenced by another open tab/pill or is locked.
    *
    * Matches Record Delete's pattern - error modal with only a Close button (no way to proceed).
-   * This is shown BEFORE the merge API call to protect against data corruption.
-   * Names the specific patient that is open elsewhere so the user knows which tab to close.
+   * This can be shown in two scenarios:
+   * 1. Client-side check: Another pill in this session has the patient open
+   * 2. Server-side error: The merge API returns a lock error
+   * Names the specific patient that is open/locked elsewhere so the user knows which tab to close.
    *
    * Per legacy `PatEncMerge.vb`'s wording.
    */
   private showReferencingWindowsMessage(patientName: string): void {
     this.openMessage(
-      MERGE_PATIENT_TITLE,
+      MERGE_PATIENT_LOCKED_TITLE,
       REFERENCING_WINDOWS_MESSAGE.replace('{name}', patientName),
       MessageIcon.warning,
       [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
@@ -821,6 +777,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * the Merge Encounter sibling's `mergeEncounter(closeOnSuccess)` / `onMergeSucceeded` contract exactly.
    */
   private onMergeSucceeded(closeOnSuccess: boolean): void {
+    const sourcePatientOID = this.sourcePatientOID();
+    const destinationPatientOID = this.destinationPatientOID();
+
+    // Log the Modify action after the successful merge
+    this.logModify(sourcePatientOID, destinationPatientOID);
+
     this.sourcePatientOID.set(0);
     this.sourcePatient.set(null);
     this.destinationPatientOID.set(0);
@@ -900,6 +862,47 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
       error: (err) => console.error('Error adding access log for destination patient', err),
+    });
+  }
+
+  /**
+   * Logs a Modify entry after a successful merge (AB#1767077).
+   *
+   * Records the completed merge operation in the audit log. `PatientOID` carries the patient that
+   * survived (destination) and `IncorrectPatientOID` carries the patient that was merged away (source),
+   * making the audit row reconstructable — the same pairing Move Encounter uses for encounter moves.
+   *
+   * This client-side log is written AFTER the merge succeeds, complementing the server-side entry that
+   * is written BEFORE the merge (which amends the shell's entry via `accessLogID`). The server-side
+   * entry exists for a load-bearing reason (legacy `PatEncMerge.vb:1341`): after the merge the source
+   * patient no longer exists, so that row cannot name it. This client-side Modify entry logs the
+   * successful completion of the operation.
+   *
+   * Deliberately **not** routed through `subSink`: the entry has already been earned by a completed
+   * merge, and a teardown that cancelled the POST would lose an audit record for a change that did
+   * happen. `addAuditLog` is a one-shot call with nothing left to leak.
+   */
+  private logModify(sourcePatientOID: number, destinationPatientOID: number): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, 0, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.MG;
+    accessLog.PatientOID = destinationPatientOID;
+    accessLog.EncounterOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = sourcePatientOID;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = false;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding Modify access log after merge', err),
     });
   }
 

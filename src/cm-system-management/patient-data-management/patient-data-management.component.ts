@@ -878,6 +878,15 @@ export class PatientDataManagementComponent
   }
 
   /**
+   * Returns the tab-specific access log ID for the given tab, or 0 if the tab hasn't logged an Access
+   * entry yet. Used to pass the correct access log ID to each tab component so server-side Modify entries
+   * update the correct row (AB#1767077).
+   */
+  getTabAccessLogId(tabId: PatientDataManagementTabId): number {
+    return this.tabAccessLogIds.get(tabId) ?? 0;
+  }
+
+  /**
    * Writes one audit entry against the given tab's function code. Reused for both the first-open Access
    * entry (from `initializePageTracking`, replacing the old shell-level `logAccessOnce`) and every later
    * tab switch, so a user reaching Move Encounter, Merge Patient, Merge Encounter, or Record Delete via
