@@ -458,7 +458,11 @@ export class ChangeEncounterFacilityTabComponent
       });
       this.subSink.sink = this.mrnSubscription;
       // Recent-patients registration only — the response is not used for display.
-      this.subSink.sink = this.patientService.getPatDemo(patientOID, 0).subscribe({
+      // AB#1764032: the modal already resolves `SelectedEncounter` whenever the row the user picked (a
+      // Recent entry or a search result) carried a specific encounter (`patientlookup.component.ts:1498-
+      // 1501`/`:595`) — read it here rather than hardcoding 0, so re-picking an already-combo'd Recent
+      // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only.
+      this.subSink.sink = this.patientService.getPatDemo(patientOID, details?.SelectedEncounter?.OID ?? 0).subscribe({
         error: () => console.error('Unable to register recent-patient access'),
       });
     }

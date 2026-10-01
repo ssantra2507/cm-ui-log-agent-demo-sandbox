@@ -315,7 +315,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.sourcePatientOID.set(patientOID);
     this.loadCard(patientOID, this.sourcePatient, details?.BirthDate ?? '');
-    this.registerRecentPatientAccess(patientOID);
+    // AB#1764032: pass through `SelectedEncounter` if the lookup ever resolves one — this tab's own
+    // lookup is patient-level today so it never does, but this keeps the call shape consistent with the
+    // sibling tabs' identical fix instead of silently hardcoding 0 here too.
+    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
     this.emitState();
   }
 
@@ -333,7 +336,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.destinationPatientOID.set(patientOID);
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
-    this.registerRecentPatientAccess(patientOID);
+    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
     this.logAccessForDestinationPatient(patientOID);
     this.emitState();
   }
@@ -386,11 +389,11 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
    * fix — the response is not needed and a failure must not block the pick itself.
    */
-  private registerRecentPatientAccess(patientOID: number): void {
+  private registerRecentPatientAccess(patientOID: number, encounterOID: number = 0): void {
     if (!(patientOID > 0)) {
       return;
     }
-    this.patientService.getPatDemo(patientOID, 0).subscribe({
+    this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       error: (err) => console.error('Unable to register recent patient access', err),
     });
   }

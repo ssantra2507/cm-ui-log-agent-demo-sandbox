@@ -587,7 +587,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
       this.refreshPatientMRN(patientOID);
-      this.registerRecentPatientAccess(patientOID);
+      // AB#1764032: pass through `SelectedEncounter` if the lookup ever resolves one — this tab's own
+      // lookup is patient-level today so it never does, but this keeps the call shape consistent with
+      // the sibling tabs' identical fix instead of silently hardcoding 0 here too.
+      this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
     }
   }
 
@@ -601,11 +604,11 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
    * fix — the response is not needed and a failure must not block the pick itself.
    */
-  private registerRecentPatientAccess(patientOID: number): void {
+  private registerRecentPatientAccess(patientOID: number, encounterOID: number = 0): void {
     if (!(patientOID > 0)) {
       return;
     }
-    this.patientService.getPatDemo(patientOID, 0).subscribe({
+    this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       error: (err) => console.error('Unable to register recent patient access', err),
     });
   }

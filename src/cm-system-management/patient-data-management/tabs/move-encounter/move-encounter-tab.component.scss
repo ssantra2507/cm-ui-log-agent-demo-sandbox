@@ -236,14 +236,21 @@
     width: 10%;
   }
 
+  // AB#1764032: 8% left the header text + floated sort icon no slack to lay out in, crowding the icon
+  // against the text — the narrowest of all 8 columns despite "Enc. type" being as long as "Start date"
+  // above it. Widened to 10%, taken from Facility (15% -> 13%) rather than Admitting phys. — an earlier
+  // version of this fix took it from Admitting phys. (13% -> 11%), but "Admitting phys." is one of the
+  // LONGEST headers in the row (15 chars, same as Attending phys.) and narrowing it wrapped its own sort
+  // icon onto a second line once the content area narrowed further (e.g. Favorites panel open).
+  // "Facility" is only 8 characters, so it has real slack to give up safely.
   th:nth-child(2),
   td:nth-child(2) {
-    width: 8%;
+    width: 10%;
   }
 
   th:nth-child(3),
   td:nth-child(3) {
-    width: 15%;
+    width: 13%;
   }
 
   th:nth-child(4),
