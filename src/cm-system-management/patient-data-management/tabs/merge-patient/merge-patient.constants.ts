@@ -24,7 +24,12 @@ export const MERGE_SUCCEEDED_MESSAGE = 'Patients have been merged.';
 export const NO_PATIENTS_SELECTED_MESSAGE = 'Please select both a duplicate record and a record to keep before merging.';
 export const NO_SOURCE_SELECTED_MESSAGE = 'Please select a duplicate record to merge.';
 export const NO_DESTINATION_SELECTED_MESSAGE = 'Please select a record to keep.';
-export const SAME_PATIENT_MESSAGE = 'The duplicate record and record to keep must be different patients. Please select two different patients.';
+/**
+ * AB#1767619: shown when "Record to keep" is clicked before a duplicate record is picked. Matches the
+ * Merge Encounter sibling's own `SELECT_DUPLICATE_FIRST_MESSAGE` wording.
+ */
+export const SELECT_DUPLICATE_FIRST_MESSAGE = 'Please select \'Duplicate record\'';
+export const SAME_PATIENT_MESSAGE ='The duplicate record and record to keep must be different patients. Please select two different patients.';
 
 /**
  * Shown when clicking Merge finds either patient (or its current encounter) is locked or referenced by
