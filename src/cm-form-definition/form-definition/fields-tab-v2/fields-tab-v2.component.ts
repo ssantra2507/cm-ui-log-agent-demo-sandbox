@@ -1245,6 +1245,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return !!selected && selected === row;
   }
 
+  /**
+   * Field Name stays editable even while the row's Customizations panel is open: `Criteria` is edited
+   * outside the panel (see `customizeFormValidate`'s clone-minus-`Criteria`), and a response type that
+   * auto-opens the panel on first pick (`CONFIG_REQUIRED_RESPONSE_TYPES`) must not strand the name field
+   * on the read-only span the way `isRowActive` does for Response Type/Member Of, which the panel does own.
+   */
+  public isNameActive(row: FormGroup): boolean {
+    if (!row || this.isInquiryMode()) {
+      return false;
+    }
+    const selected = this.selectedRow();
+    return !!selected && selected === row;
+  }
+
   public isConfigOpen(row: FormGroup): boolean {
     return !!row?.get('isCustomize')?.value;
   }
