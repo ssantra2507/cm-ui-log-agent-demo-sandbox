@@ -76,7 +76,7 @@
    
     <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
       <div class="fields-tab-v2__cell-main">
-        @if (isRowActive(cell.data)) {
+        @if (isNameActive(cell.data)) {
         <!-- cm-text (Alloy) instead of dx-text-box, matching the Rules tab's Rule Name cell. The row
              FormGroup stays the source of truth (formControlName); focusin/focusout are native bubbling
              events off the inner input, so the snapshot + duplicate/rename commit fire reliably. -->
