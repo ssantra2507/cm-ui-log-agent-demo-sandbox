@@ -455,6 +455,34 @@ describe('NhsnRecomputationComponent', () => {
       );
     });
 
+    // Legacy ModuleBaseForm.FormClose sends DataSaved = m_bDataSaved, which is true once Compute has succeeded (D-10/D-12).
+    it('should post DataSaved = true on the exit log after a successful compute', () => {
+      create();
+      fixture.detectChanges();
+      component['compute']();
+      accessLogMock.addAuditLog.calls.reset();
+      fixture.destroy();
+
+      expect(accessLogMock.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(accessLogMock.addAuditLog.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ EntryLog: false, OID: 42, DataSaved: true })
+      );
+    });
+
+    // A failed Compute saved nothing, so the exit log stays DataSaved = false.
+    it('should keep DataSaved = false on the exit log when compute failed', () => {
+      nhsnMock.compute.and.returnValue(throwError(() => new Error('403')));
+      create();
+      fixture.detectChanges();
+      component['compute']();
+      accessLogMock.addAuditLog.calls.reset();
+      fixture.destroy();
+
+      expect(accessLogMock.addAuditLog.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ EntryLog: false, DataSaved: false })
+      );
+    });
+
     // The loggedIn flag alone is enough when isUserLoggedIn() is false.
     it('should post the exit log when only the loggedIn flag is set', () => {
       authMock.isUserLoggedIn.and.returnValue(false);
