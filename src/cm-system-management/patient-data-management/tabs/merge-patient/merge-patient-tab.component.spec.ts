@@ -923,6 +923,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(component.sourcePatientOID()).toBe(100);
       expect(component.destinationPatientOID()).toBe(200);
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_LOCKED_TITLE);
       expect(lastMessageArgs().message).toBe('Patients could not be merged.');
     });
 
@@ -932,6 +933,7 @@ describe('MergePatientTabComponent', () => {
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_LOCKED_TITLE);
       expect(lastMessageArgs().message).toBe('The patients could not be merged.');
     });
 

@@ -748,7 +748,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
           this.onMergeSucceeded(closeOnSuccess);
         } else {
           this.openMessage(
-            MERGE_PATIENT_TITLE,
+            MERGE_PATIENT_LOCKED_TITLE,
             result?.Message || 'The patients could not be merged.',
             MessageIcon.error
           );
