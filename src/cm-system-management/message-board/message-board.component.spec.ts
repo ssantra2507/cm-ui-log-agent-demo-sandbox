@@ -234,6 +234,24 @@ describe('MessageBoardComponent', () => {
       expect(component.hasMBALL()).toBeFalse();
     });
 
+    it('should never request getAll=true on init for users without MBALL (API returns 401 for that scope)', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, false, false
+      );
+      expect(mockMessageBoardService.getMessageBoardDefinitions).not.toHaveBeenCalledWith(
+        true, jasmine.anything(), jasmine.anything()
+      );
+    });
+
+    it('should request getAll=true on init for users with MBALL', () => {
+      fixture.detectChanges();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        true, false, false
+      );
+    });
+
     it('should populate messages after successful load', () => {
       fixture.detectChanges();
       expect(component.messages().length).toBe(2);
@@ -507,6 +525,23 @@ describe('MessageBoardComponent', () => {
       // (getAll=false, sentToYou=true) instead of fetching all and narrowing client-side.
       expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
         false, true, false
+      );
+    });
+
+    it('should request neither getAll nor sentToYou when filter is sentByYou', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onFilterChange('sentByYou');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, false, false
+      );
+    });
+
+    it('should pass includeExpired through with sentToYou', () => {
+      component.selectedFilter.set('sentToYou');
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onIncludeExpiredChange(true);
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, true, true
       );
     });
 
