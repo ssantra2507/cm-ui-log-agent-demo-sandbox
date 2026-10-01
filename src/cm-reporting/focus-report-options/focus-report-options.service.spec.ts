@@ -185,6 +185,22 @@ describe('FocusReportOptionsService', () => {
     expect(service.firstMissingMandatory(focusIdForm, entrySet)).toBeNull();
   });
 
+  it('shows Encounter Types to Include only for Encounter Summary/Detail — never Entry, never Patient/Process', () => {
+    for (const reportType of [FocusStdRptType.Summary, FocusStdRptType.Detail]) {
+      const set = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType });
+      expect(set.fields.map((f) => f.label)).toContain('Encounter Types to Include (I,O,E,S,P):');
+    }
+    const encounterEntrySet = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Entry });
+    expect(encounterEntrySet.fields.map((f) => f.label)).not.toContain('Encounter Types to Include (I,O,E,S,P):');
+
+    for (const focusType of [FocusDefnType.Patient, FocusDefnType.Process]) {
+      for (const reportType of [FocusStdRptType.Summary, FocusStdRptType.Detail, FocusStdRptType.Entry]) {
+        const set = service.buildFields({ ...input, focusType, reportType });
+        expect(set.fields.map((f) => f.label)).not.toContain('Encounter Types to Include (I,O,E,S,P):');
+      }
+    }
+  });
+
   it('includes deactivated criteria when the flag is set', () => {
     const set = service.buildFields({ ...input, includeDeact: true });
     expect(set.fields.map((f) => f.label)).toContain('deact - Old Term');

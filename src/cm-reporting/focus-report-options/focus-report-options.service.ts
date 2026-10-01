@@ -336,24 +336,36 @@ export class FocusReportOptionsService {
       }
     }
 
-    set.fields.push(
-      { ...blank('9098', 'Literal', 'Focus Date Range:') },
-      {
-        ...blank(FOCUS_FIELD_ID.startDate, 'DateField', 'From:'),
-        mandatory: true,
-        newLine: false,
-        defaultValue: input.startDate ?? isoDaysFromToday(-30),
-      },
-      {
-        ...blank(FOCUS_FIELD_ID.endDate, 'DateField', 'To:'),
-        mandatory: true,
-        defaultValue: input.endDate ?? isoDaysFromToday(0),
-      },
-      {
+    // Legacy (FocusRptOptions.vb) never renders the date range for Entry reports — Entry narrows
+    // by specific known records (Encounter/Patient/Focus ID) instead, for every focus type.
+    if (input.reportType !== FocusStdRptType.Entry) {
+      set.fields.push(
+        { ...blank('9098', 'Literal', 'Focus Date Range:') },
+        {
+          ...blank(FOCUS_FIELD_ID.startDate, 'DateField', 'From:'),
+          mandatory: true,
+          newLine: false,
+          defaultValue: input.startDate ?? isoDaysFromToday(-30),
+        },
+        {
+          ...blank(FOCUS_FIELD_ID.endDate, 'DateField', 'To:'),
+          mandatory: true,
+          defaultValue: input.endDate ?? isoDaysFromToday(0),
+        }
+      );
+    }
+
+    // Legacy (FocusRptOptions.vb) only renders this filter for Encounter's Summary/Detail
+    // panels — Encounter/Entry and every Patient/Process panel never show it.
+    if (input.focusType === FocusDefnType.Encounter && input.reportType !== FocusStdRptType.Entry) {
+      set.fields.push({
         ...blank(FOCUS_FIELD_ID.encTypes, 'TextSingle', 'Encounter Types to Include (I,O,E,S,P):'),
         validationCode: 'Enc Types',
         defaultValue: input.encTypes ?? 'I,O,E,S,P',
-      },
+      });
+    }
+
+    set.fields.push(
       {
         ...blank(FOCUS_FIELD_ID.completedOnly, 'CheckBox', 'Completed Only'),
         newLine: false,
