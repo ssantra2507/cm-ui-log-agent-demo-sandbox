@@ -2439,7 +2439,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.FD,
         DisplayName: 'Form Designer',
-        icon: 'si-square-pen',
+        icon: 'si-pen-square',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.FD,
