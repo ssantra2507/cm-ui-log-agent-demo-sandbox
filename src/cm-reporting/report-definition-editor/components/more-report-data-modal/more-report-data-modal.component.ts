@@ -13,16 +13,32 @@ import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { catchError, take } from 'rxjs/operators';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import {
+  normalizeReportDocumentName,
+  REPORT_DEFINITION_NAME_MAX_LENGTH,
+  stripTrailingUnderscores,
+} from '../../../report-document-definition/report-document-name';
 import { ReportDefinitionEditorService } from '../../services/report-definition-editor.service';
 import { MoreReportDataModalTestIds } from './more-report-data-modal.testids';
 
-/** The three values the dialog hands back — applied to the editor's in-memory definition, not saved. */
+/** Above this length legacy warns that no SQL view can be created (`ReportName.vb:379-392`, rename mode included). */
+const VIEW_NAME_MAX_LENGTH = 20;
+
+/** The values the dialog hands back — applied to the editor's in-memory definition, not saved. */
 export interface MoreReportDataValues {
+  /** The (possibly renamed) report name; renamed on the server only by the editor's Save. */
+  Name: string;
   FriendlyName: string;
   Tracer: string;
   Comments: string;
@@ -39,9 +55,11 @@ export const REPORT_COMMENTS_MAX_LENGTH = 32500;
  * action bar (§6 Phase 9, the unconditional half — the `Settings ▾` dropdown is §3.4 C-2 and is NOT built).
  *
  * Contract, all legacy-verified in that file:
- *  - **No Name field.** The report name is not editable here; changing it on a saved report through
- *    `ReporTrackReportSet` would rename the record in place and bypass the `RTKR`-gated Rename utility. The name
- *    is shown read-only for context.
+ *  - **Name**: read-only, unless the user holds `RTKR` (legacy `mbReportRename`, `ReporTrack.vb:8896`) — then an
+ *    editable field with the Rename utility's `ReportName` rules (`ReporTrackUtilities.vb:1409-1446`): normalized,
+ *    trailing underscores stripped, unique as `(name, 0, "New Report")` (a fresh report, `:1411`; `ReportName.vb:337`,
+ *    `:652-653`), and the over-20 Yes/No (`:379-392`). Apply only stages it; the editor's Save runs the rename.
+ *    Divergence: legacy renames from the Utilities form, immediately — here it rides the editor's Save.
  *  - Title (`FriendlyName`) and Tracer: **mandatory** (`MandatoryValidator.SetMandatory(…, True)`, `:172`, `:128`),
  *    max 80, invalid characters `~\^` (`SetInvalidCharacters`, `:169`, `:125`) — exactly the set
  *    `noInvalidCacheCharacters()` rejects — and each checked for uniqueness against other reports on change
@@ -66,15 +84,19 @@ export const REPORT_COMMENTS_MAX_LENGTH = 32500;
 })
 export class MoreReportDataModalComponent implements OnInit, OnDestroy {
   private editorService = inject(ReportDefinitionEditorService);
+  private modalService = inject(BsModalService);
   private cv = inject(CMValidators);
   private destroyRef = inject(DestroyRef);
 
   readonly testIds = MoreReportDataModalTestIds;
   readonly titleTracerMaxLength = TITLE_TRACER_MAX_LENGTH;
   readonly commentsMaxLength = REPORT_COMMENTS_MAX_LENGTH;
+  readonly nameMaxLength = REPORT_DEFINITION_NAME_MAX_LENGTH;
 
   // ---- Set through `initialState` by the host.
   reportName = '';
+  /** `RTKR` — the name is editable (resolved by the host). */
+  canRename = false;
   /** The edited report's OID (0 when never saved) — so its own title/tracer is not reported as a collision. */
   reportOid = 0;
   friendlyName = '';
@@ -91,6 +113,7 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
   readonly applied = new EventEmitter<MoreReportDataValues>();
 
   readonly form = new FormGroup({
+    Name: new FormControl<string>('', { nonNullable: true }),
     FriendlyName: new FormControl<string>('', { nonNullable: true }),
     Tracer: new FormControl<string>('', { nonNullable: true }),
     Comments: new FormControl<string>('', { nonNullable: true }),
@@ -98,6 +121,7 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
 
   readonly submitted = signal(false);
   readonly checking = signal(false);
+  readonly nameUniqueError = signal('');
   readonly titleUniqueError = signal('');
   readonly tracerUniqueError = signal('');
   readonly errorMessage = signal('');
@@ -105,7 +129,13 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
   constructor(public bsModalRef: BsModalRef) {}
 
   ngOnInit(): void {
-    const { FriendlyName, Tracer, Comments } = this.form.controls;
+    const { Name, FriendlyName, Tracer, Comments } = this.form.controls;
+    // Same validators as the editor's name gate (report-definition-editor.component.ts getReactiveForm).
+    Name.setValidators([
+      Validators.required,
+      Validators.maxLength(REPORT_DEFINITION_NAME_MAX_LENGTH),
+      this.cv.noInvalidCacheCharacters(),
+    ]);
     FriendlyName.setValidators([
       Validators.required,
       Validators.maxLength(TITLE_TRACER_MAX_LENGTH),
@@ -120,12 +150,28 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     // own error for it.
     Comments.setValidators([Validators.maxLength(REPORT_COMMENTS_MAX_LENGTH), this.cv.noInvalidCacheCharacters()]);
     this.form.setValue(
-      { FriendlyName: this.friendlyName ?? '', Tracer: this.tracer ?? '', Comments: this.comments ?? '' },
+      {
+        Name: this.reportName ?? '',
+        FriendlyName: this.friendlyName ?? '',
+        Tracer: this.tracer ?? '',
+        Comments: this.comments ?? '',
+      },
       { emitEvent: false }
     );
     if (this.readOnly) {
       this.form.disable({ emitEvent: false });
     }
+    if (!this.canRename) {
+      Name.disable({ emitEvent: false });
+    }
+    // Legacy's live substitution (`ReportName.vb:315-336`), as the editor's name gate.
+    Name.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: string) => {
+      const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
+      if (normalized !== value) {
+        Name.setValue(normalized, { emitEvent: false });
+      }
+      this.nameUniqueError.set('');
+    });
     FriendlyName.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.titleUniqueError.set(''));
     Tracer.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.tracerUniqueError.set(''));
   }
@@ -134,9 +180,10 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     this.applied.complete();
   }
 
-  /** CF-001 — a rendered message for Title/Tracer; `cm-comment` renders its own. */
-  fieldError(name: 'FriendlyName' | 'Tracer', label: string): string {
-    const unique = name === 'FriendlyName' ? this.titleUniqueError() : this.tracerUniqueError();
+  /** CF-001 — a rendered message for Name/Title/Tracer; `cm-comment` renders its own. */
+  fieldError(name: 'Name' | 'FriendlyName' | 'Tracer', label: string): string {
+    const unique =
+      name === 'Name' ? this.nameUniqueError() : name === 'FriendlyName' ? this.titleUniqueError() : this.tracerUniqueError();
     if (unique) {
       return unique;
     }
@@ -150,7 +197,7 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     return typeof message === 'string' ? message : '';
   }
 
-  hasFieldError(name: 'FriendlyName' | 'Tracer', label: string): boolean {
+  hasFieldError(name: 'Name' | 'FriendlyName' | 'Tracer', label: string): boolean {
     return !!this.fieldError(name, label);
   }
 
@@ -164,11 +211,17 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     }
     this.submitted.set(true);
     this.errorMessage.set('');
+    const nameControl = this.form.controls.Name;
+    if (this.canRename) {
+      nameControl.setValue(stripTrailingUnderscores(nameControl.value), { emitEvent: false });
+    }
     updateFormValidity(this.form);
     if (this.form.invalid) {
       return;
     }
     const values = this.form.getRawValue();
+    const name = this.canRename ? values.Name.trim() : this.reportName ?? '';
+    const nameChanged = !!name && name !== (this.reportName ?? '').trim();
     const title = values.FriendlyName.trim();
     const tracer = values.Tracer.trim();
     const titleChanged = !!title && title !== (this.friendlyName ?? '').trim();
@@ -176,12 +229,13 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
 
     this.checking.set(true);
     forkJoin({
+      nameUnique: nameChanged ? this.editorService.isNameUnique(name, 0, 'New Report') : of(true),
       titleUnique: titleChanged ? this.editorService.isTitleUnique(title, this.reportOid) : of(true),
       tracerUnique: tracerChanged ? this.editorService.isTracerUnique(tracer, this.reportOid) : of(true),
     })
       .pipe(
         catchError(() => {
-          this.errorMessage.set('Unable to verify the Title and Tracer. Please try again.');
+          this.errorMessage.set('Unable to verify the Report name, Title and Tracer. Please try again.');
           return of(null);
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -191,14 +245,49 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
         if (!result) {
           return;
         }
+        this.nameUniqueError.set(result.nameUnique ? '' : `${name} already exists.  Enter a different name.`);
         this.titleUniqueError.set(result.titleUnique ? '' : 'Title is already defined. Enter another value.');
         this.tracerUniqueError.set(result.tracerUnique ? '' : 'Tracer is already defined. Enter another value.');
-        if (!result.titleUnique || !result.tracerUnique) {
+        if (!result.nameUnique || !result.titleUnique || !result.tracerUnique) {
           return;
         }
-        this.applied.emit({ FriendlyName: title, Tracer: tracer, Comments: values.Comments });
-        this.bsModalRef.hide();
+        const applied: MoreReportDataValues = { Name: name, FriendlyName: title, Tracer: tracer, Comments: values.Comments };
+        if (nameChanged && name.length > VIEW_NAME_MAX_LENGTH) {
+          this.confirmLongName(applied);
+          return;
+        }
+        this.finish(applied);
       });
+  }
+
+  /** Legacy's Yes/No at `ReportName.vb:385-392`, as save-as-modal.component.ts confirmLongName — No keeps the dialog open. */
+  private confirmLongName(applied: MoreReportDataValues): void {
+    const messageRef = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Midas',
+          message:
+            'The specified name is over 20 characters, which means you will not be able to create a view.\n\nDo you want to keep this name?',
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (messageRef?.content?.value === 'Yes') {
+        this.finish(applied);
+      }
+    });
+  }
+
+  private finish(applied: MoreReportDataValues): void {
+    this.applied.emit(applied);
+    this.bsModalRef.hide();
   }
 
   /** Cancel / X / backdrop — nothing emitted, nothing applied. */

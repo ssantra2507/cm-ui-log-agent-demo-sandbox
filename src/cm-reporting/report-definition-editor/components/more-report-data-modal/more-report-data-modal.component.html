@@ -12,10 +12,26 @@
   </header>
 
   <form class="dialog-body" [formGroup]="form" (ngSubmit)="apply()">
-    <!-- The name is context only: renaming a saved report is the RTKR Rename utility's job, never this dialog's. -->
+    <!-- Editable only with RTKR (ReporTrack.vb:8896); the editor's Save runs the rename. -->
     <div class="pb-3">
-      <label class="pb-1 field-label" for="moreReportDataName">Report name</label>
-      <div id="moreReportDataName" class="read-only-value" [attr.data-testid]="testIds.reportName">{{ reportName }}</div>
+      @if (canRename && !readOnly) {
+        <label class="pb-1 required field-label" for="moreReportDataName">Report name</label>
+        <cm-text
+          id="moreReportDataName"
+          formControlName="Name"
+          [maxlength]="nameMaxLength"
+          [cmclass]="hasFieldError('Name', 'Report name') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.reportNameInput"
+        ></cm-text>
+        @if (hasFieldError('Name', 'Report name')) {
+          <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.reportNameError">
+            {{ fieldError('Name', 'Report name') }}
+          </span>
+        }
+      } @else {
+        <label class="pb-1 field-label" for="moreReportDataName">Report name</label>
+        <div id="moreReportDataName" class="read-only-value" [attr.data-testid]="testIds.reportName">{{ reportName }}</div>
+      }
     </div>
 
     <div class="pb-3">

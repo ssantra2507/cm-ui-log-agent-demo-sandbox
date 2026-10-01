@@ -214,6 +214,12 @@ modal-container .document-details {
   min-height: auto;
 }
 
+// Add data source / Data source links: content-sized; `min-height: auto` drops the 490px floor's dead space (as import/duplicate).
+.rde-data-source-lookup-dialog .modal-content,
+.rde-links-dialog .modal-content {
+  min-height: auto;
+}
+
 .patient-lookup-modal .modal-content {
   @extend .large-modal-content;
   min-width: min(750px, 95vw);

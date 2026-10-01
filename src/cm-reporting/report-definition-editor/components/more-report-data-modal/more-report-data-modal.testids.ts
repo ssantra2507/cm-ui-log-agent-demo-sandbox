@@ -3,6 +3,8 @@ export const MoreReportDataModalTestIds = {
   dialog: 'more-report-data-dialog',
   close: 'more-report-data-close',
   reportName: 'more-report-data-report-name',
+  reportNameInput: 'more-report-data-report-name-input',
+  reportNameError: 'more-report-data-report-name-error',
   title: 'more-report-data-title',
   titleError: 'more-report-data-title-error',
   tracer: 'more-report-data-tracer',

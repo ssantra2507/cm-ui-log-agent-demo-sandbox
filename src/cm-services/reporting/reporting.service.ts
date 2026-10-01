@@ -62,6 +62,18 @@ export interface ReportDefinitionSaveResult {
 }
 
 /**
+ * Outcome of a saved report's rename — `ReporTrackController.ReportRenameResult` (hand-declared, as above).
+ * `ConfirmationMessage` non-empty ⇒ NOTHING ran (a view would be dropped); ask Yes/No and re-post confirmed.
+ */
+export interface ReportDefinitionRenameResult {
+  Renamed: boolean;
+  /** `validateOnly`: every check passed (and any view drop was confirmed). */
+  Validated: boolean;
+  Message: string;
+  ConfirmationMessage: string;
+}
+
+/**
  * E9 request — `ReporTrackController.ReporTrackReportStartRequest` (hand-declared; the generated client predates it).
  * `OutputDevice` is one of the compile pipeline's devices: `Standard Window`, `HTML`, `Excel`, `File`.
  */
@@ -1059,6 +1071,26 @@ export class ReportingService {
     return this.httpClient.post<ReportDefinitionSaveResult>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportSet`,
       { Report: report, ConfirmedWarnings: !!confirmedWarnings }
+    );
+  }
+
+  /** Rename a saved report (`RTKR`, legacy `ReporTrackUtilities.btnRename_Click`) — run by the editor's Save. */
+  public renameReportDefinition(
+    oid: number,
+    oldName: string,
+    newName: string,
+    confirmedViewDrop: boolean,
+    validateOnly: boolean
+  ): Observable<ReportDefinitionRenameResult> {
+    return this.httpClient.post<ReportDefinitionRenameResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportRename`,
+      {
+        OID: oid,
+        OldName: oldName,
+        NewName: newName,
+        ConfirmedViewDrop: !!confirmedViewDrop,
+        ValidateOnly: !!validateOnly,
+      }
     );
   }
 

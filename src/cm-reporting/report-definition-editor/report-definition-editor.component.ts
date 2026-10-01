@@ -168,6 +168,8 @@ export interface ReportDefinitionEditorPillState extends PillEntity {
   includeModules?: boolean;
   includeDictionaries?: boolean;
   criteriaEdited?: boolean;
+  /** The saved name a pending Report-details rename replaces; run by the next Save. */
+  renameFrom?: string;
 }
 
 /**
@@ -275,6 +277,10 @@ export class ReportDefinitionEditorComponent
   private includeDictionaries = false;
   /** Legacy `mbParamGridDirty` — criteria were edited in this session (Phase 5 sets it). */
   protected criteriaEdited = false;
+  /** Saved name awaiting rename (`RTKR`); empty when the name is unchanged or the report was never saved. */
+  private renameFrom = '';
+  /** Set between the validated rename and its save (`renameThenSave` → `afterSave`). */
+  private pendingRename: { oldName: string; newName: string; confirmedViewDrop: boolean } | null = null;
   /** Temporary identity for new items / criteria until the server renumbers them (`RenumberReportItems`). */
   private tempOid = 0;
   /** Formula OID → the SCHEMA.TABLEs it reads, for the remove check. */
@@ -289,6 +295,8 @@ export class ReportDefinitionEditorComponent
 
   // ---- Permissions (target code, never the source's — CF-026)
   readonly canOpenFileStructureExplorer = signal(false);
+  /** Legacy `mbReportRename = HasFunctionSecurity("RTKR")` (`ReporTrack.vb:8896`) — the Report-details name is editable. */
+  readonly canRename = signal(false);
 
   readonly formulasDisabled = computed(() => !this.hasSources());
   readonly recordSelectionDisabled = computed(() => !(this.confirmed() && this.hasSources()));
@@ -375,6 +383,9 @@ export class ReportDefinitionEditorComponent
 
     this.canOpenFileStructureExplorer.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.FSE, true, false, false, false)
+    );
+    this.canRename.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RTKR, true, false, false, false)
     );
 
     this.theForm.controls.Name.valueChanges
@@ -466,6 +477,7 @@ export class ReportDefinitionEditorComponent
       includeModules: this.includeModules,
       includeDictionaries: this.includeDictionaries,
       criteriaEdited: this.criteriaEdited,
+      renameFrom: this.renameFrom,
     };
   }
 
@@ -608,6 +620,7 @@ export class ReportDefinitionEditorComponent
     this.includeModules = stored.includeModules ?? true;
     this.includeDictionaries = !!stored.includeDictionaries;
     this.criteriaEdited = !!stored.criteriaEdited;
+    this.renameFrom = stored.renameFrom ?? '';
     this.confirmed.set(!!stored.confirmed);
     this.theForm.patchValue(stored.formValues ?? {}, { emitEvent: false });
     this.nameValue.set(stored.formValues?.Name ?? '');
@@ -717,6 +730,7 @@ export class ReportDefinitionEditorComponent
     const modalOptions = Utilities.getModalOptions<MoreReportDataModalComponent>(
       {
         reportName: this.theData?.Name ?? '',
+        canRename: this.canRename(),
         reportOid: this.theData?.OID ?? 0,
         friendlyName: values.FriendlyName ?? '',
         tracer: values.Tracer ?? '',
@@ -734,6 +748,19 @@ export class ReportDefinitionEditorComponent
   }
 
   private applyReportDetails(applied: MoreReportDataValues): void {
+    const name = applied.Name || this.theData?.Name || '';
+    if (name !== this.theData?.Name) {
+      // A saved report is renamed on the server by Save; an unsaved one just carries the new name.
+      if ((this.theData?.OID ?? 0) > 0 && !this.renameFrom) {
+        this.renameFrom = this.theData.Name ?? '';
+      }
+      if (name === this.renameFrom) {
+        this.renameFrom = '';
+      }
+      this.theData = { ...this.theData, Name: name };
+      this.theForm.controls.Name.setValue(name, { emitEvent: false });
+      this.nameValue.set(name);
+    }
     const { FriendlyName, Tracer, Comments } = this.theForm.controls;
     FriendlyName.setValue(applied.FriendlyName);
     Tracer.setValue(applied.Tracer);
@@ -1008,7 +1035,7 @@ export class ReportDefinitionEditorComponent
       DataSourceLookupModalComponent,
       Utilities.getModalOptions<DataSourceLookupModalComponent>(
         { includeModules: this.includeModules, includeDictionaries: this.includeDictionaries },
-        'modal-lg rde-data-source-lookup-dialog'
+        'modal-lg modal-dialog-centered rde-data-source-lookup-dialog'
       )
     );
     modalRef.content?.added
@@ -1120,7 +1147,7 @@ export class ReportDefinitionEditorComponent
           initialPreserve: !!this.theData.PreserveManualLinking,
           readOnly: this.isInquiryMode,
         },
-        'modal-lg rde-links-dialog'
+        'modal-lg modal-dialog-centered rde-links-dialog'
       )
     );
     modalRef.content?.applied
@@ -1639,8 +1666,101 @@ export class ReportDefinitionEditorComponent
     if (!this.guardSavable()) {
       return;
     }
+    this.pendingRename = null;
+    if (this.renameFrom && (this.theData.OID ?? 0) > 0) {
+      this.renameThenSave(saveAndClose, false);
+      return;
+    }
     const payload = ReportDefinitionEditorService.buildSavePayload(this.theData, this.surfacedValues());
     this.persist(payload, saveAndClose, false);
+  }
+
+  /**
+   * A Report-details rename (`RTKR`), legacy's Rename utility (`ReporTrackUtilities.vb:1409-1499`).
+   * `Rename^mmReporTrack` refuses a locked record (`$$CheckLock^mmLock`), and the editor holds the lock, so:
+   * (1) validate + ask the view-drop warning (`:1458-1463`) with nothing changed, (2) save under the OLD name —
+   * `Set^mmReporTrack` releases the lock, (3) rename in `afterSave`, (4) reopen under the new name.
+   */
+  private renameThenSave(saveAndClose: boolean, confirmedViewDrop: boolean): void {
+    const oldName = this.renameFrom;
+    const newName = this.theData.Name ?? '';
+    this.saving.set(true);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.editorService
+      .rename(this.theData.OID ?? 0, oldName, newName, confirmedViewDrop, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result?.ConfirmationMessage) {
+            this.spinner.hide();
+            this.confirmSaveWarnings(result.ConfirmationMessage, () => this.renameThenSave(saveAndClose, true));
+            return;
+          }
+          if (!result?.Validated) {
+            this.saving.set(false);
+            this.spinner.hide();
+            this.toastService.ErrorToast(
+              'Unable to rename the report',
+              result?.Message || `${oldName} has NOT been changed to ${newName}.`
+            );
+            return;
+          }
+          this.pendingRename = { oldName, newName, confirmedViewDrop };
+          const surfaced = { ...this.surfacedValues(), Name: oldName };
+          const payload = ReportDefinitionEditorService.buildSavePayload({ ...this.theData, Name: oldName }, surfaced);
+          this.persist(payload, saveAndClose, false);
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.spinner.hide();
+          this.toastService.ErrorToast(
+            'Unable to rename the report',
+            ReportDefinitionEditorComponent.serverText(error, `${oldName} has NOT been changed to ${newName}.`)
+          );
+        },
+      });
+  }
+
+  /** Step (3): the save released the lock; rename, then finish the save under whichever name stuck. */
+  private renameAfterSave(
+    payload: ReporTrackReport,
+    result: ReportDefinitionSaveResult,
+    saveAndClose: boolean,
+    action: AccessLogAction
+  ): void {
+    const { oldName, newName, confirmedViewDrop } = this.pendingRename;
+    this.pendingRename = null;
+    const finish = (name: string) => {
+      this.renameFrom = '';
+      this.completeSave({ ...payload, Name: name }, result, saveAndClose, false, action);
+    };
+    this.editorService
+      .rename(result.OID || (payload.OID ?? 0), oldName, newName, confirmedViewDrop, false)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (renamed) => {
+          if (!renamed?.Renamed) {
+            // Saved, not renamed: the record keeps its old name.
+            this.toastService.ErrorToast(
+              'Unable to rename the report',
+              renamed?.Message || `${oldName} has NOT been changed to ${newName}.`
+            );
+            finish(oldName);
+            return;
+          }
+          if (renamed.Message) {
+            this.toastService.ErrorToast('Associated view not deleted', renamed.Message);
+          }
+          finish(newName);
+        },
+        error: (error: unknown) => {
+          this.toastService.ErrorToast(
+            'Unable to rename the report',
+            ReportDefinitionEditorComponent.serverText(error, `${oldName} has NOT been changed to ${newName}.`)
+          );
+          finish(oldName);
+        },
+      });
   }
 
   /**
@@ -1828,6 +1948,20 @@ export class ReportDefinitionEditorComponent
     isSaveAs: boolean,
     action: AccessLogAction
   ): void {
+    if (this.pendingRename && !isSaveAs) {
+      this.renameAfterSave(payload, result, saveAndClose, action);
+      return;
+    }
+    this.completeSave(payload, result, saveAndClose, isSaveAs, action);
+  }
+
+  private completeSave(
+    payload: ReporTrackReport,
+    result: ReportDefinitionSaveResult,
+    saveAndClose: boolean,
+    isSaveAs: boolean,
+    action: AccessLogAction
+  ): void {
     this.afterAccessLoggedSave(action);
     this.theData = {
       ...payload,
@@ -1842,6 +1976,8 @@ export class ReportDefinitionEditorComponent
       LockMessage: '',
     };
     if (isSaveAs) {
+      // Save as writes a copy; the original keeps its saved name, so a staged rename is dropped.
+      this.renameFrom = '';
       this.theForm.patchValue(
         { Name: payload.Name, FriendlyName: '', Tracer: '', Comments: '' },
         { emitEvent: false }
