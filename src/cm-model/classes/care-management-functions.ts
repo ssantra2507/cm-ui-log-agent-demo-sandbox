@@ -3431,10 +3431,6 @@ export class CareManagementFunctions {
         icon: 'si-shield',
         AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT, MidasFunctions.DP, MidasFunctions.ROLEDF],
         SubMenus: [
-          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code.
-          {
-            FunctionCode: MidasFunctions.DP,
-          },
           // Role Definition (18.22). Its own leaf, with no alternates — ROLEDF is the form's only code.
           // Implemented as a context-aware extension of UserDefinitionComponent, but kept as a separate
           // mega-menu entry so users can navigate to role vs. user management independently.
@@ -3443,6 +3439,10 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.ROLEMT,
+          },
+          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code.
+          {
+            FunctionCode: MidasFunctions.DP,
           },
           {
             FunctionCode: MidasFunctions.SD,

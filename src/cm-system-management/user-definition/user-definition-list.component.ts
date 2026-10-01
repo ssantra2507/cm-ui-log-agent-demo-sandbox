@@ -84,6 +84,17 @@ export class UserDefinitionListComponent
 
   private functionCode: MidasFunctions = MidasFunctions.DP;
 
+  /**
+   * Nonce for the `dup` matrix param — module-scoped (not an instance field) so it survives this
+   * component being destroyed and recreated when the user navigates away to a duplicate pill and back.
+   * Without it, two Duplicate clicks on the same source user (or any clicks landing in the same
+   * millisecond) would compute the same `new-copy-<userOID>` pill key and collide on the second open.
+   */
+  private static duplicateNonce = 0;
+
+  /** Same rationale as {@link duplicateNonce}, for the `new` matrix param Create sends. */
+  private static createNonce = 0;
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -188,10 +199,20 @@ export class UserDefinitionListComponent
     void this.router.navigate([`/user-definition/${this.functionCode}/${userOID}`]);
   }
 
-  /** Opens the detail form for a brand-new user (`UserOID` 0). */
+  /**
+   * Opens the detail form for a brand-new user (`UserOID` 0). `new` is a per-click nonce (same rationale
+   * as `duplicateUser`'s `dup`): without it, every New click lands on the same `UserOID=0` route/pill key,
+   * so a second New click re-opened (and silently discarded unsaved edits in) the first New pill instead
+   * of opening its own.
+   */
   protected createUser(): void {
     this.saveDataToSessionStorage();
-    void this.router.navigate([`/user-definition/${this.functionCode}/0`]);
+    void this.router.navigate([
+      '/user-definition',
+      this.functionCode,
+      0,
+      { new: ++UserDefinitionListComponent.createNonce },
+    ]);
   }
 
   /**
@@ -201,9 +222,19 @@ export class UserDefinitionListComponent
   protected duplicateUser(userOID: number, event: Event): void {
     event.stopPropagation();
     this.saveDataToSessionStorage();
-    void this.router.navigate([`/user-definition/${this.functionCode}/0`], {
-      queryParams: { copyFrom: userOID },
-    });
+    // Matrix param (`;copyFrom=`), not a query param — see role-definition-list.component.ts's
+    // duplicateRole for why: a query param left Create and Duplicate (both `UserOID` 0) with the same
+    // stripped route, so Duplicate silently took over Create's already-open pill.
+    //
+    // `dup` is a per-click nonce, not derived from `userOID`: two Duplicate clicks on the SAME source
+    // user (e.g. the first left unsaved, the user went back to the list, and duplicated it again) must
+    // still land on two independent pills, not reopen the first one.
+    void this.router.navigate([
+      '/user-definition',
+      this.functionCode,
+      0,
+      { copyFrom: userOID, dup: ++UserDefinitionListComponent.duplicateNonce },
+    ]);
   }
 
   private loadUsers(): void {

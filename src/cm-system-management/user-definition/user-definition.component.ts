@@ -211,6 +211,10 @@ export class UserDefinitionComponent
 
   private userOID = 0;
   private copyFromOID = 0;
+  /** The `dup` matrix param — see role-definition-list.component.ts's duplicateRole / user-definition-list.component.ts's duplicateUser for why this exists. */
+  private dupNonce = 0;
+  /** The `new` matrix param — see role-definition-list.component.ts's createRole / user-definition-list.component.ts's createUser for why this exists. */
+  private newNonce = 0;
   private lockId = 0;
   private lockMessageShown = false;
   private loaded = false;
@@ -513,11 +517,19 @@ export class UserDefinitionComponent
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DP;
     // Set context based on function code: DP = User ('U'), ROLEDF = Role ('R')
     this.context.set(this.functionCode === MidasFunctions.ROLEDF ? 'R' : 'U');
+    // Pill name/description and help lookups must reflect the context the route resolved to, not the
+    // constructor-time default — the same screen serves both /user-definition and /role-definition.
+    this.formName = this.context() === 'R' ? 'Role Definition' : 'User Definition';
     this.userOID = Number(this.route.snapshot.paramMap.get('UserOID') ?? 0) || 0;
     // Captured from the ROUTE param, before `loadUser` overwrites `userOID` with the allocated OID — see
     // the field's own doc comment for why the allocated OID cannot be used for this test.
     this.isNewRecord = this.userOID === 0;
-    this.copyFromOID = Number(this.route.snapshot.queryParamMap.get('copyFrom') ?? 0) || 0;
+    // `copyFrom` travels as a matrix param (`;copyFrom=`), not a query param — see
+    // role-definition-list.component.ts's duplicateRole for why: a query param is stripped off `router.url`
+    // before the pill-route comparison, which made Create and Duplicate collide on the same pill.
+    this.copyFromOID = Number(this.route.snapshot.paramMap.get('copyFrom') ?? 0) || 0;
+    this.dupNonce = Number(this.route.snapshot.paramMap.get('dup') ?? 0) || 0;
+    this.newNonce = Number(this.route.snapshot.paramMap.get('new') ?? 0) || 0;
 
     // CF-030: a system-level screen must drop any patient a previous pill left in the service.
     this.patientService.clearPatient();
@@ -619,6 +631,15 @@ export class UserDefinitionComponent
    * Non-patient pill / audit init — mirrors `SystemSecurityComponent.initializePageTracking`, skipping
    * `beforeOnInit`'s `getPatDemo` for OIDs this screen does not have.
    */
+  /** Pill name/description for an unsaved record: "Duplicate" when it was started via the row Duplicate
+   *  action (`copyFromOID` set), "New" for a plain Create — both land on `UserOID` 0, so the label is the
+   *  only user-visible cue distinguishing which action opened the pill.
+   */
+  private newRecordLabel(): string {
+    const noun = this.context() === 'R' ? 'Role' : 'User';
+    return this.copyFromOID > 0 ? `Duplicate ${noun}` : `New ${noun}`;
+  }
+
   protected initializePageTracking(): void {
     // The record is appended to the pill key so this view never shares a key with the LIST pill (the bare
     // `DP` that `GetPillKey` returns). Without it the detail opened *inside the list's pill*:
@@ -626,16 +647,31 @@ export class UserDefinitionComponent
     // `/user-definition/DP` — but it then fell through to the componentKey lookup and matched there.
     // `new` rather than `0` for an unsaved record, so this can also never collide with the key a mega-menu
     // or Favorites launch resolves through `Navigation`, which passes `patientOID = 0` at this
-    // FeatureLevel and must re-focus the list.
-    const recordKey = this.userOID > 0 ? `${this.userOID}` : 'new';
+    // FeatureLevel and must re-focus the list — that path carries no `new`/`dup` nonce, so it still
+    // resolves to the plain `new` key and re-focuses whatever blank pill is already open, unchanged.
+    //
+    // A Create or Duplicate started from the LIST page's own buttons, though, carries a nonce
+    // (`new`/`dup`) baked in by role-definition-list.component.ts / user-definition-list.component.ts
+    // specifically so each button click gets its OWN key: without it, two New clicks (or two Duplicate
+    // clicks on the same source) would both resolve to the same `new` / `new-copy-<copyFromOID>` key and
+    // the second click would silently re-open (and overwrite the unsaved edits in) the first one's pill.
+    const recordKey =
+      this.userOID > 0
+        ? `${this.userOID}`
+        : this.copyFromOID > 0
+          ? `new-copy-${this.copyFromOID}-${this.dupNonce}`
+          : this.newNonce > 0
+            ? `new-${this.newNonce}`
+            : 'new';
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${recordKey}`;
     // Route, not routeArr.join('/'): DefaultRoute ends in '/' and joining produces a double slash, which
-    // then never matches on a later pill lookup.
+    // then never matches on a later pill lookup. `copyFrom` rides a matrix param so it stays part of this
+    // stripped route (unlike a query param) and keeps Duplicate's route distinct from Create's.
     const route = this.router.url.split('?')[0].split('#')[0];
 
     const fromStorage = this.getOrInitializePill({
       Name: this.formName,
-      Description: this.userOID > 0 ? '' : 'New User',
+      Description: this.userOID > 0 ? '' : this.newRecordLabel(),
       Route: route,
       componentKey,
     });
@@ -651,7 +687,7 @@ export class UserDefinitionComponent
       }
     }
 
-    this.updateMyFooter({ componentKey, description: this.loadedUser?.Name ?? 'New User' });
+    this.updateMyFooter({ componentKey, description: this.loadedUser?.Name ?? this.newRecordLabel() });
 
     if (!fromStorage) {
       // Access on first open only; a pill restore is not a new access (the Create/Modify/Access matrix).
@@ -814,7 +850,7 @@ export class UserDefinitionComponent
         this.patchForm(record);
         this.loaded = true;
         this.userDataLoaded.set(true);
-        this.updateMyFooter({ description: record.Name || 'New User' });
+        this.updateMyFooter({ description: record.Name || this.newRecordLabel() });
         this.cd?.detectChanges();
       },
       error: () => {
@@ -1537,6 +1573,9 @@ export class UserDefinitionComponent
     }
 
     segments[segments.length - 1].path = `${this.userOID}`;
+    // Drop any `;copyFrom=` matrix param from a Duplicate start — once saved, the record is keyed by its
+    // own real OID and the source role/user it was copied from is no longer part of the pill's identity.
+    segments[segments.length - 1].parameters = {};
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${this.userOID}`;
     const newUrl = this.router.serializeUrl(currentUrlTree);
     this.updateMyFooter({ route: newUrl, componentKey });
