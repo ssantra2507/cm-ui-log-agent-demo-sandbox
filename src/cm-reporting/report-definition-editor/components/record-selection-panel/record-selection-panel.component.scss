@@ -5,7 +5,7 @@
   height: 100%;
 }
 
-// Header / toolbar / scrolling body / footer, each divided edge to edge (prototype ReportDefinitionPage.tsx:2231-2394).
+// Header / toolbar / scrolling body / footer, divided edge to edge by sympl-separator (prototype ReportDefinitionPage.tsx:2231-2394).
 .rail-panel {
   display: flex;
   flex-direction: column;
@@ -15,7 +15,6 @@
 .rail-panel-header {
   gap: 1rem;
   padding: 1.5rem 1.25rem 1rem;
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 // Title typography from crystal-file-maintenance.component.scss:27.
@@ -27,7 +26,6 @@
 .rail-toolbar {
   gap: 0.5rem;
   padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .rail-body {
@@ -43,7 +41,6 @@
 
 .rail-footer {
   padding: 1rem 1.25rem;
-  border-top: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .empty-criteria {
@@ -122,48 +119,16 @@ sympl-tertiary-button.action-delete {
   }
 }
 
-// ---- chips (prototype CHIP_FIELD / CHIP_OP / CHIP_VAL)
+// ---- chips: sympl-text-badge (field info / indicator warning / operator + value draft), capped so a long name cannot widen the row
 
 .chip-line {
   gap: 0.25rem;
   min-width: 0;
-}
 
-.chip {
-  @include typography-content('bodyxs', --alloy-alias-color-text-default);
-  display: inline-block;
-  padding: 0.1875rem 0.5rem;
-  border: 1px solid var(--alloy-alias-color-border-subtle);
-  border-radius: 0.5rem;
-  background: var(--alloy-alias-color-background-subtle);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 7rem;
-}
-
-.chip-field {
-  border-color: var(--alloy-alias-color-border-primary);
-  background: var(--alloy-alias-color-background-primary-subtle);
-  color: var(--alloy-alias-color-text-primary-default);
-  font-weight: 500;
-  max-width: 8rem;
-}
-
-.chip-indicator {
-  border-color: var(--alloy-alias-color-status-warning-default);
-  background: var(--alloy-alias-color-status-warning-subtle);
-  color: var(--alloy-alias-color-status-warning-strong);
-  max-width: 9.5rem;
-}
-
-.chip-op {
-  border-color: var(--alloy-alias-color-border-default);
-  font-weight: 500;
-}
-
-.chip-ask {
-  color: var(--alloy-alias-color-text-primary-default);
+  sympl-text-badge {
+    max-width: 100%;
+    overflow: hidden;
+  }
 }
 
 .chip-is,
@@ -209,7 +174,6 @@ sympl-tertiary-button.action-delete {
 
 .group-header {
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .group-name {

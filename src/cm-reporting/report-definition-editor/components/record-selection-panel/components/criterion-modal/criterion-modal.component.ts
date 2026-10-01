@@ -25,7 +25,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { VALUE_REQUIRED_MESSAGE } from '../../../../services/criteria-tree';
-import { fieldKey, isTraversable, pickDisplayName } from '../../../../services/field-tree';
+import { fieldKey, isTraversable, pickDisplayName, sortAttributes } from '../../../../services/field-tree';
 import { TraversalAttributeModalComponent } from '../../../traversal-attribute-modal/traversal-attribute-modal.component';
 import {
   LIST_OPERATORS,
@@ -165,7 +165,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   /** Levels picked in the "Select field attribute" dialog after the inline one. */
   readonly deeperChain = signal<ReporTrackDataSourceField[]>([]);
   readonly attributeOptions = (level: AttributeLevel): ISymplDropdownOption[] =>
-    (level.source.Fields ?? []).map((f) => ({ key: fieldKey(f), text: f.DisplayName + (f.DefaultField ? ' (default)' : '') }));
+    sortAttributes(level.source.Fields ?? []).map((f) => ({ key: fieldKey(f), text: f.DisplayName ?? '' }));
 
   readonly treesSignal = signal<ReporTrackDataSource[]>([]);
   readonly fieldKeys = signal<string[]>([]);

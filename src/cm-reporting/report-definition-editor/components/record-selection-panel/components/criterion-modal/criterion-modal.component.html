@@ -3,6 +3,7 @@
     <p class="mainTitle">{{ title() }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
   </header>
+  <sympl-separator type="horizontal" class="edge-separator"></sympl-separator>
 
   <div class="dialog-body">
     @if (!readOnly && !kindFixed()) {
@@ -117,9 +118,9 @@
         <div class="pt-2">
           @if (effectiveMode() === 'report') {
             <div class="d-flex gap-2">
-              <span class="ask-badge">&lt;Ask&gt;</span>
+              <sympl-text-badge size="sm" show-icon="false" badge-status="draft" [text]="'<Ask>'"></sympl-text-badge>
               @if (isRange()) {
-                <span class="ask-badge">&lt;Ask&gt;</span>
+                <sympl-text-badge size="sm" show-icon="false" badge-status="draft" [text]="'<Ask>'"></sympl-text-badge>
               }
             </div>
             @if (nowUnsupported()) {

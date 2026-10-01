@@ -78,5 +78,16 @@ export const searchFields = (roots: readonly ReporTrackDataSource[], term: strin
   return flattenFields(roots).filter((result) => (result.field.DisplayName ?? '').toLowerCase().includes(needle));
 };
 
+/**
+ * Attribute list order: by display name, ordinal and case-insensitive, so "(… ID)" sorts first — legacy's Indirect Field
+ * grid sorted ascending on Description.
+ */
+export const sortAttributes = (fields: readonly ReporTrackDataSourceField[]): ReporTrackDataSourceField[] =>
+  [...(fields ?? [])].sort((a, b) => {
+    const x = (a?.DisplayName ?? '').toUpperCase();
+    const y = (b?.DisplayName ?? '').toUpperCase();
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
+
 /** A stable tree key for a source node. */
 export const sourceNodeKey = (ds: ReporTrackDataSource): string => `ds:${schemaTableOf(ds)}`;
