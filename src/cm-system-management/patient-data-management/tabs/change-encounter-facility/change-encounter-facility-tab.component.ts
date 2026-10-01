@@ -529,8 +529,11 @@ export class ChangeEncounterFacilityTabComponent
         next: (payload) => {
           this.loadingEncounter.set(false);
           this.selectedEncounterOID.set(encounterOID);
-          this.lockId.set(payload?.LockID ?? 0);
-          this.lockAcquiredLive = true;
+          const lockId = payload?.LockID ?? 0;
+          this.lockId.set(lockId);
+          // Genuinely held, not merely "server responded" — a denied lock (LockID 0, contention message)
+          // must leave this false so the same-row no-op guard never masks a stuck read-only encounter.
+          this.lockAcquiredLive = lockId > 0;
           const lockMessage = payload?.LockMessage ?? '';
           this.lockMessage.set(lockMessage);
           this.panelOpen.set(true);

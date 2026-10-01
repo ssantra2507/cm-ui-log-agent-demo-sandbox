@@ -586,8 +586,11 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
           // Note: `sourcePatientMRN` is NOT sourced from `payload.MRNFrom` here — `applySourcePatient`
           // already fetched the real MRN via `EncMoveGetPatData` (AB#1763182), the single source of
           // truth for that display value, as soon as the patient was picked.
-          this.lockId.set(payload?.LockID ?? 0);
-          this.lockAcquiredLive = true;
+          const lockId = payload?.LockID ?? 0;
+          this.lockId.set(lockId);
+          // Genuinely held, not merely "server responded" — a denied lock (LockID 0, contention message)
+          // must leave this false so the same-row no-op guard never masks a stuck read-only encounter.
+          this.lockAcquiredLive = lockId > 0;
           const lockMessage = payload?.LockMessage ?? '';
           this.lockMessage.set(lockMessage);
           this.panelOpen.set(true);
