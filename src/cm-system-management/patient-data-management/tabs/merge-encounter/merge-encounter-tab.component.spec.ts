@@ -18,7 +18,6 @@ import { MergeEncounterState } from '../../models/patient-data-management-tab';
 import { emptyMergeEncounterState, MergeEncounterTabComponent } from './merge-encounter-tab.component';
 import {
   DIFFERENT_PATIENT_MESSAGE,
-  LOCK_CONTENTION_PREFIX,
   MERGE_ENCOUNTER_TITLE,
   MERGE_SUCCEEDED_HEADER,
   NO_DUPLICATE_SELECTED_MESSAGE,
@@ -26,6 +25,7 @@ import {
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
   NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
+  PATIENT_FORMS_OPEN_MESSAGE,
   SAME_ENCOUNTER_MESSAGE,
   SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-encounter.constants';
@@ -592,7 +592,8 @@ describe('MergeEncounterTabComponent', () => {
       expect(logged.EntryLog).toBeTrue();
       expect(logged.PatientEncMerge).toBe('E');
       expect(logged.EncounterOID).toBe(20);
-      expect(logged.IncorrectEncounterOID).toBe(10);
+      // IncorrectEncounterOID is deliberately NOT set in the Entry log — legacy does not
+      // include it here (PatEncMerge.vb:1938-1948). It belongs only in the Modify log.
     });
 
     it('should refuse a keeper from a different patient on the lookup payload alone', () => {
@@ -734,10 +735,10 @@ describe('MergeEncounterTabComponent', () => {
       component.mergeEncounter();
 
       expect(component.duplicateEncounterOID()).toBe(10);
-      expect(lastMessageArgs().message).toContain(LOCK_CONTENTION_PREFIX);
     });
 
-    it('should surface the server lock message verbatim inside the announcement', () => {
+    it('should surface the server lock message verbatim — no hardcoded prefix (Gate 2)', () => {
+      // The API returns the lock holder name; Angular must show it exactly, with no UI prefix prepended.
       mockEncMerge.mergeEncounter.and.returnValue(
         of({ Succeeded: false, Message: 'Locked by SMITHJ on WORKSTATION12.' })
       );
@@ -745,7 +746,23 @@ describe('MergeEncounterTabComponent', () => {
       component.mergeEncounter();
 
       expect(component.refusalMessage()).toBe('Locked by SMITHJ on WORKSTATION12.');
-      expect(lastMessageArgs().message).toContain('Locked by SMITHJ on WORKSTATION12.');
+      expect(lastMessageArgs().message).toBe('Locked by SMITHJ on WORKSTATION12.');
+    });
+
+    it('should refuse before POSTing when another module is open for this patient (Gate 1)', () => {
+      // Gate 1 — any non-Explorer, non-MGENC pill open for the patient blocks the merge (legacy
+      // OpenFormsForPatientFind). Message is hardcoded UI with the patient name substituted.
+      component.pickedPatientName.set('Richards,Irving');
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'URE|100|0|0', description: 'Concurrent Review', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+      // The patient name is substituted into the hardcoded template.
+      expect(lastMessageArgs().message).toContain('Richards,Irving');
+      expect(lastMessageArgs().message).toContain('before attempting this procedure');
     });
 
     it('should refuse before POSTing when Patient Explorer is open on this patient (D-12)', () => {

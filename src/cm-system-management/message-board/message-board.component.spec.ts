@@ -9,7 +9,7 @@ import moment from 'moment';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -30,6 +30,7 @@ describe('MessageBoardComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItems: any;
   let mockAccessLogService: any;
+  let mockCoreService: any;
   let mockSpinner: jasmine.SpyObj<NgxSpinnerService>;
   let mockLoaderService: { isLoading: BehaviorSubject<boolean> };
 
@@ -98,6 +99,11 @@ describe('MessageBoardComponent', () => {
     mockAccessLogService = {
       addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(42)),
     };
+    mockCoreService = {
+      getFunctionDefn: jasmine
+        .createSpy('getFunctionDefn')
+        .and.returnValue(of({ Code: 'MBME', LogAccessEntryGenerically: true, LogAccessExitGenerically: true })),
+    };
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockModalService.onHidden = new EventEmitter<any>();
     mockRouter = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
@@ -140,6 +146,7 @@ describe('MessageBoardComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: CoreService, useValue: mockCoreService },
         { provide: LoaderService, useValue: mockLoaderService },
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: BsModalService, useValue: mockModalService },
@@ -232,6 +239,24 @@ describe('MessageBoardComponent', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       fixture.detectChanges();
       expect(component.hasMBALL()).toBeFalse();
+    });
+
+    it('should never request getAll=true on init for users without MBALL (API returns 401 for that scope)', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+      fixture.detectChanges();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, false, false
+      );
+      expect(mockMessageBoardService.getMessageBoardDefinitions).not.toHaveBeenCalledWith(
+        true, jasmine.anything(), jasmine.anything()
+      );
+    });
+
+    it('should request getAll=true on init for users with MBALL', () => {
+      fixture.detectChanges();
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        true, false, false
+      );
     });
 
     it('should populate messages after successful load', () => {
@@ -444,26 +469,166 @@ describe('MessageBoardComponent', () => {
   });
 
   describe('ACCESS LOG', () => {
-    it('should log an entry Access row on init and capture its id', () => {
+    const loggedRows = () => mockAccessLogService.addAuditLog.calls.allArgs().map((args: any[]) => args[0]);
+
+    it('should read the MBME function definition on init', () => {
+      fixture.detectChanges();
+
+      expect(mockCoreService.getFunctionDefn).toHaveBeenCalledWith('MBME');
+    });
+
+    it('should log an entry row with no action under MBME even when routed as MBALL', () => {
       fixture.detectChanges();
 
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
-      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-      expect(logged.FunctionCode).toBe('MBALL');
-      expect(logged.EntryLog).toBeTrue();
-      expect(logged.OID).toBe(0);
+      expect(loggedRows()[0]).toEqual(
+        jasmine.objectContaining({
+          FunctionCode: 'MBME',
+          Action: null,
+          EntryLog: true,
+          DataSaved: false,
+          OID: 0,
+          GenericID: null,
+          PatientOID: 0,
+          EncounterOID: 0,
+          NonPatientName: '',
+        })
+      );
       expect(component['accessLogId']).toBe(42);
     });
 
-    it('should log an exit row on destroy, closing out the entry id', () => {
+    it('should log an unsaved exit row on destroy, closing out the entry id', () => {
       fixture.detectChanges();
       fixture.destroy();
 
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
-      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-      expect(logged.FunctionCode).toBe('MBALL');
-      expect(logged.EntryLog).toBeFalse();
-      expect(logged.OID).toBe(42);
+      expect(loggedRows()[1]).toEqual(
+        jasmine.objectContaining({
+          FunctionCode: 'MBME',
+          Action: null,
+          EntryLog: false,
+          DataSaved: false,
+          OID: 42,
+        })
+      );
+    });
+
+    it('should close the entry as saved and open a new entry when a message is saved', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.and.returnValue(of(43));
+
+      messageBoardSaved.next();
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(3);
+      expect(rows[1]).toEqual(
+        jasmine.objectContaining({ FunctionCode: 'MBME', Action: null, EntryLog: false, DataSaved: true, OID: 42 })
+      );
+      expect(rows[2]).toEqual(
+        jasmine.objectContaining({ FunctionCode: 'MBME', Action: null, EntryLog: true, DataSaved: false, OID: 0 })
+      );
+      expect(component['accessLogId']).toBe(43);
+    });
+
+    it('should close the post-save entry as unsaved on destroy', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.and.returnValue(of(43));
+      messageBoardSaved.next();
+
+      fixture.destroy();
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(4);
+      expect(rows[3]).toEqual(jasmine.objectContaining({ EntryLog: false, DataSaved: false, OID: 43 }));
+    });
+
+    it('should close the post-save entry when its id arrives after destroy', () => {
+      fixture.detectChanges();
+      const pendingEntry = new Subject<number>();
+      mockAccessLogService.addAuditLog.and.returnValue(pendingEntry);
+      messageBoardSaved.next();
+
+      fixture.destroy();
+      expect(loggedRows().length).toBe(3);
+
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      pendingEntry.next(43);
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(4);
+      expect(rows[3]).toEqual(
+        jasmine.objectContaining({ FunctionCode: 'MBME', Action: null, EntryLog: false, DataSaved: false, OID: 43 })
+      );
+    });
+
+    it('should close the initial entry when its id arrives after destroy', () => {
+      const pendingEntry = new Subject<number>();
+      mockAccessLogService.addAuditLog.and.returnValue(pendingEntry);
+      fixture.detectChanges();
+
+      fixture.destroy();
+      expect(loggedRows().length).toBe(1);
+
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      pendingEntry.next(42);
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(2);
+      expect(rows[1]).toEqual(jasmine.objectContaining({ EntryLog: false, DataSaved: false, OID: 42 }));
+    });
+
+    it('should not close a late entry id when the user logged out before it arrived', () => {
+      const pendingEntry = new Subject<number>();
+      mockAccessLogService.addAuditLog.and.returnValue(pendingEntry);
+      fixture.detectChanges();
+      mockAuthService.isUserLoggedIn.and.returnValue(false);
+      mockAuthService.loggedIn = false;
+
+      fixture.destroy();
+      pendingEntry.next(42);
+
+      expect(loggedRows().length).toBe(1);
+    });
+
+    it('should not log anything when the definition disables entry logging', () => {
+      mockCoreService.getFunctionDefn.and.returnValue(
+        of({ Code: 'MBME', LogAccessEntryGenerically: false, LogAccessExitGenerically: true })
+      );
+      fixture.detectChanges();
+      messageBoardSaved.next();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not log exit rows when the definition disables exit logging', () => {
+      mockCoreService.getFunctionDefn.and.returnValue(
+        of({ Code: 'MBME', LogAccessEntryGenerically: true, LogAccessExitGenerically: false })
+      );
+      fixture.detectChanges();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(loggedRows()[0].EntryLog).toBeTrue();
+    });
+
+    it('should not log anything when the function definition fails to load', () => {
+      mockCoreService.getFunctionDefn.and.returnValue(throwError(() => new Error('defn failed')));
+      fixture.detectChanges();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not log a row when a message is deleted', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.calls.reset();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' } } as any);
+
+      component.deleteMessage(mockDefinitions.Definitions[0] as any);
+      mockModalService.onHidden.emit();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should not log an exit row when no entry id was ever captured', () => {
@@ -500,16 +665,31 @@ describe('MessageBoardComponent', () => {
       );
     });
 
-    it('should fetch all messages then narrow client-side when filter is sentToYou', () => {
+    it('should request sentToYou from the server when filter is sentToYou', () => {
       mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
       component.onFilterChange('sentToYou');
+      // AB#1766490: filtering is now resolved server-side via the sentToYou flag
+      // (getAll=false, sentToYou=true) instead of fetching all and narrowing client-side.
       expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
-        true, false, false
+        false, true, false
       );
-      // Only SendToAll=true message passes the sentToYou client-side filter (user OID 100, no
-      // matching recipient on message 2)
-      expect(component.messages().length).toBe(1);
-      expect(component.messages()[0].Subject).toBe('Test Message 1');
+    });
+
+    it('should request neither getAll nor sentToYou when filter is sentByYou', () => {
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onFilterChange('sentByYou');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, false, false
+      );
+    });
+
+    it('should pass includeExpired through with sentToYou', () => {
+      component.selectedFilter.set('sentToYou');
+      mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
+      component.onIncludeExpiredChange(true);
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, true, true
+      );
     });
 
     it('should update includeExpired and reload', () => {
@@ -609,7 +789,10 @@ describe('MessageBoardComponent', () => {
       expect(component.messages().length).toBe(2);
     });
 
-    it('should exclude messages where user is neither SendToAll nor a listed recipient for sentToYou', () => {
+    it('should render the server-filtered set for sentToYou without client-side recipient narrowing', () => {
+      // AB#1766490: the Cache server method now returns only messages sent to the current
+      // user, so the component no longer narrows by recipient OID client-side. Every
+      // (non-expired) definition the server returns is displayed as-is.
       mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
         Definitions: [
           {
@@ -619,10 +802,10 @@ describe('MessageBoardComponent', () => {
             Recipients: [],
           },
           {
-            Subject: 'Targeted Other',
+            Subject: 'Targeted To Me',
             EndDate: '12/31/2099',
             SendToAll: false,
-            Recipients: [{ Recipient: { OID: 999 } }],
+            Recipients: [{ Recipient: { OID: 100 } }],
           },
         ],
       }));
@@ -630,8 +813,10 @@ describe('MessageBoardComponent', () => {
       component.includeExpired.set(false);
       component.loadMessages();
 
-      expect(component.messages().length).toBe(1);
-      expect(component.messages()[0].Subject).toBe('Broadcast');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, true, false
+      );
+      expect(component.messages().length).toBe(2);
     });
   });
 

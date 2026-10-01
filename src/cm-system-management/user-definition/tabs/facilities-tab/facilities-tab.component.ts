@@ -1,15 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, Input, computed, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { UserDefinitionLookupItem, UserDefnRecord } from 'src/cm-model/user-definition';
+import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
 import {
   FacilityAccessColumnKey,
   FacilityAccessGridComponent,
   PermissionAccessAllFlags,
   PermissionAccessSelection,
-} from 'src/cm-core/system-security/public_api';
-import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { UserDefinitionLookupItem, UserDefnRecord } from 'src/cm-model/user-definition';
-import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
+} from './facility-access-grid/facility-access-grid.component';
 
 /**
  * Tab 3 — **Facilities**. Shared with Role Definition (18.22).

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
-import { AccessLogAction, PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, PatMergeInfo, UIUXLockStatus } from 'projects/cm-midas-api';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -19,12 +19,14 @@ import { MergePatientState } from '../../models/patient-data-management-tab';
 import { emptyMergePatientState, MergePatientTabComponent } from './merge-patient-tab.component';
 import {
   CONFIRM_MERGE_HEADER,
+  MERGE_PATIENT_LOCKED_TITLE,
   MERGE_PATIENT_TITLE,
   MERGE_SUCCEEDED_HEADER,
   NO_DESTINATION_SELECTED_MESSAGE,
   NO_PATIENTS_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
   SAME_PATIENT_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-patient.constants';
 
 /**
@@ -37,10 +39,11 @@ import {
  * confirm-then-merge flow.
  *
  * The emphasis is the behaviour that cannot be seen by reading the template: picking either patient runs
- * NO check at all; clicking Merge runs, in order, the `MPT`/`MENC` record-lock check (never a take), then
- * the D-12 Patient-Explorer-open refusal, then the CF-008 confirm — each gate named with the legacy
- * `PatEncMerge.vb` wording — plus the source-before-destination enable chain, the CF-024 refusal messages
- * for every failed precondition, and the no-PHI shape of the persisted state.
+ * NO check at all; clicking Merge runs, in order, the D-12 Patient-Explorer-open refusal, then the CF-008
+ * confirm — each gate named with the legacy `PatEncMerge.vb` wording — plus the source-before-destination
+ * enable chain, the CF-024 refusal messages for every failed precondition, and the no-PHI shape of the
+ * persisted state. The `MPT`/`MENC` record-lock check is handled server-side; the server returns an error
+ * in the API response when either patient is locked, which is shown directly to the user.
  */
 describe('MergePatientTabComponent', () => {
   let component: MergePatientTabComponent;
@@ -114,7 +117,9 @@ describe('MergePatientTabComponent', () => {
   };
 
   const mockAccessLogService = {
-    setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.returnValue({ Action: AccessLogAction.Access } as any),
+    setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.callFake((action: AccessLogAction) => {
+      return { Action: action } as any;
+    }),
     addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
   };
 
@@ -199,7 +204,9 @@ describe('MergePatientTabComponent', () => {
     mockRouter.navigate.calls.reset();
 
     mockAccessLogService.setAccessLogAction.calls.reset();
-    mockAccessLogService.setAccessLogAction.and.returnValue({ Action: AccessLogAction.Access } as any);
+    mockAccessLogService.setAccessLogAction.and.callFake((action: AccessLogAction) => {
+      return { Action: action } as any;
+    });
     mockAccessLogService.addAuditLog.calls.reset();
     mockAccessLogService.addAuditLog.and.returnValue(of(1));
 
@@ -329,11 +336,30 @@ describe('MergePatientTabComponent', () => {
     });
   });
 
-  describe('DESTINATION PICK — Record to keep, can be picked in any order', () => {
-    it('should open the lookup even when no source patient is picked (selection order is flexible)', () => {
+  describe('DESTINATION PICK — Record to keep, only after the Duplicate record (AB#1767619)', () => {
+    it('should refuse with SELECT_DUPLICATE_FIRST_MESSAGE, without opening the lookup, when no source is picked', () => {
       component.openDestinationPatientLookup();
 
-      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(mockBsModalService.show).toHaveBeenCalledTimes(1);
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
+      expect(lastMessageArgs().message).toBe(SELECT_DUPLICATE_FIRST_MESSAGE);
+      expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    it('should not apply a stray lookup result after refusing (no lookup subscription is armed)', () => {
+      component.openDestinationPatientLookup();
+      emitLookupResult({ OID: 200, Name: 'Richards,Irv' });
+
+      expect(component.destinationPatientOID()).toBe(0);
+      expect(mockPatMerge.getPatient).not.toHaveBeenCalled();
+    });
+
+    it('should open the "Record to keep" lookup once a source patient is picked', () => {
+      pickSource();
+      mockBsModalService.show.calls.reset();
+
+      component.openDestinationPatientLookup();
+
       expect(mockBsModalService.show).toHaveBeenCalledWith(
         jasmine.anything(),
         jasmine.objectContaining({
@@ -357,15 +383,14 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should set the destination OID and load its card without checking anything', () => {
-
+      pickSource();
       pickDestination();
 
       expect(component.destinationPatientOID()).toBe(200);
       expect(mockPatMerge.getPatient).toHaveBeenCalledWith(200);
       expect(component.destinationPatient()?.patientName).toBe('Richards,Irv');
       expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
-      // canMerge() is false because source is not picked yet (both patients required)
-      expect(component.canMerge()).toBeFalse();
+      expect(component.canMerge()).toBeTrue();
     });
 
     it('should refuse a lookup result carrying no patient', () => {
@@ -542,8 +567,9 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should explain a missing source when only destination is selected', () => {
-      // Only destination selected, source missing
-      pickDestination(200);
+      // Only destination selected, source missing — reachable via a pill restore, not the picker
+      // (which now refuses a destination pick before a source, AB#1767619).
+      component.destinationPatientOID.set(200);
 
       component.mergePatient();
 
@@ -606,9 +632,9 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_LOCKED_TITLE);
       expect(lastMessageArgs().message).toBe(
-        'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: Richards,Irving before attempting this merge.'
+        'Close the other windows that are referencing Patient: Richards,Irving before attempting this procedure. Data could be corrupted or lost permanently.'
       );
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
       // Runs before any check that talks to the server — neither later gate should even start.
@@ -632,7 +658,8 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      expect(mockLockingService.lockCheck).toHaveBeenCalled();
+      // Falls through to the confirm modal since the pill references a different patient
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
     });
 
     it('should NOT refuse for a pill the user has already closed (isHidden true)', () => {
@@ -642,7 +669,8 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      expect(mockLockingService.lockCheck).toHaveBeenCalled();
+      // Falls through to the confirm modal since no open pills block the merge
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
     });
 
     it('should NOT refuse for a Patient Explorer (NAV) pill — that one gets its own Yes/No gate instead', () => {
@@ -652,8 +680,8 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      // Falls through past gate 0 into gate 1 (and, once that clears, gate 2's own Explorer Yes/No).
-      expect(mockLockingService.lockCheck).toHaveBeenCalled();
+      // Falls through past gate 0 into gate 1's Explorer Yes/No prompt
+      expect(lastMessageArgs().message).toContain('Patient Explorer window');
     });
 
     it('should show only "OK" — refusal only, never a Yes/No, for a non-Explorer pill', () => {
@@ -669,111 +697,7 @@ describe('MergePatientTabComponent', () => {
     });
   });
 
-  describe('MERGE — Gate 1: the MPT/MENC record-lock check, run fresh on every click', () => {
-    beforeEach(() => {
-      pickSource(100);
-      pickDestination(200);
-      mockBsModalService.show.calls.reset();
-    });
-
-    it('should check the MPT lock on both patients when Merge is clicked', () => {
-      component.mergePatient();
-
-      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MPT', 100);
-      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MPT', 200);
-    });
-
-    it('should also check the MENC lock on either side that has a current encounter', () => {
-      component.sourcePatient.set({ ...component.sourcePatient(), encounterOID: 123 } as never);
-      component.destinationPatient.set({ ...component.destinationPatient(), encounterOID: 456 } as never);
-
-      component.mergePatient();
-
-      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MENC', 123);
-      expect(mockLockingService.lockCheck).toHaveBeenCalledWith('MENC', 456);
-    });
-
-    it('should NOT check an MENC lock for a side with no current encounter', () => {
-      component.mergePatient();
-
-      expect(mockLockingService.lockCheck).not.toHaveBeenCalledWith('MENC', jasmine.anything());
-    });
-
-    it('should set checkingMerge while the check is in flight and prevent re-entry', () => {
-      const pending = new Subject<UIUXLockStatus>();
-      mockLockingService.lockCheck.and.returnValue(pending);
-
-      component.mergePatient();
-
-      expect(component.checkingMerge()).toBeTrue();
-      // Button stays enabled (canMerge returns true) but method guards against re-entry
-      expect(component.canMerge()).toBeTrue();
-
-      // Attempt to merge again while checking - should be blocked by the method guard
-      mockLockingService.lockCheck.calls.reset();
-      component.mergePatient();
-      expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
-
-      pending.next(notLocked);
-      pending.complete();
-
-      expect(component.checkingMerge()).toBeFalse();
-      expect(component.canMerge()).toBeTrue();
-    });
-
-    it('should refuse with the legacy "referencing windows" wording, naming the locked patient', () => {
-      mockLockingService.lockCheck.and.callFake((_globref: string, oid: number) =>
-        of(oid === 100 ? { Result: 'Locked', UserName: 'JSMITH' } : notLocked)
-      );
-
-      component.mergePatient();
-
-      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
-      expect(lastMessageArgs().message).toBe(
-        'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: Richards,Irving before attempting this merge.'
-      );
-      expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
-    });
-
-    it('should name the destination when IT is the side found locked', () => {
-      mockLockingService.lockCheck.and.callFake((_globref: string, oid: number) =>
-        of(oid === 200 ? { Result: 'Locked', UserName: 'JSMITH' } : notLocked)
-      );
-
-      component.mergePatient();
-
-      expect(lastMessageArgs().message).toContain('Patient: Richards,Irv ');
-    });
-
-    it('should treat anything other than "Not Locked" as contention, not just "Locked"', () => {
-      mockLockingService.lockCheck.and.returnValue(of({ Result: 'Form is Locked', UserName: 'JSMITH' }));
-
-      component.mergePatient();
-
-      expect(lastMessageArgs().message).toContain('To protect against data corruption');
-    });
-
-    it('should NOT open the confirm modal when the lock check finds contention', () => {
-      mockLockingService.lockCheck.and.returnValue(of({ Result: 'Locked', UserName: 'JSMITH' }));
-
-      component.mergePatient();
-
-      expect(lastMessageArgs().title).not.toBe(CONFIRM_MERGE_HEADER);
-    });
-
-    it('should fail OPEN and proceed to the next gate when the check errors', () => {
-      mockLockingService.lockCheck.and.returnValue(throwError(() => new Error('boom')));
-
-      component.mergePatient();
-
-      // Falls through to the confirm modal (gate 2's Explorer check also passes, nothing open) rather than
-      // leaving the user stuck — the merge endpoint still enforces the real lock server-side at commit.
-      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_HEADER);
-      expect(component.checkingMerge()).toBeFalse();
-    });
-  });
-
-  describe('MERGE — Gate 2: Yes/No when a Patient Explorer pill is open, auto-close on Yes', () => {
+  describe('MERGE — Gate 1: Yes/No when a Patient Explorer pill is open, auto-close on Yes', () => {
     beforeEach(() => {
       pickSource(100);
       pickDestination(200);
@@ -992,6 +916,25 @@ describe('MergePatientTabComponent', () => {
       expect(succeeded).toHaveBeenCalled();
     });
 
+    it('should log a Modify entry after a successful merge (AB#1767077)', () => {
+      component.mergePatient();
+      answerConfirmWith(true, 'Merge');
+
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Modify, 0, jasmine.anything());
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          Action: AccessLogAction.Modify,
+          FunctionCode: MidasFunctions.MG,
+          PatientOID: 200, // destination patient (survived)
+          IncorrectPatientOID: 100, // source patient (merged away)
+          EncounterOID: 0,
+          EmployeeOID: 0,
+          EntryLog: false,
+          OID: 0,
+        })
+      );
+    });
+
     it('should show the server refusal message and keep the selections when Succeeded is false', () => {
       mockPatMerge.mergePatient.and.returnValue(of({ Succeeded: false, Message: 'Patients could not be merged.' }));
 
@@ -1000,6 +943,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(component.sourcePatientOID()).toBe(100);
       expect(component.destinationPatientOID()).toBe(200);
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_LOCKED_TITLE);
       expect(lastMessageArgs().message).toBe('Patients could not be merged.');
     });
 
@@ -1009,6 +953,7 @@ describe('MergePatientTabComponent', () => {
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_LOCKED_TITLE);
       expect(lastMessageArgs().message).toBe('The patients could not be merged.');
     });
 
@@ -1191,6 +1136,22 @@ describe('MergePatientTabComponent', () => {
       component.clearPatients();
 
       expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    // AB#1767619: nothing to clear, so no "Do you want to clear the data?" confirm.
+    it('should NOT show the confirmation modal when no patient is selected', () => {
+      component.clearPatients();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(component.hasAnySelection()).toBeFalse();
+    });
+
+    it('should show the confirmation modal when only the destination is selected', () => {
+      component.destinationPatientOID.set(200);
+
+      component.clearPatients();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
     });
 
     it('should show a confirmation modal and NOT reset until answered', () => {

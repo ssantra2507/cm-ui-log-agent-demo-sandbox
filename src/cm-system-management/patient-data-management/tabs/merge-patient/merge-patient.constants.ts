@@ -8,6 +8,9 @@
 /** Sidebar/modal title — also the title on every message modal this tab raises. */
 export const MERGE_PATIENT_TITLE = 'Merge Patient';
 
+/** Title for the lock/referencing windows error message. */
+export const MERGE_PATIENT_LOCKED_TITLE = 'Merge patient is locked';
+
 /** The "Clear" button's own Yes/No confirmation, before it resets the tab. */
 export const CLEAR_CONFIRM_TITLE = 'Do you want to clear the data?';
 export const CLEAR_CONFIRM_MESSAGE =
@@ -21,18 +24,24 @@ export const MERGE_SUCCEEDED_MESSAGE = 'Patients have been merged.';
 export const NO_PATIENTS_SELECTED_MESSAGE = 'Please select both a duplicate record and a record to keep before merging.';
 export const NO_SOURCE_SELECTED_MESSAGE = 'Please select a duplicate record to merge.';
 export const NO_DESTINATION_SELECTED_MESSAGE = 'Please select a record to keep.';
-export const SAME_PATIENT_MESSAGE = 'The duplicate record and record to keep must be different patients. Please select two different patients.';
+/**
+ * AB#1767619: shown when "Record to keep" is clicked before a duplicate record is picked. Matches the
+ * Merge Encounter sibling's own `SELECT_DUPLICATE_FIRST_MESSAGE` wording.
+ */
+export const SELECT_DUPLICATE_FIRST_MESSAGE = 'Please select \'Duplicate record\'';
+export const SAME_PATIENT_MESSAGE ='The duplicate record and record to keep must be different patients. Please select two different patients.';
 
 /**
- * Shown when clicking Merge finds either patient (or its current encounter) referenced by another open
- * window — the `MPT`/`MENC` lock check, run at that point rather than eagerly on pick. Wording matches
- * legacy `PatEncMerge.vb`'s own refusal so both clients say the same thing. `{name}` is replaced with
- * whichever patient's check came back locked.
+ * Shown when clicking Merge finds either patient (or its current encounter) is locked or referenced by
+ * another open window. This can happen when:
+ * 1. Another open pill in this session has the patient open (client-side check)
+ * 2. The server's merge API returns a lock error because another user/session has the patient locked
  *
- * This check runs BEFORE the merge API call to protect against data corruption.
+ * Wording matches legacy `PatEncMerge.vb`'s own refusal so both clients say the same thing. `{name}` is
+ * replaced with whichever patient's name.
  */
 export const REFERENCING_WINDOWS_MESSAGE =
-  'To protect against data corruption, please close all other Midas+ windows and forms that are referencing Patient: {name} before attempting this merge.';
+  'Close the other windows that are referencing Patient: {name} before attempting this procedure. Data could be corrupted or lost permanently.';
 
 /**
  * Shown when clicking Merge finds either the source or destination patient is currently selected in

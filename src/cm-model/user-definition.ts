@@ -203,7 +203,8 @@ export interface UserDefnRecord extends IDEntity {
   CommCaseMgmtRestrictions: UserDefnCommCaseMgmtRestriction[];
   /** Populated only in the Role context (18.22 Role Definition); carried so it is never dropped. */
   RoleUsers: UserDefnRoleUser[];
-  Context: number;
+  /** Context: 'U' = User, 'R' = Role. Distinguishes User Definition from Role Definition records. */
+  Context: 'U' | 'R';
   Product: string;
   DateCopyrightLastDisplayed: string;
   FailedLoginAttempts: string;
@@ -312,6 +313,20 @@ export const USER_DEFINITION_TABS: readonly UserDefinitionTabDescriptor[] = [
 ] as const;
 
 /**
+ * Role Definition uses the same tabs as User Definition, but Tab 1 is labeled "Users" instead of "User".
+ * Since the TabId enum values must be unique, we alias UserDefinitionTabId.User as "Users" in the descriptor.
+ */
+export const ROLE_DEFINITION_TABS: readonly UserDefinitionTabDescriptor[] = [
+  { id: UserDefinitionTabId.User, label: 'Users' },
+  { id: UserDefinitionTabId.System, label: 'System' },
+  { id: UserDefinitionTabId.Facilities, label: 'Facilities' },
+  { id: UserDefinitionTabId.Payers, label: 'Payers' },
+  { id: UserDefinitionTabId.Indicators, label: 'Indicators/Focus' },
+  { id: UserDefinitionTabId.Worklist, label: 'Worklist' },
+  { id: UserDefinitionTabId.EmailGroups, label: 'E-mail Groups' },
+] as const;
+
+/**
  * The screen's model. `ModuleComponent<T extends IDEntity, ...>` needs `OID` / `LockID` / `LockMessage`,
  * and unlike System Security all three are real here: one record, one OID, one lock.
  */
@@ -343,6 +358,19 @@ export interface UserDefinitionStorageEntity extends PillEntity {
   lockMessageShown: boolean;
   /** The plaintext the user typed, if any — otherwise a restore would silently discard it. */
   newPassword: string | null;
+  /**
+   * Whether the Password field had already been blurred (and so could already be showing a `lengthRange`
+   * error) when the pill lost focus — otherwise a round-trip restores the typed value but drops the error
+   * it had already earned, since a freshly-constructed control starts unblurred.
+   */
+  passwordBlurred: boolean;
+  /**
+   * Mirrors the component's own `nameDuplicateConfirmed`/`lastAcceptedName` — a soft "Name already exists"
+   * info line is not a `FormControl` error, so it is not covered by the form value being restored and must
+   * be round-tripped explicitly or a pill switch silently drops it.
+   */
+  nameDuplicateConfirmed: boolean;
+  lastAcceptedName: string;
   /**
    * Whether the Comments side panel was open when the pill lost focus, so switching pills and coming back
    * re-opens it instead of dropping the panel (and with it the comment being typed). Same field, same

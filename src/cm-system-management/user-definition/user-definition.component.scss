@@ -121,8 +121,8 @@ cm-user-definition {
     display: grid;
     grid-template-columns:
       [name-start] minmax(10rem, 15rem) [name-end userId-start] minmax(6.5rem, 9rem) [userId-end password-start]
-      minmax(8rem, 10rem) [password-end employee-start] minmax(9rem, 12rem) [employee-end provider-start]
-      minmax(8rem, 10rem) [provider-end checkbox-start] auto [checkbox-end actions-start] 1fr [actions-end];
+      minmax(8rem, 10rem) [password-end employee-start] minmax(13rem, 17rem) [employee-end provider-start]
+      minmax(12rem, 15rem) [provider-end checkbox-start] auto [checkbox-end actions-start] 1fr [actions-end];
     grid-template-rows: [inputs] auto [errors] auto;
     column-gap: 0.75rem;
     align-items: end; /* Aligns all row 1 items (inputs, checkbox, buttons) at their bottom edge */
@@ -170,8 +170,18 @@ cm-user-definition {
     &--userId {
       grid-column: userId;
     }
+    /*
+     * Password's column (minmax(8rem, 10rem)) is sized for the input, not for its own error text — "Password
+     * must be between X and Y characters in length" is longer than Name's/UserID's messages, so it wrapped
+     * to two lines while they stayed on one, growing the shared `errors` grid row and breaking the
+     * side-by-side alignment every other field's single-line message sits at. `overflow: visible` here plus
+     * `white-space: nowrap` on the message itself (below) lets the text run on in one line past the
+     * password column's right edge, into the Employee column's error cell — which is always empty — instead
+     * of wrapping or being clipped.
+     */
     &--password {
       grid-column: password;
+      overflow: visible;
     }
     &--employee {
       grid-column: employee;
@@ -190,6 +200,11 @@ cm-user-definition {
   .user-definition__field-invalid-info {
     display: block;
     padding: 0.25rem 0 0.5rem;
+  }
+
+  /* Keeps Password's longer "must be between X and Y characters" message on one line — see --password above. */
+  .user-definition__grid-error--password .user-definition__field-invalid-info {
+    white-space: nowrap;
   }
 
   /*
@@ -482,6 +497,15 @@ cm-user-definition {
     }
   }
 
+  /* Role context - shorter header (no Password field, no Locked Out checkbox) */
+  &.user-definition-page--role {
+    cm-user-definition-user-tab {
+      cm-access-grid .access-grid__body {
+        height: calc(100vh - 30.5rem);
+      }
+    }
+  }
+
   /* Facilities and Payers tabs - use permission-grid, simpler layout */
   cm-user-definition-facilities-tab,
   cm-user-definition-payers-tab {
@@ -608,6 +632,18 @@ cm-user-definition {
     font-weight: 600;
     color: var(--alloy-alias-color-text-strong);
     font-size: 0.875rem;
+  }
+
+  /*
+   * User tab's Privacy Profile / E-mail Address / checkbox row — a same-height empty spacer, mirrored into
+   * every OTHER column in the row only while E-mail's validation message is actually showing (each column's
+   * own `@if (hasError(...))` in user-tab.component.html). The design (image: Privacy Profile + E-mail +
+   * both checkboxes flush on one line) has no gap when there's no error, so this can't be an always-present
+   * reserved slot — it has to track E-mail's error state so the WHOLE row (not just the E-mail column)
+   * grows by the same amount together, keeping `align-items-end` flush across all four columns either way.
+   */
+  .user-tab-reserved-error {
+    min-height: 1.5rem;
   }
 
   /* Shared inline checkbox for all tabs — plain input+label so it sits on the input baseline, reuse this instead of sympl-check-box. */

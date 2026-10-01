@@ -301,9 +301,8 @@ export class UserDefinitionService {
       AllReportingOrganizations: response?.AllReportingOrganizations === true,
       CommCaseMgmtRestrictions: this.mapTermList(response?.CommCaseMgmtRestrictions, 'CommCaseMgmtRestriction'),
       Comments: response?.Comments ?? '',
-      // Wire `Context` is the generated string enum ('User'|'Role'); the app model keeps the legacy
-      // `ServerClasses.Context` ordinal (User=0, Role=1, unvalued VB Enum) it has always used.
-      Context: response?.Context === 'Role' ? 1 : 0,
+      // Wire `Context` is the generated enum ('User'|'Role'); app model uses 'U'|'R'.
+      Context: response?.Context === 'Role' ? 'R' : 'U',
       Dashboards: this.mapTermList(response?.Dashboards, 'Dashboard'),
       DateCopyrightLastDisplayed: response?.DateCopyrightLastDisplayed ?? '',
       EMailAddress: response?.EMailAddress ?? '',

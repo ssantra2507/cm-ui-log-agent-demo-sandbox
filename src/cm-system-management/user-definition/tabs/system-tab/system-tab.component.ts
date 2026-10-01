@@ -14,13 +14,13 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { SystemSecurityTreeComponent } from 'src/cm-core/system-security/public_api';
 import {
   UserDefnRecord,
   UserDefnSystemSecurity,
   UserDefnTreeNodeDefinition,
 } from 'src/cm-model/user-definition';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
+import { SystemSecurityTreeComponent } from './system-security-tree/system-security-tree.component';
 
 /**
  * Tab 2 — **System**. Shared in structure with Role Definition (18.22), which renders the same two

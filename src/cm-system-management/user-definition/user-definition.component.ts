@@ -19,6 +19,7 @@ import {
   UntypedFormGroup,
   ValidationErrors,
   Validators,
+  ValidatorFn,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, timer } from 'rxjs';
@@ -28,7 +29,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, Dashboard, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, Dashboard, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -36,13 +37,13 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { SYSTEM_MANAGER_SECURITY_OID } from 'src/cm-core/system-security/public_api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import {
   DictTermRef,
+  ROLE_DEFINITION_TABS,
   USER_DEFINITION_TABS,
   UserDefinitionEntity,
   UserDefinitionLookup,
@@ -67,6 +68,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
+import { SYSTEM_MANAGER_SECURITY_OID } from './tabs/system-tab/system-security-tree/system-security-tree.component';
 import { UserDefinitionEmailGroupsTabComponent } from './tabs/email-groups-tab/email-groups-tab.component';
 import { UserDefinitionFacilitiesTabComponent } from './tabs/facilities-tab/facilities-tab.component';
 import { UserDefinitionIndicatorsTabComponent } from './tabs/indicators-tab/indicators-tab.component';
@@ -157,7 +159,8 @@ export class UserDefinitionComponent
 {
   readonly testIds = UserDefinitionTestIds.detail;
   readonly TabId = UserDefinitionTabId;
-  readonly allTabs = USER_DEFINITION_TABS;
+  protected readonly context = signal<'U' | 'R'>('U');
+  readonly allTabs = computed(() => (this.context() === 'U' ? USER_DEFINITION_TABS : ROLE_DEFINITION_TABS));
   readonly excludedTreeBranches = EXCLUDED_TREE_BRANCHES;
 
   protected readonly activeTabId = signal<UserDefinitionTabId>(USER_DEFINITION_TABS[0].id);
@@ -174,10 +177,12 @@ export class UserDefinitionComponent
 
   /** The dictionary-backed pick lists, one signal per surface. */
   protected readonly roles = signal<UserDefinitionLookupItem[]>([]);
+  protected readonly users = signal<UserDefinitionLookupItem[]>([]); // For Role context (Users tab)
   protected readonly dashboards = signal<UserDefinitionLookupItem[]>([]);
 
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
   protected readonly selectedRoleOIDs = signal<number[]>([]);
+  protected readonly selectedUserOIDs = signal<number[]>([]); // For Role context (Users tab)
   protected readonly selectedDashboardOIDs = signal<number[]>([]);
 
   /** Loading state to prevent timing issues between reference data and user data loading. */
@@ -207,6 +212,10 @@ export class UserDefinitionComponent
 
   private userOID = 0;
   private copyFromOID = 0;
+  /** The `dup` matrix param — see role-definition-list.component.ts's duplicateRole / user-definition-list.component.ts's duplicateUser for why this exists. */
+  private dupNonce = 0;
+  /** The `new` matrix param — see role-definition-list.component.ts's createRole / user-definition-list.component.ts's createUser for why this exists. */
+  private newNonce = 0;
   private lockId = 0;
   private lockMessageShown = false;
   private loaded = false;
@@ -233,17 +242,34 @@ export class UserDefinitionComponent
    */
   private newPassword: string | null = null;
 
-  /** True after Deactivate, so the footer offers the reactivation affordance instead. */
-  protected readonly showActivateHint = signal(false);
+  /**
+   * Dedicated "has the user left the Password field at least once" flag, deliberately **not** read off
+   * `Password.touched`: `UIControlComponent.runChange()` (uicontrol.component.ts) calls `onTouchedFn()` on
+   * every keystroke, not just on blur, so Angular's own `touched` goes true the instant typing starts —
+   * using it as the on-blur gate meant the length error flashed mid-type instead of waiting for blur. Set
+   * only from {@link onPasswordBlur}, reset on a fresh {@link patchForm}, and round-tripped through the
+   * pill's session storage the same way {@link newPassword} is, so a pill switch does not silently drop an
+   * already-surfaced error.
+   */
+  private passwordBlurred = false;
+
+  /**
+   * Password min/max length (plus complexity/expiration, unused here) from System Security > Security
+   * Definition (`SecurityDefn.MinNumberChars`/`MaxNumberChars`). Fetched once per `ngOnInit` via the same
+   * `AuthenticationService.getPasswordInfo()` call `changepassword.component.ts` uses — an `AllowAnonymous`,
+   * server-cached endpoint, so no `[RequiredPermissions(SD)]` gate to worry about for a user who can only
+   * reach User Definition.
+   */
+  private passwordSecurityDefn: SecurityDefn | null = null;
 
   /**
    * True only while this record has never been saved. `UserDefnGet(0)` allocates a real, non-zero OID for
    * a brand-new record too (see {@link loadUser}'s doc comment) — legacy's own Add path takes the lock the
    * same way an existing row does — so `userOID > 0` cannot tell "new" apart from "existing". A blank
    * `UserID` on load sets {@link isDeactivated} `true` for both a genuinely deactivated existing user AND
-   * an unsaved new one (:3282-3288's test is symmetric), which otherwise leaks the Activate affordance —
-   * "type a User ID back in" — onto a record that was never active to begin with. Flips to `false` the
-   * first time a save succeeds (see {@link afterSave}).
+   * an unsaved new one (:3282-3288's test is symmetric) — distinguishing the two matters for
+   * {@link logAccessOnSave}'s Create/Modify test. Flips to `false` the first time a save succeeds (see
+   * {@link afterSave}).
    */
   protected isNewRecord = false;
 
@@ -270,23 +296,26 @@ export class UserDefinitionComponent
   private lastCommentStatus = false;
 
   protected readonly activeTabDescriptor = computed<UserDefinitionTabDescriptor | undefined>(() =>
-    this.allTabs.find((tab) => tab.id === this.activeTabId())
+    this.allTabs().find((tab) => tab.id === this.activeTabId())
   );
 
   /**
-   * Deactivate is offered only for a saved, currently-active record in edit mode. Legacy's
-   * `btnAddActDeact` shows "Deactivate" only once `dicDesc.OID <> 0` (:3632-3638) and disables it outright
-   * on an already-deactivated record (:3288). A `computed()`, not a getter — the standards forbid a
-   * template-bound getter doing real work.
+   * Deactivate is offered for any saved record in edit mode — including an already-deactivated one.
+   * Legacy's `btnAddActDeact` shows "Deactivate" once `dicDesc.OID <> 0` (:3632-3638) and, on an
+   * already-deactivated record, **disables** it rather than hiding it (`btnAddActDeact.Enabled = False`,
+   * :3288-3289) — the button stays visible, just inert. {@link isDeactivated} drives that `disabled`
+   * state directly in the template rather than being folded into this visibility check, so the two match
+   * legacy's own Visible/Enabled split instead of collapsing both into one hide/show condition.
+   * A `computed()`, not a getter — the standards forbid a template-bound getter doing real work.
+   *
+   * Reads {@link isDeactivated} unconditionally first purely as a reactivity anchor — same reasoning as
+   * `pageTitle`/`isPasswordRequired` below: `userOID`/`isInquiryMode` are plain fields, not signals, so a
+   * `computed()` reading only those two would never re-track and would stay stuck at whatever it first
+   * evaluated to (typically `false`, before `loadUser()` resolves) for the rest of the record's lifetime.
    */
   protected readonly showDeactivate = computed(() => {
-    // Read isDeactivated() unconditionally first — same reasoning as pageTitle/isPasswordRequired above.
-    // `userOID` is a plain field, so on a brand-new record the very first evaluation runs with userOID
-    // still 0 (before loadUser() resolves); `&&` short-circuiting there would skip this call entirely,
-    // and a computed() never re-tracks a signal it didn't read on a given run — leaving this permanently
-    // stuck at false even after isDeactivated later flips on save.
-    const deactivated = this.isDeactivated();
-    return !this.isInquiryMode && this.userOID > 0 && !deactivated;
+    this.isDeactivated();
+    return !this.isInquiryMode && this.userOID > 0;
   });
 
   /**
@@ -305,10 +334,12 @@ export class UserDefinitionComponent
    * `isDeactivated()` purely as a reactivity anchor: `userOID` itself is a plain field (set at
    * `loadUser`'s response, right alongside the `isDeactivated.set(...)` on the same line), not a signal,
    * so without a signal read inside, this `computed()` would never re-run once memoized.
+   * Context-aware: shows "User Definition" or "Role Definition" based on context.
    */
   protected readonly pageTitle = computed(() => {
     this.isDeactivated();
-    return this.userOID > 0 ? 'Edit User Definition' : 'Create User Definition';
+    const entity = this.context() === 'U' ? 'User' : 'Role';
+    return this.userOID > 0 ? `Edit ${entity} Definition` : `Create ${entity} Definition`;
   });
 
   constructor(
@@ -381,11 +412,21 @@ export class UserDefinitionComponent
 
     const cv = this.customValidators;
 
+    const isRole = this.context() === 'R';
+
     return this.fb.group({
       Header: this.fb.group({
         // Legacy runs MandatoryValidator over Name and UserID (and clears both when deactivating).
-        // Name also requires "Last,First" format per validate.vb:181-206 ValidateField.Name()
-        Name: ['', [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()]],
+        // Name validation is context-aware:
+        // - User context: requires "Last,First" format per validate.vb:181-206 ValidateField.Name()
+        // - Role context: no comma allowed (legacy: "no commas allowed in role names to distinguish
+        //   them from user names, which must have commas" - UserDefinition.vb around dicDesc validation)
+        Name: [
+          '',
+          isRole
+            ? [Validators.required, cv.noInvalidCacheCharacters()]
+            : [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()],
+        ],
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
         // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
         // than via modal on save.
@@ -444,8 +485,17 @@ export class UserDefinitionComponent
 
   /**
    * Control name -> tab index, so `processInvalidSave` can name the offending tab and switch to it.
-   * Header controls map to index 0: the header is always visible, so landing on the first tab is the
-   * closest thing to "where the bad field is".
+   *
+   * Header controls deliberately do **not** map onto tab index 0 (or any tab): the Name/UserID/Password/
+   * etc. card sits above the tabset, in its own section, and already carries its own inline error text and
+   * red border per field — it is not part of the "User" tab's content. Mapping them to 0 previously made
+   * every brand-new record (Name/UserID/Password all blank-and-required) light up the User tab's
+   * `si-alert-triangle` icon even though nothing inside that tab was actually invalid, which read as a
+   * false alarm. `-1` is not a key `tabsEnum` ever produces, so `getFirstInvalidField`'s
+   * `addInvalidTab(tabsEnum[-1], ...)` call resolves to `undefined` and is a no-op (`addInvalidTab`'s own
+   * `if (tabKey)` guard) — a header-only invalid state never populates `invalidTabAndFields` and
+   * `isTabValid` stays true for every tab. Focus still lands on the bad header field regardless, via
+   * `appSelectFirstInvalid` (`focusInvalidField`, set in `completeSave`), not through this tab-indexing path.
    */
   protected override getTabReferences(): { ByField; ByTab? } {
     const byField: Record<string, number> = {};
@@ -455,10 +505,10 @@ export class UserDefinitionComponent
 
     const header = this.theForm.get('Header') as UntypedFormGroup;
     for (const controlName of Object.keys(header?.controls ?? {})) {
-      byField[controlName] = 0;
+      byField[controlName] = -1;
     }
 
-    this.allTabs.forEach((tab, index) => {
+    this.allTabs().forEach((tab, index) => {
       const group = this.tabForm(tab.id);
       for (const controlName of Object.keys(group?.controls ?? {})) {
         byField[controlName] = index;
@@ -495,11 +545,33 @@ export class UserDefinitionComponent
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
 
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.DP;
-    this.userOID = Number(this.route.snapshot.paramMap.get('UserOID') ?? 0) || 0;
+    // Set context based on function code: DP = User ('U'), ROLEDF = Role ('R')
+    this.context.set(this.functionCode === MidasFunctions.ROLEDF ? 'R' : 'U');
+    // Pill name/description and help lookups must reflect the context the route resolved to, not the
+    // constructor-time default — the same screen serves both /user-definition and /role-definition.
+    this.formName = this.context() === 'R' ? 'Role Definition' : 'User Definition';
+    // `UserOID` is normally a plain numeric OID (existing record) or `0` (brand-new, no nonce — e.g. a
+    // Favorite/mega-menu launch, which always re-focuses the one blank "new" pill rather than minting its
+    // own). The List page's own New/Duplicate actions instead encode a per-click nonce straight into this
+    // SAME segment as `new-<nonce>` / `dup-<copyFromOID>-<nonce>` — a plain `/`-delimited path segment, not
+    // a matrix param (`;new=`) or query param (`?new=`). A query param is stripped off `router.url` before
+    // the footer's pill-route comparison (`OpenComponent.getOrInitializePill` matches by route before
+    // componentKey), which made Create and Duplicate collide on the same pill — see
+    // role-definition-list.component.ts's `duplicateRole`. A matrix param survives that strip, but does NOT
+    // survive the footer's own `router.navigate([<the-whole-stored-route-as-one-string>])` call when a pill
+    // is reopened: Angular percent-encodes the `;` instead of matrix-parsing it, so the nonce is lost on
+    // revisit and a second, disconnected pill gets minted. A plain path segment has neither problem — it is
+    // ordinary path text, so it round-trips through every navigation call the same way an OID digit does.
+    const rawUserOID = this.route.snapshot.paramMap.get('UserOID') ?? '0';
+    const newMatch = /^new-(\d+)$/.exec(rawUserOID);
+    const dupMatch = /^dup-(\d+)-(\d+)$/.exec(rawUserOID);
+    this.userOID = newMatch || dupMatch ? 0 : Number(rawUserOID) || 0;
+    this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
+    this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
+    this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;
     // Captured from the ROUTE param, before `loadUser` overwrites `userOID` with the allocated OID — see
     // the field's own doc comment for why the allocated OID cannot be used for this test.
     this.isNewRecord = this.userOID === 0;
-    this.copyFromOID = Number(this.route.snapshot.queryParamMap.get('copyFrom') ?? 0) || 0;
 
     // CF-030: a system-level screen must drop any patient a previous pill left in the service.
     this.patientService.clearPatient();
@@ -523,6 +595,7 @@ export class UserDefinitionComponent
       this.referenceDataLoaded.set(false);
       this.userDataLoaded.set(false);
       this.selectedRoleOIDs.set([]);
+      this.selectedUserOIDs.set([]);
       this.selectedDashboardOIDs.set([]);
       this.loadReferenceData();
     } else if (hasRestoredReferenceData) {
@@ -531,6 +604,7 @@ export class UserDefinitionComponent
         (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
       const restoredUser = this.loadedUser ?? this.theData?.user;
       this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
+      this.selectedUserOIDs.set(oids(restoredUser?.RoleUsers ?? [], (row) => row.User));
       this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
       this.referenceDataLoaded.set(true); // Reference data was restored from storage
       this.userDataLoaded.set(true); // User data is restored, don't reload
@@ -540,12 +614,14 @@ export class UserDefinitionComponent
         (rows ?? []).map((row) => pick(row)?.OID ?? 0).filter((oid) => oid > 0);
       const restoredUser = this.loadedUser ?? this.theData?.user;
       this.selectedRoleOIDs.set(oids(restoredUser?.Roles ?? [], (row) => row.Role));
+      this.selectedUserOIDs.set(oids(restoredUser?.RoleUsers ?? [], (row) => row.User));
       this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
       this.userDataLoaded.set(true); // User data is restored, don't reload
       this.loadReferenceData(); // Need to fetch reference data
     }
 
     this.loadSecureCommentSettings();
+    this.loadPasswordSecurityDefn();
     this.registerForSidebarComments();
     this.subscribeToFormChanges();
 
@@ -598,6 +674,15 @@ export class UserDefinitionComponent
    * Non-patient pill / audit init — mirrors `SystemSecurityComponent.initializePageTracking`, skipping
    * `beforeOnInit`'s `getPatDemo` for OIDs this screen does not have.
    */
+  /** Pill name/description for an unsaved record: "Duplicate" when it was started via the row Duplicate
+   *  action (`copyFromOID` set), "New" for a plain Create — both land on `UserOID` 0, so the label is the
+   *  only user-visible cue distinguishing which action opened the pill.
+   */
+  private newRecordLabel(): string {
+    const noun = this.context() === 'R' ? 'Role' : 'User';
+    return this.copyFromOID > 0 ? `Duplicate ${noun}` : `New ${noun}`;
+  }
+
   protected initializePageTracking(): void {
     // The record is appended to the pill key so this view never shares a key with the LIST pill (the bare
     // `DP` that `GetPillKey` returns). Without it the detail opened *inside the list's pill*:
@@ -605,16 +690,34 @@ export class UserDefinitionComponent
     // `/user-definition/DP` — but it then fell through to the componentKey lookup and matched there.
     // `new` rather than `0` for an unsaved record, so this can also never collide with the key a mega-menu
     // or Favorites launch resolves through `Navigation`, which passes `patientOID = 0` at this
-    // FeatureLevel and must re-focus the list.
-    const recordKey = this.userOID > 0 ? `${this.userOID}` : 'new';
+    // FeatureLevel and must re-focus the list — that path carries no `new`/`dup` nonce, so it still
+    // resolves to the plain `new` key and re-focuses whatever blank pill is already open, unchanged.
+    //
+    // A Create or Duplicate started from the LIST page's own buttons, though, carries a nonce
+    // (`new`/`dup`) baked in by role-definition-list.component.ts / user-definition-list.component.ts
+    // specifically so each button click gets its OWN key: without it, two New clicks (or two Duplicate
+    // clicks on the same source) would both resolve to the same `new` / `new-copy-<copyFromOID>` key and
+    // the second click would silently re-open (and overwrite the unsaved edits in) the first one's pill.
+    const recordKey =
+      this.userOID > 0
+        ? `${this.userOID}`
+        : this.copyFromOID > 0
+          ? `new-copy-${this.copyFromOID}-${this.dupNonce}`
+          : this.newNonce > 0
+            ? `new-${this.newNonce}`
+            : 'new';
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${recordKey}`;
     // Route, not routeArr.join('/'): DefaultRoute ends in '/' and joining produces a double slash, which
-    // then never matches on a later pill lookup.
+    // then never matches on a later pill lookup. `copyFrom`/the nonce ride the `UserOID` path segment
+    // itself (`dup-<copyFromOID>-<nonce>`), so they stay part of this stripped route (unlike a query
+    // param) and keep Duplicate's route distinct from Create's — and because it's a plain path segment,
+    // not a matrix param, it also survives the footer's `router.navigate([route])` round-trip unchanged
+    // when the pill is reopened (a matrix param does not: see the `UserOID` parsing above in ngOnInit).
     const route = this.router.url.split('?')[0].split('#')[0];
 
     const fromStorage = this.getOrInitializePill({
       Name: this.formName,
-      Description: this.userOID > 0 ? '' : 'New User',
+      Description: this.userOID > 0 ? '' : this.newRecordLabel(),
       Route: route,
       componentKey,
     });
@@ -630,7 +733,14 @@ export class UserDefinitionComponent
       }
     }
 
-    this.updateMyFooter({ componentKey, description: this.loadedUser?.Name ?? 'New User' });
+    // Mirrors the Description guard just above: an existing record (userOID > 0) has no name to show
+    // until `loadUser()` resolves, and `newRecordLabel()` is only correct for an actually-new/duplicate
+    // record. Falling back to it here for an existing OID is what flashed "New User" on the pill before
+    // the real name arrived (`loadUser()`'s own `updateMyFooter` below overwrites it once loaded).
+    this.updateMyFooter({
+      componentKey,
+      description: this.loadedUser?.Name ?? (this.userOID > 0 ? '' : this.newRecordLabel()),
+    });
 
     if (!fromStorage) {
       // Access on first open only; a pill restore is not a new access (the Create/Modify/Access matrix).
@@ -671,6 +781,11 @@ export class UserDefinitionComponent
       this.selectedRoleOIDs.set(oids ?? []);
     });
 
+    // Keep selectedUserOIDs signal in sync when user checks/unchecks users (Role context)
+    this.subSink.sink = userTab.get('UserOIDs')?.valueChanges.subscribe((oids: number[]) => {
+      this.selectedUserOIDs.set(oids ?? []);
+    });
+
     // Keep selectedDashboardOIDs signal in sync when user checks/unchecks dashboards
     this.subSink.sink = userTab.get('DashboardOIDs')?.valueChanges.subscribe((oids: number[]) => {
       this.selectedDashboardOIDs.set(oids ?? []);
@@ -678,10 +793,13 @@ export class UserDefinitionComponent
   }
 
   private loadReferenceData(): void {
+    const isRole = this.context() === 'R';
+
     const lookup = (which: UserDefinitionLookup) =>
       this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
 
     // Dashboards use the dashboard service (cached from login), not a dictionary lookup
+    // Loaded for BOTH contexts: User context uses it, Role context uses it (UserDefinition.vb:3092)
     const dashboards$ = this.dashboardService.getDashboards().pipe(
       map((dashboards: Dashboard[]) =>
         dashboards.map(
@@ -700,7 +818,8 @@ export class UserDefinitionComponent
       securities: this.userDefinitionService.getSecurities(),
       treeDefinitions: this.userDefinitionService.getTreeDefinitions(),
       passwordOnly: this.userDefinitionService.hasPasswordSecurityOnly().pipe(catchError(() => of(false))),
-      roles: lookup(UserDefinitionLookup.Roles),
+      // For User context, load Roles; for Role context, load Users (same lookup, different filter)
+      rolesOrUsers: lookup(isRole ? UserDefinitionLookup.Users : UserDefinitionLookup.Roles),
       dashboards: dashboards$,
       facilities: lookup(UserDefinitionLookup.Facilities),
       payers: lookup(UserDefinitionLookup.Payers),
@@ -713,7 +832,13 @@ export class UserDefinitionComponent
         this.securities.set(data.securities?.SystemSecurities ?? []);
         this.treeDefinitions.set(data.treeDefinitions?.TreeNodeDefinition ?? []);
         this.hasPasswordSecurityOnly.set(data.passwordOnly);
-        this.roles.set(data.roles);
+        // Context-aware: rolesOrUsers is Roles for User context, Users for Role context
+        if (isRole) {
+          this.users.set(data.rolesOrUsers);
+        } else {
+          this.roles.set(data.rolesOrUsers);
+        }
+        // Dashboards used in BOTH contexts (User context and Role context per legacy UserDefinition.vb:3092)
         this.dashboards.set(data.dashboards);
         this.facilities.set(data.facilities);
         this.payers.set(data.payers);
@@ -755,6 +880,7 @@ export class UserDefinitionComponent
    */
   private loadUser(): void {
     // Page-level spinner removed - the tab-level spinner for roles/dashboards is sufficient
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
     const target = this.userDefinitionService.getUser(this.userOID);
     const source =
       this.copyFromOID > 0 ? this.userDefinitionService.getUser(this.copyFromOID) : of(null as UserDefnRecord | null);
@@ -777,7 +903,7 @@ export class UserDefinitionComponent
         this.patchForm(record);
         this.loaded = true;
         this.userDataLoaded.set(true);
-        this.updateMyFooter({ description: record.Name || 'New User' });
+        this.updateMyFooter({ description: record.Name || this.newRecordLabel() });
         this.cd?.detectChanges();
       },
       error: () => {
@@ -896,6 +1022,8 @@ export class UserDefinitionComponent
       (security) => security?.Security?.OID === SYSTEM_MANAGER_SECURITY_OID
     );
 
+    const isRole = this.context() === 'R';
+
     this.theForm.patchValue(
       {
         Header: {
@@ -915,7 +1043,9 @@ export class UserDefinitionComponent
           EMailAddress: user.EMailAddress,
           AllowUserToChangePassword: user.AllowUserToChangePassword,
           PatientLvlSecurity: user.PatientLvlSecurity,
-          RoleOIDs: oids(user.Roles, (row) => row.Role),
+          // Context-aware: User context populates RoleOIDs from Roles, Role context populates UserOIDs from RoleUsers
+          RoleOIDs: isRole ? [] : oids(user.Roles, (row) => row.Role),
+          UserOIDs: isRole ? oids(user.RoleUsers, (row) => row.User) : [],
           DashboardOIDs: oids(user.Dashboards, (row) => row.Dashboard),
         },
         [UserDefinitionTabId.System]: {
@@ -957,13 +1087,22 @@ export class UserDefinitionComponent
     );
 
     this.newPassword = null;
+    this.passwordBlurred = false;
     this.lastAcceptedName = user.Name ?? '';
     this.nameDuplicateConfirmed = false;
     this.applyPasswordMandatory();
     this.theForm.markAsPristine();
+    // `ModuleComponent.ngDoCheck` (modulecomponent.ts) only ever LATCHES the pill dirty — it sets
+    // `isDirty: true` whenever `theForm.dirty` ticks true but has no corresponding `false` branch, so any
+    // transient dirty tick during load (e.g. a lock/inquiry-mode conversion disabling the form after a
+    // control was briefly touched) leaves the pill permanently marked dirty for the rest of the session,
+    // same as `afterSave` already resets it below after a save. A fresh load/patch is the other moment the
+    // form is authoritatively clean, so it must reset the latch too, not just the form's own `pristine`.
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
 
     // Update signals for OnPush child components (User tab's access grids)
     this.selectedRoleOIDs.set(oids(user.Roles, (row) => row.Role));
+    this.selectedUserOIDs.set(oids(user.RoleUsers, (row) => row.User));
     this.selectedDashboardOIDs.set(oids(user.Dashboards, (row) => row.Dashboard));
 
     // Sort checkbox lists if reference data is already loaded (otherwise sort will happen when ref data loads)
@@ -1016,7 +1155,8 @@ export class UserDefinitionComponent
       return [...selected, ...unselected];
     };
 
-    // User tab: Roles and Dashboards
+    // User tab: context-aware
+    // User context: Roles and Dashboards
     const roleOIDs = oids(user.Roles, (row) => row.Role);
     console.log('[Sort] Roles - selected OIDs:', roleOIDs);
     console.log('[Sort] Roles - current list length:', this.roles().length);
@@ -1029,6 +1169,13 @@ export class UserDefinitionComponent
       this.roles.set(sorted);
     }
 
+    // Role context: Users assigned to this role
+    const userOIDs = oids(user.RoleUsers, (row) => row.User);
+    if (userOIDs.length > 0) {
+      this.users.set(sortBySelection(this.users(), userOIDs));
+    }
+
+    // Both contexts: Dashboards
     const dashboardOIDs = oids(user.Dashboards, (row) => row.Dashboard);
     if (dashboardOIDs.length > 0) {
       this.dashboards.set(sortBySelection(this.dashboards(), dashboardOIDs));
@@ -1064,19 +1211,64 @@ export class UserDefinitionComponent
    * (`## Target Outcome`, Header fields) calls for Password mandatory on **create** and optional on
    * **edit**, full stop, regardless of `NetworkID`/SSO. The create/edit split comes from `userOID`, not a
    * record, since deactivating an existing record must stay optional rather than flip back to mandatory.
+   *
+   * Role context never renders this control (template: `@if (context() === 'U')`) and never sends it
+   * (`buildPayload` always posts `Password: ''` for a Role) — roles have no password, so this logic runs
+   * for User context only. Without the guard, a brand-new Role (`userOID === 0`) got `Validators.required`
+   * on a control the user cannot see or fill, so `theForm` stayed invalid and Save failed with "One or more
+   * problems found" and no visible field error. The control's only other validator — `noInvalidCacheCharacters()`,
+   * set once in `getReactiveForm` — is harmless left alone: the field is never rendered or touched for a Role.
    */
   private applyPasswordMandatory(): void {
+    if (this.context() === 'R') {
+      return;
+    }
     const control = this.headerForm?.get('Password');
     if (!control) {
       return;
     }
     const required = this.userOID === 0;
-    control.setValidators(
-      required
-        ? [Validators.required, this.customValidators.noInvalidCacheCharacters()]
-        : [this.customValidators.noInvalidCacheCharacters()]
-    );
+    const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
+    if (this.passwordSecurityDefn) {
+      validators.push(this.passwordLengthValidator(this.passwordSecurityDefn));
+    }
+    if (required) {
+      validators.unshift(Validators.required);
+    }
+    control.setValidators(validators);
     control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Legacy's `CheckPWRules` (Utilities.vb:1467-1527) checks typed password length against
+   * `SecurityDefn.MinNumberChars`/`MaxNumberChars` only at Save, server-side (ported in
+   * `SaveUserDefinitionCommand.CheckPasswordRules`). This mirrors that same check client-side, on blur, so
+   * the error surfaces immediately instead of only after a round-trip — never against the masked
+   * {@link PASSWORD_PLACEHOLDER}, which is an unchanged existing password, not a new one being typed.
+   */
+  private passwordLengthValidator(defn: SecurityDefn): ValidatorFn {
+    const min = Number(defn.MinNumberChars) || 0;
+    const max = Number(defn.MaxNumberChars) || 0;
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = control.value;
+      if (!value || value === PASSWORD_PLACEHOLDER || !min || !max) {
+        return null;
+      }
+      return value.length < min || value.length > max ? { lengthRange: { min, max } } : null;
+    };
+  }
+
+  /** Loads the min/max password length (and complexity settings, unused here) once per record visit. */
+  private loadPasswordSecurityDefn(): void {
+    this.subSink.sink = this.authenticationService.getPasswordInfo().subscribe({
+      next: (response) => {
+        this.passwordSecurityDefn = response;
+        this.applyPasswordMandatory();
+      },
+      error: () => {
+        this.passwordSecurityDefn = null;
+      },
+    });
   }
 
   /**
@@ -1128,15 +1320,13 @@ export class UserDefinitionComponent
    * is what lets the template read the control's own `touched` for the required-on-blur display instead
    * of a parallel flag.
    *
-   * The duplicate check itself is the **soft** warning: a hit does not block, it asks Yes/No. Yes keeps
-   * the typed value as-is (and flips {@link nameDuplicateConfirmed} for the info line); No reverts it —
-   * to blank on a new record, or back to the record's own loaded Name when editing (there is always an
-   * accepted value to fall back to there, so blanking a live user's Name on a decline would be a worse
-   * outcome than legacy's own revert-to-`msDescText`).
+   * The duplicate check itself is a **soft** warning: a hit never blocks or prompts, it just keeps the
+   * typed value and flips {@link nameDuplicateConfirmed} so the template shows its inline info line
+   * ("Name already exists. You can still use it.").
    *
    * Gated on the control being dirty and having actually changed since the last accepted value, so
-   * tabbing back through an untouched field — or back onto a value already confirmed this session — never
-   * re-prompts.
+   * tabbing back through an untouched field — or back onto a value already checked this session — never
+   * re-fires the API call.
    */
   protected onNameBlur(): void {
     const control = this.headerForm?.get('Name');
@@ -1162,28 +1352,11 @@ export class UserDefinitionComponent
           return;
         }
 
-        this.confirmAndRetry(
-          'This term already exists. Add this term also ?',
-          () => {
-            this.lastAcceptedName = name;
-            this.nameDuplicateConfirmed = true;
-          },
-          () => {
-            // `userOID` alone cannot tell new from existing — `UserDefnGet(0)` allocates a real, non-zero
-            // OID for a brand-new record too (see {@link isNewRecord}'s doc comment). `isNewRecord` is the
-            // authoritative test.
-            const revertTo = this.isNewRecord ? '' : this.loadedUser?.Name ?? '';
-            control.setValue(revertTo);
-            this.lastAcceptedName = revertTo;
-          }
-        );
+        this.lastAcceptedName = name;
+        this.nameDuplicateConfirmed = true;
       },
       error: () => {
-        this.toastService.genericToast(
-          'Unable to check for a duplicate name',
-          'Try again before saving.',
-          'warning'
-        );
+        this.toastService.genericToast('Unable to check for a duplicate name', 'Try again before saving.', 'warning');
       },
     });
   }
@@ -1230,6 +1403,55 @@ export class UserDefinitionComponent
       return 'Name is required';
     }
     return this.validationError(field, 'Name');
+  }
+
+  /**
+   * UserID's own `hasError`: a locked-record load converts the form to read-only via
+   * `handleLockInfo` → `theForm.disable()`, but Angular's `AbstractControl.disable()` does not cancel an
+   * async validator already in flight (`createUserIdUniqueValidator`'s debounced `check-userid` call) —
+   * when that resolves it calls `setErrors()` on the now-disabled control regardless, and the shared
+   * `hasError()`/`Utilities.hasError` has no disabled check, so the control's own prior-session
+   * `userIdTaken` result can flash onto a record the user never typed a conflicting ID into. Gating here
+   * — rather than in the shared `Utilities.hasError` every other screen also calls — keeps the fix scoped
+   * to the one field whose async validator can outlive a disable.
+   */
+  protected userIdHasError(): boolean {
+    const field = this.headerForm?.get('UserID');
+    if (field?.disabled) {
+      return false;
+    }
+    return this.hasError(field);
+  }
+
+  /** Password blur — `cm-password.onBlur` never calls `onTouchedFn()` either, so mark it explicitly. */
+  protected onPasswordBlur(): void {
+    this.headerForm?.get('Password')?.markAsTouched();
+    this.passwordBlurred = true;
+  }
+
+  /**
+   * Password's own `hasError`: the shared `hasError()` would otherwise surface `lengthRange` immediately
+   * on every keystroke (it only gates `required`/`conditionallyRequired` on `submittedInvalid`) — gating it
+   * on {@link passwordBlurred} instead keeps the length error an on-blur reveal, matching the ask, without
+   * touching how `noInvalidCacheCharacters`/`required` already display. Field's own `touched` cannot do
+   * this gating itself — see {@link passwordBlurred}.
+   */
+  protected passwordHasError(): boolean {
+    const field = this.headerForm?.get('Password');
+    if (field?.hasError('lengthRange') && !this.passwordBlurred) {
+      return false;
+    }
+    return this.hasError(field);
+  }
+
+  /** Password's own `validationError`, paired with {@link passwordHasError}. */
+  protected passwordValidationError(): string | boolean {
+    const field = this.headerForm?.get('Password');
+    if (this.passwordBlurred && field?.hasError('lengthRange')) {
+      const { min, max } = field.errors.lengthRange;
+      return `Password must be between ${min} and ${max} characters in length`;
+    }
+    return this.validationError(field, 'Password');
   }
 
   /** One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security. */
@@ -1370,6 +1592,7 @@ export class UserDefinitionComponent
     // an in-flight audit POST.
     const action = this.logAccessOnSave(this.theData);
 
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
     this.subSink.sink = this.userDefinitionService
       .saveUser({
         User: this.buildPayload(),
@@ -1489,6 +1712,10 @@ export class UserDefinitionComponent
       return;
     }
 
+    // Overwrites the entire segment text, so a Create's `new-<nonce>` or a Duplicate's
+    // `dup-<copyFromOID>-<nonce>` is replaced outright, not just prefixed — once saved, the record is
+    // keyed by its own real OID and the source role/user it was copied from is no longer part of the
+    // pill's identity.
     segments[segments.length - 1].path = `${this.userOID}`;
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${this.userOID}`;
     const newUrl = this.router.serializeUrl(currentUrlTree);
@@ -1504,14 +1731,16 @@ export class UserDefinitionComponent
    * save: a *successful* save whose values legacy can no longer see (CF-027).
    */
   private buildPayload(): UserDefnRecord {
+    const isRole = this.context() === 'R';
     const header = this.headerForm.getRawValue() as Record<string, unknown>;
-    const user = this.tabForm(UserDefinitionTabId.User).getRawValue() as Record<string, unknown>;
-    const system = this.tabForm(UserDefinitionTabId.System).getRawValue() as Record<string, unknown>;
-    const facilities = this.tabForm(UserDefinitionTabId.Facilities).getRawValue() as Record<string, unknown>;
-    const payers = this.tabForm(UserDefinitionTabId.Payers).getRawValue() as Record<string, unknown>;
-    const indicators = this.tabForm(UserDefinitionTabId.Indicators).getRawValue() as Record<string, unknown>;
-    const worklist = this.tabForm(UserDefinitionTabId.Worklist).getRawValue() as Record<string, unknown>;
-    const emailGroups = this.tabForm(UserDefinitionTabId.EmailGroups).getRawValue() as Record<string, unknown>;
+    // Context-aware: Tab 1 is different (User tab vs Users tab)
+    const tab1 = this.tabForm(this.allTabs()[0].id).getRawValue() as Record<string, unknown>;
+    const system = this.tabForm(this.allTabs()[1].id).getRawValue() as Record<string, unknown>;
+    const facilities = this.tabForm(this.allTabs()[2].id).getRawValue() as Record<string, unknown>;
+    const payers = this.tabForm(this.allTabs()[3].id).getRawValue() as Record<string, unknown>;
+    const indicators = this.tabForm(this.allTabs()[4].id).getRawValue() as Record<string, unknown>;
+    const worklist = this.tabForm(this.allTabs()[5].id).getRawValue() as Record<string, unknown>;
+    const emailGroups = this.tabForm(this.allTabs()[6].id).getRawValue() as Record<string, unknown>;
 
     const base: UserDefnRecord =
       this.loadedUser ?? ({ OID: this.userOID, LockID: this.lockId, LockMessage: '' } as UserDefnRecord);
@@ -1522,9 +1751,8 @@ export class UserDefinitionComponent
       ...base,
       OID: this.userOID,
       LockID: this.lockId,
-      // This screen only ever instantiates `ServerClasses.Context.User` (class doc, `Case "DP"`),
-      // whose enum value is 0 (`ServerClasses.vb:12260-12263`, unvalued VB Enum).
-      Context: 0,
+      // Context-aware: map internal 'U'/'R' to enum values 'User'/'Role' the server expects
+      Context: (this.context() === 'U' ? 'User' : 'Role') as 'U' | 'R',
 
       Name: `${header.Name ?? ''}`,
       UserID: `${header.UserID ?? ''}`,
@@ -1536,14 +1764,23 @@ export class UserDefinitionComponent
       SSOLogin: `${header.SSOLogin ?? ''}`,
       Comments: this.stripCommentStagingMarker(`${header.Comments ?? ''}`),
 
-      PrivacyProfile: this.term(user.PrivacyProfile),
-      EMailAddress: `${user.EMailAddress ?? ''}`,
-      AllowUserToChangePassword: user.AllowUserToChangePassword === true,
-      PatientLvlSecurity: user.PatientLvlSecurity === true,
-      Roles: numbers(user.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
-      Dashboards: numbers(user.DashboardOIDs).map((oid) => ({
-        Dashboard: this.lookupDashboard(this.dashboards(), oid),
-      })),
+      // Context-aware: User context has privacy/email/roles/dashboards, Role context has assigned users
+      PrivacyProfile: isRole ? base.PrivacyProfile ?? { OID: 0, Name: '', Code: '' } : this.term(tab1.PrivacyProfile),
+      EMailAddress: isRole ? base.EMailAddress ?? '' : `${tab1.EMailAddress ?? ''}`,
+      AllowUserToChangePassword: isRole ? false : tab1.AllowUserToChangePassword === true,
+      PatientLvlSecurity: isRole ? false : tab1.PatientLvlSecurity === true,
+      Roles: isRole
+        ? base.Roles ?? []
+        : numbers(tab1.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
+      Dashboards: isRole
+        ? base.Dashboards ?? []
+        : numbers(tab1.DashboardOIDs).map((oid) => ({
+            Dashboard: this.lookupDashboard(this.dashboards(), oid),
+          })),
+      // RoleUsers: populated for Role context from tab1.UserOIDs
+      RoleUsers: isRole
+        ? numbers(tab1.UserOIDs).map((oid) => ({ User: this.lookupTerm(this.users(), oid) }))
+        : base.RoleUsers ?? [],
 
       AllowEmergencyAccess: system.AllowEmergencyAccess === true,
       SystemSecurity: this.buildSystemSecurity(system),
@@ -1679,7 +1916,12 @@ export class UserDefinitionComponent
   }
 
   // ---------------------------------------------------------------------------
-  // Deactivate / reactivate
+  // Deactivate
+  //
+  // Reactivation has no button of its own, in either context — legacy has none either: a deactivated
+  // record is reactivated by typing a UserID/Role ID back in and saving, the load-time active/inactive
+  // test in reverse (:3282-3288). The fields stay editable after Deactivate (only inquiry mode disables
+  // the form), so that is already possible without any further affordance here.
   // ---------------------------------------------------------------------------
 
   /**
@@ -1688,7 +1930,10 @@ export class UserDefinitionComponent
    * `LockedOut` is not touched.
    */
   protected onDeactivate(): void {
-    if (!this.showDeactivate()) {
+    // showDeactivate() is now purely a visibility check (the button also renders, disabled, on an
+    // already-deactivated record — see its own doc comment); isDeactivated() is the click-safety guard,
+    // same role the template's [disabled] binding plays, in case this is ever invoked another way.
+    if (!this.showDeactivate() || this.isDeactivated()) {
       return;
     }
 
@@ -1721,6 +1966,7 @@ export class UserDefinitionComponent
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const action = this.logAccessOnSave(this.theData);
 
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
     this.subSink.sink = this.userDefinitionService
       .deactivateUser({ User: this.buildPayload(), DeleteReminderNotes: deleteReminderNotes })
       .subscribe({
@@ -1744,13 +1990,11 @@ export class UserDefinitionComponent
           this.headerForm?.patchValue({ Password: '', UserID: '' }, { emitEvent: false });
           this.newPassword = null;
           this.isDeactivated.set(true);
-          this.showActivateHint.set(true);
           if (this.loadedUser) {
             this.loadedUser = { ...this.loadedUser, UserID: '', Password: '' };
           }
           this.applyPasswordMandatory();
           this.theForm.markAsPristine();
-          this.toastService.genericToast('User deactivated', 'The User ID and password have been cleared.', 'success');
           this.cd?.detectChanges();
         },
         error: () => {
@@ -1760,27 +2004,6 @@ export class UserDefinitionComponent
       });
   }
 
-  /**
-   * Reactivation.
-   *
-   * Legacy has **no Activate button** — a deactivated record is reactivated by typing a `UserID` back in
-   * and saving, which is the load-time active/inactive test in reverse (:3282-3288). There is nothing a
-   * button could do on its own, because the new `UserID` is a value only the administrator can supply
-   * (and legacy's uniqueness check would reject a fabricated one). So this affordance re-enables and
-   * focuses the field and says what to do, rather than inventing a User ID.
-   */
-  protected onActivate(): void {
-    this.showActivateHint.set(true);
-    const control = this.headerForm?.get('UserID');
-    control?.enable({ emitEvent: false });
-    control?.markAsTouched();
-    this.toastService.genericToast(
-      'Enter a User ID to reactivate',
-      'Type the User ID and password for this user, then Save.',
-      'warning'
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Tabs, modals, teardown
   // ---------------------------------------------------------------------------
@@ -1788,7 +2011,7 @@ export class UserDefinitionComponent
   override onTabSelect(event): void {
     super.onTabSelect(event);
     const name: string = event?.detail?.name ?? '';
-    const tab = this.allTabs.find((candidate) => candidate.label === name);
+    const tab = this.allTabs().find((candidate) => candidate.label === name);
     if (!tab || tab.id === this.activeTabId()) {
       return;
     }
@@ -1796,10 +2019,20 @@ export class UserDefinitionComponent
     this.selectedTab = tab.label;
   }
 
-  /** Tab index -> tab key, in rendered order. The base uses it to name the offending tab. */
+  /**
+   * Tab index -> tab key, in rendered order. The base uses it to name the offending tab.
+   *
+   * Plus one extra entry, `-1 -> 'Header'`, matching {@link getTabReferences}' sentinel for the header
+   * card's own fields (Name/UserID/Password/etc.) — not a real `<sympl-tab>`, so `isTabValid` is never
+   * called with it and no tab icon lights up for it, but it is still a truthy key `addInvalidTab` will
+   * record, so the generic "Cannot Save Form" toast still fires when only header fields are invalid.
+   * Inserted after the numeric tab indices, so `processInvalidSave`'s own tab-priority scan (`for (let
+   * value of Object.values(tabsEnum))`) only falls back to it once every real tab has been checked first.
+   */
   private get tabsEnum(): { [key: number]: string } {
     const result: { [key: number]: string } = {};
-    this.allTabs.forEach((tab, index) => (result[index] = tab.id));
+    this.allTabs().forEach((tab, index) => (result[index] = tab.id));
+    result[-1] = 'Header';
     return result;
   }
 
@@ -1900,10 +2133,12 @@ export class UserDefinitionComponent
   private releaseLock(extraLockId?: number): void {
     const ids = new Set<number>([this.lockId, extraLockId ?? 0]);
     this.lockId = 0;
+    // OIDs are globally unique - UserDefinitionService handles both users and roles
+    const entityName = this.context() === 'R' ? 'Role Definition' : 'User Definition';
     ids.forEach((lockId) => {
       if (lockId > 0) {
         this.userDefinitionService.releaseLock(lockId).subscribe({
-          error: (err) => console.error(`Unable to release User Definition lock ${lockId}`, err),
+          error: (err) => console.error(`Unable to release ${entityName} lock ${lockId}`, err),
         });
       }
     });
@@ -1936,6 +2171,9 @@ export class UserDefinitionComponent
       lockId: this.lockId,
       lockMessageShown: this.lockMessageShown,
       newPassword: this.newPassword,
+      passwordBlurred: this.passwordBlurred,
+      nameDuplicateConfirmed: this.nameDuplicateConfirmed,
+      lastAcceptedName: this.lastAcceptedName,
       selectedTab: this.selectedTab,
       referenceData: {
         roles: this.roles(),
@@ -1975,11 +2213,14 @@ export class UserDefinitionComponent
     // become a lock this screen will later try to release.
     this.lockId = Number.isInteger(stored.lockId) && stored.lockId > 0 ? stored.lockId : 0;
     this.newPassword = typeof stored.newPassword === 'string' ? stored.newPassword : null;
+    this.passwordBlurred = stored.passwordBlurred === true;
+    this.nameDuplicateConfirmed = stored.nameDuplicateConfirmed === true;
+    this.lastAcceptedName = typeof stored.lastAcceptedName === 'string' ? stored.lastAcceptedName : '';
     // Restored here, acted on in ngAfterViewInit once the view (and the panel's host) exists.
     this.sidebarEnabled = stored.commentSidebarState === true;
     this.lastCommentStatus = this.sidebarEnabled;
 
-    const restoredTab = this.allTabs.find((tab) => tab.id === stored.activeTabId);
+    const restoredTab = this.allTabs().find((tab) => tab.id === stored.activeTabId);
     if (restoredTab) {
       this.activeTabId.set(restoredTab.id);
       this.selectedTab = restoredTab.label;
@@ -2003,10 +2244,27 @@ export class UserDefinitionComponent
     if (this.loadedUser) {
       this.userOID = this.loadedUser.OID ?? this.userOID;
       this.isDeactivated.set((this.loadedUser.UserID ?? '') === '');
+      // patchForm() unconditionally resets newPassword/passwordBlurred/nameDuplicateConfirmed/
+      // lastAcceptedName (correct for a fresh loadUser() fetch, where there is no in-progress edit yet) —
+      // but this is a pill round-trip, so the values just restored above ARE the in-progress edit and must
+      // survive the call, not be clobbered by it.
+      const restoredNewPassword = this.newPassword;
+      const restoredPasswordBlurred = this.passwordBlurred;
+      const restoredNameDuplicateConfirmed = this.nameDuplicateConfirmed;
+      const restoredLastAcceptedName = this.lastAcceptedName;
       this.patchForm(this.loadedUser);
-      // The typed plaintext survives the round-trip, so put it back on the control too.
+      this.newPassword = restoredNewPassword;
+      this.passwordBlurred = restoredPasswordBlurred;
+      this.nameDuplicateConfirmed = restoredNameDuplicateConfirmed;
+      this.lastAcceptedName = restoredLastAcceptedName;
+      // The typed plaintext survives the round-trip, so put it back on the control too. `setValue` still
+      // runs the validators (`emitEvent` only suppresses the valueChanges/statusChanges emission), so the
+      // `lengthRange` error recomputes immediately — `passwordBlurred` above is what lets it surface again.
       if (this.newPassword !== null) {
         this.headerForm?.get('Password')?.setValue(this.newPassword, { emitEvent: false });
+        if (this.passwordBlurred) {
+          this.headerForm?.get('Password')?.markAsTouched();
+        }
       }
     }
   }

@@ -484,13 +484,17 @@ export class PatientDataManagementComponent
    * one can ever be genuinely pending (each tab clears its own state on completion) and the order costs
    * nothing when only one condition is ever true.
    *
-   * `true` tells the Merge Patient / Merge Encounter tab to emit `mergeSucceeded` on success — this is the
-   * one path where the user has already chosen to leave the page. Each tab's own in-tab Merge button
-   * passes nothing (defaults to `false`) and keeps the pill open so the user can merge another pair.
+   * `true` tells the Merge Encounter tab to emit `mergeSucceeded` on success — this is the one path where
+   * the user has already chosen to leave the page. Its in-tab Merge button passes nothing (defaults to
+   * `false`) and keeps the pill open so the user can merge another pair.
+   *
+   * AB#1767619: Merge Patient is the exception — it is passed `false`, so a merge confirmed through the
+   * Unsaved-Changes "Save Changes" button behaves exactly like the footer's "Merge patient" button: the
+   * tab resets to its default (empty) state and the pill stays open.
    */
   public saveForm(): void {
     if (this.isMergePatientPending()) {
-      this.mergePatientTabComponent?.mergePatient(true);
+      this.mergePatientTabComponent?.mergePatient(false);
       return;
     }
 
@@ -555,9 +559,9 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * A completed patient merge. Reached **only** from the shell-driven save path — the Merge Patient tab
-   * emits `mergeSucceeded` solely when `saveForm()` called `mergePatient(true)`, never from its own in-tab
-   * Merge button (default `closeOnSuccess = false`), which keeps the pill open instead.
+   * A completed patient merge that should close the page. The Merge Patient tab emits `mergeSucceeded`
+   * solely when called as `mergePatient(true)`; since AB#1767619 nothing does — both the footer button and
+   * `saveForm()` pass `false` and keep the pill open. The binding is kept for parity with the siblings.
    *
    * Same contract as `onMoveEncounterSucceeded`: the tab's own success path has already reset its state,
    * toasted, and posted the detailed Modify entry naming **both** patient OIDs, so `noAccessLog: true`
@@ -878,6 +882,15 @@ export class PatientDataManagementComponent
   }
 
   /**
+   * Returns the tab-specific access log ID for the given tab, or 0 if the tab hasn't logged an Access
+   * entry yet. Used to pass the correct access log ID to each tab component so server-side Modify entries
+   * update the correct row (AB#1767077).
+   */
+  getTabAccessLogId(tabId: PatientDataManagementTabId): number {
+    return this.tabAccessLogIds.get(tabId) ?? 0;
+  }
+
+  /**
    * Writes one audit entry against the given tab's function code. Reused for both the first-open Access
    * entry (from `initializePageTracking`, replacing the old shell-level `logAccessOnce`) and every later
    * tab switch, so a user reaching Move Encounter, Merge Patient, Merge Encounter, or Record Delete via
@@ -893,7 +906,9 @@ export class PatientDataManagementComponent
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
-    const code = tab.functionCode;
+    // Prefer accessLogCode when set: MGENC is a routing discriminator that has no IRIS FunctionList
+    // entry, so access logs must use the real function code MG instead.
+    const code = tab.accessLogCode ?? tab.functionCode;
     if (!code) {
       // A reserved tab has no code, so there is no function to log an access against. Nothing is read
       // and nothing is shown, so there is also nothing to audit.
@@ -915,6 +930,12 @@ export class PatientDataManagementComponent
     accessLog.NonPatientName = null;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
+    // PatientEncMerge = 'E'/'P' tells the server to display "MERGE (Encounter)"/"MERGE (Patient)"
+    // in the Function column of the access log report. Legacy sets this on every access log entry
+    // for the PatEncMerge form. Empty string when not a merge tab.
+    if (tab.patientEncMerge) {
+      accessLog.PatientEncMerge = tab.patientEncMerge;
+    }
 
     if (accessLog.Action === null) {
       return;
@@ -1001,17 +1022,27 @@ export class PatientDataManagementComponent
   /**
    * Tab switching never saves and is never gated on dirty state — there is nothing to save.
    *
-   * It does, however, release every lock any of the five tabs may be holding on the way out. Switching
-   * away is an exit path none of them can see on their own — every tab stays mounted (Alloy's
-   * `<sympl-tabs>` hides an inactive tab rather than destroying it), so neither that tab's own
-   * `ngOnDestroy` nor the shell's `cleanupPage` fires for it — and a lock left standing blocks every
-   * other session, including the legacy WinForms client sharing the same globref, for as long as the
-   * user happens to stay on a different tab. This used to release only Record Delete's own session lock
-   * (D-4); Change Encounter Facility's and Move Encounter's *record* locks had no equivalent, so picking
-   * an encounter on either, then working in a sibling tab, left it locked with nothing on screen to say
-   * so. Calling every release method here is safe even when nothing is held — each one is already
-   * individually guarded on its own state and is a no-op otherwise, the same way `cleanupPage` already
-   * calls all five unconditionally on page close.
+   * It does, however, release the two **session-scoped** merge/delete locks any of the five tabs may be
+   * holding on the way out. Switching away is an exit path none of them can see on their own — every tab
+   * stays mounted (Alloy's `<sympl-tabs>` hides an inactive tab rather than destroying it), so neither
+   * that tab's own `ngOnDestroy` nor the shell's `cleanupPage` fires for it.
+   *
+   * Move Encounter's and Change Encounter Facility's own **record** locks are deliberately NOT released
+   * here (unlike an earlier version of this method, which released all five unconditionally). Record
+   * Delete's/Merge Patient's/Merge Encounter's locks are session-keyed housekeeping locks with no
+   * cross-screen contention story; releasing them on tab-switch-away is still correct (D-4). But Move
+   * Encounter and Change Encounter Facility are the same *record* lock legacy's two independent MDI child
+   * forms each take and hold until closed — switching which one has focus never released either in
+   * legacy, and same-session cross-tab contention (confirmed live against legacy: lock encounter X in
+   * Move Encounter, then open the same encounter in Change Encounter Facility — legacy shows the lock
+   * message and goes read-only) can only ever be detected on the *second* tab if the *first* tab's lock is
+   * still standing when it checks. Releasing it here on the way out — before the sibling tab ever gets a
+   * chance to see it — silently defeated `EncounterCrossScreenLockRegistry` every time: the very case this
+   * method's own long-standing comment worried about ("picking an encounter... then working in a sibling
+   * tab, left it locked with nothing on screen to say so") was not a bug to fix by releasing it; it was the
+   * missing lock-contention UI this shell now has. The lock still releases correctly on every path that
+   * *is* legacy's own close: Cancel, a different encounter picked on the same tab, and page/pill teardown
+   * (`cleanupPage`, which still calls both unconditionally, same as before).
    *
    * It also logs the tab being switched TO, via `logTabAccessOnce` — mirrors
    * `SystemSecurityComponent.onTabSelect`'s own `ensureTabLoaded`/`logTabAccessOnce` pairing (the Access
@@ -1029,8 +1060,6 @@ export class PatientDataManagementComponent
       return;
     }
 
-    this.releaseHeldLock();
-    this.releaseHeldFacilityChangeLock();
     this.releaseHeldEncounterMergeLock();
     this.releaseRecordDeleteLock();
     this.releaseHeldPatientMergeLock();

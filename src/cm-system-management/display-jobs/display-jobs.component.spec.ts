@@ -931,6 +931,20 @@ describe('DisplayJobsComponent', () => {
   });
 
   // ---------------------------------------------------------------------------------------------
+  // CROSS-CONNECTION — CF-026
+  // ---------------------------------------------------------------------------------------------
+
+  describe('onOpenMessageQueue()', () => {
+    // Verifies the title-row link navigates to Message Queue's own route, keyed on the TARGET's
+    // function code (ERR) — there is no OID to carry, unlike onOpenUserDefinition.
+    it('should navigate to Message Queue with the ERR function code', () => {
+      component['onOpenMessageQueue']();
+
+      expect(mockRouter.navigate).toHaveBeenCalledOnceWith([`/message-queue/${MidasFunctions.ERR}`]);
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------
   // CROSS-CONNECTION — CF-026 / CF-024
   // ---------------------------------------------------------------------------------------------
 

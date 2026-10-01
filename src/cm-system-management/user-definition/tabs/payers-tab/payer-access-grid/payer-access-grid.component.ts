@@ -63,3 +63,6 @@ export class PayerAccessGridComponent {
     { key: PayerAccessColumnKey.Inquiry, label: 'Inquiry', hasAllFlag: true },
   ];
 }
+
+// Re-export types from permission-access-grid for consuming tabs
+export { PermissionAccessAllFlags, PermissionAccessSelection } from 'src/cm-core/system-security/cm-permission-access-grid/permission-access-grid.component';

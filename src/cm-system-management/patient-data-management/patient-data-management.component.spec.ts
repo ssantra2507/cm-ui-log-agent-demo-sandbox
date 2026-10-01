@@ -469,7 +469,8 @@ describe('PatientDataManagementComponent', () => {
       expect(moveEncounterSpy).toHaveBeenCalled();
     });
 
-    it('saveForm() should call mergePatient(true) on the mounted tab when a merge is pending', () => {
+    // AB#1767619: Save Changes must keep the pill open, same as the footer's Merge patient button.
+    it('saveForm() should call mergePatient(false) on the mounted tab when a merge is pending', () => {
       create();
       component['mergePatientState'] = {
         sourcePatientOID: 100,
@@ -484,7 +485,7 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      expect(mergePatientSpy).toHaveBeenCalledWith(true);
+      expect(mergePatientSpy).toHaveBeenCalledWith(false);
     });
 
     it('saveForm() should call mergeEncounter(true) when Merge Encounter has duplicate picked', () => {
@@ -1160,6 +1161,121 @@ describe('PatientDataManagementComponent', () => {
     });
   });
 
+  describe('getTabAccessLogId — tab-specific access log ID retrieval (AB#1767077)', () => {
+    it('should return 0 when no Access log has been written for the tab yet', () => {
+      create();
+      // Don't call ngOnInit, so no access log is created
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MoveEncounter)).toBe(0);
+    });
+
+    it('should return the access log ID for the tab that was opened', () => {
+      accessLogService.addAuditLog.and.returnValue(of(123));
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MoveEncounter)).toBe(123);
+    });
+
+    it('should return 0 for tabs that have not been accessed yet in this session', () => {
+      accessLogService.addAuditLog.and.returnValue(of(123));
+      create(MidasFunctions.MVENC);
+      component.ngOnInit();
+
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(0);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.RecordDelete)).toBe(0);
+    });
+
+    it('should track different access log IDs for each tab independently', () => {
+      create(MidasFunctions.CFAC);
+      accessLogService.addAuditLog.and.returnValue(of(100));
+      component.ngOnInit();
+
+      accessLogService.addAuditLog.and.returnValue(of(200));
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
+      });
+
+      accessLogService.addAuditLog.and.returnValue(of(300));
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.ChangeEncounterFacility)).toBe(100);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MoveEncounter)).toBe(200);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(300);
+    });
+
+    it('should return the same ID when queried multiple times for the same tab', () => {
+      accessLogService.addAuditLog.and.returnValue(of(456));
+      create(MidasFunctions.MG);
+      component.ngOnInit();
+
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(456);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(456);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(456);
+    });
+
+    it('should be used to pass tab-specific access log ID to Merge Patient tab component', () => {
+      accessLogService.addAuditLog.and.returnValue(of(789));
+      create(MidasFunctions.MG);
+      component.ngOnInit();
+
+      // The template uses [accessLogID]="getTabAccessLogId(TabId.MergePatient)"
+      // so we verify the method returns the correct ID that will be passed down
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(789);
+    });
+
+    it('should be used to pass tab-specific access log ID to Record Delete tab component', () => {
+      accessLogService.addAuditLog.and.returnValue(of(999));
+      create(MidasFunctions.PTDEL);
+      component.ngOnInit();
+
+      // The template uses [entryAccessLogID]="getTabAccessLogId(TabId.RecordDelete)"
+      // so we verify the method returns the correct ID that will be passed down
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.RecordDelete)).toBe(999);
+    });
+
+    it('should ensure each tab gets its own access log ID even when switching quickly', () => {
+      create(MidasFunctions.MVENC);
+      accessLogService.addAuditLog.and.returnValue(of(111));
+      component.ngOnInit();
+
+      // Quickly switch through multiple tabs
+      accessLogService.addAuditLog.and.returnValue(of(222));
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+
+      accessLogService.addAuditLog.and.returnValue(of(333));
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.RecordDelete), index: 4 },
+      });
+
+      // Each tab should retain its own unique access log ID
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MoveEncounter)).toBe(111);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(222);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.RecordDelete)).toBe(333);
+    });
+
+    it('should prevent server-side Modify entries from updating the wrong tab access log', () => {
+      // This is the bug we fixed: without tab-specific IDs, the server would update
+      // the wrong tab's access log (e.g., CFAC instead of MG)
+      accessLogService.addAuditLog.and.returnValue(of(100));
+      create(MidasFunctions.CFAC);
+      component.ngOnInit();
+
+      accessLogService.addAuditLog.and.returnValue(of(200));
+      component.onTabSelect({
+        detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
+      });
+
+      // When the Merge Patient tab makes a server call with accessLogID,
+      // it should use 200 (MG's log), not 100 (CFAC's log)
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(200);
+      expect(component.getTabAccessLogId(PatientDataManagementTabId.ChangeEncounterFacility)).toBe(100);
+    });
+  });
+
   describe('focusSiblingTab (private — the listenForSiblingTabSwitch callback)', () => {
     it('should switch to the requested tab and sync the pill', () => {
       create();
@@ -1337,7 +1453,10 @@ describe('PatientDataManagementComponent', () => {
       expect(recordDelete.releaseLock).not.toHaveBeenCalled();
     });
 
-    it('should release the Change Encounter Facility record lock when switching away from that tab', () => {
+    it('should NOT release the Change Encounter Facility record lock when switching away from that tab', () => {
+      // Must survive a tab switch — it's the same record lock legacy's own independent MDI form holds
+      // until closed, and same-session cross-tab contention (EncounterCrossScreenLockRegistry) can only
+      // ever be detected by a sibling tab if this one's lock is still standing when it checks.
       create();
       component.ngOnInit();
       component['activeTabId'].set(PatientDataManagementTabId.ChangeEncounterFacility);
@@ -1348,10 +1467,12 @@ describe('PatientDataManagementComponent', () => {
         detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
       });
 
-      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+      expect(encFacilityChange.releaseLock).not.toHaveBeenCalled();
     });
 
-    it('should release the Move Encounter record lock when switching away from that tab', () => {
+    it('should NOT release the Move Encounter record lock when switching away from that tab', () => {
+      // Same reasoning as Change Encounter Facility above — releases only on Cancel, a different
+      // encounter picked on the same tab, or page/pill teardown (cleanupPage), matching legacy.
       create();
       component.ngOnInit();
       component['activeTabId'].set(PatientDataManagementTabId.MoveEncounter);
@@ -1362,7 +1483,7 @@ describe('PatientDataManagementComponent', () => {
         detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
       });
 
-      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+      expect(encMove.releaseLock).not.toHaveBeenCalled();
     });
 
     it('should release the Merge Encounter session lock when switching away from that tab', () => {
