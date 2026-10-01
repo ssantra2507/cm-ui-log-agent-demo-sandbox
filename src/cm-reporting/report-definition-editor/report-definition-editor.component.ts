@@ -50,6 +50,8 @@ import {
   ReportDefinitionCompileRequest,
   ReportDefinitionSaveResult,
   ReportingService,
+  SqlccCollection,
+  SqlccCollSummary,
 } from 'src/cm-services/reporting/reporting.service';
 import {
   AccessLogService,
@@ -108,7 +110,9 @@ import {
   FormulaLibraryKind,
   FormulaLibraryPanelComponent,
 } from './components/formula-library-panel/formula-library-panel.component';
+import { CollectionModalComponent } from './components/formula-library-panel/components/collection-modal/collection-modal.component';
 import { FormulaBuilderModalComponent } from './components/formula-library-panel/components/formula-builder-modal/formula-builder-modal.component';
+import { collectionDeleteMessage } from './services/collection-rules';
 import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from './services/formula-rules';
 import { ExportFileModalComponent } from './components/export-file-modal/export-file-modal.component';
 import { PreviewCountModalComponent } from './components/preview-count-modal/preview-count-modal.component';
@@ -283,6 +287,8 @@ export class ReportDefinitionEditorComponent
   // ---- Formula library (Phase 10)
   readonly formulaKind = signal<FormulaLibraryKind>('Detail');
   readonly libraryFormulas = signal<ReporTrackFormula[]>([]);
+  /** Column collections for the same sources — the other half of legacy's combined library list. */
+  readonly libraryCollections = signal<SqlccCollSummary[]>([]);
   readonly libraryLoading = signal(false);
   /** Formula OIDs this definition references (cards and criteria) — the library's delete gate. */
   readonly usedFormulaOids = computed<ReadonlySet<number>>(() => new Set(formulaOidsReferenced(this.canvasReport())));
@@ -815,31 +821,91 @@ export class ReportDefinitionEditorComponent
   }
 
   /**
-   * The formulas whose sources are all in this report (`GetFormulasAndCollections`, `FormulaLibrary.vb:857-879`),
-   * detail or group per the panel's type. Legacy refuses the library without sources (`:873`); the Formulas button
-   * is already disabled then.
+   * The library's contents — formulas AND column collections, for the sources of this report.
+   *
+   * Legacy's `GetFormulasAndCollections` (`FormulaLibrary.vb:857-879`) makes BOTH calls and merges the results
+   * into one alphabetically sorted list (`:593-635 BuildListBox`, `lstFormula.Sorted = True`):
+   *   mCollOfFormulas    = ReporTrackAvailableFormulasGet(sources, Not mbGrouped)
+   *   mCollOfCollections = CollumnCollectionsGet(sources)        -> SQLCCCollectionsGet
+   * Fetching only the formulas left half the list missing. `forkJoin` so one slow call does not stagger the
+   * list in two paints.
+   *
+   * Only the formulas are filtered by detail/group — collections have no such axis, so they appear in both
+   * modes, exactly as legacy's unconditional second call does. Legacy refuses the library without sources
+   * (`:873`); the Formulas button is already disabled then.
    */
   loadFormulaLibrary(): void {
     const sources = this.reportSchemaTables();
     if (!sources.length) {
       this.libraryFormulas.set([]);
+      this.libraryCollections.set([]);
       return;
     }
     this.libraryLoading.set(true);
-    this.reportingService
-      .getAvailableFormulas(sources, this.formulaKind() === 'Detail')
+    forkJoin([
+      this.reportingService.getAvailableFormulas(sources, this.formulaKind() === 'Detail'),
+      // A collections failure must not blank the formulas: the two halves are independent in legacy too.
+      this.reportingService.getColumnCollections(sources).pipe(catchError(() => of([] as SqlccCollSummary[]))),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (formulas) => {
+        next: ([formulas, collections]) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set(formulas ?? []);
+          this.libraryCollections.set(collections ?? []);
         },
         error: (error: unknown) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set([]);
+          this.libraryCollections.set([]);
           this.toastService.ErrorToast('Unable to load formulas', ReportDefinitionEditorComponent.serverText(error, ''));
         },
       });
+  }
+
+  /**
+   * Delete a column collection — legacy `bDelete_Click`'s collection branch (`FormulaLibrary.vb:1327-1348`):
+   * OK / Cancel defaulting to Cancel, then `SQLCCCollectionDelete`, then the list is rebuilt.
+   *
+   * Legacy applies no "used by" guard and discards the Boolean; the Boolean is surfaced here so a server
+   * refusal is reported rather than looking like a successful delete.
+   */
+  onDeleteCollection(collection: SqlccCollSummary): void {
+    if (this.isInquiryMode || !collection?.CollectionOID) {
+      return;
+    }
+    this.showEditorMessage(
+      collectionDeleteMessage(collection.CollectionName ?? ''),
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ],
+      (value) => {
+        // CF-008 — only the affirmative value deletes.
+        if (value !== 'OK') {
+          return;
+        }
+        this.reportingService
+          .deleteColumnCollection(collection.CollectionOID ?? 0)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (deleted) => {
+              if (!deleted) {
+                this.showEditorMessage(`${collection.CollectionName ?? ''} could not be deleted.`, [
+                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ]);
+                return;
+              }
+              this.loadFormulaLibrary();
+            },
+            error: (error: unknown) =>
+              this.toastService.ErrorToast(
+                'Unable to delete the collection',
+                ReportDefinitionEditorComponent.serverText(error, '')
+              ),
+          });
+      }
+    );
   }
 
   /**
@@ -952,9 +1018,67 @@ export class ReportDefinitionEditorComponent
     );
   }
 
-  /** Legacy Column Collections (`SQLCC_*` server members) have no WebAPI surface yet — a stated stub. */
+  /**
+   * `+ Collection` — legacy's New -> "Create new Column Collection" branch (`FormulaLibrary.vb:1437-1460`).
+   * The dialog needs the report's sources: they are what the Parent Table lookup is primed from.
+   */
   onCreateCollection(): void {
-    this.notAvailable('Column collections', 'Column collections need server endpoints that are not yet available.');
+    if (this.isInquiryMode) {
+      return;
+    }
+    // `ReportSQLType` decides the link-column marker and how the child lookup is primed, so it has to be
+    // known before the dialog opens — same pre-fetch the formula builder does.
+    this.reportingService
+      .getReportSqlType(this.theData?.Name ?? '')
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((type) => this.showCollectionModal(null, null, type ?? ''));
+  }
+
+  /**
+   * Edit a collection — legacy `bEdit_Click`'s collection branch (`FormulaLibrary.vb:1380-1419`), which loads it
+   * through `SQLCCCollectionGet` with `InquiryMode` false and so takes the lock.
+   *
+   * Deliberately NOT the formula gate: a formula refuses to open when `LockID` is not > 1, but a collection
+   * opens regardless and converts to read-only on contention (`ColumnCollections.vb:752-754` ignores the
+   * result). The modal handles that from `LockMessage`.
+   */
+  onEditCollection(collection: SqlccCollSummary): void {
+    if (this.isInquiryMode || !collection?.CollectionOID) {
+      return;
+    }
+    forkJoin([
+      this.reportingService.getColumnCollectionForEdit(collection.CollectionOID),
+      this.reportingService.getReportSqlType(this.theData?.Name ?? ''),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([locked, type]) => this.showCollectionModal(locked ?? null, collection, type ?? ''),
+        error: (error: unknown) =>
+          this.toastService.ErrorToast(
+            'Unable to open the collection',
+            ReportDefinitionEditorComponent.serverText(error, '')
+          ),
+      });
+  }
+
+  private showCollectionModal(
+    collection: SqlccCollection | null,
+    summary: SqlccCollSummary | null,
+    reportSqlType: string
+  ): void {
+    const ref = this.modalService.show(
+      CollectionModalComponent,
+      Utilities.getModalOptions<CollectionModalComponent>(
+        {
+          collection,
+          summary,
+          schemaTables: this.reportSchemaTables(),
+          reportSqlType,
+        },
+        'modal-lg rde-collection-dialog'
+      )
+    );
+    ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => this.loadFormulaLibrary());
   }
 
   /** A fresh, unique, non-zero temporary identity (negative, so it can never collide with a saved OID). */

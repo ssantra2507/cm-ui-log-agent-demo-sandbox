@@ -1,0 +1,179 @@
+<section id="rdeCollectionScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <!-- Legacy caps this at 26 (`ColumnCollections.vb:659`) so `name + "_COL"` fits 30 characters; the
+             value is also upper-cased and `_`-substituted as you type. Read-only when editing: legacy says
+             "do not allow changing the name of an existing column collection / must delete and start over"
+             (`:748-749`). -->
+        <sympl-text-field
+          label="Name"
+          required
+          placeholder="Collection name"
+          [value]="name()"
+          [maxlength]="nameMaxLength"
+          [readOnly]="isEdit() || readOnly()"
+          [attr.data-testid]="testIds.name"
+          (symplvalue)="onName($event)"
+        ></sympl-text-field>
+      </div>
+      <div class="col-md-6">
+        <!-- Present for the design's two-column row, but READ-ONLY and carrying legacy's own literal.
+             `SQLCC_Collection` has no Description property, so an editable box would accept text and drop it
+             on save; legacy shows the same fixed literal where a formula's description would be
+             (`FormulaLibrary.vb:1234`). -->
+        <sympl-text-field
+          label="Description"
+          readOnly
+          [value]="description()"
+          [attr.data-testid]="testIds.description"
+        ></sympl-text-field>
+      </div>
+
+      <!-- EDIT: Parent and Child are fixed, so they render as read-only fields showing their VALUES.
+           A disabled dropdown is wrong here twice over — it renders its placeholder rather than the value
+           (which is why the tables appeared blank), and its chevron implies a choice legacy forbids:
+           "do not allow changing the name of an existing column collection / must delete and start over"
+           (`ColumnCollections.vb:748-749`, which fixes Parent and Child too, `:761-776`). -->
+      @if (isEdit()) {
+        <div class="col-md-6">
+          <sympl-text-field
+            label="Parent table"
+            readOnly
+            [value]="parent()?.name ?? ''"
+            [attr.data-testid]="testIds.parent"
+          ></sympl-text-field>
+        </div>
+        <div class="col-md-6">
+          <sympl-text-field
+            label="Child table"
+            readOnly
+            [value]="child()?.name ?? ''"
+            [attr.data-testid]="testIds.child"
+          ></sympl-text-field>
+        </div>
+      } @else {
+        <div class="col-md-6">
+          <sympl-dropdown
+            label="Parent table"
+            required
+            placeholder="Select data source..."
+            [options]="parentDropdown()"
+            [value]="parentValue()"
+            [disabled]="readOnly() || loadingParents()"
+            [searchable]="true"
+            [attr.data-testid]="testIds.parent"
+            (symplvalue)="onParent($event)"
+          ></sympl-dropdown>
+        </div>
+        <div class="col-md-6">
+          <!-- Disabled until a parent is chosen, because the child list is PRIMED from the parent — an empty
+               lookup would otherwise look like "no child tables exist". -->
+          <sympl-dropdown
+            label="Child table"
+            required
+            [placeholder]="parent() ? 'Select child table...' : 'Select parent first'"
+            [options]="childDropdown()"
+            [value]="childValue()"
+            [disabled]="childDisabled()"
+            [searchable]="true"
+            [attr.data-testid]="testIds.child"
+            (symplvalue)="onChild($event)"
+          ></sympl-dropdown>
+        </div>
+      }
+    </div>
+
+    <div class="collection-fields pt-3">
+      <label class="field-label" for="rdeCollectionFieldSearch">Collection fields</label>
+      <!-- Same gate again: the column list is primed from the child table. -->
+      <input
+        id="rdeCollectionFieldSearch"
+        type="text"
+        class="form-control"
+        [placeholder]="child() ? 'Search fields...' : 'Select child table first'"
+        [disabled]="fieldsDisabled()"
+        [value]="search()"
+        [attr.data-testid]="testIds.fieldSearch"
+        (input)="onSearch($event)"
+      />
+
+      <!-- ONE list, per the design: the box shows what is SELECTED, headed by its count, and typing in the
+           search above turns it into the add-list. Two side-by-side Available / Selected panes were my own
+           invention and are not what the design does. -->
+      <div class="field-box">
+        @if (searching()) {
+          <div class="pane-header">{{ availableFields().length }} matching</div>
+          <div class="pane-body">
+            @if (loadingFields()) {
+              <p class="pane-empty">Loading fields…</p>
+            } @else {
+              @for (option of availableFields(); track option.oid) {
+                <button
+                  type="button"
+                  class="field-row d-flex align-items-center justify-content-between"
+                  [disabled]="fieldsDisabled()"
+                  [attr.data-testid]="testIds.field + '-' + option.oid"
+                  (click)="addField(option)"
+                >
+                  <span class="text-truncate" [title]="option.name">{{ option.name }}</span>
+                  <sympl-icon name="si-plus" size="sm" aria-hidden="true"></sympl-icon>
+                </button>
+              } @empty {
+                <p class="pane-empty">No matching fields</p>
+              }
+            }
+          </div>
+        } @else {
+          <div class="pane-header">{{ chosen().length }} selected</div>
+          <div class="pane-body" [attr.data-testid]="testIds.chosen">
+            @for (entry of chosen(); track entry.column.oid) {
+              <div class="field-row d-flex align-items-center justify-content-between">
+                <span class="text-truncate" [title]="entry.column.name">
+                  {{ entry.column.name }}
+                  <!-- A link column carries indirect fields; legacy seeds the first one automatically. -->
+                  @if (fieldDetail(entry)) {
+                    <span class="field-detail">{{ fieldDetail(entry) }}</span>
+                  }
+                </span>
+                @if (!readOnly()) {
+                  <button
+                    type="button"
+                    class="icon-action"
+                    [attr.aria-label]="'Remove ' + entry.column.name"
+                    (click)="removeField(entry.column)"
+                  >
+                    <sympl-icon name="si-x" size="sm" aria-hidden="true"></sympl-icon>
+                  </button>
+                }
+              </div>
+            } @empty {
+              <p class="pane-empty">
+                {{ child() ? 'Search above to add fields' : 'Select a child table first' }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-invalid pt-2 field-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-2">
+    <sympl-secondary-button text="Cancel" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Save"
+      [attr.disabled]="canSave() ? null : ''"
+      [attr.data-testid]="testIds.save"
+      (click)="save()"
+    ></sympl-primary-button>
+  </footer>
+</section>

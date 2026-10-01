@@ -563,6 +563,12 @@ cm-core-grid-comment {
   max-width: 53.75rem;
 }
 
+// Column Collection: the same 860px. Both are two-column dialogs opened from the same panel, so matching
+// widths stop the dialog jumping in size between them. Scoped to this one dialog class.
+.modal-dialog.rde-collection-dialog {
+  max-width: 53.75rem;
+}
+
 .risk-event-inner-modal {
   min-height: 171px;
   min-width: 336px;

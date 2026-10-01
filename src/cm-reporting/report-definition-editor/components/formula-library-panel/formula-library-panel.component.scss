@@ -220,6 +220,12 @@
   }
 }
 
+// "Not used in any reports" — a stated absence, not a value, so it is italic and subtle (design).
+.detail-empty {
+  color: var(--alloy-alias-color-text-subtle, #627388);
+  font-style: italic;
+}
+
 .formula-code {
   font-family: monospace;
   word-break: break-all;

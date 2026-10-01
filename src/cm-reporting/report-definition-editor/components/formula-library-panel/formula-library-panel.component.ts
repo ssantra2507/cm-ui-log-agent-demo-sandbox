@@ -2,10 +2,25 @@ import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, i
 import { CommonModule } from '@angular/common';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
+import { ReportingService, SqlccCollSummary } from 'src/cm-services/reporting/reporting.service';
 import { canDeleteFormula, resultTypeLabel, sortFormulas } from '../../services/formula-rules';
 
 /** Which formulas the library lists — legacy `GroupFormulaMode` (Details band → detail, any other band → group). */
 export type FormulaLibraryKind = 'Detail' | 'Group';
+
+/**
+ * One row of the library. Legacy keeps formulas and column collections in a single sorted `ListBox` and tells
+ * them apart by the `_COL` name suffix (`FormulaLibrary.vb:1049`, `:1059`, `:1093`, `:1575`); here the kind is
+ * explicit, because the two come from different calls and resolve to different records.
+ */
+export interface FormulaLibraryItem {
+  kind: 'formula' | 'collection';
+  /** Stable across both kinds — an OID alone could collide between a formula and a collection. */
+  key: string;
+  name: string;
+  formula?: ReporTrackFormula;
+  collection?: SqlccCollSummary;
+}
 
 /** `data-testid` constants for the Formula library panel. */
 export const FormulaLibraryPanelTestIds = {
@@ -49,6 +64,8 @@ export class FormulaLibraryPanelComponent {
   readonly formulas = input<ReporTrackFormula[]>([]);
   readonly loading = input<boolean>(false);
   readonly readOnly = input<boolean>(false);
+  /** Column collections for the same sources — legacy lists them in the SAME list as the formulas. */
+  readonly collections = input<SqlccCollSummary[]>([]);
   /** Formula OIDs this definition references (cards and criteria). */
   readonly usedOids = input<ReadonlySet<number>>(new Set());
 
@@ -58,10 +75,42 @@ export class FormulaLibraryPanelComponent {
   readonly remove = output<ReporTrackFormula>();
   readonly closed = output<void>();
 
+  readonly editCollection = output<SqlccCollSummary>();
+  readonly removeCollection = output<SqlccCollSummary>();
+
   readonly testIds = FormulaLibraryPanelTestIds;
   readonly ascending = signal(true);
-  readonly expanded = signal<ReadonlySet<number>>(new Set());
+  /**
+   * Accordion, not multi-expand: at most one row is open at a time, so opening a row closes whichever one
+   * was open before it. `null` when none is open. Holds a `FormulaLibraryItem.key`, so a formula and a
+   * collection sharing an OID cannot collide.
+   */
+  readonly expanded = signal<string | null>(null);
   readonly sorted = computed(() => sortFormulas(this.formulas() ?? [], this.ascending()));
+
+  /**
+   * The ONE list legacy shows: formulas and collections merged, then sorted together
+   * (`FormulaLibrary.vb:593-635 BuildListBox` with `lstFormula.Sorted = True`, so they interleave
+   * alphabetically rather than sitting in two blocks).
+   */
+  readonly items = computed<FormulaLibraryItem[]>(() => {
+    const formulas: FormulaLibraryItem[] = (this.formulas() ?? []).map((formula) => ({
+      kind: 'formula' as const,
+      key: `f-${formula.OID ?? 0}`,
+      name: formula.DisplayName ?? '',
+      formula,
+    }));
+    const collections: FormulaLibraryItem[] = (this.collections() ?? []).map((collection) => ({
+      kind: 'collection' as const,
+      key: `c-${collection.CollectionOID ?? 0}`,
+      name: collection.CollectionName ?? '',
+      collection,
+    }));
+    const direction = this.ascending() ? 1 : -1;
+    return [...formulas, ...collections].sort(
+      (left, right) => direction * left.name.localeCompare(right.name, undefined, { sensitivity: 'base' })
+    );
+  });
 
   /** Sort control's visible label and hover text — derived once so the two never disagree. */
   readonly sortLabel = computed(() => (this.ascending() ? 'A→Z' : 'Z→A'));
@@ -80,19 +129,48 @@ export class FormulaLibraryPanelComponent {
     this.ascending.update((value) => !value);
   }
 
-  isExpanded(formula: ReporTrackFormula): boolean {
-    return this.expanded().has(formula.OID ?? 0);
+  isExpanded(item: FormulaLibraryItem): boolean {
+    return this.expanded() === item.key;
   }
 
-  toggleRow(formula: ReporTrackFormula): void {
-    const next = new Set(this.expanded());
-    const oid = formula.OID ?? 0;
-    if (next.has(oid)) {
-      next.delete(oid);
-    } else {
-      next.add(oid);
-    }
-    this.expanded.set(next);
+  /** Opening a row closes whichever one was already open; opening the same row again closes it. */
+  toggleRow(item: FormulaLibraryItem): void {
+    this.expanded.set(this.expanded() === item.key ? null : item.key);
+  }
+
+  /**
+   * Parent / Child table for a collection row. Both arrive `^`-delimited (`TABLE^DISPLAYNAME`). Legacy's
+   * display helper `CCTableGet` (`FormulaLibrary.vb:1156-1175`) prefers the DISPLAY name and falls back to the
+   * raw table — which is why the design can show "Risk Management" for a parent and the qualified
+   * `CSQL_RiskManagement.ReferralReason` for a child that has no display name.
+   */
+  parentTable(collection: SqlccCollSummary): string {
+    return ReportingService.splitSourceData(collection?.ParentSourceData, true) || '—';
+  }
+
+  childTable(collection: SqlccCollSummary): string {
+    return ReportingService.splitSourceData(collection?.ChildSourceData, true) || '—';
+  }
+
+  /**
+   * The collection's columns and fields. The server sends one flat string; legacy renders it through
+   * `CCFieldsGet` (`FormulaLibrary.vb:1176-1204`). A link column arrives as `Name...` followed by its
+   * indirect field, so the parts are joined with commas rather than shown as one run-on string.
+   */
+  collectionFields(collection: SqlccCollSummary): string {
+    const parts = (collection?.ColumnsAndFields ?? '')
+      .split(/[~\s]+/)
+      .map((part) => part.trim())
+      .filter((part) => !!part);
+    return parts.length ? parts.join(', ') : '—';
+  }
+
+  /** Reports using a collection — `CollectionUsedBy`, the same comma-separated shape as `FormulaUsedBy`. */
+  collectionUsedBy(collection: SqlccCollSummary): string[] {
+    return (collection?.CollectionUsedBy ?? '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => !!name);
   }
 
   typeLabel(formula: ReporTrackFormula): string {

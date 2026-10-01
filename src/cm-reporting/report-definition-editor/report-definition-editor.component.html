@@ -270,11 +270,14 @@
               [formulas]="libraryFormulas()"
               [loading]="libraryLoading()"
               [readOnly]="readOnly()"
+              [collections]="libraryCollections()"
               [usedOids]="usedFormulaOids()"
               (create)="openFormulaBuilder(null)"
               (createCollection)="onCreateCollection()"
               (edit)="openFormulaBuilder($event)"
               (remove)="onDeleteFormula($event)"
+              (editCollection)="onEditCollection($event)"
+              (removeCollection)="onDeleteCollection($event)"
               (closed)="closePanel()"
             ></cm-app-rde-formula-library-panel>
           }

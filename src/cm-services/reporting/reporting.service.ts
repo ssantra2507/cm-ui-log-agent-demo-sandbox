@@ -22,6 +22,7 @@ import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroup
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { DictDisplayFields } from 'projects/cm-midas-api/model/dictDisplayFields';
+import { DictSearchIndices } from 'projects/cm-midas-api/model/dictSearchIndices';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { SortColumnDirection } from 'projects/cm-midas-api/model/sortColumnDirection';
 import { Dictionaries } from 'src/cm-core/classes/dictionaries';
@@ -243,6 +244,78 @@ export interface ReportDocumentDuplicateResult {
   /** Populated only for `UnresolvedElements`, where the copy IS stored. */
   UnresolvedElements: string[];
   Message: string;
+}
+
+// -------------------------------------------------------------------------------------------------
+// Column Collections (SQLCC — 17.10), legacy `SQLReporting/ColumnCollections.vb`.
+//
+// Hand-written rather than imported from `projects/cm-midas-api`: the generated client predates these
+// endpoints and carries no `SQLCC_*` model. Shapes mirror the server classes exactly
+// (`Midas.Models/Server/ServerClasses.vb:7216-7258`) so a later client regeneration is a drop-in swap.
+// -------------------------------------------------------------------------------------------------
+
+/** A dictionary term — `ServerClasses.DictTerm`. Only these three fields are set by the SQLCC path. */
+export interface SqlccDictTerm {
+  OID?: number;
+  Name?: string;
+  Code?: string;
+}
+
+/** One indirect field under a link column. */
+export interface SqlccField {
+  Field?: SqlccDictTerm;
+}
+
+/** One data column of a collection. `Fields` is populated only for a LINK column. */
+export interface SqlccColumn {
+  Column?: SqlccDictTerm;
+  Fields?: SqlccField[];
+}
+
+/** The editable collection record. NOTE: there is no Description field — the server has none. */
+export interface SqlccCollection {
+  OID?: number;
+  Name?: string;
+  ParentTable?: SqlccDictTerm;
+  ChildTable?: SqlccDictTerm;
+  ParentSourceData?: string;
+  ChildSourceData?: string;
+  Columns?: SqlccColumn[];
+  CollectionUsedBy?: string;
+  LockID?: number;
+  LockMessage?: string;
+}
+
+/**
+ * The list-row projection. `ParentSourceData` / `ChildSourceData` arrive `^`-delimited
+ * (`TABLE^DISPLAYNAME`) and `ColumnsAndFields` is `~`-separated tuples of `^`-separated parts —
+ * see `splitSourceData` / legacy `FormulaLibrary.vb:1156-1204`.
+ */
+export interface SqlccCollSummary {
+  CollectionOID?: number;
+  CollectionName?: string;
+  FullName?: string;
+  ParentSourceData?: string;
+  ChildSourceData?: string;
+  ColumnsAndFields?: string;
+  CollectionUsedBy?: string;
+  PropertyName?: string;
+}
+
+/**
+ * Save outcome. `Error` non-empty means NOT saved — keep the dialog open and keep the lock, as legacy
+ * does (its `LockRelease` sits after the early return, `ColumnCollections.vb:707-710`). `Message` is
+ * deliberately absent: legacy reads it nowhere.
+ */
+export interface SqlccCollectionSetResult {
+  Error?: string;
+  OID?: number;
+}
+
+/** One option in the Parent / Child / Column / Field cascade — a dictionary term flattened for a dropdown. */
+export interface SqlccLookupTerm {
+  oid: number;
+  name: string;
 }
 
 /**
@@ -1200,6 +1273,211 @@ export class ReportingService {
     return this.httpClient.delete<boolean>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackFormulaDelete/${oid ?? 0}`
     );
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Column Collections (SQLCC — 17.10), legacy `SQLReporting/ColumnCollections.vb`.
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * The Column Collections over a set of `SCHEMA.TABLE` sources (`SQLCCCollectionsGet`).
+   *
+   * Legacy's Formula Library calls this ALONGSIDE `getAvailableFormulas` and merges both into one list
+   * (`FormulaLibrary.vb:864-868`, `:593-635`), so the library needs both to be complete.
+   */
+  public getColumnCollections(schemaTables: string[]): Observable<SqlccCollSummary[]> {
+    return this.httpClient
+      .post<{ CollSummaries?: SqlccCollSummary[] }>(
+        `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCCollectionsGet`,
+        schemaTables ?? []
+      )
+      .pipe(map((result) => result?.CollSummaries ?? []));
+  }
+
+  /** One collection, read-only — no lock (`SQLCCCollectionGet`). */
+  public getColumnCollection(oid: number): Observable<SqlccCollection> {
+    return this.httpClient.get<SqlccCollection>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCCollectionGet/${oid ?? 0}`
+    );
+  }
+
+  /**
+   * A collection opened for editing — places the lock (`SQLCCCollectionGetForEdit`).
+   *
+   * Unlike a formula, a non-empty `LockMessage` does NOT mean refuse: legacy shows the message and drops
+   * the dialog to read-only (`ColumnCollections.vb:752-754` ignores the result; `ModuleBaseForm.vb:2354-2374`).
+   */
+  public getColumnCollectionForEdit(oid: number): Observable<SqlccCollection> {
+    return this.httpClient.get<SqlccCollection>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCCollectionGetForEdit/${oid ?? 0}`
+    );
+  }
+
+  /**
+   * The persisted summary (`SQLCCCollSummaryGet`). Must be re-read after every successful save: the Set
+   * does not echo the resolved source data or `ColumnsAndFields`, and those are what the row renders
+   * (`ColumnCollections.vb:717`).
+   */
+  public getColumnCollectionSummary(oid: number): Observable<SqlccCollSummary> {
+    return this.httpClient.get<SqlccCollSummary>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCCollSummaryGet/${oid ?? 0}`
+    );
+  }
+
+  /**
+   * Save a new (OID 0) or edited collection (`SQLCCCollectionSet`).
+   *
+   * Slow by nature — a new collection rebuilds the underlying SQL table, which legacy warns "may take a
+   * few minutes" (`ColumnCollections.vb:695-697`). Do not treat a long wait as a failure.
+   */
+  public saveColumnCollection(collection: SqlccCollection): Observable<SqlccCollectionSetResult> {
+    return this.httpClient.post<SqlccCollectionSetResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCCollectionSet`,
+      collection
+    );
+  }
+
+  /** Delete a collection (`SQLCCCollectionDelete`). Also rebuilds the SQL table, so also slow. */
+  public deleteColumnCollection(oid: number): Observable<boolean> {
+    return this.httpClient.delete<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCCollectionDelete/${oid ?? 0}`
+    );
+  }
+
+  /**
+   * Prime the Parent Table lookup, then read it (`SQLCCParentTablesLoad` -> `Dictionary.SQLCCParentTable`).
+   *
+   * CF-015: the prime builds a `^TPO("SESSION",…)` work area, and the lookup returns an EMPTY set with NO
+   * error until it has run for this session. Chained here so the two can never be called out of order.
+   */
+  public loadCollectionParentTables(schemaTables: string[]): Observable<SqlccLookupTerm[]> {
+    return this.httpClient
+      .post<boolean>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCParentTablesLoad`, schemaTables ?? [])
+      .pipe(switchMap(() => this.lookupSqlccTerms(Dictionary.SQLCCParentTable)));
+  }
+
+  /**
+   * Prime the Child Table AND Collection Name lookups for one parent, then read the child tables
+   * (`SQLCCChildTablesCollsLoad` -> `Dictionary.SQLCCChildTable` + `Dictionary.SQLCCCollection`).
+   *
+   * One prime feeds both dictionaries, which is why `loadCollectionNames` does not prime again.
+   * `tableName` is the parent's `SCHEMA.TABLE` text for CSQL reports but its OID as a string in KB mode
+   * (`ColumnCollections.vb:504-509`) — the caller resolves that.
+   */
+  public loadCollectionChildTables(tableName: string): Observable<SqlccLookupTerm[]> {
+    const params = new HttpParams().set('tableName', (tableName ?? '').trim());
+    return this.httpClient
+      .post<boolean>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCChildTablesCollsLoad`, null, { params })
+      .pipe(switchMap(() => this.lookupSqlccTerms(Dictionary.SQLCCChildTable)));
+  }
+
+  /** The existing collection names for the current parent. Primed by `loadCollectionChildTables`. */
+  public loadCollectionNames(): Observable<SqlccLookupTerm[]> {
+    return this.lookupSqlccTerms(Dictionary.SQLCCCollection);
+  }
+
+  /**
+   * Prime the Data Column lookup for the chosen child table, then read it
+   * (`SQLCCColumn1Load` -> `Dictionary.SQLCCColumn1`). `tableOid` is the child table's dictionary OID.
+   */
+  public loadCollectionColumns(tableOid: number): Observable<SqlccLookupTerm[]> {
+    return this.httpClient
+      .post<boolean>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCColumn1Load/${tableOid ?? 0}`, null)
+      .pipe(switchMap(() => this.lookupSqlccTerms(Dictionary.SQLCCColumn1)));
+  }
+
+  /**
+   * Prime the indirect-field lookup for one data column and read it, returning the column's default
+   * "initial" field alongside (`SQLCCColumn2Load` -> `Dictionary.SQLCCColumn2`).
+   *
+   * Only meaningful for a LINK column — legacy calls it only when the column name ends with `...` (CSQL)
+   * or `_LNK` (KB) (`ColumnCollections.vb:817-826`).
+   */
+  public loadCollectionColumnFields(
+    columnOid: number
+  ): Observable<{ initial: SqlccField | null; terms: SqlccLookupTerm[] }> {
+    return this.httpClient
+      .post<SqlccField | null>(
+        `${this.configuration?.basePath ?? ''}/api/ReporTrack/SQLCCColumn2Load/${columnOid ?? 0}`,
+        null
+      )
+      .pipe(
+        switchMap((initial) =>
+          this.lookupSqlccTerms(Dictionary.SQLCCColumn2).pipe(map((terms) => ({ initial: initial ?? null, terms })))
+        )
+      );
+  }
+
+  /**
+   * Read one of the SQLCC session dictionaries. Shared by the whole cascade so every step parses the
+   * result set the same way; `MaxToReturn` is generous because these are table/column lists, not a
+   * user-typed search.
+   */
+  private lookupSqlccTerms(dictionary: Dictionary): Observable<SqlccLookupTerm[]> {
+    return this.coreService
+      .dictionaryLookup({
+        DictNum: dictionary,
+        // `Input` is deliberately OMITTED, not sent as '': with no input the server returns every record,
+        // which is what these table/column lists need. `dictlookup.component.ts:444-447` only sets `Input`
+        // when there is a search term, for the same reason.
+        //
+        // `DefaultValue`, NOT `Name`: `Name` returns the description column ALONE, with no OID — every term
+        // would come back with oid 0, so the dropdown keys would all collide and nothing could be selected.
+        // Legacy's own Parent Table lookup shows Code AND Description, i.e. the default pair.
+        DisplayFields: DictDisplayFields.DefaultValue,
+        SearchIndices: DictSearchIndices.Name,
+        SortColumn: 0,
+        SortColumnDirection: SortColumnDirection.Ascending,
+        MaxToReturn: 10000,
+        PageSize: 10000,
+      })
+      .pipe(map((results: DictLookupResults) => ReportingService.toSqlccTerms(results)));
+  }
+
+  /**
+   * `Results.Dict ?? Results` is the ONLY correct unwrap for a `dictionarylookup` response — copied from
+   * the canonical consumer `Dictionaries.parseDictionary()` (`src/cm-core/classes/dictionaries.ts:836-837`),
+   * which every dictionary control in the app goes through: terms arrive under `Results.Dict`, except when
+   * `Results` is itself the bare array. `DictLookupResults.Results` is typed `any`, so nothing catches a
+   * wrong path at compile time.
+   *
+   * This method ORIGINALLY read `results?.Results?.Tables?.[0]?.Rows` — the exact mistake already caught
+   * once in this file (`toReportDocumentRows`, above): it silently yields `[]`, which the dropdown's
+   * empty-state then renders as "No results found" while the API is returning a full set. Fixed to match.
+   */
+  private static toSqlccTerms(results: DictLookupResults): SqlccLookupTerm[] {
+    const payload: unknown = results?.Results;
+    const rows: unknown[] = (payload as { Dict?: unknown[] })?.Dict ?? (Array.isArray(payload) ? payload : []);
+    return rows
+      .map((row) => {
+        const record = (row ?? {}) as Record<string, unknown> & {
+          OID?: unknown;
+          Name?: unknown;
+          Description?: unknown;
+          DisplayValue?: unknown;
+        };
+        return {
+          oid: Number(record.OID ?? 0),
+          // Same `Name ?? Description ?? DisplayValue` triple fallback `toReportDocumentRows` uses: a named
+          // `DisplayFields` set can come back as a single unlabelled column (`CoreController.cs:72-88`,
+          // AB#1721699).
+          name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).toString().trim(),
+        };
+      })
+      .filter((term) => !!term.name);
+  }
+
+  /**
+   * First element of a `^`-delimited source-data string. The server returns `TABLE^DISPLAYNAME…`; legacy's
+   * dialog takes `[0]` (`ColumnCollections.vb:761-776`) while the library's display helper prefers `[1]`
+   * and falls back to `[0]` (`FormulaLibrary.vb:1156-1175`).
+   */
+  public static splitSourceData(value: string | undefined, preferDisplayName = false): string {
+    const parts = (value ?? '').split('^');
+    if (preferDisplayName) {
+      return (parts[1] || parts[0] || '').trim();
+    }
+    return (parts[0] ?? '').trim();
   }
 
   /** Release a lock taken by an edit that was abandoned (`ReporTrackReportLockRelease`, the generic `LockRelease`). */
