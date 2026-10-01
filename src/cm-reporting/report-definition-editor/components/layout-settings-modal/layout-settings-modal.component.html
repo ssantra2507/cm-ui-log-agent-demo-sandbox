@@ -9,25 +9,37 @@
     <sympl-tabs>
       <sympl-tab name="General" [selected]="true">
         <div class="tab-body row g-3">
-          <div class="col-md-6">
-            <p class="field-label">Report style</p>
-            <p class="read-only-value">{{ reportStyleText() }}</p>
-            <p class="field-hint">Changing the style re-lays every field and arrives with the canvas designer.</p>
+          <div class="col-12">
+            <sympl-dropdown label="Report style" [options]="reportStyleOptions" [value]="reportStyleText()" [searchable]="false" [disabled]="readOnly" (symplvalue)="onReportStyle($event)"></sympl-dropdown>
           </div>
-          <div class="col-md-6">
-            <sympl-dropdown label="Vertical spacing" [options]="spacingOptions()" [value]="'' + lineSpacing()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.verticalSpacing" (symplvalue)="onSpacing($event)"></sympl-dropdown>
-          </div>
-          <div class="col-md-6">
-            <sympl-number-field label="Horizontal spacing" suff="/16 in" [min]="1" [max]="16" [step]="1" [value]="horizontalPadding()" [readOnly]="readOnly" [attr.data-testid]="testIds.horizontalSpacing" (symplvalue)="onNumber('horizontalPadding', $event)"></sympl-number-field>
-          </div>
-          <div class="col-md-6">
-            <sympl-number-field label="Preview sample size (zero = no limit)" [min]="0" [max]="1000" [step]="1" [value]="previewSample()" [readOnly]="readOnly" [attr.data-testid]="testIds.previewSample" (symplvalue)="onNumber('previewSample', $event)" (symplBlur)="onPreviewBlur()"></sympl-number-field>
-          </div>
-          <div class="col-md-12">
+
+          @if (!isWorksheet()) {
+            <div class="col-12">
+              <div class="settings-card">
+                <p class="group-title">Tabular report settings</p>
+                <div class="row g-3">
+                  <div class="col-md-10">
+                    <sympl-dropdown label="Vertical spacing" [options]="spacingOptions()" [value]="'' + lineSpacing()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.verticalSpacing" (symplvalue)="onSpacing($event)"></sympl-dropdown>
+                  </div>
+                  <div class="col-md-2">
+                    <sympl-number-field id="horizontal_space_general" label="Horizontal spacing" [min]="1" [max]="16" [step]="1" [value]="horizontalPadding()" [readOnly]="readOnly" [attr.data-testid]="testIds.horizontalSpacing" (symplvalue)="onNumber('horizontalPadding', $event)"></sympl-number-field>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (isWorksheet()) {
+            <div class="col-12">
+              <div class="settings-card">
+                <p class="group-title">Worksheet report settings</p>
+                <sympl-radio-group [options]="dividerOptions" [value]="'' + recordDivider()" [disabled]="readOnly" [attr.data-testid]="testIds.recordDivider" (symplvalue)="onDivider($event)"></sympl-radio-group>
+              </div>
+            </div>
+          }
+
+          <div class="col-12">
             <sympl-check-box label="Suppress details" [value]="suppressDetails()" [disabled]="readOnly" [attr.data-testid]="testIds.suppressDetails" (symplvalue)="onCheck('suppressDetails', $event)"></sympl-check-box>
-          </div>
-          <div class="col-md-12">
-            <sympl-radio-group label="Worksheet settings" [options]="dividerOptions" [value]="'' + recordDivider()" [disabled]="readOnly || !isWorksheet()" [attr.data-testid]="testIds.recordDivider" (symplvalue)="onDivider($event)"></sympl-radio-group>
           </div>
         </div>
       </sympl-tab>
@@ -38,52 +50,96 @@
             <sympl-dropdown label="Page size" [options]="pageSizeOptions()" [value]="pageSizeKey()" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.pageSize" (symplvalue)="onPageSize($event)"></sympl-dropdown>
           </div>
           <div class="col-md-6">
-            <sympl-radio-group label="Orientation" [inline]="true" [options]="orientationOptions" [value]="landscape() ? 'landscape' : 'portrait'" [disabled]="readOnly" [attr.data-testid]="testIds.orientation" (symplvalue)="onOrientation($event)"></sympl-radio-group>
+            <sympl-dropdown label="Orientation" [options]="orientationOptions" [value]="landscape() ? 'landscape' : 'portrait'" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.orientation" (symplvalue)="onOrientation($event)"></sympl-dropdown>
           </div>
-          @for (side of ['top', 'bottom', 'left', 'right']; track side) {
-            <div class="col-md-3">
-              <sympl-number-field
-                [label]="'Margin ' + side"
-                suff="in"
-                [min]="0"
-                [step]="0.0625"
-                [maxFractionDigits]="4"
-                [value]="marginOf(side)"
-                [readOnly]="readOnly"
-                [attr.data-testid]="testIds.margin + '-' + side"
-                (symplvalue)="onMargin($any(side), $event)"
-              ></sympl-number-field>
-            </div>
-          }
-          <p class="field-hint col-md-12">Margins snap to the nearest 1/16 inch.</p>
+          <div class="col-md-12">
+            <p class="field-label">Margins (inches)</p>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Top"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('top')"
+              [attr.data-testid]="testIds.margin + '-top'"
+              (symplvalue)="onMargin('top', $event)"
+            ></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Bottom"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('bottom')"
+              [attr.data-testid]="testIds.margin + '-bottom'"
+              (symplvalue)="onMargin('bottom', $event)"
+            ></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Left"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('left')"
+              [attr.data-testid]="testIds.margin + '-left'"
+              (symplvalue)="onMargin('left', $event)"
+            ></sympl-number-field>
+          </div>
+          <div class="col-md-6">
+            <sympl-number-field
+              label="Right"
+              min="0"
+              max="100000"
+              step="0.25"
+              [maxFractionDigits]="2"
+              [value]="marginOf('right')"
+              [attr.data-testid]="testIds.margin + '-right'"
+              (symplvalue)="onMargin('right', $event)"
+            ></sympl-number-field>
+          </div>
         </div>
       </sympl-tab>
 
       <sympl-tab name="Default font">
         <div class="tab-body row g-3">
-          @for (group of ['data', 'label']; track group) {
+          @for (group of ['label', 'data']; track group) {
             @let font = group === 'data' ? data() : label();
-            <fieldset class="col-md-6 font-group" [attr.data-testid]="testIds.font + '-' + group">
-              <legend class="field-label">{{ group === 'data' ? 'Default data settings' : 'Default label settings' }}</legend>
-              <sympl-text-field label="Font" [value]="font.family" [disabled]="readOnly" (symplvalue)="onFontFamily($any(group), $event)"></sympl-text-field>
-              <sympl-number-field class="d-block pt-2" label="Size" suff="pt" [min]="1" [step]="0.25" [maxFractionDigits]="2" [value]="font.size" [readOnly]="readOnly" (symplvalue)="onFontSize($any(group), $event)"></sympl-number-field>
-              <div class="d-flex flex-wrap gap-2 pt-2">
-                @for (style of styleFlags; track style.flag) {
-                  <sympl-check-box [label]="style.text" [value]="hasStyle(font, style.flag)" [disabled]="readOnly" (symplvalue)="onFontStyle($any(group), style.flag, $event)"></sympl-check-box>
-                }
+            <div class="col-12" [attr.data-testid]="testIds.font + '-' + group">
+              <div class="settings-card">
+                <p class="group-title">{{ group === 'data' ? 'Default data settings' : 'Default label settings' }}</p>
+                <div class="row g-3">
+                  <div class="col-md-8">
+                    <div class="row g-3">
+                      <div class="col-12">
+                        <sympl-dropdown label="Font" [options]="fontFamilyOptions(font)" [value]="font.family" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontFamily + '-' + group" (symplvalue)="onFontFamily($any(group), $event)"></sympl-dropdown>
+                      </div>
+                      <div class="col-md-6">
+                        <sympl-dropdown label="Style" [options]="fontStyleOptions" [value]="fontStyleKey(font)" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontStyle + '-' + group" (symplvalue)="onFontStyleDropdown($any(group), $event)"></sympl-dropdown>
+                      </div>
+                      <div class="col-md-6">
+                        <sympl-dropdown label="Size (pt)" [options]="fontSizeOptions(font)" [value]="'' + font.size" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontSize + '-' + group" (symplvalue)="onFontSize($any(group), $event)"></sympl-dropdown>
+                      </div>
+                      <div class="col-12">
+                        <sympl-dropdown label="Color" [options]="fontColorOptions(font)" [value]="fontColorKey(font)" [searchable]="false" [disabled]="readOnly" [attr.data-testid]="testIds.fontColor + '-' + group" (symplvalue)="onFontColorDropdown($any(group), $event)"></sympl-dropdown>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <p class="field-label">Sample</p>
+                    <p class="font-sample h-100" [ngStyle]="sampleStyle(font)">Sample</p>
+                  </div>
+                  <div class="col-12">
+                    <sympl-check-box label="Apply to existing fields" [value]="font.applyToExisting" [disabled]="readOnly" (symplvalue)="onApplyExisting($any(group), $event)"></sympl-check-box>
+                  </div>
+                </div>
               </div>
-              <cm-app-rde-color-select
-                class="pt-2 d-block"
-                label="Color"
-                [inputId]="'rdeFontColor-' + group"
-                [value]="font.color"
-                [disabled]="readOnly"
-                (valueChange)="onFontColor($any(group), $event)"
-              ></cm-app-rde-color-select>
-              <p class="field-label pt-2">Sample</p>
-              <p class="font-sample" [ngStyle]="sampleStyle(font)">AaBbYyZz 123</p>
-              <sympl-check-box label="Apply to existing fields" [value]="font.applyToExisting" [disabled]="readOnly" (symplvalue)="onApplyExisting($any(group), $event)"></sympl-check-box>
-            </fieldset>
+            </div>
           }
         </div>
       </sympl-tab>

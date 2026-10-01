@@ -20,7 +20,6 @@ import {
   normalizeInches,
   ReportStyle,
 } from '../../services/report-canvas-data';
-import { ColorSelectComponent } from '../color-select/color-select.component';
 
 /** `data-testid` constants. */
 export const LayoutSettingsModalTestIds = {
@@ -38,6 +37,10 @@ export const LayoutSettingsModalTestIds = {
   error: 'rde-layout-settings-error',
   cancel: 'rde-layout-settings-cancel',
   apply: 'rde-layout-settings-apply',
+  fontFamily: 'rde-layout-settings-font-family',
+  fontStyle: 'rde-layout-settings-font-style',
+  fontSize: 'rde-layout-settings-font-size',
+  fontColor: 'rde-layout-settings-font-color',
 } as const;
 
 /** One font group (data or label) — all four persisted members, style as the .NET flag integer. */
@@ -72,19 +75,42 @@ interface PageSizeOption {
 const PAGE_SIZES: PageSizeOption[] = [
   { key: 'letter', text: 'Letter (8.5 × 11 in)', width: 8.5, length: 11 },
   { key: 'legal', text: 'Legal (8.5 × 14 in)', width: 8.5, length: 14 },
-  { key: 'a4', text: 'A4 (8.27 × 11.69 in)', width: 8.27, length: 11.69 },
+  { key: 'a4', text: 'A4 (210 × 297 mm)', width: 8.27, length: 11.69 },
   { key: 'tabloid', text: 'Tabloid (11 × 17 in)', width: 11, length: 17 },
 ];
 
-/** Legacy "Vertical Spacing" (`PageLayout.vb:424`, `:1288-1295`): Single / 1.5 / Double → 1 / 1.5 / 2. */
+/** Legacy "Vertical Spacing" (`PageLayout.vb:424`, `:1288-1295`): Single / Double / Triple → 1 / 2 / 3. */
 const LINE_SPACINGS = [
   { key: '1', text: 'Single', value: 1 },
-  { key: '1.5', text: '1.5', value: 1.5 },
   { key: '2', text: 'Double', value: 2 },
+  { key: '3', text: 'Triple', value: 3 },
 ];
 
-/** Legacy "Preview Sample Size" maximum (`PageLayout.vb:319-340`). */
-const PREVIEW_SAMPLE_MAX = 1000;
+/** Six font families offered by the Default font dropdowns. */
+const FONT_FAMILIES = ['Arial', 'Courier New', 'Helvetica', 'Times New Roman', 'Verdana', 'Tahoma'];
+
+/** Nine standard point sizes offered by the size dropdowns; out-of-list values surface as a Custom entry (D-30). */
+const FONT_SIZE_PRESETS = [8, 9, 10, 11, 12, 14, 16, 18, 24];
+
+/** Four style combinations surfaced by the style dropdown; replaces the WinForms four-checkbox set. */
+const FONT_STYLE_OPTIONS: ReadonlyArray<{ key: string; text: string; value: number }> = [
+  { key: 'regular', text: 'Regular', value: 0 },
+  { key: 'bold', text: 'Bold', value: FontStyleFlag.Bold },
+  { key: 'italic', text: 'Italic', value: FontStyleFlag.Italic },
+  // eslint-disable-next-line no-bitwise
+  { key: 'bold-italic', text: 'Bold italic', value: FontStyleFlag.Bold | FontStyleFlag.Italic },
+];
+
+/** Five named colours for the colour dropdown; Dark gray is new to this design (not in `LEGACY_FONT_DIALOG_COLORS`). */
+// eslint-disable-next-line no-bitwise
+const opaqueArgb = (rgb: number): number => (0xff000000 + rgb) | 0;
+const FONT_COLOR_OPTIONS: ReadonlyArray<{ key: string; text: string; argb: number }> = [
+  { key: 'black',     text: 'Black',     argb: opaqueArgb(0x000000) },
+  { key: 'dark-gray', text: 'Dark gray', argb: opaqueArgb(0xa9a9a9) },
+  { key: 'navy',      text: 'Navy',      argb: opaqueArgb(0x000080) },
+  { key: 'red',       text: 'Red',       argb: opaqueArgb(0xff0000) },
+  { key: 'blue',      text: 'Blue',      argb: opaqueArgb(0x0000ff) },
+];
 
 /**
  * Layout settings — legacy `SQLReporting/PageLayout.vb` ("ReporTrack Page Layout"), three tabs: General Settings,
@@ -92,11 +118,10 @@ const PREVIEW_SAMPLE_MAX = 1000;
  * members are echoed, not surfaced).
  *
  * Everything writes the in-memory definition on Apply (legacy `FormDataSave`, `:1281-1343`); the editor's Save persists.
- *  - Report style is shown read-only: legacy re-lays every field when it changes (`mbTransposeNeeded`), which belongs
- *    to the canvas designer (Phase 7).
+ *  - Report style dropdown switches between Tabular and Worksheet; the conditional settings card updates immediately.
  *  - Vertical spacing, page size: an out-of-list stored value is kept as a Custom entry and echoed (D-30).
  *  - Margins snap to 1/16" (legacy `ServerCall.Normalize`, `:1305-1308`).
- *  - Preview sample size 0-1000; 1 is refused with legacy's message and reset to 0 (`:1534-1536`).
+ *  - Preview sample size is persisted and echoed but not surfaced in the UI.
  *  - Fonts: family, size, style and colour (D-10: colour is the named-colour dropdown, unmatched ARGB kept as Custom).
  *    "Apply to existing" updates items exactly as legacy does (data: all but Label / FreeText / Section; label: Label
  *    and FreeText — `:1313-1336`).
@@ -104,7 +129,7 @@ const PREVIEW_SAMPLE_MAX = 1000;
 @Component({
   selector: 'cm-app-rde-layout-settings-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ColorSelectComponent],
+  imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './layout-settings-modal.component.html',
   styleUrl: './layout-settings-modal.component.scss',
@@ -156,12 +181,11 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     { key: '1', text: 'Line separation between records' },
     { key: '0', text: 'Page break separation between records' },
   ];
-  readonly styleFlags = [
-    { flag: FontStyleFlag.Bold, text: 'Bold' },
-    { flag: FontStyleFlag.Italic, text: 'Italic' },
-    { flag: FontStyleFlag.Underline, text: 'Underline' },
-    { flag: FontStyleFlag.Strikeout, text: 'Strikeout' },
+  readonly reportStyleOptions = [
+    { key: 'Tabular', text: 'Tabular' },
+    { key: 'Worksheet', text: 'Worksheet' },
   ];
+  readonly fontStyleOptions: ISymplDropdownOption[] = FONT_STYLE_OPTIONS.map((o) => ({ key: o.key, text: o.text }));
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -193,6 +217,13 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
 
   private detail<T>(event: Event): T {
     return (event as CustomEvent<T>).detail;
+  }
+
+  onReportStyle(event: Event): void {
+    const value = this.detail<string>(event);
+    const worksheet = value === 'Worksheet';
+    this.isWorksheet.set(worksheet);
+    this.reportStyleText.set(worksheet ? 'Worksheet' : 'Tabular');
   }
 
   onSpacing(event: Event): void {
@@ -259,7 +290,7 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
   }
 
   onFontSize(group: 'data' | 'label', event: Event): void {
-    const value = Number(this.detail<number>(event));
+    const value = Number(this.detail<string>(event));
     if (Number.isFinite(value)) {
       this.fontSignal(group).update((f) => ({ ...f, size: value }));
     }
@@ -271,10 +302,6 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     this.fontSignal(group).update((f) => ({ ...f, style: on ? f.style | flag : f.style & ~flag }));
   }
 
-  onFontColor(group: 'data' | 'label', argb: number): void {
-    this.fontSignal(group).update((f) => ({ ...f, color: argb }));
-  }
-
   onApplyExisting(group: 'data' | 'label', event: Event): void {
     const on = !!this.detail<boolean>(event);
     this.fontSignal(group).update((f) => ({ ...f, applyToExisting: on }));
@@ -282,6 +309,56 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
 
   hasStyle(font: FontSettings, flag: FontStyleFlag): boolean {
     return hasFontStyle(font.style, flag);
+  }
+
+  fontFamilyOptions(font: FontSettings): ISymplDropdownOption[] {
+    const options: ISymplDropdownOption[] = FONT_FAMILIES.map((f) => ({ key: f, text: f }));
+    if (font.family && !FONT_FAMILIES.includes(font.family)) {
+      options.push({ key: font.family, text: `Custom (${font.family})` });
+    }
+    return options;
+  }
+
+  fontSizeOptions(font: FontSettings): ISymplDropdownOption[] {
+    const options: ISymplDropdownOption[] = FONT_SIZE_PRESETS.map((n) => ({ key: String(n), text: String(n) }));
+    if (!FONT_SIZE_PRESETS.includes(font.size)) {
+      options.push({ key: String(font.size), text: `Custom (${font.size})` });
+    }
+    return options;
+  }
+
+  fontStyleKey(font: FontSettings): string {
+    // eslint-disable-next-line no-bitwise
+    const boldItalicBits = font.style & (FontStyleFlag.Bold | FontStyleFlag.Italic);
+    return FONT_STYLE_OPTIONS.find((o) => o.value === boldItalicBits)?.key ?? 'regular';
+  }
+
+  fontColorOptions(font: FontSettings): ISymplDropdownOption[] {
+    const options: ISymplDropdownOption[] = FONT_COLOR_OPTIONS.map((o) => ({ key: o.key, text: o.text }));
+    if (!FONT_COLOR_OPTIONS.some((o) => o.argb === font.color)) {
+      options.push({ key: 'custom', text: `Custom (${argbToHex(font.color)})` });
+    }
+    return options;
+  }
+
+  fontColorKey(font: FontSettings): string {
+    return FONT_COLOR_OPTIONS.find((o) => o.argb === font.color)?.key ?? '';
+  }
+
+  onFontStyleDropdown(group: 'data' | 'label', event: Event): void {
+    const key = this.detail<string>(event);
+    const option = FONT_STYLE_OPTIONS.find((o) => o.key === key);
+    if (option !== undefined) {
+      this.fontSignal(group).update((f) => ({ ...f, style: option.value }));
+    }
+  }
+
+  onFontColorDropdown(group: 'data' | 'label', event: Event): void {
+    const key = this.detail<string>(event);
+    const option = FONT_COLOR_OPTIONS.find((o) => o.key === key);
+    if (option !== undefined) {
+      this.fontSignal(group).update((f) => ({ ...f, color: option.argb }));
+    }
   }
 
   /** The live sample's CSS — display only. */
@@ -312,10 +389,6 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     if (!Number.isInteger(this.horizontalPadding()) || this.horizontalPadding() < 1 || this.horizontalPadding() > 16) {
       return 'Horizontal spacing must be a whole number from 1 to 16.';
     }
-    const sample = this.previewSample();
-    if (!Number.isInteger(sample) || sample < 0 || sample > PREVIEW_SAMPLE_MAX || sample === 1) {
-      return 'The preview sample size must be zero or a whole number from 2 to 1000.';
-    }
     if (!this.data().family.trim() || !this.label().family.trim()) {
       return 'Choose a font for both the data and the labels.';
     }
@@ -339,6 +412,7 @@ export class LayoutSettingsModalComponent implements OnInit, OnDestroy {
     const label = this.label();
     this.applied.emit({
       report: {
+        ReportStyle: this.isWorksheet() ? ReportStyle.Worksheet : ReportStyle.Tabular,
         LineSpacing: this.lineSpacing(),
         HorizontalFieldPadding: this.horizontalPadding(),
         SuppressDetails: this.suppressDetails(),
