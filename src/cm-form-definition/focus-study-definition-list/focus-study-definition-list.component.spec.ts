@@ -922,6 +922,19 @@ describe('FocusStudyDefinitionListComponent', () => {
         expect(postedLog().FocusName).toBe('');
       });
 
+      // activate/deactivate always yield a string Name, so the `payload?.Name ?? ''` fallback is only
+      // reachable through mutateDefinition itself with a mutator that drops Name.
+      it('logs an empty name when the mutator returns a payload without Name', () => {
+        component['mutateDefinition'](11, () => ({ OID: 11 }) as never, 'done');
+        expect(postedLog().FocusName).toBe('');
+      });
+
+      it('defaults a missing OID and name to 0 and empty in the Modify row', () => {
+        component['logMutateAccess'](null as never, null as never);
+        expect(postedLog().OID).toBe(0);
+        expect(postedLog().FocusName).toBe('');
+      });
+
       it('posts before the toast and the refetch', () => {
         focusService.getFocusCriteriaDefnList.calls.reset();
         toastService.genericToast.calls.reset();
@@ -1119,6 +1132,12 @@ describe('FocusStudyDefinitionListComponent', () => {
         // Export/Import only.
         expect(log.FunctionCode).toBe(MidasFunctions.FD);
         expect(log.Application).toBe(AccessLogApplication.Web);
+      });
+
+      it('defaults a missing name and OID to empty and 0 in the Create row', () => {
+        component['logDuplicateAccess'](null as never, null as never);
+        expect(postedLog().FocusName).toBe('');
+        expect(postedLog().OID).toBe(0);
       });
 
       it('carries the OID the save allocated for the copy', () => {

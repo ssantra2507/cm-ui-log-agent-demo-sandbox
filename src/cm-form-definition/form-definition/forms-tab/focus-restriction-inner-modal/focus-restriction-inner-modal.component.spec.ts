@@ -538,6 +538,18 @@ describe('FocusRestrictionInnerModalComponent', () => {
       expect(callArgs.Input).toBe(']Test Description');
     }));
 
+    it('should default to the description check when isCode is omitted', fakeAsync(() => {
+      component.restricionInnerForm.get('description').setValue('Default Description');
+      component.inEditMode = false;
+
+      component.verifyDetailsExists();
+      tick();
+
+      const callArgs = (dictionaryService.getDictionary as jasmine.Spy).calls.mostRecent().args[1];
+      expect(callArgs.SearchColumn).toBe('Description');
+      expect(callArgs.Input).toBe(']Default Description');
+    }));
+
     it('should set uniqueCode to false when duplicate code exists', fakeAsync(() => {
       (dictionaryService.getDictionary as jasmine.Spy).and.returnValue(
         of({ NumResults: 1, Results: { Dict: [] } })

@@ -42,7 +42,7 @@ describe('TextTabComponent', () => {
         BsModalService,
         ComponentLoaderFactory,
         PositioningService,
-        FieldTabService,
+        { provide: FieldTabService, useValue: {} },
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },

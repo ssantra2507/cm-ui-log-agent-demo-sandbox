@@ -13,7 +13,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 
-import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, FocusService, NeonatalService, QMService, RDEService } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 
 class MockExpiry extends IdleExpiry {
@@ -67,6 +67,9 @@ describe('PromptTabComponent', () => {
         AuthService,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
       ],
     }).compileComponents();
   });
@@ -177,6 +180,32 @@ describe('PromptTabComponent', () => {
     expect(component.definitionGridData.get('PromptAlignment')?.get('Name')?.enabled).toBeTrue();
     expect(component.definitionGridData.get('DataEntryPrompt')?.enabled).toBeTrue();
     expect(component.definitionGridData.get('PromptID')?.enabled).toBeTrue();
+  });
+
+  it('should flag the tab invalid when disabling the prompt leaves the form INVALID', () => {
+    component.definitionGridData = new FormGroup({
+      PromptAlignment: new FormGroup({ Name: new FormControl('LEFT') }),
+      DataEntryPrompt: new FormControl('prompt'),
+      PromptID: new FormControl('123'),
+    });
+    spyOn(fieldTabService, 'customizeFormValidate').and.returnValue({ status: 'INVALID' } as unknown as FormGroup);
+    spyOn(fieldTabService.tabvalid, 'next');
+
+    component.promptDisabled(true);
+
+    expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(true);
+  });
+
+  it('should drop DataEntryPrompt from the validation copy and revalidate on inline-error changes', () => {
+    const checkform = new FormGroup({ DataEntryPrompt: new FormControl('x'), PromptID: new FormControl('1') });
+    spyOn(fieldTabService, 'customizeFormValidate').and.returnValue(checkform as unknown as FormGroup);
+    const validateAddrow = spyOn(fieldTabService, 'validateAddrow');
+
+    component.onChange();
+
+    expect(checkform.contains('DataEntryPrompt')).toBeFalse();
+    // inlineError is a BehaviorSubject(false), so the subscription fires immediately.
+    expect(validateAddrow).toHaveBeenCalledWith(checkform, false);
   });
 
   it('should update checkFieldsToShow', () => {
