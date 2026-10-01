@@ -1871,7 +1871,6 @@ export class UserDefinitionComponent
           }
           this.applyPasswordMandatory();
           this.theForm.markAsPristine();
-          this.toastService.genericToast('User deactivated', 'The User ID and password have been cleared.', 'success');
           this.cd?.detectChanges();
         },
         error: () => {
