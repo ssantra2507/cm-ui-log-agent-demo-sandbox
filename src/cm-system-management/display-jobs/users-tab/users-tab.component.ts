@@ -89,9 +89,12 @@ export class UsersTabComponent extends CleanUpComponent implements OnInit {
   protected readonly testIds: Readonly<Record<string, string>> = UsersTabTestIds;
 
   /**
-   * `canOpenUserDefinition` is hard-`false` today: the User Definition form's function code cannot be
-   * identified from this repo, so there is nothing to gate on and nothing to navigate to. See
-   * `USER_DEFINITION_FUNCTION_CODE_TODO` in `display-jobs.component.ts`.
+   * Unused here, and deliberately so. The session panel's own `canOpenUserDefinition` input is bound by
+   * the **shell** (`display-jobs.component.html`), which is where the permission check and the navigation
+   * both live — it owns the `Router` and the `AuthenticationService`, and this tab owns neither. Kept only
+   * so the field's disappearance is a decision rather than a silent drop; the panel never reads this copy.
+   *
+   * @deprecated Read the shell's `canOpenUserDefinition` instead.
    */
   protected readonly canOpenUserDefinition = false;
 

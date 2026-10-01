@@ -42,6 +42,7 @@ import { ScheduleReportingService } from './api/scheduleReporting.service';
 import { StandardReportService } from './api/standardReport.service';
 import { SystemManagerService } from './api/systemManager.service';
 import { SystemSecurityService } from './api/systemSecurity.service';
+import { UserDefinitionService } from './api/userDefinition.service';
 import { WorklistService } from './api/worklist.service';
 
 @NgModule({
@@ -88,6 +89,7 @@ import { WorklistService } from './api/worklist.service';
     StandardReportService,
     SystemManagerService,
     SystemSecurityService,
+    UserDefinitionService,
     WorklistService ]
 })
 export class ApiModule {

@@ -290,7 +290,19 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
                 // never filtered and the right-pane search failed to scope the list.
                 .getDictionary(
                   dictNum,
-                  { ShowDeactivatedTerms: true, Input: search ?? '', SearchColumn: 'Both', PageSize: 200 },
+                  {
+                    ShowDeactivatedTerms: true,
+                    Input: search ?? '?',
+                    SearchColumn: '',
+                    PageSize: 500,
+                    FunctionCode: this.functionCode,
+                    MaxToReturn: 10000,
+                    DisplayFields: 'DefaultValue',
+                    Filter: 'DefaultValue',
+                    Fetch: 'DefaultValue',
+                    IndexExactMatch: 'DefaultValue',
+                    SearchIndices: 'DefaultValue',
+                  },
                   true
                 )
                 .pipe(

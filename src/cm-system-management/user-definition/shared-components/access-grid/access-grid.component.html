@@ -1,0 +1,87 @@
+<div class="access-grid">
+  <div class="access-grid__head">
+    @if (label) {
+      <div class="access-grid__title">{{ label }}</div>
+    }
+    <!--
+      Show search box under the title only when the dictionary has items. If the dictionary is empty, just show the title.
+      `aria-label`, not `label`: `sympl-search-box` has no `hideLabel` property (verified in
+      sympl-search-box.js), so `[hideLabel]` was a dead binding and `label="Search"` rendered a visible
+      <sympl-label> above every one of these grids. The component's renderer falls back to the inherited
+      `aria-label` exactly when `label` is absent, so the accessible name survives.
+    -->
+  </div>
+  @if (hasItems()) {
+    <!-- Wrapper + static left icon match the User Definition list search box (user-definition-list.component.html). -->
+    <div class="access-grid__search-wrapper">
+      <sympl-search-box
+        class="access-grid__search"
+        [attr.aria-label]="searchPlaceholder || 'Search'"
+        [placeholder]="searchPlaceholder"
+        [disabled]="false"
+        (symplvalue)="onSearch($event)"
+        [attr.data-testid]="testId ? testId + '-search' : null"
+      ></sympl-search-box>
+      <i class="si-search si-xs access-grid__search-icon" aria-hidden="true"></i>
+    </div>
+  }
+
+  <!--
+    Bounded wrapper + `scrollHeight="flex"` + `virtualScrollGrid()` in the .scss — see
+    permission-access-grid.component.html for why all three are required together and why a fixed
+    `scrollHeight="18rem"` on its own rendered an empty grid.
+  -->
+  <div class="access-grid__body">
+    <p-table
+      [value]="rows()"
+      [scrollable]="true"
+      [virtualScroll]="true"
+      [virtualScrollItemSize]="36"
+      scrollHeight="flex"
+      styleClass="p-datatable-sm access-grid__table"
+      [attr.data-testid]="testId ? testId + '-table' : null"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="access-grid__check-col">
+            <!-- `hasItems()` as well: an empty dictionary shows the "No …s defined." row, and a select-all
+                 above nothing to select is a control that cannot do anything. -->
+            @if (showAllToggle && hasItems()) {
+              <sympl-check-box
+                [label]="allLabel"
+                [value]="headerChecked()"
+                [disabled]="disabled"
+                (symplvalue)="toggleAll($event)"
+                [attr.data-testid]="testId ? testId + '-all' : null"
+              ></sympl-check-box>
+            }
+          </th>
+          <th>{{ itemLabel || label }}</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr [style.height.px]="36">
+          <td class="access-grid__check-col">
+            <sympl-check-box
+              [value]="isChecked(row.OID)"
+              [disabled]="disabled"
+              [attr.aria-label]="row.Name"
+              (symplvalue)="toggleRow(row.OID, $event)"
+              [attr.data-testid]="testId ? testId + '-row-' + rowIndex : null"
+            ></sympl-check-box>
+          </td>
+          <td [title]="row.Name" class="text-truncate">{{ row.Name }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="2">
+            No {{ (itemLabel || label).toLowerCase() }}s defined.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

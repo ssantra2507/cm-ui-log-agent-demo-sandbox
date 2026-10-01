@@ -136,6 +136,7 @@ describe('PatientDataManagementComponent', () => {
     patientDOB: '',
     patientMRN: '',
     selectedNodeKey: '',
+    expandedNodeKeys: [],
     selectedRowIndex: -1,
     source: 'tree',
     scope: null,
@@ -1336,7 +1337,10 @@ describe('PatientDataManagementComponent', () => {
       expect(recordDelete.releaseLock).not.toHaveBeenCalled();
     });
 
-    it('should release the Change Encounter Facility record lock when switching away from that tab', () => {
+    it('should NOT release the Change Encounter Facility record lock when switching away from that tab', () => {
+      // Must survive a tab switch — it's the same record lock legacy's own independent MDI form holds
+      // until closed, and same-session cross-tab contention (EncounterCrossScreenLockRegistry) can only
+      // ever be detected by a sibling tab if this one's lock is still standing when it checks.
       create();
       component.ngOnInit();
       component['activeTabId'].set(PatientDataManagementTabId.ChangeEncounterFacility);
@@ -1347,10 +1351,12 @@ describe('PatientDataManagementComponent', () => {
         detail: { name: component.tabLabel(PatientDataManagementTabId.MoveEncounter), index: 1 },
       });
 
-      expect(encFacilityChange.releaseLock).toHaveBeenCalledWith(55);
+      expect(encFacilityChange.releaseLock).not.toHaveBeenCalled();
     });
 
-    it('should release the Move Encounter record lock when switching away from that tab', () => {
+    it('should NOT release the Move Encounter record lock when switching away from that tab', () => {
+      // Same reasoning as Change Encounter Facility above — releases only on Cancel, a different
+      // encounter picked on the same tab, or page/pill teardown (cleanupPage), matching legacy.
       create();
       component.ngOnInit();
       component['activeTabId'].set(PatientDataManagementTabId.MoveEncounter);
@@ -1361,7 +1367,7 @@ describe('PatientDataManagementComponent', () => {
         detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
       });
 
-      expect(encMove.releaseLock).toHaveBeenCalledWith(77);
+      expect(encMove.releaseLock).not.toHaveBeenCalled();
     });
 
     it('should release the Merge Encounter session lock when switching away from that tab', () => {

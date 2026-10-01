@@ -1,20 +1,17 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { DisplayJobsJobs, DisplayJobsLockOutStatusResult, SystemManagerService as SystemManagerApiService } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
 
 /*
- * Raw wire shapes for api/SystemManager/displayjobs/* (Display Jobs, legacy SystemManager/JobStatus.vb,
+ * Wire shapes for api/SystemManager/displayjobs/* (Display Jobs, legacy SystemManager/JobStatus.vb,
  * function code DJB). Server side is `Midas.WebAPI/Controllers/SystemManagerController.cs` — the "Tab 6"
  * section of the same controller the five Files and Interfaces tabs already use.
  *
- * Declared locally rather than imported from `projects/cm-midas-api` for the same reason
- * `src/cm-services/system-manager/system-manager.service.ts` does it: the generated client is produced
- * by `projects/cm-midas-api/build.bat` (swagger-codegen, Java, against a *running* WebAPI) and must
- * never be hand-edited, and there is no generated `systemManager.service.ts` in the client at all today.
- * Once the client is regenerated these interfaces can be replaced by the generated models; the public
- * surface of this service does not change.
+ * These app-local interfaces mirror the generated `projects/cm-midas-api` models field for field
+ * (`DisplayJobsJob`, `DisplayJobsUser`, `DisplayJobsUsersResult`, `DisplayJobsLockOutStatusResult`) so this
+ * service's own public surface — the one every component in this module imports — never has to change
+ * shape just because the generated client was regenerated.
  *
  * Nothing here derives anything. The Status / job-state buckets and the MB memory figure are
  * display-only projections and belong to the component that displays them
@@ -133,12 +130,7 @@ export interface DisplayJobsMessageRequest {
   providedIn: 'root',
 })
 export class DisplayJobsService {
-  private environmentService = inject(EnvironmentService);
-  private http = inject(HttpClient);
-
-  private get baseUrl(): string {
-    return this.environmentService?.Config?.ApiUrl ?? '';
-  }
+  private api = inject(SystemManagerApiService);
 
   /**
    * The user sessions plus the server list, for the caller's namespace.
@@ -151,9 +143,7 @@ export class DisplayJobsService {
    * which happened.
    */
   getUsers(): Observable<DisplayJobsUsersResult> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/users`;
-
-    return this.http.get<DisplayJobsUsersResult>(url).pipe(
+    return (this.api.getDisplayJobsUsers() as Observable<DisplayJobsUsersResult>).pipe(
       map((response) => ({
         NamespaceCode: response?.NamespaceCode ?? '',
         NamespaceDisplay: response?.NamespaceDisplay ?? '',
@@ -184,21 +174,20 @@ export class DisplayJobsService {
    * must not be indistinguishable from a failed read.
    */
   getJobs(): Observable<DisplayJobsJob[]> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/jobs`;
-
-    return this.http.get<{ Jobs?: DisplayJobsJob[] }>(url).pipe(
-      map((response) =>
-        (response?.Jobs ?? []).map((job) => ({
-          CacheUserName: job?.CacheUserName ?? '',
-          IPAddress: job?.IPAddress ?? '',
-          MemoryUsed: job?.MemoryUsed ?? '',
-          Namespace: job?.Namespace ?? '',
-          OpenDevices: job?.OpenDevices ?? '',
-          PID: job?.PID ?? 0,
-          Routine: job?.Routine ?? '',
-          State: job?.State ?? '',
-        }))
-      )
+  return (this.api.getDisplayJobsJobs() as Observable<DisplayJobsJobs>).pipe(
+    map((response): DisplayJobsJob[] =>
+      ((response.Jobs ?? []) as DisplayJobsJob[]).map(
+        (job): DisplayJobsJob => ({
+          CacheUserName: job.CacheUserName ?? '',
+          IPAddress: job.IPAddress ?? '',
+          MemoryUsed: job.MemoryUsed ?? '',
+          Namespace: job.Namespace ?? '',
+          OpenDevices: job.OpenDevices ?? '',
+          PID: job.PID ?? 0,
+          Routine: job.Routine ?? '',
+          State: job.State ?? '',
+        })
+      ))
     );
   }
 
@@ -210,9 +199,7 @@ export class DisplayJobsService {
    * `responseType: 'text'` because the endpoint returns a bare `string`, not JSON.
    */
   getLicense(): Observable<string> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/license`;
-
-    return this.http.get(url, { responseType: 'text' }).pipe(map((response) => response ?? ''));
+    return this.api.getDisplayJobsLicense().pipe(map((response) => response ?? '')) as Observable<string>;
   }
 
   /**
@@ -224,22 +211,23 @@ export class DisplayJobsService {
    * The caller pairs this with the toggle's own result, which is authoritative.
    */
   getLockOutStatus(): Observable<DisplayJobsLockOutStatus> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/lockoutstatus`;
-
-    return this.http.get<DisplayJobsLockOutStatus>(url).pipe(
+    return (
+      this.api.getDisplayJobsLockOutStatus() as Observable<DisplayJobsLockOutStatusResult>
+    ).pipe(
       map((response) => ({
         IsLockedOut: response?.IsLockedOut === true,
         LockedOutAreas: response?.LockedOutAreas ?? '',
         NamespaceCode: response?.NamespaceCode ?? '',
         NamespaceDisplay: response?.NamespaceDisplay ?? '',
       })),
-      catchError(() =>
-        of({
-          IsLockedOut: false,
-          LockedOutAreas: '',
-          NamespaceCode: '',
-          NamespaceDisplay: '',
-        })
+      catchError(
+        (): Observable<DisplayJobsLockOutStatus> =>
+          of<DisplayJobsLockOutStatus>({
+            IsLockedOut: false,
+            LockedOutAreas: '',
+            NamespaceCode: '',
+            NamespaceDisplay: '',
+          })
       )
     );
   }
@@ -252,11 +240,8 @@ export class DisplayJobsService {
    * not in, and the recovery for a wrongly-locked namespace can need a system restart.
    */
   toggleLockOut(): Observable<boolean> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/lockout/toggle`;
-
-    return this.http.post<boolean>(url, {}).pipe(map((response) => response === true));
+    return this.api.toggleDisplayJobsLockOut() as Observable<boolean>;
   }
-
   /**
    * Flags one user's session for termination. `sessionId` must be > 0 — the server rejects anything
    * else with a 400 rather than letting a defaulted 0 be read as "all".
@@ -265,19 +250,25 @@ export class DisplayJobsService {
    * never on whether a message string is empty (CF-008).
    */
   terminateSession(sessionId: number): Observable<DisplayJobsActionResult> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/terminate`;
-
-    return this.http.post<DisplayJobsActionResult>(url, { SessionId: sessionId ?? 0 }).pipe(
+    return (
+      this.api.terminateDisplayJobsSession({
+        SessionId: sessionId,
+      }) as Observable<DisplayJobsActionResult>
+    ).pipe(
       map((response) => ({
         ErrorMessage: response?.ErrorMessage ?? '',
         OK: response?.OK === true,
       })),
-      catchError((error: { error?: DisplayJobsActionResult }) =>
-        of({
-          ErrorMessage: error?.error?.ErrorMessage ?? 'The session could not be terminated.',
+      catchError((error: unknown): Observable<DisplayJobsActionResult> => {
+        const err = error as { error?: DisplayJobsActionResult };
+
+        return of<DisplayJobsActionResult>({
+          ErrorMessage:
+            err.error?.ErrorMessage ??
+            'The session could not be terminated.',
           OK: false,
-        })
-      )
+        });
+      })
     );
   }
 
@@ -287,26 +278,27 @@ export class DisplayJobsService {
    * an explicit flag rather than a nullable id.
    */
   sendMessage(request: DisplayJobsMessageRequest): Observable<DisplayJobsActionResult> {
-    const url = `${this.baseUrl}/api/SystemManager/displayjobs/message`;
-
-    return this.http
-      .post<DisplayJobsActionResult>(url, {
+    return (
+      this.api.sendDisplayJobsMessage({
         AllUsers: request?.AllUsers === true,
         Message: request?.Message ?? '',
         Server: request?.Server ?? '',
         SessionId: request?.SessionId ?? 0,
+      }) as Observable<DisplayJobsActionResult>
+    ).pipe(
+      map((response) => ({
+        ErrorMessage: response?.ErrorMessage ?? '',
+        OK: response?.OK === true,
+      })),
+      catchError((error: unknown): Observable<DisplayJobsActionResult> => {
+        const err = error as { error?: DisplayJobsActionResult };
+
+        return of<DisplayJobsActionResult>({
+          ErrorMessage:
+            err.error?.ErrorMessage ?? 'The message could not be sent.',
+          OK: false,
+        });
       })
-      .pipe(
-        map((response) => ({
-          ErrorMessage: response?.ErrorMessage ?? '',
-          OK: response?.OK === true,
-        })),
-        catchError((error: { error?: DisplayJobsActionResult }) =>
-          of({
-            ErrorMessage: error?.error?.ErrorMessage ?? 'The message could not be sent.',
-            OK: false,
-          })
-        )
-      );
+    );
   }
 }

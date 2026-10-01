@@ -63,6 +63,16 @@ export const NO_PATIENT_FOR_MERGE_MESSAGE = 'Please select a Patient and continu
 export const SELECT_DUPLICATE_FIRST_MESSAGE = 'Please select \'Duplicate encounter\'';
 
 /**
+ * Gate 1 — other modules open for the same patient (client-side, before any server call).
+ *
+ * Legacy equivalent of `OpenFormsForPatientFind` (`PatEncMerge.vb:1665-1700`): refuses the merge
+ * when another form is open for the patient, because a concurrent edit could corrupt data.
+ * `{patientName}` is substituted at the call site.
+ */
+export const PATIENT_FORMS_OPEN_MESSAGE =
+  'Close the other windows that are referencing Patient: {patientName} before attempting this procedure. Data could be corrupted or lost permanently.';
+
+/**
  * D-12 — the Patient-Explorer-open gate.
  *
  * Legacy asks *"Navigator is open for this patient.  Would you like to close it and proceed with the

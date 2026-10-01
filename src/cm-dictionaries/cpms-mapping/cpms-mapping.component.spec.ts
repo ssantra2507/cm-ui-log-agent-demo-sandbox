@@ -15,6 +15,7 @@ import {
   CPMSMapperGroupStandardTerm,
   DictTerm,
   DocumentListService,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Dictionaries } from 'src/cm-core/classes/dictionaries';
@@ -106,7 +107,7 @@ describe('CpmsMappingComponent', () => {
         },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ FunctionCode: 'CDBM' }) } },
+          useValue: { snapshot: { paramMap: convertToParamMap({ FunctionCode: MidasFunctions.CDBM }) } },
         },
         CMValidators,
       ],
@@ -346,7 +347,7 @@ describe('CpmsMappingComponent', () => {
 
     it('should read FunctionCode from the route and clear patient context', () => {
       component.ngOnInit();
-      expect(component.functionCode).toBe('CDBM');
+      expect(component.functionCode).toBe(MidasFunctions.CDBM);
       expect(patientServiceSpy.clearPatient).toHaveBeenCalledTimes(1);
     });
 
@@ -376,13 +377,26 @@ describe('CpmsMappingComponent', () => {
         dictionaryServiceSpy.getDictionary.and.returnValue(of([] as any));
         spyOn(Dictionaries, 'parseDictionary').and.returnValue(parsed);
 
+        component.functionCode = MidasFunctions.CDBM;
         component.ngOnInit();
         component['loadTerms$'].next({ dictNum: 101 as any, search: 'abc' });
         tick();
 
         expect(dictionaryServiceSpy.getDictionary).toHaveBeenCalledWith(
           101 as any,
-          { ShowDeactivatedTerms: true, Input: 'abc', SearchColumn: 'Both', PageSize: 200 },
+          {
+            ShowDeactivatedTerms: true,
+            Input: 'abc',
+            SearchColumn: '',
+            PageSize: 500,
+            FunctionCode: MidasFunctions.CDBM,
+            MaxToReturn: 10000,
+            DisplayFields: 'DefaultValue',
+            Filter: 'DefaultValue',
+            Fetch: 'DefaultValue',
+            IndexExactMatch: 'DefaultValue',
+            SearchIndices: 'DefaultValue',
+          },
           true
         );
         expect(component.facilityTerms()).toEqual(parsed);
@@ -501,7 +515,7 @@ describe('CpmsMappingComponent', () => {
       expect(component['setInquiryMode']).toHaveBeenCalledWith(
         graph,
         undefined,
-        'CDBM',
+        MidasFunctions.CDBM,
         component.theForm,
         component['formName']
       );
@@ -529,7 +543,7 @@ describe('CpmsMappingComponent', () => {
       expect(component['setInquiryMode']).toHaveBeenCalledWith(
         graph,
         undefined,
-        'CDBM',
+        MidasFunctions.CDBM,
         component.theForm,
         component['formName'] + ' - Read-Only'
       );

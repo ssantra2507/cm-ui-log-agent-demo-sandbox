@@ -1421,6 +1421,73 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * User Definition — legacy SystemManager/UserDefinition.vb with Context.User
+   * (MainMDI/GetFormInstance.vb:618, `Case "DP"`).
+   *
+   * **`DP` only: there is no Inquiry sibling.** `USRDEFE`/`USRDEFI` do not exist in `MidasFunctions` in
+   * either repo, and no `DPI` exists either — so `IDView` is deliberately absent, exactly as SD/SCM/CS
+   * above. The consequence is real and is recorded on the component: `getViewFromEdit('DP')` returns `''`,
+   * so the locked-record modal's "Open as Read-Only" branch cannot relaunch under an inquiry code and the
+   * user gets "Available in desktop application only" instead. Read-only is driven by the GET payload's
+   * own `LockMessage` instead (launch-paths-pattern.md §3(g)).
+   *
+   * `FeatureLevel.System` pins `Navigation`'s pre-navigation `lockCheckID` to the constant 1, so that check
+   * always passes here and contributes nothing — the same arrangement every other System Management screen
+   * uses, and the reason the payload's `LockMessage` is the only real contention signal.
+   *
+   * `GetPillKey` returns the **bare function code**, which is the *list* pill's key, and it must stay that
+   * way: a mega-menu or Favorites launch resolves its target pill through `Navigation`, which calls this
+   * with `patientOID = 0` (there is no patient at `FeatureLevel.System`), and that launch has to re-focus
+   * the list. Baking the OID slot in here would make the menu's key `DP|0` — the same key a *new user*
+   * detail pill would take — so a menu click would reopen the half-finished new-user form instead of the
+   * list.
+   *
+   * The detail view therefore builds its own key by appending the record (`DP|123`, or `DP|new`) rather
+   * than overloading this slot — see `user-definition.component.ts`'s `initializePageTracking`. That
+   * separation matters because `getOrInitializePill` tries route first but falls through to a componentKey
+   * lookup when the route does *not* match, so a detail view sharing the bare `DP` key opened *inside the
+   * list's pill* instead of its own.
+   */
+  public static UserDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.DP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/user-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Role Definition — legacy SystemManager/UserDefinition.vb with Context.Role
+   * (MainMDI/GetFormInstance.vb:620, `Case "ROLEDF"`).
+   *
+   * Implemented as a context-aware extension of UserDefinitionComponent rather than a separate component.
+   * The component detects context from functionCode: ROLEDF → 'R', DP → 'U'. Same route pattern as
+   * UserDefinition (list + detail), same System-level feature, same pill/routing mechanics.
+   *
+   * Like UserDefinition, there is no Inquiry sibling (no ROLEDEFI) — read-only is driven by the GET
+   * payload's `LockMessage`.
+   */
+  public static RoleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.ROLEDF,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/role-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ROLEDF],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static MessageBoard: CMModuleFunction = {
     IDEdit: MidasFunctions.MBALL,
     FeatureLevel: FeatureLevel.System,
@@ -2809,6 +2876,32 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.ROLEMT,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // User Definition (DP). Required for the same three reasons the rows above document:
+    // `isFunctionSupported(DP)` must be true or `routeToPage` refuses to navigate; `getFavoriteListDataForItem`
+    // reads THIS list, so without the row the Favorites rail silently drops the item while the mega menu
+    // keeps working (CF-023); and the mega-menu leaf below resolves its DisplayName from here.
+    //
+    // No `AlternateFunctionCodes`: DP is the only code this screen has. Its Inquiry counterpart does not
+    // exist in MidasFunctions — see the CMFunctionsTree.UserDefinition comment.
+    //
+    // No `inDevelopmentStatus`: an absent flag defaults to EnvironmentType.Production, so the entry ships
+    // visible.
+    {
+      DisplayName: 'User Definition',
+      FunctionCode: MidasFunctions.DP,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Role Definition (ROLEDF). Shares the same justification as User Definition above:
+    // `isFunctionSupported(ROLEDF)` must be true or navigation fails; Favorites requires this entry to
+    // render items (CF-023); mega-menu leaf resolves DisplayName from here.
+    //
+    // No Inquiry counterpart — like DP, ROLEDF is the only code (see CMFunctionsTree.RoleDefinition).
+    // Implemented as a context-aware extension of UserDefinitionComponent.
+    {
+      DisplayName: 'Role Definition',
+      FunctionCode: MidasFunctions.ROLEDF,
+      ClickAction: 'openDefaultRouteFunction',
+    }
   ];
 
   /** Care Management Functions class constructor */
@@ -3336,10 +3429,20 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.SD,
         DisplayName: 'System/User Securities',
         icon: 'si-shield',
-        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT],
+        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT, MidasFunctions.DP, MidasFunctions.ROLEDF],
         SubMenus: [
+          // Role Definition (18.22). Its own leaf, with no alternates — ROLEDF is the form's only code.
+          // Implemented as a context-aware extension of UserDefinitionComponent, but kept as a separate
+          // mega-menu entry so users can navigate to role vs. user management independently.
+          {
+            FunctionCode: MidasFunctions.ROLEDF,
+          },
           {
             FunctionCode: MidasFunctions.ROLEMT,
+          },
+          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code.
+          {
+            FunctionCode: MidasFunctions.DP,
           },
           {
             FunctionCode: MidasFunctions.SD,
@@ -3395,6 +3498,14 @@ export class CareManagementFunctions {
             AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
             DisplayName: 'Patient Encounter Management',
           },
+          /*
+           * NHSN Recomputation (18.31) is a sibling leaf here, matching the UX prototype's Patient Data
+           * Management column. No NHSN alternate on the group node: in `MenuService.traverseCMFunctionForAccess`
+           * a group is kept while any SubMenu survives, so an NHSN-only user keeps the group through this leaf.
+           */
+          {
+            FunctionCode: MidasFunctions.NHSN,
+          },
         ],
       },
       /*
@@ -3410,11 +3521,6 @@ export class CareManagementFunctions {
        *
        * One submenu entry and no alternates: DJB is the screen's only function code — its two tabs are two
        * views of one permission, not two functions.
-       */
-      /*
-       * NHSN Recomputation (18.31) is a leaf here too (D-6). No NHSN alternate on the group node: in
-       * `MenuService.traverseCMFunctionForAccess` a group without its own code is removed only when its
-       * SubMenus also end up empty, so an NHSN-only user keeps the group through the surviving NHSN leaf.
        */
       {
         FunctionCode: MidasFunctions.DJB,
@@ -3433,9 +3539,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.MPS,
-          },
-          {
-            FunctionCode: MidasFunctions.NHSN,
           },
         ],
       },

@@ -25,7 +25,7 @@ import { SessionStorageService } from 'src/cm-services/core/session-storage.serv
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DisplayJobsService } from 'src/cm-services/system-management/display-jobs.service';
-import { DISPLAY_JOBS_MESSAGES, formatMessage } from './display-jobs.model';
+import { DISPLAY_JOBS_MESSAGES, DisplayJobsUserRow, formatMessage } from './display-jobs.model';
 import { DisplayJobsTestIds } from './display-jobs.testids';
 import { JobsTabComponent } from './jobs-tab/jobs-tab.component';
 import { LicenseInfoModalComponent } from './license-info-modal/license-info-modal.component';
@@ -60,17 +60,19 @@ export const DISPLAY_JOBS_TABS = {
 const HELP_DOCUMENT_KEY_TODO = '';
 
 /**
- * TODO(user-definition-code): the session panel's `Open User Definition` link (D-6) has to be gated on
- * **the User Definition form's own** function code, not `DJB` (CF-026). That code is not identifiable
- * from this repo: the generated `MidasFunctions` union has no User Definition member (`USR` is a
- * *report* code — `StandardReporting/StdReports.vb:3137`), and `CMFunctionsTree` has no entry for the
- * form, so `Navigation.navigate()` has nothing to resolve a globref from.
+ * **Resolved (18.20).** The session panel's `Open User Definition` link (D-6) is gated on
+ * `MidasFunctions.DP` — the User Definition form's own code, not `DJB` (CF-026) — and navigates to
+ * `/user-definition/DP/<UserOID>`.
  *
- * The link is therefore built and wired but renders only once this constant names a real code — a
- * guessed code would either gate on the wrong permission or silently route nowhere. Left as `null`
- * deliberately, same convention as {@link HELP_DOCUMENT_KEY_TODO}, and flagged as an open question.
+ * The placeholder this replaces assumed no User Definition code existed, because the search was for a
+ * `USRDEF*` member. The real legacy code is `DP` (`MainMDI/GetFormInstance.vb:618`, `Case "DP"`), it was
+ * already present in `MidasFunctions`, and `CMFunctionsTree.UserDefinition` now exists — so both the
+ * permission gate and the route resolve. See {@link DisplayJobsComponent.onOpenUserDefinition}.
+ *
+ * Kept as a named export because it was exported before; it now names the code rather than `null`, so any
+ * existing reference keeps compiling and gets the right answer.
  */
-export const USER_DEFINITION_FUNCTION_CODE_TODO: MidasFunctions = null;
+export const USER_DEFINITION_FUNCTION_CODE_TODO: MidasFunctions = MidasFunctions.DP;
 
 /**
  * System Management -> Display Jobs (legacy `SystemManager/JobStatus.vb`, function code `DJB`).
@@ -129,6 +131,15 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
 
   /** Message Queue is **hidden**, not disabled, without `ERR` — legacy gates the button the same way (`:612-616`). */
   protected canOpenMessageQueue = false;
+
+  /**
+   * Open User Definition is **hidden**, not disabled, without `DP` — same rule as Message Queue above, and
+   * gated on the **target** form's code rather than this screen's `DJB` (CF-026).
+   *
+   * This replaces `USER_DEFINITION_FUNCTION_CODE_TODO`, which stood in while User Definition (18.20) had no
+   * Angular implementation and therefore no resolvable function code.
+   */
+  protected canOpenUserDefinition = false;
 
   protected readonly messages = DISPLAY_JOBS_MESSAGES;
 
@@ -204,6 +215,16 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     // CF-026: gate the traverse on the TARGET's code, exactly as legacy does (`JobStatus.vb:612-616`).
     this.canOpenMessageQueue = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       MidasFunctions.ERR,
+      true,
+      false,
+      false,
+      false
+    );
+
+    // CF-026, the other direction of the same rule: the session panel's Open User Definition link is gated
+    // on DP — the target form's own code — not on DJB.
+    this.canOpenUserDefinition = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.DP,
       true,
       false,
       false,
@@ -502,6 +523,41 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
         console.error('Failed to create exit access log:', err);
       },
     });
+  }
+
+  /**
+   * Opens **User Definition** for the selected session's user — the outbound half of the cross-connection
+   * this screen has had a placeholder for since 18.37 (CF-026).
+   *
+   * Three things this deliberately gets right, because each is its own failure mode:
+   * 1. **The target's own code.** The link is gated on `DP` (see `canOpenUserDefinition`), not on this
+   *    screen's `DJB`. A user who can see who is logged in does not automatically get to edit them.
+   * 2. **No save-before-traverse gate is needed.** This screen has no form and nothing to save — the gate
+   *    exists on forms whose record must be persisted before it can be linked, which is not the case here.
+   * 3. **The real OID reaches the target.** `DisplayJobsUser.UserOID` is the record identity, and the route
+   *    carries it; navigating without it would open a *new* user, and the lock check on the way in would be
+   *    handed 0 (CF-024). A row with no `UserOID` is refused with a reason rather than navigating to 0.
+   */
+  /**
+   * Opens **Message Queue** (18.38) — the title-row link gated on `ERR` (see `canOpenMessageQueue`).
+   * No OID to carry, unlike `onOpenUserDefinition`: the screen takes only the function code.
+   */
+  protected onOpenMessageQueue(): void {
+    this.router.navigate([`/message-queue/${MidasFunctions.ERR}`]);
+  }
+
+  protected onOpenUserDefinition(session: DisplayJobsUserRow): void {
+    const userOID = session?.UserOID ?? 0;
+    if (userOID <= 0) {
+      this.toastService.genericToast(
+        'User record unavailable',
+        'This session does not carry a user record, so User Definition cannot be opened for it.',
+        'warning'
+      );
+      return;
+    }
+
+    this.router.navigate([`/user-definition/${MidasFunctions.DP}/${userOID}`]);
   }
 
   /** No save, no dirty state, no unsaved-changes gate — legacy is "no save, no warning, just close". */

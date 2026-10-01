@@ -1,0 +1,92 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.permission-grid {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  &__title {
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  // Icon-wrapper + input padding + icon fill match user-definition-list.component.scss's `__search`
+  // (see access-grid.component.scss's identical treatment).
+  &__search-wrapper {
+    position: relative;
+    flex: 0 1 16rem;
+  }
+
+  &__search {
+    display: block;
+    width: 100%;
+
+    ::ng-deep input {
+      padding-left: 2rem !important;
+      border-radius: 0.25rem;
+    }
+  }
+
+  &__search-icon {
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+
+    &::before {
+      background-color: var(--alloy-alias-color-text-subtle, #5b6770) !important;
+    }
+  }
+
+  /*
+    The table's scroll region, and the reason the grid renders at all.
+
+    `height` is a fixed value ON PURPOSE and is NOT the forbidden viewport arithmetic: PrimeNG's
+    `scrollHeight="flex"` measures this element, so the bound has to be DEFINITE, and this component is a
+    tab-body fragment with no definite-height ancestor to inherit one from (the page's own bound stops at
+    `sympl-tabs`). `flex: 1 1 auto` alone resolves to zero here — that is the collapse that made the
+    Facilities and Payers grids render nothing at all, not even a header row.
+
+    ~20rem is the design's own window: it shows roughly four facility rows and scrolls, which is also why
+    the grid must scroll internally rather than grow — a site's facility and payer lists are unbounded
+    (CF-036).
+  */
+  &__body {
+    height: 20rem;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    /*
+      The other half of the contract. `virtualScrollGrid()` forces the flex/height chain down into
+      PrimeNG's own `.p-datatable` / `.p-datatable-wrapper` — which this component's own styles cannot
+      reach without it — adds the `width: 100%` fix for `table-layout: auto`'s blank strip, and swaps the
+      row border for an inset box-shadow so CDK's `translateY(n * 36px)` math stays in step with
+      `[virtualScrollItemSize]="36"`. Keep that number and this one identical.
+
+      Scoped to the table's own `styleClass`, so it touches no other grid on the page.
+    */
+    @include virtualScrollGrid('permission-grid__table', 36px);
+  }
+
+  // Fixed-width permission columns so the item-name column takes the remaining space; otherwise long
+  // facility names squeeze out and every cell depends on its tooltip to be readable (CF-022).
+  &__check-col {
+    width: 8rem;
+  }
+
+  .text-truncate {
+    max-width: 0;
+  }
+}

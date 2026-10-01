@@ -1,0 +1,38 @@
+<div
+  class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden"
+  [formGroup]="theForm"
+  [attr.data-testid]="testIds.root"
+>
+  <div class="row">
+    <div class="col-md-6">
+      <div class="user-definition-section user-definition-top-section">
+        <cm-access-grid
+          label="Indicator Restrictions"
+          itemLabel="Indicator"
+          searchPlaceholder="Search indicator restrictions"
+          [showAllToggle]="true"
+          [items]="indicators"
+          [selectedOIDs]="theForm.get('IndicatorOIDs')?.value ?? []"
+          [disabled]="isInquiry"
+          [testId]="testIds.indicators"
+          (selectedOIDsChange)="onIndicatorsChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="user-definition-section user-definition-top-section">
+        <cm-access-grid
+          label="Focus Restrictions"
+          itemLabel="Focus Study"
+          searchPlaceholder="Search focus restrictions"
+          [showAllToggle]="true"
+          [items]="focusStudies"
+          [selectedOIDs]="theForm.get('FocusOIDs')?.value ?? []"
+          [disabled]="isInquiry"
+          [testId]="testIds.focus"
+          (selectedOIDsChange)="onFocusChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+  </div>
+</div>
