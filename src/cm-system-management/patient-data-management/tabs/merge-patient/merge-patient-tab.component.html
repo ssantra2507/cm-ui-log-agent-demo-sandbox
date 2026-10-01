@@ -23,9 +23,8 @@
   becoming unreadable (CF-022).
 
   "Change patient" and "Select patient" buttons are never disabled by validation or state checks,
-  only by the shell's inquiry mode (READ-ONLY functionality). Users can select patients in any order
-  (source first, destination first, or change either one at any time). Both buttons always work when
-  not in inquiry mode.
+  only by the shell's inquiry mode (READ-ONLY functionality). The duplicate record must be picked first:
+  clicking "Record to keep" before that raises a "select the duplicate first" message (AB#1767619).
 -->
 <div class="merge-patient-content-area" [attr.data-testid]="testIds.tab">
   <p class="instruction-text">

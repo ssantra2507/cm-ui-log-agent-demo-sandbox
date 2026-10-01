@@ -456,7 +456,12 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.cd?.detectChanges();
 
     this.refreshPickedPatientMRN(patientOID);
-    this.registerRecentPatientAccess(patientOID);
+    // AB#1764032: the modal already resolves `SelectedEncounter` whenever the picked row (a Recent
+    // entry or a search result) carried a specific encounter — read it here rather than hardcoding 0,
+    // so re-picking an already-combo'd Recent entry re-affirms its own patient+encounter recency
+    // instead of flattening it back to patient-only. See `move-encounter-tab.component.ts`'s identical
+    // fix.
+    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
   }
 
   /**
@@ -496,11 +501,11 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * picked here. Fired as a side effect only, mirroring `move-encounter-tab.component.ts`'s identical
    * fix — the response is not needed and a failure must not block the pick itself.
    */
-  private registerRecentPatientAccess(patientOID: number): void {
+  private registerRecentPatientAccess(patientOID: number, encounterOID: number = 0): void {
     if (!(patientOID > 0)) {
       return;
     }
-    this.patientService.getPatDemo(patientOID, 0).subscribe({
+    this.patientService.getPatDemo(patientOID, encounterOID).subscribe({
       error: (err) => console.error('Unable to register recent patient access', err),
     });
   }

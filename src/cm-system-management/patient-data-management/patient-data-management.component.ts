@@ -484,13 +484,17 @@ export class PatientDataManagementComponent
    * one can ever be genuinely pending (each tab clears its own state on completion) and the order costs
    * nothing when only one condition is ever true.
    *
-   * `true` tells the Merge Patient / Merge Encounter tab to emit `mergeSucceeded` on success — this is the
-   * one path where the user has already chosen to leave the page. Each tab's own in-tab Merge button
-   * passes nothing (defaults to `false`) and keeps the pill open so the user can merge another pair.
+   * `true` tells the Merge Encounter tab to emit `mergeSucceeded` on success — this is the one path where
+   * the user has already chosen to leave the page. Its in-tab Merge button passes nothing (defaults to
+   * `false`) and keeps the pill open so the user can merge another pair.
+   *
+   * AB#1767619: Merge Patient is the exception — it is passed `false`, so a merge confirmed through the
+   * Unsaved-Changes "Save Changes" button behaves exactly like the footer's "Merge patient" button: the
+   * tab resets to its default (empty) state and the pill stays open.
    */
   public saveForm(): void {
     if (this.isMergePatientPending()) {
-      this.mergePatientTabComponent?.mergePatient(true);
+      this.mergePatientTabComponent?.mergePatient(false);
       return;
     }
 
@@ -555,9 +559,9 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * A completed patient merge. Reached **only** from the shell-driven save path — the Merge Patient tab
-   * emits `mergeSucceeded` solely when `saveForm()` called `mergePatient(true)`, never from its own in-tab
-   * Merge button (default `closeOnSuccess = false`), which keeps the pill open instead.
+   * A completed patient merge that should close the page. The Merge Patient tab emits `mergeSucceeded`
+   * solely when called as `mergePatient(true)`; since AB#1767619 nothing does — both the footer button and
+   * `saveForm()` pass `false` and keep the pill open. The binding is kept for parity with the siblings.
    *
    * Same contract as `onMoveEncounterSucceeded`: the tab's own success path has already reset its state,
    * toasted, and posted the detailed Modify entry naming **both** patient OIDs, so `noAccessLog: true`
