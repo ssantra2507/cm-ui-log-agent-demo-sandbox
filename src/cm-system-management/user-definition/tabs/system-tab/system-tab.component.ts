@@ -20,7 +20,7 @@ import {
   UserDefnTreeNodeDefinition,
 } from 'src/cm-model/user-definition';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
-import { SystemSecurityTreeComponent, SYSTEM_MANAGER_SECURITY_OID } from './system-security-tree/system-security-tree.component';
+import { SystemSecurityTreeComponent } from './system-security-tree/system-security-tree.component';
 
 /**
  * Tab 2 — **System**. Shared in structure with Role Definition (18.22), which renders the same two

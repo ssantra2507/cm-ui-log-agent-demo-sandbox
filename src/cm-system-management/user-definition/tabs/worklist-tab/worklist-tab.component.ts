@@ -17,8 +17,8 @@ import {
   UserDefnTreeNodeDefinition,
 } from 'src/cm-model/user-definition';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
-import { WorklistSecurityTreeComponent } from './worklist-security-tree/worklist-security-tree.component';
 import { AccessGridComponent } from '../../shared-components/access-grid/access-grid.component';
+import { WorklistSecurityTreeComponent } from './worklist-security-tree/worklist-security-tree.component';
 
 /**
  * Tab 6 — **Worklist**. Shared with Role Definition (18.22).
