@@ -1537,6 +1537,23 @@ describe('FormDefinitionComponent', () => {
     expect(result.existingName).toBe('Original');
   });
 
+  /**
+   * The Fields-tab caret has to be cached alongside the rows: `isRowActive` is keyed off the selected
+   * row, so a row that came back unselected rendered the grid's read-only label template — an unfinished
+   * field reappeared as a blank line under two `Required` messages with no editor to fix them in.
+   */
+  it('carries the Fields-tab selected row in the session data', () => {
+    component.fieldsTabComponent = { selectedIndex: 3 } as any;
+
+    expect(component.getSessionData().selectedFieldIndex).toBe(3);
+  });
+
+  it('caches -1 for the Fields-tab caret when the tab has never been rendered', () => {
+    component.fieldsTabComponent = undefined as any;
+
+    expect(component.getSessionData().selectedFieldIndex).toBe(-1);
+  });
+
   // ====== getDataToStore ======
   it('should return FormDefinitionStorageEntity from getDataToStore', () => {
     component.functionCode = MidasFunctions.FD;

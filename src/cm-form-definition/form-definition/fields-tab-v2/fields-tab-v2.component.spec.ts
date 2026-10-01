@@ -779,8 +779,10 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeUndefined();
     });
 
-    it('clears only its own error key when the name becomes unique', () => {
-      seedRows({ Criteria: 'Alpha' });
+    // The verdict is a validator now, not a flag written onto the control, so "clearing" is the validator
+    // returning null on the next pass — and the errors the row's own Validators raise have to survive it.
+    it('leaves the Validators errors intact when the name becomes unique', () => {
+      seedRows({ Criteria: '' });
       const control = component.fieldsTab.at(0).get('Criteria');
       control?.setErrors({ duplicateName: true, required: true });
       component.refreshDuplicateNames();
@@ -839,6 +841,87 @@ describe('FieldsTabV2Component', () => {
       component['appendCopiedFields']([{ Criteria: 'Alpha', FieldID: 9 }]);
       expect(component.fieldsTab.length).toBe(2);
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    /**
+     * The clash used to be written straight onto the control with `setErrors`, and an imperative error
+     * survives only until something revalidates it. Hydration re-scores and *then* revalidates the rows on
+     * their way to the grid, which erased the only record of the duplicate — so a definition the user had
+     * just seen flagged came back from a pill switch looking clean and failed on save instead.
+     */
+    describe('survives revalidation (validator, not an imperative flag)', () => {
+      it('keeps the verdict when the control itself is revalidated', () => {
+        const rows = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+        component.refreshDuplicateNames();
+
+        rows[1].get('Criteria')?.updateValueAndValidity();
+
+        expect(rows[1].get('Criteria')?.errors?.duplicateName).toBeTrue();
+      });
+
+      // What `populateData` does to the whole array on its way out of hydration.
+      it('keeps the verdict when the array is revalidated from above', () => {
+        seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+        component.refreshDuplicateNames();
+
+        component.fieldsTab.updateValueAndValidity();
+
+        expect(component.fieldsTab.at(0).get('Criteria')?.errors?.duplicateName).toBeTrue();
+        expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+        expect(component.fieldsTab.status).toBe('INVALID');
+      });
+
+      // `applyInquiryLock` and the Required-lock pass both toggle enablement, which recomputes `errors`.
+      it('keeps the verdict across a disable/enable cycle', () => {
+        const rows = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+        component.refreshDuplicateNames();
+
+        rows[1].get('Criteria')?.disable();
+        rows[1].get('Criteria')?.enable();
+
+        expect(rows[1].get('Criteria')?.errors?.duplicateName).toBeTrue();
+      });
+
+      // Scoring runs on nearly every row mutation; a fresh closure per pass would pile up on one control.
+      it('attaches the validator once per row, however often scoring runs', () => {
+        const rows = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+        const addValidators = spyOn(rows[0].get('Criteria'), 'addValidators').and.callThrough();
+
+        component.refreshDuplicateNames();
+        component.refreshDuplicateNames();
+        component.refreshDuplicateNames();
+
+        expect(addValidators).toHaveBeenCalledTimes(1);
+      });
+
+      // The validator closes over the key set, so re-scoring has to rewrite that set in place — swapping it
+      // for a new Set would leave every attached validator reading the old one for ever.
+      it('re-scores through the already-attached validator', () => {
+        const rows = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+        component.refreshDuplicateNames();
+
+        rows[1].get('Criteria')?.setValue('Beta');
+        component.refreshDuplicateNames();
+        expect(rows[0].get('Criteria')?.errors?.duplicateName).toBeUndefined();
+
+        // And back again, on the same closures.
+        rows[1].get('Criteria')?.setValue('Alpha');
+        component.refreshDuplicateNames();
+        expect(rows[0].get('Criteria')?.errors?.duplicateName).toBeTrue();
+        expect(rows[1].get('Criteria')?.errors?.duplicateName).toBeTrue();
+      });
+
+      // Scoring is not an edit. The row subscriptions this tab and the shell hold must not see one, or
+      // hydration would mark a definition the user never touched as dirty.
+      it('does not emit a value change while scoring', () => {
+        seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
+        const changed = jasmine.createSpy('valueChanges');
+        component.fieldsTab.valueChanges.subscribe(changed);
+
+        component.refreshDuplicateNames();
+
+        expect(changed).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -1949,6 +2032,91 @@ describe('FieldsTabV2Component', () => {
 
       expect(grid.expandRow).toHaveBeenCalledTimes(1);
     });
+
+    /**
+     * The caret is the other half of the restore. `isRowActive` is keyed off the selected row, so a row
+     * that came back unselected rendered the grid's read-only *label* template — an unfinished field
+     * reappeared as a blank line under two red `Required` messages with no editor to fix them in.
+     */
+    describe('selected row', () => {
+      it('puts the caret back on the row the user was editing', () => {
+        const [, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+        const grid = stubGrid();
+
+        component['indexToSelect'] = 1;
+        component['queueSelectionRestore']();
+
+        expect(grid.selectRows).toHaveBeenCalledWith([component.rowKey(b)], false);
+        expect(component.selectedIndex).toBe(1);
+        // Which is what makes the row render its editors rather than the read-only labels.
+        expect(component.isRowActive(b)).toBeTrue();
+      });
+
+      it('does nothing when no row was selected', () => {
+        seedRows({ Criteria: 'A', FieldID: 1 });
+        const grid = stubGrid();
+
+        component['queueSelectionRestore']();
+
+        expect(grid.selectRows).not.toHaveBeenCalled();
+        expect(component.selectedIndex).toBe(-1);
+      });
+
+      // A row with its panel open is never "active", so the two restores are mutually exclusive.
+      it('yields to a Customizations panel being reopened', () => {
+        const [, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+        b.get('isCustomize')?.setValue(true);
+        const grid = stubGrid();
+
+        component['indexToSelect'] = 0;
+        component['queueOpenConfigRestore']();
+        component['queueSelectionRestore']();
+
+        // The panel's row, not the cached caret.
+        expect(component.selectedIndex).toBe(1);
+        expect(component['indexToSelect']).toBe(-1);
+        expect(grid.expandRow).toHaveBeenCalledWith(component.rowKey(b));
+      });
+
+      it('defers the restore until the grid is up', () => {
+        const [a] = seedRows({ Criteria: 'A', FieldID: 1 });
+
+        component['grid'] = undefined as never;
+        component['indexToSelect'] = 0;
+        component['queueSelectionRestore']();
+
+        const grid = stubGrid();
+        component.ngAfterViewInit();
+
+        expect(grid.selectRows).toHaveBeenCalledWith([component.rowKey(a)], false);
+      });
+
+      it('restores once, not on every later view pass', () => {
+        seedRows({ Criteria: 'A', FieldID: 1 });
+        const grid = stubGrid();
+
+        component['indexToSelect'] = 0;
+        component['queueSelectionRestore']();
+        component.ngAfterViewInit();
+
+        expect(grid.selectRows).toHaveBeenCalledTimes(1);
+      });
+
+      // Fewer rows came back than were cached: retrying cannot change that, so the queue is dropped
+      // rather than left to fire against a later, unrelated row at the same index.
+      it('drops a stored index that no longer addresses a row', () => {
+        seedRows({ Criteria: 'A', FieldID: 1 });
+        const grid = stubGrid();
+
+        component['indexToSelect'] = 5;
+        component['queueSelectionRestore']();
+        component.ngAfterViewInit();
+
+        expect(grid.selectRows).not.toHaveBeenCalled();
+        expect(component['indexToSelect']).toBe(-1);
+        expect(component.selectedIndex).toBe(-1);
+      });
+    });
   });
 
   describe('virtualisation', () => {
@@ -3027,6 +3195,64 @@ describe('FieldsTabV2Component', () => {
 
       expect(component.fieldsTab.getRawValue().map((row) => row.Criteria)).toEqual(['Stored']);
       expect(database.close).toHaveBeenCalled();
+    });
+
+    /**
+     * The caret rides on the same stored record as the rows, so restoring it needs no extra plumbing
+     * through the shell.
+     */
+    it('restores the caret from the stored record', () => {
+      const dataRequest = {
+        onsuccess: null as never,
+        onerror: null as never,
+        result: [
+          {
+            Criteria: [
+              { Criteria: 'First', FieldID: 1, Active: true },
+              { Criteria: '', FieldID: 2, Active: true },
+            ],
+            selectedFieldIndex: 1,
+          },
+        ],
+      } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      // The grid is never instantiated here, so the restore stays queued — which is the behaviour this
+      // asserts: the index was read, and `ngAfterViewInit` is what applies it.
+      expect(component['indexToSelect']).toBe(1);
+    });
+
+    // `loadData` writes `{ Criteria }` alone, and a fresh load of a definition selects nothing.
+    it('selects nothing when the stored record carries no caret', () => {
+      const dataRequest = {
+        onsuccess: null as never,
+        onerror: null as never,
+        result: [{ Criteria: [{ Criteria: 'First', FieldID: 1, Active: true }] }],
+      } as unknown as IDBRequest;
+      const database = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => dataRequest }) }),
+        close: jasmine.createSpy('close'),
+      };
+      const request = { onsuccess: null as never, onerror: null as never } as unknown as IDBOpenDBRequest;
+      spyOn(window.indexedDB, 'open').and.returnValue(request);
+
+      component.getFieldsData(false);
+      (request.onsuccess as (event: unknown) => void)({ target: { result: database } });
+      (dataRequest.onsuccess as () => void)();
+
+      expect(component['indexToSelect']).toBe(-1);
+      expect(component.selectedIndex).toBe(-1);
     });
 
     it('shows the empty state when the store exists but holds no fields', () => {
