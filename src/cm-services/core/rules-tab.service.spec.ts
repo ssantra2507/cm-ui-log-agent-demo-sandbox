@@ -2941,4 +2941,50 @@ describe('RulesTabService', () => {
     });
   });
 
+  describe('branch coverage', () => {
+    /** A property that answers `first` on its first read and `undefined` after — so a `filter` guard
+     * passes while the `map` after it sees the value gone, reaching the map's `??` fallbacks. */
+    const readOnce = (target: object, key: string, first: unknown): void => {
+      let reads = 0;
+      Object.defineProperty(target, key, { get: () => (reads++ === 0 ? first : undefined), enumerable: true });
+    };
+
+    it('treats a null comparison-field signal as no database fields', () => {
+      (service as unknown as { _condComparisonFields: { set: (v: unknown) => void } })._condComparisonFields.set(null);
+      expect(service.getConditionFieldDomain([])).toEqual([]);
+    });
+
+    it('falls back to 0 / empty when an app var loses its id and name after the filter', () => {
+      const appVar = { AppVarFieldType: undefined };
+      readOnce(appVar, 'AppVarFieldID', 7);
+      readOnce(appVar, 'AppVarName', 'Var');
+      service.setActionAppVarFields({ AppVars: [appVar] } as never);
+      expect(service.actionAppVarFields).toEqual([{ fieldId: 0, name: '', responseType: '' }]);
+    });
+
+    it('falls back to an empty categorical key/text once both values are gone', () => {
+      const item = {};
+      readOnce(item, 'CodedValue', 'C');
+      const criteria = [{ FieldID: 1, CategoricalFields: [item] }] as never;
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: '', text: '' }]);
+    });
+
+    it('falls back to an empty radio key/text once both values are gone', () => {
+      const radio = { RadioButtonActive: true };
+      readOnce(radio, 'RadioButtonValue', 'R');
+      const criteria = [{ FieldID: 1, RadioGroups: [radio] }] as never;
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: '', text: '' }]);
+    });
+
+    it('treats null criteria as no rows for the dictionary value and subcriteria lookups', () => {
+      expect(service.fieldDictionaryValue(1, null as never)).toBeNull();
+      expect(service.getSubCriteriaOptions(1, null as never)).toEqual([]);
+    });
+
+    it('matches a non-numeric field id against FieldID 0', () => {
+      const criteria = [{ FieldID: 0, DictionaryNumber: 5, SubCriteria: [] }] as never;
+      expect(service.fieldDictionaryValue(undefined as never, criteria)).toBe(5 as never);
+      expect(service.getSubCriteriaOptions(undefined as never, criteria)).toEqual([]);
+    });
+  });
 });

@@ -13,7 +13,7 @@ import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ResponseSelectMultipleComponent } from './response-select-multiple.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, FocusService, NeonatalService, QMService, RDEService } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ResponseSelectMultipleComponent', () => {
@@ -53,6 +53,9 @@ describe('ResponseSelectMultipleComponent', () => {
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
         RDEService,
         CoreService,
         FocusService,
@@ -299,6 +302,30 @@ describe('ResponseSelectMultipleComponent', () => {
       component.selectTerms(event);
 
       expect(component.previousValue).toBe(previousValueBefore);
+    });
+
+    // The confirm modal fires when *any* of begin-with / end-with / sub-criteria already has a Name.
+    [
+      { only: 'SubCriteriaEndWith', end: { Name: 'End' }, sub: {} },
+      { only: 'SubCriteria', end: {}, sub: { Name: 'Sub' } },
+    ].forEach(({ only, end, sub }) => {
+      it(`should show the confirm modal when only ${only} has existing data`, () => {
+        component.definitionGridData = new FormGroup({
+          DictTermsToUse: new FormControl('Selected'),
+          DisplayOrder: new FormControl('2'),
+          SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({}) })]),
+          SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl(end) })]),
+          SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl(sub) })]),
+        });
+        component.previousValue = 'Selected';
+        (modalService as any).onHide = new (require('rxjs').Subject)();
+        spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({ initialState: {} } as any);
+        spyOn(modalService, 'show').and.returnValue({} as any);
+
+        component.selectTerms({ target: { value: 'BeginEnd' } });
+
+        expect(modalService.show).toHaveBeenCalled();
+      });
     });
 
     it('should show modal and update data when user confirms change with existing data', (done) => {
