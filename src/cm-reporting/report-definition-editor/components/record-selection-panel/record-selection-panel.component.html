@@ -12,66 +12,105 @@
     ></sympl-icon>
   </header>
 
-  <!-- Legacy "Criteria Joined By" (ReporTrack.vb:1547-1613), as sympl-radio-group (D-34). -->
-  <sympl-radio-group
-    label="Criteria joined by"
-    [inline]="true"
-    [options]="modeOptions"
-    [value]="mode()"
-    [disabled]="readOnly()"
-    [attr.data-testid]="testIds.mode"
-    (symplvalue)="onMode($event)"
-  ></sympl-radio-group>
-
   @if (!readOnly()) {
-    <div class="d-flex flex-wrap gap-2">
-      <sympl-secondary-button icon="si-plus" text="Add criterion" size="sm" [attr.data-testid]="testIds.addCriterion" (click)="addCriterion.emit(0)"></sympl-secondary-button>
-      <sympl-secondary-button
-        icon="si-plus"
-        text="Add indicator"
-        size="sm"
-        [attr.disabled]="isCustom() ? '' : null"
-        [attr.title]="isCustom() ? 'Indicator criteria are not supported with custom join logic.' : null"
-        [attr.data-testid]="testIds.addIndicator"
-        (click)="addIndicator.emit()"
-      ></sympl-secondary-button>
-      @if (isCustom()) {
-        <sympl-secondary-button icon="si-plus" text="Add group" size="sm" [attr.data-testid]="testIds.addGroup" (click)="addGroup.emit(0)"></sympl-secondary-button>
-      }
+    <!-- Toolbar (prototype ReportDefinitionPage.tsx:2241-2293): Add group left, Add condition ▾ right. -->
+    <div class="rail-toolbar d-flex align-items-center">
+      <sympl-tertiary-button
+        text="Add group"
+        [attr.disabled]="hasIndicator() ? '' : null"
+        [attr.title]="hasIndicator() ? 'Remove indicator criteria before adding a group' : null"
+        [attr.data-testid]="testIds.addGroup"
+        (click)="onAddGroup()"
+      ></sympl-tertiary-button>
+      <span class="ms-auto position-relative">
+        <!-- Same button + sympl-contextual-menu pairing as the editor's Export ▾ (report-definition-editor.component.html:95-114). -->
+        <sympl-secondary-button
+          #addConditionButton
+          icon="si-chevron-down"
+          [iconPosition]="'right'"
+          text="Add condition"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="addMenuOpen()"
+          [attr.data-testid]="testIds.addCondition"
+          (click)="addMenuOpen.set(!addMenuOpen())"
+        ><sympl-icon name="si-plus" size="sm"></sympl-icon></sympl-secondary-button>
+        <sympl-contextual-menu
+          aria-label="Add condition options"
+          directional-hint="bottom-end"
+          [target]="addConditionButton"
+          [items]="addMenuItems()"
+          [visible]="addMenuOpen()"
+          [attr.data-testid]="testIds.addConditionMenu"
+          (selected)="onAddMenuSelected($event)"
+          (menuClose)="addMenuOpen.set(false)"
+        ></sympl-contextual-menu>
+      </span>
     </div>
   }
 
-  @if (!tree().length) {
-    <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">No selection criteria. Add a criterion so the report does not read every record.</p>
-  } @else {
-    <ng-container [ngTemplateOutlet]="level" [ngTemplateOutletContext]="{ $implicit: tree(), containerOid: 0, depth: 0 }"></ng-container>
-  }
+  <div
+    class="rail-body"
+    [class.drop-into]="isDropInto(0)"
+    (dragover)="onDragOverContainer(0, $event)"
+    (drop)="onDrop($event)"
+  >
+    @if (!tree().length) {
+      <div class="empty-criteria d-flex flex-column align-items-center text-center" [attr.data-testid]="testIds.empty">
+        <sympl-icon name="si-filter" size="lg" class="empty-icon" aria-hidden="true"></sympl-icon>
+        <p class="empty-title">No criteria added yet.</p>
+        <p class="empty-text">Use the buttons above to filter records.</p>
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="level" [ngTemplateOutletContext]="{ $implicit: tree(), containerOid: 0 }"></ng-container>
+    }
+  </div>
+
+  <footer class="rail-footer d-flex justify-content-end">
+    <sympl-secondary-button text="Close" [attr.data-testid]="testIds.footerClose" (click)="closed.emit()"></sympl-secondary-button>
+  </footer>
 </section>
 
-<!-- One level: its single AND/OR (Custom only, when it holds more than one member), then each member. -->
-<ng-template #level let-nodes let-containerOid="containerOid" let-depth="depth">
-  @if (isCustom() && nodes.length > 1) {
-    <sympl-radio-group
-      class="level-join d-block"
-      [inline]="true"
-      [options]="joinOptions"
-      [value]="joinOf(containerOid)"
-      [disabled]="readOnly()"
-      [attr.aria-label]="'Join for this level'"
-      [attr.data-testid]="testIds.levelJoin + '-' + containerOid"
-      (symplvalue)="onLevelJoin(containerOid, $event)"
-    ></sympl-radio-group>
-  }
-  <ul class="criteria-list" role="list">
-    @for (node of nodes; track node.parameter.OID + '|' + $index; let i = $index) {
-      <li class="criterion" [class.criterion-group]="isGroupNode(node.parameter)" [attr.data-testid]="testIds.node + '-' + node.parameter.OID">
-        @if (i > 0) {
-          <span class="join-label">{{ nodes[i - 1].parameter.LogicalJoin || 'AND' }}</span>
+<!-- One level: rows with the level's single AND / OR pill between them (legacy one operator per level). -->
+<ng-template #level let-nodes let-containerOid="containerOid">
+  @for (node of nodes; track node.parameter.OID + '|' + $index; let i = $index) {
+    @if (i > 0) {
+      <div class="join-pill segmented d-flex" role="radiogroup" aria-label="Join" [attr.data-testid]="testIds.levelJoin + '-' + containerOid + '-' + i">
+        @for (join of ['AND', 'OR']; track join) {
+          @if (joinOf(containerOid) === join) {
+            <sympl-primary-button size="sm" [text]="join" role="radio" aria-checked="true"></sympl-primary-button>
+          } @else {
+            <sympl-secondary-button
+              size="sm"
+              [text]="join"
+              role="radio"
+              aria-checked="false"
+              [attr.disabled]="readOnly() ? '' : null"
+              (click)="setJoin(containerOid, $any(join))"
+            ></sympl-secondary-button>
+          }
         }
-        <div class="criterion-row d-flex align-items-center justify-content-between gap-2">
+      </div>
+    }
+
+    @if (isGroupNode(node.parameter)) {
+      <div
+        class="group-card"
+        [class.dragging]="dragging() === node.parameter"
+        [class.drop-before]="isDropBefore(node.parameter)"
+        [attr.draggable]="!readOnly()"
+        [attr.data-testid]="testIds.node + '-' + node.parameter.OID"
+        (dragstart)="onDragStart(node.parameter, $event)"
+        (dragover)="onDragOverRow(node.parameter, containerOid, $event)"
+        (drop)="onDrop($event)"
+        (dragend)="onDragEnd()"
+      >
+        <div class="group-header d-flex align-items-center gap-2">
+          @if (!readOnly()) {
+            <sympl-icon name="si-grip-vertical" size="sm" class="row-grip" title="Drag to reorder" aria-hidden="true"></sympl-icon>
+          }
           @if (renaming() === node.parameter) {
-            <div class="flex-grow-1">
-              <sympl-text-field label="Group name" [value]="renameDraft()" (symplvalue)="onRenameDraft($event)" (keyup.enter)="commitRename()"></sympl-text-field>
+            <div class="flex-grow-1" (dragstart)="$event.preventDefault()">
+              <sympl-text-field aria-label="Group name" [value]="renameDraft()" (symplvalue)="onRenameDraft($event)" (keyup.enter)="commitRename()" (keyup.escape)="cancelRename()"></sympl-text-field>
               @if (renameError()) {
                 <span class="text-invalid field-error">{{ renameError() }}</span>
               }
@@ -81,52 +120,105 @@
               </div>
             </div>
           } @else {
-            <span class="criterion-text">{{ summary(node.parameter) }}</span>
-          }
-          @if (!readOnly() && renaming() !== node.parameter) {
-            <span class="criterion-actions d-flex align-items-center gap-1">
-              @if (isGroupNode(node.parameter)) {
-                <sympl-icon-button icon="si-plus" size="sm" [attr.aria-label]="'Add a criterion to ' + node.parameter.DisplayName" (click)="addCriterion.emit(node.parameter.OID)"></sympl-icon-button>
-                <sympl-icon-button icon="si-folder" size="sm" [attr.aria-label]="'Add a group inside ' + node.parameter.DisplayName" (click)="addGroup.emit(node.parameter.OID)"></sympl-icon-button>
-                <sympl-icon-button icon="si-pencil" size="sm" [attr.aria-label]="'Rename ' + node.parameter.DisplayName" [attr.data-testid]="testIds.rename + '-' + node.parameter.OID" (click)="startRename(node.parameter)"></sympl-icon-button>
-                <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Ungroup ' + node.parameter.DisplayName" [attr.data-testid]="testIds.ungroup + '-' + node.parameter.OID" (click)="ungrouped.emit(node.parameter)"></sympl-icon-button>
-              } @else {
-                <sympl-check-box
-                  label="Display"
-                  [value]="node.parameter.DisplayInSelCritSpFld !== false"
-                  [attr.data-testid]="testIds.displayable + '-' + node.parameter.OID"
-                  (symplvalue)="displayableToggled.emit(node.parameter)"
-                ></sympl-check-box>
-                <sympl-icon-button icon="si-pencil" size="sm" [attr.aria-label]="'Edit ' + node.parameter.DisplayName" [attr.data-testid]="testIds.edit + '-' + node.parameter.OID" (click)="edit.emit(node.parameter)"></sympl-icon-button>
-                <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove ' + node.parameter.DisplayName" [attr.data-testid]="testIds.remove + '-' + node.parameter.OID" (click)="remove.emit(node.parameter)"></sympl-icon-button>
-              }
-            </span>
+            <span
+              class="group-name flex-grow-1"
+              [class.cursor-pointer]="!readOnly()"
+              [attr.title]="readOnly() ? null : 'Rename group'"
+              [attr.data-testid]="testIds.rename + '-' + node.parameter.OID"
+              (click)="startRename(node.parameter)"
+              >{{ node.parameter.DisplayName }}</span
+            >
+            @if (!readOnly()) {
+              <sympl-tertiary-button
+                type="button"
+                icon="si-trash"
+                size="sm"
+                class="action-delete"
+                tooltip="Remove group"
+                container="body"
+                triggers="mouseenter:mouseleave"
+                [attr.aria-label]="'Remove group ' + node.parameter.DisplayName"
+                [attr.data-testid]="testIds.ungroup + '-' + node.parameter.OID"
+                (click)="ungrouped.emit(node.parameter)"
+              ></sympl-tertiary-button>
+            }
           }
         </div>
-        @if (isCustom() && !readOnly() && groups().length) {
-          <sympl-dropdown
-            class="move-to d-block"
-            label="Move to"
-            [options]="moveOptions(node.parameter)"
-            [value]="node.parameter.ContainerParameterOID || 0"
-            [searchable]="false"
-            [attr.data-testid]="testIds.moveTo + '-' + node.parameter.OID"
-            (symplvalue)="onMove(node.parameter, $event)"
-          ></sympl-dropdown>
+        <div
+          class="group-body"
+          [class.drop-into]="isDropInto(node.parameter.OID)"
+          (dragover)="onDragOverContainer(node.parameter.OID, $event)"
+          (drop)="onDrop($event)"
+        >
+          @if (node.children.length) {
+            <ng-container [ngTemplateOutlet]="level" [ngTemplateOutletContext]="{ $implicit: node.children, containerOid: node.parameter.OID }"></ng-container>
+          } @else {
+            <p class="group-empty">No conditions yet. Add one below.</p>
+          }
+          @if (!readOnly()) {
+            <sympl-tertiary-button
+              icon="si-plus"
+              text="Add condition"
+              size="sm"
+              [attr.data-testid]="testIds.groupAddCondition + '-' + node.parameter.OID"
+              (click)="addCondition.emit({ kind: null, containerOid: node.parameter.OID })"
+            ></sympl-tertiary-button>
+          }
+        </div>
+      </div>
+    } @else {
+      @let c = chips(node.parameter);
+      <div
+        class="criterion-row d-flex align-items-center"
+        [class.dragging]="dragging() === node.parameter"
+        [class.drop-before]="isDropBefore(node.parameter)"
+        [attr.draggable]="!readOnly()"
+        [attr.data-testid]="testIds.node + '-' + node.parameter.OID"
+        (dragstart)="onDragStart(node.parameter, $event)"
+        (dragover)="onDragOverRow(node.parameter, containerOid, $event)"
+        (drop)="onDrop($event)"
+        (dragend)="onDragEnd()"
+      >
+        @if (!readOnly()) {
+          <sympl-icon name="si-grip-vertical" size="sm" class="row-grip" title="Drag to reorder" aria-hidden="true"></sympl-icon>
         }
-        @if (isGroupNode(node.parameter)) {
-          <div class="group-body">
-            @if (node.children.length) {
-              <ng-container
-                [ngTemplateOutlet]="level"
-                [ngTemplateOutletContext]="{ $implicit: node.children, containerOid: node.parameter.OID, depth: depth + 1 }"
-              ></ng-container>
+        <!-- Chips as prototype renderCriterionPills (ReportDefinitionPage.tsx:1729-1777). -->
+        <div class="chip-line d-flex flex-wrap align-items-center flex-grow-1">
+          <span class="chip chip-field" [class.chip-indicator]="c.indicator" [attr.title]="c.field">{{ c.field || '—' }}</span>
+          @if (c.indicator) {
+            @if (c.ask) {
+              <span class="chip chip-value chip-ask">Ask at runtime</span>
             } @else {
-              <p class="rail-panel-empty">Empty group — it is removed when the report is saved.</p>
+              @if (c.dates) {
+                <span class="chip chip-value">{{ c.dates }}</span>
+              }
+              @if (c.facilities) {
+                <span class="chip-note">· {{ c.facilities }}</span>
+              }
             }
-          </div>
+          } @else {
+            <span class="chip-is">is</span>
+            <span class="chip chip-op">{{ c.operator }}</span>
+            @if (c.ask) {
+              <span class="chip chip-value chip-ask">Ask at runtime</span>
+            } @else {
+              @for (value of c.values.slice(0, 3); track $index) {
+                <span class="chip chip-value" [attr.title]="value">{{ value }}</span>
+              }
+              @if (c.values.length > 3) {
+                <span class="chip-note">+{{ c.values.length - 3 }} more</span>
+              }
+            }
+          }
+        </div>
+        @if (!readOnly()) {
+          <span class="criterion-actions d-flex align-items-center">
+            <!-- Borderless icon actions, as report-document-list.component.html:78-129. -->
+            <sympl-tertiary-button type="button" icon="si-pencil" size="sm" tooltip="Edit" container="body" triggers="mouseenter:mouseleave" [attr.aria-label]="'Edit ' + node.parameter.DisplayName" [attr.data-testid]="testIds.edit + '-' + node.parameter.OID" (click)="edit.emit(node.parameter)"></sympl-tertiary-button>
+            <sympl-tertiary-button type="button" icon="si-trash" size="sm" class="action-delete" tooltip="Remove" container="body" triggers="mouseenter:mouseleave" [attr.aria-label]="'Remove ' + node.parameter.DisplayName" [attr.data-testid]="testIds.remove + '-' + node.parameter.OID" (click)="remove.emit(node.parameter)"></sympl-tertiary-button>
+          </span>
         }
-      </li>
+      </div>
     }
-  </ul>
+  }
 </ng-template>

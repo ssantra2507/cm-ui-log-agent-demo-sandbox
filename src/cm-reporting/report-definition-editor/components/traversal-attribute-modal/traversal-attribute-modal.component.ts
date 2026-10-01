@@ -64,6 +64,8 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
   // ---- initialState
   sourceName = '';
   baseField: ReporTrackDataSourceField = null;
+  /** Levels already chosen outside this dialog (criterion modal's inline Attribute = 1); keeps the total at three. */
+  startLevel = 0;
 
   readonly confirmed = new EventEmitter<ReporTrackDataSourceField[]>();
 
@@ -89,7 +91,7 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
   constructor(public bsModalRef: BsModalRef) {}
 
   ngOnInit(): void {
-    this.load(this.baseField?.ForeignKeyTo ?? '', 0, this.baseField);
+    this.load(this.baseField?.ForeignKeyTo ?? '', this.startLevel, this.baseField);
   }
 
   ngOnDestroy(): void {
@@ -102,7 +104,7 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
 
   /** A field may be descended into while another level remains. */
   canDescend(field: ReporTrackDataSourceField): boolean {
-    return isTraversable(field) && this.levels().length < MAX_TRAVERSAL_LEVELS;
+    return isTraversable(field) && this.startLevel + this.levels().length < MAX_TRAVERSAL_LEVELS;
   }
 
   private load(foreignKeyTo: string, level: number, via: ReporTrackDataSourceField): void {
@@ -138,7 +140,7 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
       return;
     }
     this.warning.set('');
-    this.load(field.ForeignKeyTo, this.levels().length, field);
+    this.load(field.ForeignKeyTo, this.startLevel + this.levels().length, field);
   }
 
   back(): void {
@@ -149,7 +151,7 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
   /** Confirm the chain ending at `field`: the `via` field of every deeper level, then `field`. */
   pick(field: ReporTrackDataSourceField): void {
     const chain = [...this.levels().slice(1).map((level) => level.via), field];
-    if (isTraversable(field) && this.levels().length >= MAX_TRAVERSAL_LEVELS && !this.warning()) {
+    if (isTraversable(field) && this.startLevel + this.levels().length >= MAX_TRAVERSAL_LEVELS && !this.warning()) {
       // Third-level traverse: legacy warns, then proceeds on the user's say-so.
       this.warning.set(THIRD_LEVEL_TRAVERSAL_WARNING);
       return;

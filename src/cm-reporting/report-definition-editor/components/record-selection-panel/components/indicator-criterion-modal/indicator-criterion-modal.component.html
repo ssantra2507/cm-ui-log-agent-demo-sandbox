@@ -1,6 +1,6 @@
 <section id="rdeIndicatorCriterionScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
-  <header class="popup-header d-flex justify-content-between align-items-start">
-    <p class="mainTitle">Indicator criterion</p>
+  <header class="popup-header d-flex justify-content-between align-items-center">
+    <p class="mainTitle">{{ parameter ? 'Edit indicator' : 'Add indicator' }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
   </header>
 
@@ -33,38 +33,43 @@
       (symplvalue)="onPromptChanged($event)"
     ></sympl-check-box>
 
+    <!-- Month pickers as report-data-transfer.component.html:31-79 (cm-date, minMode month). -->
     <div class="row g-3 pb-3">
       <div class="col-md-6">
-        <sympl-text-field
-          label="Start month"
-          placeholder="M/YYYY"
-          [value]="startMonth()"
-          [disabled]="prompt() || readOnly"
-          [attr.required]="prompt() ? null : ''"
-          [attr.data-testid]="testIds.start"
-          (symplvalue)="onMonth('start', $event)"
-        ></sympl-text-field>
-        @if (fieldError('start')) {
-          <span class="text-invalid pt-1 field-error">{{ fieldError('start') }}</span>
-        }
+        <div class="form-icon-wrapper">
+          <label class="pb-1 field-label" [class.required]="!prompt()" for="rdeIndicatorStart">Start month</label>
+          <cm-date
+            id="rdeIndicatorStart"
+            [formControl]="startMonth"
+            [dpConfig]="startConfig()"
+            [cmclass]="fieldError('start') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.start"
+          ></cm-date>
+          @if (fieldError('start')) {
+            <span class="text-invalid pt-1 field-error">{{ fieldError('start') }}</span>
+          }
+        </div>
       </div>
       <div class="col-md-6">
-        <sympl-text-field
-          label="End month"
-          placeholder="M/YYYY"
-          [value]="endMonth()"
-          [disabled]="prompt() || readOnly"
-          [attr.required]="prompt() ? null : ''"
-          [attr.data-testid]="testIds.end"
-          (symplvalue)="onMonth('end', $event)"
-        ></sympl-text-field>
-        @if (fieldError('end')) {
-          <span class="text-invalid pt-1 field-error">{{ fieldError('end') }}</span>
-        }
+        <div class="form-icon-wrapper">
+          <label class="pb-1 field-label" [class.required]="!prompt()" for="rdeIndicatorEnd">End month</label>
+          <cm-date
+            id="rdeIndicatorEnd"
+            [formControl]="endMonth"
+            [dpConfig]="endConfig()"
+            [cmclass]="fieldError('end') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.end"
+          ></cm-date>
+          @if (fieldError('end')) {
+            <span class="text-invalid pt-1 field-error">{{ fieldError('end') }}</span>
+          }
+        </div>
       </div>
     </div>
 
-    <div class="d-flex align-items-center justify-content-between pb-2">
+    <!-- Facility + All facilities as report-data-transfer.component.html:103-139 (cm-dictionarymultr). -->
+    <div class="d-flex align-items-center justify-content-between pb-1">
+      <label class="field-label facility-label m-0" [class.required]="!prompt() && !allFacilities()">Facility</label>
       <sympl-check-box
         label="All facilities"
         [value]="allFacilities()"
@@ -72,31 +77,27 @@
         [attr.data-testid]="testIds.allFacilities"
         (symplvalue)="onAllFacilitiesChanged($event)"
       ></sympl-check-box>
-      @if (!readOnly) {
-        <sympl-secondary-button
-          icon="si-plus"
-          text="Add facilities"
-          size="sm"
-          [attr.disabled]="prompt() || allFacilities() ? '' : null"
-          [attr.data-testid]="testIds.addFacilities"
-          (click)="addFacilities()"
-        ></sympl-secondary-button>
-      }
     </div>
-    @if (!allFacilities() && !prompt()) {
-      <ul class="facility-list" role="list">
-        @for (facility of facilities(); track facility.OID; let i = $index) {
-          <li class="facility-row d-flex align-items-center justify-content-between" [attr.data-testid]="testIds.facility + '-' + i">
-            <span>{{ facility.Name }}</span>
-            @if (!readOnly) {
-              <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove ' + facility.Name" (click)="removeFacility(i)"></sympl-icon-button>
-            }
-          </li>
-        } @empty {
-          <li class="empty-text">No facilities selected.</li>
-        }
-      </ul>
-    }
+    <form [formGroup]="facilityForm" class="pb-2">
+      <div formArrayName="facilities">
+        <cm-dictionarymultr
+          dictionary="Facility"
+          fgName="facilities"
+          [parentArray]="facilityRows()"
+          [templateItem]="facilityTemplate"
+          displayField="facility"
+          fieldLabelText="Facility"
+          filter="FacilitiesForUser"
+          filterParameter="R"
+          [disabled]="readOnly || prompt() || allFacilities()"
+          [applyInvalidClass]="!!fieldError('facility')"
+          [attr.data-testid]="testIds.facility"
+        ></cm-dictionarymultr>
+      </div>
+      @if (fieldError('facility')) {
+        <span class="text-invalid pt-1 field-error">{{ fieldError('facility') }}</span>
+      }
+    </form>
 
     @if (errorMessage()) {
       <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
@@ -104,9 +105,9 @@
   </div>
 
   <footer class="popup-footer d-flex justify-content-end gap-3">
-    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
     @if (!readOnly) {
-      <sympl-primary-button text="Save" size="sm" [attr.data-testid]="testIds.save" (click)="save()"></sympl-primary-button>
+      <sympl-primary-button [text]="parameter ? 'Save' : 'Add'" [attr.data-testid]="testIds.save" (click)="save()"></sympl-primary-button>
     }
   </footer>
 </section>

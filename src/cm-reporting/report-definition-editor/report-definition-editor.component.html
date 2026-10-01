@@ -251,16 +251,13 @@
           @case ('recordSelection') {
             <cm-app-rde-record-selection-panel
               [parameters]="parameters()"
-              [mode]="criteriaModeValue()"
               [readOnly]="readOnly()"
-              (modeChanged)="onCriteriaModeChanged($event)"
-              (addCriterion)="openCriterion(null, $event)"
+              (addCondition)="onAddCondition($event)"
               (addIndicator)="openIndicator()"
               (addGroup)="onAddGroup($event)"
               (levelJoinChanged)="onLevelJoinChanged($event)"
               (edit)="onEditCriterion($event)"
               (remove)="onRemoveCriterion($event)"
-              (displayableToggled)="onToggleDisplayable($event)"
               (moved)="onMoveCriterion($event)"
               (renamed)="onRenameGroup($event)"
               (ungrouped)="onUngroup($event)"

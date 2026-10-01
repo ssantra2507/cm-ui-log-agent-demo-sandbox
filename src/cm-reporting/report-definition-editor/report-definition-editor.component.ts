@@ -97,6 +97,7 @@ import {
 } from './services/data-source-rules';
 import { findInTrees } from './services/link-rules';
 import {
+  ConditionRequest,
   CriterionMove,
   RecordSelectionPanelComponent,
 } from './components/record-selection-panel/record-selection-panel.component';
@@ -122,21 +123,17 @@ import {
   NO_CRITERIA_WARNING,
 } from './services/compile-rules';
 import {
+  CriterionKind,
   CriterionModalComponent,
   CriterionModalResult,
 } from './components/record-selection-panel/components/criterion-modal/criterion-modal.component';
 import { IndicatorCriterionModalComponent } from './components/record-selection-panel/components/indicator-criterion-modal/indicator-criterion-modal.component';
 import {
-  applyFlatMode,
   buildCriteriaTree,
-  CriteriaMode,
   flattenCriteriaTree,
-  INDICATOR_BLOCKS_CUSTOM_MESSAGE,
-  isGroup,
   isIndicator,
-  leaveCustomWarning,
   levelJoin,
-  moveToContainer,
+  moveCriterion,
   newGroup,
   removeCriterion,
   removeGroup,
@@ -273,15 +270,6 @@ export class ReportDefinitionEditorComponent
   readonly tempOidFactory = (): number => this.nextTempOid();
   /** `Report.Parameters` for the Record selection panel. */
   readonly parameters = signal<ReporTrackReportParameter[]>([]);
-  /** Custom chosen with no group yet — legacy's Custom radio, before any group exists. */
-  private readonly customChosen = signal(false);
-  readonly criteriaModeValue = computed<CriteriaMode>(() => {
-    const list = this.parameters();
-    if (list.some(isGroup) || this.customChosen()) {
-      return 'Custom';
-    }
-    return list.length && list.every((p) => (p.LogicalJoin ?? 'AND').toUpperCase() === 'OR') ? 'OR' : 'AND';
-  });
   /** Legacy's Modules / Dictionaries checkboxes (defaults `ReporTrack.vb:1996-2012`). */
   private includeModules = true;
   private includeDictionaries = false;
@@ -1213,53 +1201,14 @@ export class ReportDefinitionEditorComponent
     this.markDefinitionChanged();
   }
 
-  /**
-   * "Criteria Joined By": Custom is refused while an indicator exists (legacy resets to AND, `ReporTrack.vb:8227-8233`);
-   * leaving Custom with groups asks first, then removes the groups (`:8259-8301`); AND / OR re-join every criterion.
-   */
-  onCriteriaModeChanged(mode: CriteriaMode): void {
-    const list = this.theData?.Parameters ?? [];
-    if (mode === 'Custom') {
-      if (list.some(isIndicator)) {
-        this.customChosen.set(false);
-        this.setParameters(applyFlatMode(list, 'AND'));
-        this.showEditorMessage(INDICATOR_BLOCKS_CUSTOM_MESSAGE, [
-          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
-        ]);
-        return;
-      }
-      this.customChosen.set(true);
-      return;
-    }
-    const apply = (): void => {
-      this.customChosen.set(false);
-      this.setParameters(applyFlatMode(list, mode));
-    };
-    if (list.some(isGroup)) {
-      this.showEditorMessage(
-        leaveCustomWarning(mode),
-        [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
-        ],
-        (value) => {
-          if (value === 'OK') {
-            apply();
-          } else {
-            // Re-render the radio at the unchanged mode.
-            this.parameters.set([...list]);
-          }
-        }
-      );
-      return;
-    }
-    apply();
+  /** The join a new criterion takes: its level's operator (one per level, `ParameterGrouping.vb:544-563`). */
+  private joinForNew(containerOid: number): string {
+    return levelJoin(this.theData?.Parameters ?? [], containerOid);
   }
 
-  /** The join a new criterion takes: the level's operator (Custom), else the flat mode's. */
-  private joinForNew(containerOid: number): string {
-    const mode = this.criteriaModeValue();
-    return mode === 'Custom' ? levelJoin(this.theData?.Parameters ?? [], containerOid) : mode;
+  /** Add condition ▾ (toolbar) or a group's "Add condition". */
+  onAddCondition(request: ConditionRequest): void {
+    this.openCriterion(null, request.containerOid, request.kind);
   }
 
   /**
@@ -1267,20 +1216,21 @@ export class ReportDefinitionEditorComponent
    * opens the Formula library without `GroupFormulaMode` from Selection Criteria (`SelectionCriteria.vb:1020-1030`).
    * A failed formula read still opens the dialog (fields only).
    */
-  openCriterion(parameter: ReporTrackReportParameter | null, containerOid = 0): void {
+  openCriterion(parameter: ReporTrackReportParameter | null, containerOid = 0, kind: CriterionKind | null = null): void {
     const sources = this.reportSchemaTables();
     const formulas$ = sources.length
       ? this.reportingService.getAvailableFormulas(sources, true).pipe(catchError(() => of([] as ReporTrackFormula[])))
       : of([] as ReporTrackFormula[]);
     formulas$
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((formulas) => this.showCriterionModal(parameter, containerOid, formulas));
+      .subscribe((formulas) => this.showCriterionModal(parameter, containerOid, formulas, kind));
   }
 
   private showCriterionModal(
     parameter: ReporTrackReportParameter | null,
     containerOid: number,
-    formulas: ReporTrackFormula[]
+    formulas: ReporTrackFormula[],
+    kind: CriterionKind | null
   ): void {
     const ref = this.modalService.show(
       CriterionModalComponent,
@@ -1293,8 +1243,9 @@ export class ReportDefinitionEditorComponent
           logicalJoin: this.joinForNew(containerOid),
           containerOid,
           readOnly: this.isInquiryMode,
+          kind,
         },
-        'modal-xl rde-criterion-dialog'
+        'modal-lg modal-dialog-centered rde-criterion-dialog'
       )
     );
     ref.content?.saved
@@ -1327,7 +1278,7 @@ export class ReportDefinitionEditorComponent
           containerOid: 0,
           readOnly: this.isInquiryMode,
         },
-        'modal-lg rde-indicator-criterion-dialog'
+        'modal-lg modal-dialog-centered rde-indicator-criterion-dialog'
       )
     );
     ref.content?.saved
@@ -1361,20 +1312,11 @@ export class ReportDefinitionEditorComponent
   }
 
   onMoveCriterion(move: CriterionMove): void {
-    this.setParameters(moveToContainer(this.theData?.Parameters ?? [], move.parameter, move.containerOid));
+    this.setParameters(moveCriterion(this.theData?.Parameters ?? [], move.parameter, move.containerOid, move.before));
   }
 
   onRenameGroup(change: { group: ReporTrackReportParameter; name: string }): void {
     this.setParameters((this.theData?.Parameters ?? []).map((p) => (p === change.group ? { ...p, DisplayName: change.name } : p)));
-  }
-
-  /** The Displayable column (`ReporTrack.vb:6861-6871`). */
-  onToggleDisplayable(parameter: ReporTrackReportParameter): void {
-    this.setParameters(
-      (this.theData?.Parameters ?? []).map((p) =>
-        p === parameter ? { ...p, DisplayInSelCritSpFld: !(p.DisplayInSelCritSpFld !== false) } : p
-      )
-    );
   }
 
   /** Any in-memory definition change: dirty, derived state, pill state. */

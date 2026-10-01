@@ -14,8 +14,8 @@ import {
  * ("Custom AND/OR Logic") and `Reporting/ReportParameter.vb`, as pure functions. Legacy paths are relative to
  * `grc-cm-application-midasplus`.
  *
- * Legacy has no NOT toggle and no move up/down: negation is only through the `Not*` / `IsNot*` operators, and order is
- * array order. Neither is invented here.
+ * Legacy has no NOT toggle: negation is only through the `Not*` / `IsNot*` operators. Order is array order; the panel
+ * reorders by drag and drop (`moveCriterion`, user decision 2026-09-30).
  */
 
 /** A criterion or group with its members. Order is array order (legacy has no Order field). */
@@ -195,6 +195,29 @@ export const moveToContainer = (
 };
 
 /**
+ * Drag-and-drop move: into `containerOid` (`0` = root), placed before `before` when given, else last. Same guards and
+ * join rule as `moveToContainer`; array order is the persisted order.
+ */
+export const moveCriterion = (
+  parameters: readonly ReporTrackReportParameter[],
+  parameter: ReporTrackReportParameter,
+  containerOid: number,
+  before: ReporTrackReportParameter | null
+): ReporTrackReportParameter[] => {
+  if (
+    before === parameter ||
+    (isGroup(parameter) && parameter.OID && containerOid && groupAndDescendants(parameters, parameter.OID).has(containerOid))
+  ) {
+    return [...(parameters ?? [])];
+  }
+  const without = (parameters ?? []).filter((p) => p !== parameter);
+  const moved = { ...parameter, ContainerParameterOID: containerOid ?? 0, LogicalJoin: levelJoin(without, containerOid) };
+  const at = before ? without.indexOf(before) : -1;
+  const next = at >= 0 ? [...without.slice(0, at), moved, ...without.slice(at)] : [...without, moved];
+  return flattenCriteriaTree(buildCriteriaTree(next));
+};
+
+/**
  * Remove a group. Legacy returns the group's criteria to its unused list (`ParameterGrouping.vb:937-958`) and refuses
  * to save while any criterion is unused (`:283`); with no separate unused list here, the members move up to the
  * group's own container instead — every criterion stays part of the logic.
@@ -287,6 +310,58 @@ export const criterionSummary = (parameter: ReporTrackReportParameter): string =
     return `${name} ${operator} "${predicateText(parameter, 0)}" and "${predicateText(parameter, 1)}"`;
   }
   return `${name} ${operator} "${predicateText(parameter, 0)}"`;
+};
+
+/** A criterion split into panel chips (prototype `renderCriterionPills`, `ReportDefinitionPage.tsx:1729-1777`). */
+export interface CriterionChips {
+  field: string;
+  /** Operator label; empty for an indicator. */
+  operator: string;
+  /** Value chips; empty for value-less operators and prompted criteria. */
+  values: string[];
+  /** Values chosen at report time. */
+  ask: boolean;
+  indicator: boolean;
+  /** Indicator only: "M/yyyy – M/yyyy" and the facility read-out. */
+  dates: string;
+  facilities: string;
+}
+
+/** Chips for one criterion; a range is one "v1 – v2" chip, a list one chip per value. */
+export const criterionChips = (parameter: ReporTrackReportParameter): CriterionChips => {
+  const field = parameter?.DisplayName ?? '';
+  if (isIndicator(parameter)) {
+    const start = predicateText(parameter, 0);
+    const end = predicateText(parameter, 1);
+    const count = (parameter.IndicatorFacilities ?? []).length;
+    return {
+      field,
+      operator: '',
+      values: [],
+      ask: !!parameter.PromptForValues,
+      indicator: true,
+      dates: parameter.PromptForValues || !(start || end) ? '' : `${start || '—'} – ${end || '—'}`,
+      facilities: parameter.PromptForValues
+        ? ''
+        : parameter.IndAllFacilities
+          ? 'All facilities'
+          : count
+            ? `${count} ${count === 1 ? 'facility' : 'facilities'}`
+            : '',
+    };
+  }
+  const op = parameter?.Operator as ReportOperator;
+  const base = { field, operator: operatorLabel(parameter?.Operator ?? ''), indicator: false, dates: '', facilities: '' };
+  if (VALUELESS_OPERATORS.includes(op)) {
+    return { ...base, values: [], ask: false };
+  }
+  if (parameter?.PromptForValues) {
+    return { ...base, values: [], ask: true };
+  }
+  if (RANGE_OPERATORS.includes(op)) {
+    return { ...base, values: [`${predicateText(parameter, 0)} – ${predicateText(parameter, 1)}`], ask: false };
+  }
+  return { ...base, values: (parameter?.PredicateValues ?? []).map((_, i) => predicateText(parameter, i)), ask: false };
 };
 
 /** Legacy mandatory-value message (`Utilities/FieldProcessingBaseForm.vb:659-663`). */

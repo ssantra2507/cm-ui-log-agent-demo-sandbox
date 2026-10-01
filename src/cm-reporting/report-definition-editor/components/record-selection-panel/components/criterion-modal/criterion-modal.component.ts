@@ -26,6 +26,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { VALUE_REQUIRED_MESSAGE } from '../../../../services/criteria-tree';
 import { fieldKey, isTraversable, pickDisplayName } from '../../../../services/field-tree';
+import { TraversalAttributeModalComponent } from '../../../traversal-attribute-modal/traversal-attribute-modal.component';
 import {
   LIST_OPERATORS,
   operatorLabel,
@@ -36,8 +37,17 @@ import {
   resolveDateShortcut,
   VALUELESS_OPERATORS,
 } from '../../../../services/record-selection-data';
-import { FieldPickerComponent, FieldTreeSelection } from '../../../field-picker/field-picker.component';
-import { TraversalAttributeModalComponent } from '../../../traversal-attribute-modal/traversal-attribute-modal.component';
+import { FieldTreeSelection } from '../../../field-picker/field-picker.component';
+import { SourceFieldPickerComponent } from '../source-field-picker/source-field-picker.component';
+
+/** Which chooser the dialog shows (prototype `initialFieldSource`, `ReportDefinitionPage.tsx:777`). */
+export type CriterionKind = 'field' | 'formula';
+
+/** One inline attribute level: the pointed-at table and the field chosen from it. */
+interface AttributeLevel {
+  source: ReporTrackDataSource;
+  chosen: ReporTrackDataSourceField | null;
+}
 
 /** What Save hands back: the criterion, and the sources the chosen field needs listed (root → subtable). */
 export interface CriterionModalResult {
@@ -49,8 +59,11 @@ export interface CriterionModalResult {
 export const CriterionModalTestIds = {
   dialog: 'rde-criterion-dialog',
   close: 'rde-criterion-close',
+  kind: 'rde-criterion-kind',
   field: 'rde-criterion-field',
+  attribute: 'rde-criterion-attribute',
   formula: 'rde-criterion-formula',
+  formulaSearch: 'rde-criterion-formula-search',
   operator: 'rde-criterion-operator',
   mode: 'rde-criterion-mode',
   value1: 'rde-criterion-value-1',
@@ -89,13 +102,14 @@ const INVALID_CACHE_CHARACTERS = /[~^\\]/;
  * legacy pickers (`:688-715`) that are not ported — for those fields only "Choose Values at Report Time" is offered,
  * with the reason shown, rather than accepting free text legacy would never have stored. Date values resolve legacy's
  * `T` / `T±n` shortcuts to `M/d/yyyy` on entry, as legacy's date box does. Formula criteria (Phase 10) pick from the
- * detail formulas available to the report's sources — a dropdown beside the tree rather than legacy's Formula button
- * that opened the whole library.
+ * detail formulas available to the report's sources — a searchable list rather than legacy's Formula button that
+ * opened the whole library. Layout follows the prototype `CriterionModal` (`ReportDefinitionPage.tsx:761-1516`):
+ * chooser first, Condition / Value only after a pick.
  */
 @Component({
   selector: 'cm-app-rde-criterion-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FieldPickerComponent],
+  imports: [CommonModule, SourceFieldPickerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './criterion-modal.component.html',
   styleUrl: './criterion-modal.component.scss',
@@ -116,8 +130,42 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   logicalJoin = 'AND';
   containerOid = 0;
   readOnly = false;
+  /** Add field / Add formula fix the chooser; `null` (group "Add condition", edit) shows the Field / Formula radios. */
+  kind: CriterionKind | null = null;
 
   readonly saved = new EventEmitter<CriterionModalResult>();
+
+  readonly fieldSource = signal<CriterionKind>('field');
+  readonly kindFixed = signal(false);
+  readonly formulaTerm = signal('');
+  readonly kindOptions: { key: CriterionKind; text: string }[] = [
+    { key: 'field', text: 'Field' },
+    { key: 'formula', text: 'Formula' },
+  ];
+  readonly title = computed(() => {
+    const verb = this.parameter ? 'Edit' : 'Add';
+    if (!this.kindFixed() && !this.parameter) {
+      return 'Add data / formula criterion';
+    }
+    return `${verb} ${this.fieldSource()}`;
+  });
+  readonly filteredFormulas = computed<ReporTrackFormula[]>(() => {
+    const needle = this.formulaTerm().trim().toLowerCase();
+    const all = (this.formulas ?? []).filter((f) => (f.OID ?? 0) > 0);
+    return needle ? all.filter((f) => (f.DisplayName ?? '').toLowerCase().includes(needle)) : all;
+  });
+  readonly selectedFieldKey = computed(() => this.pendingField()?.field ? fieldKey(this.pendingField().field) : (this.fieldKeys()[0] ?? ''));
+
+  // ---- inline attribute (prototype `:1080-1135`; legacy FieldSelectionDialog.vb, up to three levels)
+  /** The pointer field picked in the navigator, awaiting its attribute chain. */
+  readonly pendingField = signal<FieldTreeSelection | null>(null);
+  readonly attributeLevels = signal<AttributeLevel[]>([]);
+  readonly attributeLoading = signal(false);
+  readonly attributeError = signal('');
+  /** Levels picked in the "Select field attribute" dialog after the inline one. */
+  readonly deeperChain = signal<ReporTrackDataSourceField[]>([]);
+  readonly attributeOptions = (level: AttributeLevel): ISymplDropdownOption[] =>
+    (level.source.Fields ?? []).map((f) => ({ key: fieldKey(f), text: f.DisplayName + (f.DefaultField ? ' (default)' : '') }));
 
   readonly treesSignal = signal<ReporTrackDataSource[]>([]);
   readonly fieldKeys = signal<string[]>([]);
@@ -138,15 +186,15 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   readonly formulaOid = signal(0);
   /** The formula's `ResultDataType` name — a formula criterion's data type (`ReportParameter.DataType`, `:71-89`). */
   readonly formulaResultType = signal('');
-  readonly formulaOptions = signal<ISymplDropdownOption[]>([]);
   readonly isFormula = computed(() => this.formulaOid() > 0);
   readonly hasSelection = computed(() => this.isFormula() || this.fieldKeys().length > 0);
 
   readonly operatorOptions: ISymplDropdownOption[] = REPORT_OPERATORS.map((name) => ({ key: name, text: operatorLabel(name) }));
+  /** Value timing with captions (prototype `:1273-1293`); native radios, since `sympl-radio-group` has no caption. */
   readonly modeOptions = [
-    { key: 'report', text: 'Choose values at report time' },
-    { key: 'now', text: 'Choose values now' },
-  ];
+    { key: 'now', text: 'Fixed value', caption: 'Set a value now' },
+    { key: 'report', text: 'Ask when running', caption: 'Prompt user each time' },
+  ] as const;
 
   readonly isValueless = computed(() => VALUELESS_OPERATORS.includes(this.operator() as ReportOperator));
   readonly isRange = computed(() => RANGE_OPERATORS.includes(this.operator() as ReportOperator));
@@ -181,14 +229,14 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.treesSignal.set(this.trees ?? []);
-    this.formulaOptions.set(
-      (this.formulas ?? []).filter((f) => (f.OID ?? 0) > 0).map((f) => ({ key: f.OID, text: f.DisplayName ?? '' }))
-    );
+    this.kindFixed.set(!!this.kind);
+    this.fieldSource.set(this.kind ?? 'field');
     const p = this.parameter;
     if (!p) {
       return;
     }
     if ((p.FormulaOID ?? 0) > 0 && !p.DataSourceFields?.length) {
+      this.fieldSource.set('formula');
       this.formulaOid.set(p.FormulaOID);
       const known = (this.formulas ?? []).find((f) => f.OID === p.FormulaOID);
       if (known) {
@@ -226,32 +274,112 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this.saved.complete();
   }
 
-  /** A field from the tree; a pointer field goes through the traversal dialog first (`FieldPicker.vb:655-667`). */
+  /**
+   * A field from the tree. A pointer field (`FieldPicker.vb:655-667`) gets its attribute inline — an "Attribute"
+   * dropdown under the navigator (prototype `:1080-1135`) instead of legacy's separate dialog.
+   */
   onFieldPicked(selection: FieldTreeSelection): void {
+    this.attributeLevels.set([]);
+    this.attributeError.set('');
     if (!isTraversable(selection.field)) {
+      this.pendingField.set(null);
       this.setPick(selection, [selection.field]);
+      return;
+    }
+    this.pendingField.set(selection);
+    this.clearPick();
+    this.loadAttributeLevel(selection.field, 0);
+  }
+
+  /**
+   * First level of the chain, inline: `ReporTrackIndirectFieldDictCreate(ForeignKeyTo, 0)` (`FieldSelectionDialog.vb:453`),
+   * pre-selecting the table's `DefaultField` (`PopulateDefaultField`, `:497-514`).
+   */
+  private loadAttributeLevel(via: ReporTrackDataSourceField, level: number): void {
+    const foreignKeyTo = via?.ForeignKeyTo ?? '';
+    const failed = `Unable to locate the data source (${foreignKeyTo}) referenced by the currently selected field.`;
+    this.attributeLoading.set(true);
+    this.reportingService
+      .getTraversalSource(foreignKeyTo, level)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (source) => {
+          this.attributeLoading.set(false);
+          if (!source?.Fields?.length) {
+            this.attributeError.set(failed);
+            return;
+          }
+          this.attributeLevels.set([{ source, chosen: null }]);
+          const fallback = source.Fields.find((f) => !!f.DefaultField);
+          if (fallback) {
+            this.chooseAttribute(fallback, false);
+          }
+        },
+        error: () => {
+          this.attributeLoading.set(false);
+          this.attributeError.set(failed);
+        },
+      });
+  }
+
+  onAttribute(event: Event): void {
+    const key = String((event as CustomEvent<string | number>).detail ?? '');
+    const field = (this.attributeLevels()[0]?.source.Fields ?? []).find((f) => fieldKey(f) === key);
+    if (field) {
+      this.chooseAttribute(field, true);
+    }
+  }
+
+  /**
+   * Choose the inline attribute; the pick becomes base + attribute. A pointer attribute the user chose opens the
+   * "Select field attribute" dialog for the deeper levels (from level 1, so legacy's three-level cap holds). Cancelling
+   * it keeps the pointer attribute itself, which legacy also accepts.
+   */
+  private chooseAttribute(field: ReporTrackDataSourceField, fromUser: boolean): void {
+    const selection = this.pendingField();
+    const level = this.attributeLevels()[0];
+    if (!selection || !level) {
+      return;
+    }
+    this.attributeLevels.set([{ ...level, chosen: field }]);
+    this.deeperChain.set([]);
+    this.setPick(selection, [selection.field, field]);
+    if (!fromUser || !isTraversable(field)) {
       return;
     }
     const ref = this.modalService.show(
       TraversalAttributeModalComponent,
       Utilities.getModalOptions<TraversalAttributeModalComponent>(
-        { sourceName: selection.source.DisplayName ?? '', baseField: selection.field },
-        'rde-traversal-dialog'
+        { sourceName: selection.source.DisplayName ?? '', baseField: field, startLevel: 1 },
+        'modal-dialog-centered rde-traversal-dialog'
       )
     );
     ref.content?.confirmed
       ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      ?.subscribe((chain: ReporTrackDataSourceField[]) => this.setPick(selection, [selection.field, ...chain]));
+      ?.subscribe((chain: ReporTrackDataSourceField[]) => {
+        this.deeperChain.set(chain);
+        this.setPick(selection, [selection.field, field, ...chain]);
+      });
+  }
+
+  attributeKey(level: AttributeLevel): string {
+    return level.chosen ? fieldKey(level.chosen) : '';
+  }
+
+  private clearPick(): void {
+    this.fieldKeys.set([]);
+    this.displayName.set('');
+    this.lastField.set(null);
+    this.sourcePath.set([]);
+    this.hasMethod.set(false);
   }
 
   /**
    * A formula instead of a field — legacy `UseFormulaLibraryData` (`SelectionCriteria.vb:1034-1057`): the field list is
    * cleared, `Formula` / `FormulaOID` set, and the criterion is named `<formula> (Formula)`.
    */
-  onFormulaChosen(event: Event): void {
-    const oid = Number((event as CustomEvent<string | number>).detail ?? 0);
-    const formula = (this.formulas ?? []).find((f) => f.OID === oid);
-    if (!formula) {
+  onFormulaPicked(formula: ReporTrackFormula): void {
+    if (!formula || this.readOnly) {
       return;
     }
     this.fieldKeys.set([]);
@@ -259,7 +387,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this.lastField.set(null);
     this.sourcePath.set([]);
     this.hasMethod.set(false);
-    this.formulaOid.set(oid);
+    this.formulaOid.set(formula.OID);
     this.formulaResultType.set(formula.ResultDataType ?? '');
     this.terms.set([]);
     this.value1.set('');
@@ -281,13 +409,40 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this.listValues.set(['']);
   }
 
+  /** Field / Formula switch clears the pick (prototype `:997-1005`). */
+  onKind(next: CriterionKind): void {
+    if (next === this.fieldSource()) {
+      return;
+    }
+    this.fieldSource.set(next);
+    this.pendingField.set(null);
+    this.attributeLevels.set([]);
+    this.attributeError.set('');
+    this.fieldKeys.set([]);
+    this.displayName.set('');
+    this.lastField.set(null);
+    this.sourcePath.set([]);
+    this.hasMethod.set(false);
+    this.formulaOid.set(0);
+    this.formulaResultType.set('');
+    this.terms.set([]);
+    this.value1.set('');
+    this.value2.set('');
+    this.listValues.set(['']);
+  }
+
+  onFormulaSearch(event: Event): void {
+    const detail = (event as CustomEvent<string>).detail;
+    this.formulaTerm.set(typeof detail === 'string' ? detail : ((event.target as HTMLInputElement)?.value ?? ''));
+  }
+
   onOperator(event: Event): void {
     this.operator.set(String((event as CustomEvent<string | number>).detail ?? 'EqualTo'));
     this.terms.set([]);
   }
 
-  onMode(event: Event): void {
-    this.mode.set((event as CustomEvent<string>).detail === 'now' ? 'now' : 'report');
+  onMode(key: 'report' | 'now'): void {
+    this.mode.set(key);
   }
 
   onText(target: 'value1' | 'value2', event: Event): void {
@@ -356,7 +511,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   /** Validation error, or `''` (CF-001 — every blocker is rendered). */
   validationError(): string {
     if (!this.hasSelection()) {
-      return 'Select a field.';
+      return this.fieldSource() === 'formula' ? 'Select a formula.' : 'Select a field.';
     }
     if (this.effectiveMode() === 'report') {
       return '';
@@ -379,6 +534,43 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     }
     const bad = texts.find((v) => INVALID_CACHE_CHARACTERS.test(v));
     return bad ? `Cannot contain ${bad.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+  }
+
+  /** Value is entered in this dialog (Fixed value, an operator that takes one, a field that allows it). */
+  private valueEditable(): boolean {
+    return this.effectiveMode() === 'now' && !this.isValueless() && !this.nowUnsupported();
+  }
+
+  /** Field-level value error for `[errorMessage]` (red border + text under the field), after a save attempt. */
+  valueError(target: 'value1' | 'value2' | 'list', index = 0): string {
+    if (!this.submitted() || !this.valueEditable() || this.picksTerms()) {
+      return '';
+    }
+    if (target === 'list') {
+      const list = this.listValues();
+      const text = list[index] ?? '';
+      if (index === 0 && !list.some((v) => v.trim())) {
+        return 'Required';
+      }
+      return INVALID_CACHE_CHARACTERS.test(text) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+    }
+    const text = this[target]();
+    if (!text.trim()) {
+      return 'Required';
+    }
+    return INVALID_CACHE_CHARACTERS.test(text) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+  }
+
+  /** Dictionary-term value error, under the chosen-values list. */
+  termsError(): string {
+    return this.submitted() && this.valueEditable() && this.picksTerms() && !this.terms().length ? 'Required' : '';
+  }
+
+  private hasValueError(): boolean {
+    const list = this.isList() ? this.listValues().some((_, i) => !!this.valueError('list', i)) : false;
+    const range = this.isRange() ? !!this.valueError('value1') || !!this.valueError('value2') : false;
+    const single = !this.isList() && !this.isRange() ? !!this.valueError('value1') : false;
+    return list || range || single || !!this.termsError();
   }
 
   private predicateValues(): { values: DictTerm[]; isCode: boolean } {
@@ -409,7 +601,8 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     }
     this.submitted.set(true);
     const error = this.validationError();
-    this.errorMessage.set(error);
+    // Value errors show on the field itself; only the rest go to the dialog-level line.
+    this.errorMessage.set(this.hasValueError() ? '' : error);
     if (error) {
       return;
     }

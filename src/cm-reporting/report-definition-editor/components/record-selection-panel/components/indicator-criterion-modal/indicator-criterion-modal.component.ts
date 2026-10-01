@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   EventEmitter,
@@ -10,19 +11,22 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { take } from 'rxjs';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { CoreService as ApiCoreService } from 'projects/cm-midas-api/api/core.service';
 import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
-import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ParameterType } from '../../../../services/record-selection-data';
+
+/** One `cm-dictionarymultr` row, as report-data-transfer.component.html:122-138. */
+interface FacilityRow {
+  facility: DictTerm | string;
+  facilityName: string;
+}
 
 /** `data-testid` constants. */
 export const IndicatorCriterionModalTestIds = {
@@ -55,6 +59,18 @@ const normaliseMonth = (text: string): string => {
   return match ? `${Number(match[1])}/${match[2]}` : (text ?? '').trim();
 };
 
+/** `M/yyyy` or `MM/YYYY` → the first of that month, or `undefined` (picker bounds). */
+const monthDate = (text: string): Date | undefined => {
+  const match = MONTH_PATTERN.exec((text ?? '').trim());
+  return match ? new Date(Number(match[2]), Number(match[1]) - 1, 1) : undefined;
+};
+
+/** Legacy `M/yyyy` → the month picker's `MM/YYYY` (`cm-date` month mode, `date.component.ts:359-366`). */
+const pickerMonth = (text: string): string => {
+  const match = MONTH_PATTERN.exec((text ?? '').trim());
+  return match ? `${match[1].padStart(2, '0')}/${match[2]}` : (text ?? '').trim();
+};
+
 /**
  * Indicator criterion — legacy `Reporting/ReporTrackIndCriterion.vb` over `ReportDataTsfrBaseForm`.
  *
@@ -71,8 +87,8 @@ const normaliseMonth = (text: string): string => {
  *    (OID > 0 only), `ParameterType = Indicator` (`ReporTrackIndCriterion.vb:232-296`). Operator is never set by legacy,
  *    so a new criterion posts enum 0 = "Between".
  *
- * Month entry is a `cm-text` with legacy's `M/yyyy` rule rather than a month picker (a `component` divergence: legacy's
- * control is a masked month box).
+ * Month entry is `cm-date` in month mode and Facility is `cm-dictionarymultr`, both as Report Data Transfer
+ * (`report-data-transfer.component.html:35-138`); the months still post legacy's `M/yyyy`.
  */
 @Component({
   selector: 'cm-app-rde-indicator-criterion-modal',
@@ -84,7 +100,8 @@ const normaliseMonth = (text: string): string => {
 })
 export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
   private apiCoreService = inject(ApiCoreService);
-  private modalService = inject(BsModalService);
+  private fb = inject(FormBuilder);
+  private cv = inject(CMValidators);
   private destroyRef = inject(DestroyRef);
 
   readonly testIds = IndicatorCriterionModalTestIds;
@@ -100,14 +117,41 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
   readonly saved = new EventEmitter<ReporTrackReportParameter>();
 
   readonly indicator = new FormControl<DictTerm>({ OID: 0, Code: '', Name: '' });
-  readonly startMonth = signal('');
-  readonly endMonth = signal('');
+  /** Month syntax (1-12, 1800-2699) and end-not-before-start — report-data-transfer.component.ts:246-253. */
+  readonly monthForm: FormGroup = this.fb.group(
+    {
+      startMonth: ['', [this.cv.monthYearSyntaxValidator('Start month')]],
+      endMonth: ['', [this.cv.monthYearSyntaxValidator('End month')]],
+    },
+    { validators: [this.cv.monthRangeValidator] }
+  );
+  readonly startMonth = this.monthForm.get('startMonth') as FormControl<string>;
+  readonly endMonth = this.monthForm.get('endMonth') as FormControl<string>;
+  private readonly monthValues = toSignal(this.monthForm.valueChanges, { initialValue: { startMonth: '', endMonth: '' } });
+  private readonly monthYearConfig: Partial<BsDatepickerConfig> = { dateInputFormat: 'MM/YYYY', minMode: 'month' };
+  /** Calendar bounds: Start cannot pass End, End cannot precede Start. */
+  readonly startConfig = computed<Partial<BsDatepickerConfig>>(() => ({
+    ...this.monthYearConfig,
+    maxDate: monthDate(this.monthValues()?.endMonth ?? ''),
+  }));
+  readonly endConfig = computed<Partial<BsDatepickerConfig>>(() => ({
+    ...this.monthYearConfig,
+    minDate: monthDate(this.monthValues()?.startMonth ?? ''),
+  }));
+  /** Parent group `cm-dictionarymultr` reads its rows from (`fgName="facilities"`). */
+  readonly facilityForm: FormGroup = this.fb.group({ facilities: this.fb.array([]) });
+  readonly facilityTemplate = { facility: [''], facilityName: '' };
+  /** Rows handed to `cm-dictionarymultr`; a NEW array rebuilds it (`dictionarymultr.component.ts:198-204`). */
+  readonly facilityRows = signal<FacilityRow[]>([]);
   readonly prompt = signal(false);
   readonly allFacilities = signal(false);
   readonly allFacilitiesAvailable = signal(false);
-  readonly facilities = signal<DictTerm[]>([]);
   readonly errorMessage = signal('');
   readonly submitted = signal(false);
+
+  get facilitiesArray(): FormArray {
+    return this.facilityForm.get('facilities') as FormArray;
+  }
 
   constructor(public bsModalRef: BsModalRef) {}
 
@@ -116,14 +160,17 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     if (p) {
       this.indicator.setValue({ OID: p.SmarTrackIndicator?.OID ?? 0, Code: p.SmarTrackIndicator?.Code ?? '', Name: p.SmarTrackIndicator?.Name ?? '' });
       this.prompt.set(!!p.PromptForValues);
-      this.startMonth.set(p.PredicateValues?.[0]?.Name ?? '');
-      this.endMonth.set(p.PredicateValues?.[1]?.Name ?? '');
+      this.startMonth.setValue(pickerMonth(p.PredicateValues?.[0]?.Name ?? ''));
+      this.endMonth.setValue(pickerMonth(p.PredicateValues?.[1]?.Name ?? ''));
       this.allFacilities.set(!!p.IndAllFacilities);
-      this.facilities.set([...(p.IndicatorFacilities ?? [])]);
+      this.facilityRows.set(
+        (p.IndicatorFacilities ?? []).map((f) => ({ facility: { OID: f.OID, Name: f.Name, Code: f.Code ?? '' }, facilityName: f.Name ?? '' }))
+      );
     }
     if (this.readOnly) {
       this.indicator.disable();
     }
+    this.syncDisabled();
     this.apiCoreService
       .userHasSecurityForFacility('Reporting', 0)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -132,8 +179,30 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
       this.apiCoreService
         .getSiteParameter('IND-SINGLE FACILITY?')
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (value) => (value ?? '').trim().toUpperCase() === 'Y' && this.allFacilities.set(true) });
+        .subscribe({
+          next: (value) => {
+            if ((value ?? '').trim().toUpperCase() === 'Y') {
+              this.allFacilities.set(true);
+              this.syncDisabled();
+            }
+          },
+        });
     }
+  }
+
+  /** Dates are off while prompted or read-only; the facility list is gated by its own `[disabled]` input. */
+  private syncDisabled(): void {
+    const off = this.readOnly || this.prompt();
+    [this.startMonth, this.endMonth].forEach((c) => (off ? c.disable({ emitEvent: false }) : c.enable({ emitEvent: false })));
+    this.monthForm.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Picked facilities from the multi-row control; OIDs may arrive as strings (report-data-transfer.component.ts:578-580). */
+  private selectedFacilities(): DictTerm[] {
+    return (this.facilitiesArray.getRawValue() as FacilityRow[])
+      .map((row) => (typeof row?.facility === 'object' ? row.facility : null))
+      .filter((t): t is DictTerm => !!t && Number(t.OID ?? 0) > 0)
+      .map((t) => ({ OID: Number(t.OID), Name: t.Name }));
   }
 
   ngOnDestroy(): void {
@@ -145,72 +214,50 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     this.prompt.set(on);
     if (on) {
       // Legacy clears the dates and facilities (`ReporTrackIndCriterion.vb:203-229`).
-      this.startMonth.set('');
-      this.endMonth.set('');
-      this.facilities.set([]);
+      this.startMonth.setValue('');
+      this.endMonth.setValue('');
+      this.facilityRows.set([]);
       this.allFacilities.set(false);
     }
+    this.syncDisabled();
   }
 
   onAllFacilitiesChanged(event: Event): void {
-    this.allFacilities.set(!!(event as CustomEvent<boolean>).detail);
-  }
-
-  onMonth(which: 'start' | 'end', event: Event): void {
-    const detail = (event as CustomEvent<string>).detail;
-    const value = typeof detail === 'string' ? detail : ((event.target as HTMLInputElement)?.value ?? '');
-    (which === 'start' ? this.startMonth : this.endMonth).set(value);
-    this.errorMessage.set('');
-  }
-
-  /** The facility lookup — the shared `DictLookupComponent`, multi-select, filtered as legacy. */
-  addFacilities(): void {
-    const ref = this.modalService.show(
-      DictLookupComponent,
-      Utilities.getModalOptions<DictLookupComponent>(
-        {
-          dictionary: DictionaryEnum.Facility as unknown as Dictionary,
-          lookuptitle: 'Facility',
-          fieldLabelText: 'Facility',
-          selectionMode: 'multiple',
-          searchSelectors: ['Code', 'Description'],
-          filter: 'FacilitiesForUser',
-          filterParameter: 'R',
-          ignoreList: this.facilities().map((f) => f.OID),
-        },
-        'dictionary-lookup-modal',
-        false
-      )
-    );
-    ref.onHide?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const picked = (ref.content?.selectedData ?? []).filter((t) => (t?.OID ?? 0) > 0);
-      if (picked.length) {
-        const have = new Set(this.facilities().map((f) => f.OID));
-        this.facilities.update((list) => [...list, ...picked.filter((t) => !have.has(t.OID)).map((t) => ({ OID: t.OID, Name: t.Name }))]);
-      }
-    });
-  }
-
-  removeFacility(index: number): void {
-    this.facilities.update((list) => list.filter((_, i) => i !== index));
+    const on = !!(event as CustomEvent<boolean>).detail;
+    this.allFacilities.set(on);
+    if (on) {
+      this.facilityRows.set([]);
+    }
   }
 
   /** Per-field required errors (CF-001), shown after a save attempt. */
-  fieldError(field: 'indicator' | 'start' | 'end'): string {
-    if (!this.submitted()) {
-      return '';
-    }
+  fieldError(field: 'indicator' | 'start' | 'end' | 'facility'): string {
     if (field === 'indicator') {
-      return (this.indicator.value?.OID ?? 0) > 0 ? '' : 'Indicator is required';
+      return this.submitted() && !((this.indicator.value?.OID ?? 0) > 0) ? 'Indicator is required' : '';
     }
     if (this.prompt()) {
       return '';
     }
-    const text = field === 'start' ? this.startMonth() : this.endMonth();
-    if (!text.trim()) {
+    if (field === 'facility') {
+      return this.submitted() && !this.allFacilities() && !this.selectedFacilities().length
+        ? 'You must select at least one Facility or All Facilities to continue.'
+        : '';
+    }
+    // Syntax and range show live, required after a save attempt — profile-tab.component.html:26-69.
+    const control = field === 'start' ? this.startMonth : this.endMonth;
+    if (control.hasError('yearTooHigh')) {
+      return 'Must be before 2700';
+    }
+    if (control.hasError('invalidDate')) {
+      return 'Invalid date';
+    }
+    if (field === 'end' && this.monthForm.hasError('invalidMonthRange')) {
+      return 'The End month must be after the Start month.';
+    }
+    if (this.submitted() && !(control.value ?? '').trim()) {
       return field === 'start' ? 'Start month is required' : 'End month is required';
     }
-    return monthValue(text) === null ? 'Enter a month as M/YYYY' : '';
+    return this.submitted() && monthValue(control.value ?? '') === null ? 'Invalid date' : '';
   }
 
   save(): void {
@@ -219,23 +266,14 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
     }
     this.submitted.set(true);
     this.errorMessage.set('');
-    if (this.fieldError('indicator') || this.fieldError('start') || this.fieldError('end')) {
+    // Every field is checked before stopping, so all errors show at once (CF-001).
+    const fields = ['indicator', 'start', 'end', 'facility'] as const;
+    if (fields.map((f) => this.fieldError(f)).some((e) => !!e)) {
       return;
     }
-    if (!this.prompt()) {
-      if (this.endMonth().trim() && !this.startMonth().trim()) {
-        this.errorMessage.set('Must enter the Start Month prior to entering the End Month field.');
-        return;
-      }
-      if ((monthValue(this.endMonth()) ?? 0) < (monthValue(this.startMonth()) ?? 0)) {
-        this.errorMessage.set('The End month must be after the Start month.');
-        return;
-      }
-      if (!this.allFacilities() && !this.facilities().some((f) => (f.OID ?? 0) > 0)) {
-        this.errorMessage.set('You must select at least one Facility or All Facilities to continue.');
-        return;
-      }
-    }
+    const start = this.startMonth.value ?? '';
+    const end = this.endMonth.value ?? '';
+    const facilities = this.selectedFacilities();
     const term = this.indicator.value;
     const base = this.parameter ?? {
       OID: this.tempOid,
@@ -255,11 +293,11 @@ export class IndicatorCriterionModalComponent implements OnInit, OnDestroy {
       PredicateValues: prompted
         ? []
         : [
-            { OID: 0, Name: normaliseMonth(this.startMonth()) },
-            { OID: 0, Name: normaliseMonth(this.endMonth()) },
+            { OID: 0, Name: normaliseMonth(start) },
+            { OID: 0, Name: normaliseMonth(end) },
           ],
       IndAllFacilities: prompted ? false : this.allFacilities(),
-      IndicatorFacilities: prompted || this.allFacilities() ? [] : this.facilities().filter((f) => (f.OID ?? 0) > 0),
+      IndicatorFacilities: prompted || this.allFacilities() ? [] : facilities,
     });
     this.bsModalRef.hide();
   }
