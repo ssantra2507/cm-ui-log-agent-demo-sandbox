@@ -1214,15 +1214,13 @@ export class UserDefinitionComponent
    * is what lets the template read the control's own `touched` for the required-on-blur display instead
    * of a parallel flag.
    *
-   * The duplicate check itself is the **soft** warning: a hit does not block, it asks Yes/No. Yes keeps
-   * the typed value as-is (and flips {@link nameDuplicateConfirmed} for the info line); No reverts it —
-   * to blank on a new record, or back to the record's own loaded Name when editing (there is always an
-   * accepted value to fall back to there, so blanking a live user's Name on a decline would be a worse
-   * outcome than legacy's own revert-to-`msDescText`).
+   * The duplicate check itself is a **soft** warning: a hit never blocks or prompts, it just keeps the
+   * typed value and flips {@link nameDuplicateConfirmed} so the template shows its inline info line
+   * ("Name already exists. You can still use it.").
    *
    * Gated on the control being dirty and having actually changed since the last accepted value, so
-   * tabbing back through an untouched field — or back onto a value already confirmed this session — never
-   * re-prompts.
+   * tabbing back through an untouched field — or back onto a value already checked this session — never
+   * re-fires the API call.
    */
   protected onNameBlur(): void {
     const control = this.headerForm?.get('Name');
@@ -1248,21 +1246,8 @@ export class UserDefinitionComponent
           return;
         }
 
-        this.confirmAndRetry(
-          'This term already exists. Add this term also ?',
-          () => {
-            this.lastAcceptedName = name;
-            this.nameDuplicateConfirmed = true;
-          },
-          () => {
-            // `userOID` alone cannot tell new from existing — `UserDefnGet(0)` allocates a real, non-zero
-            // OID for a brand-new record too (see {@link isNewRecord}'s doc comment). `isNewRecord` is the
-            // authoritative test.
-            const revertTo = this.isNewRecord ? '' : this.loadedUser?.Name ?? '';
-            control.setValue(revertTo);
-            this.lastAcceptedName = revertTo;
-          }
-        );
+        this.lastAcceptedName = name;
+        this.nameDuplicateConfirmed = true;
       },
       error: () => {
         this.toastService.genericToast('Unable to check for a duplicate name', 'Try again before saving.', 'warning');

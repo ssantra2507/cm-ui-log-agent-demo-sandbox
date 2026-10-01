@@ -132,7 +132,16 @@ export class PermissionAccessGridComponent {
     );
   });
 
+  /**
+   * The flag is the source of truth when set: a duplicated/restored record can carry `AllEntryFacilities
+   * = true` with an empty OID list (legacy never persists per-row OIDs once the flag covers the column —
+   * same reason {@link AccessGridComponent.headerChecked} exists), so a row check that only consulted
+   * {@link selectionSets} would show the header "All" ticked above every row unticked.
+   */
   protected isChecked(columnKey: string, oid: number): boolean {
+    if (this.isAllChecked(columnKey)) {
+      return true;
+    }
     return this.selectionSets()[columnKey]?.has(oid) === true;
   }
 
@@ -150,8 +159,11 @@ export class PermissionAccessGridComponent {
     }
     const checked = readCheckedDetail(event);
     const sets = { ...this.selectionSets() };
-    const set = new Set(sets[columnKey] ?? []);
     const flags = { ...this.flags() };
+    // The flag can be covering the column with no OIDs behind it (see isChecked) — materialize the real
+    // set from every current item before mutating, or the rows left out of this edit would lose their
+    // "checked" look the instant the flag below drops to false.
+    const set = this.isAllChecked(columnKey) ? new Set(this.allItems().map((item) => item.OID)) : new Set(sets[columnKey] ?? []);
 
     if (checked) {
       set.add(oid);
