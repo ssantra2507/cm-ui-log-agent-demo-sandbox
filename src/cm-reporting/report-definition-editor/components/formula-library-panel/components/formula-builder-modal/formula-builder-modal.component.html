@@ -27,10 +27,11 @@
         ></sympl-dropdown>
       </div>
       <div class="col-12">
+        <!-- No `maxchar`: it is what renders the character counter. The 32500 cap is enforced in
+             `onDescription` instead, so the limit survives without the counter. -->
         <sympl-text-area
           label="Description"
           rows="2"
-          maxchar="32500"
           [value]="description()"
           [attr.data-testid]="testIds.description"
           (symplvalue)="onDescription($event)"
@@ -38,31 +39,42 @@
       </div>
     </div>
 
+    <!-- Design's lead-in line: the panes are a build surface, which is not obvious from the labels alone. -->
+    <p class="builder-hint">Select a field or function to start building your expression, then use the operators below to combine them.</p>
+
     <div class="row g-3">
-      <div [class.col-md-7]="!isCombined()" [class.col-md-12]="isCombined()" [attr.data-testid]="testIds.fields">
-        <p class="group-title">Fields</p>
-        <div class="picker-pane">
-          <cm-app-rde-field-picker [trees]="treesSignal()" (picked)="onFieldPicked($event)"></cm-app-rde-field-picker>
-        </div>
+      <!-- `twoPane` splits the picker into `Module / Dict` + `Fields`, matching the design and legacy's
+           two-step selection. The picker supplies both pane headers in that mode. -->
+      <div [class.col-md-9]="!isCombined()" [class.col-md-12]="isCombined()" [attr.data-testid]="testIds.fields">
+        <cm-app-rde-field-picker
+          [trees]="treesSignal()"
+          [twoPane]="true"
+          [showSearch]="false"
+          (picked)="onFieldPicked($event)"
+        ></cm-app-rde-field-picker>
       </div>
       @if (!isCombined()) {
-        <div class="col-md-5">
-          <p class="group-title">Functions</p>
-          <ul class="function-list" role="list">
-            @for (fn of functions(); track fn.key; let i = $index) {
-              <li class="function-row d-flex align-items-center justify-content-between">
-                <span class="function-name">{{ fn.label }}</span>
-                <sympl-tertiary-button
-                  icon="si-plus"
-                  text="Add"
-                  size="sm"
-                  [attr.aria-label]="'Add ' + fn.label"
-                  [attr.data-testid]="testIds.function + '-' + i"
-                  (click)="addFunction(fn.key)"
-                ></sympl-tertiary-button>
-              </li>
-            }
-          </ul>
+        <div class="col-md-3">
+          <p class="pane-header">Functions</p>
+          <div class="pane-body">
+            <ul class="function-list" role="list">
+              @for (fn of functions(); track fn.key; let i = $index) {
+                <li>
+                  <!-- The whole row adds the function (design); the per-row `+ Add` button was extra
+                       furniture on a list that can run to thirteen entries. -->
+                  <button
+                    type="button"
+                    class="function-row"
+                    [attr.aria-label]="'Add ' + fn.label"
+                    [attr.data-testid]="testIds.function + '-' + i"
+                    (click)="addFunction(fn.key)"
+                  >
+                    <span class="function-name">{{ fn.label }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
         </div>
       }
     </div>
@@ -83,7 +95,8 @@
         <sympl-secondary-button size="sm" icon="si-plus" text="Text" [attr.data-testid]="testIds.text" (click)="startText()"></sympl-secondary-button>
       }
       <span class="flex-grow-1"></span>
-      <sympl-tertiary-button size="sm" icon="si-eraser" text="Clear" [attr.data-testid]="testIds.clear" (click)="clear()"></sympl-tertiary-button>
+      <!-- Plain bordered button, no icon (design). Clears the whole expression, as legacy's erase does. -->
+      <sympl-secondary-button size="sm" text="Clear" [attr.data-testid]="testIds.clear" (click)="clear()"></sympl-secondary-button>
     </div>
 
     <p class="group-title">{{ isCombined() ? 'Combined field' : 'Expression' }}</p>
@@ -144,8 +157,6 @@
         <span class="field-hint">{{ isCombined() ? 'Add fields and text to concatenate.' : 'Add fields, functions and operators to build the formula.' }}</span>
       }
     </div>
-    <p class="field-hint pt-1" [attr.data-testid]="testIds.length">{{ expressionText().length }} of {{ maxLength }} characters</p>
-
     @if (errorMessage()) {
       <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
     }

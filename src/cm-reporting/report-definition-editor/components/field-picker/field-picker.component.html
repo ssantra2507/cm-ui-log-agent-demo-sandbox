@@ -1,12 +1,14 @@
 <div class="field-picker" [attr.data-testid]="testIds.picker">
-  <sympl-search-box
-    label="Search all fields"
-    placeholder="Search all fields…"
-    [value]="term()"
-    [attr.data-testid]="testIds.search"
-    (symplvalue)="onSearch($event)"
-    (clear)="onSearchCleared()"
-  ></sympl-search-box>
+  @if (showSearch()) {
+    <sympl-search-box
+      label="Search all fields"
+      placeholder="Search all fields…"
+      [value]="term()"
+      [attr.data-testid]="testIds.search"
+      (symplvalue)="onSearch($event)"
+      (clear)="onSearchCleared()"
+    ></sympl-search-box>
+  }
 
   @if (term().trim()) {
     <!-- Global flat search across every source, each result breadcrumbed with its source path (§6 Phase 6). -->
@@ -33,6 +35,52 @@
     }
   } @else if (!roots().length) {
     <p class="picker-empty" [attr.data-testid]="testIds.empty">Add at least one data source to choose fields.</p>
+  } @else if (twoPane()) {
+    <!-- `Module / Dict` + `Fields`, the formula builder's shape (and legacy's). Opt-in: every other host
+         keeps the single combined tree below. -->
+    <div class="picker-panes">
+      <div class="picker-pane">
+        <p class="pane-header">Module / Dict</p>
+        <div class="pane-body">
+          <ul class="sympl-tree-list tree-root" role="tree" aria-label="Modules and dictionaries">
+            @for (root of roots(); track sourceKey(root)) {
+              <ng-container
+                [ngTemplateOutlet]="sourceOnlyNode"
+                [ngTemplateOutletContext]="{ $implicit: root, level: 0, path: [] }"
+              ></ng-container>
+            }
+          </ul>
+        </div>
+      </div>
+      <div class="picker-pane">
+        <p class="pane-header">Fields</p>
+        <div class="pane-body">
+          @if (!activeSource()) {
+            <p class="picker-empty">Select a module or dictionary to list its fields.</p>
+          } @else if (!activeFields().length) {
+            <p class="picker-empty">This selection has no fields.</p>
+          } @else {
+            <ul class="sympl-tree-list" role="list">
+              @for (field of activeFields(); track key(field); let i = $index) {
+                <li role="none">
+                  <sympl-tree-list-item
+                    [text]="field.DisplayName"
+                    [dataKey]="key(field)"
+                    [level]="0"
+                    [disabled]="isDisabled(field)"
+                    [selected]="selectedKey() === key(field)"
+                    [icon]="traversable(field) ? 'si-link' : ''"
+                    [attr.data-testid]="testIds.paneField + '-' + i"
+                    (select)="onActiveFieldClicked(field)"
+                    (deselect)="onActiveFieldClicked(field)"
+                  ></sympl-tree-list-item>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </div>
   } @else {
     <ul class="sympl-tree-list tree-root" role="tree" aria-label="Data sources and fields">
       @for (root of roots(); track sourceKey(root)) {
@@ -41,6 +89,36 @@
     </ul>
   }
 </div>
+
+<!-- Two-pane left column: sources only, no fields — the fields live in the right pane. Still recursive, so
+     child sources remain reachable (D-37). -->
+<ng-template #sourceOnlyNode let-ds let-level="level" let-path="path">
+  <li role="none">
+    <sympl-tree-list-item
+      [text]="ds.DisplayName"
+      [dataKey]="sourceKey(ds)"
+      [level]="level"
+      [hasSubLinks]="!!(ds.ChildDataSources?.length)"
+      [opened]="isOpen(ds)"
+      [selected]="isActiveSource(ds)"
+      icon="si-database"
+      (itemExpanded)="toggleSource(ds, true)"
+      (itemCollapsed)="toggleSource(ds, false)"
+      (select)="onSourceSelected(ds, path)"
+      (deselect)="onSourceSelected(ds, path)"
+    ></sympl-tree-list-item>
+    @if (isOpen(ds)) {
+      <ul class="sympl-tree-list" role="group">
+        @for (child of ds.ChildDataSources ?? []; track sourceKey(child)) {
+          <ng-container
+            [ngTemplateOutlet]="sourceOnlyNode"
+            [ngTemplateOutletContext]="{ $implicit: child, level: level + 1, path: path.concat([ds]) }"
+          ></ng-container>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>
 
 <!-- One source row + (when open) its subtables and fields. Recursive: depth is whatever the data holds (D-37). -->
 <ng-template #sourceNode let-ds let-level="level" let-path="path">

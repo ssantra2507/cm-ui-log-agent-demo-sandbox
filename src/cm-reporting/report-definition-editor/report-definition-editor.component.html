@@ -203,6 +203,7 @@
             [attr.data-testid]="testIds.canvasPending"
             (changed)="onCanvasChanged($event)"
             (orderByRequested)="openOrderBy()"
+            (activeSectionChanged)="onActiveSectionChanged($event)"
           ></cm-app-rde-report-canvas>
         }
       }
@@ -267,12 +268,9 @@
           @case ('formulas') {
             <cm-app-rde-formula-library-panel
               [formulas]="libraryFormulas()"
-              [kind]="formulaKind()"
               [loading]="libraryLoading()"
               [readOnly]="readOnly()"
               [usedOids]="usedFormulaOids()"
-              [sourceNames]="sourceNameMap()"
-              (kindChanged)="onFormulaKindChanged($event)"
               (create)="openFormulaBuilder(null)"
               (createCollection)="onCreateCollection()"
               (edit)="openFormulaBuilder($event)"

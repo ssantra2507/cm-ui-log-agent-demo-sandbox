@@ -139,7 +139,7 @@ import {
   removeGroup,
   setLevelJoin,
 } from './services/criteria-tree';
-import { isReportStyle, newReportSkeleton, ReportItemType } from './services/report-canvas-data';
+import { isReportStyle, newReportSkeleton, ReportItemType, SectionName } from './services/report-canvas-data';
 import { ReportDefinitionEditorService, SurfacedReportFields } from './services/report-definition-editor.service';
 import { ReportDefinitionEditorTestIds } from './report-definition-editor.testids';
 
@@ -286,10 +286,6 @@ export class ReportDefinitionEditorComponent
   readonly libraryLoading = signal(false);
   /** Formula OIDs this definition references (cards and criteria) — the library's delete gate. */
   readonly usedFormulaOids = computed<ReadonlySet<number>>(() => new Set(formulaOidsReferenced(this.canvasReport())));
-  /** `SCHEMA.TABLE` (upper-case) → source display name, for the library's "Uses". */
-  readonly sourceNameMap = computed<ReadonlyMap<string, string>>(
-    () => new Map(this.sources().map((ds) => [schemaTableOf(ds).toUpperCase(), ds.DisplayName || schemaTableOf(ds)]))
-  );
 
   // ---- Permissions (target code, never the source's — CF-026)
   readonly canOpenFileStructureExplorer = signal(false);
@@ -846,9 +842,21 @@ export class ReportDefinitionEditorComponent
       });
   }
 
-  onFormulaKindChanged(kind: FormulaLibraryKind): void {
+  /**
+   * The formula library's mode follows the band being worked in — detail formulas for `Details`, group
+   * formulas for every other band (legacy `ShowFormulaLibrary`, `ReporTrack.vb:8781-8786`). This replaces
+   * the Detail/Group radio: legacy never offered that choice, it derived the mode from the selection.
+   */
+  onActiveSectionChanged(sectionName: string): void {
+    const kind: FormulaLibraryKind = sectionName === SectionName.Details ? 'Detail' : 'Group';
+    if (kind === this.formulaKind()) {
+      return;
+    }
     this.formulaKind.set(kind);
-    this.loadFormulaLibrary();
+    // Only refetch when the library is the panel actually on screen.
+    if (this.activePanel() === 'formulas') {
+      this.loadFormulaLibrary();
+    }
   }
 
   /**
@@ -893,6 +901,8 @@ export class ReportDefinitionEditorComponent
           trees: this.sourceTreeList(),
           reportHasSources: this.reportSchemaTables().length > 0,
         },
+        // Back to `modal-lg`: `xl` made the dialog read as oversized next to the design. The three panes
+        // fit at lg now that the search box is gone.
         'modal-lg rde-formula-builder-dialog'
       )
     );

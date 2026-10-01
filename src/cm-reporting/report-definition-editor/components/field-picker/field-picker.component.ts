@@ -26,6 +26,7 @@ export const FieldPickerTestIds = {
   search: 'rde-field-picker-search',
   result: 'rde-field-picker-result',
   empty: 'rde-field-picker-empty',
+  paneField: 'rde-field-picker-pane-field',
 } as const;
 
 /**
@@ -57,6 +58,18 @@ export class FieldPickerComponent {
   /** `Schema.Table.Field` keys already placed — rendered disabled (unless traversable). */
   readonly placedKeys = input<ReadonlySet<string>>(new Set());
   readonly selectedKey = input<string>('');
+  /**
+   * Opt-in `Module / Dict` + `Fields` split, as the formula builder's design and legacy's
+   * `FormulaBuilder` both present it: sources on the left, the selected source's fields on the right.
+   * Defaults to `false`, so the single-tree hosts (criterion modal, order-by modal) are unchanged.
+   */
+  readonly twoPane = input<boolean>(false);
+  /**
+   * The search box. On by default — the single-tree hosts rely on it to find a field in a deep tree. The
+   * formula builder turns it off: its design has three panes and no search, and the left pane already
+   * narrows the field list to one module.
+   */
+  readonly showSearch = input<boolean>(true);
 
   readonly picked = output<FieldTreeSelection>();
 
@@ -66,6 +79,13 @@ export class FieldPickerComponent {
 
   readonly roots = computed(() => (this.trees() ?? []).filter((ds) => isRootSource(ds)));
   readonly results = computed<FieldSearchResult[]>(() => searchFields(this.roots(), this.term()));
+
+  /**
+   * Two-pane mode only: the source whose fields the right pane lists, with the path that reached it (the
+   * path is what `picked` must carry, so it is captured on selection rather than re-derived).
+   */
+  readonly activeSource = signal<{ source: ReporTrackDataSource; path: ReporTrackDataSource[] } | null>(null);
+  readonly activeFields = computed<ReporTrackDataSourceField[]>(() => this.activeSource()?.source.Fields ?? []);
 
   sourceKey(ds: ReporTrackDataSource): string {
     return sourceNodeKey(ds);
@@ -105,6 +125,31 @@ export class FieldPickerComponent {
   /** A source row toggles itself when clicked (it is not selectable). */
   onSourceClicked(ds: ReporTrackDataSource): void {
     this.toggleSource(ds, !this.isOpen(ds));
+  }
+
+  isActiveSource(ds: ReporTrackDataSource): boolean {
+    const active = this.activeSource();
+    return !!active && sourceNodeKey(active.source) === sourceNodeKey(ds);
+  }
+
+  /**
+   * Two-pane mode: selecting a module/dict fills the Fields pane (legacy's `Module/Dict:` → `Fields:`
+   * step). It also expands the node, so a source with child sources still reveals them.
+   */
+  onSourceSelected(ds: ReporTrackDataSource, path: ReporTrackDataSource[]): void {
+    this.activeSource.set({ source: ds, path });
+    if (this.hasChildren(ds)) {
+      this.toggleSource(ds, true);
+    }
+  }
+
+  /** Two-pane mode: a field row in the right pane, attributed to the currently selected source. */
+  onActiveFieldClicked(field: ReporTrackDataSourceField): void {
+    const active = this.activeSource();
+    if (!active) {
+      return;
+    }
+    this.onFieldClicked(active.source, active.path.concat([active.source]), field);
   }
 
   onFieldClicked(ds: ReporTrackDataSource, path: ReporTrackDataSource[], field: ReporTrackDataSourceField): void {

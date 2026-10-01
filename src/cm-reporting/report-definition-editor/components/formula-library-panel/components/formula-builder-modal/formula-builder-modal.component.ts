@@ -39,7 +39,6 @@ import {
   exceedsLength,
   fieldToken,
   FORMULA_LOAD_FAILED_MESSAGE,
-  FORMULA_MAX_LENGTH,
   FORMULA_NAME_EMPTY_MESSAGE,
   FORMULA_NAME_NOT_UNIQUE_MESSAGE,
   FORMULA_OPERATORS,
@@ -61,6 +60,9 @@ import {
 import { FieldPickerComponent, FieldTreeSelection } from '../../../field-picker/field-picker.component';
 import { TraversalAttributeModalComponent } from '../../../traversal-attribute-modal/traversal-attribute-modal.component';
 
+/** Description cap — legacy `wpDescription.MaxLength` (`FormulaBuilder.vb:757`). */
+const DESCRIPTION_MAX_LENGTH = 32500;
+
 /** `data-testid` constants. */
 export const FormulaBuilderModalTestIds = {
   dialog: 'rde-formula-builder-dialog',
@@ -81,7 +83,6 @@ export const FormulaBuilderModalTestIds = {
   expression: 'rde-formula-builder-expression',
   chip: 'rde-formula-builder-chip',
   chipRemove: 'rde-formula-builder-chip-remove',
-  length: 'rde-formula-builder-length',
   error: 'rde-formula-builder-error',
   cancel: 'rde-formula-builder-cancel',
   save: 'rde-formula-builder-save',
@@ -122,7 +123,6 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
 
   readonly testIds = FormulaBuilderModalTestIds;
   readonly operators = FORMULA_OPERATORS;
-  readonly maxLength = FORMULA_MAX_LENGTH;
 
   // ---- initialState
   /** The formula opened for editing (with its lock), or `null` for a new one. */
@@ -172,7 +172,7 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
   }
 
   title(): string {
-    return this.isEdit() ? 'Edit formula' : 'New formula';
+    return this.isEdit() ? 'Edit Formula' : 'New Formula';
   }
 
   ngOnInit(): void {
@@ -238,7 +238,11 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
 
   onDescription(event: Event): void {
     const detail = (event as CustomEvent<string>).detail;
-    this.description.set(typeof detail === 'string' ? detail : '');
+    // Clamped here rather than via the control's `maxchar`: that prop is what renders the character
+    // counter, and the counter is not wanted. The cap itself is legacy's (`wpDescription.MaxLength`,
+    // `FormulaBuilder.vb:757`) and has to survive the counter's removal.
+    const text = typeof detail === 'string' ? detail : '';
+    this.description.set(text.length > DESCRIPTION_MAX_LENGTH ? text.slice(0, DESCRIPTION_MAX_LENGTH) : text);
     this.touch();
   }
 

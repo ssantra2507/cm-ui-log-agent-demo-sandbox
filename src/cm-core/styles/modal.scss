@@ -556,6 +556,13 @@ cm-core-grid-comment {
 .duplicate-report-document-dialog {
   @extend .modal-dialog-align-center;
 }
+// Formula builder: 860px measured off the design — between Bootstrap's `modal-lg` (800px) and `modal-xl`
+// (1140px, which reads as oversized), so neither size class lands on it. Qualified with `.modal-dialog` to
+// out-specify `.modal-lg`'s own max-width. Scoped to this one dialog class; no other modal is affected.
+.modal-dialog.rde-formula-builder-dialog {
+  max-width: 53.75rem;
+}
+
 .risk-event-inner-modal {
   min-height: 171px;
   min-width: 336px;

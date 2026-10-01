@@ -166,6 +166,12 @@ export class ReportCanvasComponent {
 
   readonly changed = output<CanvasChange>();
   readonly orderByRequested = output<void>();
+  /**
+   * The band the user is working in. The formula library needs it: legacy opens that library in detail mode
+   * for the Details band and group mode for every other band (`ReporTrack.vb:8781-8786`) rather than asking
+   * the user to choose a mode.
+   */
+  readonly activeSectionChanged = output<string>();
 
   readonly testIds = ReportCanvasTestIds;
   readonly pxPerInch = CSS_PX_PER_INCH;
@@ -301,6 +307,9 @@ export class ReportCanvasComponent {
     this.activeSectionOid.set(section.item.OID);
     this.selectedOid.set(null);
     this.pageMenuOpen.set(false);
+    if (changed) {
+      this.activeSectionChanged.emit(section.name);
+    }
     // The open drawer follows the band (formulas and placed fields are per band); a page band has no drawer.
     if (changed && this.pickerOpen()) {
       if (this.isPageBand()) {
