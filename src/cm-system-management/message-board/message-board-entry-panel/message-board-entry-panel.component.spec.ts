@@ -15,12 +15,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CoreService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
-import {
-  AccessLogAction,
-  CoreService as ApiCoreService,
-  HomeService as ApiHomeService,
-  MidasFunctions,
-} from 'projects/cm-midas-api';
+import { CoreService as ApiCoreService, HomeService as ApiHomeService } from 'projects/cm-midas-api';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
@@ -81,9 +76,6 @@ describe('MessageBoardEntryPanelComponent', () => {
       onHidden: new EventEmitter<any>(),
     };
     mockAccessLogService = {
-      setAccessLogAction: jasmine
-        .createSpy('setAccessLogAction')
-        .and.callFake((action: AccessLogAction) => ({ Action: action } as any)),
       addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
     };
 
@@ -822,67 +814,22 @@ describe('MessageBoardEntryPanelComponent', () => {
   });
 
   describe('SEND ACCESS LOG', () => {
-    it('should log a Create audit entry on successful save in create mode', () => {
+    it('should not write an audit row when a new message is sent', () => {
       setInputs(true);
       fillValidEntry();
       component.onSendToAllChange(true);
       component.onSave();
 
-      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(
-        AccessLogAction.Create,
-        0,
-        jasmine.anything()
-      );
-      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-      expect(logged.FunctionCode).toBe(MidasFunctions.MBALL);
-      expect(logged.OID).toBe(0);
+      expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
-    it('should log a Modify audit entry keyed to the message OID on successful save in edit mode', () => {
+    it('should not write an audit row when an existing message is sent', () => {
       setInputs(false, mockMessageData, mockRecipients);
       component.onSendToAllChange(true);
       component.onSave();
 
-      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(
-        AccessLogAction.Modify,
-        0,
-        jasmine.anything()
-      );
-      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-      expect(logged.FunctionCode).toBe(MidasFunctions.MBALL);
-      expect(logged.OID).toBe(mockMessageData.ReferenceID);
-    });
-
-    it('should not log an audit entry when the save fails', () => {
-      setInputs(true);
-      mockMessageBoardService.saveMessageBoardMessage.and.returnValue(
-        throwError(() => new Error('save failed'))
-      );
-      fillValidEntry();
-      component.onSendToAllChange(true);
-      component.onSave();
-
-      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
-    });
-
-    it('should not log an audit entry when the user is not logged in', () => {
-      setInputs(true);
-      mockAuthService.isUserLoggedIn.and.returnValue(false);
-      mockAuthService.loggedIn = false;
-      fillValidEntry();
-      component.onSendToAllChange(true);
-      component.onSave();
-
-      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
-    });
-
-    it('should not log an audit entry when accessLog.Action is null', () => {
-      setInputs(true);
-      mockAccessLogService.setAccessLogAction.and.returnValue({ Action: null } as any);
-      fillValidEntry();
-      component.onSendToAllChange(true);
-      component.onSave();
-
+      expect(mockMessageBoardService.saveMessageBoardMessage).toHaveBeenCalled();
       expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
   });

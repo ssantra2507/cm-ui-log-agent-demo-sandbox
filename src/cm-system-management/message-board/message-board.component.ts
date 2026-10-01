@@ -19,7 +19,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
-import { MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
+import { AccessLog, FunctionDefn, MidasFunctions, MsgBoardMessageDefinition } from 'projects/cm-midas-api';
 import moment from 'moment';
 import { take } from 'rxjs/operators';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -34,7 +34,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog, PillEntity } from 'src/cm-model/public-api';
 import { MessageBoardFormSnapshot } from 'src/cm-model/sidebarComments';
-import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -79,12 +79,14 @@ export class MessageBoardComponent
   private authenticationService = inject(AuthenticationService);
   private helpService = inject(HelpService);
   private accessLogService = inject(AccessLogService);
+  private coreService = inject(CoreService);
   private loaderService = inject(LoaderService);
   private spinner = inject(NgxSpinnerService);
   private cdr = inject(ChangeDetectorRef);
 
   /** Set once the entry Access row's id comes back, so the exit log (logExit) can close it out. */
   private accessLogId = 0;
+  private functionDefinition: FunctionDefn = null;
 
   functionCode: MidasFunctions = 'MBALL' as MidasFunctions;
 
@@ -179,14 +181,25 @@ export class MessageBoardComponent
     // Initialize pill tracking
     this.initializePageTracking();
 
-    // One Access entry per open, mirroring DisplayJobsComponent - this is a system-level utility
-    // with no record of its own, so there is nothing to key the entry to beyond the function code.
-    this.logEntry();
+    this.coreService
+      .getFunctionDefn(MidasFunctions.MBME)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (definition) => {
+          this.functionDefinition = definition;
+          this.logEntry();
+        },
+        error: (err) => {
+          console.error('Failed to load function definition:', err);
+        },
+      });
 
     // Subscribe to save events from the sidebar entry panel
     this.sidebarCommentService.messageBoardSaved$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
+        this.logExit(true);
+        this.logEntry();
         this.loadMessages();
       });
 
@@ -234,32 +247,16 @@ export class MessageBoardComponent
       this.spinner?.hide();
       this.saveDataToSessionStorage();
       this.sidebarCommentService.setMessageBoardSidebarStatus(false);
-      this.logExit();
+      this.logExit(false);
     });
   }
 
-  /**
-   * Entry access log. `GenericID` carries the function code so the row is identifiable in the audit
-   * trail; every patient/encounter/employee OID is zeroed because this is a system-level function.
-   * Mirrors DisplayJobsComponent.logEntry - `Action` stays null since `General.SetAccessLogAction`
-   * is only invoked for Patient/Encounter-level functions (`FormFunctions/General.vb:55-73`).
-   */
   private logEntry(): void {
-    const accessLog = GetDefaultAccessLog();
+    if (!this.functionDefinition?.LogAccessEntryGenerically) {
+      return;
+    }
 
-    accessLog.FunctionCode = this.functionCode;
-    accessLog.Action = null;
-    accessLog.DataSaved = false;
-    accessLog.EntryLog = true;
-    accessLog.OID = 0;
-    accessLog.GenericID = this.functionCode;
-    accessLog.EncounterOID = 0;
-    accessLog.PatientOID = 0;
-    accessLog.EmployeeOID = 0;
-    accessLog.IncorrectPatientOID = 0;
-    accessLog.NonPatientName = null;
-
-    this.accessLogService.addAuditLog(accessLog).subscribe({
+    this.accessLogService.addAuditLog(this.buildAccessLog(true, 0, false)).subscribe({
       next: (logId: number) => {
         this.accessLogId = logId;
       },
@@ -269,12 +266,8 @@ export class MessageBoardComponent
     });
   }
 
-  /**
-   * Exit access log. Fire-and-forget, deliberately not on `takeUntilDestroyed` - the component is
-   * already tearing down when this fires, so nothing must be left around to cancel the request.
-   */
-  private logExit(): void {
-    if (!this.accessLogId) {
+  private logExit(dataSaved: boolean): void {
+    if (!this.accessLogId || !this.functionDefinition?.LogAccessExitGenerically) {
       return;
     }
 
@@ -282,25 +275,30 @@ export class MessageBoardComponent
       return;
     }
 
-    const accessLog = GetDefaultAccessLog();
-
-    accessLog.FunctionCode = this.functionCode;
-    accessLog.Action = null;
-    accessLog.DataSaved = false;
-    accessLog.EntryLog = false;
-    accessLog.OID = this.accessLogId;
-    accessLog.GenericID = this.functionCode;
-    accessLog.EncounterOID = 0;
-    accessLog.PatientOID = 0;
-    accessLog.EmployeeOID = 0;
-    accessLog.IncorrectPatientOID = 0;
-    accessLog.NonPatientName = null;
+    const accessLog = this.buildAccessLog(false, this.accessLogId, dataSaved);
+    this.accessLogId = 0;
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
       error: (err) => {
         console.error('Failed to create exit access log:', err);
       },
     });
+  }
+
+  private buildAccessLog(entryLog: boolean, oid: number, dataSaved: boolean): AccessLog {
+    const accessLog = GetDefaultAccessLog();
+
+    accessLog.FunctionCode = MidasFunctions.MBME;
+    accessLog.Action = null;
+    accessLog.DataSaved = dataSaved;
+    accessLog.EntryLog = entryLog;
+    accessLog.OID = oid;
+    accessLog.GenericID = null;
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.NonPatientName = '';
+
+    return accessLog;
   }
 
   loadMessages(): void {

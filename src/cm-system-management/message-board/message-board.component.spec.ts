@@ -9,7 +9,7 @@ import moment from 'moment';
 import { MessageBoardComponent } from './message-board.component';
 import { MessageBoardService } from 'src/cm-services/message-board/message-board.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { AuthenticationService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService, PatientService, OpenitemsService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
@@ -30,6 +30,7 @@ describe('MessageBoardComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItems: any;
   let mockAccessLogService: any;
+  let mockCoreService: any;
   let mockSpinner: jasmine.SpyObj<NgxSpinnerService>;
   let mockLoaderService: { isLoading: BehaviorSubject<boolean> };
 
@@ -98,6 +99,11 @@ describe('MessageBoardComponent', () => {
     mockAccessLogService = {
       addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(42)),
     };
+    mockCoreService = {
+      getFunctionDefn: jasmine
+        .createSpy('getFunctionDefn')
+        .and.returnValue(of({ Code: 'MBME', LogAccessEntryGenerically: true, LogAccessExitGenerically: true })),
+    };
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockModalService.onHidden = new EventEmitter<any>();
     mockRouter = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl']);
@@ -140,6 +146,7 @@ describe('MessageBoardComponent', () => {
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
+        { provide: CoreService, useValue: mockCoreService },
         { provide: LoaderService, useValue: mockLoaderService },
         { provide: NgxSpinnerService, useValue: mockSpinner },
         { provide: BsModalService, useValue: mockModalService },
@@ -444,26 +451,118 @@ describe('MessageBoardComponent', () => {
   });
 
   describe('ACCESS LOG', () => {
-    it('should log an entry Access row on init and capture its id', () => {
+    const loggedRows = () => mockAccessLogService.addAuditLog.calls.allArgs().map((args: any[]) => args[0]);
+
+    it('should read the MBME function definition on init', () => {
+      fixture.detectChanges();
+
+      expect(mockCoreService.getFunctionDefn).toHaveBeenCalledWith('MBME');
+    });
+
+    it('should log an entry row with no action under MBME even when routed as MBALL', () => {
       fixture.detectChanges();
 
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
-      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-      expect(logged.FunctionCode).toBe('MBALL');
-      expect(logged.EntryLog).toBeTrue();
-      expect(logged.OID).toBe(0);
+      expect(loggedRows()[0]).toEqual(
+        jasmine.objectContaining({
+          FunctionCode: 'MBME',
+          Action: null,
+          EntryLog: true,
+          DataSaved: false,
+          OID: 0,
+          GenericID: null,
+          PatientOID: 0,
+          EncounterOID: 0,
+          NonPatientName: '',
+        })
+      );
       expect(component['accessLogId']).toBe(42);
     });
 
-    it('should log an exit row on destroy, closing out the entry id', () => {
+    it('should log an unsaved exit row on destroy, closing out the entry id', () => {
       fixture.detectChanges();
       fixture.destroy();
 
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
-      const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
-      expect(logged.FunctionCode).toBe('MBALL');
-      expect(logged.EntryLog).toBeFalse();
-      expect(logged.OID).toBe(42);
+      expect(loggedRows()[1]).toEqual(
+        jasmine.objectContaining({
+          FunctionCode: 'MBME',
+          Action: null,
+          EntryLog: false,
+          DataSaved: false,
+          OID: 42,
+        })
+      );
+    });
+
+    it('should close the entry as saved and open a new entry when a message is saved', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.and.returnValue(of(43));
+
+      messageBoardSaved.next();
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(3);
+      expect(rows[1]).toEqual(
+        jasmine.objectContaining({ FunctionCode: 'MBME', Action: null, EntryLog: false, DataSaved: true, OID: 42 })
+      );
+      expect(rows[2]).toEqual(
+        jasmine.objectContaining({ FunctionCode: 'MBME', Action: null, EntryLog: true, DataSaved: false, OID: 0 })
+      );
+      expect(component['accessLogId']).toBe(43);
+    });
+
+    it('should close the post-save entry as unsaved on destroy', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.and.returnValue(of(43));
+      messageBoardSaved.next();
+
+      fixture.destroy();
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(4);
+      expect(rows[3]).toEqual(jasmine.objectContaining({ EntryLog: false, DataSaved: false, OID: 43 }));
+    });
+
+    it('should not log anything when the definition disables entry logging', () => {
+      mockCoreService.getFunctionDefn.and.returnValue(
+        of({ Code: 'MBME', LogAccessEntryGenerically: false, LogAccessExitGenerically: true })
+      );
+      fixture.detectChanges();
+      messageBoardSaved.next();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not log exit rows when the definition disables exit logging', () => {
+      mockCoreService.getFunctionDefn.and.returnValue(
+        of({ Code: 'MBME', LogAccessEntryGenerically: true, LogAccessExitGenerically: false })
+      );
+      fixture.detectChanges();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(loggedRows()[0].EntryLog).toBeTrue();
+    });
+
+    it('should not log anything when the function definition fails to load', () => {
+      mockCoreService.getFunctionDefn.and.returnValue(throwError(() => new Error('defn failed')));
+      fixture.detectChanges();
+      fixture.destroy();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not log a row when a message is deleted', () => {
+      fixture.detectChanges();
+      mockAccessLogService.addAuditLog.calls.reset();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' } } as any);
+
+      component.deleteMessage(mockDefinitions.Definitions[0] as any);
+      mockModalService.onHidden.emit();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
     });
 
     it('should not log an exit row when no entry id was ever captured', () => {
