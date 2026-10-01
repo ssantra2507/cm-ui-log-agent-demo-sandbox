@@ -359,6 +359,19 @@ export interface UserDefinitionStorageEntity extends PillEntity {
   /** The plaintext the user typed, if any — otherwise a restore would silently discard it. */
   newPassword: string | null;
   /**
+   * Whether the Password field had already been blurred (and so could already be showing a `lengthRange`
+   * error) when the pill lost focus — otherwise a round-trip restores the typed value but drops the error
+   * it had already earned, since a freshly-constructed control starts unblurred.
+   */
+  passwordBlurred: boolean;
+  /**
+   * Mirrors the component's own `nameDuplicateConfirmed`/`lastAcceptedName` — a soft "Name already exists"
+   * info line is not a `FormControl` error, so it is not covered by the form value being restored and must
+   * be round-tripped explicitly or a pill switch silently drops it.
+   */
+  nameDuplicateConfirmed: boolean;
+  lastAcceptedName: string;
+  /**
    * Whether the Comments side panel was open when the pill lost focus, so switching pills and coming back
    * re-opens it instead of dropping the panel (and with it the comment being typed). Same field, same
    * purpose as avoidable-denied's `commentSidebarState`.
