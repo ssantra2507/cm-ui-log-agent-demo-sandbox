@@ -3392,6 +3392,14 @@ export class CareManagementFunctions {
             AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
             DisplayName: 'Patient Encounter Management',
           },
+          /*
+           * NHSN Recomputation (18.31) is a sibling leaf here, matching the UX prototype's Patient Data
+           * Management column. No NHSN alternate on the group node: in `MenuService.traverseCMFunctionForAccess`
+           * a group is kept while any SubMenu survives, so an NHSN-only user keeps the group through this leaf.
+           */
+          {
+            FunctionCode: MidasFunctions.NHSN,
+          },
         ],
       },
       /*
@@ -3407,11 +3415,6 @@ export class CareManagementFunctions {
        *
        * One submenu entry and no alternates: DJB is the screen's only function code — its two tabs are two
        * views of one permission, not two functions.
-       */
-      /*
-       * NHSN Recomputation (18.31) is a leaf here too (D-6). No NHSN alternate on the group node: in
-       * `MenuService.traverseCMFunctionForAccess` a group without its own code is removed only when its
-       * SubMenus also end up empty, so an NHSN-only user keeps the group through the surviving NHSN leaf.
        */
       {
         FunctionCode: MidasFunctions.DJB,
@@ -3430,9 +3433,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.MPS,
-          },
-          {
-            FunctionCode: MidasFunctions.NHSN,
           },
         ],
       },
