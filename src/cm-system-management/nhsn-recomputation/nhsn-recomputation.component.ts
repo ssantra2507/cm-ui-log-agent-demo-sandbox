@@ -116,6 +116,9 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
 
   private accessLogId = 0;
 
+  /** Legacy's exit log carries `DataSaved = true` once Compute has succeeded (`ModuleBaseForm.FormClose`). */
+  private computeSucceeded = false;
+
   constructor() {
     super(
       inject(OpenitemsService),
@@ -203,7 +206,10 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: () => this.showMessage(NHSN_RECOMPUTE_STARTED_MESSAGE),
+        next: () => {
+          this.computeSucceeded = true;
+          this.showMessage(NHSN_RECOMPUTE_STARTED_MESSAGE);
+        },
         error: () => {
           this.toastService.genericToast(NHSN_RECOMPUTE_FAILED_MESSAGE, '', 'error');
         },
@@ -295,7 +301,7 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
 
     accessLog.FunctionCode = this.functionCode;
     accessLog.Action = null;
-    accessLog.DataSaved = false;
+    accessLog.DataSaved = this.computeSucceeded;
     accessLog.EntryLog = false;
     accessLog.OID = this.accessLogId;
     accessLog.GenericID = this.functionCode;
