@@ -592,7 +592,8 @@ describe('MergeEncounterTabComponent', () => {
       expect(logged.EntryLog).toBeTrue();
       expect(logged.PatientEncMerge).toBe('E');
       expect(logged.EncounterOID).toBe(20);
-      expect(logged.IncorrectEncounterOID).toBe(10);
+      // IncorrectEncounterOID is deliberately NOT set in the Entry log — legacy does not
+      // include it here (PatEncMerge.vb:1938-1948). It belongs only in the Modify log.
     });
 
     it('should refuse a keeper from a different patient on the lookup payload alone', () => {

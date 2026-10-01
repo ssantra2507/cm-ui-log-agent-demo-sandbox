@@ -1158,65 +1158,31 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * shell's `logAccessOnce()` (which fires on page open with all OIDs zero) is deliberately not the hook
    * for this tab.
    */
+  /**
+   * The `AccessLogID` returned from the Entry access log (`logEntryAccess`).
+   * Mirrors legacy's `Me.AccessLogID` (`PatEncMerge.vb:1948`) — stored so the Modify log
+   * (`logModify`) can reference it via `.OID`, linking the two rows in the audit trail.
+   */
+  private entryAccessLogId = 0;
+
+  /**
+   * Entry access log — fired on the **keeper pick** (`ButtonEncounter_Click` :1933-1948).
+   * Pattern matches Move Encounter's `logModify` exactly: direct `setAccessLogAction` +
+   * `addAuditLog` call with no shared helper abstraction.
+   *
+   * Legacy fields: EncounterOID (keeper), PatientOID, FunctionCode=MG, PatientEncMerge='E',
+   * EntryLog=true, Action=Access. IncorrectEncounterOID is NOT set in the Entry log.
+   */
   private logEntryAccess(keeperEncounterOID: number): void {
-    this.postAuditLog(AccessLogAction.Access, {
-      encounterOID: keeperEncounterOID,
-      patientOID: this.patientOID(),
-      incorrectEncounterOID: this.duplicateEncounterOID(),
-      entryLog: true,
-    });
-  }
-
-  /**
-   * The `Modify` row legacy posts on a successful merge (`FormDataSave` :1343-1355).
-   *
-   * `PatientEncMerge = 'E'` is the literal legacy distinguishes the encounter merge from the patient
-   * merge with; `IncorrectEncounterOID` / `IncorrectPatientOID` carry the record that was folded in, and
-   * `EncounterOID` / `PatientOID` the survivors. That pairing is what makes the row reconstructable, so
-   * all four are set explicitly rather than left to the default.
-   */
-  private logModify(duplicateEncounterOID: number, keeperEncounterOID: number, patientOID: number): void {
-    this.postAuditLog(AccessLogAction.Modify, {
-      encounterOID: keeperEncounterOID,
-      patientOID,
-      incorrectEncounterOID: duplicateEncounterOID,
-      // Both encounters belong to the same patient, so the incorrect patient is that same patient —
-      // unlike Move Encounter, where the two differ. Set explicitly so the row is not read as "unknown".
-      incorrectPatientOID: patientOID,
-      entryLog: false,
-    });
-  }
-
-  /**
-   * Shared audit poster.
-   *
-   * Deliberately **not** routed through `subSink`: the entry has already been earned by something that
-   * happened, and a teardown that cancelled the POST would lose an audit record for a real event
-   * (CF-034). `addAuditLog` is a one-shot call with nothing left to leak.
-   */
-  private postAuditLog(
-    action: AccessLogAction,
-    payload: {
-      encounterOID: number;
-      patientOID: number;
-      incorrectEncounterOID: number;
-      incorrectPatientOID?: number;
-      entryLog: boolean;
-    }
-  ): void {
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
-
-    const accessLog = this.accessLogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
-    accessLog.FunctionCode = MidasFunctions.MGENC;
-    accessLog.EncounterOID = payload.encounterOID;
-    accessLog.PatientOID = payload.patientOID;
-    accessLog.IncorrectEncounterOID = payload.incorrectEncounterOID;
-    accessLog.IncorrectPatientOID = payload.incorrectPatientOID ?? payload.patientOID;
-    // Legacy's own discriminator for the encounter half of PatEncMerge (`FormDataSave` :1343-1355).
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.MG;
+    accessLog.EncounterOID = keeperEncounterOID;
+    accessLog.PatientOID = this.patientOID();
     accessLog.PatientEncMerge = 'E';
-    accessLog.EntryLog = payload.entryLog;
+    accessLog.EntryLog = true;
     accessLog.OID = 0;
 
     if (accessLog.Action === null) {
@@ -1224,7 +1190,41 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     }
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) => console.error('Error adding audit log', err),
+      next: (id) => { this.entryAccessLogId = id; },
+      error: (err) => console.error('Error adding entry access log', err),
+    });
+  }
+
+  /**
+   * Modify access log — fired on successful merge (`FormDataSave` :1395-1409).
+   * Pattern matches Move Encounter's `logModify` exactly.
+   *
+   * Legacy fields: EncounterOID (keeper), PatientOID (keeper patient),
+   * IncorrectEncounterOID (duplicate), IncorrectPatientOID (same patient — both encounters
+   * belong to it), FunctionCode=MG, PatientEncMerge='E', EntryLog=false, OID=AccessLogID.
+   */
+  private logModify(duplicateEncounterOID: number, keeperEncounterOID: number, patientOID: number): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, 0, GetDefaultAccessLog());
+    accessLog.FunctionCode = MidasFunctions.MG;
+    accessLog.EncounterOID = keeperEncounterOID;
+    accessLog.PatientOID = patientOID;
+    accessLog.IncorrectEncounterOID = duplicateEncounterOID;
+    // Both encounters belong to the same patient — unlike Move Encounter where the two differ.
+    accessLog.IncorrectPatientOID = patientOID;
+    accessLog.PatientEncMerge = 'E';
+    accessLog.EntryLog = false;
+    // Link to the Entry row via the stored AccessLogID (legacy `Me.AccessLogID`, :1404).
+    accessLog.OID = this.entryAccessLogId;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding modify access log', err),
     });
   }
 

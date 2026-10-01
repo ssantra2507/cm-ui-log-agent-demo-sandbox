@@ -43,6 +43,18 @@ export interface PatientDataManagementTabDescriptor {
    * existed, and the placeholder must never be mistaken for an implemented, permission-checked tab.
    */
   functionCode: MidasFunctions | null;
+  /**
+   * The function code to use for access-log entries, when it differs from `functionCode`.
+   * Only needed for Merge Encounter: `MGENC` is a routing discriminator only and does not exist
+   * in the IRIS `FunctionList`, so access logs must use `MG` instead.
+   */
+  accessLogCode?: MidasFunctions;
+  /**
+   * The `PatientEncMerge` discriminator to include on the shell-level Access log entry.
+   * Legacy uses `'P'` / `'E'` to make the server display "MERGE (Patient)" / "MERGE (Encounter)"
+   * in the Function column of the access log report. Only set for the two merge tabs.
+   */
+  patientEncMerge?: string;
   /** True when this tab's implementation exists. `false` renders the reserved placeholder. */
   implemented: boolean;
   /** `HelpService` topic key, `''` while no topic is mapped (same as System Security's tabs). */
@@ -89,6 +101,8 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
     // permission boundary. Access is gated by getSubLevelSecurityLevelForFunction(MGENC) which maps
     // to MG via groupAuthFunctions(['MG'], 'MGENC') → both tabs accessible to any user with MG.
     functionCode: MidasFunctions.MGENC,
+    accessLogCode: MidasFunctions.MG,
+    patientEncMerge: 'E',
     implemented: true,
     helpDocumentKey: '',
   },
