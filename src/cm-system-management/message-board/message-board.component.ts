@@ -306,11 +306,16 @@ export class MessageBoardComponent
   loadMessages(): void {
     this.isLoading.set(true);
     const filter = this.selectedFilter();
-    // 'sentToYou' requires fetching all messages; client-side filtering narrows to recipient matches
-    const getAll = filter === 'all' || filter === 'sentToYou';
+    // Filter state maps to the server-side query parameters. 'sentToYou' is now
+    // resolved by the Cache server method (AB#1766490) rather than client-side.
+    //   'all'       -> getAll=true,  sentToYou=false (requires MBALL)
+    //   'sentByYou' -> getAll=false, sentToYou=false
+    //   'sentToYou' -> getAll=false, sentToYou=true
+    const getAll = filter === 'all';
+    const sentToYou = filter === 'sentToYou';
 
     this.messageBoardService
-      .getMessageBoardDefinitions(getAll, false, this.includeExpired())
+      .getMessageBoardDefinitions(getAll, sentToYou, this.includeExpired())
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -323,16 +328,6 @@ export class MessageBoardComponent
           // so isExpired() is the single source of truth for display.
           if (!this.includeExpired()) {
             definitions = definitions.filter(m => !this.isExpired(m));
-          }
-
-          // For 'sentToYou': keep only messages where the logged-in user is an explicit recipient
-          // or the message was broadcast to all users.
-          if (filter === 'sentToYou') {
-            const currentUserOID = this.authenticationService.getUser()?.OID;
-            definitions = definitions.filter(m =>
-              m.SendToAll === true ||
-              m.Recipients?.some(r => r.Recipient?.OID === currentUserOID)
-            );
           }
 
           this.messages.set(definitions);

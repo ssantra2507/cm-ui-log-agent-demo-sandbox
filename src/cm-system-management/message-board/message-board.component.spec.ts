@@ -500,16 +500,14 @@ describe('MessageBoardComponent', () => {
       );
     });
 
-    it('should fetch all messages then narrow client-side when filter is sentToYou', () => {
+    it('should request sentToYou from the server when filter is sentToYou', () => {
       mockMessageBoardService.getMessageBoardDefinitions.calls.reset();
       component.onFilterChange('sentToYou');
+      // AB#1766490: filtering is now resolved server-side via the sentToYou flag
+      // (getAll=false, sentToYou=true) instead of fetching all and narrowing client-side.
       expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
-        true, false, false
+        false, true, false
       );
-      // Only SendToAll=true message passes the sentToYou client-side filter (user OID 100, no
-      // matching recipient on message 2)
-      expect(component.messages().length).toBe(1);
-      expect(component.messages()[0].Subject).toBe('Test Message 1');
     });
 
     it('should update includeExpired and reload', () => {
@@ -609,7 +607,10 @@ describe('MessageBoardComponent', () => {
       expect(component.messages().length).toBe(2);
     });
 
-    it('should exclude messages where user is neither SendToAll nor a listed recipient for sentToYou', () => {
+    it('should render the server-filtered set for sentToYou without client-side recipient narrowing', () => {
+      // AB#1766490: the Cache server method now returns only messages sent to the current
+      // user, so the component no longer narrows by recipient OID client-side. Every
+      // (non-expired) definition the server returns is displayed as-is.
       mockMessageBoardService.getMessageBoardDefinitions.and.returnValue(of({
         Definitions: [
           {
@@ -619,10 +620,10 @@ describe('MessageBoardComponent', () => {
             Recipients: [],
           },
           {
-            Subject: 'Targeted Other',
+            Subject: 'Targeted To Me',
             EndDate: '12/31/2099',
             SendToAll: false,
-            Recipients: [{ Recipient: { OID: 999 } }],
+            Recipients: [{ Recipient: { OID: 100 } }],
           },
         ],
       }));
@@ -630,8 +631,10 @@ describe('MessageBoardComponent', () => {
       component.includeExpired.set(false);
       component.loadMessages();
 
-      expect(component.messages().length).toBe(1);
-      expect(component.messages()[0].Subject).toBe('Broadcast');
+      expect(mockMessageBoardService.getMessageBoardDefinitions).toHaveBeenCalledWith(
+        false, true, false
+      );
+      expect(component.messages().length).toBe(2);
     });
   });
 
