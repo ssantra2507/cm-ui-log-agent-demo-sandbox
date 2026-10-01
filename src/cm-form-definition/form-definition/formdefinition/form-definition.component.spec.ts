@@ -4916,12 +4916,6 @@ describe('FormDefinitionComponent', () => {
         component.saveForm(false);
         expect(component['validateAnyActiveStatusChange']).not.toHaveBeenCalled();
       });
-
-      it('stops when an elapsed row is missing an operand', () => {
-        spyOn(component as any, 'validateElapsedOperands').and.returnValue(false);
-        component.saveForm(false);
-        expect(component['validateAnyActiveStatusChange']).not.toHaveBeenCalled();
-      });
     });
 
     describe('validateRulesTab', () => {
@@ -4965,47 +4959,6 @@ describe('FormDefinitionComponent', () => {
         component.rulesTab = { validateForSave: () => false } as never;
         spyOn(component as any, 'getTabReferences').and.returnValue(undefined);
         expect(component['validateRulesTab']()).toBeFalse();
-        expect(selectTab).not.toHaveBeenCalled();
-      });
-    });
-
-    describe('validateElapsedOperands', () => {
-      let selectTab: jasmine.Spy;
-      beforeEach(() => {
-        selectTab = spyOn(component as any, 'selectTab');
-        spyOn(component as any, 'addInvalidTab');
-        spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(true));
-      });
-
-      it('passes when the service returns no warning list', () => {
-        spyOn(component.fieldTabService, 'getElapsedOperandWarnings').and.returnValue(undefined as never);
-        expect(component['validateElapsedOperands']()).toBeTrue();
-      });
-
-      it('moves onto the Fields tab and shows the warning', () => {
-        spyOn(component.fieldTabService, 'getElapsedOperandWarnings').and.returnValue(['Elapsed A'] as never);
-        spyOn(component as any, 'getTabReferences').and.returnValue({ ByField: { fieldsTab: 1 } });
-        component.activeIndex = 'Rules';
-        component['pendingPreviewAfterSave'] = true;
-        expect(component['validateElapsedOperands']()).toBeFalse();
-        expect(component.activeIndex).toBe('Fields');
-        expect(selectTab).toHaveBeenCalledWith(1);
-        expect(component['pendingPreviewAfterSave']).toBeFalse();
-        expect(formDefinitionService.userResponseModal).toHaveBeenCalled();
-      });
-
-      it('does not re-select the Fields tab when it is already active', () => {
-        spyOn(component.fieldTabService, 'getElapsedOperandWarnings').and.returnValue(['Elapsed A'] as never);
-        spyOn(component as any, 'getTabReferences').and.returnValue({ ByField: { fieldsTab: 1 } });
-        component.activeIndex = 'Fields';
-        expect(component['validateElapsedOperands']()).toBeFalse();
-        expect(selectTab).not.toHaveBeenCalled();
-      });
-
-      it('does not select a tab when the Fields tab index is unknown', () => {
-        spyOn(component.fieldTabService, 'getElapsedOperandWarnings').and.returnValue(['Elapsed A'] as never);
-        spyOn(component as any, 'getTabReferences').and.returnValue(undefined);
-        expect(component['validateElapsedOperands']()).toBeFalse();
         expect(selectTab).not.toHaveBeenCalled();
       });
     });

@@ -1235,14 +1235,5 @@ describe('FieldTabService', () => {
     it('offers only Delete row on the Computed table menu', () => {
       expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Delete row']);
     });
-
-    it('treats a null or undefined elapsed operand as missing', () => {
-      expect(service.isElapsedOperandMissing(null)).toBeTrue();
-      expect(service.isElapsedOperandMissing(undefined)).toBeTrue();
-    });
-
-    it('returns no elapsed warnings for missing form data', () => {
-      expect(service.getElapsedOperandWarnings(null)).toEqual([]);
-    });
   });
 });

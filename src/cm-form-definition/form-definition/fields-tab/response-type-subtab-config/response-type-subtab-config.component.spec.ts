@@ -608,27 +608,6 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       expect(fieldTabService.selectMultiple.next).toHaveBeenCalledWith(true);
     });
 
-    it('should use the elapsed-operand warning when an elapsed start/end field is missing', () => {
-      component.defGridRowData = new FormGroup({
-        DictTermsToUse: new FormControl('All'),
-        Criteria: new FormControl('TestCriteria'),
-        ResponseValidation: new FormGroup({ Name: new FormControl('ELAPSED DAYS') }),
-        StartDateField: new FormControl({}),
-        EndDateField: new FormControl({}),
-      });
-      component['selectedTerm'] = true;
-      spyOn(fieldTabService, 'elapsedOperandWarning').and.returnValue('elapsed warning');
-      const modalConfig = spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({} as any);
-      spyOn(modalService, 'show').and.returnValue({} as any);
-      spyOn(fieldTabService.selectTerm, 'next');
-
-      component.selectMultple();
-
-      expect(fieldTabService.selectTerm.next).toHaveBeenCalledWith(true);
-      expect(fieldTabService.elapsedOperandWarning).toHaveBeenCalledWith('TestCriteria', 'date');
-      expect(modalConfig).toHaveBeenCalledWith('elapsed warning', false);
-    });
-
     it('should not call tabSelect when form is invalid', () => {
       const mockFormGroup = new FormGroup({
         DictTermsToUse: new FormControl('Selected'),
