@@ -932,6 +932,9 @@ describe('FieldsTabComponent', () => {
     const fieldTab = getFormGoupData();
     component.theForm = fieldTab;
     spyOn<any>(component, 'getFieldsData');
+    // `FormDefinitionService.ResponseType` caches into sessionStorage, and other specs leave it behind;
+    // ngOnInit would then pre-populate FDresponse/RDEresponse and make these tests order-dependent.
+    sessionStorage.removeItem('responseType');
     fixture.detectChanges();
   });
 
