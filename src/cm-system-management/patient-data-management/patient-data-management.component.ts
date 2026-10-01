@@ -893,7 +893,9 @@ export class PatientDataManagementComponent
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
-    const code = tab.functionCode;
+    // Prefer accessLogCode when set: MGENC is a routing discriminator that has no IRIS FunctionList
+    // entry, so access logs must use the real function code MG instead.
+    const code = tab.accessLogCode ?? tab.functionCode;
     if (!code) {
       // A reserved tab has no code, so there is no function to log an access against. Nothing is read
       // and nothing is shown, so there is also nothing to audit.
@@ -915,6 +917,12 @@ export class PatientDataManagementComponent
     accessLog.NonPatientName = null;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
+    // PatientEncMerge = 'E'/'P' tells the server to display "MERGE (Encounter)"/"MERGE (Patient)"
+    // in the Function column of the access log report. Legacy sets this on every access log entry
+    // for the PatEncMerge form. Empty string when not a merge tab.
+    if (tab.patientEncMerge) {
+      accessLog.PatientEncMerge = tab.patientEncMerge;
+    }
 
     if (accessLog.Action === null) {
       return;
