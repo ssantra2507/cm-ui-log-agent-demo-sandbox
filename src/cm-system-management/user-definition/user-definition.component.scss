@@ -482,6 +482,15 @@ cm-user-definition {
     }
   }
 
+  /* Role context - shorter header (no Password field, no Locked Out checkbox) */
+  &.user-definition-page--role {
+    cm-user-definition-user-tab {
+      cm-access-grid .access-grid__body {
+        height: calc(100vh - 30.5rem);
+      }
+    }
+  }
+
   /* Facilities and Payers tabs - use permission-grid, simpler layout */
   cm-user-definition-facilities-tab,
   cm-user-definition-payers-tab {

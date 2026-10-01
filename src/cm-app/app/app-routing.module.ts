@@ -138,6 +138,22 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   /*
+   * Role Definition (System Management -> System/User Securities -> Role Definition, function code ROLEDF).
+   * Top-level for the same reason user-definition is: 'system-management' children are a bare ':FunctionCode'
+   * catch-all owned by the dictionaries screen, so ROLEDF would be swallowed by it. Its child routing
+   * declares the list route ('/role-definition') and detail route ('/role-definition/:RoleOID'), with the
+   * detail using UserDefinitionComponent (context-aware).
+   */
+  {
+    path: 'role-definition',
+    loadChildren: () =>
+      import('src/cm-system-management/role-definition/role-definition-routing.module').then(
+        (m) => m.roleDefinitionRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
    * Patient / Encounter Data (System Management -> Patient / Encounter Data). Top-level for the same
    * reason system-security and files-interfaces are: 'system-management' children are a bare
    * ':FunctionCode' catch-all owned by the dictionaries screen, so MVENC would be swallowed by it.

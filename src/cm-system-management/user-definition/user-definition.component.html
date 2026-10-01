@@ -14,7 +14,11 @@
   The footer sits OUTSIDE .user-definition-content, as a direct child of the page, so the scroll container
   above it can take the remaining space and the action strip stays visible.
 -->
-<div class="user-definition-page position-relative" [attr.data-testid]="testIds.root">
+<div
+  class="user-definition-page position-relative"
+  [class.user-definition-page--role]="context() === 'R'"
+  [attr.data-testid]="testIds.root"
+>
   <div class="d-flex flex-column pt-4 scrollbar user-definition-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header
@@ -77,15 +81,13 @@
                 @if (nameHasError()) {
                 <span class="text-invalid user-definition__field-invalid-info">{{ nameValidationError() }}</span>
                 } @else if (nameDuplicateConfirmed) {
-                <span class="user-definition__name-duplicate-info">
-                  Name already exists. You can still use it.
-                </span>
+                <span class="user-definition__name-duplicate-info"> Name already exists. You can still use it. </span>
                 }
               </div>
 
-              <!-- User ID field -->
+              <!-- User ID / Role ID field (context-aware label) -->
               <div class="user-definition__grid-field user-definition__grid-field--userId">
-                <label for="userId" class="pb-1 required">User ID</label>
+                <label for="userId" class="pb-1 required">{{ context() === 'U' ? 'User ID' : 'Role ID' }}</label>
                 <cm-text
                   id="userId"
                   formControlName="UserID"
@@ -97,11 +99,14 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--userId">
                 @if (hasError(headerForm.get('UserID'))) {
-                <span class="text-invalid user-definition__field-invalid-info">{{ validationError(headerForm.get('UserID'), 'User ID') }}</span>
+                <span class="text-invalid user-definition__field-invalid-info">{{
+                  validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID')
+                }}</span>
                 }
               </div>
 
-              <!-- Password field -->
+              <!-- Password field - User context only -->
+              @if (context() === 'U') {
               <div class="user-definition__grid-field user-definition__grid-field--password">
                 <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
                 <cm-password
@@ -115,11 +120,13 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--password">
                 @if (hasError(headerForm.get('Password'))) {
-                <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
+                <span class="text-invalid user-definition__field-invalid-info">{{
+                  validationError(headerForm.get('Password'), 'Password')
+                }}</span>
                 }
               </div>
 
-              <!-- Employee field -->
+              <!-- Employee field - User context only -->
               <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--employee">
                 <label for="userEmployee" class="pb-1">Employee</label>
                 <cm-dictionary
@@ -136,7 +143,7 @@
                 <!-- No validation errors for Employee -->
               </div>
 
-              <!-- Provider field -->
+              <!-- Provider field - User context only -->
               <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--provider">
                 <label for="userProvider" class="pb-1">Provider</label>
                 <cm-dictionary
@@ -151,8 +158,10 @@
               <div class="user-definition__grid-error user-definition__grid-error--provider">
                 <!-- No validation errors for Provider -->
               </div>
+              }
 
-              <!-- Locked Out checkbox - spans both rows -->
+              <!-- Locked Out checkbox - User context only -->
+              @if (context() === 'U') {
               <div class="user-definition-checkbox user-definition__grid-checkbox">
                 <input
                   type="checkbox"
@@ -162,6 +171,7 @@
                 />
                 <label for="lockedOut" class="check-box-label">Locked Out</label>
               </div>
+              }
 
               <!-- Action buttons - span both rows -->
               <div class="user-definition__header-actions user-definition__grid-actions">
@@ -169,15 +179,9 @@
                 <sympl-tertiary-button
                   icon="si-pause"
                   text="Deactivate"
+                  [disabled]="isDeactivated()"
                   (click)="onDeactivate()"
                   [attr.data-testid]="testIds.deactivate"
-                ></sympl-tertiary-button>
-                } @else if (isDeactivated() && !isInquiryMode && !isNewRecord) {
-                <sympl-tertiary-button
-                  icon="si-play"
-                  text="Activate"
-                  (click)="onActivate()"
-                  [attr.data-testid]="testIds.activate"
                 ></sympl-tertiary-button>
                 }
               </div>
@@ -192,16 +196,29 @@
     -->
         <div class="container-fluid no-padding alloybody form-background p-0">
           <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
-            <div class="tabs-container" style="position: relative;">
+            <div class="tabs-container" style="position: relative">
               @if (isLoadingData()) {
-                <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.8); display: flex; align-items: center; justify-content: center; z-index: 1000;">
-                  <div class="text-center">
-                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
-                      <span class="visually-hidden">Loading...</span>
-                    </div>
-                    <div class="mt-3 text-muted">Loading user data...</div>
+              <div
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: 0;
+                  right: 0;
+                  bottom: 0;
+                  background: rgba(255, 255, 255, 0.8);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  z-index: 1000;
+                "
+              >
+                <div class="text-center">
+                  <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem">
+                    <span class="visually-hidden">Loading...</span>
                   </div>
+                  <div class="mt-3 text-muted">Loading user data...</div>
                 </div>
+              </div>
               }
               <sympl-tabs
                 has-separator="true"
@@ -211,32 +228,35 @@
                 [attr.data-testid]="testIds.tabs"
               >
                 <sympl-tab
-                  [name]="allTabs[0].label"
-                  [selected]="activeTabId() === TabId.User"
-                  [icon]="isTabValid(TabId.User) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.User"
+                  [name]="allTabs()[0].label"
+                  [selected]="activeTabId() === allTabs()[0].id"
+                  [icon]="isTabValid(allTabs()[0].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[0].id"
                 >
                   <cm-user-definition-user-tab
-                    [theForm]="tabForm(TabId.User)"
+                    [theForm]="tabForm(allTabs()[0].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
                     [functionCode]="functionCode"
+                    [context]="context()"
                     [roles]="roles()"
                     [dashboards]="dashboards()"
+                    [users]="users()"
                     [selectedRoleOIDs]="selectedRoleOIDs()"
+                    [selectedUserOIDs]="selectedUserOIDs()"
                     [selectedDashboardOIDs]="selectedDashboardOIDs()"
                   ></cm-user-definition-user-tab>
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[1].label"
-                  [selected]="activeTabId() === TabId.System"
-                  [icon]="isTabValid(TabId.System) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.System"
+                  [name]="allTabs()[1].label"
+                  [selected]="activeTabId() === allTabs()[1].id"
+                  [icon]="isTabValid(allTabs()[1].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[1].id"
                 >
                   <cm-user-definition-system-tab
-                    [theForm]="tabForm(TabId.System)"
+                    [theForm]="tabForm(allTabs()[1].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -251,13 +271,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[2].label"
-                  [selected]="activeTabId() === TabId.Facilities"
-                  [icon]="isTabValid(TabId.Facilities) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Facilities"
+                  [name]="allTabs()[2].label"
+                  [selected]="activeTabId() === allTabs()[2].id"
+                  [icon]="isTabValid(allTabs()[2].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[2].id"
                 >
                   <cm-user-definition-facilities-tab
-                    [theForm]="tabForm(TabId.Facilities)"
+                    [theForm]="tabForm(allTabs()[2].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -268,13 +288,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[3].label"
-                  [selected]="activeTabId() === TabId.Payers"
-                  [icon]="isTabValid(TabId.Payers) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Payers"
+                  [name]="allTabs()[3].label"
+                  [selected]="activeTabId() === allTabs()[3].id"
+                  [icon]="isTabValid(allTabs()[3].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[3].id"
                 >
                   <cm-user-definition-payers-tab
-                    [theForm]="tabForm(TabId.Payers)"
+                    [theForm]="tabForm(allTabs()[3].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -285,13 +305,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[4].label"
-                  [selected]="activeTabId() === TabId.Indicators"
-                  [icon]="isTabValid(TabId.Indicators) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Indicators"
+                  [name]="allTabs()[4].label"
+                  [selected]="activeTabId() === allTabs()[4].id"
+                  [icon]="isTabValid(allTabs()[4].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[4].id"
                 >
                   <cm-user-definition-indicators-tab
-                    [theForm]="tabForm(TabId.Indicators)"
+                    [theForm]="tabForm(allTabs()[4].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -302,13 +322,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[5].label"
-                  [selected]="activeTabId() === TabId.Worklist"
-                  [icon]="isTabValid(TabId.Worklist) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.Worklist"
+                  [name]="allTabs()[5].label"
+                  [selected]="activeTabId() === allTabs()[5].id"
+                  [icon]="isTabValid(allTabs()[5].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[5].id"
                 >
                   <cm-user-definition-worklist-tab
-                    [theForm]="tabForm(TabId.Worklist)"
+                    [theForm]="tabForm(allTabs()[5].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"
@@ -323,13 +343,13 @@
                 </sympl-tab>
 
                 <sympl-tab
-                  [name]="allTabs[6].label"
-                  [selected]="activeTabId() === TabId.EmailGroups"
-                  [icon]="isTabValid(TabId.EmailGroups) ? '' : 'si-alert-triangle'"
-                  [attr.data-testid]="testIds.tab + '-' + TabId.EmailGroups"
+                  [name]="allTabs()[6].label"
+                  [selected]="activeTabId() === allTabs()[6].id"
+                  [icon]="isTabValid(allTabs()[6].id) ? '' : 'si-alert-triangle'"
+                  [attr.data-testid]="testIds.tab + '-' + allTabs()[6].id"
                 >
                   <cm-user-definition-email-groups-tab
-                    [theForm]="tabForm(TabId.EmailGroups)"
+                    [theForm]="tabForm(allTabs()[6].id)"
                     [theModel]="theData?.user"
                     [isInquiry]="isInquiryMode"
                     [submittedInvalid]="submittedInvalid"

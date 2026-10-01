@@ -2,9 +2,9 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, Input } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { AccessGridComponent } from 'src/cm-core/system-security/public_api';
 import { UserDefinitionLookupItem, UserDefnRecord } from 'src/cm-model/user-definition';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
+import { AccessGridComponent } from '../../shared-components/access-grid/access-grid.component';
 
 /**
  * Tab 7 — **E-mail Groups**. Shared with Role Definition (18.22).
