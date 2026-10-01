@@ -1211,8 +1211,18 @@ export class UserDefinitionComponent
    * (`## Target Outcome`, Header fields) calls for Password mandatory on **create** and optional on
    * **edit**, full stop, regardless of `NetworkID`/SSO. The create/edit split comes from `userOID`, not a
    * record, since deactivating an existing record must stay optional rather than flip back to mandatory.
+   *
+   * Role context never renders this control (template: `@if (context() === 'U')`) and never sends it
+   * (`buildPayload` always posts `Password: ''` for a Role) — roles have no password, so this logic runs
+   * for User context only. Without the guard, a brand-new Role (`userOID === 0`) got `Validators.required`
+   * on a control the user cannot see or fill, so `theForm` stayed invalid and Save failed with "One or more
+   * problems found" and no visible field error. The control's only other validator — `noInvalidCacheCharacters()`,
+   * set once in `getReactiveForm` — is harmless left alone: the field is never rendered or touched for a Role.
    */
   private applyPasswordMandatory(): void {
+    if (this.context() === 'R') {
+      return;
+    }
     const control = this.headerForm?.get('Password');
     if (!control) {
       return;
