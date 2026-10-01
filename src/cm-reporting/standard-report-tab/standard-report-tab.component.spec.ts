@@ -16,6 +16,8 @@ import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { FocusService } from 'src/cm-services/core/focus.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -115,6 +117,9 @@ describe('StandardReportTabComponent', () => {
         { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
         { provide: DictionaryService, useValue: dictionaryServiceSpy },
         { provide: ToastNotificationService, useValue: toastServiceSpy },
+        // Focus panel deps (FocusReportOptionsService / focus definitions) — the real ones need generated APIs.
+        { provide: FocusService, useValue: jasmine.createSpyObj('FocusService', ['findFocusID']) },
+        { provide: FormDefinitionService, useValue: jasmine.createSpyObj('FormDefinitionService', ['getRdeUserFormData']) },
         CMValidators,
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -5537,6 +5542,31 @@ describe('StandardReportTabComponent', () => {
       expect(row('IncludeDeacTerms')).toBeUndefined();
       expect(row('SecondarySummaryBy')).toBeUndefined();
       expect(row('UserOID').Values[0].OID).toBe(1829);
+    });
+
+    it('emits PrintPatientName / PrintMRN / IncludeBlankFields rows only when true', () => {
+      const FRR: any = {
+        Name: 'FocusEncDetail.rpt',
+        Code: 'FRR',
+        OID: 601,
+        ReportType: 'Crystal',
+        FocusStdRpt: {
+          CrystalReportName: 'FocusEncDetail.rpt',
+          FocusType: 'Encounter',
+          ReportType: 'Detail',
+          Focus: { OID: 4021, Name: 'FALLS' },
+          PrintPatientName: true,
+          PrintMRN: true,
+          IncludeBlankFields: false,
+        },
+      };
+      const p = (component as any).buildCrystalSchedParams(FRR);
+      const row = (label: string) => p.Answers.find((a: any) => a.FieldID === 2 && a.Label === label);
+
+      // Labels the legacy reader dispatches on (RunningSchedReport.vb:403/432/446).
+      expect(row('PrintPatientName').Values[0].OID).toBe(1);
+      expect(row('PrintMRN').Values[0].OID).toBe(1);
+      expect(row('IncludeBlankFields')).toBeUndefined();
     });
   });
 });

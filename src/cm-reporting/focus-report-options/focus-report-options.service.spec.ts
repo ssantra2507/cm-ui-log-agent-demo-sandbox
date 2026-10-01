@@ -206,6 +206,84 @@ describe('FocusReportOptionsService', () => {
     expect(set.fields.map((f) => f.label)).toContain('deact - Old Term');
   });
 
+  describe('Blank Responses / Print Patient Name / Include MRN (legacy parity)', () => {
+    const field = (focusType: FocusDefnType, reportType: FocusStdRptType, fieldId: string) =>
+      service.buildFields({ ...input, focusType, reportType }).fields.find((f) => f.fieldId === fieldId);
+
+    it('never shows them on Summary panels', () => {
+      for (const focusType of [FocusDefnType.Encounter, FocusDefnType.Patient, FocusDefnType.Process]) {
+        for (const id of [FOCUS_FIELD_ID.blankResp, FOCUS_FIELD_ID.printPatName, FOCUS_FIELD_ID.inclMRN]) {
+          expect(field(focusType, FocusStdRptType.Summary, id)).toBeUndefined();
+        }
+      }
+    });
+
+    it('shows all three on Encounter/Patient Detail and Entry — name/MRN checked, blank responses not', () => {
+      for (const focusType of [FocusDefnType.Encounter, FocusDefnType.Patient]) {
+        for (const reportType of [FocusStdRptType.Detail, FocusStdRptType.Entry]) {
+          expect(field(focusType, reportType, FOCUS_FIELD_ID.blankResp)?.defaultValue).toBe('');
+          expect(field(focusType, reportType, FOCUS_FIELD_ID.printPatName)?.defaultValue).toBe('Y');
+          expect(field(focusType, reportType, FOCUS_FIELD_ID.inclMRN)?.defaultValue).toBe('Y');
+        }
+      }
+    });
+
+    it('shows only Blank Responses on Process Detail and Entry', () => {
+      for (const reportType of [FocusStdRptType.Detail, FocusStdRptType.Entry]) {
+        expect(field(FocusDefnType.Process, reportType, FOCUS_FIELD_ID.blankResp)).toBeDefined();
+        expect(field(FocusDefnType.Process, reportType, FOCUS_FIELD_ID.printPatName)).toBeUndefined();
+        expect(field(FocusDefnType.Process, reportType, FOCUS_FIELD_ID.inclMRN)).toBeUndefined();
+      }
+    });
+
+    it('keeps a previous answer across a rebuild', () => {
+      const set = service.buildFields({
+        ...input,
+        reportType: FocusStdRptType.Detail,
+        includeBlankFields: true,
+        printPatientName: false,
+        printMRN: false,
+      });
+      const byId = (id: string) => set.fields.find((f) => f.fieldId === id)?.defaultValue;
+      expect(byId(FOCUS_FIELD_ID.blankResp)).toBe('Y');
+      expect(byId(FOCUS_FIELD_ID.printPatName)).toBe('');
+      expect(byId(FOCUS_FIELD_ID.inclMRN)).toBe('');
+    });
+
+    it('reads the checkboxes into the payload and snapshot', () => {
+      const detailInput: FocusOptionsInput = { ...input, reportType: FocusStdRptType.Detail };
+      const set = service.buildFields(detailInput);
+      const form = new FormGroup<Record<string, FormControl>>({});
+      form.addControl('f_' + FOCUS_FIELD_ID.blankResp, new FormControl(true));
+      form.addControl('f_' + FOCUS_FIELD_ID.printPatName, new FormControl(true));
+      form.addControl('f_' + FOCUS_FIELD_ID.inclMRN, new FormControl(false));
+
+      const payload = service.buildPayload(form, set, detailInput);
+      expect(payload.IncludeBlankFields).toBeTrue();
+      expect(payload.PrintPatientName).toBeTrue();
+      expect(payload.PrintMRN).toBeFalse();
+
+      const snap = service.snapshot(form);
+      expect(snap.includeBlankFields).toBeTrue();
+      expect(snap.printPatientName).toBeTrue();
+      expect(snap.printMRN).toBeFalse();
+    });
+
+    it('sends false and snapshots undefined when the panel has no such controls', () => {
+      const set = service.buildFields(input);
+      const form = new FormGroup<Record<string, FormControl>>({});
+      const payload = service.buildPayload(form, set, input);
+      expect(payload.IncludeBlankFields).toBeFalse();
+      expect(payload.PrintPatientName).toBeFalse();
+      expect(payload.PrintMRN).toBeFalse();
+
+      const snap = service.snapshot(form);
+      expect(snap.includeBlankFields).toBeUndefined();
+      expect(snap.printPatientName).toBeUndefined();
+      expect(snap.printMRN).toBeUndefined();
+    });
+  });
+
   it('builds the FocusStdRpt payload from the answered form', () => {
     const set = service.buildFields(input);
     const form = new FormGroup<Record<string, FormControl>>({});

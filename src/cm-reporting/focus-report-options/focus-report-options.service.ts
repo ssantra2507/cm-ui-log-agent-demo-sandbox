@@ -42,6 +42,9 @@ export const FOCUS_FIELD_ID = {
   selectedBy: '9012',
   patients: '9013',
   encounterIds: '9014',
+  blankResp: '9015',
+  printPatName: '9016',
+  inclMRN: '9017',
 } as const;
 
 /** "Selected By" dropdown values — which of the two Entry-report filters is active.
@@ -83,6 +86,10 @@ export interface FocusOptionsInput {
   encTypes?: string;
   completedOnly?: boolean;
   includeDeact?: boolean;
+  /** Detail/Entry only. Undefined = legacy default (blank responses off, name/MRN on). */
+  includeBlankFields?: boolean;
+  printPatientName?: boolean;
+  printMRN?: boolean;
   focusDefn?: FocusCriteriaDefn | null;
   sumBy1?: string;
   sumBy2?: string;
@@ -186,6 +193,10 @@ const readValue = (form: FormGroup, fieldId: string): unknown => {
   }
   return value;
 };
+
+/** Checkbox state, or undefined when the panel has no such control. */
+const readFlag = (form: FormGroup, fieldId: string): boolean | undefined =>
+  form.get(fkey(fieldId)) ? readValue(form, fieldId) === true : undefined;
 
 /** DictTerm[] for one user field, matching legacy FieldsGet (FieldProcessingBaseForm.vb:1756). */
 const userFieldValues = (baseField: BaseField, value: unknown): DictTerm[] => {
@@ -299,7 +310,6 @@ export class FocusReportOptionsService {
             ...blank(FOCUS_FIELD_ID.selectedBy, 'SelectSingleFromList', 'Selected By:'),
             mandatory: false,
             selectItems: [
-              { key: '', text: '' },
               { key: SELECTED_BY.Encounter, text: 'Encounter' },
               { key: SELECTED_BY.FocusID, text: 'Focus ID' },
             ],
@@ -319,7 +329,6 @@ export class FocusReportOptionsService {
             ...blank(FOCUS_FIELD_ID.selectedBy, 'SelectSingleFromList', 'Selected By:'),
             mandatory: false,
             selectItems: [
-              { key: '', text: '' },
               { key: SELECTED_BY.Patient, text: 'Patient' },
               { key: SELECTED_BY.FocusID, text: 'Focus ID' },
             ],
@@ -377,6 +386,28 @@ export class FocusReportOptionsService {
       }
     );
 
+    // Detail/Entry panels only (legacy chkBlankResp*, FocusRptOptions.vb:5884/6032/6140).
+    if (input.reportType !== FocusStdRptType.Summary) {
+      set.fields.push({
+        ...blank(FOCUS_FIELD_ID.blankResp, 'CheckBox', 'Include Criteria with Blank Responses'),
+        defaultValue: input.includeBlankFields ? 'Y' : '',
+      });
+      // Encounter/Patient only; Process never had them. Legacy pre-checks both on every panel
+      // switch (FocusRptOptions.vb:4343/4363/4405/4422).
+      if (input.focusType === FocusDefnType.Encounter || input.focusType === FocusDefnType.Patient) {
+        set.fields.push(
+          {
+            ...blank(FOCUS_FIELD_ID.printPatName, 'CheckBox', 'Print Patient Name'),
+            defaultValue: (input.printPatientName ?? true) ? 'Y' : '',
+          },
+          {
+            ...blank(FOCUS_FIELD_ID.inclMRN, 'CheckBox', 'Include MRN'),
+            defaultValue: (input.printMRN ?? true) ? 'Y' : '',
+          }
+        );
+      }
+    }
+
     // User-defined fields + Summarize By come from the selected focus definition
     // (FocusRptOptions.vb:5172 UserFieldsPnlSetup). Entry reports have neither.
     if (input.focusDefn && input.reportType !== FocusStdRptType.Entry) {
@@ -397,7 +428,7 @@ export class FocusReportOptionsService {
         nextId = this.pushUserField(set, crit, nextId, input);
       }
 
-      const sumByItems = [{ key: '', text: '' }, ...sumByLabels.map((l) => ({ key: l, text: l }))];
+      const sumByItems = [...sumByLabels.map((l) => ({ key: l, text: l }))];
       set.fields.push(
         {
           ...blank(FOCUS_FIELD_ID.sumBy1, 'SelectSingleFromList', 'Primary Sort:'),
@@ -533,6 +564,10 @@ export class FocusReportOptionsService {
       encTypes: String(readValue(form, FOCUS_FIELD_ID.encTypes) ?? '') || undefined,
       completedOnly: readValue(form, FOCUS_FIELD_ID.completedOnly) === true,
       includeDeact: readValue(form, FOCUS_FIELD_ID.inclDeact) === true,
+      // Undefined when the current panel has no such control, so the next one gets the legacy default.
+      includeBlankFields: readFlag(form, FOCUS_FIELD_ID.blankResp),
+      printPatientName: readFlag(form, FOCUS_FIELD_ID.printPatName),
+      printMRN: readFlag(form, FOCUS_FIELD_ID.inclMRN),
       sumBy1: String(readValue(form, FOCUS_FIELD_ID.sumBy1) ?? ''),
       sumBy2: String(readValue(form, FOCUS_FIELD_ID.sumBy2) ?? ''),
     };
@@ -623,6 +658,10 @@ export class FocusReportOptionsService {
       EncounterTypes: String(readValue(form, FOCUS_FIELD_ID.encTypes) ?? ''),
       CompletedOnly: readValue(form, FOCUS_FIELD_ID.completedOnly) === true,
       IncludeDeacTerms: readValue(form, FOCUS_FIELD_ID.inclDeact) === true,
+      // False on panels without the control — legacy leaves them unset there too.
+      IncludeBlankFields: readValue(form, FOCUS_FIELD_ID.blankResp) === true,
+      PrintPatientName: readValue(form, FOCUS_FIELD_ID.printPatName) === true,
+      PrintMRN: readValue(form, FOCUS_FIELD_ID.inclMRN) === true,
       PrimarySummaryBy: sumBy1,
       PrimaryLocToStore: set.sumByLocToStore[sumBy1] ?? '',
       SecondarySummaryBy: sumBy2,

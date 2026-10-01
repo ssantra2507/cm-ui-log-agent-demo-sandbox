@@ -868,6 +868,9 @@ export class StandardReportTabComponent implements OnInit {
       text('EncounterTypes', focus.EncounterTypes);
       flag('CompletedOnly', focus.CompletedOnly);
       flag('IncludeDeacTerms', focus.IncludeDeacTerms);
+      flag('IncludeBlankFields', focus.IncludeBlankFields);
+      flag('PrintPatientName', focus.PrintPatientName);
+      flag('PrintMRN', focus.PrintMRN);
       text('PrimarySummaryBy', focus.PrimarySummaryBy);
       text('PrimaryLocToStore', focus.PrimaryLocToStore);
       text('SecondarySummaryBy', focus.SecondarySummaryBy);
@@ -2257,6 +2260,15 @@ export class StandardReportTabComponent implements OnInit {
       const deact = !!snap.includeDeact;
       const rptType = snap.reportType;
       if (focusOid === lastFocusOid && deact === lastDeact && rptType === lastRptType) return;
+      // Legacy ChoosePanel (run on report-type and focus changes, FocusRptOptions.vb:4239/4254) re-checks
+      // name/MRN; Blank Responses is a separate control per panel, so it only resets with the report type.
+      // A deact toggle only re-sorts criteria (FocusRptOptions.vb:7488) and keeps all three.
+      if (rptType !== lastRptType || focusOid !== lastFocusOid) {
+        this.focusInput = { ...this.focusInput, printPatientName: undefined, printMRN: undefined };
+      }
+      if (rptType !== lastRptType) {
+        this.focusInput = { ...this.focusInput, includeBlankFields: undefined };
+      }
       lastFocusOid = focusOid;
       lastDeact = deact;
       lastRptType = rptType;
