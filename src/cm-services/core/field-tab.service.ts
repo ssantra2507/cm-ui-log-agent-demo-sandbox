@@ -220,6 +220,11 @@ export class FieldTabService {
     // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
     fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
     fieldFormGroup.get('MidicDictionary')?.updateValueAndValidity({ onlySelf: true });
+    // Same reasoning as above: `subCriteriaRequired` reads `DictTermsToUse` off the control's parent,
+    // which isn't wired up until this group exists.
+    fieldFormGroup.get('SubCriteria')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('SubCriteriaBeginWith')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('SubCriteriaEndWith')?.updateValueAndValidity({ onlySelf: true });
     return fieldFormGroup;
   }
 
@@ -356,6 +361,11 @@ export class FieldTabService {
   public setComputedMenuItems() {
     return [
       {
+        text: 'Duplicate row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+      },
+      {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
@@ -401,10 +411,30 @@ export class FieldTabService {
     return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
   }
   addFormArray(rowData, controlName) {
-    return new FormArray(
-      !rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName),
-      this.customValidators?.noDuplicateValidator(controlName)
-    );
+    return new FormArray(!rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName), [
+      this.customValidators?.noDuplicateValidator(controlName),
+      this.subCriteriaRequired(controlName),
+    ]);
+  }
+
+  /**
+   * `SubCriteria` / `SubCriteriaBeginWith` / `SubCriteriaEndWith` are built on every row
+   * (`populateFieldTable` builds every response type's controls on every row), but only
+   * `ResponseSelectMultipleComponent`'s Terms picker ever needs one of them filled in — `SubCriteria`
+   * when `DictTermsToUse` is `Selected`, `SubCriteriaBeginWith`/`SubCriteriaEndWith` when it's
+   * `BeginEnd`. Matches the legacy "Midas" dialog's required-field check for this panel (dictionary
+   * lookup must hold at least one value before save). An unfilled row is `{OID: 0, Code: '', Name: ''}`
+   * (`getSubCriteria`'s template default), which `multiDictionaryRequiredValidator` already treats as
+   * absent, so it's reused here instead of duplicated.
+   */
+  private subCriteriaRequired(controlName: string): ValidatorFn {
+    const termsMode = controlName === 'SubCriteria' ? 'Selected' : 'BeginEnd';
+    return (control) => {
+      if (control?.parent?.get('DictTermsToUse')?.value !== termsMode) {
+        return null;
+      }
+      return this.customValidators?.multiDictionaryRequiredValidator(controlName)(control);
+    };
   }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {

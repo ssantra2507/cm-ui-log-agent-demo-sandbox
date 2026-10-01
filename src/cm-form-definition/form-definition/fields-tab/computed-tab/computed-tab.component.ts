@@ -9,7 +9,7 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { ComputedTabTestIds } from './computed-tab.testids';
@@ -17,8 +17,7 @@ import { ComputedTabTestIds } from './computed-tab.testids';
 /**
  * Computed tab: the weighted list of other fields ("Field | Weight" rows, `ComputedFields`) that a
  * COMPUTED field's value is derived from. Mirrors `CategoricalTabComponent`'s shape — one editable
- * `p-table` over a `FormArray` on the row, add/delete rows, no clone (a duplicated reference field in a
- * weighted sum is never meaningful, unlike a duplicated Categorical range).
+ * `p-table` over a `FormArray` on the row, with add/duplicate/delete rows.
  */
 @Component({
   standalone: false,
@@ -44,7 +43,7 @@ export class ComputedTabComponent implements OnInit {
    * per-definition dictionary picker on this tab uses (see `CategoricalTabComponent`, `ElapsedComponent`). */
   public lookUpID;
 
-  constructor(private cdRef: ChangeDetectorRef, private fieldTabService: FieldTabService) {}
+  constructor(private cdRef: ChangeDetectorRef, private fieldTabService: FieldTabService, private fb: FormBuilder) {}
 
   ngOnInit(): void {
     const midasUser = JSON.parse(sessionStorage?.getItem('MidasUser')) || {};
@@ -77,9 +76,21 @@ export class ComputedTabComponent implements OnInit {
   }
 
   onHeaderMenu(menuItemKey, index: number): void {
-    if (menuItemKey?.detail === 'Delete') {
-      this.deleteRow(index);
+    switch (menuItemKey?.detail) {
+      case 'CloneRow':
+        this.cloneRow(index);
+        break;
+      case 'Delete':
+        this.deleteRow(index);
+        break;
     }
+  }
+
+  cloneRow(index: number) {
+    const selectedRow = this.computedTab?.at(index) as FormGroup;
+    const clonedRow = this.fb?.group(selectedRow?.value);
+    this.computedTab?.insert(index + 1, clonedRow);
+    this.cdRef?.detectChanges();
   }
 
   deleteRow(index: number) {
