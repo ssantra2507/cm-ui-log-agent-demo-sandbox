@@ -53,6 +53,12 @@
   overflow: hidden;
   background: var(--alloy-alias-color-background-light, #fff);
   border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+
+  // The shared schedule drawer fills the rail, as in user-report-processing.component.scss (`.user-report-sidebar-area`).
+  schedule-report {
+    display: block;
+    height: 100%;
+  }
 }
 
 .action-bar sympl-tertiary-button.action-active {

@@ -81,12 +81,16 @@
           [attr.data-testid]="testIds.actionRecordSelection"
           (click)="togglePanel('recordSelection')"
         ></sympl-tertiary-button>
-        <!-- D-43 — hands off to the existing scheduled-report machinery; wiring is §10.14's open half. -->
+        <!-- D-43 — hands off to the existing scheduled-report machinery: the same schedule drawer Standard / User
+             reports use, opened in the rail. Needs a source, as Compile does. -->
         <sympl-tertiary-button
           icon="si-calendar-clock"
           text="Schedule"
+          [attr.disabled]="scheduleDisabled() ? '' : null"
+          [class.action-active]="activePanel() === 'schedule'"
+          [attr.aria-pressed]="activePanel() === 'schedule'"
           [attr.data-testid]="testIds.actionSchedule"
-          (click)="onActionStub('Schedule')"
+          (click)="openSchedule()"
         ></sympl-tertiary-button>
         <!-- Export ▾ / Compile ▾ — tertiary menu buttons, as in the prototype, not filled split buttons. The leading
              icon rides in the button's slot; the chevron is its right-positioned icon. Every former default action is
@@ -278,6 +282,19 @@
               (remove)="onDeleteFormula($event)"
               (closed)="closePanel()"
             ></cm-app-rde-formula-library-panel>
+          }
+          @case ('schedule') {
+            <!-- The shared schedule drawer (standard-report-tab / user-report-processing), in its ReporTrack-report
+                 mode, fed the in-memory definition as Compile is — scheduling never forces a save (R-6). -->
+            <schedule-report
+              scheduleType="user-report"
+              reportType="ReporTrack Report"
+              [reportDefinition]="scheduleDefinition()"
+              [initialReportName]="reportName()"
+              [attr.data-testid]="testIds.schedulePanel"
+              (closeSidebarEvent)="closePanel()"
+              (scheduled)="closePanel()"
+            ></schedule-report>
           }
         }
       </aside>

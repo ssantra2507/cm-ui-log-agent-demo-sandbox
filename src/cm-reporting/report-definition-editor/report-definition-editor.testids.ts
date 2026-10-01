@@ -32,6 +32,7 @@ export const ReportDefinitionEditorTestIds = {
   noSources: 'report-definition-editor-no-sources',
   openDataSources: 'report-definition-editor-open-data-sources',
   canvasPending: 'report-definition-editor-canvas-pending',
+  schedulePanel: 'report-definition-editor-schedule-panel',
   loadFailed: 'report-definition-editor-load-failed',
 
   // ---- Footer

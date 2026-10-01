@@ -67,6 +67,7 @@ import {
   REPORT_DEFINITION_NAME_MAX_LENGTH,
   stripTrailingUnderscores,
 } from '../report-document-definition/report-document-name';
+import { ScheduleReportComponent } from '../indicator-landing/schedule-report/schedule-report.component';
 import {
   MoreReportDataModalComponent,
   MoreReportDataValues,
@@ -158,8 +159,8 @@ export enum ReportDefinitionEditorSections {
   Definition = 0,
 }
 
-/** The three right-rail panels — mutually exclusive, and together one rail occupant (common-layout-pattern §3b). */
-export type EditorRailPanel = 'dataSources' | 'recordSelection' | 'formulas';
+/** The right-rail panels — mutually exclusive, and together one rail occupant (common-layout-pattern §3b). */
+export type EditorRailPanel = 'dataSources' | 'recordSelection' | 'formulas' | 'schedule';
 
 /** What the pill restores on re-open (launch path 6). `extends PillEntity` is required (TS2559 otherwise). */
 export interface ReportDefinitionEditorPillState extends PillEntity {
@@ -208,6 +209,7 @@ export interface ReportDefinitionEditorPillState extends PillEntity {
     RecordSelectionPanelComponent,
     ReportCanvasComponent,
     FormulaLibraryPanelComponent,
+    ScheduleReportComponent,
   ],
   providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -257,6 +259,8 @@ export class ReportDefinitionEditorComponent
 
   // ---- Right rail (§3b / CF-033) and data sources (Phase 3/4)
   readonly activePanel = signal<EditorRailPanel | null>(null);
+  /** The definition the schedule drawer schedules — the in-memory payload, captured when the drawer opens. */
+  readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   /** `Report.DataSources` as a signal for the panel; `theData.DataSources` stays the payload's truth. */
   readonly sources = signal<ReporTrackDataSource[]>([]);
   /** The loaded source trees (with `Fields` and recursive `ChildDataSources`), keyed `SCHEMA.TABLE`. */
@@ -304,6 +308,8 @@ export class ReportDefinitionEditorComponent
 
   readonly formulasDisabled = computed(() => !this.hasSources());
   readonly recordSelectionDisabled = computed(() => !(this.confirmed() && this.hasSources()));
+  /** Nothing to schedule until there is a source to compile against (prototype: `!confirmed || !hasSources`). */
+  readonly scheduleDisabled = computed(() => !(this.confirmed() && this.hasSources()));
 
   /**
    * `sympl-split-button` forbids `secondaryText` on menu items (§5.2, D-35), so Auto view's disabled reason rides on a
@@ -789,7 +795,25 @@ export class ReportDefinitionEditorComponent
     if (this.activePanel() !== null) {
       this.activePanel.set(null);
     }
+    this.scheduleDefinition.set(null);
     this.sidebarCommentService.setScheduleSidebarStatus(false);
+  }
+
+  /**
+   * Schedule — opens the shared schedule drawer in the rail (toggle). It schedules the definition as it stands now,
+   * unsaved edits included, exactly what Compile would run; the snapshot is taken here so later edits don't re-seed
+   * a half-filled drawer.
+   */
+  openSchedule(): void {
+    if (this.activePanel() === 'schedule') {
+      this.closePanel();
+      return;
+    }
+    if (this.scheduleDisabled()) {
+      return;
+    }
+    this.scheduleDefinition.set(this.compilePayload());
+    this.togglePanel('schedule');
   }
 
   override ngOnDestroy(): void {
@@ -1374,10 +1398,6 @@ export class ReportDefinitionEditorComponent
       )
     );
     ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => onClose?.(ref?.content?.value));
-  }
-
-  onActionStub(label: string): void {
-    this.notAvailable(label);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
