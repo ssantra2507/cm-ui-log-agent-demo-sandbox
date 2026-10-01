@@ -87,6 +87,7 @@ export class MessageBoardComponent
   /** Set once the entry Access row's id comes back, so the exit log (logExit) can close it out. */
   private accessLogId = 0;
   private functionDefinition: FunctionDefn = null;
+  private destroyed = false;
 
   functionCode: MidasFunctions = 'MBALL' as MidasFunctions;
 
@@ -244,6 +245,7 @@ export class MessageBoardComponent
     // it can be restored on return, then close the global sidebar so it never bleeds into
     // other pills.
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       this.spinner?.hide();
       this.saveDataToSessionStorage();
       this.sidebarCommentService.setMessageBoardSidebarStatus(false);
@@ -259,6 +261,9 @@ export class MessageBoardComponent
     this.accessLogService.addAuditLog(this.buildAccessLog(true, 0, false)).subscribe({
       next: (logId: number) => {
         this.accessLogId = logId;
+        if (this.destroyed) {
+          this.logExit(false);
+        }
       },
       error: (err) => {
         console.error('Failed to create entry access log:', err);

@@ -524,6 +524,54 @@ describe('MessageBoardComponent', () => {
       expect(rows[3]).toEqual(jasmine.objectContaining({ EntryLog: false, DataSaved: false, OID: 43 }));
     });
 
+    it('should close the post-save entry when its id arrives after destroy', () => {
+      fixture.detectChanges();
+      const pendingEntry = new Subject<number>();
+      mockAccessLogService.addAuditLog.and.returnValue(pendingEntry);
+      messageBoardSaved.next();
+
+      fixture.destroy();
+      expect(loggedRows().length).toBe(3);
+
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      pendingEntry.next(43);
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(4);
+      expect(rows[3]).toEqual(
+        jasmine.objectContaining({ FunctionCode: 'MBME', Action: null, EntryLog: false, DataSaved: false, OID: 43 })
+      );
+    });
+
+    it('should close the initial entry when its id arrives after destroy', () => {
+      const pendingEntry = new Subject<number>();
+      mockAccessLogService.addAuditLog.and.returnValue(pendingEntry);
+      fixture.detectChanges();
+
+      fixture.destroy();
+      expect(loggedRows().length).toBe(1);
+
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      pendingEntry.next(42);
+
+      const rows = loggedRows();
+      expect(rows.length).toBe(2);
+      expect(rows[1]).toEqual(jasmine.objectContaining({ EntryLog: false, DataSaved: false, OID: 42 }));
+    });
+
+    it('should not close a late entry id when the user logged out before it arrived', () => {
+      const pendingEntry = new Subject<number>();
+      mockAccessLogService.addAuditLog.and.returnValue(pendingEntry);
+      fixture.detectChanges();
+      mockAuthService.isUserLoggedIn.and.returnValue(false);
+      mockAuthService.loggedIn = false;
+
+      fixture.destroy();
+      pendingEntry.next(42);
+
+      expect(loggedRows().length).toBe(1);
+    });
+
     it('should not log anything when the definition disables entry logging', () => {
       mockCoreService.getFunctionDefn.and.returnValue(
         of({ Code: 'MBME', LogAccessEntryGenerically: false, LogAccessExitGenerically: true })
