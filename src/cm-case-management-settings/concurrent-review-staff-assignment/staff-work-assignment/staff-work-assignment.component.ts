@@ -175,6 +175,14 @@ const SELECTION_TOAST_DEBOUNCE_MS = 1500;
 export const WORK_ASSIGNMENT_STORAGE_KEY = 'CRSA|WorkAssignment';
 
 /**
+ * Session-storage key for facilities saved while unconfigured, per employee OID. Saving writes no
+ * assignment record for a facility none of whose rules hold values, so no read ever returns it again;
+ * this copy keeps it on the employee's list across employee switches, pill switches and refreshes.
+ * Cleared with `WORK_ASSIGNMENT_STORAGE_KEY` when the pill is closed (`discardStoredState`).
+ */
+export const WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY = 'CRSA|WorkAssignmentUnconfigured';
+
+/**
  * Site parameter `staff-work-assignment-definition.component.ts`'s `resolveAssignmentMode` and the
  * sidebar's `validateWorkAssignmentPrimaryValue` also read, to pick between the rule-based Assign Work
  * By Rules APIs (Y) and the legacy single Primary/Secondary Staff Assign APIs (N or empty).
@@ -455,6 +463,43 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   public discardStoredState(): void {
     this.stateDiscarded = true;
     this.sessionStorage.removeItem(WORK_ASSIGNMENT_STORAGE_KEY);
+    this.sessionStorage.removeItem(WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY);
+  }
+
+  /** Facilities saved while unconfigured, per employee OID, as held in session storage. */
+  private storedUnconfiguredFacilities(): Record<number, WorkAssignmentFacilityRow[]> {
+    return (
+      this.sessionStorage.getItemAsValue<Record<number, WorkAssignmentFacilityRow[]>>(
+        WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY
+      ) ?? {}
+    );
+  }
+
+  /**
+   * Brings the open employee's stored unconfigured facilities in step with a save that just succeeded.
+   * A facility with no configured rule is added; one that is now configured comes back from the server
+   * on its own and is dropped, as is one unassigned in this save.
+   */
+  private storeUnconfiguredFacilities(): void {
+    const employeeOID = this.selectedEmployeeOID;
+    if (!employeeOID) {
+      return;
+    }
+    const stored = this.storedUnconfiguredFacilities();
+    const onScreen = new Set(this.facilities.map((facility) => facility.facilityOID));
+    const kept = (stored[employeeOID] ?? []).filter(
+      (facility) => !onScreen.has(facility.facilityOID) && !this.pendingFacilityRemovals.has(facility.facilityOID)
+    );
+    const unconfigured = this.facilities
+      .filter((facility) => !facility.rules?.some((rule) => rule.configured))
+      .map((facility) => ({ ...facility, rules: (facility.rules ?? []).map((rule) => ({ ...rule })) }));
+    const next = [...kept, ...unconfigured];
+    if (next.length) {
+      stored[employeeOID] = next;
+    } else {
+      delete stored[employeeOID];
+    }
+    this.sessionStorage.setItem(WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY, stored);
   }
 
   /**
@@ -1052,7 +1097,17 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     const definitionRule = definitionFacility.rules[0];
     const key = this.ruleKey(definitionFacility.facilityOID, definitionRule.index);
 
-    this.ruleFields.set(definitionRule.ruleOID, this.toStaffFields(response));
+    // A re-read (the reload after Save) keeps the dictionaries an earlier open already named. The drawer
+    // stays on the facility it was showing, so nothing would name them again, and Add would then find
+    // no dictionary to list values from.
+    const named = this.ruleFields.get(definitionRule.ruleOID) ?? [];
+    this.ruleFields.set(
+      definitionRule.ruleOID,
+      this.toStaffFields(response).map((field) => {
+        const known = named.find((item) => item.level === field.level && item.dictNumber === field.dictNumber);
+        return known?.dictionary !== undefined ? { ...field, dictionary: known.dictionary } : field;
+      })
+    );
     const nodes = this.readStaffAssignLevel(response?.PrimaryAssign);
     this.loadedNodes.set(key, nodes);
 
@@ -1146,6 +1201,13 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         !returnedOIDs.has(facility.facilityOID) &&
         facility.rules?.some((rule) => this.editedNodes.has(this.ruleKey(facility.facilityOID, rule.index)))
     );
+    // Facilities saved while unconfigured have no record for any read to return, so they come from
+    // session storage instead.
+    const keptOIDs = new Set([...returnedOIDs, ...unsaved.map((facility) => facility.facilityOID)]);
+    const unconfigured = (this.storedUnconfiguredFacilities()[this.selectedEmployeeOID] ?? []).filter(
+      (facility) => !keptOIDs.has(facility.facilityOID)
+    );
+    unsaved.push(...unconfigured);
     if (!unsaved.length) {
       return returned;
     }
@@ -1834,6 +1896,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         // than being thrown away. Clearing both maps emptied the only source openOrUpdateSidebar reads
         // values from, so the reload straight after this blanked the rule the drawer was still showing.
         this.editedNodes.forEach((nodes, key) => this.loadedNodes.set(key, nodes));
+        this.storeUnconfiguredFacilities();
         this.editedNodes.clear();
         this.pendingFacilityRemovals.clear();
         this.toastService.successToast();

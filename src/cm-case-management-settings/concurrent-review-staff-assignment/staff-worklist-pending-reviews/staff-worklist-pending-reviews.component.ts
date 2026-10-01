@@ -186,7 +186,14 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Date defaults to today so the reviewer is the only thing the user has to pick before loading.
     this.theForm = this.fb.group({
-      Date: [moment().format('MM/DD/YYYY'), [Validators.required, this.customValidators.dateSyntaxValidator('Date')]],
+      Date: [
+        moment().format('MM/DD/YYYY'),
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator('Date'),
+          this.customValidators.noFutureDateValidator(),
+        ],
+      ],
       Reviewer: [null],
     });
   }
