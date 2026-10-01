@@ -178,7 +178,9 @@ export const WORK_ASSIGNMENT_STORAGE_KEY = 'CRSA|WorkAssignment';
  * Session-storage key for facilities saved while unconfigured, per employee OID. Saving writes no
  * assignment record for a facility none of whose rules hold values, so no read ever returns it again;
  * this copy keeps it on the employee's list across employee switches, pill switches and refreshes.
- * Cleared with `WORK_ASSIGNMENT_STORAGE_KEY` when the pill is closed (`discardStoredState`).
+ * Closing the pill (Save & close, Cancel, its close icon) drops it with `WORK_ASSIGNMENT_STORAGE_KEY`
+ * through `discardStoredState`, so the next open shows only what the API returns; session storage
+ * itself ends with the browser tab.
  */
 export const WORK_ASSIGNMENT_UNCONFIGURED_STORAGE_KEY = 'CRSA|WorkAssignmentUnconfigured';
 
@@ -272,6 +274,12 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * once `unassignFacilities` has already dropped it from `this.facilities`.
    */
   private pendingFacilityRemovals = new Map<number, WorkAssignmentFacilityRow>();
+
+  /**
+   * True from an employee switch until the new employee's read lands. `this.facilities` still holds
+   * the previous employee's rows until then, so `keepUnconfiguredRules` must not lay the read over them.
+   */
+  private heldFacilitiesStale = false;
 
   /**
    * `RuleActive` as GetAssData returned it, keyed the same way. The API types it as a free string and
@@ -477,7 +485,8 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
   /**
    * Brings the open employee's stored unconfigured facilities in step with a save that just succeeded.
-   * A facility with no configured rule is added; one that is now configured comes back from the server
+   * A facility with any rule not configured is stored whole, so its not-configured rules can be put
+   * back after a read leaves them out; one whose rules are all configured comes back from the server
    * on its own and is dropped, as is one unassigned in this save.
    */
   private storeUnconfiguredFacilities(): void {
@@ -491,7 +500,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       (facility) => !onScreen.has(facility.facilityOID) && !this.pendingFacilityRemovals.has(facility.facilityOID)
     );
     const unconfigured = this.facilities
-      .filter((facility) => !facility.rules?.some((rule) => rule.configured))
+      .filter((facility) => facility.rules?.some((rule) => !rule.configured))
       .map((facility) => ({ ...facility, rules: (facility.rules ?? []).map((rule) => ({ ...rule })) }));
     const next = [...kept, ...unconfigured];
     if (next.length) {
@@ -828,6 +837,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       this.loadedNodes.clear();
       this.ruleActive.clear();
       this.pendingFacilityRemovals.clear();
+      this.heldFacilitiesStale = true;
     }
 
     this.selectedEmployee = { OID: row.oid, Name: row.name, Code: row.code };
@@ -852,7 +862,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   }
 
   private readRuleAssignments(row: EmployeeGridRow): void {
-    this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(row.oid).subscribe({
+    this.subSink.sink = this.readRulesWithDefinition(row.oid).subscribe({
       next: (response: HCMAssignWorkByRules) => {
         this.applyRules(response, row);
         this.reopenRestoredFacility();
@@ -867,6 +877,18 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /**
+   * GetRules for the employee, answered only once the Assignment Definition (AssignMethByRules) is also
+   * in hand. GetRules reports just the rules the employee holds data for; the definition lists every
+   * rule at each facility, and `keepUnsavedAssignments` lays one over the other so the rest show as not
+   * configured. Both reads run side by side, and the definition is cached after the first.
+   */
+  private readRulesWithDefinition(employeeOID: number): Observable<HCMAssignWorkByRules> {
+    return forkJoin([this.hcmApiService.hCMAssignWorkByRulesGetRules(employeeOID), this.ensureDefinitionFacilities()]).pipe(
+      map(([response]) => response)
+    );
   }
 
   /**
@@ -1194,7 +1216,20 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
    * a restore, which re-reads the employee, would come back to "No facilities assigned" while the edits
    * that made the assignment are still sitting in `editedNodes` keeping Save enabled.
    */
-  private keepUnsavedAssignments(returned: WorkAssignmentFacilityRow[]): WorkAssignmentFacilityRow[] {
+  private keepUnsavedAssignments(read: WorkAssignmentFacilityRow[]): WorkAssignmentFacilityRow[] {
+    const stored = this.storedUnconfiguredFacilities()[this.selectedEmployeeOID] ?? [];
+    const held = this.heldFacilitiesStale ? [] : this.facilities;
+    this.heldFacilitiesStale = false;
+    // The rows already on screen come first, so the indexes unsaved edits are keyed under hold; then
+    // the Assignment Definition, which lists every rule the facility has; then the session copy.
+    const returned = read.map((facility) =>
+      this.keepUnconfiguredRules(
+        facility,
+        held.find((item) => item.facilityOID === facility.facilityOID) ??
+          (this.definitionFacilities ?? []).find((item) => item.facilityOID === facility.facilityOID) ??
+          stored.find((item) => item.facilityOID === facility.facilityOID)
+      )
+    );
     const returnedOIDs = new Set(returned.map((facility) => facility.facilityOID));
     const unsaved = this.facilities.filter(
       (facility) =>
@@ -1204,14 +1239,65 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     // Facilities saved while unconfigured have no record for any read to return, so they come from
     // session storage instead.
     const keptOIDs = new Set([...returnedOIDs, ...unsaved.map((facility) => facility.facilityOID)]);
-    const unconfigured = (this.storedUnconfiguredFacilities()[this.selectedEmployeeOID] ?? []).filter(
-      (facility) => !keptOIDs.has(facility.facilityOID)
-    );
+    const unconfigured = stored.filter((facility) => !keptOIDs.has(facility.facilityOID));
     unsaved.push(...unconfigured);
     if (!unsaved.length) {
       return returned;
     }
     return [...returned, ...unsaved].sort((left, right) => left.name.localeCompare(right.name));
+  }
+
+  /**
+   * Lays a read facility over the rows already held for it, so the rules the read left out stay on the
+   * list. GetRules only reports the rules an employee holds data for, so the facility's other rules —
+   * listed by the Assignment Definition (AssignMethByRules) — would otherwise be missing from the drawer.
+   *
+   * The held order is kept, and with it each rule's `index` — the key `editedNodes`, `loadedNodes` and
+   * `ruleActive` are held under. A rule only the read reports goes on the end. A held rule the read left
+   * out is shown as not configured, unless it carries an unsaved edit.
+   */
+  private keepUnconfiguredRules(
+    facility: WorkAssignmentFacilityRow,
+    held: WorkAssignmentFacilityRow | undefined
+  ): WorkAssignmentFacilityRow {
+    if (!held?.rules?.length) {
+      return facility;
+    }
+    const readRules = facility.rules ?? [];
+    const heldOIDs = new Set(held.rules.map((rule) => rule.ruleOID));
+    const rules = held.rules.map((heldRule, index) => {
+      const readRule = readRules.find((rule) => rule.ruleOID === heldRule.ruleOID);
+      if (readRule) {
+        const merged = { ...readRule, index };
+        return { ...merged, configured: this.isRuleConfigured(facility.facilityOID, merged) };
+      }
+      if (this.editedNodes.has(this.ruleKey(facility.facilityOID, heldRule.index))) {
+        return { ...heldRule, index };
+      }
+      return { ...heldRule, index, configured: false, savedAssignment: false };
+    });
+    readRules
+      .filter((rule) => !heldOIDs.has(rule.ruleOID))
+      .forEach((rule) => rules.push({ ...rule, index: rules.length }));
+    return { ...facility, rules };
+  }
+
+  /**
+   * Whether a rule holds any assignment values. An unsaved edit decides first, then the values last
+   * read or saved for it, and only then the server's `AssignmentExists` — so a rule whose values have
+   * all been removed goes back to not configured rather than staying configured off an older read.
+   */
+  private isRuleConfigured(facilityOID: number, rule: WorkAssignmentRuleRow): boolean {
+    const key = this.ruleKey(facilityOID, rule.index);
+    const edited = this.editedNodes.get(key);
+    if (edited) {
+      return edited.length > 0;
+    }
+    const loaded = this.loadedNodes.get(key);
+    if (loaded) {
+      return loaded.length > 0;
+    }
+    return rule.savedAssignment;
   }
 
   // ── Drawer ──────────────────────────────────────────────────────────────────
@@ -1304,8 +1390,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
         rule.active = definition.Active ?? rule.active;
         rule.priority = definition.Priority ?? rule.priority;
         rule.savedAssignment = definition.AssignmentExists ?? rule.savedAssignment;
-        // An unsaved edit still counts as configured, so the server's answer only ever adds to it.
-        rule.configured = rule.configured || rule.savedAssignment;
+        rule.configured = this.isRuleConfigured(facility.facilityOID, rule);
       });
       this.refreshSidebar();
       this.cdr.markForCheck();
@@ -1716,7 +1801,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     }
     const key = this.ruleKey(this.openFacilityOID, rule.index);
     this.editedNodes.set(key, nodes ?? []);
-    rule.configured = (nodes ?? []).length > 0 || rule.savedAssignment;
+    rule.configured = this.isRuleConfigured(this.openFacilityOID, rule);
     this.openOrUpdateSidebar();
     this.selectionChanged.next();
     this.cdr.markForCheck();
@@ -2019,7 +2104,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     // The re-read takes its own lock, so the one from the read being replaced is released first.
     this.releaseLock();
 
-    this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(oid).subscribe({
+    this.subSink.sink = this.readRulesWithDefinition(oid).subscribe({
       next: (response: HCMAssignWorkByRules) => {
         this.applyRules(response, row);
         this.openOrUpdateSidebar();
