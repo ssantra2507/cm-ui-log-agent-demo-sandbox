@@ -57,6 +57,7 @@ import {
   NO_SOURCE_SELECTED_MESSAGE,
   REFERENCING_WINDOWS_MESSAGE,
   SAME_PATIENT_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-patient.constants';
 import { MergePatientTestIds } from './merge-patient.testids';
 
@@ -212,6 +213,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       this.sourcePatientOID() !== this.destinationPatientOID()
   );
 
+  /** At least one side picked — the precondition for "Clear" to have anything to clear. */
+  readonly hasAnySelection = computed(() => this.sourcePatientOID() > 0 || this.destinationPatientOID() > 0);
+
   /**
    * Gate on the single mutating action. Only checks inquiry mode (READ-ONLY) and valid pair selection.
    * State-based checks (merging, loading) are removed per requirement to prevent validation-based disable.
@@ -252,10 +256,18 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
   /**
    * Opens the shared patient lookup for the destination (surviving) patient.
-   * Only gated by inquiry mode (READ-ONLY) per requirement to allow selecting patients in any order.
+   *
+   * AB#1767619: the duplicate record must be picked first. Without one, this raises the same
+   * "select the duplicate first" refusal the Merge Encounter sibling's `openKeeperLookup()` raises,
+   * instead of opening the lookup.
    */
   openDestinationPatientLookup(): void {
     if (this.isInquiry) {
+      return;
+    }
+
+    if (!(this.sourcePatientOID() > 0)) {
+      this.openMessage(MERGE_PATIENT_TITLE, SELECT_DUPLICATE_FIRST_MESSAGE, MessageIcon.error);
       return;
     }
 
@@ -346,9 +358,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * can only be picked after source), so clearing the source card alone would either have to cascade into
    * clearing destination too or leave an orphaned destination pick behind — simpler and less surprising
    * to reset the pair together, matching the sibling Merge Encounter tab's own single "Clear".
+   *
+   * AB#1767619: a no-op when neither patient is selected — there is nothing to clear, so the
+   * "Do you want to clear the data?" confirm is not raised.
    */
   clearPatients(): void {
-    if (this.isInquiry) {
+    if (this.isInquiry || !this.hasAnySelection()) {
       return;
     }
     this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
@@ -520,9 +535,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * early at all — and a proactive per-pick lock TAKE previously raced its own two concurrent card loads.
    *
    * `closeOnSuccess` mirrors the Merge Encounter sibling's own `mergeEncounter(closeOnSuccess)`: `false`
-   * (the in-tab Merge button, and the default) clears the form and leaves the pill open so the user can
-   * merge another pair; `true` — passed only by the shell's `saveForm()`, i.e. the Unsaved-Changes modal's
-   * "Save Changes" — additionally emits {@link mergeSucceeded} so the shell closes the page. Threaded
+   * (the footer Merge button, the shell's `saveForm()` — i.e. the Unsaved-Changes modal's "Save Changes",
+   * per AB#1767619 — and the default) clears the form and leaves the pill open so the user can merge
+   * another pair; `true` additionally emits {@link mergeSucceeded} so the shell closes the page. Threaded
    * through every gate below so whichever one the user's answer ultimately reaches `performMerge` through
    * still knows which case this is.
    */
@@ -771,10 +786,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * errors until the user re-picks a pair — rather than left pointing at a record that has been absorbed.
    *
    * The pill itself is deliberately NOT closed here: `mergeSucceeded` is emitted only when
-   * `closeOnSuccess` is true, i.e. only when the shell's `saveForm()` (the Unsaved-Changes modal's "Save
-   * Changes") called {@link mergePatient} — never from the footer's own "Merge patient" button, whose default
-   * `closeOnSuccess = false` leaves the pill open so the user can merge another pair right away. Mirrors
-   * the Merge Encounter sibling's `mergeEncounter(closeOnSuccess)` / `onMergeSucceeded` contract exactly.
+   * `closeOnSuccess` is true. Neither the footer's "Merge patient" button nor the Unsaved-Changes modal's
+   * "Save Changes" (AB#1767619) passes `true`, so the pill stays open on the default page and the user
+   * can merge another pair right away.
    */
   private onMergeSucceeded(closeOnSuccess: boolean): void {
     const sourcePatientOID = this.sourcePatientOID();

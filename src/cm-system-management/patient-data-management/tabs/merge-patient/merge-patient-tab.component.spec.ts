@@ -26,6 +26,7 @@ import {
   NO_PATIENTS_SELECTED_MESSAGE,
   NO_SOURCE_SELECTED_MESSAGE,
   SAME_PATIENT_MESSAGE,
+  SELECT_DUPLICATE_FIRST_MESSAGE,
 } from './merge-patient.constants';
 
 /**
@@ -335,11 +336,30 @@ describe('MergePatientTabComponent', () => {
     });
   });
 
-  describe('DESTINATION PICK — Record to keep, can be picked in any order', () => {
-    it('should open the lookup even when no source patient is picked (selection order is flexible)', () => {
+  describe('DESTINATION PICK — Record to keep, only after the Duplicate record (AB#1767619)', () => {
+    it('should refuse with SELECT_DUPLICATE_FIRST_MESSAGE, without opening the lookup, when no source is picked', () => {
       component.openDestinationPatientLookup();
 
-      expect(mockBsModalService.show).toHaveBeenCalled();
+      expect(mockBsModalService.show).toHaveBeenCalledTimes(1);
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
+      expect(lastMessageArgs().message).toBe(SELECT_DUPLICATE_FIRST_MESSAGE);
+      expect(component.destinationPatientOID()).toBe(0);
+    });
+
+    it('should not apply a stray lookup result after refusing (no lookup subscription is armed)', () => {
+      component.openDestinationPatientLookup();
+      emitLookupResult({ OID: 200, Name: 'Richards,Irv' });
+
+      expect(component.destinationPatientOID()).toBe(0);
+      expect(mockPatMerge.getPatient).not.toHaveBeenCalled();
+    });
+
+    it('should open the "Record to keep" lookup once a source patient is picked', () => {
+      pickSource();
+      mockBsModalService.show.calls.reset();
+
+      component.openDestinationPatientLookup();
+
       expect(mockBsModalService.show).toHaveBeenCalledWith(
         jasmine.anything(),
         jasmine.objectContaining({
@@ -363,15 +383,14 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should set the destination OID and load its card without checking anything', () => {
-
+      pickSource();
       pickDestination();
 
       expect(component.destinationPatientOID()).toBe(200);
       expect(mockPatMerge.getPatient).toHaveBeenCalledWith(200);
       expect(component.destinationPatient()?.patientName).toBe('Richards,Irv');
       expect(mockLockingService.lockCheck).not.toHaveBeenCalled();
-      // canMerge() is false because source is not picked yet (both patients required)
-      expect(component.canMerge()).toBeFalse();
+      expect(component.canMerge()).toBeTrue();
     });
 
     it('should refuse a lookup result carrying no patient', () => {
@@ -548,8 +567,9 @@ describe('MergePatientTabComponent', () => {
     });
 
     it('should explain a missing source when only destination is selected', () => {
-      // Only destination selected, source missing
-      pickDestination(200);
+      // Only destination selected, source missing — reachable via a pill restore, not the picker
+      // (which now refuses a destination pick before a source, AB#1767619).
+      component.destinationPatientOID.set(200);
 
       component.mergePatient();
 
@@ -1116,6 +1136,22 @@ describe('MergePatientTabComponent', () => {
       component.clearPatients();
 
       expect(component.sourcePatientOID()).toBe(100);
+    });
+
+    // AB#1767619: nothing to clear, so no "Do you want to clear the data?" confirm.
+    it('should NOT show the confirmation modal when no patient is selected', () => {
+      component.clearPatients();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(component.hasAnySelection()).toBeFalse();
+    });
+
+    it('should show the confirmation modal when only the destination is selected', () => {
+      component.destinationPatientOID.set(200);
+
+      component.clearPatients();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
     });
 
     it('should show a confirmation modal and NOT reset until answered', () => {

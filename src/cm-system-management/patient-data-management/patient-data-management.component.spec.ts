@@ -469,7 +469,8 @@ describe('PatientDataManagementComponent', () => {
       expect(moveEncounterSpy).toHaveBeenCalled();
     });
 
-    it('saveForm() should call mergePatient(true) on the mounted tab when a merge is pending', () => {
+    // AB#1767619: Save Changes must keep the pill open, same as the footer's Merge patient button.
+    it('saveForm() should call mergePatient(false) on the mounted tab when a merge is pending', () => {
       create();
       component['mergePatientState'] = {
         sourcePatientOID: 100,
@@ -484,7 +485,7 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      expect(mergePatientSpy).toHaveBeenCalledWith(true);
+      expect(mergePatientSpy).toHaveBeenCalledWith(false);
     });
 
     it('saveForm() should call mergeEncounter(true) when Merge Encounter has duplicate picked', () => {
