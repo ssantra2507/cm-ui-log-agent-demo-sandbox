@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, effect, EffectRef, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -168,6 +168,7 @@ export class BloodBankComponent
    * (matches patient-relations.component.ts:180's pattern for module subclasses of ModuleComponent). */
   private qmService = inject(QMService);
   private location = inject(Location);
+  private countEffect: EffectRef;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -213,6 +214,9 @@ export class BloodBankComponent
       toastService
     );
     this.formName = 'Blood Bank';
+    // Adding or deleting a document happens inside the shared side panel, which raises
+    // coreService.countOfDocument; commonEffect() re-reads the count so the tool-bar label follows.
+    this.countEffect = effect(() => this.commonEffect());
   }
 
   public async ngOnInit(): Promise<void> {
@@ -278,6 +282,7 @@ export class BloodBankComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     window.removeEventListener('storage', this.storageListener);
+    this.countEffect?.destroy();
     super.ngOnDestroy();
   }
 

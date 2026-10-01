@@ -31,6 +31,17 @@ export class InjuriesTabComponent extends MidasTabPushComponent<EmployeeHealthEv
    *  the auto-re-expand-on-arrival behavior itself. */
   @Input() tabIsSelected = false;
 
+  /** Expand state for the single outer chevron-collapsible card (Figma shows it expanded by default) —
+   *  mirrors medical-tab's sectionExpanded/toggleSection, the outer section-name/title layer this tab
+   *  was missing per Figma ("Injury / illness events" wrapping the "Injury" grid). */
+  public sectionExpanded: Record<'injuryIllnessEvents', boolean> = {
+    injuryIllnessEvents: true,
+  };
+
+  public toggleSection(section: keyof InjuriesTabComponent['sectionExpanded']): void {
+    this.sectionExpanded[section] = !this.sectionExpanded[section];
+  }
+
   /** Tri-state options for the injury YES/NO/UNKNOWN selects. */
   triStateOptions = ['YES', 'NO', 'UNKNOWN'];
 

@@ -5,6 +5,8 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
+  EffectRef,
   inject,
   OnDestroy,
   OnInit,
@@ -201,6 +203,7 @@ export class CriticalCareComponent
   /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor. */
   private qmService = inject(QMService);
   private docSidebarTimer :ReturnType<typeof setTimeout>;
+  private countEffect: EffectRef;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -246,6 +249,9 @@ export class CriticalCareComponent
       toastService
     );
     this.formName = 'Critical Care';
+    // Adding or deleting a document happens inside the shared side panel, which raises
+    // coreService.countOfDocument; commonEffect() re-reads the count so the tool-bar label follows.
+    this.countEffect = effect(() => this.commonEffect());
   }
 
   public async ngOnInit(): Promise<void> {
@@ -327,6 +333,7 @@ export class CriticalCareComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     window.removeEventListener('storage', this.storageListener);
+    this.countEffect?.destroy();
     super.ngOnDestroy();
   }
 
@@ -601,7 +608,7 @@ export class CriticalCareComponent
    * beforeOnInit calls assignFields(false) right after the *async* loadTheData(), behind a tautological
    * guard (modulecomponent.ts:1950 — `OID !== 0 || OID !== undefined` can never be false), so this hook
    * first runs with theData undefined. Nothing throws on the way to the log call — patchValue(undefined)
-   * returns early and setInquiryMode is fully optional-chained — so accessLogAdd posts an audit row with
+   * returns early and the lock gating is skipped outright — so accessLogAdd posts an audit row with
    * PatientOID/EncounterOID undefined and only FunctionCode set: the blank "CRITICAL CARE ENTRY" row with
    * no patient, MRN or facility, at the same timestamp as the real one. That first POST is also the one
    * whose response seeds this.AccessLogID (modulecomponent.ts:1271-1277), so every later save row closes
@@ -612,7 +619,9 @@ export class CriticalCareComponent
    * included, and `undefined !== 0` is no guard anyway. */
   protected override onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
-    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+    if (this.theData) {
+      this.applyLockGating();
+    }
 
     if (!fromStorage) {
       if (this.theData) {
@@ -620,6 +629,45 @@ export class CriticalCareComponent
       }
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
+    }
+  }
+
+  /** applyLockGating — decides entry vs read-only, and who announces contention.
+   *
+   * EXISTING record (OID > 0): unchanged — the base class owns it. setInquiryMode()'s forceInquiry arm
+   * flips the form read-only on `LockID === 0` and calls showRecordLockedOnLoadMessage() with the standard
+   * Cancel / Open-as-Read-Only buttons.
+   *
+   * NEW episode (OID 0): lock information is IGNORED. Creating an episode is not exclusive access — the
+   * server allocates a fresh OID per save — so a lock another user holds is not contention here. Routing a
+   * new entry through setInquiryMode() is the second half of the "Record is Locked on a second user's Add"
+   * defect: under contention the server returns LockID 0 for the new entry and forceInquiry keys on
+   * `LockID === 0` ALONE
+   * (modulecomponent.ts:652), so the second user got a blank read-only form plus a "Data cannot be entered
+   * at this time." prompt. Surgery gates its whole lock block on `surgeryOID !== 0`
+   * (surgery.component.ts:526) and Blood Bank bypasses the arm entirely (blood-bank.component.ts:541,
+   * which documents LockID 0 as the NORMAL shape of a brand-new record) — this is that same shape.
+   *
+   * theForm.enable() mirrors what setInquiryMode()'s else branch already did on every non-inquiry load;
+   * the component disables no individual controls in TS, so nothing is re-enabled that should not be. */
+  private applyLockGating(): void {
+    if (this.theData?.OID) {
+      this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+      return;
+    }
+
+    // New episode — the launch function code alone decides entry vs read-only.
+    if (this.isInquiryMode) {
+      this.theForm.disable({ emitEvent: false });
+      // Release a lock the server handed back despite the inquiry flag, so a viewer never holds one
+      // (the same guard setInquiryMode applies — modulecomponent.ts:665-667).
+      if (this.theData?.LockID) {
+        this.lockingService.removeLock(this.theData.LockID);
+        this.theData.LockID = 0;
+      }
+      this.updateMyFooter({ name: 'Critical Care - Read-Only' });
+    } else {
+      this.theForm.enable({ emitEvent: false });
     }
   }
 
@@ -644,26 +692,15 @@ export class CriticalCareComponent
           this.theData = res?.Data as CriticalCareEvent;
           if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
           if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
-          // CF-024, variant (b): NEW ENTRY UNDER CONTENTION.
+          // NO lock handling at all for a NEW episode (OID 0). Adding an episode is not exclusive access:
+          // the server allocates a fresh OID on save, so a lock another user holds while THEY add is not
+          // contention for this user. The component used to refuse the load here whenever a LockMessage
+          // came back on a new entry, which is exactly what blocked a second user's Add with
+          // "Record currently being processed by <user>." Surgery — same server-side lock model, no such
+          // defect — honours lock information only once the record exists (surgery.component.ts:526), and
+          // applyLockGating() above now keeps a new entry out of the base class's forceInquiry arm too.
           //
-          // The DISCRIMINATOR IS `LockMessage`, NOT `LockID`. Legacy's HandleLockInfo gates the whole
-          // branch on `If sLockMsg <> String.Empty` and only then lets bNewEntry choose refuse-vs-readonly
-          // (ModuleBaseForm.vb:2309-2330), and its own comment is explicit that the uncontended case has
-          // no message: "note that a new entry (Add) usually returns an empty sLockMsg" (:2311). Keying on
-          // `LockID === 0` instead would refuse EVERY new episode — the normal, uncontended path — with
-          // "Data cannot be entered at this time." Contention is what legacy names as reachable here: the
-          // User Fields definition being open locks the function itself (FO-LOCK, :2315-2318).
-          //
-          // Legacy computes bNewEntry = (objCritCare.OID = 0) and REFUSES the load outright —
-          // `If Not bContinue Then Return False` (CriticalCare.vb:1256-1259), whose comment names the
-          // case: "don't load form if adding new episode and there is lock contention w/UF defintion".
-          // A blank read-only form is useless, so do not fall through to setInquiryMode's silent degrade.
-          const lockMessage = this.theData?.LockMessage ?? '';
-          if (!this.isInquiryMode && this.theData?.OID === 0 && lockMessage !== '') {
-            this.refuseLockedNewEntry(lockMessage);
-            return;
-          }
-          // NO post-load lock announcement for an EXISTING record. Lock contention is surfaced by the
+          // NO post-load lock announcement for an EXISTING record either. Lock contention is surfaced by the
           // pre-navigation gate (navigation.ts's MIDCC arm, via criticalCareLockCheck) and, if the load
           // still comes back locked, by the base class's own prompt — assignFields() below reaches
           // setInquiryMode(), whose forceInquiry arm calls showRecordLockedOnLoadMessage() on that same
@@ -671,9 +708,8 @@ export class CriticalCareComponent
           // A component-level announce here was a THIRD prompt for one open, which is what re-asked the
           // user after the form had already been shown. This is Blood Bank's shape: its own
           // surfaceLockMessage() was removed for exactly this reason, and it opens no lock modal of its
-          // own (blood-bank.component.ts's applyInquiryMode). The new-entry refusal above stays — legacy
-          // refuses that load outright rather than converting it to read-only, and it returns before
-          // assignFields(), so the base prompt is never reached on that path.
+          // own (blood-bank.component.ts's applyInquiryMode). So this component opens NO lock modal at
+          // all: every announcement comes from the pre-navigation gate or the base class.
           if (res?.ExtScreenData?.RootField) {
             this.extScreenData = { ...res.ExtScreenData };
             this.theData.ExtScreen = this.extScreenData;
@@ -707,21 +743,6 @@ export class CriticalCareComponent
           this.spinner?.hide();
         },
       });
-  }
-
-  /**
-   * Legacy's new-entry-under-contention refusal (CriticalCare.vb:1256-1259). Shows the server's own
-   * LockMessage when it sent one, otherwise legacy's verbatim wording, then leaves the page rather than
-   * opening a blank read-only form. leavePage releases the lock and navigates to the return route.
-   */
-  private refuseLockedNewEntry(lockMessage?: string): void {
-    this.spinner?.hide();
-    this.openMessage(
-      'Record is Locked',
-      lockMessage || 'Data cannot be entered at this time.',
-      MessageIcon.warning,
-      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    ).subscribe(() => this.leavePage(this.theData, this.accessLog));
   }
 
   /** countOfList override — the base sets documentLength inside a subscribe with no CD nudge, so under

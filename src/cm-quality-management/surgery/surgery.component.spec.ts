@@ -1466,6 +1466,74 @@ describe('SurgeryComponent', () => {
     });
   });
 
+  // ======== countOfList (OnPush override) ========
+  // configure() blanket-spies countOfList (line ~391) so unrelated tests don't trigger a real
+  // documentCount() call; restore the real implementation here to exercise it directly.
+  describe('countOfList', () => {
+    beforeEach(() => {
+      initWithoutTracking();
+      (component.countOfList as jasmine.Spy).and.callThrough();
+      (component as any).valueData = { PatientOID: 42, FunctionCode: 'SE' };
+    });
+
+    it('should set documentLength from the service using valueData', () => {
+      mockDocumentService.documentCount.and.returnValue(of(7));
+      component.countOfList();
+      expect(mockDocumentService.documentCount).toHaveBeenCalledWith({ PatientOID: 42, FunctionCode: 'SE' });
+      expect(component.documentLength).toBe(7);
+    });
+
+    it('should reset the countOfDocument trigger after counting', () => {
+      mockDocumentService.documentCount.and.returnValue(of(2));
+      mockCoreService.countOfDocument.set(true);
+      component.countOfList();
+      expect(mockCoreService.countOfDocument()).toBeFalse();
+    });
+
+    // The whole point of the override: this component is OnPush, so the base implementation's
+    // bare assignment inside subscribe left the "Document list (n)" label stale until an unrelated
+    // interaction happened to dirty the view.
+    it('should mark the OnPush view dirty so the toolbar label repaints', () => {
+      mockDocumentService.documentCount.and.returnValue(of(3));
+      const markSpy = spyOn((component as any).cd, 'markForCheck');
+      const detectSpy = spyOn((component as any).cd, 'detectChanges');
+      component.countOfList();
+      expect(markSpy).toHaveBeenCalled();
+      expect(detectSpy).toHaveBeenCalled();
+    });
+  });
+
+  // ======== countEffect (constructor effect) ========
+  describe('countEffect', () => {
+    beforeEach(() => {
+      initWithoutTracking();
+      (component as any).valueData = { PatientOID: 42, FunctionCode: 'SE' };
+    });
+
+    it('should delegate to the base commonEffect', () => {
+      const commonEffectSpy = spyOn(component, 'commonEffect');
+      mockCoreService.countOfDocument.set(true);
+      (TestBed as any).flushEffects?.();
+      expect(commonEffectSpy).toHaveBeenCalled();
+    });
+
+    it('should refresh the document count when countOfDocument is raised', () => {
+      mockCoreService.countOfDocument.set(true);
+      (TestBed as any).flushEffects?.();
+      expect(component.countOfList).toHaveBeenCalled();
+    });
+
+    it('should NOT refresh the count when the signal is false', () => {
+      // Consume the effect's initial run (fires once on first flush at the default false value).
+      (TestBed as any).flushEffects?.();
+      (component.countOfList as jasmine.Spy).calls.reset();
+      // Setting false when already false does not re-trigger the effect (signal equality).
+      mockCoreService.countOfDocument.set(false);
+      (TestBed as any).flushEffects?.();
+      expect(component.countOfList).not.toHaveBeenCalled();
+    });
+  });
+
   describe('validateForm', () => {
     beforeEach(() => initWithoutTracking());
 
@@ -2534,6 +2602,81 @@ describe('SurgeryComponent', () => {
       setTimes({ PatientTimeIn: '11:00 PM', PatientTimeOut: '12:00 AM' });
       expect((component as any).getTimeViolations()).toEqual([]);
     });
+
+    // Verifies mins()'s post-strip empty check (:997-998) — a whitespace-only value is NOT caught by
+    // the earlier `!t` guard (a non-empty string is truthy) but collapses to '' once spaces are removed.
+    it('should treat a whitespace-only time value as unset', () => {
+      setTimes({ PatientTimeIn: '   ', AnesStartTime: '8:00 AM' });
+      expect((component as any).getTimeViolations()).toEqual([]);
+    });
+
+    // Verifies the isNaN/out-of-range guard (:1031-1033) — an invalid minute is treated as unset
+    // rather than mis-parsed into a bogus minute count.
+    it('should ignore an out-of-range minute value', () => {
+      setTimes({ PatientTimeIn: '8:75 AM', AnesStartTime: '8:00 AM' });
+      expect((component as any).getTimeViolations()).toEqual([]);
+    });
+
+    // Verifies the non-colon `length < 3` branch (:1016-1018) — a bare 1-digit hour with an AM/PM
+    // letter suffix but no minutes/colon.
+    it('should parse a length<3 shorthand time without a colon', () => {
+      setTimes({ PatientTimeIn: '9A', AnesStartTime: '8A' });
+      expect((component as any).getTimeViolations()).toContain('The Patient In Time is AFTER Anesthesia Start Time.');
+    });
+
+    // Verifies the non-colon `length === 3` branch (:1019-1021) — e.g. "930A" = 9:30 AM.
+    it('should parse a length===3 shorthand time without a colon', () => {
+      setTimes({ PatientTimeIn: '930A', AnesStartTime: '800A' });
+      expect((component as any).getTimeViolations()).toContain('The Patient In Time is AFTER Anesthesia Start Time.');
+    });
+
+    // Verifies the non-colon `length >= 4` branch (:1022-1024) — e.g. "1030A" = 10:30 AM.
+    it('should parse a length>=4 shorthand time without a colon', () => {
+      setTimes({ SurgStartTime: '1030A', AnesStartTime: '1130A' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    });
+
+    // Verifies the no-suffix "military" hournum>12&&<24 branch (:1036-1037) — "1400" with no AM/PM
+    // letter must be read as 14:00 (2 PM), not misparsed as an AM hour.
+    it('should treat a 24-hour afternoon value without an AM/PM suffix as PM', () => {
+      setTimes({ AnesStartTime: '1400', SurgStartTime: '8:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    });
+
+    // Verifies the no-suffix hournum===12 branch (:1038-1039) — "1200" alone must resolve to noon
+    // (720 min), not midnight.
+    it('should treat 1200 without a suffix as noon', () => {
+      setTimes({ SurgStartTime: '1200', AnesStartTime: '1:00 PM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    });
+
+    // Verifies the no-suffix hournum 0-12 (AM) branch (:1040-1041) — "800" alone must resolve to
+    // 8:00 AM (480 min).
+    it('should treat a bare 0-12 hour without a suffix as AM', () => {
+      setTimes({ SurgStartTime: '800', AnesStartTime: '9:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    });
+
+    // Verifies the no-suffix fallback `return null` (:1042-1043) — an hour outside 0-23 with no
+    // AM/PM letter is unparseable and must be treated as unset, not fabricate a violation.
+    it('should treat an out-of-range 24-hour value without a suffix as unset', () => {
+      setTimes({ SurgStartTime: '2500' });
+      expect((component as any).getTimeViolations()).toEqual([]);
+    });
+
+    // Verifies the AnesEndTime cross-midnight ternary (:1065) — the equivalent PatientTimeOut/
+    // SurgEndTime branches are covered elsewhere, but AnesEndTime's own "+ DAY" adjustment was not.
+    it('should not report an anesthesia cross-midnight pair as out of sequence', () => {
+      setTimes({ AnesStartTime: '11:30 PM', AnesEndTime: '1:00 AM' });
+      expect((component as any).getTimeViolations()).toEqual([]);
+    });
+
+    // Verifies the colon-with-no-minutes fallback (:1015) — `split(':')[1]` is '' (falsy), so minutes
+    // must default to '0' rather than parsing as NaN.
+    it('should default to :00 when a colon time has no minutes after it', () => {
+      setTimes({ PatientTimeIn: '9: AM', AnesStartTime: '8:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Patient In Time is AFTER Anesthesia Start Time.');
+    });
   });
 
   // ======== updateMandatoryFlags — isInvalidUF reset path ========
@@ -2679,6 +2822,32 @@ describe('SurgeryComponent', () => {
 
       expect(mockLockingService.removeLock).toHaveBeenCalledWith(5);
       expect(component.surgeryForm.disabled).toBeTrue();
+    });
+
+    // Verifies ngDoCheck's Inquiry-mode short-circuit: the dirty sweep never runs, so a merely
+    // rendered (never edited) User Fields form can't flag the footer pill and trigger the
+    // Sign Out "Unsaved Changes" toaster.
+    it('should skip the dirty-tracking sweep in inquiry mode', () => {
+      initWithoutTracking();
+      component.theForm.markAsDirty();
+
+      component.ngDoCheck();
+
+      expect(mockOpenItemsService.setItemIsDirty).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngDoCheck', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies non-inquiry mode is unaffected: the base dirty-tracking sweep still runs.
+    it('should run the base dirty-tracking sweep outside inquiry mode', () => {
+      component.isInquiryMode = false;
+      component.theForm.markAsDirty();
+
+      component.ngDoCheck();
+
+      expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(component['footerItemIndex'], true);
     });
   });
 

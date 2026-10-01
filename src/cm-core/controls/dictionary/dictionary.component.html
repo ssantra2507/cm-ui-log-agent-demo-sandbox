@@ -26,6 +26,7 @@
     type="text"
     #typeahead
     class="form-control doubleicon form-icon-field dictionary-search-control"
+    [placeholder]="placeholder"
     [(ngModel)]="valueName"
     [typeaheadWaitMs]="300"
     [customTypeahead]="IsDocUtilityScreen ? null : dictData"

@@ -17,6 +17,7 @@ import { InterviewsTabTestIds } from './interviews-tab.testids';
   imports: [CommonModule, CmCoreModule, EhExpandableGridComponent, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './interviews-tab.component.html',
+  styleUrls: ['./interviews-tab.component.scss'],
 })
 export class InterviewsTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
   readonly testIds: Readonly<Record<string, string>> = InterviewsTabTestIds;
@@ -28,6 +29,17 @@ export class InterviewsTabComponent extends MidasTabPushComponent<EmployeeHealth
   /** True while this tab is the active pill. Passed straight through to the Interviews grid, which owns
    *  the auto-re-expand-on-arrival behavior itself. */
   @Input() tabIsSelected = false;
+
+  /** Expand state for the single outer chevron-collapsible card (Figma shows it expanded by default) —
+   *  mirrors medical-tab's sectionExpanded/toggleSection, the outer section-name/title layer this tab
+   *  was missing per Figma ("Interviews" wrapping the "Interview log" grid). */
+  public sectionExpanded: Record<'interviews', boolean> = {
+    interviews: true,
+  };
+
+  public toggleSection(section: keyof InterviewsTabComponent['sectionExpanded']): void {
+    this.sectionExpanded[section] = !this.sectionExpanded[section];
+  }
 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
