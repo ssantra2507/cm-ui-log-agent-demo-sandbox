@@ -93,6 +93,6 @@
 
   // Left-align checkboxes in the check column so they align vertically whether the header has a label ("All") or not
   &__check-col ::ng-deep sympl-check-box {
-    justify-content: left;
+    justify-content: flex-start;
   }
 }
