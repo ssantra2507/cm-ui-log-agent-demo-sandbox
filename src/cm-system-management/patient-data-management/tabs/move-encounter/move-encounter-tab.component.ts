@@ -455,7 +455,12 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     this.releaseCurrentLock();
 
     const patientOID = details?.OID ?? 0;
-    this.registerRecentPatientAccess(patientOID);
+    // AB#1764032: the modal already resolves `SelectedEncounter` whenever the row the user picked (a
+    // Recent entry or a search result) carried a specific encounter (`patientlookup.component.ts:1498-
+    // 1501`/`:595`) — read it here rather than hardcoding 0, so re-picking an already-combo'd Recent
+    // entry re-affirms its own patient+encounter recency instead of flattening it back to patient-only
+    // (the exact "recent entry loses its encounter after being re-selected" symptom).
+    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
     this.sourcePatientOID.set(patientOID);
     this.sourcePatientLabel.set(details?.Name ?? '');
     this.sourcePatientDOB.set(details?.BirthDate ?? '');
@@ -576,6 +581,14 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
         next: (payload) => {
           this.loadingEncounter.set(false);
           this.selectedEncounterOID.set(encounterOID);
+          // AB#1764032 (reopened): `applySourcePatient`/`applyDestinationPatient` only ever register the
+          // patient-only half of AB#1763182's fix (their `registerRecentPatientAccess` calls omit the
+          // encounter OID, since neither method has one yet). This is the one place in this tab a real,
+          // non-zero encounter OID is actually known, so it's the one place that can register the
+          // patient+encounter combo legacy's own Recent Patients list shows — mirroring
+          // `ModuleComponent.beforeOnInit()`'s own `getPatDemo(patientOID, encounterOID)` call for every
+          // ordinary patient-context module.
+          this.registerRecentPatientAccess(this.sourcePatientOID(), encounterOID);
           // Carries the lock only (`LockID`/`LockMessage`) — the panel's summary reads the row already
           // in `encounters()`, not this payload, so no display backfill happens here. `SSNFrom` is
           // blanked before it ever reaches a signal: `theData` (and this whole state) round-trips

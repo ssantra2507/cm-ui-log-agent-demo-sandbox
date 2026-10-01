@@ -252,14 +252,20 @@
     width: 10%;
   }
 
+  // AB#1764032: mirrors move-encounter-tab.component.scss's identical fix — 8% left no slack for the
+  // header text + floated sort icon, crowding the icon against the text. Widened to 10%, taken from
+  // Facility (15% -> 13%) rather than Admitting phys. — an earlier version of this fix took it from
+  // Admitting phys. (13% -> 11%), but "Admitting phys." is one of the LONGEST headers in the row (15
+  // chars) and narrowing it wrapped its own sort icon onto a second line once the content area narrowed
+  // further (e.g. Favorites panel open). "Facility" is only 8 characters, so it has real slack to spare.
   th:nth-child(2),
   td:nth-child(2) {
-    width: 8%;
+    width: 10%;
   }
 
   th:nth-child(3),
   td:nth-child(3) {
-    width: 15%;
+    width: 13%;
   }
 
   th:nth-child(4),
