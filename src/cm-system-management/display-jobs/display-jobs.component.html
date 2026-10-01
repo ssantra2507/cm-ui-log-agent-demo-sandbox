@@ -35,9 +35,9 @@
               (JobStatus.vb:612-616) — CF-026: on the TARGET's code, never on this screen's own.
               Legacy *disables*; we HIDE, which is this codebase's convention for an ungranted traverse.
 
-              Once granted, the traverse has no CMFunctionsTree entry yet, so it always lands on the
-              "Available in desktop application only" toast. Disabled with a tooltip instead of a
-              click that leads nowhere useful.
+              Message Queue (18.38) now has an Angular route (`/message-queue/<FunctionCode>`), so the
+              click navigates there instead of landing on the old "Available in desktop application
+              only" toast.
             -->
             @if (canOpenMessageQueue) {
               <sympl-tertiary-button
@@ -45,6 +45,7 @@
                 text="Message Queue"
                 class="mirror-sympl-tools-menu -mx-1"
                 aria-label="Open Message Queue"
+                (click)="onOpenMessageQueue()"
                 [attr.data-testid]="testIds.messageQueueButton"
               ></sympl-tertiary-button>
             }

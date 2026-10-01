@@ -711,7 +711,14 @@ export class UserDefinitionComponent
       }
     }
 
-    this.updateMyFooter({ componentKey, description: this.loadedUser?.Name ?? this.newRecordLabel() });
+    // Mirrors the Description guard just above: an existing record (userOID > 0) has no name to show
+    // until `loadUser()` resolves, and `newRecordLabel()` is only correct for an actually-new/duplicate
+    // record. Falling back to it here for an existing OID is what flashed "New User" on the pill before
+    // the real name arrived (`loadUser()`'s own `updateMyFooter` below overwrites it once loaded).
+    this.updateMyFooter({
+      componentKey,
+      description: this.loadedUser?.Name ?? (this.userOID > 0 ? '' : this.newRecordLabel()),
+    });
 
     if (!fromStorage) {
       // Access on first open only; a pill restore is not a new access (the Create/Modify/Access matrix).
