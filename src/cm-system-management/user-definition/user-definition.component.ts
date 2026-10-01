@@ -1571,8 +1571,8 @@ export class UserDefinitionComponent
       ...base,
       OID: this.userOID,
       LockID: this.lockId,
-      // Context-aware: 'U' for User (DP), 'R' for Role (ROLEDF)
-      Context: this.context(),
+      // Context-aware: map internal 'U'/'R' to enum values 'User'/'Role' the server expects
+      Context: (this.context() === 'U' ? 'User' : 'Role') as 'U' | 'R',
 
       Name: `${header.Name ?? ''}`,
       UserID: `${header.UserID ?? ''}`,
