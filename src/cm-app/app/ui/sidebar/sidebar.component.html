@@ -14,6 +14,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
       showWorkAssignment ||
@@ -52,6 +53,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
       showWorkAssignment ||
@@ -103,6 +105,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
       showWorkAssignment ||
@@ -186,6 +189,7 @@
       showComments ||
       showDashboards ||
       showDocument ||
+      showInterQual ||
       showAssignmentRules ||
       showFacilityAssignment ||
       showWorkAssignment ||
@@ -239,7 +243,8 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument &&
+  !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -274,7 +279,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -416,6 +421,23 @@
     </div>
   </div>
   }
+
+  <!-- Retrospective review (InterQual) section - Quality Management. cm-quality-management-
+       interqual-review lives inside the lazy-loaded CmQualityManagementModule, so it is loaded
+       via dynamic import()/ViewContainerRef (see loadInterQualPanel()) rather than a static
+       template reference - a static reference here would pull the QM feature's chunk into this
+       always-eager UiModule for every page in the app. The host is always in the DOM so the
+       ViewContainerRef is available the first time the status flips true; [hidden] toggles it
+       afterwards the same way showComments/showDocument do. The panel component is
+       self-contained (own header/title/close button/content), unlike Comments/Document which
+       need this template to supply their header. -->
+  <div
+    class="qm-interqual-panel-transition"
+    [class.qm-interqual-panel-transition--visible]="interQualVisible"
+    [hidden]="!interQualRendered"
+  >
+    <ng-container #interQualHost></ng-container>
+  </div>
 
   <!-- System Rule Functions section-->
   @if (showSysRuleFunctions) {

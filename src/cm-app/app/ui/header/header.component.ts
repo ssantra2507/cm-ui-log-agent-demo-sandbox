@@ -209,6 +209,13 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    * @param clickedIcon is the name of the icon clicked in header
    */
   public sidebarTogglerChange(clickedIcon: string): void {
+    // An invalid InterQual comment must not be hideable by switching to Favorites/Notifications
+    // either - this bypassed layout.component.ts's own interQualEnabled guard on
+    // onSidebarTogglerClicked() entirely, since it force-closes Comments/Document/Dashboards
+    // itself rather than going through that method's per-section checks.
+    if (this.sidebarCommentService.isInterQualCommentInvalid()) {
+      return;
+    }
     // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);

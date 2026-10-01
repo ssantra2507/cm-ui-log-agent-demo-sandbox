@@ -3,6 +3,7 @@ import {
   AfterContentInit,
   ChangeDetectorRef,
   Component,
+  ComponentRef,
   ElementRef,
   EventEmitter,
   HostListener,
@@ -12,6 +13,7 @@ import {
   Output,
   Renderer2,
   ViewChild,
+  ViewContainerRef,
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -78,7 +80,7 @@ import {
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
-import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
+import { CommentsObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
@@ -178,6 +180,37 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
+
+  /** Quality Management's Retrospective review (InterQual) sidebar section - the panel component
+   * itself owns all its state via SidebarCommentsService.getInterQualDetails(), so this only
+   * gates whether the section renders (mirrors showComments/showDocument). */
+  public showInterQual: boolean = false;
+
+  /** True while the InterQual panel's wrapping div is kept in the DOM. Stays true for
+   * INTERQUAL_PANEL_TRANSITION_MS past showInterQual going false so the closing CSS transition
+   * (interQualVisible dropping first) has time to play before [hidden] removes the div from
+   * layout - otherwise the panel would vanish instantly with no closing animation. */
+  public interQualRendered = false;
+  /** Drives the actual open/close transition (opacity/slide). Kept one animation frame behind
+   * interQualRendered on open so the browser paints the panel's hidden starting state before the
+   * transition to visible begins - flipping [hidden] and the transition class in the same change
+   * detection pass would make the enter transition jump straight to its end state instead of
+   * animating.
+   */
+  public interQualVisible = false;
+  private interQualHideTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Must match the CSS transition duration in sidebar.component.scss's
+   * .qm-interqual-panel-transition rule. */
+  private static readonly INTERQUAL_PANEL_TRANSITION_MS = 220;
+
+  /** Anchor for dynamically loading cm-quality-management-interqual-review (see
+   * loadInterQualPanel()) - it is never referenced statically in this template so that the
+   * lazy-loaded CmQualityManagementModule chunk it lives in isn't pulled into this always-eager
+   * component. */
+  @ViewChild('interQualHost', { read: ViewContainerRef }) private interQualHost?: ViewContainerRef;
+
+  private interQualPanelRef?: ComponentRef<unknown>;
+  private interQualPanelLoading = false;
 
 
   public showAssignmentRules: boolean = false;
@@ -368,6 +401,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.cmFunctions = new CareManagementFunctions();
     this.registerSidebarComments();
     this.registerSidebarDocument();
+    this.registerSidebarInterQual();
     this.registerSidebarDashboards();
     this.registerSidebarAssignmentRules();
     this.registerSidebarFacilityAssignment();
@@ -423,6 +457,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
 
     this.subSink.unsubscribe();
+    this.interQualPanelRef?.destroy();
+    if (this.interQualHideTimer) {
+      clearTimeout(this.interQualHideTimer);
+    }
   }
 
   /** Determine whether a favorite item has sub-fields
@@ -895,6 +933,82 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+  public registerSidebarInterQual(): void {
+    // toggleSidebarVisibility()/'sidebar-section-visible' is also what makes .side-bar's height
+    // track the patient header (layout.component.scss's `.sidebar-section-visible .left-
+    // container:has(cm-quality-management) + .side-bar` and friends) the same way it does for
+    // Favorites - a prior attempt skipped this call to dodge Comments-only CSS
+    // (.anchor/.error-section/.new-comment) that leaked in unscoped; that CSS is now scoped to
+    // .comments-template-section instead, so this call is safe again.
+    this.subSink.sink = this.sidebarCommentStatus.getInterQualSidebarStatus().subscribe((status: boolean) => {
+      this.showInterQual = status;
+      this.toggleSidebarVisibility(status);
+      this.animateInterQualPanel(status);
+    });
+    // The panel's own open/close decision (whether a row click should just show the sidebar or
+    // launch the CERMe modal first) lives inside InterqualReviewComponent, driven by this same
+    // getInterQualDetails() stream - but that only works once the component exists. On the very
+    // first click, it doesn't yet (it's lazy-loaded), and getInterQualDetails() is a plain
+    // Subject, not a BehaviorSubject, so a payload emitted before anyone is subscribed is lost
+    // for good, not just delayed. So this triggers the load and then re-delivers that specific
+    // payload once the panel's own subscription is live.
+    this.subSink.sink = this.sidebarCommentStatus.getInterQualDetails().subscribe((details) => {
+      if (typeof details !== 'string' && details?.physicianGroup && !this.interQualPanelRef) {
+        this.loadInterQualPanel(details);
+      }
+    });
+  }
+
+  /** Loads cm-quality-management-interqual-review the first time a row's Retrospective review is
+   * opened. Dynamic import keeps CmQualityManagementModule's lazy chunk out of the eager bundle
+   * this component (app-sidebar, always active) ships in - a static import/template reference
+   * would pull it in for every page. Created once and left alive for the rest of the session,
+   * same as Comments/Document (which are always instantiated, just hidden via [hidden]/@if).
+   * @param details the payload that triggered the load - re-delivered below since the panel's own
+   * constructor subscription wasn't live in time to receive the original emission.
+   */
+  private async loadInterQualPanel(details: InterQualObj): Promise<void> {
+    if (this.interQualPanelLoading || this.interQualPanelRef || !this.interQualHost) {
+      return;
+    }
+    this.interQualPanelLoading = true;
+    const { InterqualReviewComponent } = await import(
+      'src/cm-quality-management/quality-management/interqual/interqual-review.component'
+    );
+    this.interQualPanelRef = this.interQualHost.createComponent(InterqualReviewComponent);
+    this.interQualPanelLoading = false;
+    this.sidebarCommentStatus.setInterQualDetails(details);
+  }
+
+  /** Plays the InterQual panel's open/close transition. Opening renders the panel immediately in
+   * its hidden starting state, then flips it visible on the next animation frame so the browser
+   * has actually painted that starting state before the transition begins - without the extra
+   * frame, unhiding and applying the "visible" class in the same change-detection pass skips
+   * straight to the end state. Closing flips it invisible first and defers the actual [hidden]
+   * (which would otherwise cut the fade-out off mid-transition) until the transition has had time
+   * to finish.
+   * @param open true to play the open transition, false to play the close transition
+   */
+  private animateInterQualPanel(open: boolean): void {
+    if (this.interQualHideTimer) {
+      clearTimeout(this.interQualHideTimer);
+      this.interQualHideTimer = null;
+    }
+    if (open) {
+      this.interQualRendered = true;
+      this.interQualVisible = false;
+      requestAnimationFrame(() => {
+        this.interQualVisible = true;
+      });
+    } else {
+      this.interQualVisible = false;
+      this.interQualHideTimer = setTimeout(() => {
+        this.interQualRendered = false;
+        this.interQualHideTimer = null;
+      }, SidebarComponent.INTERQUAL_PANEL_TRANSITION_MS);
+    }
+  }
+
   public registerSidebarSysRuleFunctions(): void {
     this.subSink.sink = this.sidebarCommentStatus
       .getSysRuleFunctionsSidebarStatus()

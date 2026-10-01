@@ -401,6 +401,35 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+
+  public static MedicalRecords: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRE,
+    IDView: MidasFunctions.MRI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/qualitymanagement/medical-records/',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 9999,
+    GlobalReference: ['MIDFOC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
   // BLOOD BANK (Clinical Data Management group; QM arity/order — patientOID before encounterOID)
   public static BloodBank: CMModuleFunction = {
     IDEdit: MidasFunctions.BE,
@@ -1604,6 +1633,27 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Medical Records Entry',
+      FunctionCode: MidasFunctions.MRE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: false,
+      },
+    },
+    {
+      DisplayName: 'Medical Records Inquiry',
+      FunctionCode: MidasFunctions.MRI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: false,
+      },
+    },
+    {
       DisplayName: 'Neonatal Entry',
       FunctionCode: MidasFunctions.NNE,
       ClickAction: 'openPatientLookup',
@@ -2232,6 +2282,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          {
+            FunctionCode: MidasFunctions.MRE,
+          },
+          {
+            FunctionCode: MidasFunctions.MRI,
           },
         ],
         columnSection: 1,
