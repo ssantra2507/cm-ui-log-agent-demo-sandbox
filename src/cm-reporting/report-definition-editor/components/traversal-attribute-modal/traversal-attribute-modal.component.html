@@ -28,7 +28,7 @@
         @for (field of attributes(); track key(field); let i = $index) {
           <li class="attribute-row d-flex align-items-center justify-content-between">
             <sympl-tertiary-button
-              [text]="field.DisplayName + (isDefault(field) ? ' (default)' : '')"
+              [text]="field.DisplayName"
               size="sm"
               [attr.data-testid]="testIds.attribute + '-' + i"
               (click)="pick(field)"

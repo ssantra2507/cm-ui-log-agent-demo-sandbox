@@ -16,12 +16,10 @@
   padding: 1rem;
   box-sizing: border-box;
 
-  // Edge-to-edge divider under the title, same as criterion-modal.component.scss .popup-header.
+  // Title row; the edge-to-edge divider under it is a sympl-separator (.edge-separator).
   .popup-header {
     gap: 0.5rem;
-    margin: 0 -1rem;
-    padding: 0 1rem 1rem;
-    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+    padding-bottom: 1rem;
 
     .mainTitle {
       @include typography-content('headingsm', --alloy-alias-color-text-strong);
@@ -29,6 +27,11 @@
       flex: 1 1 auto;
       min-width: 0;
     }
+  }
+
+  // Cancel the section's 1rem side padding so the line runs edge to edge.
+  .edge-separator {
+    margin: 0 -1rem;
   }
 
   .dialog-body {

@@ -3,6 +3,7 @@
     <p class="mainTitle">{{ parameter ? 'Edit indicator' : 'Add indicator' }}</p>
     <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
   </header>
+  <sympl-separator type="horizontal" class="edge-separator"></sympl-separator>
 
   <div class="dialog-body">
     <div class="form-icon-wrapper pb-3">
@@ -79,7 +80,8 @@
       ></sympl-check-box>
     </div>
     <form [formGroup]="facilityForm" class="pb-2">
-      <div formArrayName="facilities">
+      <!-- Scrolls after ~3 rows: the shared .multiline-frame (styles.scss:623-631), as report-data-transfer.component.html:104. -->
+      <div formArrayName="facilities" class="multiline-frame">
         <cm-dictionarymultr
           dictionary="Facility"
           fgName="facilities"

@@ -15,11 +15,9 @@
   padding: 1rem;
   box-sizing: border-box;
 
-  // Edge-to-edge divider under the title (prototype ReportDefinitionPage.tsx:983-990); negative margin cancels the 1rem padding.
+  // Title row; the edge-to-edge divider under it is a sympl-separator (.edge-separator).
   .popup-header {
-    margin: 0 -1rem;
-    padding: 0 1rem 1rem;
-    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+    padding-bottom: 1rem;
   }
 
   .popup-header .mainTitle {
@@ -28,6 +26,11 @@
   }
 
   // The chooser (field navigator / formula list) takes the spare height; footer stays at the bottom.
+  // Cancel the section's 1rem side padding so the line runs edge to edge.
+  .edge-separator {
+    margin: 0 -1rem;
+  }
+
   .dialog-body {
     display: flex;
     flex-direction: column;
@@ -125,13 +128,6 @@
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
   }
 
-  .ask-badge {
-    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
-    padding: 0.25rem 0.75rem;
-    border: 1px dashed var(--alloy-alias-color-border-default);
-    border-radius: 4px;
-    background: var(--alloy-alias-color-background-default);
-  }
 
   // Global label padding and checkbox input leak into sympl-check-box; same fix as infection-ctrl/general/general.component.scss:20-35.
   ::ng-deep sympl-check-box .sympl-checkbox__label {

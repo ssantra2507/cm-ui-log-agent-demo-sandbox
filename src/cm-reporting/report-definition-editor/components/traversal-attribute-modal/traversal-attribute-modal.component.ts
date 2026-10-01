@@ -20,6 +20,7 @@ import {
   fieldKey,
   isTraversable,
   MAX_TRAVERSAL_LEVELS,
+  sortAttributes,
   THIRD_LEVEL_TRAVERSAL_WARNING,
 } from '../../services/field-tree';
 
@@ -84,7 +85,7 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
   );
   readonly attributes = computed<ReporTrackDataSourceField[]>(() => {
     const needle = this.term().trim().toLowerCase();
-    const fields = this.current()?.Fields ?? [];
+    const fields = sortAttributes(this.current()?.Fields ?? []);
     return needle ? fields.filter((f) => (f.DisplayName ?? '').toLowerCase().includes(needle)) : fields;
   });
 
@@ -158,10 +159,6 @@ export class TraversalAttributeModalComponent implements OnInit, OnDestroy {
     }
     this.confirmed.emit(chain);
     this.bsModalRef.hide();
-  }
-
-  isDefault(field: ReporTrackDataSourceField): boolean {
-    return !!field?.DefaultField;
   }
 
   onSearch(event: Event): void {

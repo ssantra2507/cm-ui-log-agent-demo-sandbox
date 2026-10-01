@@ -140,7 +140,13 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     if (unique) {
       return unique;
     }
-    const message = Utilities.validationError(this.form.controls[name], label, this.submitted());
+    const control = this.form.controls[name];
+    // Required only after Apply: validationError's required fallback ignores `submitted` (utilities.ts:365-366).
+    if (!this.submitted() && control.hasError('required')) {
+      return '';
+    }
+    // Empty label: the required message reads just "Required" (utilities.ts:246).
+    const message = Utilities.validationError(control, '', this.submitted());
     return typeof message === 'string' ? message : '';
   }
 
