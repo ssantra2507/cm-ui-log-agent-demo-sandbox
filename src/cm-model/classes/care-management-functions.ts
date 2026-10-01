@@ -1463,6 +1463,31 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * Role Definition — legacy SystemManager/UserDefinition.vb with Context.Role
+   * (MainMDI/GetFormInstance.vb:620, `Case "ROLEDF"`).
+   *
+   * Implemented as a context-aware extension of UserDefinitionComponent rather than a separate component.
+   * The component detects context from functionCode: ROLEDF → 'R', DP → 'U'. Same route pattern as
+   * UserDefinition (list + detail), same System-level feature, same pill/routing mechanics.
+   *
+   * Like UserDefinition, there is no Inquiry sibling (no ROLEDEFI) — read-only is driven by the GET
+   * payload's `LockMessage`.
+   */
+  public static RoleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.ROLEDF,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/role-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.ROLEDF],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static MessageBoard: CMModuleFunction = {
     IDEdit: MidasFunctions.MBALL,
     FeatureLevel: FeatureLevel.System,
@@ -2865,6 +2890,17 @@ export class CareManagementFunctions {
       DisplayName: 'User Definition',
       FunctionCode: MidasFunctions.DP,
       ClickAction: 'openDefaultRouteFunction',
+    },
+    // Role Definition (ROLEDF). Shares the same justification as User Definition above:
+    // `isFunctionSupported(ROLEDF)` must be true or navigation fails; Favorites requires this entry to
+    // render items (CF-023); mega-menu leaf resolves DisplayName from here.
+    //
+    // No Inquiry counterpart — like DP, ROLEDF is the only code (see CMFunctionsTree.RoleDefinition).
+    // Implemented as a context-aware extension of UserDefinitionComponent.
+    {
+      DisplayName: 'Role Definition',
+      FunctionCode: MidasFunctions.ROLEDF,
+      ClickAction: 'openDefaultRouteFunction',
     }
   ];
 
@@ -3393,16 +3429,20 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.SD,
         DisplayName: 'System/User Securities',
         icon: 'si-shield',
-        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT, MidasFunctions.DP],
+        AlternateFunctionCodes: [MidasFunctions.SCM, MidasFunctions.CS, MidasFunctions.ROLEMT, MidasFunctions.DP, MidasFunctions.ROLEDF],
         SubMenus: [
-          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code, and
-          // Role Definition (ROLEDF, 18.22) will add a third leaf here rather than becoming an alternate
-          // of this one: the two are different screens over the same UserDefn record.
+          // Role Definition (18.22). Its own leaf, with no alternates — ROLEDF is the form's only code.
+          // Implemented as a context-aware extension of UserDefinitionComponent, but kept as a separate
+          // mega-menu entry so users can navigate to role vs. user management independently.
           {
-            FunctionCode: MidasFunctions.DP,
+            FunctionCode: MidasFunctions.ROLEDF,
           },
           {
             FunctionCode: MidasFunctions.ROLEMT,
+          },
+          // User Definition (18.20). Its own leaf, with no alternates — DP is the form's only code.
+          {
+            FunctionCode: MidasFunctions.DP,
           },
           {
             FunctionCode: MidasFunctions.SD,
@@ -3458,6 +3498,14 @@ export class CareManagementFunctions {
             AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
             DisplayName: 'Patient Encounter Management',
           },
+          /*
+           * NHSN Recomputation (18.31) is a sibling leaf here, matching the UX prototype's Patient Data
+           * Management column. No NHSN alternate on the group node: in `MenuService.traverseCMFunctionForAccess`
+           * a group is kept while any SubMenu survives, so an NHSN-only user keeps the group through this leaf.
+           */
+          {
+            FunctionCode: MidasFunctions.NHSN,
+          },
         ],
       },
       /*
@@ -3473,11 +3521,6 @@ export class CareManagementFunctions {
        *
        * One submenu entry and no alternates: DJB is the screen's only function code — its two tabs are two
        * views of one permission, not two functions.
-       */
-      /*
-       * NHSN Recomputation (18.31) is a leaf here too (D-6). No NHSN alternate on the group node: in
-       * `MenuService.traverseCMFunctionForAccess` a group without its own code is removed only when its
-       * SubMenus also end up empty, so an NHSN-only user keeps the group through the surviving NHSN leaf.
        */
       {
         FunctionCode: MidasFunctions.DJB,
@@ -3496,9 +3539,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.MPS,
-          },
-          {
-            FunctionCode: MidasFunctions.NHSN,
           },
         ],
       },

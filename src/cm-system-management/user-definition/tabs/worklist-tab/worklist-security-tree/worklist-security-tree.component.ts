@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { SystemSecurityTreeComponent } from 'src/cm-core/system-security/cm-system-security-tree/system-security-tree.component';
 import { UserDefnSystemSecurity, UserDefnTreeNodeDefinition } from 'src/cm-model/user-definition';
+import { SystemSecurityTreeComponent } from '../../system-tab/system-security-tree/system-security-tree.component';
 
 /**
  * Worklist permission tree.

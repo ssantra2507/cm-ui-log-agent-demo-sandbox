@@ -203,7 +203,8 @@ export interface UserDefnRecord extends IDEntity {
   CommCaseMgmtRestrictions: UserDefnCommCaseMgmtRestriction[];
   /** Populated only in the Role context (18.22 Role Definition); carried so it is never dropped. */
   RoleUsers: UserDefnRoleUser[];
-  Context: number;
+  /** Context: 'U' = User, 'R' = Role. Distinguishes User Definition from Role Definition records. */
+  Context: 'U' | 'R';
   Product: string;
   DateCopyrightLastDisplayed: string;
   FailedLoginAttempts: string;
@@ -303,6 +304,20 @@ export interface UserDefinitionTabDescriptor {
  */
 export const USER_DEFINITION_TABS: readonly UserDefinitionTabDescriptor[] = [
   { id: UserDefinitionTabId.User, label: 'User' },
+  { id: UserDefinitionTabId.System, label: 'System' },
+  { id: UserDefinitionTabId.Facilities, label: 'Facilities' },
+  { id: UserDefinitionTabId.Payers, label: 'Payers' },
+  { id: UserDefinitionTabId.Indicators, label: 'Indicators/Focus' },
+  { id: UserDefinitionTabId.Worklist, label: 'Worklist' },
+  { id: UserDefinitionTabId.EmailGroups, label: 'E-mail Groups' },
+] as const;
+
+/**
+ * Role Definition uses the same tabs as User Definition, but Tab 1 is labeled "Users" instead of "User".
+ * Since the TabId enum values must be unique, we alias UserDefinitionTabId.User as "Users" in the descriptor.
+ */
+export const ROLE_DEFINITION_TABS: readonly UserDefinitionTabDescriptor[] = [
+  { id: UserDefinitionTabId.User, label: 'Users' },
   { id: UserDefinitionTabId.System, label: 'System' },
   { id: UserDefinitionTabId.Facilities, label: 'Facilities' },
   { id: UserDefinitionTabId.Payers, label: 'Payers' },

@@ -1,18 +1,12 @@
 /*
- * The five shared System-Manager security components. Built once for User Definition (18.20) and reused
- * unchanged by Role Definition (18.22) — six of that form's seven tabs are these components.
+ * Shared permission-access-grid component - base implementation for grids with multiple permission columns.
  *
- * `cm-permission-access-grid` is exported too because it is the implementation the Facilities and Payers
- * grids share; a future permission grid with a different column set configures it directly rather than
- * copying either wrapper.
+ * This is the only component that truly belongs in cm-core/system-security. The specific grid implementations
+ * (facility, payer, access) and tree components have been moved to user-definition tabs where they're
+ * actually used.
  *
- * Kept as its own barrel rather than being added to `src/cm-core/public_api.ts`: that barrel exports the
- * `CmCoreModule` NgModule and the layout pair, and these are standalone components a consumer imports
- * individually.
+ * This permission-access-grid component is kept here because:
+ * 1. It's the shared base implementation that facility/payer grids delegate to
+ * 2. Future permission grids with different column sets can configure it directly
  */
-export * from './cm-access-grid/access-grid.component';
-export * from './cm-facility-access-grid/facility-access-grid.component';
-export * from './cm-payer-access-grid/payer-access-grid.component';
 export * from './cm-permission-access-grid/permission-access-grid.component';
-export * from './cm-system-security-tree/system-security-tree.component';
-export * from './cm-worklist-security-tree/worklist-security-tree.component';

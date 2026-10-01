@@ -3,13 +3,8 @@
   [formGroup]="theForm"
   [attr.data-testid]="testIds.root"
 >
-  <!-- <div class="row">
-    <div class="col-md-12 basic-info-helper">
-      <span class="text-nowrap">* Asterisks indicate required fields.</span>
-      <span class="ms-3">Edits are not saved until you either 'Save' or 'Save &amp; close'.</span>
-    </div>
-  </div> -->
-
+  @if (context === 'U') {
+  <!-- User context: Privacy Profile, Email, Roles, Dashboards -->
   <div class="user-definition-section user-definition-top-section">
     <div class="row align-items-end">
       <div class="col-md-3 form-icon-wrapper">
@@ -23,6 +18,10 @@
           [readonly]="isInquiry"
           [attr.data-testid]="testIds.privacyProfile"
         ></cm-dictionary>
+        <!-- Matches E-mail's error slot below only when it's actually showing, so the WHOLE row (this field, the checkboxes) grows together with it instead of just the E-mail column. Empty/absent otherwise, so the default (no-error) row stays as tight as the design. -->
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
+        }
       </div>
       <div class="col-md-3">
         <label for="emailAddress" class="pb-1">E-mail Address</label>
@@ -38,23 +37,33 @@
         }
       </div>
       <!-- Shared inline checkbox from user-definition.component.scss, same fix as the header's Locked Out. -->
-      <div class="col-auto user-definition-checkbox">
-        <input
-          type="checkbox"
-          id="canChangePassword"
-          formControlName="AllowUserToChangePassword"
-          [attr.data-testid]="testIds.canChangePassword"
-        />
-        <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
+      <div class="col-auto">
+        <div class="user-definition-checkbox">
+          <input
+            type="checkbox"
+            id="canChangePassword"
+            formControlName="AllowUserToChangePassword"
+            [attr.data-testid]="testIds.canChangePassword"
+          />
+          <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
+        </div>
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
+        }
       </div>
-      <div class="col-auto user-definition-checkbox">
-        <input
-          type="checkbox"
-          id="patientLevelSecurity"
-          formControlName="PatientLvlSecurity"
-          [attr.data-testid]="testIds.patientLevelSecurity"
-        />
-        <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+      <div class="col-auto">
+        <div class="user-definition-checkbox">
+          <input
+            type="checkbox"
+            id="patientLevelSecurity"
+            formControlName="PatientLvlSecurity"
+            [attr.data-testid]="testIds.patientLevelSecurity"
+          />
+          <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+        </div>
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
+        }
       </div>
     </div>
   </div>
@@ -91,4 +100,40 @@
       </div>
     </div>
   </div>
+  } @else {
+  <!-- Role context: Users assigned to this role + Dashboards -->
+  <div class="row">
+    <div class="col-md-6">
+      <div class="user-definition-section user-definition-top-section">
+        <cm-access-grid
+          label="Users"
+          itemLabel="User"
+          searchPlaceholder="Search users"
+          [showAllToggle]="false"
+          [items]="users"
+          [selectedOIDs]="selectedUserOIDs"
+          [disabled]="isInquiry"
+          [testId]="testIds.roles"
+          (selectedOIDsChange)="onUsersChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="user-definition-section user-definition-top-section">
+        <!-- Dashboards for Role context (legacy: UserDefinition.vb:3092 adds grdDashboards to tpRole) -->
+        <cm-access-grid
+          label="Dashboard access"
+          itemLabel="Dashboard"
+          searchPlaceholder="Search dashboards"
+          [showAllToggle]="false"
+          [items]="dashboards"
+          [selectedOIDs]="selectedDashboardOIDs"
+          [disabled]="isInquiry"
+          [testId]="testIds.dashboards"
+          (selectedOIDsChange)="onDashboardsChange($event)"
+        ></cm-access-grid>
+      </div>
+    </div>
+  </div>
+  }
 </div>

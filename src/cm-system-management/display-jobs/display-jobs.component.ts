@@ -538,6 +538,14 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
    *    carries it; navigating without it would open a *new* user, and the lock check on the way in would be
    *    handed 0 (CF-024). A row with no `UserOID` is refused with a reason rather than navigating to 0.
    */
+  /**
+   * Opens **Message Queue** (18.38) — the title-row link gated on `ERR` (see `canOpenMessageQueue`).
+   * No OID to carry, unlike `onOpenUserDefinition`: the screen takes only the function code.
+   */
+  protected onOpenMessageQueue(): void {
+    this.router.navigate([`/message-queue/${MidasFunctions.ERR}`]);
+  }
+
   protected onOpenUserDefinition(session: DisplayJobsUserRow): void {
     const userOID = session?.UserOID ?? 0;
     if (userOID <= 0) {
