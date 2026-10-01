@@ -1868,7 +1868,7 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Focus Definition',
+      DisplayName: 'Focus Study Definition',
       FunctionCode: MidasFunctions.FD,
       // Opens the Focus Study Definition listing page in a pill instead of the lookup modal.
       // `LookupOptions.ReadOnly` is deliberately dropped with the modal: it made the lookup filter
@@ -2439,7 +2439,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.FD,
         DisplayName: 'Form Designer',
-        icon: 'si-brush',
+        icon: 'si-square-pen',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.FD,

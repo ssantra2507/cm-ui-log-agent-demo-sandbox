@@ -8,7 +8,7 @@ export class constantRDE {
   static UserFieldDefinition = 'User Field Definition';
   static FocusDefnRisk = 'FocusDefnRisk';
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';
-  static FocusDefinition = 'Focus Definition';
+  static FocusDefinition = 'Focus Study Definition';
   static FocusDefnPatRelations = 'FocusDefnPatRelations';
   static DuplicateMessage = ' is an existing Remote Data Entry name. Use another name.';
   static Name = 'Name';
@@ -87,7 +87,7 @@ export class constantNumber {
 
 export class constantFocusDefinition {
   static FocusDefinitionToolTip =
-    'To select an existing Focus Definition, click the ellipsis button and select the Focus Definition you want to edit. To add a new Focus Definition, click the Add button and enter a name for the Focus Study. ';
+    'To select an existing Focus Study Definition, click the ellipsis button and select the Focus Study Definition you want to edit. To add a new Focus Study Definition, click the Add button and enter a name for the Focus Study. ';
   static PrimaryLabel = 'Focus';
   static SecondaryLabel = 'Name';
   static missedTypewarningmsg =
@@ -179,7 +179,7 @@ export class warningMessages {
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
-  static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
+  static computaionChangeWarning = ' for a new Focus Study Definition. Save the Focus Study Definition first';
   static nonDraftModeWarning =
     'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
@@ -239,7 +239,7 @@ export const defTypeArray = {
   // No `FDI` row: this map is keyed by the **route's** function code (see `setBreadCrumbValues`), and
   // `FDI` is Focus Definition *Import* — it never routes to a screen. Read-only Focus Definition routes
   // as `FD` and carries its mode on a flag.
-  FD: 'Focus Definition',
+  FD: 'Focus Study Definition',
 };
 export interface theDataInterface {
   OID?: number;
