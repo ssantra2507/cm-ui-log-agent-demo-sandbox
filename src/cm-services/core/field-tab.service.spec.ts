@@ -194,11 +194,83 @@ describe('FieldTabService', () => {
         it(`accepts a dictionary term on ${responseType}`, () => {
           expect(dictionaryFor(responseType, { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
         });
+        it(`accepts a DataVision dictionary (OID 0, named) on ${responseType}`, () => {
+          // Bug 1765555 — e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: DictionaryNo 2581 isn't in `^MIDIC(0`, so the
+          // term arrives with `OID: 0`. Legacy counts a Name as populated (`Focus/UserFormDefinition.vb:7667`).
+          expect(dictionaryFor(responseType, { OID: 0, Name: 'ANTIBIOTICS', Code: '' })?.valid).toBeTrue();
+        });
+        it(`objects to an explicitly empty term (OID 0, no Name) on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+        });
+        it(`objects to null on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, null)?.hasError('required')).toBeTrue();
+        });
       }
 
       it('leaves a response type with no dictionary alone', () => {
         // Same reason as CategoricalSourceField: every row carries this control, dictionary type or not.
         expect(dictionaryFor('DATE', '')?.valid).toBeTrue();
+      });
+
+      it('keeps a loaded DataVision definition valid, so Preview is not blocked by its save-first gate', () => {
+        // Bug 1765555 regression guard: a merge once put `CMValidators.dictionaryRequiredValidator` back
+        // in place of `midicDictionaryRequired`. It rejects every `OID: 0`, so the untouched form loaded
+        // invalid and Preview stopped at "One or more problems found".
+        const form = dictionaryFor('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+
+        expect(form?.errors).toBeNull();
+      });
+
+      it('re-checks when the row switches from a dictionary-free type to a dictionary-backed one', () => {
+        const form = service.populateFieldTable(null);
+        form.get('MidicDictionary')?.setValue('');
+        expect(form.get('MidicDictionary')?.valid).toBeTrue();
+
+        form.patchValue({ ResponseValidation: { Name: 'SELECT MULTIPLE' } });
+        form.get('MidicDictionary')?.updateValueAndValidity();
+
+        expect(form.get('MidicDictionary')?.hasError('required')).toBeTrue();
+      });
+    });
+
+    /**
+     * `midicDictionaryRequired` — the type-independent half of `MidicDictionary`'s validation (Bug 1765555).
+     * Exercised on a DATE row so `dictionaryRequiredForDictionaryTypes` stays out of the way and every result
+     * below is this validator's alone.
+     */
+    describe('MidicDictionary validator (Bug 1765555)', () => {
+      const dictControlFor = (term: unknown) => {
+        const form = service.populateFieldTable(null);
+        form.patchValue({ ResponseValidation: { Name: 'DATE' } });
+        form.get('MidicDictionary')?.setValue(term);
+        return form.get('MidicDictionary');
+      };
+
+      it('is invalid when OID is 0 and Name is empty — no dictionary at all', () => {
+        expect(dictControlFor({ OID: 0, Name: '' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is invalid when OID is the string "0" and Name is missing', () => {
+        // `+term.OID` — the API can hand the OID back as a string.
+        expect(dictControlFor({ OID: '0' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is valid when OID is 0 but Name is set — DataVision dictionary', () => {
+        // e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: {OID: 0, Name: 'ANTIBIOTICS'}, DictionaryNo 2581
+        expect(dictControlFor({ OID: 0, Name: 'ANTIBIOTICS' })?.valid).toBeTrue();
+      });
+
+      it('is valid when OID is positive — standard MIDIC dictionary', () => {
+        expect(dictControlFor({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds a plain empty string (initial state before row data loads)', () => {
+        // The control starts as ''; the validator must not fail that — it applies only to object terms.
+        expect(dictControlFor('')?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds null', () => {
+        expect(dictControlFor(null)?.valid).toBeTrue();
       });
     });
   });

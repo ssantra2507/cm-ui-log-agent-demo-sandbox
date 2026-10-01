@@ -1644,7 +1644,15 @@ export class FormDefinitionComponent
     // `invalid` is asked alongside `dirty` because the two come apart here: `addRow()` deliberately
     // does not dirty the form (the new row is not an edit until the user names it), so a clean-but-
     // invalid definition is one click away and used to sail straight past every gate.
-    if (this.theForm?.dirty || this.theForm?.invalid || this.isNewFormSlot) {
+    //
+    // The pill's `isDirty` is asked as well because `theForm.dirty` does not survive a pill switch: the
+    // restore path (`setFormFromSession` / `getDataFromStorage`) rebuilds the form with `setValue`, which
+    // leaves it pristine, and this component's `ngAfterViewInit` never reaches the base `setFormStatus`
+    // that would re-mark it. The pill flag is what draws the footer's unsaved-changes icon and is
+    // cleared only by a successful save (`saveAndContinueMessage`), so without it an edited definition
+    // switched away and back opened the preview against the server's pre-edit copy, unsaved.
+    const pillDirty = !!this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty');
+    if (this.theForm?.dirty || pillDirty || this.theForm?.invalid || this.isNewFormSlot) {
       this.saveForm(true, true);
       return;
     }
