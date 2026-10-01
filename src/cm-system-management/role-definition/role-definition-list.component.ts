@@ -192,43 +192,45 @@ export class RoleDefinitionListComponent
   }
 
   /**
-   * Opens the detail form for a brand-new role (`RoleOID` 0). `new` is a per-click nonce (same rationale
-   * as `duplicateRole`'s `dup`): without it, every New click lands on the same `UserOID=0` route/pill key,
-   * so a second New click re-opened (and silently discarded unsaved edits in) the first New pill instead
-   * of opening its own.
+   * Opens the detail form for a brand-new role. `new-<nonce>` rides the `UserOID` path segment itself
+   * (not a query or matrix param — see `duplicateRole` below for why) as a per-click nonce: without it,
+   * every New click would land on the same route/pill key, so a second New click would re-open (and
+   * silently discard unsaved edits in) the first New pill instead of opening its own.
+   * `UserDefinitionComponent.ngOnInit` parses this segment back out (`/^new-(\d+)$/`) — Role Definition's
+   * detail route delegates straight to that shared component.
    */
   protected createRole(): void {
     this.saveDataToSessionStorage();
-    void this.router.navigate([
-      '/role-definition',
-      this.functionCode,
-      0,
-      { new: ++RoleDefinitionListComponent.createNonce },
-    ]);
+    void this.router.navigate(['/role-definition', this.functionCode, `new-${++RoleDefinitionListComponent.createNonce}`]);
   }
 
   /**
-   * Starts a Duplicate: a new record (`RoleOID` 0) pre-populated from `copyFrom`. The detail component
-   * applies legacy's exact `dicCopyFrom_Validated` field list — the row action only names the source.
+   * Starts a Duplicate: a new record pre-populated from `copyFrom`. The detail component applies
+   * legacy's exact `dicCopyFrom_Validated` field list — the row action only names the source.
+   *
+   * `dup-<copyFromOID>-<nonce>` rides the `UserOID` path segment itself, as plain path text rather than
+   * a query param (`?copyFrom=`) or a matrix param (`;copyFrom=`):
+   * - A query param is stripped off `router.url` before `OpenComponent.getOrInitializePill`'s pill-route
+   *   comparison, which left Create and Duplicate (both landing on the same bare OID) with an identical
+   *   stripped route — Duplicate silently took over Create's already-open pill.
+   * - A matrix param survives that strip, but does NOT survive the footer's own
+   *   `router.navigate([<the-whole-stored-route-as-one-string>])` call when a pill is reopened: Angular
+   *   percent-encodes the `;` instead of matrix-parsing it, so the nonce is lost on revisit and a second,
+   *   disconnected pill gets minted (the original is left stranded, its session data unreachable).
+   * A plain path segment has neither problem — it round-trips through every navigation call exactly like
+   * an OID digit does. `UserDefinitionComponent.ngOnInit` parses it back out (`/^dup-(\d+)-(\d+)$/`).
+   *
+   * The nonce itself is still a per-click counter, not derived from `roleOID`: two Duplicate clicks on
+   * the SAME source role (e.g. the first left unsaved, the user went back to the list, and duplicated it
+   * again) must still land on two independent pills, not reopen the first one.
    */
   protected duplicateRole(roleOID: number, event: Event): void {
     event.stopPropagation();
     this.saveDataToSessionStorage();
-    // Matrix param (`;copyFrom=`), not a query param: `OpenComponent.getOrInitializePill` matches an
-    // existing pill by `route` BEFORE componentKey, and that route is `router.url` with the query string
-    // stripped — so a query param left Create and Duplicate (both `UserOID` 0) with the identical stripped
-    // route, and Duplicate silently took over Create's already-open pill instead of opening its own.
-    // A matrix param is part of the path segment itself, so it survives that strip and keeps the routes
-    // (and therefore the pills) distinct.
-    //
-    // `dup` is a per-click nonce, not derived from `roleOID`: two Duplicate clicks on the SAME source
-    // role (e.g. the first left unsaved, the user went back to the list, and duplicated it again) must
-    // still land on two independent pills, not reopen the first one.
     void this.router.navigate([
       '/role-definition',
       this.functionCode,
-      0,
-      { copyFrom: roleOID, dup: ++RoleDefinitionListComponent.duplicateNonce },
+      `dup-${roleOID}-${++RoleDefinitionListComponent.duplicateNonce}`,
     ]);
   }
 

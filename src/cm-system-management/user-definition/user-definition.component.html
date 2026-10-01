@@ -120,7 +120,9 @@
               </div>
               <div class="user-definition__grid-error user-definition__grid-error--password">
                 @if (hasError(headerForm.get('Password'))) {
-                <span class="text-invalid pt-1">{{ validationError(headerForm.get('Password'), 'Password') }}</span>
+                <span class="text-invalid user-definition__field-invalid-info">{{
+                  validationError(headerForm.get('Password'), 'Password')
+                }}</span>
                 }
               </div>
 
@@ -177,15 +179,9 @@
                 <sympl-tertiary-button
                   icon="si-pause"
                   text="Deactivate"
+                  [disabled]="isDeactivated()"
                   (click)="onDeactivate()"
                   [attr.data-testid]="testIds.deactivate"
-                ></sympl-tertiary-button>
-                } @else if (isDeactivated() && !isInquiryMode && !isNewRecord) {
-                <sympl-tertiary-button
-                  icon="si-play"
-                  text="Activate"
-                  (click)="onActivate()"
-                  [attr.data-testid]="testIds.activate"
                 ></sympl-tertiary-button>
                 }
               </div>

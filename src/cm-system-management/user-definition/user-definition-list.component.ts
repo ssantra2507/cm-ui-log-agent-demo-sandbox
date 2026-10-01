@@ -200,40 +200,44 @@ export class UserDefinitionListComponent
   }
 
   /**
-   * Opens the detail form for a brand-new user (`UserOID` 0). `new` is a per-click nonce (same rationale
-   * as `duplicateUser`'s `dup`): without it, every New click lands on the same `UserOID=0` route/pill key,
-   * so a second New click re-opened (and silently discarded unsaved edits in) the first New pill instead
-   * of opening its own.
+   * Opens the detail form for a brand-new user. `new-<nonce>` rides the `UserOID` path segment itself
+   * (not a query or matrix param — see `duplicateUser` below for why) as a per-click nonce: without it,
+   * every New click would land on the same route/pill key, so a second New click would re-open (and
+   * silently discard unsaved edits in) the first New pill instead of opening its own.
+   * `UserDefinitionComponent.ngOnInit` parses this segment back out (`/^new-(\d+)$/`).
    */
   protected createUser(): void {
     this.saveDataToSessionStorage();
-    void this.router.navigate([
-      '/user-definition',
-      this.functionCode,
-      0,
-      { new: ++UserDefinitionListComponent.createNonce },
-    ]);
+    void this.router.navigate(['/user-definition', this.functionCode, `new-${++UserDefinitionListComponent.createNonce}`]);
   }
 
   /**
-   * Starts a Duplicate: a new record (`UserOID` 0) pre-populated from `copyFrom`. The detail component
-   * applies legacy's exact `dicCopyFrom_Validated` field list — the row action only names the source.
+   * Starts a Duplicate: a new record pre-populated from `copyFrom`. The detail component applies
+   * legacy's exact `dicCopyFrom_Validated` field list — the row action only names the source.
+   *
+   * `dup-<copyFromOID>-<nonce>` rides the `UserOID` path segment itself, as plain path text rather than
+   * a query param (`?copyFrom=`) or a matrix param (`;copyFrom=`):
+   * - A query param is stripped off `router.url` before `OpenComponent.getOrInitializePill`'s pill-route
+   *   comparison, which left Create and Duplicate (both landing on the same bare OID) with an identical
+   *   stripped route — Duplicate silently took over Create's already-open pill.
+   * - A matrix param survives that strip, but does NOT survive the footer's own
+   *   `router.navigate([<the-whole-stored-route-as-one-string>])` call when a pill is reopened: Angular
+   *   percent-encodes the `;` instead of matrix-parsing it, so the nonce is lost on revisit and a second,
+   *   disconnected pill gets minted (the original is left stranded, its session data unreachable).
+   * A plain path segment has neither problem — it round-trips through every navigation call exactly like
+   * an OID digit does. `UserDefinitionComponent.ngOnInit` parses it back out (`/^dup-(\d+)-(\d+)$/`).
+   *
+   * The nonce itself is still a per-click counter, not derived from `userOID`: two Duplicate clicks on
+   * the SAME source user (e.g. the first left unsaved, the user went back to the list, and duplicated it
+   * again) must still land on two independent pills, not reopen the first one.
    */
   protected duplicateUser(userOID: number, event: Event): void {
     event.stopPropagation();
     this.saveDataToSessionStorage();
-    // Matrix param (`;copyFrom=`), not a query param — see role-definition-list.component.ts's
-    // duplicateRole for why: a query param left Create and Duplicate (both `UserOID` 0) with the same
-    // stripped route, so Duplicate silently took over Create's already-open pill.
-    //
-    // `dup` is a per-click nonce, not derived from `userOID`: two Duplicate clicks on the SAME source
-    // user (e.g. the first left unsaved, the user went back to the list, and duplicated it again) must
-    // still land on two independent pills, not reopen the first one.
     void this.router.navigate([
       '/user-definition',
       this.functionCode,
-      0,
-      { copyFrom: userOID, dup: ++UserDefinitionListComponent.duplicateNonce },
+      `dup-${userOID}-${++UserDefinitionListComponent.duplicateNonce}`,
     ]);
   }
 

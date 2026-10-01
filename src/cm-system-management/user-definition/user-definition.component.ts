@@ -241,17 +241,14 @@ export class UserDefinitionComponent
    */
   private newPassword: string | null = null;
 
-  /** True after Deactivate, so the footer offers the reactivation affordance instead. */
-  protected readonly showActivateHint = signal(false);
-
   /**
    * True only while this record has never been saved. `UserDefnGet(0)` allocates a real, non-zero OID for
    * a brand-new record too (see {@link loadUser}'s doc comment) — legacy's own Add path takes the lock the
    * same way an existing row does — so `userOID > 0` cannot tell "new" apart from "existing". A blank
    * `UserID` on load sets {@link isDeactivated} `true` for both a genuinely deactivated existing user AND
-   * an unsaved new one (:3282-3288's test is symmetric), which otherwise leaks the Activate affordance —
-   * "type a User ID back in" — onto a record that was never active to begin with. Flips to `false` the
-   * first time a save succeeds (see {@link afterSave}).
+   * an unsaved new one (:3282-3288's test is symmetric) — distinguishing the two matters for
+   * {@link logAccessOnSave}'s Create/Modify test. Flips to `false` the first time a save succeeds (see
+   * {@link afterSave}).
    */
   protected isNewRecord = false;
 
@@ -282,19 +279,22 @@ export class UserDefinitionComponent
   );
 
   /**
-   * Deactivate is offered only for a saved, currently-active record in edit mode. Legacy's
-   * `btnAddActDeact` shows "Deactivate" only once `dicDesc.OID <> 0` (:3632-3638) and disables it outright
-   * on an already-deactivated record (:3288). A `computed()`, not a getter — the standards forbid a
-   * template-bound getter doing real work.
+   * Deactivate is offered for any saved record in edit mode — including an already-deactivated one.
+   * Legacy's `btnAddActDeact` shows "Deactivate" once `dicDesc.OID <> 0` (:3632-3638) and, on an
+   * already-deactivated record, **disables** it rather than hiding it (`btnAddActDeact.Enabled = False`,
+   * :3288-3289) — the button stays visible, just inert. {@link isDeactivated} drives that `disabled`
+   * state directly in the template rather than being folded into this visibility check, so the two match
+   * legacy's own Visible/Enabled split instead of collapsing both into one hide/show condition.
+   * A `computed()`, not a getter — the standards forbid a template-bound getter doing real work.
+   *
+   * Reads {@link isDeactivated} unconditionally first purely as a reactivity anchor — same reasoning as
+   * `pageTitle`/`isPasswordRequired` below: `userOID`/`isInquiryMode` are plain fields, not signals, so a
+   * `computed()` reading only those two would never re-track and would stay stuck at whatever it first
+   * evaluated to (typically `false`, before `loadUser()` resolves) for the rest of the record's lifetime.
    */
   protected readonly showDeactivate = computed(() => {
-    // Read isDeactivated() unconditionally first — same reasoning as pageTitle/isPasswordRequired above.
-    // `userOID` is a plain field, so on a brand-new record the very first evaluation runs with userOID
-    // still 0 (before loadUser() resolves); `&&` short-circuiting there would skip this call entirely,
-    // and a computed() never re-tracks a signal it didn't read on a given run — leaving this permanently
-    // stuck at false even after isDeactivated later flips on save.
-    const deactivated = this.isDeactivated();
-    return !this.isInquiryMode && this.userOID > 0 && !deactivated;
+    this.isDeactivated();
+    return !this.isInquiryMode && this.userOID > 0;
   });
 
   /**
@@ -464,8 +464,17 @@ export class UserDefinitionComponent
 
   /**
    * Control name -> tab index, so `processInvalidSave` can name the offending tab and switch to it.
-   * Header controls map to index 0: the header is always visible, so landing on the first tab is the
-   * closest thing to "where the bad field is".
+   *
+   * Header controls deliberately do **not** map onto tab index 0 (or any tab): the Name/UserID/Password/
+   * etc. card sits above the tabset, in its own section, and already carries its own inline error text and
+   * red border per field — it is not part of the "User" tab's content. Mapping them to 0 previously made
+   * every brand-new record (Name/UserID/Password all blank-and-required) light up the User tab's
+   * `si-alert-triangle` icon even though nothing inside that tab was actually invalid, which read as a
+   * false alarm. `-1` is not a key `tabsEnum` ever produces, so `getFirstInvalidField`'s
+   * `addInvalidTab(tabsEnum[-1], ...)` call resolves to `undefined` and is a no-op (`addInvalidTab`'s own
+   * `if (tabKey)` guard) — a header-only invalid state never populates `invalidTabAndFields` and
+   * `isTabValid` stays true for every tab. Focus still lands on the bad header field regardless, via
+   * `appSelectFirstInvalid` (`focusInvalidField`, set in `completeSave`), not through this tab-indexing path.
    */
   protected override getTabReferences(): { ByField; ByTab? } {
     const byField: Record<string, number> = {};
@@ -475,7 +484,7 @@ export class UserDefinitionComponent
 
     const header = this.theForm.get('Header') as UntypedFormGroup;
     for (const controlName of Object.keys(header?.controls ?? {})) {
-      byField[controlName] = 0;
+      byField[controlName] = -1;
     }
 
     this.allTabs().forEach((tab, index) => {
@@ -520,16 +529,28 @@ export class UserDefinitionComponent
     // Pill name/description and help lookups must reflect the context the route resolved to, not the
     // constructor-time default — the same screen serves both /user-definition and /role-definition.
     this.formName = this.context() === 'R' ? 'Role Definition' : 'User Definition';
-    this.userOID = Number(this.route.snapshot.paramMap.get('UserOID') ?? 0) || 0;
+    // `UserOID` is normally a plain numeric OID (existing record) or `0` (brand-new, no nonce — e.g. a
+    // Favorite/mega-menu launch, which always re-focuses the one blank "new" pill rather than minting its
+    // own). The List page's own New/Duplicate actions instead encode a per-click nonce straight into this
+    // SAME segment as `new-<nonce>` / `dup-<copyFromOID>-<nonce>` — a plain `/`-delimited path segment, not
+    // a matrix param (`;new=`) or query param (`?new=`). A query param is stripped off `router.url` before
+    // the footer's pill-route comparison (`OpenComponent.getOrInitializePill` matches by route before
+    // componentKey), which made Create and Duplicate collide on the same pill — see
+    // role-definition-list.component.ts's `duplicateRole`. A matrix param survives that strip, but does NOT
+    // survive the footer's own `router.navigate([<the-whole-stored-route-as-one-string>])` call when a pill
+    // is reopened: Angular percent-encodes the `;` instead of matrix-parsing it, so the nonce is lost on
+    // revisit and a second, disconnected pill gets minted. A plain path segment has neither problem — it is
+    // ordinary path text, so it round-trips through every navigation call the same way an OID digit does.
+    const rawUserOID = this.route.snapshot.paramMap.get('UserOID') ?? '0';
+    const newMatch = /^new-(\d+)$/.exec(rawUserOID);
+    const dupMatch = /^dup-(\d+)-(\d+)$/.exec(rawUserOID);
+    this.userOID = newMatch || dupMatch ? 0 : Number(rawUserOID) || 0;
+    this.newNonce = newMatch ? Number(newMatch[1]) || 0 : 0;
+    this.copyFromOID = dupMatch ? Number(dupMatch[1]) || 0 : 0;
+    this.dupNonce = dupMatch ? Number(dupMatch[2]) || 0 : 0;
     // Captured from the ROUTE param, before `loadUser` overwrites `userOID` with the allocated OID — see
     // the field's own doc comment for why the allocated OID cannot be used for this test.
     this.isNewRecord = this.userOID === 0;
-    // `copyFrom` travels as a matrix param (`;copyFrom=`), not a query param — see
-    // role-definition-list.component.ts's duplicateRole for why: a query param is stripped off `router.url`
-    // before the pill-route comparison, which made Create and Duplicate collide on the same pill.
-    this.copyFromOID = Number(this.route.snapshot.paramMap.get('copyFrom') ?? 0) || 0;
-    this.dupNonce = Number(this.route.snapshot.paramMap.get('dup') ?? 0) || 0;
-    this.newNonce = Number(this.route.snapshot.paramMap.get('new') ?? 0) || 0;
 
     // CF-030: a system-level screen must drop any patient a previous pill left in the service.
     this.patientService.clearPatient();
@@ -665,8 +686,11 @@ export class UserDefinitionComponent
             : 'new';
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${recordKey}`;
     // Route, not routeArr.join('/'): DefaultRoute ends in '/' and joining produces a double slash, which
-    // then never matches on a later pill lookup. `copyFrom` rides a matrix param so it stays part of this
-    // stripped route (unlike a query param) and keeps Duplicate's route distinct from Create's.
+    // then never matches on a later pill lookup. `copyFrom`/the nonce ride the `UserOID` path segment
+    // itself (`dup-<copyFromOID>-<nonce>`), so they stay part of this stripped route (unlike a query
+    // param) and keep Duplicate's route distinct from Create's — and because it's a plain path segment,
+    // not a matrix param, it also survives the footer's `router.navigate([route])` round-trip unchanged
+    // when the pill is reopened (a matrix param does not: see the `UserOID` parsing above in ngOnInit).
     const route = this.router.url.split('?')[0].split('#')[0];
 
     const fromStorage = this.getOrInitializePill({
@@ -1557,10 +1581,11 @@ export class UserDefinitionComponent
       return;
     }
 
+    // Overwrites the entire segment text, so a Create's `new-<nonce>` or a Duplicate's
+    // `dup-<copyFromOID>-<nonce>` is replaced outright, not just prefixed — once saved, the record is
+    // keyed by its own real OID and the source role/user it was copied from is no longer part of the
+    // pill's identity.
     segments[segments.length - 1].path = `${this.userOID}`;
-    // Drop any `;copyFrom=` matrix param from a Duplicate start — once saved, the record is keyed by its
-    // own real OID and the source role/user it was copied from is no longer part of the pill's identity.
-    segments[segments.length - 1].parameters = {};
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${this.userOID}`;
     const newUrl = this.router.serializeUrl(currentUrlTree);
     this.updateMyFooter({ route: newUrl, componentKey });
@@ -1760,7 +1785,12 @@ export class UserDefinitionComponent
   }
 
   // ---------------------------------------------------------------------------
-  // Deactivate / reactivate
+  // Deactivate
+  //
+  // Reactivation has no button of its own, in either context — legacy has none either: a deactivated
+  // record is reactivated by typing a UserID/Role ID back in and saving, the load-time active/inactive
+  // test in reverse (:3282-3288). The fields stay editable after Deactivate (only inquiry mode disables
+  // the form), so that is already possible without any further affordance here.
   // ---------------------------------------------------------------------------
 
   /**
@@ -1769,7 +1799,10 @@ export class UserDefinitionComponent
    * `LockedOut` is not touched.
    */
   protected onDeactivate(): void {
-    if (!this.showDeactivate()) {
+    // showDeactivate() is now purely a visibility check (the button also renders, disabled, on an
+    // already-deactivated record — see its own doc comment); isDeactivated() is the click-safety guard,
+    // same role the template's [disabled] binding plays, in case this is ever invoked another way.
+    if (!this.showDeactivate() || this.isDeactivated()) {
       return;
     }
 
@@ -1826,7 +1859,6 @@ export class UserDefinitionComponent
           this.headerForm?.patchValue({ Password: '', UserID: '' }, { emitEvent: false });
           this.newPassword = null;
           this.isDeactivated.set(true);
-          this.showActivateHint.set(true);
           if (this.loadedUser) {
             this.loadedUser = { ...this.loadedUser, UserID: '', Password: '' };
           }
@@ -1840,27 +1872,6 @@ export class UserDefinitionComponent
           this.toastService.genericToast('User could not be deactivated', 'Try again, or contact support.', 'error');
         },
       });
-  }
-
-  /**
-   * Reactivation.
-   *
-   * Legacy has **no Activate button** — a deactivated record is reactivated by typing a `UserID` back in
-   * and saving, which is the load-time active/inactive test in reverse (:3282-3288). There is nothing a
-   * button could do on its own, because the new `UserID` is a value only the administrator can supply
-   * (and legacy's uniqueness check would reject a fabricated one). So this affordance re-enables and
-   * focuses the field and says what to do, rather than inventing a User ID.
-   */
-  protected onActivate(): void {
-    this.showActivateHint.set(true);
-    const control = this.headerForm?.get('UserID');
-    control?.enable({ emitEvent: false });
-    control?.markAsTouched();
-    this.toastService.genericToast(
-      'Enter a User ID to reactivate',
-      'Type the User ID and password for this user, then Save.',
-      'warning'
-    );
   }
 
   // ---------------------------------------------------------------------------
@@ -1878,10 +1889,20 @@ export class UserDefinitionComponent
     this.selectedTab = tab.label;
   }
 
-  /** Tab index -> tab key, in rendered order. The base uses it to name the offending tab. */
+  /**
+   * Tab index -> tab key, in rendered order. The base uses it to name the offending tab.
+   *
+   * Plus one extra entry, `-1 -> 'Header'`, matching {@link getTabReferences}' sentinel for the header
+   * card's own fields (Name/UserID/Password/etc.) — not a real `<sympl-tab>`, so `isTabValid` is never
+   * called with it and no tab icon lights up for it, but it is still a truthy key `addInvalidTab` will
+   * record, so the generic "Cannot Save Form" toast still fires when only header fields are invalid.
+   * Inserted after the numeric tab indices, so `processInvalidSave`'s own tab-priority scan (`for (let
+   * value of Object.values(tabsEnum))`) only falls back to it once every real tab has been checked first.
+   */
   private get tabsEnum(): { [key: number]: string } {
     const result: { [key: number]: string } = {};
     this.allTabs().forEach((tab, index) => (result[index] = tab.id));
+    result[-1] = 'Header';
     return result;
   }
 
