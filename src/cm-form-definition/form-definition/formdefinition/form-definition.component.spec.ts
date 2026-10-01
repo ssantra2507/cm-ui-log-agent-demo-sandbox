@@ -3880,6 +3880,31 @@ describe('FormDefinitionComponent', () => {
     expect(() => component.onPreview()).not.toThrow();
   });
 
+  describe('onPreview after a pill switch', () => {
+    // A restored pill rebuilds `theForm` pristine; the pill's `isDirty` is what still says "unsaved".
+    beforeEach(() => {
+      component.theForm = new FormGroup({});
+      component.formOID = 100;
+      component.isInquiryMode = false;
+      spyOn(component, 'saveForm');
+      spyOn(component as any, 'revealPreview');
+    });
+
+    it('saves before previewing when the pill is dirty but the restored form is pristine', () => {
+      spyOn(component['openItemsService'], 'getItemProp').and.returnValue(true);
+      component.onPreview();
+      expect(component.saveForm).toHaveBeenCalledWith(true, true);
+      expect((component as any).revealPreview).not.toHaveBeenCalled();
+    });
+
+    it('previews straight away when neither the form nor the pill is dirty', () => {
+      spyOn(component['openItemsService'], 'getItemProp').and.returnValue(false);
+      component.onPreview();
+      expect(component.saveForm).not.toHaveBeenCalled();
+      expect((component as any).revealPreview).toHaveBeenCalled();
+    });
+  });
+
   // ====== toggleSettingsPopup ======
   describe('toggleSettingsPopup', () => {
     it('should do nothing when settingsPanel is null', () => {

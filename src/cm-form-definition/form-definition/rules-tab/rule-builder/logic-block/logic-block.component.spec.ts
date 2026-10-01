@@ -106,6 +106,7 @@ describe('LogicBlockComponent', () => {
     ], {
       condComparisonFields: signal<FocusCriteriaDefnCriteria[]>([]),
       condDictWorkId: signal<number>(0),
+      revealErrorsTick: signal<number>(0),
     });
 
     svc.getConditionFieldDomain.and.returnValue([]);

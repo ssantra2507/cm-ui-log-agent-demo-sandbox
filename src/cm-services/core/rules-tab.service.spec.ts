@@ -1231,6 +1231,70 @@ describe('RulesTabService', () => {
     });
   });
 
+  describe('GroupName required / hasInvalidGroupName', () => {
+    it('should require GroupName only on a non-root group node', () => {
+      const group = service.buildGroupCondition(0);
+      group.get('GroupName')!.setValue('');
+      expect(group.get('GroupName')!.invalid).toBeTrue();
+      expect(service.buildConditionGroup().get('GroupName')!.valid).toBeTrue();
+      expect(service.buildConditionGroup({ Operator: RuleOperator.Group }, true).get('GroupName')!.valid).toBeTrue();
+    });
+
+    it('should report a blank nested group name', () => {
+      const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
+      const group = service.buildGroupCondition(0);
+      (root.get('Conditions') as FormArray).push(group);
+      expect(service.hasInvalidGroupName(root)).toBeFalse();
+
+      group.get('GroupName')!.setValue('');
+      expect(service.hasInvalidGroupName(root)).toBeTrue();
+    });
+
+    it('should gate a group whose seeded condition is still blank, and pass once it is complete', () => {
+      const group = service.buildGroupCondition(0);
+      expect(service.getGroupBlockMessage(group)).toBe(RuleMessages.condFieldMandatoryDelete);
+      (group.get('Conditions') as FormArray).push(service.buildConditionGroup());
+      expect(service.getGroupBlockMessage(group)).toBe(RuleMessages.condFieldMandatory);
+      expect(service.getGroupBlockMessage(null)).toBe('');
+    });
+
+    it('should re-expand only the collapsed groups that hold a problem, at any depth', () => {
+      const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
+      const outer = service.buildGroupCondition(0);
+      const inner = service.buildGroupCondition(0);
+      const complete = service.buildGroupCondition(1);
+      const blank = service.buildConditionGroup(); // no field / operator → fails the gate
+      (inner.get('Conditions') as FormArray).push(blank);
+      (outer.get('Conditions') as FormArray).push(inner);
+      (root.get('Conditions') as FormArray).push(outer);
+      (root.get('Conditions') as FormArray).push(complete);
+      spyOn(service, 'getGroupBlockMessage').and.callFake((g: any) => (g === complete ? '' : 'problem'));
+      [outer, inner, complete].forEach((g) => g.get('ExpandNode')!.setValue(false));
+
+      service.expandGroupsWithProblems(root);
+
+      expect(outer.get('ExpandNode')!.value).toBeTrue();
+      expect(inner.get('ExpandNode')!.value).toBeTrue();
+      expect(complete.get('ExpandNode')!.value).toBeFalse();
+    });
+
+    it('should bump revealErrorsTick on revealErrors', () => {
+      const before = service.revealErrorsTick();
+      service.revealErrors();
+      expect(service.revealErrorsTick()).toBe(before + 1);
+    });
+
+    it('should report an invalid group name at any depth', () => {
+      const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
+      const outer = service.buildGroupCondition(0);
+      const inner = service.buildGroupCondition(0);
+      (outer.get('Conditions') as FormArray).push(inner);
+      (root.get('Conditions') as FormArray).push(outer);
+      inner.get('GroupName')!.setValue('');
+      expect(service.hasInvalidGroupName(root)).toBeTrue();
+    });
+  });
+
   describe('buildGroupCondition', () => {
     it('should build a group with the correct name and operator', () => {
       const group = service.buildGroupCondition(1, LOGICAL_OR);

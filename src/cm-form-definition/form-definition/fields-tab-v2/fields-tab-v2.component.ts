@@ -12,6 +12,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,12 +32,8 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
-import {
-  countInlineErrors,
-  PROBLEMS_FOUND_TOAST_TITLE,
-  showProblemsFoundToast,
-} from 'src/cm-core/classes/grid-messages';
-import { ExcludeList, MemberOfTypes } from 'src/cm-model/form-definition';
+import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
+import { ExcludeList, FORM_DEFINITION_SPINNER, MemberOfTypes } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -198,6 +195,18 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   readonly storeName = input<string>('');
 
+  /**
+   * Fires once every `getFieldsData` run has settled — rows built, or the empty state accepted, or the
+   * read failed. The shell holds the load overlay open until this arrives, so it must be emitted on
+   * **every** exit of `getFieldsData`, success or not; a missed emit leaves the overlay up for good.
+   *
+   * This tab used to raise and drop the overlay itself, which is what produced the second loader: the
+   * shell's cycle had already been cut short by `ModuleComponent.assignFields()` (see
+   * `FORM_DEFINITION_SPINNER`), so the tab's own `show()` read as a fresh loader rather than a
+   * continuation. Reporting instead of showing leaves exactly one owner.
+   */
+  readonly fieldsLoaded = output<void>();
+
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
 
   private readonly destroyRef = inject(DestroyRef);
@@ -300,7 +309,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private static readonly gridResponseType = 'GRID';
 
   /** Characters a field name may never contain; mirrored by the strip regex in `stripInvalidFieldNameChars`. */
-  private static readonly INVALID_FIELD_NAME_KEYS: readonly string[] = ['`', '~', '\\', '|'];
+  private static readonly INVALID_FIELD_NAME_KEYS: readonly string[] = ['`', '~', '\\', '|', '^'];
 
   /**
    * Each row's own `Mandatory` value, kept while `applyMandatoryEnablement` forces Required on — so
@@ -667,18 +676,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // would read an empty (or pre-fix, stale) store instead of failing visibly.
     const store = this.storeName();
     if (!store) {
+      // Still a completed run as far as the shell is concerned — there is nothing to read, so the
+      // overlay it is holding open on this tab's behalf has to be released.
+      this.fieldsLoaded.emit();
       return;
     }
     this.isFieldsLoading.set(true);
-    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     const finishLoading = (): void => {
       this.isFieldsLoading.set(false);
-      this.spinner?.hide();
+      this.fieldsLoaded.emit();
     };
     const request = window?.indexedDB?.open(store);
     if (!request) {
       // No IndexedDB at all (blocked storage / private browsing). Nothing cached to read, so this is
-      // the empty state — and the spinner must still come down.
+      // the empty state — and the shell's overlay must still come down.
       this.markRowsChanged();
       finishLoading();
       return;
@@ -1005,9 +1016,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Refuse a row-creating action while the open Customizations panel holds unresolved errors — or is an
-   * elapsed row still missing an operand (`blockedByIncompleteElapsedPanel`) — and take the user to what
-   * they have to fix.
+   * Refuse a row-creating action while the open Customizations panel holds unresolved errors, and take the
+   * user to what they have to fix.
+   *
+   * An elapsed row with no start/end range is deliberately not one of those errors. Nothing on it is an
+   * Angular validator, so it is not INVALID, and the requirement is stated in place by
+   * `ELAPSED_RANGE_REQUIRED_MESSAGE` on the elapsed customization tabs — an incomplete range is an accepted
+   * state end to end: no toast here, no warning on leaving the row, and no save block. The field simply
+   * never calculates.
    *
    * Adding a field on top of an uncommitted panel is the one case the shell's own `Add Row` button
    * cannot catch: it is disabled on `FieldTabService.tabvalid`, which this component publishes from
@@ -1027,36 +1043,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
       return true;
     }
-    return this.blockedByIncompleteElapsedPanel();
-  }
-
-  /**
-   * Refuse a row-creating action while the open panel is an elapsed row (ELAPSED DAYS / TIME / COMBINED
-   * DAYS-TIME) with no start or end field selected.
-   *
-   * Kept out of `blockingPanelRow` on purpose. Nothing on an elapsed row is an Angular validator (see
-   * `FieldTabService.isElapsedOperandMissing`), so the row is not INVALID and this is not a reason to
-   * refuse to *give up* the panel — leaving the row incomplete stays allowed, and is what the existing
-   * leave-row warning (`ResponseTypeSubtabConfigComponent.selectMultple`) and the save gate
-   * (`FormDefinitionComponent.validateElapsedOperands`) are for. What it must not do is let another field
-   * be stacked on top of a calculated field that can never compute, while the user is still in it.
-   *
-   * The message is the row's own warning rather than `showProblemsFoundToast`'s count: the elapsed panel
-   * renders no inline error, so there is nothing for `countInlineErrors` to find and nothing the reveal
-   * on its own would make visible.
-   */
-  private blockedByIncompleteElapsedPanel(): boolean {
-    const row = this.openConfigRow();
-    if (!row || this.isInquiryMode()) {
-      return false;
-    }
-    const warning = this.fieldTabService?.getElapsedRowWarning?.(row);
-    if (!warning) {
-      return false;
-    }
-    this.revealBlockingPanel(row);
-    this.toastService?.genericToast(PROBLEMS_FOUND_TOAST_TITLE, warning, 'error');
-    return true;
+    return false;
   }
 
   /**
@@ -1252,6 +1239,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   public isRowActive(row: FormGroup): boolean {
     if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
+      return false;
+    }
+    const selected = this.selectedRow();
+    return !!selected && selected === row;
+  }
+
+  /**
+   * Field Name stays editable even while the row's Customizations panel is open: `Criteria` is edited
+   * outside the panel (see `customizeFormValidate`'s clone-minus-`Criteria`), and a response type that
+   * auto-opens the panel on first pick (`CONFIG_REQUIRED_RESPONSE_TYPES`) must not strand the name field
+   * on the read-only span the way `isRowActive` does for Response Type/Member Of, which the panel does own.
+   */
+  public isNameActive(row: FormGroup): boolean {
+    if (!row || this.isInquiryMode()) {
       return false;
     }
     const selected = this.selectedRow();
@@ -1805,17 +1806,34 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
+  /**
+   * Read the picked definition's fields into this one.
+   *
+   * `inquiryMode: true` is load-bearing, not a hint: the server's `UserFormDefnGet` takes an edit lock on
+   * the definition whenever it is false, and the only thing that ever releases that lock is the editor
+   * saving or cancelling *that* definition. Copying is a read — nothing here owns the source's lock or has
+   * any way to give it back — so without this the source definition stays locked for the rest of the
+   * session and every other user is refused edit access to it.
+   */
   private copyFieldsFrom(focusOID: number): void {
-    this.spinner?.show();
-    this.formDefinitionService
-      ?.getRdeUserFormData(focusOID)
-      ?.pipe(takeUntilDestroyed(this.destroyRef))
+    // Resolve the request *before* raising the overlay. Both links in this chain are optional, so if
+    // either yields nothing there is no subscription to ever hide it again — showing first would leave
+    // the screen behind an overlay with nothing running.
+    const request = this.formDefinitionService?.getRdeUserFormData(focusOID, true);
+    if (!request) {
+      return;
+    }
+    // `FORM_DEFINITION_SPINNER`, not the default spinner: this screen's only `<ngx-spinner>` element is
+    // the named one, so an unnamed `show()` here would raise no overlay at all.
+    this.spinner?.show(FORM_DEFINITION_SPINNER, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    request
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (definition) => {
           this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
-          this.spinner?.hide();
+          this.spinner?.hide(FORM_DEFINITION_SPINNER);
         },
-        error: () => this.spinner?.hide(),
+        error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
       });
   }
 
@@ -2214,8 +2232,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * Backtick, tilde, backslash and pipe break downstream Cache lookups / delimiters on the field name, so
-   * keystrokes for them are swallowed.
+   * Backtick, tilde, backslash, pipe and caret break downstream Cache lookups / delimiters on the field
+   * name, so keystrokes for them are swallowed.
    */
   public blockInvalidFieldNameKeys(event: KeyboardEvent): void {
     if (FieldsTabV2Component.INVALID_FIELD_NAME_KEYS.includes(event?.key)) {
@@ -2239,7 +2257,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   public stripInvalidFieldNameChars(row: FormGroup): void {
     const value = row?.get('Criteria')?.value ?? '';
-    const stripped = value.replace(/[`~\\|]/g, '');
+    const stripped = value.replace(/[`~\\|^]/g, '');
     if (stripped !== value) {
       row.get('Criteria')?.setValue(stripped, { emitEvent: false });
     }

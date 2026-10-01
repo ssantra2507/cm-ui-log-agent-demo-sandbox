@@ -111,10 +111,16 @@ export class FormDefinitionService {
   /**
    * getRdeUserFormData this methode is to get form details based on form id
    * @param focusOID  form id
+   * @param inquiryMode read the definition without taking an edit lock on it. The server's
+   * `UserFormDefnGet` locks the definition for the session whenever this is false ("If true, locking
+   * isn't done"), and the only release is the editor's own save/cancel — so every caller that merely
+   * *reads* another definition (copying its fields into the form being built) must pass `true`, or it
+   * leaves the source definition locked with nothing to unlock it. Defaults to `false` for the editor
+   * opening a definition it intends to edit.
    * @returns  form details
    */
-  public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
-    return this.focusService.getUserFormDefinition(focusOID);
+  public getRdeUserFormData(focusOID: number, inquiryMode: boolean = false): Observable<FocusCriteriaDefn> {
+    return this.focusService.getUserFormDefinition(focusOID, inquiryMode);
   }
 
   public ResponseType(functionCode): Observable<ResponseTypeObjectAPI> {

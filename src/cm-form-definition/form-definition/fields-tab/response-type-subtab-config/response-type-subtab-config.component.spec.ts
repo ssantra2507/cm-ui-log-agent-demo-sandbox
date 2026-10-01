@@ -74,6 +74,13 @@ describe('ResponseTypeSubtabConfigComponent', () => {
         FocusService,
         AuthService,
         PatientService,
+        // Generated API services reached transitively — `QMService`/`NeonatalService` through
+        // `FormDefinitionService -> AuthenticationService -> OpenitemsService -> LockingService`, and
+        // `EmployeeService` through `RdeService`. None is `providedIn: 'root'`, so without them every spec
+        // in this file fails to build its TestBed.
+        QMService,
+        NeonatalService,
+        EmployeeService,
         ChangeDetectorRef,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
@@ -395,41 +402,6 @@ describe('ResponseTypeSubtabConfigComponent', () => {
     });
   });
 
-  describe('checkElaps', () => {
-    it('should return true when field value is empty object', () => {
-      const mockFormGroup = new FormGroup({
-        StartDateField: new FormControl({}),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component.checkElaps('StartDateField');
-
-      expect(result).toBe(true);
-    });
-
-    it('should return true when field Name is empty string', () => {
-      const mockFormGroup = new FormGroup({
-        StartDateField: new FormControl({ Name: '' }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component.checkElaps('StartDateField');
-
-      expect(result).toBe(true);
-    });
-
-    it('should return false when field has valid Name', () => {
-      const mockFormGroup = new FormGroup({
-        StartDateField: new FormControl({ Name: 'ValidField' }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component.checkElaps('StartDateField');
-
-      expect(result).toBe(false);
-    });
-  });
-
   describe('tabName', () => {
     it('should return the index of the item', () => {
       const item = { index: 5 };
@@ -680,81 +652,36 @@ describe('ResponseTypeSubtabConfigComponent', () => {
     });
   });
 
-  describe('selectedElapsed', () => {
-    it('should return true for ELAPSED COMBINED DAYS/TIME with empty fields', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED COMBINED DAYS/TIME'),
-        }),
-        StartCombinedDateTimeField: new FormControl({}),
-        EndCombinedDateTimeField: new FormControl({}),
+  describe('elapsed rows raise no warning', () => {
+    // The requirement is stated on the elapsed customization tab itself
+    // (`ELAPSED_RANGE_REQUIRED_MESSAGE`), so leaving the range empty is an accepted state and must not
+    // interrupt with a dialog the way it used to.
+    const elapsedRow = (responseType: string, startControl: string, endControl: string): FormGroup =>
+      new FormGroup({
+        DictTermsToUse: new FormControl(''),
+        Criteria: new FormControl('TestCriteria'),
+        ResponseValidation: new FormGroup({ Name: new FormControl(responseType) }),
+        [startControl]: new FormControl({}),
+        [endControl]: new FormControl({}),
       });
-      component.defGridRowData = mockFormGroup;
 
-      const result = component['selectedElapsed']();
+    [
+      ['ELAPSED COMBINED DAYS/TIME', 'StartCombinedDateTimeField', 'EndCombinedDateTimeField'],
+      ['ELAPSED DAYS', 'StartDateField', 'EndDateField'],
+      ['ELAPSED TIME', 'StartTimeField', 'EndTimeField'],
+    ].forEach(([responseType, startControl, endControl]) => {
+      it(`shows no modal for ${responseType} with both operands empty`, () => {
+        component.defGridRowData = elapsedRow(responseType, startControl, endControl);
+        // The one flag that used to let the elapsed branch through to the modal.
+        component['selectedTerm'] = true;
+        const show = spyOn(modalService, 'show');
+        spyOn(component, 'tabSelect');
 
-      expect(result).toBe(true);
-      expect(component['selectedMessage']).toBe('combination');
-    });
+        component.selectMultple();
 
-    it('should return true for ELAPSED DAYS with empty fields', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED DAYS'),
-        }),
-        StartDateField: new FormControl({}),
-        EndDateField: new FormControl({}),
+        expect(show).not.toHaveBeenCalled();
+        expect(component.tabSelect).toHaveBeenCalled();
       });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBe(true);
-      expect(component['selectedMessage']).toBe('date');
-    });
-
-    it('should return true for ELAPSED TIME with empty fields', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED TIME'),
-        }),
-        StartTimeField: new FormControl({}),
-        EndTimeField: new FormControl({}),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBe(true);
-      expect(component['selectedMessage']).toBe('time');
-    });
-
-    it('should return false when elapsed fields are valid', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED DAYS'),
-        }),
-        StartDateField: new FormControl({ Name: 'ValidField' }),
-        EndDateField: new FormControl({ Name: 'ValidField' }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBe(false);
-    });
-
-    it('should return undefined for non-elapsed types', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('TEXT'),
-        }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBeUndefined();
     });
   });
 });

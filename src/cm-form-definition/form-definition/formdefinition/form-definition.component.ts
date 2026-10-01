@@ -45,6 +45,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
+  FORM_DEFINITION_SPINNER,
   FormDefinitionStorageEntity,
   RDETabs,
   UFDTabs,
@@ -247,6 +248,19 @@ export class FormDefinitionComponent
    * version they just changed away from.
    */
   private pendingPreviewAfterSave = false;
+  /** This screen's own spinner overlay — see `FORM_DEFINITION_SPINNER` for why it is not `primary`. */
+  public readonly spinnerName = FORM_DEFINITION_SPINNER;
+  /**
+   * True while the overlay raised for a definition **load** is being held open on the Fields tab's
+   * behalf, i.e. between `getFormValue`'s `show()` and the tab's `fieldsLoaded`.
+   *
+   * This is what makes the load a single overlay cycle. `loadData` reveals the tab off the back of an
+   * IndexedDB write, so the tab's hydration is a continuation of the same load the GET started — but it
+   * lands in a later task, and the other `hide()` sites on this screen (`setFormFromSession`,
+   * `finishLoading`, both restore paths) would otherwise fire in the gap and end the cycle early. They
+   * defer to this flag; only `onFieldsLoaded` clears it.
+   */
+  private awaitingFieldsLoad = false;
   /**
    * True when this mount is a **restore** of a pill that already existed, false on its first mount.
    *
@@ -630,16 +644,10 @@ export class FormDefinitionComponent
         this.pendingPreviewAfterSave = false;
         return;
       }
-      /**
-       * Elapsed rows with no start/end field selected block the save.
-       *
-       * The row-level warning (`ResponseTypeSubtabConfigComponent.selectMultple`) only fires when the user
-       * leaves the row, so a definition could be saved with a calculated field that can never compute —
-       * and nothing on the row is an Angular validator, so `theForm.valid` above says nothing about it.
-       */
-      if (!this.validateElapsedOperands()) {
-        return;
-      }
+      // An elapsed row with no start/end range no longer blocks the save. The requirement is stated on the
+      // elapsed customization tabs themselves (`ELAPSED_RANGE_REQUIRED_MESSAGE`), so an incomplete range is
+      // an accepted, saveable state: the field simply never calculates.
+      //
       // The save is going ahead from here, so an open Customizations panel closes with it: it is an editing
       // surface, not part of the definition, and its `isCustomize` flag is persisted — left set, the reload
       // that follows the save would hydrate the definition with the panel expanded again. Placed after the
@@ -725,33 +733,6 @@ export class FormDefinitionComponent
     }
     // The save was abandoned, not completed, so re-enable the Save button (mirrors `processInvalidSave`).
     this.saveClicked = false;
-    return false;
-  }
-
-  /**
-   * Blocks the save when an elapsed row (ELAPSED DAYS / TIME / COMBINED DAYS-TIME) has no start or end
-   * field selected, listing every offending field name in the same wording the row-level warning uses.
-   *
-   * @returns `true` when every elapsed row has both operands — including when there are no elapsed rows.
-   */
-  private validateElapsedOperands(): boolean {
-    const warnings = this.fieldTabService?.getElapsedOperandWarnings(this.theForm?.getRawValue()?.fieldsTab) ?? [];
-    if (!warnings.length) {
-      return true;
-    }
-    // Nothing is persisted, so a queued Preview must not open.
-    this.pendingPreviewAfterSave = false;
-    this.addInvalidTab('fieldsTab');
-    const fieldsTabIndex = this.getTabReferences()?.ByField?.fieldsTab;
-    if (fieldsTabIndex >= 0 && this.activeIndex !== 'Fields') {
-      this.activeIndex = 'Fields';
-      this.selectTab(fieldsTabIndex);
-    }
-    // The save was abandoned, not completed, so re-enable the Save button (mirrors `processInvalidSave`).
-    this.saveClicked = false;
-    this.subSink.sink = this.formDefinitionService
-      ?.userResponseModal(warnings.join('<br/>') + validationMessage?.Elapsed_Missing_Fields_Save_Error, false)
-      .subscribe(() => {});
     return false;
   }
 
@@ -984,7 +965,7 @@ export class FormDefinitionComponent
       this.getRulesPayload(),
       this.pendingPreviewAfterSave
     );
-    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.showSpinner();
     if (this.saveAnCancelStatus === true) {
       this.subSink.sink = this.formDefinitionService?.GetSaveddata(this.theData).subscribe(
         (response: FocusCriteriaDefn) => {
@@ -999,12 +980,12 @@ export class FormDefinitionComponent
             this.pendingPreviewAfterSave = false;
             this.handleError('Save Failed!', 'Unable to save the form');
           }
-          this.spinner?.hide();
+          this.hideSpinner();
         },
         (err) => {
           this.pendingPreviewAfterSave = false;
           this.handleError(err, 'Unable to save the form');
-          this.spinner?.hide();
+          this.hideSpinner();
         }
       );
     } else {
@@ -1043,12 +1024,12 @@ export class FormDefinitionComponent
             this.pendingPreviewAfterSave = false;
             this.handleError('Save Failed!', 'Unable to save the form');
           }
-          this.spinner?.hide();
+          this.hideSpinner();
         },
         (err) => {
           this.pendingPreviewAfterSave = false;
           this.handleError(err, 'Unable to save the form');
-          this.spinner?.hide();
+          this.hideSpinner();
         }
       );
     }
@@ -1223,6 +1204,11 @@ export class FormDefinitionComponent
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      // Hold `saveDefinition`'s overlay open across the reload below instead of letting it drop the
+      // moment the response lands: the re-read is part of the same save as far as the user is concerned,
+      // and dropping it early is what made Save & continue flash a second loader too. `getFieldsData`
+      // always reports back, so the cycle always closes (`onFieldsLoaded`).
+      this.awaitingFieldsLoad = true;
       // The tab is already rendered on this path, so revealing it re-loads nothing — this is the
       // save's only read of the store, and it has to follow `loadData`'s write.
       this.loadData(response).then(() => {
@@ -1342,19 +1328,28 @@ export class FormDefinitionComponent
   }
   /** get form value from backend  */
   public getFormValue(FormOID): void {
-    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    // One overlay for the whole load: raised here, dropped by `onFieldsLoaded` once the Fields tab has
+    // hydrated off the store `loadData` writes. Nothing in between may end it — that is the double
+    // loader this replaced, where `assignFields`' hide cut this cycle short and the tab started a second.
+    this.awaitingFieldsLoad = true;
+    this.showSpinner();
 
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
-        if (response) {
-          this.loadData(response);
+        if (!response) {
+          // Nothing to reveal the tab with, so nothing will ever report back — release the overlay here.
+          // Everything below reads `response`, so there is nothing further to do on this path either.
+          this.onFieldsLoaded();
+          return;
         }
+        this.loadData(response);
         this.NotDuplicateFormName = response.Name;
         this.formDefinitionService.fieldActiveStatusChanged = false;
         this.formDefinitionService.formNameRef = response.Name;
       },
       (err) => {
-        this.spinner.hide();
+        this.awaitingFieldsLoad = false;
+        this.hideSpinner();
         this.handleError(err, 'Something went wrong, please try after sometime.');
       }
     );
@@ -1377,7 +1372,7 @@ export class FormDefinitionComponent
         delay(10) // Adjust the delay time as needed (in milliseconds)
       )
       .subscribe(() => {
-        this.spinner?.hide();
+        this.hideSpinner();
       });
     this.cdRef.detectChanges();
   }
@@ -1649,7 +1644,15 @@ export class FormDefinitionComponent
     // `invalid` is asked alongside `dirty` because the two come apart here: `addRow()` deliberately
     // does not dirty the form (the new row is not an edit until the user names it), so a clean-but-
     // invalid definition is one click away and used to sail straight past every gate.
-    if (this.theForm?.dirty || this.theForm?.invalid || this.isNewFormSlot) {
+    //
+    // The pill's `isDirty` is asked as well because `theForm.dirty` does not survive a pill switch: the
+    // restore path (`setFormFromSession` / `getDataFromStorage`) rebuilds the form with `setValue`, which
+    // leaves it pristine, and this component's `ngAfterViewInit` never reaches the base `setFormStatus`
+    // that would re-mark it. The pill flag is what draws the footer's unsaved-changes icon and is
+    // cleared only by a successful save (`saveAndContinueMessage`), so without it an edited definition
+    // switched away and back opened the preview against the server's pre-edit copy, unsaved.
+    const pillDirty = !!this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty');
+    if (this.theForm?.dirty || pillDirty || this.theForm?.invalid || this.isNewFormSlot) {
       this.saveForm(true, true);
       return;
     }
@@ -1807,6 +1810,13 @@ export class FormDefinitionComponent
   /** Closes the preview modal with the pill, then runs the base teardown. */
   public override ngOnDestroy(): void {
     this.closePreviewModal();
+    // `NgxSpinnerService` publishes through a `BehaviorSubject`, so the last state pushed for a spinner
+    // name is replayed to the next component that mounts under it. Closing the pill mid-load would
+    // otherwise leave `show: true` standing for `FORM_DEFINITION_SPINNER`, and the next definition
+    // opened would come up behind an overlay nobody is waiting on. The base class does exactly this for
+    // `primary` (`modulecomponent.ts:881`), which no longer covers this screen's own named spinner.
+    this.awaitingFieldsLoad = false;
+    this.hideSpinner();
     super.ngOnDestroy();
   }
 
@@ -2326,7 +2336,41 @@ export class FormDefinitionComponent
     return definitionName;
   }
 
-  /** finishLoading closes the spinner and sets the loading boolean to false. */
+  /** Raises this screen's overlay. */
+  private showSpinner(): void {
+    this.spinner?.show(this.spinnerName, { color: 'var(--alloy-alias-color-graphic-brand)' });
+  }
+
+  /**
+   * Drops this screen's overlay, unless a load is still holding it open for the Fields tab.
+   *
+   * The guard is the whole point of `awaitingFieldsLoad`: `getDataFromStorage` reads IndexedDB
+   * asynchronously from `ngOnInit`, so its `finishLoading()` can land *after* `ngAfterViewInit` has
+   * already started a fresh GET, and would then hide the overlay with no fields on screen yet.
+   */
+  private hideSpinner(): void {
+    if (this.awaitingFieldsLoad) {
+      return;
+    }
+    this.spinner?.hide(this.spinnerName);
+  }
+
+  /**
+   * The Fields tab has finished hydrating — the end of a load's single overlay cycle.
+   *
+   * Only closes a cycle this component opened (`awaitingFieldsLoad`). The tab also re-hydrates after a
+   * save and on its own account, and those runs must not reach in and hide an overlay somebody else is
+   * responsible for.
+   */
+  public onFieldsLoaded(): void {
+    if (!this.awaitingFieldsLoad) {
+      return;
+    }
+    this.awaitingFieldsLoad = false;
+    this.spinner?.hide(this.spinnerName);
+  }
+
+  /** finishLoading wires up the child's dirty status and closes the spinner. */
   public finishLoading(): void {
     if (this.child) {
       this.subSink.sink = this.child.loaded.subscribe((loaded) => {
@@ -2339,12 +2383,9 @@ export class FormDefinitionComponent
             this.child.theForm.markAsPristine();
           }
         }
-        // Hide the spinner
       });
-      this.spinner.hide();
-    } else {
-      this.spinner.hide();
     }
+    this.hideSpinner();
   }
 
   protected getDataToStore(): FormDefinitionStorageEntity {

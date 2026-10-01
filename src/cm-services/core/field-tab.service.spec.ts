@@ -194,11 +194,83 @@ describe('FieldTabService', () => {
         it(`accepts a dictionary term on ${responseType}`, () => {
           expect(dictionaryFor(responseType, { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
         });
+        it(`accepts a DataVision dictionary (OID 0, named) on ${responseType}`, () => {
+          // Bug 1765555 — e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: DictionaryNo 2581 isn't in `^MIDIC(0`, so the
+          // term arrives with `OID: 0`. Legacy counts a Name as populated (`Focus/UserFormDefinition.vb:7667`).
+          expect(dictionaryFor(responseType, { OID: 0, Name: 'ANTIBIOTICS', Code: '' })?.valid).toBeTrue();
+        });
+        it(`objects to an explicitly empty term (OID 0, no Name) on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+        });
+        it(`objects to null on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, null)?.hasError('required')).toBeTrue();
+        });
       }
 
       it('leaves a response type with no dictionary alone', () => {
         // Same reason as CategoricalSourceField: every row carries this control, dictionary type or not.
         expect(dictionaryFor('DATE', '')?.valid).toBeTrue();
+      });
+
+      it('keeps a loaded DataVision definition valid, so Preview is not blocked by its save-first gate', () => {
+        // Bug 1765555 regression guard: a merge once put `CMValidators.dictionaryRequiredValidator` back
+        // in place of `midicDictionaryRequired`. It rejects every `OID: 0`, so the untouched form loaded
+        // invalid and Preview stopped at "One or more problems found".
+        const form = dictionaryFor('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+
+        expect(form?.errors).toBeNull();
+      });
+
+      it('re-checks when the row switches from a dictionary-free type to a dictionary-backed one', () => {
+        const form = service.populateFieldTable(null);
+        form.get('MidicDictionary')?.setValue('');
+        expect(form.get('MidicDictionary')?.valid).toBeTrue();
+
+        form.patchValue({ ResponseValidation: { Name: 'SELECT MULTIPLE' } });
+        form.get('MidicDictionary')?.updateValueAndValidity();
+
+        expect(form.get('MidicDictionary')?.hasError('required')).toBeTrue();
+      });
+    });
+
+    /**
+     * `midicDictionaryRequired` — the type-independent half of `MidicDictionary`'s validation (Bug 1765555).
+     * Exercised on a DATE row so `dictionaryRequiredForDictionaryTypes` stays out of the way and every result
+     * below is this validator's alone.
+     */
+    describe('MidicDictionary validator (Bug 1765555)', () => {
+      const dictControlFor = (term: unknown) => {
+        const form = service.populateFieldTable(null);
+        form.patchValue({ ResponseValidation: { Name: 'DATE' } });
+        form.get('MidicDictionary')?.setValue(term);
+        return form.get('MidicDictionary');
+      };
+
+      it('is invalid when OID is 0 and Name is empty — no dictionary at all', () => {
+        expect(dictControlFor({ OID: 0, Name: '' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is invalid when OID is the string "0" and Name is missing', () => {
+        // `+term.OID` — the API can hand the OID back as a string.
+        expect(dictControlFor({ OID: '0' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is valid when OID is 0 but Name is set — DataVision dictionary', () => {
+        // e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: {OID: 0, Name: 'ANTIBIOTICS'}, DictionaryNo 2581
+        expect(dictControlFor({ OID: 0, Name: 'ANTIBIOTICS' })?.valid).toBeTrue();
+      });
+
+      it('is valid when OID is positive — standard MIDIC dictionary', () => {
+        expect(dictControlFor({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds a plain empty string (initial state before row data loads)', () => {
+        // The control starts as ''; the validator must not fail that — it applies only to object terms.
+        expect(dictControlFor('')?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds null', () => {
+        expect(dictControlFor(null)?.valid).toBeTrue();
       });
     });
   });
@@ -1117,73 +1189,6 @@ describe('FieldTabService', () => {
       const formData = makeExplorerFormArray(4, 'Lookup');
       service.getExplorerLookupPopupWarning(formData, 'Process', 'Lookup');
       expect(mockModalService.show).toHaveBeenCalled();
-    });
-  });
-
-  // ─── elapsed operands ─────────────────────────────────────────────────────
-
-  /**
-   * The one source the leave-row warning, the v2 tab's Add Row refusal and the save gate all read, so the
-   * three cannot disagree about which rows can never calculate.
-   */
-  describe('getElapsedRowWarning', () => {
-    /** An untouched operand control holds the `{}` `populateFieldTable` built it with. */
-    const elapsedDaysRow = (start: unknown, end: unknown) => ({
-      Criteria: 'Length of stay',
-      ResponseValidation: { Name: 'ELAPSED DAYS' },
-      StartDateField: start,
-      EndDateField: end,
-    });
-
-    it('returns null for a row that is not an elapsed type', () => {
-      expect(service.getElapsedRowWarning({ Criteria: 'A', ResponseValidation: { Name: 'TEXT' } })).toBeNull();
-    });
-
-    it('returns null when both operands are picked', () => {
-      expect(service.getElapsedRowWarning(elapsedDaysRow({ Name: 'Admit' }, { Name: 'Discharge' }))).toBeNull();
-    });
-
-    it('names the row and the type’s noun when an operand was never picked', () => {
-      expect(service.getElapsedRowWarning(elapsedDaysRow({}, { Name: 'Discharge' }))).toBe(
-        'No start/end date defined for Length of stay. Calculation will not be performed.'
-      );
-    });
-
-    it('treats a cleared operand as missing — the object stays behind with an empty Name', () => {
-      expect(service.getElapsedRowWarning(elapsedDaysRow({ Name: 'Admit' }, { Name: '' }))).toContain(
-        'No start/end date defined'
-      );
-    });
-
-    it('reads a live row FormGroup as well as a raw value, so the tab can ask about the open panel', () => {
-      const row = new FormGroup({
-        Criteria: new FormControl('Elapsed time'),
-        ResponseValidation: new FormGroup({ Name: new FormControl('ELAPSED TIME') }),
-        StartTimeField: new FormControl({}),
-        EndTimeField: new FormControl({}),
-      });
-
-      expect(service.getElapsedRowWarning(row)).toBe(
-        'No start/end time defined for Elapsed time. Calculation will not be performed.'
-      );
-    });
-
-    it('lists one warning per incomplete row and skips the complete ones', () => {
-      const warnings = service.getElapsedOperandWarnings([
-        elapsedDaysRow({}, {}),
-        elapsedDaysRow({ Name: 'Admit' }, { Name: 'Discharge' }),
-        {
-          Criteria: 'Combined',
-          ResponseValidation: { Name: 'ELAPSED COMBINED DAYS/TIME' },
-          StartCombinedDateTimeField: { Name: 'Admit' },
-          EndCombinedDateTimeField: {},
-        },
-      ]);
-
-      expect(warnings).toEqual([
-        'No start/end date defined for Length of stay. Calculation will not be performed.',
-        'No start/end combination defined for Combined. Calculation will not be performed.',
-      ]);
     });
   });
 
