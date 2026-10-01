@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import {
   ReportDefinitionNameCaption,
+  ReportDefinitionRenameResult,
   ReportDefinitionSaveResult,
   ReportingService,
 } from 'src/cm-services/reporting/reporting.service';
@@ -34,6 +35,16 @@ export class ReportDefinitionEditorService {
 
   save(report: ReporTrackReport, confirmedWarnings: boolean): Observable<ReportDefinitionSaveResult> {
     return this.reportingService.saveReportDefinition(report, confirmedWarnings);
+  }
+
+  rename(
+    oid: number,
+    oldName: string,
+    newName: string,
+    confirmedViewDrop: boolean,
+    validateOnly: boolean
+  ): Observable<ReportDefinitionRenameResult> {
+    return this.reportingService.renameReportDefinition(oid, oldName, newName, confirmedViewDrop, validateOnly);
   }
 
   isNameUnique(name: string, reportOid: number, caption: ReportDefinitionNameCaption): Observable<boolean> {

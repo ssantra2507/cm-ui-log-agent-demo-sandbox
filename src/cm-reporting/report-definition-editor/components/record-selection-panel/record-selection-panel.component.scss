@@ -113,6 +113,8 @@
 // Red delete, as report-document-list.component.scss:39-45.
 sympl-tertiary-button.action-delete {
   --alloy-alias-color-graphic-brand: var(--alloy-alias-color-graphic-danger, #da1e28);
+  // The slotted xs icon paints with graphic-default (sympl-icon.css:16-17).
+  --alloy-alias-color-graphic-default: var(--alloy-alias-color-graphic-danger, #da1e28);
 
   ::ng-deep button {
     color: var(--alloy-alias-color-graphic-danger, #da1e28);

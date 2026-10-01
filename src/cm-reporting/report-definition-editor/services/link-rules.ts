@@ -38,9 +38,21 @@ export const sameLink = (a: ReporTrackLinkInfo, b: ReporTrackLinkInfo): boolean 
   a.SQLTableTo === b.SQLTableTo &&
   a.SQLFieldTo === b.SQLFieldTo;
 
-/** True when the server answered "nothing links". */
+/** Same join either way round — B.y -> A.x repeats A.x -> B.y. */
+export const sameJoin = (a: ReporTrackLinkInfo, b: ReporTrackLinkInfo): boolean =>
+  sameLink(a, b) ||
+  (!!a &&
+    !!b &&
+    a.SQLSchemaFrom === b.SQLSchemaTo &&
+    a.SQLTableFrom === b.SQLTableTo &&
+    a.SQLFieldFrom === b.SQLFieldTo &&
+    a.SQLSchemaTo === b.SQLSchemaFrom &&
+    a.SQLTableTo === b.SQLTableFrom &&
+    a.SQLFieldTo === b.SQLFieldFrom);
+
+/** True when the server answered "nothing links" — the marker row or a lone empty row (`LinkForm.vb:221-229`). */
 export const isUnableToLink = (links: readonly ReporTrackLinkInfo[]): boolean =>
-  links?.length === 1 && links[0]?.DisplayableData === UNABLE_TO_LINK_MARKER;
+  links?.length === 1 && (links[0]?.DisplayableData === UNABLE_TO_LINK_MARKER || !links[0]?.DisplayableData);
 
 /** `SCHEMA.TABLE` of every source — the argument `ReporTrackAutoLinksGet` takes (`ServerCall.vb:162-175`). */
 export const autoLinkArgument = (sources: readonly ReporTrackDataSource[]): string[] => (sources ?? []).map(schemaTableOf);

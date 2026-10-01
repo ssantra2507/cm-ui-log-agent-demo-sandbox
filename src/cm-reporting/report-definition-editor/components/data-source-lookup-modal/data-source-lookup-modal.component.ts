@@ -109,7 +109,7 @@ export class DataSourceLookupModalComponent implements OnInit, OnDestroy {
 
   /** CF-001 — a missing pick is reported, not silently ignored. */
   pickError(): string {
-    return this.submitted() && !(Number(this.dataSource.value?.OID ?? 0) > 0) ? 'Select a data source.' : '';
+    return this.submitted() && !(Number(this.dataSource.value?.OID ?? 0) > 0) ? 'Required' : '';
   }
 
   add(): void {
