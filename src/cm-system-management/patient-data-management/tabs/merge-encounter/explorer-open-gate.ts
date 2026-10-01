@@ -32,6 +32,41 @@ import { CMComponent } from 'src/cm-model/core';
  * @param patientOID the patient the merge is about to touch
  * @returns the offending pill, or `null` when nothing blocks the merge
  */
+/**
+ * **Gate 1 — any non-Explorer module open for this patient (client-side).**
+ *
+ * Legacy equivalent of `OpenFormsForPatientFind` (`PatEncMerge.vb:1665-1700`): checks whether any
+ * pill OTHER than the Patient Explorer (NAV) or the Merge Encounter tab itself (MGENC) is visible
+ * and references the same patient. Explorer is excluded because D-12 (`findOpenPatientExplorerPill`)
+ * already catches it with a more specific message.
+ *
+ * Same matching rules as `findOpenPatientExplorerPill`: component key, `isHidden !== false`.
+ */
+export const findOtherOpenPillForPatient = (
+  openItems: readonly CMComponent[] | null | undefined,
+  patientOID: number
+): CMComponent | null => {
+  if (!openItems?.length || !(patientOID > 0)) {
+    return null;
+  }
+
+  for (const item of openItems) {
+    if (!item || item.isHidden !== false) {
+      continue;
+    }
+    const [functionCode, pillPatientOID] = `${item.componentKey ?? ''}`.split('|');
+    // Skip the Explorer (handled by D-12) and the Merge Encounter tab itself.
+    if (functionCode === MidasFunctions.NAV || functionCode === MidasFunctions.MGENC) {
+      continue;
+    }
+    if (Number(pillPatientOID) === patientOID) {
+      return item;
+    }
+  }
+
+  return null;
+};
+
 export const findOpenPatientExplorerPill = (
   openItems: readonly CMComponent[] | null | undefined,
   patientOID: number
