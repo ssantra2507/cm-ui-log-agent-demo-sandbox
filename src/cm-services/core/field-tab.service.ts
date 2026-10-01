@@ -198,10 +198,7 @@ export class FieldTabService {
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl('', {
-        validators: [
-          this.customValidators.dictionaryRequiredValidator(),
-          this.dictionaryRequiredForDictionaryTypes(),
-        ],
+        validators: [this.dictionaryRequiredForDictionaryTypes()],
       }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
@@ -266,10 +263,16 @@ export class FieldTabService {
   }
 
   /**
-   * `MidicDictionary`'s own `dictionaryRequiredValidator` only objects to an explicitly empty term
-   * (`OID: 0`) — it treats the field's initial `''` as valid, so the field was never actually required in
-   * practice. For every dictionary-backed type the dictionary drives the field's whole option list, so all
-   * three get a real required check, and the `Single/Multi-Select` panel marks the label accordingly.
+   * `MidicDictionary`'s only validator. For every dictionary-backed type the dictionary drives the field's
+   * whole option list, so all three get a real required check, and the `Single/Multi-Select` panel marks the
+   * label accordingly. On any other type the control is hidden, so it is never allowed to block a save.
+   *
+   * As in legacy, a term counts as populated when it has an `OID` **or** a `Name`
+   * (`Focus/UserFormDefinition.vb:7667-7669`). DataVision definitions carry dictionaries numbered above 2500
+   * that aren't in `^MIDIC(0`, so they arrive as `{OID: 0, Name: 'ANTIBIOTICS'}` with the number in
+   * `DictionaryNo` (`:7695-7699`). Do **not** add the shared `dictionaryRequiredValidator` beside this one:
+   * it rejects any `OID: 0`, which leaves those definitions invalid on load and blocks Preview (it saves
+   * first) with "One or more problems found" — Bug 1765555, reintroduced once by a merge that restored it.
    *
    * A row only ever reaches the user already satisfying this check: `applyDefaultDictionary` below supplies
    * the default on every path that produces a dictionary-backed row — a response-type change

@@ -194,11 +194,48 @@ describe('FieldTabService', () => {
         it(`accepts a dictionary term on ${responseType}`, () => {
           expect(dictionaryFor(responseType, { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
         });
+        it(`accepts a DataVision dictionary (OID 0, named) on ${responseType}`, () => {
+          // Bug 1765555 — e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: DictionaryNo 2581 isn't in `^MIDIC(0`, so the
+          // term arrives with `OID: 0`. Legacy counts a Name as populated (`Focus/UserFormDefinition.vb:7667`).
+          expect(dictionaryFor(responseType, { OID: 0, Name: 'ANTIBIOTICS', Code: '' })?.valid).toBeTrue();
+        });
+        it(`objects to an explicitly empty term (OID 0, no Name) on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+        });
+        it(`objects to null on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, null)?.hasError('required')).toBeTrue();
+        });
       }
 
       it('leaves a response type with no dictionary alone', () => {
         // Same reason as CategoricalSourceField: every row carries this control, dictionary type or not.
         expect(dictionaryFor('DATE', '')?.valid).toBeTrue();
+      });
+
+      it('leaves an explicitly empty term alone on a response type with no dictionary', () => {
+        // The picker is hidden on a TEXT row, so a stale empty term must not block the save from there.
+        expect(dictionaryFor('TEXT', { OID: 0, Name: '', Code: '' })?.valid).toBeTrue();
+      });
+
+      it('keeps a loaded DataVision definition valid, so Preview is not blocked by its save-first gate', () => {
+        // Bug 1765555 regression guard: a merge once put `CMValidators.dictionaryRequiredValidator` back
+        // beside this check. It rejects every `OID: 0`, so the untouched form loaded invalid and Preview
+        // stopped at "One or more problems found".
+        const form = dictionaryFor('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+
+        expect(form?.errors).toBeNull();
+        expect(form?.parent?.get('MidicDictionary')?.valid).toBeTrue();
+      });
+
+      it('re-checks when the row switches from a dictionary-free type to a dictionary-backed one', () => {
+        const form = service.populateFieldTable(null);
+        form.get('MidicDictionary')?.setValue({ OID: 0, Name: '', Code: '' });
+        expect(form.get('MidicDictionary')?.valid).toBeTrue();
+
+        form.patchValue({ ResponseValidation: { Name: 'SELECT MULTIPLE' } });
+        form.get('MidicDictionary')?.updateValueAndValidity();
+
+        expect(form.get('MidicDictionary')?.hasError('required')).toBeTrue();
       });
     });
   });
