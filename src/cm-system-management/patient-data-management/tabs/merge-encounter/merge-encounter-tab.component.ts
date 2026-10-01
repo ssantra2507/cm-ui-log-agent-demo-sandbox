@@ -36,7 +36,7 @@ import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.s
 
 import { PdmRecordCardComponent } from '../../components/pdm-record-card.component';
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
-import { findOpenPatientExplorerPill } from './explorer-open-gate';
+import { findOpenPatientExplorerPill, findOtherOpenPillForPatient } from './explorer-open-gate';
 import {
   CLEAR_CONFIRM_MESSAGE,
   CLEAR_CONFIRM_TITLE,
@@ -44,7 +44,6 @@ import {
   DUPLICATE_LOOKUP_TITLE,
   EXPLORER_OPEN_MESSAGE,
   KEEPER_LOOKUP_TITLE,
-  LOCK_CONTENTION_PREFIX,
   MERGE_ENCOUNTER_INSTRUCTION,
   MERGE_ENCOUNTER_TITLE,
   MERGE_ENCOUNTER_WARNING,
@@ -58,6 +57,7 @@ import {
   NO_MERGEABLE_ENCOUNTER_MESSAGE,
   NO_PATIENT_FOR_MERGE_MESSAGE,
   NO_PATIENT_SELECTED_MESSAGE,
+  PATIENT_FORMS_OPEN_MESSAGE,
   SELECT_DUPLICATE_FIRST_MESSAGE,
   PATIENT_LOOKUP_TITLE,
   SAME_ENCOUNTER_MESSAGE,
@@ -954,6 +954,11 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       this.openMessage(MERGE_ENCOUNTER_TITLE, SAME_ENCOUNTER_MESSAGE, MessageIcon.error);
       return;
     }
+    // Gate 1 — other modules open for this patient (legacy `OpenFormsForPatientFind`).
+    if (!this.patientFormsGatePasses()) {
+      return;
+    }
+    // D-12 — Patient Explorer open for this patient (legacy `NavigatorOpenForPatient`).
     if (!this.explorerGatePasses()) {
       return;
     }
@@ -1011,6 +1016,24 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
           this.cd?.detectChanges();
         },
       });
+  }
+
+  /**
+   * Gate 1 — refuse while any other module is open for this patient, **client-side, before any request**.
+   *
+   * Legacy equivalent of `OpenFormsForPatientFind` (`PatEncMerge.vb:1665-1700`): concurrent edits
+   * in another pill could corrupt data. The message is hardcoded (same wording as legacy) with the
+   * patient name substituted. Explorer pills are excluded — D-12 handles those separately.
+   */
+  private patientFormsGatePasses(): boolean {
+    const pill = findOtherOpenPillForPatient(this.openItemsService.cmItemList?.OpenItems, this.patientOID());
+    if (!pill) {
+      return true;
+    }
+    const message = PATIENT_FORMS_OPEN_MESSAGE.replace('{patientName}', this.patientName() || 'this patient');
+    this.openMessage(MERGE_ENCOUNTER_TITLE, message, MessageIcon.warning);
+    this.cd?.detectChanges();
+    return false;
   }
 
   /**
@@ -1100,8 +1123,8 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    */
   private showContentionModal(message: string): void {
     this.openMessage(
-      `${MERGE_ENCOUNTER_TITLE} could not run`,
-      `${LOCK_CONTENTION_PREFIX} ${message}`,
+      `${MERGE_ENCOUNTER_TITLE} is locked`,
+      message,
       MessageIcon.warning,
       [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
     );

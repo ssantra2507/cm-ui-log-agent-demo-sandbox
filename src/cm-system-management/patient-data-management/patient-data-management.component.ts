@@ -1001,17 +1001,27 @@ export class PatientDataManagementComponent
   /**
    * Tab switching never saves and is never gated on dirty state — there is nothing to save.
    *
-   * It does, however, release every lock any of the five tabs may be holding on the way out. Switching
-   * away is an exit path none of them can see on their own — every tab stays mounted (Alloy's
-   * `<sympl-tabs>` hides an inactive tab rather than destroying it), so neither that tab's own
-   * `ngOnDestroy` nor the shell's `cleanupPage` fires for it — and a lock left standing blocks every
-   * other session, including the legacy WinForms client sharing the same globref, for as long as the
-   * user happens to stay on a different tab. This used to release only Record Delete's own session lock
-   * (D-4); Change Encounter Facility's and Move Encounter's *record* locks had no equivalent, so picking
-   * an encounter on either, then working in a sibling tab, left it locked with nothing on screen to say
-   * so. Calling every release method here is safe even when nothing is held — each one is already
-   * individually guarded on its own state and is a no-op otherwise, the same way `cleanupPage` already
-   * calls all five unconditionally on page close.
+   * It does, however, release the two **session-scoped** merge/delete locks any of the five tabs may be
+   * holding on the way out. Switching away is an exit path none of them can see on their own — every tab
+   * stays mounted (Alloy's `<sympl-tabs>` hides an inactive tab rather than destroying it), so neither
+   * that tab's own `ngOnDestroy` nor the shell's `cleanupPage` fires for it.
+   *
+   * Move Encounter's and Change Encounter Facility's own **record** locks are deliberately NOT released
+   * here (unlike an earlier version of this method, which released all five unconditionally). Record
+   * Delete's/Merge Patient's/Merge Encounter's locks are session-keyed housekeeping locks with no
+   * cross-screen contention story; releasing them on tab-switch-away is still correct (D-4). But Move
+   * Encounter and Change Encounter Facility are the same *record* lock legacy's two independent MDI child
+   * forms each take and hold until closed — switching which one has focus never released either in
+   * legacy, and same-session cross-tab contention (confirmed live against legacy: lock encounter X in
+   * Move Encounter, then open the same encounter in Change Encounter Facility — legacy shows the lock
+   * message and goes read-only) can only ever be detected on the *second* tab if the *first* tab's lock is
+   * still standing when it checks. Releasing it here on the way out — before the sibling tab ever gets a
+   * chance to see it — silently defeated `EncounterCrossScreenLockRegistry` every time: the very case this
+   * method's own long-standing comment worried about ("picking an encounter... then working in a sibling
+   * tab, left it locked with nothing on screen to say so") was not a bug to fix by releasing it; it was the
+   * missing lock-contention UI this shell now has. The lock still releases correctly on every path that
+   * *is* legacy's own close: Cancel, a different encounter picked on the same tab, and page/pill teardown
+   * (`cleanupPage`, which still calls both unconditionally, same as before).
    *
    * It also logs the tab being switched TO, via `logTabAccessOnce` — mirrors
    * `SystemSecurityComponent.onTabSelect`'s own `ensureTabLoaded`/`logTabAccessOnce` pairing (the Access
@@ -1029,8 +1039,6 @@ export class PatientDataManagementComponent
       return;
     }
 
-    this.releaseHeldLock();
-    this.releaseHeldFacilityChangeLock();
     this.releaseHeldEncounterMergeLock();
     this.releaseRecordDeleteLock();
     this.releaseHeldPatientMergeLock();
