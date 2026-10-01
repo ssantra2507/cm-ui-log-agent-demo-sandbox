@@ -1,3 +1,4 @@
+import { UntypedFormGroup } from '@angular/forms';
 import {
   DictFilter,
   Dictionary,
@@ -5,6 +6,7 @@ import {
   ReporTrackDocumentListQuery,
   SmarTrackCompileCrossTab,
 } from 'projects/cm-midas-api';
+import { Patient } from 'src/cm-model/patient';
 
 export interface CommentsObj {
   showTemplateSelection?: boolean;
@@ -44,6 +46,20 @@ export interface DocumentObj {
   extID? : string;
   discardCleanup?: boolean;
   id?: string;
+}
+
+/** Quality Management's Retrospective review (InterQual) sidebar payload - same generic
+ * details-Subject pattern as CommentsObj/DocumentObj, so cm-quality-management-interqual-review
+ * renders inside the shared app-sidebar instead of a QM-local sidebar column. */
+export interface InterQualObj {
+  id?: string;
+  encounterOID?: number;
+  patient?: Patient;
+  isInquiry?: boolean;
+  secureComments?: boolean;
+  secureOverride?: boolean;
+  /** The Events[].Physicians[] form group being reviewed. Null/absent closes the panel's content. */
+  physicianGroup?: UntypedFormGroup;
 }
 
 export interface CrossTabObj {

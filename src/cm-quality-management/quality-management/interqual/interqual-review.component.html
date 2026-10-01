@@ -1,0 +1,102 @@
+<div class="qm-interqual-panel d-flex flex-column">
+  <div class="review-heading-border d-flex align-items-center qm-interqual-panel__header pb-3">
+    <div class="col px-0 pb-1">
+      <div class="qm-interqual-panel__title mb-0 review-comments">Retrospective review</div>
+    </div>
+    <div class="col-auto pe-0 pb-1">
+      <sympl-action-button
+        icon="si-x"
+        name="close"
+        aria-label="Close Retrospective Review"
+        (action)="close()"
+        [attr.data-testid]="testIds.closeBtn"
+      ></sympl-action-button>
+    </div>
+  </div>
+
+  <div class="qm-interqual-panel__content">
+    @if (physicianGroup) {
+    <div [formGroup]="physicianGroup">
+      @if (hasReview) {
+      <!-- The CERMe-owned display fields. Read-only in every mode: CERMe is the only writer. Plain
+      label/value pairs, not input boxes - this is read-only reference content, not an editable
+      field. Each value truncates with an ellipsis and carries an Alloy tooltip (anchored to the
+      value div by default, no [target] needed) so a value wider than the column is still
+      readable on hover/focus. -->
+      <div class="row mb-3">
+        <div class="col-sm-6 mb-2">
+          <div class="qm-interqual-panel__label">Criteria Subset</div>
+          <div class="qm-interqual-panel__value text-truncate">
+            {{ physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || '' }}
+            <sympl-tooltip
+              [text]="physicianGroup.get('InterQualCriteriaSubset')?.value?.Name || ''"
+            ></sympl-tooltip>
+          </div>
+        </div>
+        <div class="col-sm-6 mb-2">
+          <div class="qm-interqual-panel__label">Criteria status</div>
+          <div class="qm-interqual-panel__value text-truncate">
+            {{ physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || '' }}
+            <sympl-tooltip
+              [text]="physicianGroup.get('InterQualCriteriaStatus')?.value?.Name || ''"
+            ></sympl-tooltip>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col">
+          <div class="qm-interqual-panel__label mb-1">Review Detail</div>
+          <div class="qm-interqual-panel__results qm-interqual-results">{{
+            physicianGroup.get('InterQualReviewResults')?.value || ''
+          }}</div>
+        </div>
+      </div>
+
+      <!-- CERMe launch actions. Book View is reference-only, writes nothing back, and is offered
+      only for a completed review. -->
+      <div class="row">
+        <div class="col d-flex gap-3 justify-content-end">
+          <sympl-secondary-button
+            text="Edit Review"
+            icon="si-edit"
+            [disabled]="isInquiry || isSaving"
+            (click)="editReview()"
+            [attr.data-testid]="testIds.editReviewBtn"
+          ></sympl-secondary-button>
+          @if (isReviewCompleted) {
+          <sympl-secondary-button
+            text="InterQual Book View"
+            icon="si-external-link"
+            [disabled]="isSaving"
+            (click)="bookView()"
+            [attr.data-testid]="testIds.interQualBookViewBtn"
+          ></sympl-secondary-button>
+          }
+        </div>
+      </div>
+
+      <sympl-separator type="horizontal" class="qm-interqual-panel__divider"></sympl-separator>
+
+      <!-- The one field the user owns. Secured, so it carries the full secure-comment binding set. -->
+      <div class="row">
+        <div class="col qm-interqual-panel__comment">
+          <label class="form-label" for="interQualComments">Comments</label>
+          <cm-comment
+            id="interQualComments"
+            formControlName="InterQualComments"
+            [secure]="secureComments"
+            [override]="secureOverride ?? false"
+            commentsCSS="form-control"
+            [viewonly]="isInquiry"
+            [inquire]="isInquiry"
+            [commentRows]="6"
+            [attr.data-testid]="testIds.interQualComments"
+          ></cm-comment>
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </div>
+</div>

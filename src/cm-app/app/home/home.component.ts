@@ -296,7 +296,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
                       (guidHyperlinkObject.functionCode === 'URSE' ||
                         guidHyperlinkObject.functionCode === 'URSI' ||
                         guidHyperlinkObject.functionCode === 'BE' ||
-                        guidHyperlinkObject.functionCode === 'BI') &&
+                        guidHyperlinkObject.functionCode === 'BI' ||
+                        guidHyperlinkObject.functionCode === 'MRE' ||
+                        guidHyperlinkObject.functionCode === 'MRI') &&
                       accessGUID
                     ) {
                       this.launchFeature(guidHyperlinkObject);
@@ -367,6 +369,8 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
       case MidasFunctions.FCI:
         return FunctionLevel.Patient;
       case MidasFunctions.FEE:
+      case MidasFunctions.MRE:
+      case MidasFunctions.MRI:
         return FunctionLevel.Encounter;
     }
   }
@@ -389,6 +393,20 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     );
     // GUID navigation is driven by worklist rules, so mark this as a "worklist navigation"
     this.markTraversal();
+    if (featureObject.functionCode === MidasFunctions.MRE || featureObject.functionCode === MidasFunctions.MRI) {
+      nv.navigate(
+        featureObject.functionCode,
+        featureObject.patientOID,
+        featureObject.encounterOID,
+        featureObject.episodeOID,
+        featureObject.nonpatientName,
+        this.bsModalRef,
+        null,
+        null,
+        featureObject.focusOID
+      );
+      return;
+    }
     if (featureObject.focusOID > 0) {
       // Initialize Focus Form and redirect
 

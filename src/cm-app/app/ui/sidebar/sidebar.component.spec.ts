@@ -101,6 +101,8 @@ describe('SidebarComponent', () => {
   const documentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const documentDetailsSubject = new Subject<any>();
   const doclistCommentsSubject = new BehaviorSubject<boolean>(null);
+  const interQualSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const interQualDetailsSubject = new Subject<any>();
 
   const reassignedReviewsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const assignmentRulesSidebarStatusSubject = new BehaviorSubject<boolean>(false);
@@ -124,6 +126,9 @@ describe('SidebarComponent', () => {
     getDocumentSidebarStatus: jasmine.createSpy('getDocumentSidebarStatus').and.returnValue(documentSidebarStatusSubject.asObservable()),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     getDocumentDetails: jasmine.createSpy('getDocumentDetails').and.returnValue(documentDetailsSubject.asObservable()),
+    getInterQualSidebarStatus: jasmine.createSpy('getInterQualSidebarStatus').and.returnValue(interQualSidebarStatusSubject.asObservable()),
+    getInterQualDetails: jasmine.createSpy('getInterQualDetails').and.returnValue(interQualDetailsSubject.asObservable()),
+    setInterQualDetails: jasmine.createSpy('setInterQualDetails'),
     getReassignedReviewsSidebarStatus: jasmine.createSpy('getReassignedReviewsSidebarStatus').and.returnValue(reassignedReviewsSidebarStatusSubject.asObservable()),
     setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
     getReassignedReviewsDetails: jasmine.createSpy('getReassignedReviewsDetails').and.returnValue(EMPTY),

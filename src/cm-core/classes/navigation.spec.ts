@@ -394,6 +394,75 @@ describe('Navigation', () => {
     });
   });
 
+  describe('routeToPage - MIDFOC globref, Medical Records (MRE)', () => {
+    // MRE does not use requestUserFormInit like other Focus forms, so it must fall through to the
+    // generic lockingService.lockCheck() branch instead of the initResponse branch above. Get^mmFocus
+    // (mmFocus.MAC) locks "MIDFOC("_FocOID (subscripted by the Focus DEFINITION OID / formOID) keyed on
+    // EncounterOID first, then PatientOID, then EpisodeOID — verified against the IRIS M-code after an
+    // earlier attempt (plain "MIDFOC" + episodeOID) was proven wrong via a live network trace.
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+    });
+
+    it('should call lockingService.lockCheck (not the initResponse path) for MRE', () => {
+      navigation.navigate('MRE', 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+    });
+
+    it('should rewrite the globref to "MIDFOC(<formOID>" and send Screen 0', () => {
+      navigation.navigate('MRE', 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDFOC(39', 200, null, 0);
+    });
+
+    it('should use encounterOID as the lock key when present', () => {
+      navigation.navigate('MRE', 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 200, null, jasmine.any(Number));
+    });
+
+    it('should fall back to patientOID when encounterOID is 0', () => {
+      navigation.navigate('MRE', 100, 0, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 100, null, jasmine.any(Number));
+    });
+
+    it('should fall back to episodeOID when encounterOID and patientOID are both 0', () => {
+      navigation.navigate('MRE', 0, 0, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 300, null, jasmine.any(Number));
+    });
+
+    it('should rewrite the lock global to "MIDFOC(0" for a brand-new record with no formOID', () => {
+      navigation.navigate('MRE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDFOC(0', 200, null, 0);
+    });
+
+    it('should navigate when the lock check returns Not Locked', () => {
+      navigation.navigate('MRE', 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show the shared record-locked message when the lock check returns Locked', () => {
+      lockingService.lockCheck.and.returnValue(
+        of({ Result: 'Locked', UserName: 'test Nikhil' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('MRE', 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, 39);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('test Nikhil'),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+
+    it('should ignore navParams.initResponse for MRE (unlike other Focus forms)', () => {
+      const navParams = { initResponse: { LockID: 0, LockMessage: 'ignored', EpisodeOID: 300 } };
+      navigation.navigate('MRE', 100, 200, 300, 'name', {} as BsModalRef, undefined, navParams, 39);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+  });
+
   describe('routeToPage - MIDOB (Obstetrics) branch', () => {
     beforeEach(() => {
       authService.isFunctionSupported.and.returnValue(true);

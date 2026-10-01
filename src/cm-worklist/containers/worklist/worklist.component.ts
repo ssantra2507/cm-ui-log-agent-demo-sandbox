@@ -1314,7 +1314,15 @@ export class WorklistComponent
       case FeatureLevel.Episode:
         if (patientOID > 0) {
           if (encounterOID > 0) {
-            if (dbAccessReferenceArrayCondition) {
+            // Medical Records (MRE/MRI) always requires the episode selection popup so the user can
+            // choose which medical record structure to open. Unlike other episode-level modules,
+            // a single encounter may contain multiple focus structures, so direct navigation is
+            // never appropriate — always fetch episodes and present the selection modal.
+            if (
+              dbAccessReferenceArrayCondition &&
+              pRule !== MidasFunctions.MRE &&
+              pRule !== MidasFunctions.MRI
+            ) {
               // The same trigger is launching the access function, and we have all information. Load the form directly.
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, nonPatientName);
             } else {
@@ -1527,6 +1535,11 @@ export class WorklistComponent
     focusDefn: { Name: string; OID: number },
     addlParams: EpisodeLUParameters
   ) {
+    // Medical Records (MRE/MRI) requires Level: Encounter in addlParams for the episode lookup API
+    // to return episode results. Without it the server returns metadata but no Episodes array.
+    if (pRule === MidasFunctions.MRE || pRule === MidasFunctions.MRI) {
+      addlParams = { ...addlParams, Level: FunctionLevel.Encounter };
+    }
     return this.coreService
       .getEpisodes(pRule, encounterOID, patientOID, userOID, focusDefn?.OID, false, addlParams)
       .subscribe(
@@ -1546,7 +1559,11 @@ export class WorklistComponent
               episodeOID &&
               !isMicrobiologyRule &&
               // addlParams?.MatchingAccessFunction && <--- This is necessary. Cannot open a feature if the trigger is patient and the access is encounter. Could refactor, but logic is needed
-              this.episodes.find((data) => data.OID === episodeOID)
+              this.episodes.find((data) => data.OID === episodeOID) &&
+              // Medical Records (MRE/MRI) must always present the episode selection popup so the user
+              // can choose which medical record structure to open for the encounter.
+              pRule !== MidasFunctions.MRE &&
+              pRule !== MidasFunctions.MRI
             ) {
               this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, '');
             } else {
@@ -2068,20 +2085,50 @@ export class WorklistComponent
         this.episodeSelectRef = this.showModalForComponent(EpisodeselectComponent, modalOptions);
         const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
           finishedSubscriber.unsubscribe();
-          const formResult =
-            this.episodeSelectRef.content.formResult === 'NEW' ? 0 : this.episodeSelectRef.content.formResult?.OID;
+          const selectedEpisode = this.episodeSelectRef.content.formResult;
+          const isNew = selectedEpisode === 'NEW';
+          const formResult = isNew ? 0 : selectedEpisode?.OID;
           this.episodeSelectRef = null;
           if (formResult || formResult === 0) {
             const nonPatientName = NonPatientName ? NonPatientName.Name : null;
-            // Non Patient has no patientOID, so it is 0.
-            this.loadFeature(
-              episodeResult.PatientOID || 0,
-              episodeResult.EncounterOID,
-              formResult,
-              focusDefn,
-              episodeResult.FunctionCode,
-              nonPatientName
-            );
+            // Medical Records (MRE/MRI) needs FocusOID passed as formOID for proper routing
+            if (
+              episodeResult.FunctionCode === MidasFunctions.MRE ||
+              episodeResult.FunctionCode === MidasFunctions.MRI
+            ) {
+              this.markTraversal();
+              const nv = new Navigation(
+                this.toastr,
+                this.toastService,
+                this.router,
+                this.authenticationService,
+                this.modalService,
+                this.openItemsService,
+                this.lockingService,
+                this.encounterService
+              );
+              nv.navigate(
+                episodeResult.FunctionCode,
+                episodeResult.PatientOID || 0,
+                episodeResult.EncounterOID,
+                formResult,
+                nonPatientName,
+                null,
+                null,
+                {},
+                isNew ? 0 : (selectedEpisode as EpisodeLUResultsEpisode).FocusOID ?? 0
+              );
+            } else {
+              // Non Patient has no patientOID, so it is 0.
+              this.loadFeature(
+                episodeResult.PatientOID || 0,
+                episodeResult.EncounterOID,
+                formResult,
+                focusDefn,
+                episodeResult.FunctionCode,
+                nonPatientName
+              );
+            }
           } else {
             this.worklistService.loadHCMFromWorklist = false;
           }

@@ -1,0 +1,56 @@
+<!-- The [formGroup] directive is load-bearing beyond binding: `cm-dictionarymultr` (the multi-select
+     response editor) takes a non-optional FormGroupDirective from its ancestor injector and registers
+     its own FormArray on that form. No formArrayName / formGroupName / formControlName below — Formly
+     owns every control in the rows, and those directives would throw for a control it has not built yet. -->
+<div [formGroup]="theForm()" [attr.data-testid]="testId()">
+  <p-table
+    [value]="cells()"
+    [scrollable]="true"
+    [scrollHeight]="scrollHeight()"
+    responsiveLayout="scroll"
+    styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th scope="col" class="criteria-col-criteria">Criteria</th>
+        <th scope="col" class="criteria-col-provider">Provider</th>
+        <th scope="col" class="criteria-col-response">Response</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-cell>
+      <tr [class]="cell.rowClass">
+        <!-- Criteria text is display-only. The full text is kept in the title attribute so a wrapped or
+             clipped cell still reveals its value. -->
+        <td class="criteria-label" [title]="cell.label">
+          <span [class.required-grid]="cell.mandatory">{{ cell.label }}</span>
+          @if (cell.helpText) {
+            <sympl-tertiary-button
+              icon="si-info"
+              type="button"
+              title=""
+              class="mirror-sympl-tools-menu criteria-help"
+              (click)="instruction.emit(cell.index)"></sympl-tertiary-button>
+          }
+        </td>
+
+        <td class="form-icon-wrapper">
+          @if (cell.provider) {
+            <formly-field [field]="cell.provider"></formly-field>
+          }
+        </td>
+
+        <td class="form-icon-wrapper">
+          @for (config of cell.response; track $index) {
+            <formly-field [field]="config"></formly-field>
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr class="criteria-empty-row">
+        <td colspan="3" class="text-center text-muted">No criteria has been added.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
