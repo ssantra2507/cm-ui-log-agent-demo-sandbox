@@ -1069,4 +1069,51 @@ describe('DictLookupComponent', () => {
       expect(component.columnDefs.length).toBe(2);
     }));
   });
+  // Task 11.11 (RDE Database Fields, user 2026-10-01): opt-in local paging and pre-selection.
+  describe('local paging and preselection (opt-in)', () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({ OID: i + 1, Name: 'Field ' + (i + 1), Module: i % 2 ? 'Ext' : 'Core' }));
+    const localData = { Title: 'Database Fields', ColumnHeaders: ['Description', 'Module'], ColumnWidths: [300, 200], Results: rows } as any;
+
+    beforeEach(() => {
+      component.lookupGrid = { selection: [], selectionKeys: {}, value: [] } as unknown as Table;
+      component.localDataSearch = true;
+      component.data = localData;
+      component.selectionMode = 'multiple';
+    });
+
+    it('should leave local data unpaged by default', fakeAsync(() => {
+      component.loadDictionaryData();
+      expect(component.rowData.length).toBe(25);
+      expect(component.pageTotalBatchNUllorOne()).toBeTrue();
+    }));
+
+    it('should page local rows client-side when localPageSize is set', fakeAsync(() => {
+      component.localPageSize = 10;
+      component.loadDictionaryData();
+      expect(component.rowData.length).toBe(10);
+      expect(component.paging.TotalBatches).toBe(3);
+      component.loadBatch('page', 3);
+      expect(component.rowData.length).toBe(5);
+      expect(component.paging.BatchNumber).toBe(3);
+      expect(mockDictionaryService.getBatch).not.toHaveBeenCalled();
+    }));
+
+    it('should filter local rows by Module when Search By is Module', fakeAsync(() => {
+      component.localPageSize = 10;
+      component.dictSearchBy = 'Module';
+      component.dictBeginsWith = 'Ext';
+      component.loadDictionaryData();
+      expect(component.paging.TotalCases).toBe(12);
+    }));
+
+    it('should pre-select preselectedKeys and return a selection spanning pages', fakeAsync(() => {
+      component.localPageSize = 10;
+      component.preselectedKeys = ['2'];
+      component.loadDictionaryData();
+      expect(component.lookupGrid.selectionKeys['2']).toBe(1);
+      component.lookupGrid.selectionKeys['22'] = 1;
+      component.save();
+      expect(component.selectedData.map((r) => r.OID)).toEqual([2, 22] as any);
+    }));
+  });
 });

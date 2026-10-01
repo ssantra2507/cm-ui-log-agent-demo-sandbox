@@ -941,10 +941,11 @@ describe('FormDefinitionService', () => {
       expect(result.Origin).toBe('PatientRelations');
     });
 
-    it('should default RDESaveButtonDisplay to "CloseRDE" when not provided', () => {
+    // Task 11.11: the legacy default is `MakeAnotherEntry` (Save Options, Buttons).
+    it('should default RDESaveButtonDisplay to "MakeAnotherEntry" when not provided', () => {
       const form = makeForm('Risk');
       const result = service.saveFocusDefinition(mockTheData, form, []);
-      expect(result.RDESaveButtonDisplay).toBe('CloseRDE');
+      expect(result.RDESaveButtonDisplay).toBe('MakeAnotherEntry');
     });
 
     it('should use authenticationService.getUser() for UpdateBy field', () => {

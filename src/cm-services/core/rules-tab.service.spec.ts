@@ -936,6 +936,51 @@ describe('RulesTabService', () => {
   // getActionFieldOptions
   // =========================================================================
 
+  // Task 11.11 (R-2 / R-5 / R-6 / R-9): RDE rule-integrity helpers.
+  describe('RDE rule integrity (Task 11.11)', () => {
+    const ruleUsing = (name: string, condFieldId: number, actionFieldId?: number, active = true): UserFormDefnRule =>
+      ({
+        Name: name,
+        Active: active,
+        RootCondition: { Conditions: [{ FieldID: condFieldId, FieldTerm: { Name: 'F' + condFieldId } }] },
+        Actions: actionFieldId ? [{ FieldIDs: [{ OID: actionFieldId, Name: 'F' + actionFieldId }] }] : [],
+      }) as any;
+
+    it('getRulesUsingFields should match condition and action field ids', () => {
+      const rules = [ruleUsing('A', 1), ruleUsing('B', 2, 3), ruleUsing('C', 4)];
+      expect(service.getRulesUsingFields(rules, new Set([1, 3]))).toEqual(['A', 'B']);
+      expect(service.getRulesUsingFields(rules, new Set())).toEqual([]);
+    });
+
+    it('getIntegrityTitles should be null for a non-RDE origin', () => {
+      expect(service.getIntegrityTitles(undefined)).toBeNull();
+    });
+
+    it('getOrphanedRuleMessage should report deleted and deactivated fields', () => {
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'RDE Risk Management Definition' };
+      const criteria = [makeCriteria(1, 'One', 'TEXT', { Active: false } as any)];
+      const msg = service.getOrphanedRuleMessage([ruleUsing('R1', 1, 9)], criteria, titles, 'Def', true);
+      expect(msg).toContain('Rule: R1');
+      expect(msg).toContain('Condition Field Names Deactivated:');
+      expect(msg).toContain('Action Field Names Deleted:');
+      expect(msg).toContain('Restore the field using the Database Fields button');
+    });
+
+    it('getOrphanedRuleMessage should skip deactivated fields on an inactive rule and return empty when clean', () => {
+      const titles = { title: 'T', conditionTitle: 'CT', definitionName: 'D' };
+      const criteria = [makeCriteria(1, 'One', 'TEXT', { Active: false } as any)];
+      expect(service.getOrphanedRuleMessage([ruleUsing('R1', 1, undefined, false)], criteria, titles, 'Def', true)).toBe('');
+    });
+
+    it('getActionFieldOptions should hide RDE module fields once exclusions are seated', () => {
+      const criteria = [makeCriteria(1, 'Facility', 'TEXT', { LocationToStore: 'L1' } as any), makeCriteria(2, 'Other')];
+      service.setRdeActionExclusions(['L1']);
+      const opts = service.getActionFieldOptions(RuleAction.Visible, criteria);
+      expect(opts.map((o) => o.text)).toEqual(['Other']);
+      service.resetState();
+    });
+  });
+
   describe('getActionFieldOptions', () => {
     it('should filter criteria by action response-type exclusion', () => {
       const criteria = [

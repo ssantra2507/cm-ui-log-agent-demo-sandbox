@@ -33,6 +33,7 @@ import {
   FocusStudyDefinitionListComponent,
   FocusStudyDefnListEntity,
 } from './focus-study-definition-list.component';
+import { FD_LIST_CONFIG } from './definition-list-config';
 import { DuplicateFocusStudyModalComponent } from './duplicate-focus-study-modal/duplicate-focus-study-modal.component';
 import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -68,7 +69,7 @@ describe('FocusStudyDefinitionListComponent', () => {
   let staleOIDs: Set<number>;
   let formDefinitionService: Pick<
     FormDefinitionService,
-    'markDefinitionStale' | 'isDefinitionStale' | 'clearStaleDefinitions'
+    'markDefinitionStale' | 'isDefinitionStale' | 'hasStaleDefinitions' | 'clearStaleDefinitions'
   >;
   let sessionStore: Map<string, unknown>;
   let router: jasmine.SpyObj<Router>;
@@ -203,6 +204,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         }
       },
       isDefinitionStale: (oid: number) => staleOIDs.has(oid),
+      hasStaleDefinitions: () => staleOIDs.size > 0,
       clearStaleDefinitions: () => staleOIDs.clear(),
     };
 
@@ -1004,6 +1006,24 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(initial['preview']).toBe(false);
       // the computed/elapsed-fields flag is deliberately read nowhere
       expect(Object.keys(initial)).not.toContain('hasComputedOrElapsedFields');
+    });
+
+    it('is in Focus mode for the FD listing', () => {
+      openDuplicate();
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['isRDE']).toBe(false);
+    });
+
+    it('opens in RDE mode with the RDE type label on the RDE listing', () => {
+      fixture.componentRef.setInput('config', {
+        ...FD_LIST_CONFIG,
+        origin: FocusDefnCriteriaOrigin.RemoteDataEntry,
+        typeLabel: () => 'Risk',
+      });
+      openDuplicate();
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['isRDE']).toBe(true);
+      expect(initial['sourceType']).toBe('Risk');
     });
 
     it('copies server-side via UserFormDefnCopy with the source type, then saves the new name', () => {

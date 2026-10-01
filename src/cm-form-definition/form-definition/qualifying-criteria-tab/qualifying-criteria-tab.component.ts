@@ -26,6 +26,10 @@ export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, On
   @Input() theModel;
   @Input() theForm: FormGroup;
   @Input() placeHolder: string;
+  /** Secure comment (Task 11.11, 3.8): `FOCUSCRITERIADEFN.QUALIFYINGCRITERIA` is configured secure. */
+  @Input() secure = false;
+  /** The user holds `ESCM` (may override a secure comment). */
+  @Input() override = false;
   /** Whether this tab is the one currently showing. `form-definition.component.html` renders every
    * `sympl-tab`'s content regardless of selection (only CSS hides the inactive ones), so `ngAfterViewInit`
    * fires on page load even when this tab isn't the visible one — most of the time, since the shell

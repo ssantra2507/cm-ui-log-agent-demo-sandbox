@@ -57,6 +57,13 @@ export class StudyDetailsModalComponent implements OnInit {
   public isNewDefinition = false;
   /** Focus Definition (`FD`) — drives the Focus wording and whether Type is offered at all. */
   public isFocusDefinition = false;
+  /** Remote Data Entry Definition (any RDE code) — the RDE title and labels (Task 11.11, 3.3). */
+  public isRDE = false;
+  /**
+   * A new definition launched from the combined RDE listing (`RDED`): the user picks the RDE type here,
+   * from the types they are granted (`typeOptions`), and the host swaps to that type's code.
+   */
+  public isRDEListing = false;
   /** Selectable types, empty when Type is not editable. */
   public typeOptions: Array<{ type: string }> = [];
   /** Name cap: 35 for a definition, 41 for a User Field screen. */
@@ -109,7 +116,7 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** Type is a choice only while the definition is new **and** the function code offers types. */
   public get isTypeEditable(): boolean {
-    return this.isNewDefinition && this.isFocusDefinition;
+    return this.isNewDefinition && (this.isFocusDefinition || this.isRDEListing);
   }
 
   /**
@@ -130,15 +137,24 @@ export class StudyDetailsModalComponent implements OnInit {
 
   /** Figma `18440:23760` titles this `Focus Study detail` — singular, and it names Focus explicitly. */
   public get headerText(): string {
-    return this.isFocusDefinition ? 'Focus Study detail' : 'Details';
+    if (this.isFocusDefinition) {
+      return 'Focus Study detail';
+    }
+    return this.isRDE ? 'Remote Data Entry detail' : 'Details';
   }
 
   public get nameLabel(): string {
-    return this.isFocusDefinition ? 'Focus Study name' : 'Name';
+    if (this.isFocusDefinition) {
+      return 'Focus Study name';
+    }
+    return this.isRDE ? 'Remote Data Entry name' : 'Name';
   }
 
   public get typeLabel(): string {
-    return this.isFocusDefinition ? 'Focus Study type' : 'Type';
+    if (this.isFocusDefinition) {
+      return 'Focus Study type';
+    }
+    return this.isRDE ? 'Remote Data Entry type' : 'Type';
   }
 
   /** The canonical name: trimmed and uppercased, matching the editor's `ValidateFormName`. */
@@ -205,7 +221,9 @@ export class StudyDetailsModalComponent implements OnInit {
   }
 
   public onNameBlur(): void {
-    this.nameControl.setValue((this.nameControl.value ?? '').toUpperCase());
+    // Uppercase **and** trim before the duplicate check, so the check runs on the value that is saved
+    // (legacy `ValidateFormName`).
+    this.nameControl.setValue((this.nameControl.value ?? '').trim().toUpperCase());
     this.checkForDuplicate();
   }
 

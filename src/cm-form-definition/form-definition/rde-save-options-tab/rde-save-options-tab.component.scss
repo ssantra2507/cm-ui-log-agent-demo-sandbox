@@ -150,3 +150,19 @@
     right: -25% !important;
   }
 }
+
+/* D-24: URL and Label share one row of two equal columns, 16px apart; Buttons is the width of the URL. */
+.rde-save-link-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.rde-save-link-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.rde-save-buttons {
+  max-width: calc((50% - 1rem) / 2);
+  min-width: 15rem;
+}

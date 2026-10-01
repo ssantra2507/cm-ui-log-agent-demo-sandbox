@@ -56,8 +56,10 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public sourceName = '';
   /** `COPY OF <DISPLAY NAME>`, in full. Never pre-clipped. */
   public proposedName = '';
-  /** The source's type, rendered as static text. */
+  /** The source's type, rendered as static text. RDE passes the listing's type label (`Risk` / …). */
   public sourceType = '';
+  /** RDE listing: RDE title and RDE duplicate-name wording (as `study-details-modal`'s RDE mode). */
+  public isRDE = false;
   public authentication = false;
   public displayDeactivatedItems = false;
   public preview = false;
@@ -70,6 +72,10 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public isCheckingName = false;
   public duplicateMessage = '';
   public isIOSDevice = isIOSDevice;
+
+  public get title(): string {
+    return this.isRDE ? 'Duplicate RDE' : 'Duplicate Focus Study';
+  }
 
   private readonly subSink = new SubSink();
   /**
@@ -221,7 +227,9 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
         this.isCheckingName = false;
         this.isDuplicateName = !!response?.IsDuplicate;
         this.duplicateMessage = this.isDuplicateName
-          ? `${candidate} ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`
+          ? `${candidate} ${
+              this.isRDE ? constantRDE.DuplicateMessage.trim() : constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+            }`
           : '';
         this.replayQueuedConfirm();
       },

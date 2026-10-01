@@ -61,6 +61,12 @@ describe('DuplicateFocusStudyModalComponent', () => {
   // ---- GETTERS ----
 
   describe('getters', () => {
+    it('title is the Focus Study title by default and the RDE title in RDE mode', () => {
+      expect(component.title).toBe('Duplicate Focus Study');
+      component.isRDE = true;
+      expect(component.title).toBe('Duplicate RDE');
+    });
+
     it('name trims and uppercases the raw control value', () => {
       component.nameControl.setValue('  copy of alpha  ');
       expect(component.name).toBe('COPY OF ALPHA');
@@ -398,6 +404,14 @@ describe('DuplicateFocusStudyModalComponent', () => {
       expect(component.isCheckingName).toBe(false);
       expect(component.isDuplicateName).toBe(true);
       expect(component.duplicateMessage).toBe(`ALPHA ${constantFocusDefinition.duplicateFocusDefinitionEntryMsg}`);
+    });
+
+    it('uses the RDE duplicate-name message in RDE mode', () => {
+      component.isRDE = true;
+      component.nameControl.setValue('ALPHA');
+      component.onNameBlur();
+      settle(true);
+      expect(component.duplicateMessage).toBe(`ALPHA ${constantRDE.DuplicateMessage.trim()}`);
     });
 
     it('clears the duplicate message when the response says not-a-duplicate', () => {

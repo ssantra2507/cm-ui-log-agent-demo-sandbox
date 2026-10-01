@@ -1,6 +1,6 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import {
   FormArray,
   FormBuilder,
@@ -4729,6 +4729,33 @@ describe('FormDefinitionComponent', () => {
       await expectAsync(component['loadData'](minResponse())).toBeResolved();
       expect(component.isDataLoaded).toBe(true);
     });
+
+    it('should retry buildUserFormDefnCondDict once after a delay and publish the retried WorkID', fakeAsync(() => {
+      let attempts = 0;
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(
+        new Observable<number>((s) => {
+          attempts++;
+          if (attempts === 1) {
+            s.error('cache busy');
+          } else {
+            s.next(77);
+            s.complete();
+          }
+        })
+      );
+      spyOn(rulesTabService, 'setCondDictWorkId');
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+
+      void component['loadData'](minResponse());
+      tick(1499);
+      expect(attempts).toBe(1);
+      tick(1);
+      flush();
+
+      expect(attempts).toBe(2);
+      expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(77);
+    }));
 
     it('should call setCondComparisonFields when getUserFormDefnCondDBFields succeeds', async () => {
       const dbFields = { Dates: [{ Date: { OID: 1, Code: '', Name: 'D' } }] };

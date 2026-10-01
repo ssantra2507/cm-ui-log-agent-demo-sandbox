@@ -298,10 +298,10 @@
                 id="form-def-tabpanel"
                 class="bg-white form-area px-0 p-relative"
                 [ngClass]="{
-                  'd-none': !isFD && screenMode !== 'default' && screenMode !== 'expandFeild' && screenMode !== 'iPadDefault',
-                  'col-lg-12 expanded width-95': !isFD && screenMode === 'expandFeild' && !isTabDevice,
-                  'col-lg-6 col-md-12 col-sm-12': !isFD && screenMode === 'default',
-                  'col-lg-12 col-md-12 col-sm-12': isFD || screenMode === 'iPadDefault'
+                  'd-none': !usesPreviewModal && screenMode !== 'default' && screenMode !== 'expandFeild' && screenMode !== 'iPadDefault',
+                  'col-lg-12 expanded width-95': !usesPreviewModal && screenMode === 'expandFeild' && !isTabDevice,
+                  'col-lg-6 col-md-12 col-sm-12': !usesPreviewModal && screenMode === 'default',
+                  'col-lg-12 col-md-12 col-sm-12': usesPreviewModal || screenMode === 'iPadDefault'
                 }"
               >
                 <div class="sympalloy-icon">
@@ -317,7 +317,7 @@
                       #Addrow1
                       id="Addrow1"
                       icon="si-plus"
-                      text="Add Row"
+                      [text]="isRDE ? 'Add formatting' : 'Add Row'"
                       size="sm"
                       type="button"
                       [disabled]="isInquiryMode || CriteriaInvalid || tabvalid ? true : false"
@@ -339,22 +339,24 @@
                     ></sympl-contextual-menu>
                     }
                   </div>
-                  <div class="mt-2">
-                    @if (isRDE) {
-                    <sympl-icon-button
+                  <!-- RDE: a labelled button styled as "Add formatting" (user 2026-10-01), not an icon-rail entry. -->
+                  @if (isRDE) {
+                  <div class="add-row-button">
+                    <sympl-secondary-button
                       #DatabaseFileds
                       id="Databasefields"
-                      icon="si-database"
-                      text="Database fields"
+                      icon="si-plus"
+                      text="Add Database fields"
                       size="sm"
                       type="button"
                       [disabled]="isInquiryMode || !theForm?.controls?.focusDefnType?.valid ? true : false"
+                      (click)="openDatabaseFields()"
                       [attr.data-testid]="testIds.databaseFieldsBtn"
                     >
-                    </sympl-icon-button>
-                    }
+                    </sympl-secondary-button>
                   </div>
-                  @if (isTabDevice && !isFD) {
+                  }
+                  @if (isTabDevice && !usesPreviewModal) {
                   <div class="mt-2">
                     <sympl-icon-button
                       icon="si-eye"
@@ -409,7 +411,10 @@
                             !isEsd
                         }"
                         [attr.data-testid]="testIds.cmAppFieldsTabV2"
+                        [rdeRequiredPreloaded]="rdeRequiredPreloaded"
+                        [rdeFieldIdByLfn]="rdeFieldIdByLfn"
                         (fieldsLoaded)="onFieldsLoaded()"
+                        (databaseRowsAdded)="onDatabaseRowsAdded($event)"
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
@@ -455,6 +460,8 @@
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
+                        [secure]="secureDescription"
+                        [override]="secureOverride"
                         [active]="activeIndex === 'Description'"
                         [attr.data-testid]="testIds.cmAppQualifyingCriteriaTab2"
                       ></cm-app-qualifying-criteria-tab>
@@ -474,6 +481,8 @@
                     <sympl-tab [selected]="activeIndex === 'Save Options'" name="Save Options" [attr.data-testid]="testIds.saveOptions">
                       <cm-app-rde-save-options-tab
                         [theModel]="rdesaveOptionsData"
+                        [secure]="secureSaveText"
+                        [override]="secureOverride"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
                         [ngClass]="{
@@ -491,7 +500,7 @@
                 </div>
               </div>
 
-              @if (!isFD) {
+              @if (!usesPreviewModal) {
               <div
                 #minviewpanel
                 id="minviewpanel-div"

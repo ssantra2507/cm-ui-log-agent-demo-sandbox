@@ -131,14 +131,14 @@
 
           @if (isSetValueAction) {
             <div class="cm-fd-action-payload">
-              <label class="cm-fd-label req_field" for="cm-fd-action-setfield">Focus field</label>
+              <label class="cm-fd-label req_field" for="cm-fd-action-setfield">{{ rulesTabService.actionFieldLabel() }}</label>
               <div class="form-icon-wrapper">
                 <cm-dictionarylocal
                   id="cm-fd-action-setfield"
                   [dictdata]="actionFieldDict"
                   [forceLocalLookup]="true"
                   [displayFields]="['Name']"
-                  fieldLabelText="Focus field"
+                  [fieldLabelText]="rulesTabService.actionFieldLabel()"
                   [value]="setValueFieldTerm"
                   [readonly]="readOnly"
                   [cmclass]="!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"

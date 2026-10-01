@@ -132,6 +132,8 @@ describe('FieldsTabV2Component', () => {
           useValue: {
             populateFieldTable: (rowData: RowSeed) => realRow(rowData ?? {}),
             isRDEForm: () => false,
+            // Task 11.11: every row is a user field unless a test says otherwise.
+            rdeFieldKind: () => 'userField',
             modalServiceResposeCheck: () => true,
             fieldDisableCheck: () => false,
             checkRDEDBFormFields: () => false,
@@ -206,7 +208,16 @@ describe('FieldsTabV2Component', () => {
           },
         },
         { provide: CommonPropertiesService, useValue: { inlineError } },
-        { provide: RdeService, useValue: { getRDEFormTypeMandatoryFields: () => [] } },
+        {
+          provide: RdeService,
+          useValue: {
+            getRDEFormTypeMandatoryFields: () => [],
+            // Task 11.11: the RDE grids / required list the tab resolves under an RDE code.
+            getRDEFOrmMandatoryFields: () => of({ Fields: [] }),
+            getRdeGrids: () => of({}),
+            unloadDatabaseField: () => of(true),
+          },
+        },
         { provide: NgxSpinnerService, useValue: jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']) },
       ],
     }).compileComponents();
@@ -3241,6 +3252,24 @@ describe('FieldsTabV2Component', () => {
       spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
       component.rdeResponseTypes.set([{ DisplayValue: 'RDE TYPE' }]);
       expect(component.responseTypeItemsFor(realRow())).toEqual([{ key: 'RDE TYPE', text: 'RDE TYPE' }]);
+    });
+
+    /** An RDE DB row keeps its database type, which is on neither RDE list — the cell must not go blank. */
+    it('keeps a type absent from the list on the items, so the selected dropdown is not blank', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      component.rdeResponseTypes.set([{ DisplayValue: 'LABEL' }]);
+      const row = realRow({ ResponseType: 'YES/NO/UNKNOWN' });
+      expect(component.responseTypeItemsFor(row)).toEqual([
+        { key: 'YES/NO/UNKNOWN', text: 'YES/NO/UNKNOWN' },
+        { key: 'LABEL', text: 'LABEL' },
+      ]);
+      // Same array on the next pass, so the dropdown is not re-rendered every change detection.
+      expect(component.responseTypeItemsFor(row)).toBe(component.responseTypeItemsFor(row));
+    });
+
+    it('does not duplicate a type that is already on the list', () => {
+      component.responseTypes.set([{ DisplayValue: 'TEXT' }]);
+      expect(component.responseTypeItemsFor(realRow({ ResponseType: 'TEXT' }))).toEqual([{ key: 'TEXT', text: 'TEXT' }]);
     });
 
     it('caches the FD list under FD and the RDE list under RDEDP', () => {

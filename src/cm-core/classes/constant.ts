@@ -5,6 +5,8 @@ export class constantRDE {
   static riskRDE = 'Risk Remote Data Entry Definition';
   static employeeHealthRDE = 'Employee Health Remote Data Entry Definition';
   static patrelRDE = 'Pat Rel Remote Data Entry Definition';
+  /** A new definition opened from the combined listing (`RDED`), before its type is chosen. */
+  static RDEDefinition = 'Remote Data Entry Definition';
   static UserFieldDefinition = 'User Field Definition';
   static FocusDefnRisk = 'FocusDefnRisk';
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';
@@ -228,6 +230,7 @@ export const placeHolderText = {
 };
 
 export const defTypeArray = {
+  RDED: 'Remote Data Entry Definition',
   RDEDR: 'Risk Remote Data Entry Definition',
   RDEDRI: 'Risk Remote Data Entry Definition',
   RDEEHE: 'Employee Health Remote Data Entry Definition',
