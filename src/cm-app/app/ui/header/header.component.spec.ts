@@ -80,10 +80,13 @@ describe('HeaderComponent', () => {
     navigate: jasmine.createSpy('navigate'),
   };
 
+  const menuUpdatedSubject = new Subject<void>();
+
   const menuServiceMock = {
     securityFilterMenus: jasmine.createSpy('securityFilterMenus'),
     getMegaMenuItems: jasmine.createSpy('getMegaMenuItems').and.returnValue([]),
     getMegaMenuSMItems: jasmine.createSpy('getMegaMenuSMItems').and.returnValue([]),
+    menuUpdated$: menuUpdatedSubject.asObservable(),
   };
 
   const commonPropertiesMock = {
@@ -127,6 +130,10 @@ describe('HeaderComponent', () => {
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     isInterQualCommentInvalid: jasmine.createSpy('isInterQualCommentInvalid').and.returnValue(false),
+    setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
+    setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
+    setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
+    setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
   };
 
   const dashboardServiceMock = {

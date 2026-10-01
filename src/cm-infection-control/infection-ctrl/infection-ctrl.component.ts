@@ -1801,12 +1801,6 @@ export class InfectionCtrlComponent
    *  @param preserveEmptyRows forwarded to cleanUpForm() — see its doc comment. */
   public buildData(preserveEmptyRows = false): void {
     this.syncUserFieldsData();
-    // Computed / disabled controls must contribute to the payload.
-    const surgTime = this.theForm.get('Physician').get('SurgTime');
-    const wasDisabled = surgTime.disabled;
-    if (wasDisabled) {
-      surgTime.enable({ emitEvent: false });
-    }
 
     // Legacy runs CalcNNIS then forces Reportable before reading the controls.
     this.calcNNIS();
@@ -1815,7 +1809,10 @@ export class InfectionCtrlComponent
       this.theForm.get('General').get('Reportable').setValue(true);
     }
 
-    const value = this.theForm.value;
+    // Raw, not `.value`: `SurgTime` and — under `IsEntryAllowedByInfection = false` — the whole surgery
+    // block are `disable()`d (applySurgeryEntryModel), and Angular omits disabled controls from a group's
+    // `.value`, so linked surgery data never reached theData/the pill snapshot.
+    const value = this.theForm.getRawValue();
     // The form's OID control is never re-patched after finishSave() stamps the real, server-assigned
     // OID onto theData (e.g. after a "Generate Document" save) — so `...value` below would clobber it
     // back to the stale 0 it was created with, causing the next save to insert a duplicate record
@@ -1843,10 +1840,6 @@ export class InfectionCtrlComponent
     // silently drops it (still returning an OID, which is why this looked like it worked) and the episode
     // GET can never return it. The rows belong to a separate store, pushed there by finishSave()'s
     delete (this.theData as Record<string, unknown>).documentList;
-
-    if (wasDisabled) {
-      surgTime.disable({ emitEvent: false });
-    }
 
     // Identity + lock stamps legacy applies immediately before the save call.
     this.theData.PatientOID = this.patientOID;

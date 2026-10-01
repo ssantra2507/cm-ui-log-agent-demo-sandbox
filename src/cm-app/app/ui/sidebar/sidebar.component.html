@@ -3,6 +3,7 @@
   class="sidenav-section py-0 pe-0 mb-2"
   id="sideBarSection"
   [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'"
+  [class.sidenav-section-full-height]="showCommentTemplate"
 >
   <!-- Favorites and Reminder Notes sections-->
   <div
@@ -13,7 +14,14 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showInterQual
+      showInterQual ||
+      showAssignmentRules ||
+      showFacilityAssignment ||
+      showWorkAssignment ||
+      showCommentTemplate ||
+      showRescheduleDetails ||
+      showSysRuleFunctions ||
+      showRescheduleReview
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -45,7 +53,14 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showInterQual
+      showInterQual ||
+      showAssignmentRules ||
+      showFacilityAssignment ||
+      showWorkAssignment ||
+      showCommentTemplate ||
+      showRescheduleDetails ||
+      showSysRuleFunctions ||
+      showRescheduleReview
     "
     id="collapseFavorites"
     class="collapse show"
@@ -90,7 +105,14 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showInterQual
+      showInterQual ||
+      showAssignmentRules ||
+      showFacilityAssignment ||
+      showWorkAssignment ||
+      showCommentTemplate ||
+      showRescheduleDetails ||
+      showSysRuleFunctions ||
+      showRescheduleReview
     "
     class="sidebar-item"
     id="notesHeader"
@@ -167,7 +189,14 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showInterQual
+      showInterQual ||
+      showAssignmentRules ||
+      showFacilityAssignment ||
+      showWorkAssignment ||
+      showCommentTemplate ||
+      showRescheduleDetails ||
+      showSysRuleFunctions ||
+      showRescheduleReview
     "
     id="collapseNotes"
     class="collapse show"
@@ -215,7 +244,7 @@
 
   <!-- Notifications section-->
   @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument &&
-  !showInterQual) {
+  !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -250,7 +279,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -409,6 +438,820 @@
   >
     <ng-container #interQualHost></ng-container>
   </div>
+
+  <!-- System Rule Functions section-->
+  @if (showSysRuleFunctions) {
+    <div class="document-template-section bookMarkBarWrap">
+      <div class="popout-overlay modal-backdrop" (click)="closeSideBar()"></div>
+      <div
+        id="side-bar-section"
+        class="side-bar-wrapper pe-0 ps-0"
+        [ngClass]="popOutStatus ? 'popoutWidth pt-2' : 'container'"
+        [style.margin-top]="popOutStatus ? '50px' : '0'"
+      >
+        <div class="mx-3 pt-5 pb-4 d-flex align-items-start" [ngClass]="popOutStatus ? 'pb-1' : 'review-heading-border'">
+          <div class="flex-grow-1 pe-3">
+            <div class="header-text mb-0 review-comments" style="font-size:18px; font-weight:700; line-height:1.4;">
+              {{ sysRuleFunctionsDetails?.title || 'Rule Functions' }}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-shrink-0 mt-1">
+            <sympl-secondary-button
+              text="Add Function"
+              size="sm"
+              (click)="addSysRuleFunctionRow()"
+            ></sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              icon="si-arrow-up-right"
+              aria-label="Popout"
+              text="Pop out"
+              (click)="popOutCommentSection()"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              type="button"
+              icon="si-x"
+              aria-label="close"
+              (click)="closeSideBar()"
+            ></sympl-tertiary-button>
+          </div>
+        </div>
+
+        <div class="mx-3" [ngClass]="popOutStatus ? 'pb-3' : ''">
+          <div class="grid-table">
+            <div class="row form-row mx-0 p-0 px-0">
+              <div class="col multiline-table-header pt-0 px-0">
+                <div class="form-row row border-gray p-0 pe-2 m-0">
+                  <div class="col-6 referral-header py-1"><label class="py-0 my-0 ps-2">Function</label></div>
+                  <div class="col-4 referral-header py-1"><label class="py-0 my-0 ps-2">Focus or Report Name</label></div>
+                  <div class="col-2 referral-header py-1  d-flex align-items-center justify-content-center"><label class="py-0 my-0 ps-2">Actions</label></div>
+                </div>
+              </div>
+            </div>
+            <div class="table-overflow border-view multi-height multi-margin">
+              @if (!sysRuleFunctionsDetails?.functions?.length) {
+                <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                  <div class="col py-3 my-1 px-3 text-center text-muted">Select a facility to view its rule functions.</div>
+                </div>
+              }
+              @for (row of sysRuleFunctionsPagedRows; track row; let i = $index) {
+                <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+                  <div class="col-6 py-1 my-1 px-2">
+                    <cm-dictionary
+                    [id]="'sysRuleFunction' + i"
+                    container="body"
+                    dictionary="TraversibleFunctions"
+                    fieldLabelText="Function"
+                    [dictLookupID]="lookupID"
+                    functionCode="SRF"
+                    filter="DefaultValue"
+                    dictNum="TraversibleFunctions"
+                    [ngModel]="row.FunctionDictTerm"
+                    (ngModelChange)="onFunctionChanged($event, row)"                
+                  >
+                  </cm-dictionary>
+  
+                  <!-- <cm-dictionary
+                  dictionary="HCMAvoidDenyDaysPayer"
+                  container="body"
+                  fieldLabelText="Payer"
+                  [dictEncounterOID]="encounterOID"
+                  [dictUserOID]="patientOID"
+                  formControlName="PayerADDays"
+                  [dictLookupID]="lookupID"
+                  [readonly]="isInquiry"
+            
+                ></cm-dictionary> -->
+                  </div>
+               
+
+                    <div class="col-4 py-1 my-1 px-2">
+
+                      @if (row.showReportLookup) {
+                        <div style="position:relative">
+                          <input
+                            type="text"
+                            class="form-control doubleicon form-icon-field dictionary-search-control"
+                            [value]="row.ReportDictTerm?.Name ?? ''"
+                            placeholder=""
+                            (keydown)="$event.preventDefault()"
+                            (click)="openReportLookup(i)"
+                          />
+                          <button
+                            type="button"
+                            class="fa fa-times form-icon form-icon-sub-x mt-n4"
+                            [hidden]="!row.ReportDictTerm?.Name"
+                            (click)="clearReportSelection(i)"
+                          ></button>
+                          <button
+                            type="button"
+                            class="fa fa-search form-icon mt-n4"
+                            (click)="openReportLookup(i)"
+                          ></button>
+                        </div>
+                      } @else {
+                        {{ row.FocusOrReportName }}
+                      }
+
+                    </div>
+
+                
+                  <div class="col-2 px-0 my-0 d-flex align-items-center justify-content-center">
+                    <button
+                      type="button"
+                      class="srf-remove-btn"
+                      (click)="deleteSysRuleFunction(i); $event.stopPropagation()"
+                    >
+                      <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+
+  <!-- Assignment Rules section-->
+  @if (showAssignmentRules) {
+  <div class="comments-template-section assignment-rules-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeAssignmentRules()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-3' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeAssignmentRules()"></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            Review Criteria Assignment
+          </div>
+          @if (assignmentRulesDetails?.facilityName) {
+            <div class="assignment-subtitle">{{ assignmentRulesDetails.facilityName }}</div>
+          }
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeAssignmentRules()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="rule-precedence-hint">
+        Rules are evaluated top to bottom; drag a rule higher for greater precedence, or lower so it
+        applies only when no preceding rule matches.
+      </div>
+      <div class="rule-card-actions-row">
+        <sympl-secondary-button
+          type="button"
+          text="Add rule"
+          [disabled]="assignmentRulesDetails?.isReadOnly"
+          (click)="addAssignmentRule()"
+        ></sympl-secondary-button>
+      </div>
+      <div class="rule-card-list" [formGroup]="rulesForm">
+        @if (getRulesControls().length === 0) {
+          <div class="rule-card-empty">No assignment rules found.</div>
+        }
+        <div formArrayName="Rules">
+          @for (ruleCtrl of getRulesControls(); track ruleCtrl; let i = $index) {
+            <div
+              class="rule-card"
+              [class.rule-card--dragging]="dragRuleIndex === i"
+              [class.rule-card--drag-over]="dragOverRuleIndex === i && dragRuleIndex !== i"
+              [class.rule-card--inactive]="!ruleCtrl.get('Active')?.value"
+              [formGroupName]="i"
+              [attr.draggable]="!assignmentRulesDetails?.isReadOnly"
+              (dragstart)="onRuleDragStart(i)"
+              (dragover)="onRuleDragOver($event, i)"
+              (drop)="onRuleDrop($event, i)"
+              (dragend)="onRuleDragEnd()"
+            >
+              <span class="rule-card__grip" aria-label="Drag to reorder" title="Drag to reorder">
+                <i class="si si-grip-vertical"></i>
+              </span>
+
+              <span class="rule-card__priority"
+                [class.rule-card__priority--active]="ruleCtrl.get('Active')?.value">
+                {{ getRulePriority(i) }}
+              </span>
+
+              <div class="rule-card__body">
+                <span class="rule-card__rule-name"
+                  [class.rule-card__rule-name--inactive]="!ruleCtrl.get('Active')?.value">
+                  {{ ruleCtrl.get('Rule')?.value?.Name }}
+                </span>
+              </div>
+
+              <span class="rule-card__toggle">
+                <sympl-toggle
+                  lang="en"
+                  aria-label="Active"
+                  [disabled]="assignmentRulesDetails?.isReadOnly"
+                  [value]="ruleCtrl.get('Active')?.value"
+                  (symplvalue)="onRuleActiveChanged(i, $event)"
+                ></sympl-toggle>
+              </span>
+
+              <span class="rule-card__menu-wrap" style="position: relative;">
+                @if ((ruleCtrl.get('AssignOID')?.value ?? 0) !== 0) {
+                  <button
+                    type="button"
+                    class="rule-card__remove"
+                    aria-label="Rule info"
+                    [class.rule-info-active]="isRuleInfoVisible(i)"
+                    [id]="'rule-info-anchor-' + i"
+                    (click)="showRuleInfo(i, $event)"
+                  >
+                    <sympl-icon name="si-info" size="sm"></sympl-icon>
+                  </button>
+                  @if (isRuleInfoVisible(i)) {
+                    <div class="rule-info-tooltip">
+                      <p class="rule-info-header">Rule fields</p>
+                      @if (getRuleInfo(i).fields.length) {
+                        <ul class="rule-info-list">
+                          @for (field of getRuleInfo(i).fields; track $index) {
+                            <li class="rule-info-item">
+                              <span class="rule-info-item__label">{{ field.label }}</span> {{ field.value }}
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <div class="rule-info-message">{{ getRuleInfo(i).message }}</div>
+                      }
+                    </div>
+                  }
+                } @else {
+                  <button
+                    type="button"
+                    class="rule-card__remove"
+                    aria-label="Delete rule"
+                    [disabled]="assignmentRulesDetails?.isReadOnly"
+                    (click)="deleteAssignmentRule(i)"
+                    tooltip="Delete this rule"
+                    container="body"
+                  >
+                    <sympl-icon name="si-x" size="sm"></sympl-icon>
+                  </button>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Facility Assignment section-->
+  @if (showFacilityAssignment) {
+  <div class="comments-template-section facility-assignment-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeFacilityAssignment()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon
+          name="si-x"
+          class="col-auto"
+          size="md"
+          aria-label="Close"
+          (click)="closeFacilityAssignment()"
+        ></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">Facility Assignment</div>
+          @if (facilityAssignmentDetails?.facilityName) {
+            <div class="assignment-subtitle">{{ facilityAssignmentDetails.facilityName }}</div>
+          }
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeFacilityAssignment()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+
+      <!-- Native radios rather than sympl-radio-group, and the same field layout as the shared
+           assignment configuration card: the two edit the same values, so they read the same way. -->
+      <div class="facility-assignment-body">
+        <div class="facility-assignment-group">
+          <p class="facility-assignment-group-label">Assign Staff By</p>
+          <div class="facility-assignment-options">
+            @for (option of facilityAssignByOptions; track option.key) {
+              <label class="facility-assignment-option">
+                <input
+                  type="radio"
+                  class="facility-assignment-radio"
+                  name="facilityAssignBy"
+                  [value]="option.key"
+                  [checked]="facilityAssignBy === option.key"
+                  (change)="onFacilityAssignByChange(option.key)"
+                />
+                <span class="facility-assignment-option-text">{{ option.text }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <!-- Held back until the option list is in hand: sympl-dropdown builds its list from `options`
+             as it renders, and an element created with nothing to show stays empty.
+
+             Keyed on the open facility, so moving the drawer between rows builds both dropdowns fresh
+             instead of writing the new facility's values onto the previous one's elements. See
+             `facilityAssignmentKey`. -->
+        @if (facilityAssignmentOptions.length) {
+          @for (facilityKey of facilityAssignmentKey; track facilityKey) {
+            <div class="facility-assignment-field">
+              <sympl-dropdown
+                id="FacilityFirstAssignment"
+                label="First Assignment"
+                [options]="facilityAssignmentOptions"
+                [value]="facilityFirstAssignment"
+                [searchable]="true"
+                [showClear]="true"
+                required
+                [maxHeight]="facilityAssignmentMenuHeight"
+                [errorMessage]="facilityFirstAssignmentError"
+                (symplvalue)="onFacilityAssignmentFieldChange(1, $event.detail)"
+                (symplBlur)="onFacilityFirstAssignmentBlur()"
+              ></sympl-dropdown>
+            </div>
+
+            @if (facilityAssignBy === 2) {
+              <!-- The field assigned on first is left out of this list, and the block is keyed on it so
+                   the element is rebuilt when it changes: sympl-dropdown copies `options` as it renders
+                   and only watches `value`, so a live element never picks up a re-filtered list. See
+                   `facilitySecondAssignmentOptionsKey`. -->
+              @for (optionsKey of facilitySecondAssignmentOptionsKey; track optionsKey) {
+                <div class="facility-assignment-field">
+                  <sympl-dropdown
+                    id="FacilitySecondAssignment"
+                    label="Second Assignment"
+                    [options]="facilitySecondAssignmentOptions"
+                    [value]="facilitySecondAssignment"
+                    [searchable]="true"
+                    [showClear]="true"
+                    required
+                    [maxHeight]="facilityAssignmentMenuHeight"
+                    [errorMessage]="facilitySecondAssignmentError"
+                    (symplvalue)="onFacilityAssignmentFieldChange(2, $event.detail)"
+                    (symplBlur)="onFacilitySecondAssignmentBlur()"
+                  ></sympl-dropdown>
+                </div>
+              }
+            }
+          }
+        }
+
+        <!-- Second Assignment reports being unanswered on the field itself — see
+             `facilitySecondAssignmentError`. Only the duplicate guard, which is about the pair rather
+             than one field, is still stated under both of them. -->
+        @if (facilityAssignmentDuplicate) {
+          <div class="facility-assignment-error">The two assignment fields have to be different.</div>
+        }
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Work Assignment section-->
+  @if (showWorkAssignment) {
+  <div class="comments-template-section work-assignment-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeWorkAssignment()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeWorkAssignment()"></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            {{ workAssignmentDetails?.employeeName || 'Work Assignment' }}
+          </div>
+          <div class="assignment-subtitle">
+            {{ workAssignmentDetails?.employeeNo }}
+            @if (workAssignmentDetails?.jobTitle) { &middot; {{ workAssignmentDetails.jobTitle }} }
+            @if (workAssignmentDetails?.department) { &middot; {{ workAssignmentDetails.department }} }
+          </div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeWorkAssignment()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+
+      <!-- Step 1: facilities the employee holds rules at -->
+      @if (workAssignmentDetails?.view === 'facilities') {
+        <div class="wa-section-head">
+          <div class="wa-section-head__title">Assigned Facilities</div>
+          <div class="wa-section-head__actions">
+            @if (workAssignmentDetails?.facilities?.length) {
+              <sympl-tertiary-button
+                type="button"
+                [text]="workAssignmentUnassignMode ? 'Done' : 'Unassign facilities'"
+                [disabled]="workAssignmentDetails?.isReadOnly"
+                (click)="toggleWorkAssignmentUnassignMode()"
+              ></sympl-tertiary-button>
+            }
+            @if (!workAssignmentUnassignMode && canAssignWorkAssignmentFacility) {
+              <div class="wa-callout-anchor">
+                <sympl-secondary-button
+                  type="button"
+                  text="Assign facility"
+                  [disabled]="workAssignmentDetails?.isReadOnly"
+                  (click)="toggleWorkAssignmentAssignCallout()"
+                ></sympl-secondary-button>
+                @if (showWorkAssignmentAssignCallout) {
+                  <!-- Catches the click that dismisses the callout without closing the drawer. -->
+                  <div class="wa-callout-backdrop" (click)="closeWorkAssignmentAssignCallout()"></div>
+                  <div class="wa-callout">
+                    <div class="wa-callout__head">Select facilities to assign</div>
+                    <div class="wa-callout__list">
+                      @if (workAssignmentDetails?.loadingAssignable) {
+                        <div class="wa-callout__empty">Loading facilities&hellip;</div>
+                      } @else if (!workAssignmentAssignableRows.length) {
+                        <div class="wa-callout__empty">All facilities with assignment rules are already assigned.</div>
+                      }
+                      @for (facility of workAssignmentAssignableRows; track facility.facilityOID) {
+                        <label class="wa-callout__item">
+                          <input
+                            type="checkbox"
+                            class="form-check-input"
+                            [checked]="isWorkAssignmentFacilitySelected(facility.facilityOID)"
+                            [disabled]="workAssignmentDetails?.isReadOnly"
+                            (change)="toggleWorkAssignmentAssignSelection(facility.facilityOID)"
+                          />
+                          <span class="wa-callout__name">{{ facility.name }}</span>
+                        </label>
+                      }
+                    </div>
+                    <div class="wa-callout__foot">
+                      <sympl-tertiary-button
+                        type="button"
+                        text="Cancel"
+                        (click)="closeWorkAssignmentAssignCallout()"
+                      ></sympl-tertiary-button>
+                      <sympl-secondary-button
+                        type="button"
+                        text="Assign"
+                        [disabled]="!workAssignmentAssignCount || workAssignmentDetails?.isReadOnly"
+                        (click)="confirmWorkAssignmentAssign()"
+                      ></sympl-secondary-button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+        <div class="wa-card-list">
+          @if (!workAssignmentDetails?.facilities?.length) {
+            <div class="rule-card-empty">
+              No facilities assigned. Use "Assign facility" to get started.
+            </div>
+          }
+          @for (facility of workAssignmentDetails?.facilities; track facility.facilityOID) {
+            @if (workAssignmentUnassignMode) {
+              <button
+                type="button"
+                class="wa-card wa-card--unassign"
+                aria-label="Unassign facility"
+                tooltip="Unassign this facility"
+                container="body"
+                [disabled]="workAssignmentDetails?.isReadOnly"
+                (click)="unassignWorkAssignmentFacility(facility.facilityOID)"
+              >
+                <span class="wa-card__body">
+                  <span class="wa-card__title">{{ facility.name }}</span>
+                  <span class="wa-card__meta">{{ facility.rules?.length ?? 0 }} rule(s)</span>
+                </span>
+                <sympl-icon name="si-x" size="sm"></sympl-icon>
+              </button>
+            } @else {
+              <button type="button" class="wa-card" (click)="openWorkAssignmentFacility(facility.facilityOID)">
+                <span class="wa-card__body">
+                  <span class="wa-card__title">{{ facility.name }}</span>
+                  <span class="wa-card__meta">{{ facility.rules?.length ?? 0 }} rule(s)</span>
+                </span>
+                <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
+              </button>
+            }
+          }
+        </div>
+      }
+
+      <!-- Step 2: rules at the selected facility -->
+      @if (workAssignmentDetails?.view === 'rules') {
+        <button type="button" class="wa-back" (click)="backToWorkAssignmentFacilities()">
+          <sympl-icon name="si-chevron-left" size="sm"></sympl-icon> All facilities
+        </button>
+        <div class="wa-subheading">{{ workAssignmentFacility?.name }}</div>
+        <div class="wa-card-list">
+          @if (!workAssignmentFacility?.rules?.length) {
+            <div class="rule-card-empty">No rules are defined for this facility.</div>
+          }
+          @for (rule of workAssignmentFacility?.rules; track rule.index) {
+            <button
+              type="button"
+              class="wa-card"
+              [class.wa-card--disabled]="!rule.active"
+              [disabled]="!rule.active"
+              (click)="openWorkAssignmentRule(rule)"
+            >
+              <span class="wa-card__body facility-btn">
+                <span class="wa-card__title">
+                  {{ rule.ruleName }}
+                  @if (!rule.active) { <span class="wa-badge">Inactive</span> }
+                </span>
+                <span class="wa-tag" [class.wa-tag--configured]="rule.configured">
+                  {{ rule.configured ? 'CONFIGURED' : 'Not configured' }}
+                </span>
+              </span>
+              @if (rule.active) {
+                <span class="wa-card__edit">Edit</span>
+              }
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Step 3: assignment values for the selected rule -->
+      @if (workAssignmentDetails?.view === 'rule') {
+        <button type="button" class="wa-back" (click)="backToWorkAssignmentRules()">
+          <sympl-icon name="si-chevron-left" size="sm"></sympl-icon> {{ workAssignmentFacility?.name }}
+        </button>
+        <div class="wa-rule-heading">
+          <div class="wa-rule-heading__title">{{ workAssignmentRule?.ruleName }}</div>
+          @if (workAssignmentRootPrompt && !workAssignmentDetails?.loadingRule) {
+            <sympl-secondary-button
+              type="button"
+              [text]="'+ Add ' + workAssignmentRootPrompt"
+              [disabled]="workAssignmentDetails?.isReadOnly"
+              (click)="addWorkAssignmentValues(null)"
+            ></sympl-secondary-button>
+          }
+        </div>
+        @if (workAssignmentDetails?.loadingRule) {
+          <div class="rule-card-empty">Loading rule fields&hellip;</div>
+        } @else if (!workAssignmentDetails?.fields?.length) {
+          <div class="rule-card-empty">No fields to configure for this rule.</div>
+        } @else {
+          <div class="wa-card-list">
+            @if (!workAssignmentTreeGroups.length) {
+              <div class="rule-card-empty">No values selected — this rule assigns all work that matches it.</div>
+            }
+            @for (group of workAssignmentTreeGroups; track group.path) {
+              <div class="wa-tree-card">
+                @for (row of group.rows; track row.path) {
+                  <div
+                    class="wa-node"
+                    [class.wa-node--root]="row.level === 1"
+                    [style.padding-left.px]="12 + (row.level - 1) * 20"
+                  >
+                    <span class="wa-node__name">{{ row.name }}</span>
+                    @if (row.childPrompt) {
+                      <button
+                        type="button"
+                        class="wa-node__add"
+                        [disabled]="workAssignmentDetails?.isReadOnly"
+                        (click)="addWorkAssignmentValues(row.path)"
+                      >
+                        + Add {{ row.childPrompt }}
+                      </button>
+                    }
+                    @if (row.removable) {
+                      <button
+                        type="button"
+                        class="wa-node__remove"
+                        aria-label="Remove value"
+                        tooltip="Remove this value"
+                        container="body"
+                        [disabled]="workAssignmentDetails?.isReadOnly"
+                        (click)="removeWorkAssignmentNode(row.path)"
+                      >
+                        <sympl-icon name="si-x" size="sm"></sympl-icon>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+  }
+
+  <!-- Comments Template Definition section-->
+  @if (showCommentTemplate) {
+  <cm-app-comment-template-defn
+    [popOut]="sidebarState"
+    (popOutRequested)="popOutCommentSection()"
+    (closed)="closeCommentTemplate()"
+  ></cm-app-comment-template-defn>
+  }
+
+  <!-- Reschedule Details section-->
+  @if (showRescheduleDetails) {
+  <div class="comments-template-section reschedule-details-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeRescheduleDetails()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon
+          name="si-x"
+          class="col-auto"
+          size="md"
+          aria-label="Close"
+          (click)="closeRescheduleDetails()"
+        ></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            {{ rescheduleDetails?.title || 'Details' }}
+          </div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeRescheduleDetails()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="row me-1 ms-1 mt-2" [formGroup]="rescheduleForm">
+        <div class="col-6 mb-3 form-icon-wrapper">
+          <label class="pb-1">Review Date</label>
+          <cm-date formControlName="ReviewDate" cmclass="form-icon-field"></cm-date>
+        </div>
+        <div class="col-6 mb-3 form-icon-wrapper">
+          <label class="pb-1">Rescheduled Date</label>
+          <cm-date formControlName="RescheduleDate" cmclass="form-icon-field"></cm-date>
+        </div>
+        <div class="col-12 mb-3 form-icon-wrapper">
+          <label class="pb-1">Rescheduled Reason</label>
+          <cm-dictionary
+            dictionary="HCMReason"
+            formControlName="ReschReason"
+            fieldLabelText="Rescheduled Reason"
+            container="body"
+            cmclass="form-icon-field"
+          ></cm-dictionary>
+        </div>
+        <div class="col-12 mb-2">
+          <label class="pb-1">Comments</label>
+          <cm-comment formControlName="Comments" [commentRows]="4"></cm-comment>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Reschedule Review section-->
+  @if (showRescheduleReview) {
+  <div class="comments-template-section reschedule-review-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeRescheduleReview()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      <!-- Single close affordance in the heading; the popped-out view no longer repeats it above -->
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            {{ rescheduleReviewDetails?.title || 'Review Details' }}
+          </div>
+          @if (rescheduleReviewDetails?.EncounterNo) {
+            <div class="reschedule-review-subtitle">{{ rescheduleReviewDetails.EncounterNo }}</div>
+          }
+        </div>
+        <div class="col-auto pe-0 pb-1">
+          @if (!sidebarState) {
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          }
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeRescheduleReview()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <form [formGroup]="rescheduleReviewForm" autocomplete="off" class="row me-1 ms-1 mt-3 reschedule-review-form">
+        <div class="col-12 px-2 mb-3 form-icon-wrapper">
+          <label for="inpReviewDate">Review Date</label>
+          <div id="inpReviewDate" class="review-date-readonly">
+            {{ rescheduleReviewForm.get('ReviewDate')?.value || '—' }}
+          </div>
+        </div>
+        <div class="col-12 px-2 mb-3 form-icon-wrapper">
+          <label for="inpRescheduledDate"><span class="required-asterisk">*</span>Rescheduled Date</label>
+          <cm-date
+            id="inpRescheduledDate"
+            formControlName="RescheduledDate"
+            [cmclass]="hasRescheduleReviewError(rescheduleReviewForm.get('RescheduledDate')) ? 'form-icon-field-invalid sidebarCalendar' : 'form-icon-field sidebarCalendar'"
+            [currentDateError]="rescheduleReviewValidationError(rescheduleReviewForm.get('RescheduledDate'), 'Rescheduled date')"
+          ></cm-date>
+          @if (hasRescheduleReviewError(rescheduleReviewForm.get('RescheduledDate'))) {
+            <span class="text-invalid">{{ rescheduleReviewValidationError(rescheduleReviewForm.get('RescheduledDate'), 'Rescheduled date') }}</span>
+          }
+        </div>
+        <div class="col-12 px-2 mb-3">
+          <label for="inpRescheduledReason">Rescheduled Reason</label>
+          <cm-dictionary id="inpRescheduledReason" formControlName="RescheduledReason" dictionary="HCMReason" cmclass="form-control"></cm-dictionary>
+        </div>
+        <div class="col-12 px-2 mb-3">
+          <label for="inpComments">Comments</label>
+          <textarea
+            id="inpComments"
+            formControlName="Comments"
+            class="form-control reschedule-comments-box"
+            [class.form-icon-field-invalid]="rescheduleReviewForm.get('Comments')?.hasError('invalidCacheCharacters')"
+            rows="5"
+            placeholder="Add any notes about this reschedule..."
+          ></textarea>
+          @if (rescheduleReviewForm.get('Comments')?.hasError('invalidCacheCharacters')) {
+            <span class="text-invalid pt-1">{{
+              'Cannot contain ' + rescheduleReviewForm.get('Comments')?.errors['invalidCacheCharacters']
+            }}</span>
+          }
+          <div class="row ps-0 pt-1 counter-qualifying">
+            <div class="col-auto">
+              <span class="ps-md-0 ps-lg-0">{{ rescheduleCommentsCounter }}</span>
+            </div>
+          </div>
+        </div>
+      </form>
+      <!-- Actions sit at the trailing edge, primary last. Plain flex rather than a grid row: the row's
+           gutter padding would fight the footer's own gap and leave the buttons short of the edge. -->
+      <div class="me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-end align-items-center">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          (click)="closeRescheduleReview()"
+        ></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Reschedule"
+          [disabled]="rescheduleReviewForm.invalid || rescheduleReviewEmpty"
+          (click)="saveRescheduleReview()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+  </div>
+  }
 
   <!-- Dashboards section-->
   @if (showDashboards) {

@@ -1799,6 +1799,11 @@ export class WorklistComponent
         if (theworklist?.Status?.OID !== 0 && status.OID === 4) {
           theworklist.statuslist.push(status);
         }
+        //Add complete status to the status dropdown select list, if the worklist status is already complete,
+        //so the combo box can resolve its label instead of showing the raw OID.
+        if (theworklist?.Status?.OID === 1 && status.OID === 1) {
+          theworklist.statuslist.push(status);
+        }
       } else if (status.OID !== 2) {
         theworklist.statuslist.push(status);
       }

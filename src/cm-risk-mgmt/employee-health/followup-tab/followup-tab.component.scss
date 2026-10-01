@@ -1,5 +1,13 @@
-.actions-width {
-  width: 6rem;
+@use 'src/cm-risk-mgmt/employee-health/eh-section-card' as eh;
+
+/* Collapsible section-card wrapper (Figma tab-consolidation refactor) — "Follow-Up" outer section,
+ * wrapping the "General follow-ups" grid. Shared definition: eh-section-card.scss */
+.eh-section-card {
+  @include eh.eh-section-card;
+}
+
+.eh-section-header {
+  @include eh.eh-section-header;
 }
 
 // PrimeNG's table.css sets `td { vertical-align: middle }`; centered content re-centers when a

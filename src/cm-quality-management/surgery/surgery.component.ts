@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -14,7 +16,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom, forkJoin, Subscription } from 'rxjs';
 import { filter, switchMap } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions, Surgery, UserFormForm } from 'projects/cm-midas-api';
@@ -148,6 +150,13 @@ export class SurgeryComponent
    *  call zeroes out sidebarEnabled via the registerForSidebarDocument subscription. */
   private lastDocumentStatus = false;
 
+  /** Reacts to coreService.countOfDocument (set true by DocumentListComponent whenever a document is
+   * added/generated/deleted) and refreshes the "Documents" badge count via commonEffect()/countOfList(). */
+  private countEffect: EffectRef;
+
+  /** In-flight countOfList() request; cancelled/replaced on each call — see countOfList(). */
+  private countOfListSub?: Subscription;
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -200,6 +209,31 @@ export class SurgeryComponent
     );
     this.moduleFunction = this.careManagementFunctions?.getFunctionFromFunctionCode(MidasFunctions.SE);
     this.rowBuilders = new SurgeryRowBuilders(this.fb, this.customValidators);
+    this.countEffect = effect(() => {
+      this.commonEffect();
+    });
+  }
+
+  /**
+   * Refreshes the "Document list (n)" toolbar count.
+   *
+   * MUST be overridden here even though the base already implements it (modulecomponent.ts:432): this
+   * component is `ChangeDetectionStrategy.OnPush`, and the base assigns `documentLength` inside a
+   * subscribe callback with no `markForCheck()`. Adding/deleting a document in the sidebar therefore
+   * refetched the count correctly but left the toolbar label painted with the OLD number until some
+   * unrelated interaction happened to dirty the view. Mirrors obstetrics.component.ts:244-250 (CF-010).
+   */
+  public override countOfList(): void {
+    // Cancel any in-flight count request before dispatching a new one — the effect and the
+    // 'doc-updated' storage listener can both call this in quick succession, and without this an
+    // older, slower response could land after a newer one and repaint a stale count.
+    this.countOfListSub?.unsubscribe();
+    this.countOfListSub = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cd.markForCheck();
+      this.cd.detectChanges();
+    });
   }
 
   ngOnInit(): void {
@@ -285,6 +319,19 @@ export class SurgeryComponent
   private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
   private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** ModuleComponent.ngDoCheck's User Fields sweep flags the footer pill dirty off `dirty` alone,
+   * which the dynamically-built User Fields form already is once it finishes loading (merely
+   * viewing it as an Inquiry user is enough) — no actual edit required, so Sign Out shows an
+   * incorrect "Unsaved Changes" toaster. Inquiry users have all fields disabled and can't edit
+   * anything, so the sweep never needs to run for them; skip it entirely and defer to the base
+   * dirty-tracking otherwise. */
+  override ngDoCheck(): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    super.ngDoCheck();
+  }
+
   ngAfterViewInit(): void {
     // Set flag to prevent onTabSelect from overwriting selectedTab during restoration
     this.isRestoringTab = true;
@@ -312,6 +359,7 @@ export class SurgeryComponent
   public onTabSelect(event: { heading?: string }): void {
     if (event?.heading && !this.isRestoringTab) {
       this.selectedTab = event.heading;
+      this.activeTabHeading = event.heading;
     }
   }
 
@@ -350,6 +398,8 @@ export class SurgeryComponent
       }
     }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.countEffect?.destroy();
+    this.countOfListSub?.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -1130,6 +1180,14 @@ export class SurgeryComponent
   }
 
   private finishSave(saveAndClose: boolean): void {
+    // Flush document-list comments/attachments to the API before the entity save, exactly as every
+    // sibling form does (workers-compensation.component.ts:892-893). Without this the comment only ever
+    // lives in the FormArray/sessionStorage and is discarded when documentList is stripped below.
+    // sharedProcessSessionStorageData covers pages not currently rendered (read from storage);
+    // sharedDocumentListSave covers the live FormArray, filtered to dirty comments / touched Files.
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+
     // SaveOnly sent in the tuple even though SurgerySet cannot forward it (CF-027) — 1 = stay, 0 = close.
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
 

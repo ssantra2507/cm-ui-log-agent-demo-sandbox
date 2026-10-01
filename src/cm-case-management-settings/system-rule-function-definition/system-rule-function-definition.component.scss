@@ -1,0 +1,72 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.srfd-description {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.srfd-table-header-row {
+  background: var(--alloy-comp-color-table-background-subtle);
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+}
+
+.srfd-table-header-cell {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-table-strong);
+  padding: 0.625rem 1rem;
+  white-space: nowrap;
+}
+
+.srfd-table-cell {
+  font-size: 0.8125rem;
+  color: var(--alloy-comp-color-table-text-default);
+  padding: 0.75rem 1rem;
+}
+
+// Fixed-width rule columns keep the checkbox stack aligned as facility names vary in length
+.srfd-col-rule {
+  width: 10rem;
+}
+
+.srfd-rule-cell {
+  border-left: 0.0625rem solid var(--alloy-comp-color-table-border-light);
+  vertical-align: middle;
+}
+
+.srfd-checkbox {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+// Saved-enabled rules are irreversible, so they read as a static badge rather than a locked checkbox
+.srfd-enabled-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025rem;
+  background: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  white-space: nowrap;
+}
+
+// Remove double bottom border — the container already has a border via border-view
+.border-view .grid-row-border:last-child {
+  border-bottom: none;
+}
+
+.grid-row-border {
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
