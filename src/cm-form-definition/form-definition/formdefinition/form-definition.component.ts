@@ -1651,7 +1651,7 @@ export class FormDefinitionComponent
     // that would re-mark it. The pill flag is what draws the footer's unsaved-changes icon and is
     // cleared only by a successful save (`saveAndContinueMessage`), so without it an edited definition
     // switched away and back opened the preview against the server's pre-edit copy, unsaved.
-    const pillDirty = this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty') as boolean;
+    const pillDirty = !!this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty');
     if (this.theForm?.dirty || pillDirty || this.theForm?.invalid || this.isNewFormSlot) {
       this.saveForm(true, true);
       return;
