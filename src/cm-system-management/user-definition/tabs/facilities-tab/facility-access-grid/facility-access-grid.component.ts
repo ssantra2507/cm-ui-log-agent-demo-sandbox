@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { UserDefinitionLookupItem } from 'src/cm-model/user-definition';
 import {
   PermissionAccessAllFlags,
   PermissionAccessColumn,
   PermissionAccessGridComponent,
   PermissionAccessSelection,
-} from 'src/cm-core/system-security/cm-permission-access-grid/permission-access-grid.component';
-import { UserDefinitionLookupItem } from 'src/cm-model/user-definition';
+} from '../../../shared-components/permission-access-grid/permission-access-grid.component';
 
 /** Column keys. Exported so the consuming tab maps them to server members without re-typing literals. */
 export enum FacilityAccessColumnKey {
@@ -71,4 +71,4 @@ export class FacilityAccessGridComponent {
 }
 
 // Re-export types from permission-access-grid for consuming tabs
-export { PermissionAccessAllFlags, PermissionAccessSelection } from 'src/cm-core/system-security/cm-permission-access-grid/permission-access-grid.component';
+export { PermissionAccessAllFlags, PermissionAccessSelection } from '../../../shared-components/permission-access-grid/permission-access-grid.component';
