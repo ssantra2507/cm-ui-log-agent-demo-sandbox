@@ -379,7 +379,8 @@ export interface UserDefinitionStorageEntity extends PillEntity {
   commentSidebarState?: boolean;
   /** Reference data arrays - stored so pill restoration is instant without re-fetching from API. */
   referenceData?: {
-    roles: UserDefinitionLookupItem[];
+    roles: UserDefinitionLookupItem[]; // For User context: list of available roles
+    users: UserDefinitionLookupItem[]; // For Role context: list of available users
     dashboards: UserDefinitionLookupItem[];
     facilities: UserDefinitionLookupItem[];
     payers: UserDefinitionLookupItem[];

@@ -366,6 +366,13 @@ export class UserDefinitionComponent
     private readonly dashboardService: DashboardService,
     private readonly location: Location
   ) {
+    // Determine the correct module function based on the route's function code
+    // User Definition uses DP (MidasFunctions.DP), Role Definition uses ROLEDF (MidasFunctions.ROLEDF)
+    const functionCode = route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    const moduleFunction = functionCode === MidasFunctions.ROLEDF
+      ? CMFunctionsTree.RoleDefinition
+      : CMFunctionsTree.UserDefinition;
+
     super(
       authenticationService,
       patientService,
@@ -384,11 +391,11 @@ export class UserDefinitionComponent
       loaderService,
       rulesService,
       spinner,
-      CMFunctionsTree.UserDefinition,
+      moduleFunction,
       helpService,
       toastService
     );
-    this.formName = 'User Definition';
+    this.formName = functionCode === MidasFunctions.ROLEDF ? 'Role Definition' : 'User Definition';
   }
 
   // ---------------------------------------------------------------------------
@@ -447,7 +454,8 @@ export class UserDefinitionComponent
         EMailAddress: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()]],
         AllowUserToChangePassword: [false],
         PatientLvlSecurity: [false],
-        RoleOIDs: [[] as number[]],
+        RoleOIDs: [[] as number[]], // User context: selected roles
+        UserOIDs: [[] as number[]], // Role context: selected users assigned to this role
         DashboardOIDs: [[] as number[]],
       }),
       [UserDefinitionTabId.System]: this.fb.group({
@@ -587,7 +595,10 @@ export class UserDefinitionComponent
     // BUT only if the OID changed - don't reload if returning to the same record (preserves unsaved changes).
     // Pill restoration sets this.loaded = true and this.theData.OID; if they match the route OID, keep them.
     const oidChanged = this.theData?.OID !== this.userOID;
-    const hasRestoredReferenceData = this.roles().length > 0; // assignDataFromStorage restored it
+    // Check the correct signal based on context: roles() for User context, users() for Role context
+    const hasRestoredReferenceData = this.context() === 'R'
+      ? this.users().length > 0
+      : this.roles().length > 0;
 
     if (oidChanged || !this.loaded) {
       // OID changed or first load - need to fetch everything fresh
@@ -608,6 +619,10 @@ export class UserDefinitionComponent
       this.selectedDashboardOIDs.set(oids(restoredUser?.Dashboards ?? [], (row) => row.Dashboard));
       this.referenceDataLoaded.set(true); // Reference data was restored from storage
       this.userDataLoaded.set(true); // User data is restored, don't reload
+      // Sort checkbox lists to show selected items first
+      if (restoredUser) {
+        this.sortCheckboxListsBySelection(restoredUser);
+      }
     } else {
       // Returning to same pill but no restored reference data (shouldn't happen, but fallback)
       const oids = <T>(rows: T[], pick: (row: T) => { OID: number } | null | undefined): number[] =>
@@ -702,10 +717,10 @@ export class UserDefinitionComponent
       this.userOID > 0
         ? `${this.userOID}`
         : this.copyFromOID > 0
-          ? `new-copy-${this.copyFromOID}-${this.dupNonce}`
-          : this.newNonce > 0
-            ? `new-${this.newNonce}`
-            : 'new';
+        ? `new-copy-${this.copyFromOID}-${this.dupNonce}`
+        : this.newNonce > 0
+        ? `new-${this.newNonce}`
+        : 'new';
     const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.userOID, 0, 0)}|${recordKey}`;
     // Route, not routeArr.join('/'): DefaultRoute ends in '/' and joining produces a double slash, which
     // then never matches on a later pill lookup. `copyFrom`/the nonce ride the `UserOID` path segment
@@ -1281,8 +1296,14 @@ export class UserDefinitionComponent
     return (control: AbstractControl): Observable<ValidationErrors | null> => {
       const userId = `${control.value ?? ''}`.trim();
 
-      // Don't validate if empty (required validator handles that) or if it hasn't changed
+      // Don't validate if empty (required validator handles that)
       if (!userId) {
+        return of(null);
+      }
+
+      // Don't validate while initial data is still loading - this prevents the validator from firing
+      // during form patching when the component is still initializing
+      if (!this.loaded) {
         return of(null);
       }
 
@@ -1378,7 +1399,7 @@ export class UserDefinitionComponent
    */
   public override validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
     if (field?.hasError('userIdTaken')) {
-      return `${fieldLabel} is already in use`;
+      return 'ID is already in use';
     }
     if (field?.hasError('invalidName')) {
       return 'Enter in LastName,FirstName format';
@@ -2179,6 +2200,7 @@ export class UserDefinitionComponent
       selectedTab: this.selectedTab,
       referenceData: {
         roles: this.roles(),
+        users: this.users(),
         dashboards: this.dashboards(),
         facilities: this.facilities(),
         payers: this.payers(),
@@ -2231,6 +2253,7 @@ export class UserDefinitionComponent
     // Restore reference data if available - avoids re-fetching from API on pill round-trip
     if (stored.referenceData) {
       this.roles.set(stored.referenceData.roles ?? []);
+      this.users.set(stored.referenceData.users ?? []);
       this.dashboards.set(stored.referenceData.dashboards ?? []);
       this.facilities.set(stored.referenceData.facilities ?? []);
       this.payers.set(stored.referenceData.payers ?? []);
@@ -2241,6 +2264,8 @@ export class UserDefinitionComponent
       this.securities.set(stored.referenceData.securities ?? []);
       this.treeDefinitions.set(stored.referenceData.treeDefinitions ?? []);
       this.hasPasswordSecurityOnly.set(stored.referenceData.hasPasswordSecurityOnly ?? false);
+      // Mark reference data as loaded so patchForm() will sort the lists immediately
+      this.referenceDataLoaded.set(true);
     }
 
     if (this.loadedUser) {
