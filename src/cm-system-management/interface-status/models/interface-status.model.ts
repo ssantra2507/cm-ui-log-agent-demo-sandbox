@@ -131,13 +131,13 @@ export const DEFAULT_CONDITIONAL = 'OR';
  * `Interval = iValue * 1000` (`ResetRefreshInterval`). `0` stops the timer.
  */
 export const REFRESH_INTERVALS: readonly InterfaceStatusOption[] = [
-  { key: '0', text: 'Off' },
-  { key: '10', text: '10 seconds' },
-  { key: '20', text: '20 seconds' },
-  { key: '30', text: '30 seconds' },
-  { key: '40', text: '40 seconds' },
-  { key: '50', text: '50 seconds' },
-  { key: '60', text: '60 seconds' },
+  { key: '0', text: '0s' },
+  { key: '10', text: '10s' },
+  { key: '20', text: '20s' },
+  { key: '30', text: '30s' },
+  { key: '40', text: '40s' },
+  { key: '50', text: '50s' },
+  { key: '60', text: '60s' },
 ];
 
 /** One legend entry: a status colour and what it means. */

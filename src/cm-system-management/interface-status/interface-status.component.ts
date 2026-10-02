@@ -84,9 +84,6 @@ const END_DATE_REQUIRED_MESSAGE = 'An End Date is needed for the search to proce
 /** Legacy `Search()`'s empty-result message (`InterfaceStatus.vb:1519`), verbatim. */
 const NO_TRANSACTIONS_MESSAGE = 'No transactions meeting these criteria have been found';
 
-/** Legacy's traverse-failure message (`InterfaceStatus.vb`, `btnMsgQ_Click`), verbatim — two spaces included. */
-const MSG_QUEUE_TRAVERSE_FAILED = 'Unable to traverse to Message Queue.  A problem occurred during the attempt.';
-
 /**
  * System Management → Interface Status.
  *
@@ -363,10 +360,11 @@ export class InterfaceStatusComponent
   readonly hasAccess = signal(true);
 
   /**
-   * Whether the Message Queue traverse is offered at all.
+   * Whether the Message Queue button is enabled.
    *
    * Legacy gates the button on the separate `ERR` function code
-   * (`btnMsgQ.Enabled = HasFunctionSecurity("ERR")`, `InterfaceStatus.vb:1051`).
+   * (`btnMsgQ.Enabled = HasFunctionSecurity("ERR")`, `InterfaceStatus.vb:1051`). This signal is set
+   * based on the user's ERR function security level in ngOnInit.
    */
   readonly canOpenMessageQueue = signal(false);
 
@@ -1494,14 +1492,13 @@ export class InterfaceStatusComponent
    * Legacy `btnMsgQ_Click` traverses to the Message Queue Examination form (`MsgQueueExam`), reusing an
    * already-open instance when there is one.
    *
-   * **Not implementable today**: no Message Queue screen exists in the Angular app (no route, no
-   * component, no function in `care-management-functions.ts`), so there is nothing to traverse to. The
-   * button is rendered but disabled with an explanatory tooltip rather than omitted, because the
-   * affordance is part of the screen legacy users know, and because its `ERR` permission gate is the
-   * behaviour that will need re-verifying when the target lands. Reported as a cross-connection gap.
+   * Navigates to Message Queue (System Management -> System Management Utilities -> Message Queue,
+   * function code ERR, engg-task 18.38). The router will reuse an existing pill when one is open.
    */
   openMessageQueue(): void {
-    this.toastService.ErrorToast('Message Queue', MSG_QUEUE_TRAVERSE_FAILED);
+    // Navigate to Message Queue using its route: /message-queue/ERR
+    // CMFunctionsTree.MessageQueue defines the function with MidasFunctions.ERR
+    this.router.navigate(['/message-queue', MidasFunctions.ERR]);
   }
 
   /** The heading legacy builds at `:1071` — "Current Status for area: <area>". */

@@ -20,8 +20,7 @@
                 type="button"
                 text="Message Queue"
                 icon="si-message-square"
-                [disabled]="true"
-                title="Message Queue is not yet available in this application."
+                [disabled]="!canOpenMessageQueue()"
                 (click)="openMessageQueue()"
                 [attr.data-testid]="testIds.msgQueueBtn"
               ></sympl-tertiary-button>
@@ -99,24 +98,27 @@
                       </p>
                     </div>
 
-                    <!-- Refresh controls on the right -->
-                    <div class="interface-refresh-controls d-flex flex-wrap align-items-center gap-2">
-                      <span class="text-muted small me-2">Refresh Interval:</span>
+                    <!-- Refresh controls on the right (matching Monitor Processor Status styling) -->
+                    <div class="interface-refresh-controls d-flex align-items-center gap-2">
+                      <label for="interfaceStatusRefreshInterval" class="interface-refresh-interval-label">Refresh Interval</label>
                       <cm-staticdropdown
                         Id="interfaceStatusRefreshInterval"
+                        className="refresh-interval-select"
                         labelName=""
                         [optionList]="refreshIntervals"
                         [value]="refreshSeconds().toString()"
                         (dropdownValueChanged)="onRefreshIntervalChange($event?.detail)"
                         [attr.data-testid]="testIds.refreshIntervalSelect"
+                        [attr.aria-label]="'Refresh Interval'"
                       ></cm-staticdropdown>
-                      <sympl-secondary-button
+                      <sympl-primary-button
                         type="button"
                         text="Refresh"
+                        aria-label="Refresh"
                         [disabled]="busy()"
                         (click)="onRefreshClick()"
                         [attr.data-testid]="testIds.refreshBtn"
-                      ></sympl-secondary-button>
+                      ></sympl-primary-button>
                     </div>
                   </div>
 
