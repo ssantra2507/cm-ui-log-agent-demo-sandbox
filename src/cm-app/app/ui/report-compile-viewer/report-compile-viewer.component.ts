@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -18,6 +18,11 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import {
+  ReportDefinitionCompileRequest,
+  ReportDefinitionCompileResult,
+  ReportingService,
+} from 'src/cm-services/reporting/reporting.service';
 import { LoaderComponent } from '../spinner/loader.component';
 
 const STORAGE_KEY = 'report-compile-data';
@@ -53,6 +58,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   private hasReloadedOnFailure = false;
+  private reportingService = inject(ReportingService);
   messageRef: BsModalRef;
 
   constructor(
@@ -115,7 +121,9 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
             return of(null);
           })
         )
-      : this.reporTrackService.apiReporTrackCompilereportPost(compileData).pipe(
+      : this.kind === 'definition'
+        ? this.startDefinitionCompile(compileData as ReportDefinitionCompileRequest)
+        : this.reporTrackService.apiReporTrackCompilereportPost(compileData).pipe(
           catchError(() => {
             this.showError('Failed to compile report');
             return of(null);
@@ -146,6 +154,61 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
           this.connectSignalR(jobId);
         }
       });
+  }
+
+  /**
+   * `kind=definition` — the Report Definition editor's compile of its IN-MEMORY definition (E9,
+   * `ReporTrackReportStart`), so an unsaved definition compiles without a save. The endpoint either starts the job,
+   * refuses with a message (legacy `CheckReport(True)`), or asks legacy's Cartesian Yes/No first — answered here and
+   * re-posted with `CartesianConfirmed`. Output then follows the same SignalR / result path as every other compile.
+   */
+  private startDefinitionCompile(request: ReportDefinitionCompileRequest): Observable<string | null> {
+    return this.reportingService.startDefinitionCompile(request).pipe(
+      switchMap((result: ReportDefinitionCompileResult) => {
+        if (result?.JobId) {
+          if (result.WarningMessage) {
+            this.statusMessage = result.WarningMessage;
+          }
+          return of(result.JobId);
+        }
+        if (result?.ConfirmationMessage) {
+          return this.askCartesian(result.ConfirmationMessage).pipe(
+            switchMap((confirmed) => this.startDefinitionCompile({ ...request, CartesianConfirmed: confirmed }))
+          );
+        }
+        this.showError(result?.Message || 'Failed to compile report');
+        return of(null);
+      }),
+      catchError(() => {
+        this.showError('Failed to compile report');
+        return of(null);
+      })
+    );
+  }
+
+  /** Legacy's Yes/No Cartesian question; resolves to the answer (a dismiss is No). */
+  private askCartesian(message: string): Observable<boolean> {
+    const answer$ = new Subject<boolean>();
+    const ref = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Midas',
+          message,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    ref.onHidden?.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      answer$.next(ref?.content?.value === 'Yes');
+      answer$.complete();
+    });
+    return answer$.asObservable();
   }
 
   private connectSignalR(jobId: string): void {

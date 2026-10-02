@@ -1,0 +1,194 @@
+<!-- Layout as prototype ReportDefinitionPage.tsx:323-500 (ViewLinksModal / LinkForm). -->
+<section id="rdeLinksScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-center">
+    <p class="mainTitle">Data source links</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+  <sympl-separator type="horizontal" class="edge-separator"></sympl-separator>
+
+  <div class="dialog-body">
+    <div class="links-toolbar d-flex align-items-center justify-content-between">
+      <h3 class="section-title">Links</h3>
+      @if (!readOnly) {
+        <span class="d-flex align-items-center gap-2">
+          <sympl-tertiary-button text="Clear all" size="sm" [attr.data-testid]="testIds.clear" (click)="clearAll()"></sympl-tertiary-button>
+          <!-- Disabled while Preserve Manual Linking is checked (LinkForm.vb:244-246, :269-282). -->
+          <sympl-secondary-button
+            icon="si-link"
+            text="Auto-link"
+            size="sm"
+            [attr.disabled]="preserve() || busy() ? '' : null"
+            [attr.data-testid]="testIds.autoLink"
+            (click)="autoLink()"
+          ></sympl-secondary-button>
+          <sympl-primary-button icon="si-plus" text="New link" size="sm" [attr.data-testid]="testIds.newLink" (click)="openNew()"></sympl-primary-button>
+        </span>
+      }
+    </div>
+
+    <div class="link-list d-flex flex-column">
+      @if (!links().length && formMode() !== 'add') {
+        <div class="empty-state d-flex flex-column align-items-center text-center">
+          <sympl-icon name="si-arrow-left-right" size="lg"></sympl-icon>
+          <p class="empty-title">No links defined.</p>
+          @if (!readOnly) {
+            <p class="empty-hint">Use Auto-link to set defaults, or add a link manually.</p>
+          }
+        </div>
+      }
+
+      @for (row of rows(); track $index; let i = $index) {
+        @if (formMode() === i) {
+          <ng-container *ngTemplateOutlet="linkForm"></ng-container>
+        } @else {
+          <div
+            class="link-row d-flex align-items-center"
+            [class.link-row-invalid]="applyAttempted() && duplicateRows().has(i)"
+            [attr.data-testid]="testIds.row + '-' + i"
+          >
+            <div class="link-end">
+              <span class="link-source">{{ row.fromSource }}</span>
+              <p class="link-field" [title]="row.fromField">{{ row.fromField }}</p>
+            </div>
+            <ng-container *ngTemplateOutlet="connector; context: { wide: true }"></ng-container>
+            <div class="link-end">
+              <span class="link-source">{{ row.toSource }}</span>
+              <p class="link-field" [title]="row.toField">{{ row.toField }}</p>
+            </div>
+            @if (applyAttempted() && duplicateRows().has(i)) {
+              <span class="text-invalid link-row-error">Duplicate link — remove it</span>
+            }
+            @if (!readOnly) {
+              <span class="link-actions d-flex align-items-center">
+                <sympl-tertiary-button
+                  size="xs"
+                  tooltip="Edit"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.aria-label]="'Edit link ' + (i + 1)"
+                  [attr.data-testid]="testIds.edit + '-' + i"
+                  (click)="editLink(i)"
+                >
+                  <!-- Slotted: the icon input is fixed at size "sm" (sympl-tertiary-button.js:50). -->
+                  <sympl-icon name="si-pencil" size="xs"></sympl-icon>
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
+                  size="xs"
+                  class="action-delete"
+                  tooltip="Remove"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  [attr.aria-label]="'Remove link ' + (i + 1)"
+                  [attr.data-testid]="testIds.remove + '-' + i"
+                  (click)="removeLink(i)"
+                >
+                  <sympl-icon name="si-x" size="xs"></sympl-icon>
+                </sympl-tertiary-button>
+              </span>
+            }
+          </div>
+        }
+      }
+
+      @if (formMode() === 'add') {
+        <ng-container *ngTemplateOutlet="linkForm"></ng-container>
+      }
+    </div>
+
+    <!-- Legacy label, verbatim (LinkForm.vb:116); loads from the report (LinkControl.vb:129-136). -->
+    <div class="preserve-row">
+      <sympl-check-box
+        label="Preserve Manual Linking"
+        [value]="preserve()"
+        [disabled]="readOnly"
+        [attr.data-testid]="testIds.preserve"
+        (symplvalue)="onPreserveChanged($event)"
+      ></sympl-check-box>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <sympl-separator type="horizontal" class="edge-separator"></sympl-separator>
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Close" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <!-- Enabled only once something changed — legacy OK (LinkForm.vb:247). -->
+      <sympl-primary-button text="Apply" [attr.disabled]="dirty() ? null : ''" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
+    }
+  </footer>
+</section>
+
+<ng-template #connector let-wide="wide">
+  <span class="link-connector d-flex align-items-center" [class.wide]="wide" aria-hidden="true">
+    <span class="connector-line"></span>
+    <sympl-icon name="si-arrow-left-right" size="sm"></sympl-icon>
+    <span class="connector-line"></span>
+  </span>
+</ng-template>
+
+<ng-template #linkForm>
+  <div class="link-form">
+    <div class="link-form-fields d-flex align-items-end">
+      <div class="link-form-field">
+        <sympl-dropdown
+          label="Source"
+          placeholder="Select source"
+          [options]="sourceOptions()"
+          [value]="fromSource()"
+          [attr.data-testid]="testIds.fromSource"
+          (symplvalue)="onPick('fromSource', $event)"
+        ></sympl-dropdown>
+      </div>
+      <div class="link-form-field">
+        <sympl-dropdown
+          label="Field"
+          placeholder="Select field"
+          [options]="fromFieldOptions()"
+          [value]="fromField()"
+          [disabled]="!fromSource()"
+          [attr.data-testid]="testIds.fromField"
+          (symplvalue)="onPick('fromField', $event)"
+        ></sympl-dropdown>
+      </div>
+      <ng-container *ngTemplateOutlet="connector; context: { wide: false }"></ng-container>
+      <div class="link-form-field">
+        <!-- To excludes the From source (toSourceOptions). -->
+        <sympl-dropdown
+          label="Source"
+          placeholder="Select source"
+          [options]="toSourceOptions()"
+          [value]="toSource()"
+          [attr.data-testid]="testIds.toSource"
+          (symplvalue)="onPick('toSource', $event)"
+        ></sympl-dropdown>
+      </div>
+      <div class="link-form-field">
+        <sympl-dropdown
+          label="Field"
+          placeholder="Select field"
+          [options]="toFieldOptions()"
+          [value]="toField()"
+          [disabled]="!toSource()"
+          [attr.data-testid]="testIds.toField"
+          (symplvalue)="onPick('toField', $event)"
+        ></sympl-dropdown>
+      </div>
+    </div>
+    @if (formError()) {
+      <span class="text-invalid pt-1 field-error">{{ formError() }}</span>
+    }
+    <div class="d-flex justify-content-end gap-2 pt-2">
+      <sympl-secondary-button text="Cancel" size="sm" [attr.data-testid]="testIds.formCancel" (click)="cancelForm()"></sympl-secondary-button>
+      <sympl-primary-button
+        [text]="formMode() === 'add' ? 'Add link' : 'Save'"
+        size="sm"
+        [attr.disabled]="formComplete() ? null : ''"
+        [attr.data-testid]="testIds.addLink"
+        (click)="saveLink()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</ng-template>

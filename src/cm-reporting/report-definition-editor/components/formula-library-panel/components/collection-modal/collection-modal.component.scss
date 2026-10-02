@@ -1,0 +1,139 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Column Collection modal. Scoped to `#rdeCollectionScreen` — same containment the formula builder uses, so
+// nothing here can reach another dialog.
+#rdeCollectionScreen {
+  // The repo's modal shell: every dialog carries its own 1rem inset (import-report-document.component.scss:6,
+  // formula-builder-modal.component.scss:6). Without it the controls sit flush against the dialog edge.
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  // The design rules a line under the title and over the buttons, edge to edge. Negative horizontal margins
+  // cancel the shell's inset so the rule reaches the dialog border, while the padding puts the content back.
+  .popup-header {
+    margin: -1rem -1rem 0;
+    padding: 1rem 1rem 0.75rem;
+    @include border(--alloy-alias-color-border-subtle, 'bottom');
+  }
+
+  .popup-footer {
+    margin: 0 -1rem -1rem;
+    padding: 0.75rem 1rem 1rem;
+    @include border(--alloy-alias-color-border-subtle, 'top');
+  }
+
+  .mainTitle {
+    // 16px/700/text-strong, matching the Formula Builder's title rather than the larger page heading tier.
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  // Breathing room between the header rule and the first control, matching the design's gap.
+  .dialog-body {
+    margin: 1rem 0 1.25rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  // The single field list: search above, one bordered box below. The border lives on the box so the grey
+  // header and the rows share one outline, as the design draws it.
+  .field-box {
+    margin-top: 0.5rem;
+  }
+
+  // Grey count band over the list, mirroring the field picker's pane headers so the dialogs read the same.
+  .pane-header {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+    padding: 0.375rem 0.5rem;
+    background: var(--alloy-alias-color-background-subtle, #e0e3e7);
+    @include border(--alloy-alias-color-border-subtle);
+    border-bottom: 0;
+    border-radius: 0.25rem 0.25rem 0 0;
+  }
+
+  // Tall enough to show the design's list without the dialog growing — the body height is what keeps the
+  // modal a fixed size whether a collection has two fields or twenty.
+  .pane-body {
+    height: 13rem;
+    overflow-y: auto;
+    @include border(--alloy-alias-color-border-subtle);
+    border-radius: 0 0 0.25rem 0.25rem;
+  }
+
+  .pane-empty {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+    padding: 0.5rem;
+  }
+
+  // Whole row is the hit target, as in the Functions list — a text-only link would be a smaller target for
+  // the same action.
+  .field-row {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    width: 100%;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: none;
+    text-align: left;
+
+    &:hover:not(:disabled) {
+      background: var(--alloy-alias-color-background-subtle, #e0e3e7);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  // The indirect field(s) of a link column — secondary to the column name, so subtle and parenthesised.
+  .field-detail {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+
+    &::before {
+      content: ' — ';
+    }
+  }
+
+  // No `color` here: `sympl-icon` paints a masked `::before` background and ignores inherited colour.
+  .icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    padding: 0.125rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--alloy-alias-color-background-default, #fff);
+    }
+  }
+
+  .field-error {
+    @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
+    margin: 0;
+  }
+
+  // Match the dropdown height to the text fields, as in the Formula Builder — Alloy ships 38px dropdowns
+  // against ~34px inputs, which reads as misaligned on a two-column row.
+  ::ng-deep sympl-dropdown {
+    .sympl-dropdown {
+      height: 2.125rem;
+    }
+
+    .sympl-dropdown-input {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  }
+}

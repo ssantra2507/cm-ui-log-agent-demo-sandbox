@@ -297,8 +297,8 @@ describe('ReportDocumentDefinitionComponent', () => {
 
   // Every affordance resolves the TARGET's code, never RPTRK (CF-026), and absence HIDES it.
   describe('CF-026 per-code affordance gating', () => {
-    it('should hide every gated affordance when only RPTRK is held', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => code === 'RPTRK');
+    it('should hide every gated affordance when no code is held', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       fixture.detectChanges();
       expect(component.canOpenFileStructureExplorer()).toBeFalse();
       expect(component.canOpenDefinition()).toBeFalse();
@@ -308,21 +308,29 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(component.canImport()).toBeFalse();
     });
 
-    it('should never resolve an affordance against RPTRK', () => {
+    it('should resolve each affordance against the code that governs it, never RPD', () => {
       fixture.detectChanges();
       const codes = mockAuthService.hasFunctionOrWorklistFunctionSecurity.calls
         .allArgs()
         .map((args) => args[0]);
-      expect(codes).not.toContain('RPTRK');
-      expect(codes).toEqual(['FSE', 'RPD', 'RTKI', 'RTKE', 'RTKD']);
+      expect(codes).not.toContain('RPD');
+      expect(codes).toEqual(['FSE', 'RPTRK', 'RTKI', 'RTKE', 'RTKD']);
     });
 
-    it('should show Open/Duplicate only for a holder of RPD', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => code === 'RPD');
+    it('should show Open/Duplicate for a holder of RPTRK alone, and nothing else', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => code === 'RPTRK');
       fixture.detectChanges();
       expect(component.canOpenDefinition()).toBeTrue();
       expect(component.canDuplicate()).toBeTrue();
       expect(component.canDelete()).toBeFalse();
+      expect(component.canImport()).toBeFalse();
+    });
+
+    it('should not show Open/Duplicate to a holder of RPD alone', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code) => code === 'RPD');
+      fixture.detectChanges();
+      expect(component.canOpenDefinition()).toBeFalse();
+      expect(component.canDuplicate()).toBeFalse();
     });
   });
 
@@ -338,20 +346,24 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
 
     /**
-     * The inverse of the assertion this spec used to make. Opening a row once traversed to `RPD` (User
-     * Report Definition) — a different legacy screen with no record slot on its route, so the selection was
-     * silently discarded and the user landed on an unrelated list. Both Open and Create now target the
-     * Create Definition editor, which is not built yet, so the correct behaviour is a stub and NO traverse.
+     * Opening a row once traversed to `RPD` (User Report Definition) — a different legacy screen, so the
+     * selection was silently discarded. A Report row now opens the Report Definition editor, a sub-page of this
+     * same `RPTRK` function, with the report in the route and this landing marked as the traversal source.
      */
-    it('should NOT traverse to User Report Definition on Open', () => {
+    it('should open a Report row in the Report Definition editor, never in User Report Definition', () => {
       component.onRowAction({ action: 'open', row: rows[0] });
       expect(mockMenuService.openDefaultRouteFunction).not.toHaveBeenCalled();
-      expect(mockToastService.genericToast).toHaveBeenCalled();
+      expect(mockOpenitemsService.markTraversal).toHaveBeenCalled();
+      expect(mockRouter.navigate).toHaveBeenCalledWith([
+        `/reporting/report-definition-editor/RPTRK/${encodeURIComponent(rows[0].name)}`,
+      ]);
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
 
-    it('should stub-open a Document row the same way as a Report row', () => {
+    it('should keep the stub for a Document row (the Document designer is out of scope)', () => {
       component.onRowAction({ action: 'open', row: rows[1] });
       expect(mockMenuService.openDefaultRouteFunction).not.toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         jasmine.stringMatching(/Opening/),
         jasmine.any(String),
@@ -360,15 +372,19 @@ describe('ReportDocumentDefinitionComponent', () => {
     });
   });
 
-  describe('stubbed actions', () => {
+  describe('create menu targets', () => {
     beforeEach(() => fixture.detectChanges());
 
-    // Every row action is implemented now (open lands on the Create Definition stub) — only the two Create
-    // options remain stubs.
-    it('should warn for each Create option', () => {
+    it('should open a blank Report Definition editor for Create → Report definition', () => {
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'report' }));
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/reporting/report-definition-editor/RPTRK']);
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should still warn for Create → Document definition', () => {
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'document' }));
-      expect(mockToastService.genericToast).toHaveBeenCalledTimes(2);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledTimes(1);
     });
   });
 

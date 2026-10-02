@@ -1,0 +1,71 @@
+<div
+  class="field-properties d-flex flex-column"
+  role="dialog"
+  aria-label="Field properties"
+  [ngStyle]="position()"
+  [attr.data-testid]="testIds.popover"
+>
+  <div class="popover-header d-flex align-items-center justify-content-between">
+    <span class="popover-title">Field properties</span>
+    <sympl-icon-button class="compact-icon-button" icon="si-x" size="sm" aria-label="Close field properties" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon-button>
+  </div>
+
+  <div class="popover-section d-flex gap-4">
+    <div class="read-out">
+      <p class="section-label">Field</p>
+      <p class="read-out-value">{{ fieldName() || item().DisplayName || '(text)' }}</p>
+    </div>
+    <div class="read-out">
+      <p class="section-label">Type</p>
+      <p class="read-out-value">{{ typeLabel() }}</p>
+    </div>
+  </div>
+
+  @if (showDisplayName()) {
+    <div class="popover-section">
+      <sympl-text-field
+        label="Display name"
+        [value]="displayName()"
+        [disabled]="readOnly()"
+        [attr.data-testid]="testIds.displayName"
+        (symplvalue)="onDisplayName($event)"
+      ></sympl-text-field>
+    </div>
+  }
+
+  <div class="popover-section">
+    <p class="section-label">Font</p>
+    <div class="d-flex gap-2">
+      <sympl-dropdown
+        class="font-family"
+        label="Family"
+        [options]="familyOptions()"
+        [value]="family()"
+        [searchable]="false"
+        [disabled]="readOnly()"
+        [attr.data-testid]="testIds.family"
+        (symplvalue)="onFamily($event)"
+      ></sympl-dropdown>
+      <sympl-dropdown
+        class="font-size"
+        label="Size"
+        [options]="sizeOptions()"
+        [value]="size()"
+        [searchable]="false"
+        [disabled]="readOnly()"
+        [attr.data-testid]="testIds.size"
+        (symplvalue)="onSize($event)"
+      ></sympl-dropdown>
+    </div>
+    @if (errorMessage()) {
+      <p class="text-invalid popover-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <div class="popover-footer d-flex justify-content-end align-items-center gap-2">
+    <sympl-tertiary-button [text]="readOnly() ? 'Close' : 'Cancel'" size="sm" [attr.data-testid]="testIds.cancel" (click)="closed.emit()"></sympl-tertiary-button>
+    @if (!readOnly()) {
+      <sympl-primary-button text="Apply" size="sm" [attr.disabled]="dirty() ? null : ''" [attr.data-testid]="testIds.apply" (click)="apply()"></sympl-primary-button>
+    }
+  </div>
+</div>

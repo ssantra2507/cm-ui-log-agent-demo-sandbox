@@ -57,7 +57,7 @@ const NAME_CHECK_DEBOUNCE_MS = 300;
  * Duplicate Report/Document dialog for the Report & Document Definition landing list (17.13).
  *
  * No legacy counterpart (`ReporTrack.vb:8893-8896` gates Import/Export/Delete/Rename only) — it comes from
- * the React reference, so it is gated on `RPD`, the code that owns definition creation. This pane collects
+ * the React reference, so it is gated on `RPTRK` (the form code legacy Save As runs under). This pane collects
  * the copy name; `goToConfirm` then opens the same stacked Yes/No `MessageComponent` popup the Import
  * dialog uses before anything is actually sent.
  *

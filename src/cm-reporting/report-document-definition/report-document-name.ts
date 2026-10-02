@@ -9,6 +9,14 @@
  */
 export const REPORT_DOCUMENT_NAME_MAX_LENGTH = 20;
 
+/**
+ * The Report Definition editor's own name gate and Save As prompt keep legacy's full 25
+ * (`ReportName.vb:111` `MaxLength = 25`; the `KeyPress` hard stop at `:807` `If .Text.Length > 24`). The
+ * tighter 20 above is a product decision scoped to Import/Duplicate and is deliberately NOT carried here —
+ * a 25-character legacy name would otherwise be un-re-enterable in its own editor.
+ */
+export const REPORT_DEFINITION_NAME_MAX_LENGTH = 25;
+
 /** Punctuation/symbols `CheckReport()` substitutes to `_` (`ReportName.vb:322`). */
 const SUBSTITUTED_CHARS = new Set('~`@#$%^&*()-{};\':"/<>,.=|\\!?[]'.split(''));
 
@@ -17,7 +25,10 @@ const SUBSTITUTED_CHARS = new Set('~`@#$%^&*()-{};\':"/<>,.=|\\!?[]'.split(''));
  * `KeyPress` handler (`ReportName.vb:791-834`), then re-applies the same substitution on Save in
  * `CheckReport()` (`:315-401`) — identical for Report and Document modes.
  */
-export const normalizeReportDocumentName = (value: string): string => {
+export const normalizeReportDocumentName = (
+  value: string,
+  maxLength: number = REPORT_DOCUMENT_NAME_MAX_LENGTH
+): string => {
   let result = '';
   for (const char of value ?? '') {
     if (/[a-zA-Z0-9]/.test(char)) {
@@ -27,7 +38,7 @@ export const normalizeReportDocumentName = (value: string): string => {
     }
     // Anything else (e.g. control characters) is dropped, matching `KeyPress`'s `e.Handled = True`.
   }
-  return result.slice(0, REPORT_DOCUMENT_NAME_MAX_LENGTH);
+  return result.slice(0, maxLength);
 };
 
 /** Legacy strips trailing underscores only at save time (`CheckReport`, `ReportName.vb:334-336`), not while typing. */

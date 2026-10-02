@@ -1,0 +1,232 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Shared rail-panel chrome (Data sources / Record selection / Formula library use the same shape).
+:host {
+  display: block;
+  height: 100%;
+  // Long formula names (`CSQL:TODAY_KRITHIGA`) would otherwise promote overflow-x to auto and add a
+  // horizontal scrollbar; same guard as crystal-file-maintenance.component.scss:6.
+  overflow-x: hidden;
+}
+
+// No padding and no gap here: each region owns its own spacing, because the header's rule has to run the
+// full panel width and the body has to be the only scrolling box.
+.rail-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.rail-panel-header {
+  flex: 0 0 auto;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  @include border(--alloy-alias-color-border-subtle, 'bottom');
+}
+
+// 16px/700/text-strong — `headingxs` already matches the design measurement (16px, weight 700,
+// #2d4460). Deliberately NOT `headingsm` (20px) as used by crystal-file-maintenance.component.scss:27:
+// the design sets this panel's heading smaller than the File Manager drawer's.
+.rail-panel-title {
+  @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  margin: 0;
+}
+
+.rail-panel-actions {
+  flex: 0 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+// The sort toggle's RESTING border and text only. Measured on the prototype, this control is a lower-emphasis
+// button than the two Add buttons next to it: border `border-subtle` / text `text-subtle`, where Add carries the
+// secondary CTA's `#007793` border and `#2d4460` text. Alloy has no such variant, so the two resting tokens are
+// re-pointed here.
+//
+// Hover/focus/active are deliberately NOT overridden: Alloy's own secondary hover already lands on the primary
+// border + light primary fill that the prototype's hover specifies, so letting it through keeps them in step.
+//
+// Scope: `::ng-deep` under `:host` compiles to `[_ngcontent-%COMP%] …`, so it cannot escape this component, and
+// `.sort-toggle` narrows it to this single button — the Add buttons above are untouched. No shared component
+// code is modified; only these two custom properties are re-pointed for this one instance.
+:host ::ng-deep sympl-secondary-button.sort-toggle {
+  // Stencil renders an inner `<button class="sympl-secondary-button--md">` in the light DOM. Matched on the
+  // prefix so a size change (`--sm`/`--md`) does not silently drop the override.
+  button[class^='sympl-secondary-button--'] {
+    border-color: var(--alloy-alias-color-border-subtle, #c0c7cf);
+    color: var(--alloy-alias-color-text-subtle, #627388);
+  }
+
+  // The glyph is a masked `::before` background, so it ignores the button's `color` and needs setting directly
+  // (same reason the row icons carry their own colour rather than inheriting one).
+  .sympl-icon::before {
+    background-color: var(--alloy-alias-color-text-subtle, #627388);
+  }
+}
+
+// `min-height: 0` is load-bearing: a flex item will not shrink below its content height without it, so
+// the list would push past the panel instead of scrolling.
+.rail-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.5rem 0.5rem;
+}
+
+.rail-panel-empty {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin: 0;
+  padding: 0 1rem;
+}
+
+// Border and scroll on the same element so the box edge stays put while the rows move inside it.
+.formula-list-box {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  @include border(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+}
+
+.formula-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.formula-row {
+  @include border(--alloy-alias-color-border-subtle, 'bottom');
+
+  // The box already draws the bottom edge; a row border here doubles it.
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.formula-row-main {
+  padding: 0.625rem 0.75rem;
+
+  &:hover {
+    background: var(--alloy-alias-color-background-subtle);
+  }
+}
+
+.row-toggle {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+// Design measures 13px/500 — between `bodysm` (12px) and `bodymd` (14px), and at a weight no body tier
+// carries. Mapped to the nearer tier with the weight set explicitly rather than hard-coding 13px.
+.formula-name {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-actions {
+  flex: 0 0 auto;
+}
+
+// Bare glyph, no button chrome (design). Used by the header Close and both row actions.
+// NOTE: the glyph's own colour is NOT set here — `sympl-icon` paints a masked `::before` background, so
+// it ignores inherited `color`. Each icon carries its own `color` attribute in the template instead.
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--alloy-alias-color-background-subtle);
+  }
+
+  // Dims the masked glyph too — opacity applies to the whole subtree, unlike `color`.
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+// The row type tag. `sympl-text-badge` is deliberately NOT used: it hard-codes `solid 2px <status>-strong`
+// at an 8px radius on every status, and the design's tag is borderless and flat-filled — so matching the
+// design through the badge would mean overriding a shared component's internals. A plain span styled here
+// is scoped to this panel and reaches nothing else; `.type-chip`
+// (report-document-definition.component.scss:158) is the same move already made in this module.
+//
+// Every value below is measured off the prototype's own tag, and each maps to a real Alloy alias, so none of it
+// is a hard-coded hex. 10px/500 sits under `bodysm` (12px), which is the smallest body tier — so the size and
+// weight are set directly rather than mis-mapped to a tier that does not reach this small.
+//   Formula    bg background-secondary-subtle #d2f6e8   text primarycta-background-default #007793
+//   Collection bg background-subtle           #e0e3e7   text text-default                  #292e35
+// Base is Formula (the common case); `.formula-tag-collection` is the override.
+.formula-tag {
+  flex: 0 0 auto;
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 0.1875rem;
+  background: var(--alloy-alias-color-background-secondary-subtle, #d2f6e8);
+  color: var(--alloy-comp-color-action-primarycta-background-default, #007793);
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1rem;
+  white-space: nowrap;
+
+  &.formula-tag-collection {
+    background: var(--alloy-alias-color-background-subtle, #e0e3e7);
+    color: var(--alloy-alias-color-text-default, #292e35);
+  }
+}
+
+// Top border separating the detail block from the row header (design). It spans the full row width, so the
+// old left indent is gone — an indented block would cut the rule short of the box edges.
+.formula-details {
+  margin: 0;
+  padding: 0.75rem;
+  @include border(--alloy-alias-color-border-subtle, 'top');
+
+  // Measured off the design: a label sits 2px from its own value, and the breathing room goes BETWEEN
+  // groups (12px) instead. That pairing is what makes each label read as belonging to the value under it
+  // rather than floating between two of them.
+  // Label is the BLUE tone and the value the neutral near-black — the design has these the opposite way
+  // round from how this panel had them, which is why its labels read stronger than ours did.
+  dt {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+    margin: 0 0 0.125rem;
+  }
+
+  dd {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin: 0 0 0.75rem;
+    min-height: 1rem;
+
+    // The group gap is a separator, not trailing padding — the block's own padding closes the bottom.
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+// "Not used in any reports" — a stated absence, not a value, so it is italic and subtle (design).
+.detail-empty {
+  color: var(--alloy-alias-color-text-subtle, #627388);
+  font-style: italic;
+}
+
+.formula-code {
+  font-family: monospace;
+  word-break: break-all;
+}

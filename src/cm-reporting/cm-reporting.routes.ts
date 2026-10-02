@@ -96,6 +96,24 @@ export const REPORTS_ROUTES: Routes = [
       ),
   },
   {
+    // Report Definition editor (17.16 / 17.17) — a sub-page of the RPTRK function, reached only from the landing
+    // above (never menu-launched). `:name` opens an existing definition (and takes its lock); the bare route is
+    // Create ▾ → Report definition. No `canActivate`, matching every route here; the endpoints' `RPTRK` gate is
+    // the authority and the editor renders a distinct "could not be opened" state for a refused load.
+    path: 'report-definition-editor/:FunctionCode/:name',
+    loadComponent: () =>
+      import('./report-definition-editor/report-definition-editor.component').then(
+        (c) => c.ReportDefinitionEditorComponent
+      ),
+  },
+  {
+    path: 'report-definition-editor/:FunctionCode',
+    loadComponent: () =>
+      import('./report-definition-editor/report-definition-editor.component').then(
+        (c) => c.ReportDefinitionEditorComponent
+      ),
+  },
+  {
     path: 'datavision-navigator/:FunctionCode',
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),

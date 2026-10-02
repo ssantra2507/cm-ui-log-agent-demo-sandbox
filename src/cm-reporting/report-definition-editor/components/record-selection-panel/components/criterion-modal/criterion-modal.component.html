@@ -1,0 +1,211 @@
+<section id="rdeCriterionScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-center">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+  <sympl-separator type="horizontal" class="edge-separator"></sympl-separator>
+
+  <div class="dialog-body">
+    @if (!readOnly && !kindFixed()) {
+      <!-- Prototype Field / Formula segmented control; same joined button pair as the panel's AND / OR. -->
+      <div class="segmented d-flex pb-3" role="radiogroup" aria-label="Criterion type" [attr.data-testid]="testIds.kind">
+        @for (option of kindOptions; track option.key) {
+          @if (fieldSource() === option.key) {
+            <sympl-primary-button size="sm" [text]="option.text" role="radio" aria-checked="true"></sympl-primary-button>
+          } @else {
+            <sympl-secondary-button size="sm" [text]="option.text" role="radio" aria-checked="false" (click)="onKind(option.key)"></sympl-secondary-button>
+          }
+        }
+      </div>
+    }
+
+    @if (readOnly) {
+      <p class="selected-field" [attr.data-testid]="testIds.field">{{ displayName() }}</p>
+    } @else if (fieldSource() === 'field') {
+      <cm-app-rde-source-field-picker
+        [trees]="treesSignal()"
+        [selectedKey]="selectedFieldKey()"
+        [attr.data-testid]="testIds.field"
+        (picked)="onFieldPicked($event)"
+      ></cm-app-rde-source-field-picker>
+      <!-- Inline attribute for a pointer field (prototype :1080-1135); a pointer attribute opens the dialog for deeper levels. -->
+      @for (level of attributeLevels(); track $index) {
+        <div class="pt-3">
+          <sympl-dropdown
+            label="Attribute"
+            placeholder="Search attributes…"
+            [options]="attributeOptions(level)"
+            [value]="attributeKey(level)"
+            [searchable]="true"
+            [attr.data-testid]="testIds.attribute"
+            (symplvalue)="onAttribute($event)"
+          ></sympl-dropdown>
+        </div>
+      }
+      @if (attributeLoading()) {
+        <p class="field-hint pt-2">Loading attributes…</p>
+      }
+      @if (attributeError()) {
+        <p class="text-invalid field-error">{{ attributeError() }}</p>
+      }
+      @if (hasSelection() && (!pendingField() ? fieldKeys().length > 1 : deeperChain().length > 0)) {
+        <p class="field-hint">Selected: {{ displayName() }}</p>
+      }
+    } @else {
+      <div class="formula-list-box d-flex flex-column" [attr.data-testid]="testIds.formula">
+        <sympl-search-box
+          class="formula-search"
+          placeholder="Search fields…"
+          [value]="formulaTerm()"
+          [attr.data-testid]="testIds.formulaSearch"
+          (symplvalue)="onFormulaSearch($event)"
+          (clear)="formulaTerm.set('')"
+        ></sympl-search-box>
+        <ul class="formula-list" role="listbox" aria-label="Formulas">
+          @for (formula of filteredFormulas(); track formula.OID; let i = $index) {
+            <li role="none">
+              <sympl-tree-list-item
+                [text]="formula.DisplayName"
+                [dataKey]="'f:' + formula.OID"
+                [level]="0"
+                [selected]="formulaOid() === formula.OID"
+                [attr.data-testid]="testIds.formula + '-' + i"
+                (select)="onFormulaPicked(formula)"
+                (deselect)="onFormulaPicked(formula)"
+              ></sympl-tree-list-item>
+            </li>
+          } @empty {
+            <li class="field-hint px-3 py-2">No formulas found</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- Condition and Value only once something is picked (prototype `:1257`). -->
+    @if (hasSelection()) {
+      <div class="pt-3">
+        <sympl-dropdown
+          label="Condition"
+          [options]="operatorOptions"
+          [value]="operator()"
+          [disabled]="readOnly"
+          [attr.data-testid]="testIds.operator"
+          (symplvalue)="onOperator($event)"
+        ></sympl-dropdown>
+      </div>
+
+      @if (!isValueless()) {
+        <p class="field-label pt-3 pb-1">Value</p>
+        <div class="value-mode d-flex" role="radiogroup" aria-label="Value" [attr.data-testid]="testIds.mode">
+          @for (option of modeOptions; track option.key) {
+            <label class="value-mode-option mirror-sympl-radio-group">
+              <input
+                type="radio"
+                name="rdeCriterionValueMode"
+                [value]="option.key"
+                [checked]="effectiveMode() === option.key"
+                [disabled]="readOnly || (option.key === 'now' && nowUnsupported())"
+                (change)="onMode(option.key)"
+              />
+              <span class="d-flex flex-column">
+                <span class="value-mode-text">{{ option.text }}</span>
+                <span class="value-mode-caption">{{ option.caption }}</span>
+              </span>
+            </label>
+          }
+        </div>
+
+        <div class="pt-2">
+          @if (effectiveMode() === 'report') {
+            <div class="d-flex gap-2">
+              <sympl-text-badge size="sm" show-icon="false" badge-status="draft" [text]="'<Ask>'"></sympl-text-badge>
+              @if (isRange()) {
+                <sympl-text-badge size="sm" show-icon="false" badge-status="draft" [text]="'<Ask>'"></sympl-text-badge>
+              }
+            </div>
+            @if (nowUnsupported()) {
+              <p class="field-hint">Values for this field can only be chosen at report time in this release.</p>
+            }
+          } @else if (picksTerms()) {
+            <div class="d-flex align-items-center gap-2 pb-2">
+              <sympl-secondary-button
+                icon="si-search"
+                [text]="isList() ? 'Browse all' : 'Choose value'"
+                size="sm"
+                [attr.disabled]="readOnly ? '' : null"
+                [attr.data-testid]="testIds.lookup"
+                (click)="openLookup()"
+              ></sympl-secondary-button>
+            </div>
+            <ul class="value-list" role="list">
+              @for (term of terms(); track term.OID + '|' + $index; let i = $index) {
+                <li class="d-flex align-items-center justify-content-between value-row">
+                  <span>{{ termText(term) }}</span>
+                  @if (!readOnly) {
+                    <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove ' + termText(term)" (click)="removeTerm(i)"></sympl-icon-button>
+                  }
+                </li>
+              } @empty {
+                <li class="field-hint">No values chosen.</li>
+              }
+            </ul>
+            @if (termsError()) {
+              <span class="text-invalid field-error">{{ termsError() }}</span>
+            }
+          } @else if (isRange()) {
+            <div class="row g-2">
+              <div class="col-md-6">
+                <sympl-text-field label="Value 1" placeholder="Enter value… (e.g. t-90)" required [value]="value1()" [disabled]="readOnly" [errorMessage]="valueError('value1')" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)"></sympl-text-field>
+              </div>
+              <div class="col-md-6">
+                <sympl-text-field label="Value 2" placeholder="Enter value… (e.g. t)" required [value]="value2()" [disabled]="readOnly" [errorMessage]="valueError('value2')" [attr.data-testid]="testIds.value2" (symplvalue)="onText('value2', $event)"></sympl-text-field>
+              </div>
+            </div>
+          } @else if (isList()) {
+            @for (value of listValues(); track $index; let i = $index) {
+              <div class="d-flex align-items-end gap-2 pb-2">
+                <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [errorMessage]="valueError('list', i)" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)"></sympl-text-field>
+                @if (!readOnly) {
+                  <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove value ' + (i + 1)" (click)="removeListValue(i)"></sympl-icon-button>
+                }
+              </div>
+            }
+            @if (!readOnly) {
+              <sympl-tertiary-button icon="si-plus" text="Add value" size="sm" [attr.data-testid]="testIds.addListValue" (click)="addListValue()"></sympl-tertiary-button>
+            }
+          } @else {
+            <sympl-text-field placeholder="Enter value… (e.g. t-90)" aria-label="Value" [value]="value1()" [disabled]="readOnly" [errorMessage]="valueError('value1')" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)"></sympl-text-field>
+          }
+          @if (effectiveMode() === 'now' && isDateField()) {
+            <p class="field-hint">Dates accept T (today), T-90 or T+7.</p>
+          }
+        </div>
+      }
+
+      <sympl-check-box
+        class="pt-3 d-block"
+        label="Displayable in output"
+        [value]="displayable()"
+        [disabled]="readOnly"
+        [attr.data-testid]="testIds.displayable"
+        (symplvalue)="onDisplayable($event)"
+      ></sympl-check-box>
+    }
+
+    @if (submitted() && errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button [text]="readOnly ? 'Close' : 'Cancel'" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button
+        [text]="parameter ? 'Save' : 'Add'"
+        [attr.disabled]="hasSelection() ? null : ''"
+        [attr.data-testid]="testIds.save"
+        (click)="save()"
+      ></sympl-primary-button>
+    }
+  </footer>
+</section>

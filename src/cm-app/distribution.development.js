@@ -32,5 +32,5 @@
   //window._distEnv.apiUrl = 'https://q97mdhidbcm20.midasnet.local/MidasWeb/Q97MDHIDBCM20.MIDASNET.LOCAL/QA/WebAPI';
   // Modernization
   //window._distEnv.apiUrl = 'https://d97mdhidbcm08.midasnet.local/MidasWeb/D97MDHIDBCM08.MIDASNET.LOCAL/FDEV/WebAPI';
-  window._distEnv.apiUrl = 'https://d93mdhidbcm09.midasnet.local/MidasWeb/d93mdhidbcm09.MIDASNET.LOCAL/CMDEV5/WebAPI';
+  //window._distEnv.apiUrl = 'https://d93mdhidbcm09.midasnet.local/MidasWeb/d93mdhidbcm09.MIDASNET.LOCAL/CMDEV5/WebAPI';
 })(this);

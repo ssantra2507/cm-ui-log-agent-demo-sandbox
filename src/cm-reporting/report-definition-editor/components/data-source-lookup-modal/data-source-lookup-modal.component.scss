@@ -1,0 +1,81 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Fill the modal so the footer sits at the bottom, as criterion-modal.component.scss:3-8.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+// Dialog chrome as criterion-modal.component.scss:10-41.
+#rdeDataSourceLookupScreen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header {
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    sympl-icon {
+      flex: 0 0 auto;
+    }
+  }
+
+  .edge-separator {
+    margin: 0 -1rem;
+  }
+
+  .dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+    margin: 0;
+  }
+
+  // Global `.required::before` hangs -0.625rem left (controls.scss:12); reset as group-sheet.component.scss:57.
+  .required.field-label::before {
+    margin-left: 0;
+  }
+
+  .source-kinds {
+    gap: 1.5rem;
+  }
+
+  // Global label padding and checkbox input leak into sympl-check-box; same fix as criterion-modal.component.scss:132-142.
+  ::ng-deep sympl-check-box .sympl-checkbox__label {
+    padding-top: 0;
+  }
+
+  ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin-right: 0 !important;
+  }
+
+  .read-only-value {
+    @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  }
+
+  .field-error,
+  .dialog-error {
+    display: block;
+    white-space: pre-line;
+  }
+}
