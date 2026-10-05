@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { EpisodeLUResultsEpisode } from 'projects/cm-midas-api';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FocusService } from 'src/cm-services/core/focus.service';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Row shape written to the FormArray — matches cm-dictionarymultr's convention
@@ -26,8 +27,12 @@ interface ProcessFocusRow {
 })
 export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
   private lookupRef: BsModalRef<ProcesslookupComponent>;
+  /** Blank row's input, cleared after a typed entry resolves. */
+  @ViewChild('newInput') private newInputRef?: ElementRef<HTMLInputElement>;
+  /** Shows the blank row's clear (x) button while it has typed text. */
+  newInputHasValue = false;
 
-  constructor(private modalService: BsModalService) {
+  constructor(private modalService: BsModalService, private focusService: FocusService) {
     super();
   }
 
@@ -59,8 +64,7 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
   }
 
   private addRows(picked: EpisodeLUResultsEpisode[], replaceIndex?: number): void {
-    const replacing = replaceIndex != null && replaceIndex >= 0 && replaceIndex < this.rows.length;
-    const existing = replacing ? this.rows.filter((_, i) => i !== replaceIndex) : this.rows;
+    const existing = this.existingRows(replaceIndex);
     const seen = new Set(existing.map((r) => r.Name.OID));
     const added: ProcessFocusRow[] = picked
       .filter((p) => p.OID != null && !seen.has(p.OID))
@@ -70,8 +74,45 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
         const label = [p.Fields?.[1], p.Fields?.[0]].filter((v) => !!v).join(' - ');
         return { Name: { OID: p.OID ?? 0, Name: label, Code: '' }, NameName: label };
       });
+    this.insertRows(added, replaceIndex);
+  }
+
+  removeRow(index: number): void {
+    const next = this.rows.filter((_, i) => i !== index);
+    this.formControl.setValue(next);
+    this.formControl.markAsDirty();
+    this.onChange();
+  }
+
+  /** Resolves a typed Focus ID via the same lookup API/search the modal uses, then adds it
+   *  through addRows() so it's labeled the same way as a lookup pick. No match = no-op. */
+  commitTypedEntry(rawValue: string, replaceIndex?: number): void {
+    const focusId = rawValue?.trim();
+    if (!focusId) return;
+    const focusOID = this.getFocusOID();
+    if (!focusOID) return;
+    this.subSink.sink = this.focusService.getProcessFocusLookup({ FocusOID: focusOID, FocusID: focusId }).subscribe({
+      next: (response) => {
+        // Confirm an exact ID match before adding a row.
+        const matched = (response?.Episodes ?? []).filter((e) => e.Fields?.[0] === focusId);
+        if (!matched.length) return;
+        this.addRows(matched, replaceIndex);
+        this.resetNewInput(replaceIndex);
+      },
+      error: () => {},
+    });
+  }
+
+  private existingRows(replaceIndex?: number): ProcessFocusRow[] {
+    const replacing = replaceIndex != null && replaceIndex >= 0 && replaceIndex < this.rows.length;
+    return replacing ? this.rows.filter((_, i) => i !== replaceIndex) : this.rows;
+  }
+
+  private insertRows(added: ProcessFocusRow[], replaceIndex?: number): void {
     // Nothing new (e.g. the same entry re-picked) — leave the row as it was.
     if (!added.length) return;
+    const existing = this.existingRows(replaceIndex);
+    const replacing = replaceIndex != null && replaceIndex >= 0 && replaceIndex < this.rows.length;
     const next = replacing
       ? [...existing.slice(0, replaceIndex), ...added, ...existing.slice(replaceIndex)]
       : [...existing, ...added];
@@ -80,10 +121,17 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
     this.onChange();
   }
 
-  removeRow(index: number): void {
-    const next = this.rows.filter((_, i) => i !== index);
-    this.formControl.setValue(next);
-    this.formControl.markAsDirty();
-    this.onChange();
+  /** Clears the blank row's input after a successful add. */
+  private resetNewInput(replaceIndex?: number): void {
+    if (replaceIndex != null || !this.newInputRef) return;
+    this.newInputRef.nativeElement.value = '';
+    this.newInputHasValue = false;
+  }
+
+  /** Clears the blank row's input via its x button. */
+  clearNewInput(): void {
+    if (!this.newInputRef) return;
+    this.newInputRef.nativeElement.value = '';
+    this.newInputHasValue = false;
   }
 }

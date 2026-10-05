@@ -1,3 +1,5 @@
+@import 'src/cm-app/commonmixins.scss';
+
 .input-group {
   flex-wrap: nowrap !important;
   position: relative;
@@ -5,6 +7,22 @@
 
 .row-input {
   padding-right: 2.75rem;
+
+  // Restore the border that global .input-group > .form-control (controls.scss) removes.
+  @include border(--alloy-alias-color-border-default, '');
+  background-color: var(--alloy-alias-color-background-light) !important;
+
+  &:focus,
+  &:active {
+    @include border(--alloy-alias-color-border-secondary-strong, '');
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+  }
+
+  &:disabled {
+    @include border(--alloy-alias-color-background-subtle, '');
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    box-shadow: none;
+  }
 }
 
 // Icons sit inside the input's right edge (like cm-dictionary) at the same spot on every
