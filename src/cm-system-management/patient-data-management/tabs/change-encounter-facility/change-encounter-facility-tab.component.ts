@@ -757,7 +757,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
           console.error('Unable to change the encounter facility', err);
           this.toastService.ErrorToast(
             'Unable to change facility',
-            "The encounter's facility was not changed. No change has been made."
+            'The encounter\'s facility was not changed. No change has been made.'
           );
           this.cd?.detectChanges();
         },
