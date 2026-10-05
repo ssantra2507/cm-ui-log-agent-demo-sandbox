@@ -882,7 +882,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     accessLog.EncounterOID = encounterOID;
     accessLog.PatientOID = destinationPatientOID;
     accessLog.IncorrectPatientOID = sourcePatientOID;
-    accessLog.EntryLog = false;
+    accessLog.EntryLog = true;
     accessLog.OID = 0;
 
     if (accessLog.Action === null) {

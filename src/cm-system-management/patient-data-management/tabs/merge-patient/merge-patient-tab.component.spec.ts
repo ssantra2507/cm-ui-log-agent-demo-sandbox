@@ -89,11 +89,13 @@ describe('MergePatientTabComponent', () => {
     removeItem: jasmine.Spy;
   } = {
     cmItemList: { OpenItems: [] },
-    getItemIndexByProp: jasmine.createSpy('getItemIndexByProp').and.callFake((property: string, value: string) =>
-      mockOpenItemsService.cmItemList.OpenItems.findIndex(
-        (item) => !item.isHidden && item[property as keyof MockPill] === value
-      )
-    ),
+    getItemIndexByProp: jasmine
+      .createSpy('getItemIndexByProp')
+      .and.callFake((property: string, value: string) =>
+        mockOpenItemsService.cmItemList.OpenItems.findIndex(
+          (item) => !item.isHidden && item[property as keyof MockPill] === value
+        )
+      ),
     removeItem: jasmine.createSpy('removeItem').and.callFake((index: number) => {
       if (mockOpenItemsService.cmItemList.OpenItems[index]) {
         mockOpenItemsService.cmItemList.OpenItems[index].isHidden = true;
@@ -488,7 +490,7 @@ describe('MergePatientTabComponent', () => {
     });
   });
 
-  describe('MRN — real value fetched via EncMoveDataService (AB#1763182), never the lookup\'s IDNumber1', () => {
+  describe("MRN — real value fetched via EncMoveDataService (AB#1763182), never the lookup's IDNumber1", () => {
     it('should fetch the real MRN for the source patient once its card loads', () => {
       pickSource(100);
 
@@ -504,7 +506,7 @@ describe('MergePatientTabComponent', () => {
       expect(component.destinationPatient()?.mrn).toBe('MRN-200');
     });
 
-    it('should never show the lookup payload\'s IDNumber1 under the MRN label', () => {
+    it("should never show the lookup payload's IDNumber1 under the MRN label", () => {
       // The lookup result's IDNumber1 ('MRN-1'/'MRN-2', set by pickSource/pickDestination) is whatever a
       // site configured as its FIRST id slot — not guaranteed to be MRN — so it must never reach the card.
       pickSource(100);
@@ -799,7 +801,9 @@ describe('MergePatientTabComponent', () => {
       expect(mockOpenItemsService.cmItemList.OpenItems[0].isHidden).toBeTrue();
       expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 1);
       // No CF-008 "Merge these patients?" confirm in between — the Yes/No above already served that role.
-      const titles = mockBsModalService.show.calls.allArgs().map((args) => (args[1].initialState as { title: string }).title);
+      const titles = mockBsModalService.show.calls
+        .allArgs()
+        .map((args) => (args[1].initialState as { title: string }).title);
       expect(titles).not.toContain(CONFIRM_MERGE_HEADER);
     });
 
@@ -901,7 +905,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledOnceWith(
         jasmine.objectContaining({
-          Action: AccessLogAction.Access,
+          Action: AccessLogAction.Modify,
           FunctionCode: MidasFunctions.MG,
           PatientOID: 200,
           PatientEncMerge: 'P',
@@ -913,15 +917,13 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 4321);
     });
 
-    it('should NOT post a client Modify row when the entry row was created (the server writes Modify against it)', () => {
+    it('should NOT post a second (fallback) Modify row when the entry row was created (the server writes Modify against it)', () => {
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
-      expect(mockAccessLogService.setAccessLogAction).not.toHaveBeenCalledWith(
-        AccessLogAction.Modify,
-        jasmine.anything(),
-        jasmine.anything()
-      );
+      // Only the entry row itself (logMergeEntry, posted before the merge API call) — not also the
+      // fallback logModify, which only fires when no entry row id was returned.
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledTimes(1);
     });
 
     it('should clear both selections and toast success, but NOT emit mergeSucceeded from the in-tab button (closeOnSuccess defaults to false)', () => {
@@ -935,7 +937,11 @@ describe('MergePatientTabComponent', () => {
       expect(component.sourcePatient()).toBeNull();
       expect(component.destinationPatientOID()).toBe(0);
       expect(component.destinationPatient()).toBeNull();
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(MERGE_SUCCEEDED_HEADER, jasmine.any(String), 'success');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        MERGE_SUCCEEDED_HEADER,
+        jasmine.any(String),
+        'success'
+      );
       // The pill must NOT close on an ordinary in-tab merge — only the shell's Save Changes path
       // (mergePatient(true)) should ever cause the shell to close/navigate away.
       expect(succeeded).not.toHaveBeenCalled();
@@ -968,7 +974,11 @@ describe('MergePatientTabComponent', () => {
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
-      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Modify, 0, jasmine.anything());
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        0,
+        jasmine.anything()
+      );
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalledWith(
         jasmine.objectContaining({
           Action: AccessLogAction.Modify,
@@ -1002,18 +1012,16 @@ describe('MergePatientTabComponent', () => {
       );
     });
 
-    it('should NOT log a Modify entry when the merge is refused', () => {
+    it('should NOT log a fallback Modify entry when the merge is refused', () => {
       mockAccessLogService.addAuditLog.and.returnValue(of(0));
       mockPatMerge.mergePatient.and.returnValue(of({ Succeeded: false, Message: 'Locked.' }));
 
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
-      expect(mockAccessLogService.setAccessLogAction).not.toHaveBeenCalledWith(
-        AccessLogAction.Modify,
-        jasmine.anything(),
-        jasmine.anything()
-      );
+      // logMergeEntry still posts its own entry row before the merge API call either way — only the
+      // fallback logModify (onMergeSucceeded) must not run, since the merge itself was refused.
+      expect(mockAccessLogService.setAccessLogAction).toHaveBeenCalledTimes(1);
     });
 
     it('should show the server refusal message and keep the selections when Succeeded is false', () => {

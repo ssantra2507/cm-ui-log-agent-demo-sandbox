@@ -884,7 +884,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       return of(0);
     }
 
-    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, 0, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.MG;
     accessLog.PatientOID = destinationPatientOID;
     accessLog.PatientEncMerge = 'P';
