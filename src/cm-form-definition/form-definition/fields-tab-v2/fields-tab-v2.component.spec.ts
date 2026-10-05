@@ -4723,9 +4723,11 @@ describe('FieldsTabV2Component', () => {
       expect(component.hasUnsavedRows()).toBeTrue();
     });
 
-    it('treats a row without a Saved control as unsaved', () => {
+    it('does not count a row without a Saved control as unsaved', () => {
+      // Every real row is built by `populateFieldTable`, which always adds `Saved`; a row lacking the
+      // control is not evidence of an unsaved field, so it must not force Preview through Save.
       seedRows({ Criteria: 'A', FieldID: 1 });
-      expect(component.hasUnsavedRows()).toBeTrue();
+      expect(component.hasUnsavedRows()).toBeFalse();
     });
 
     it('is true for an inactive unsaved row as well', () => {
