@@ -10,6 +10,7 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ReportCompileViewerComponent } from './report-compile-viewer.component';
 import * as fileSaver from 'file-saver';
 
@@ -26,6 +27,7 @@ describe('ReportCompileViewerComponent', () => {
   let signalRServiceMock: any;
   let environmentServiceMock: any;
   let standardReportServiceMock: any;
+  let reportingServiceMock: any;
   let modalRefMock: any;
   let modalServiceMock: any;
   let cdMock: any;
@@ -65,6 +67,10 @@ describe('ReportCompileViewerComponent', () => {
 
     standardReportServiceMock = {};
 
+    reportingServiceMock = {
+      startDefinitionCompile: jasmine.createSpy('startDefinitionCompile').and.returnValue(of({ JobId: 'job-123' })),
+    };
+
     modalRefMock = {
       onHide: onHide$.asObservable(),
     } as unknown as BsModalRef;
@@ -88,6 +94,7 @@ describe('ReportCompileViewerComponent', () => {
         { provide: SignalRNotificationService, useValue: signalRServiceMock },
         { provide: EnvironmentService, useValue: environmentServiceMock },
         { provide: StandardReportService, useValue: standardReportServiceMock },
+        { provide: ReportingService, useValue: reportingServiceMock },
         { provide: BsModalService, useValue: modalServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
