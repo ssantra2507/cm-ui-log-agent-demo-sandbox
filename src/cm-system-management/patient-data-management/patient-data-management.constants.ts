@@ -38,3 +38,21 @@ export const multiTabUnsavedChangesMessage = (tabNames: string[]): string =>
  */
 export const singleTabUnsavedChangesMessage = (tabName: string): string =>
   `You have unsaved changes in the following tab:\n${tabName}\nWould you like to save your changes before closing this page?`;
+
+/**
+ * The Suspected Duplicate tab's own close-with-pending-requests text — **verbatim legacy**, from
+ * `SystemManager/SuspectDuplicate.vb:631-633`.
+ *
+ * Passed as `cancelForm`'s `customMessage` in place of {@link singleTabUnsavedChangesMessage} when that
+ * tab is the only one with pending work, because the base modal's three buttons are already an exact
+ * structural match for legacy's `YesNoCancel` prompt — *Save Changes* commits the queue then closes
+ * (legacy's Yes), *Discard Changes* closes without committing (No), *Cancel* stays on the screen
+ * (Cancel). Reusing that modal with legacy's own wording is a better fit than inventing a fourth modal
+ * shape for a question the shared one already asks correctly.
+ *
+ * "merge/remove requests" is legacy's phrasing and is kept as-is even though the tab's own UI says
+ * "Mark as Different" rather than "remove": the two clients should say the same thing to the reviewer,
+ * and this is the sentence legacy has said for twenty years.
+ */
+export const SUSPECT_DUPLICATE_PENDING_REQUESTS_MESSAGE =
+  'There are pending merge/remove requests.\n\nDo you wish to do them?';

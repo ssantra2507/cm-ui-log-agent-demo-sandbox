@@ -1,0 +1,343 @@
+<!--
+  Suspected Duplicate (SDUP) — legacy `SystemManager/SuspectDuplicate.vb`.
+
+  The system-wide MPI duplicate-review queue: a facility filter and a "Patient N of M" pager across the
+  top, two comparison cards side by side, a shared match-rule legend below them, and the queue's standing
+  banner. The three batch actions (Exit review / Clear All Requests / Process Requests) live in the page
+  footer, not here — see the shell template.
+
+  Both cards render their demographic rows from the SAME `fieldRows()` list rather than from two
+  hand-written copies, because the highlight is a *pairwise* comparison: two copies would let the sides
+  drift out of alignment and silently compare the wrong fields against each other.
+
+  Every value goes through `cellText`/`cellTooltip` so a long address truncates without becoming
+  unreadable (CF-022), and an empty value still reads as a row.
+
+  The lock bar and the empty-queue bar are mutually exclusive with the cards: legacy refuses the whole
+  load on contention and shows nothing behind the message, and this does the same (CF-024) rather than
+  leaving a stale pair on screen looking actionable.
+-->
+<div class="suspect-duplicate-content-area" [attr.data-testid]="testIds.tab">
+  <!-- ── Toolbar: facility filter + queue pager ──────────────────────────────── -->
+  <div class="suspect-duplicate-toolbar" [formGroup]="theForm">
+    <div class="filter-field">
+      <!--
+        Single-select, NOT the design's multi-select checkbox list — divergence D-6, still unconfirmed.
+        The only server call is `SuspectDupGetDupMsg(SessionID, FacilityOID As Integer)`, which accepts
+        exactly ONE facility OID, so a multi-select control here could not honour more than one pick
+        anyway. This reuses the same `cm-dictionary` legacy itself uses (`dicFilterFacility`), with
+        legacy's own `filterParameter = "E"` (set in its BeforeLookup handler) and the
+        `FacilitiesForUser` filter. Clearing it returns to the unfiltered queue, which is legacy's
+        default (`FacilityOID = 0`).
+      -->
+      <cm-dictionary
+        formControlName="FilterFacility"
+        dictionary="Facilities"
+        filter="FacilitiesForUser"
+        filterParameter="E"
+        label="Filter by Facility"
+        lookuptitle="Filter by Facility"
+        [readonly]="isInquiry"
+        (changed)="onFacilityChanged($event)"
+        (cleared)="onFacilityCleared()"
+        [attr.data-testid]="testIds.facilityFilter"
+      ></cm-dictionary>
+    </div>
+
+    @if (!lockMessage() && numberOfPatients() > 0) {
+      <div class="queue-pager" [attr.data-testid]="testIds.patientPager">
+        <sympl-tertiary-button
+          type="button"
+          size="xs"
+          icon="si-chevron-left"
+          aria-label="Previous patient"
+          [disabled]="!canGoPreviousPatient()"
+          (click)="previousPatient()"
+          [attr.data-testid]="testIds.prevPatientBtn"
+        ></sympl-tertiary-button>
+
+        <span class="queue-position" [attr.data-testid]="testIds.patientPosition">
+          Patient {{ selectedPatTPOOID() }} of {{ numberOfPatients() }}
+        </span>
+
+        <sympl-tertiary-button
+          type="button"
+          size="xs"
+          icon="si-chevron-right"
+          aria-label="Next patient"
+          [disabled]="!canGoNextPatient()"
+          (click)="nextPatient()"
+          [attr.data-testid]="testIds.nextPatientBtn"
+        ></sympl-tertiary-button>
+
+        <!--
+          Legacy's `lblNumPats` ("There are xx patients left to review.") is KEPT alongside the pager
+          rather than replaced by it (divergence D-8 — the task proposed replacing it). It is
+          server-authored text that counts what is *left*, which the position pager does not say, and
+          dropping a server-composed message to show a number we derive ourselves loses information.
+        -->
+        @if (reviewMessage()) {
+          <span class="review-message" [attr.data-testid]="testIds.reviewMessage">{{ reviewMessage() }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- ── Queue-lock refusal (CF-024) — announced, never a silent degrade ───────── -->
+  @if (lockMessage()) {
+    <div class="suspect-duplicate-bar">
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [attr.message]="lockMessage()"
+        [attr.data-testid]="testIds.lockBar"
+      ></sympl-message-bar>
+    </div>
+  }
+
+  <!-- ── Nothing to review — legacy's Information box, as an inline bar ────────── -->
+  @if (isQueueEmpty()) {
+    <div class="suspect-duplicate-bar">
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="information"
+        overlay="false"
+        persistent="true"
+        [attr.message]="emptyQueueMessage"
+        [attr.data-testid]="testIds.emptyQueueBar"
+      ></sympl-message-bar>
+    </div>
+  }
+
+  @if (hasPair()) {
+    <!-- ── The standing queued-decision banner — legacy's `lblReqs` ──────────── -->
+    @if (queuedBanner()) {
+      <div
+        class="queued-banner"
+        [class.queued-banner--merge]="queuedBannerIsMerge()"
+        [class.queued-banner--remove]="!queuedBannerIsMerge()"
+        [attr.data-testid]="testIds.queuedBanner"
+      >
+        <span class="queued-banner-text">{{ queuedBanner() }}</span>
+        <!-- Legacy's `btnRmvReq` — drops this patient's queued decision. -->
+        <sympl-tertiary-button
+          type="button"
+          size="xs"
+          text="Cancel this request"
+          [disabled]="isInquiry"
+          (click)="cancelQueuedRequest()"
+          [attr.data-testid]="testIds.cancelRequestLink"
+        ></sympl-tertiary-button>
+      </div>
+    }
+
+    <div class="comparison-columns">
+      <!-- ── Selected patient card ──────────────────────────────────────────── -->
+      <div class="comparison-column">
+        <div class="suspect-duplicate-card" [attr.data-testid]="testIds.patientCard">
+          <div class="card-header-band">
+            <span class="card-header-title" [attr.data-testid]="testIds.patientCardTitle">
+              {{ patientCardTitle() }}
+            </span>
+            <!--
+              Per-card View, unlike legacy's single button that traverses to BOTH patients in one click
+              (divergence D-2). Gated on the TARGET's function code (`NAV`), not on SDUP — a reviewer
+              holding the duplicate-review function may not hold Navigator (CF-026).
+            -->
+            <sympl-tertiary-button
+              type="button"
+              size="xs"
+              text="View"
+              class="card-view-link"
+              [disabled]="!canOpenPatientExplorer()"
+              (click)="openPatientInExplorer()"
+              [attr.data-testid]="testIds.patientViewLink"
+            ></sympl-tertiary-button>
+          </div>
+
+          <div class="card-body">
+            <div class="card-name-line" [attr.data-testid]="testIds.patientCardName">
+              <span
+                class="card-name"
+                [class.field-differs]="nameDiffers()"
+                [tooltip]="cellTooltip(patientName())"
+                container="body"
+              >
+                @if (nameDiffers()) {<span class="differs-marker">*</span>}{{ cellText(patientName()) }}
+              </span>
+            </div>
+
+            @for (row of fieldRows(); track trackFieldRow($index, row)) {
+              <div
+                class="card-field-row"
+                [class.field-differs]="row.differs"
+                [attr.data-testid]="testIds.fieldRow + '-' + row.key + '-patient'"
+              >
+                <span class="card-field-label">{{ row.label }}:</span>
+                <span
+                  class="card-field-value"
+                  [tooltip]="cellTooltip(row.patientValue)"
+                  container="body"
+                  [attr.data-testid]="testIds.fieldValue + '-' + row.key + '-patient'"
+                >
+                  @if (row.differs) {<span class="differs-marker">*</span>}{{ cellText(row.patientValue) }}
+                </span>
+              </div>
+            }
+
+            <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
+
+            <div class="card-actions">
+              <!--
+                "Merge keeping this record" on THIS card keeps the selected patient and retires the
+                suspected duplicate — legacy's `Merge &Left <==`, i.e. `MergeOption: "left"`. Symmetric
+                with the other card (divergence D-1): the direction comes from which card was clicked,
+                not from a directional button.
+
+                Deliberately NOT disabled when a request is already queued (legacy disables it):
+                the handler explains the refusal instead, so the user is never left clicking something
+                that silently does nothing (CF-001 in selection-prerequisite form).
+              -->
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Merge keeping this record"
+                class="card-action-link"
+                [disabled]="isInquiry"
+                (click)="queueMergeKeepingPatient()"
+                [attr.data-testid]="testIds.patientMergeKeepLink"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Suspected duplicate card ───────────────────────────────────────── -->
+      <div class="comparison-column">
+        <div class="suspect-duplicate-card" [attr.data-testid]="testIds.duplicateCard">
+          <div class="card-header-band">
+            <span class="card-header-title" [attr.data-testid]="testIds.duplicateCardTitle">
+              {{ duplicateCardTitle() }}
+            </span>
+
+            <div class="card-header-actions">
+              <!--
+                The candidate pager — client-side only, over the already-loaded `SuspectedDuplicates`
+                array. Legacy makes no round trip here either (`btnPrevDup`/`btnNextDup`).
+              -->
+              @if (duplicateCount() > 1) {
+                <span class="duplicate-pager" [attr.data-testid]="testIds.duplicatePager">
+                  <sympl-tertiary-button
+                    type="button"
+                    size="xs"
+                    icon="si-chevron-left"
+                    aria-label="Previous suspected duplicate"
+                    [disabled]="!canGoPreviousDuplicate()"
+                    (click)="previousDuplicate()"
+                    [attr.data-testid]="testIds.prevDuplicateBtn"
+                  ></sympl-tertiary-button>
+                  <sympl-tertiary-button
+                    type="button"
+                    size="xs"
+                    icon="si-chevron-right"
+                    aria-label="Next suspected duplicate"
+                    [disabled]="!canGoNextDuplicate()"
+                    (click)="nextDuplicate()"
+                    [attr.data-testid]="testIds.nextDuplicateBtn"
+                  ></sympl-tertiary-button>
+                </span>
+              }
+
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="View"
+                class="card-view-link"
+                [disabled]="!canOpenPatientExplorer()"
+                (click)="openDuplicateInExplorer()"
+                [attr.data-testid]="testIds.duplicateViewLink"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="card-name-line" [attr.data-testid]="testIds.duplicateCardName">
+              <span
+                class="card-name"
+                [class.field-differs]="nameDiffers()"
+                [tooltip]="cellTooltip(duplicateName())"
+                container="body"
+              >
+                @if (nameDiffers()) {<span class="differs-marker">*</span>}{{ cellText(duplicateName()) }}
+              </span>
+            </div>
+
+            @for (row of fieldRows(); track trackFieldRow($index, row)) {
+              <div
+                class="card-field-row"
+                [class.field-differs]="row.differs"
+                [attr.data-testid]="testIds.fieldRow + '-' + row.key + '-duplicate'"
+              >
+                <span class="card-field-label">{{ row.label }}:</span>
+                <span
+                  class="card-field-value"
+                  [tooltip]="cellTooltip(row.duplicateValue)"
+                  container="body"
+                  [attr.data-testid]="testIds.fieldValue + '-' + row.key + '-duplicate'"
+                >
+                  @if (row.differs) {<span class="differs-marker">*</span>}{{ cellText(row.duplicateValue) }}
+                </span>
+              </div>
+            }
+
+            <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
+
+            <div class="card-actions">
+              <!-- Keeps the suspected duplicate, retires the selected patient — `MergeOption: "right"`. -->
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Merge keeping this record"
+                class="card-action-link"
+                [disabled]="isInquiry"
+                (click)="queueMergeKeepingDuplicate()"
+                [attr.data-testid]="testIds.duplicateMergeKeepLink"
+              ></sympl-tertiary-button>
+
+              <!--
+                "Mark as Different" lives on this card only, and raises NO confirmation — matching
+                legacy, which confirms a merge but not this. That asymmetry is real and deliberate.
+              -->
+              <sympl-tertiary-button
+                type="button"
+                size="xs"
+                text="Mark as Different"
+                class="card-action-link"
+                [disabled]="isInquiry"
+                (click)="queueMarkAsDifferent()"
+                [attr.data-testid]="testIds.markDifferentLink"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!--
+      The shared legend below both cards (divergence D-10): legacy renders `SuspectedDupMPIRule` as a
+      row INSIDE the suspected-duplicate grid (position 14). Moved out here, uppercased, with the
+      `*Item is different` footnote beside it — the asterisk being explained is the client-computed
+      value diff, not legacy's own unexplained name flag (D-9, unconfirmed).
+    -->
+    <div class="match-rule-legend">
+      @if (matchRule()) {
+        <span class="match-rule" [attr.data-testid]="testIds.matchRule">{{ matchRule() }}</span>
+      }
+      <span class="differs-legend" [attr.data-testid]="testIds.differsLegend">{{ differsLegend }}</span>
+    </div>
+  }
+</div>

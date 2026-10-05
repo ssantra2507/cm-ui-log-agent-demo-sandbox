@@ -1674,6 +1674,39 @@ export class CMFunctionsTree {
    * `this.moduleFunction` is `undefined` and `GetPillKey` / `GetRouteParams` crash on tab switch or
    * pill restore.
    */
+  /**
+   * Suspected Duplicate (`SDUP`, legacy `SystemManager/SuspectDuplicate.vb`) — tab 6 of the Patient Data
+   * Management shell (task 18.29). Its **own** entry for exactly the reason `MergePatient` above
+   * documents: `Navigation.renavigate()` re-resolves the clicked code through
+   * `getFunctionFromFunctionCode`/`dbValues` independently, so a code with no entry of its own resolves
+   * to `undefined` and produces the "Available in desktop application only" toast even though the shell
+   * exists and the user holds the permission. An `AlternateFunctionCodes` addition alone is not enough.
+   *
+   * Everything else deliberately matches `PatientDataManagement`: same `DefaultRoute` (one shell, one
+   * route, the code chooses the tab), the same `MidFMNumber: 0` reserved for this whole family, and
+   * `GetPillKey` returning the function code itself so an `SDUP` launch while a sibling tab is open
+   * falls to `renavigate()`'s sibling-shell branch and switches the tab in place rather than opening a
+   * second pill on the same shell. See `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` in `navigation.ts`.
+   *
+   * No `IDView`: `SuspectDuplicate.vb` has no inquiry sibling and there is no `SDUPI` in
+   * `MidasFunctions`, so `getViewFromEdit` must keep returning `''`. Read-only here is never inferred
+   * from a second function code — it comes from queue-lock contention, which the tab surfaces itself
+   * from its own GET's `LockMessage` (CF-024).
+   */
+  public static SuspectDuplicate: CMModuleFunction = {
+    IDEdit: MidasFunctions.SDUP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/patient-data-management/',
+    MidFMNumber: 0,
+    GlobalReference: [MidasFunctions.SDUP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static EncounterMerge: CMModuleFunction = {
     IDEdit: MidasFunctions.MGENC,
     FeatureLevel: FeatureLevel.System,
@@ -2779,7 +2812,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.MVENC,
-      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MG, MidasFunctions.PTDEL],
+      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
       ClickAction: 'openDefaultRouteFunction',
     },
     // Change Encounter Facility (18.28) — its own row, for the same three reasons the row above documents:
@@ -2790,7 +2823,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Patient Encounter Management',
       FunctionCode: MidasFunctions.CFAC,
-      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
+      AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
       ClickAction: 'openDefaultRouteFunction',
     },
     // Merge — its own row, for the same three reasons the row above documents:
@@ -2801,14 +2834,37 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Merge',
       FunctionCode: MidasFunctions.MG,
-      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.PTDEL],
+      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.PTDEL, MidasFunctions.SDUP],
       ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'Record Delete',
       FunctionCode: MidasFunctions.PTDEL,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG],
+      AlternateFunctionCodes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.SDUP],
+    },
+    // Suspected Duplicate (18.29) — its own row, for the same three reasons the rows above document:
+    // `isFunctionSupported(SDUP)` must be true or `routeToPage` refuses to navigate; the
+    // `openDefaultRouteFunction` case in `sidebar.component.ts`'s `clickEventHandler` is what makes a
+    // **Favorite** on this tab launch the shell instead of falling through to the default arm's
+    // "... is not a valid function." toast (CF-023); and the mega-menu leaf resolves its DisplayName
+    // from here.
+    //
+    // ⚠ `DisplayName` must match the tab's own caption, 'Suspected Duplicate'
+    // (`PATIENT_DATA_MANAGEMENT_TABS`), AND the Cache `FunctionList` caption for SDUP — a mismatch
+    // between this list and Cache's own is CF-037, which surfaces as a Favorite whose label differs from
+    // the tab it opens. Cache's caption for SDUP is not verifiable from this repo; if it disagrees, the
+    // override belongs in `DictionaryService.updateFavoriteList()` rather than here.
+    {
+      DisplayName: 'Suspected Duplicate',
+      FunctionCode: MidasFunctions.SDUP,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [
+        MidasFunctions.CFAC,
+        MidasFunctions.MVENC,
+        MidasFunctions.MG,
+        MidasFunctions.PTDEL,
+      ],
     },
     // Monitor Processor Status — MPS is Processor Status Monitor's code. This row is required for the
     // same three reasons documented above: `isFunctionSupported(MPS)` must be true or `routeToPage`
@@ -3489,13 +3545,13 @@ export class CareManagementFunctions {
        */
       {
         FunctionCode: MidasFunctions.CFAC,
-        AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
+        AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
         DisplayName: 'Patient Data Management',
         icon: 'si-user-circle',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.CFAC,
-            AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL],
+            AlternateFunctionCodes: [MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.PTDEL, MidasFunctions.SDUP],
             DisplayName: 'Patient Encounter Management',
           },
           /*

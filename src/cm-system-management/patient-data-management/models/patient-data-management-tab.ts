@@ -1,6 +1,8 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
 import { PatLUResultsEncounter } from 'projects/cm-midas-api/model/patLUResultsEncounter';
+import { SuspectDuplicateMergeRequest } from 'projects/cm-midas-api/model/suspectDuplicateMergeRequest';
+import { SuspectDuplicateRemoveRequest } from 'projects/cm-midas-api/model/suspectDuplicateRemoveRequest';
 import { IDEntity, PillEntity } from 'src/cm-model/core';
 
 import { DeleteScope, DeleteScopeSource } from '../tabs/record-delete/delete-scope';
@@ -27,6 +29,7 @@ export enum PatientDataManagementTabId {
   MergePatient = 'MergePatient',
   MergeEncounter = 'MergeEncounter',
   RecordDelete = 'RecordDelete',
+  SuspectDuplicate = 'SuspectDuplicate',
 }
 
 /** One tab's static definition. */
@@ -113,6 +116,17 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
     implemented: true,
     helpDocumentKey: '',
   },
+  {
+    id: PatientDataManagementTabId.SuspectDuplicate,
+    label: 'Suspected Duplicate',
+    // SDUP has no inquiry sibling (there is no SDUPI), exactly like MVENC/CFAC/MG/PTDEL — see
+    // `SuspectDuplicateController`'s remarks. Setting the code here is also what registers SDUP with
+    // `tabToFunctionCode` in the shell (derived from this array), so the pill's sibling-tab switch
+    // finds this tab with no second edit.
+    functionCode: MidasFunctions.SDUP,
+    implemented: true,
+    helpDocumentKey: '',
+  },
 ];
 
 /**
@@ -137,6 +151,69 @@ export interface PatientDataManagementEntity extends IDEntity {
   recordDelete?: RecordDeleteState;
   /** Merge Patient tab state that has to survive a pill round-trip. */
   mergePatient?: MergePatientState;
+  /** Suspected Duplicate tab state that has to survive a pill round-trip. */
+  suspectDuplicate?: SuspectDuplicateState;
+}
+
+/**
+ * The Suspected Duplicate tab's restorable state (task 18.29, legacy
+ * `SystemManager/SuspectDuplicate.vb`, function code `SDUP`).
+ *
+ * **No patient demographics are persisted — deliberately, and more strictly than any sibling tab.**
+ * This screen's payload carries named `SelectedPatSSN` / `SuspectedDupPatSSN`, DOB, address and phone
+ * for *two* patients. `getDataToStore` writes to unencrypted, client-writable session storage, so
+ * persisting the pair would put two patients' SSNs there. The cards are therefore **re-fetched** on
+ * restore from the anchor below. (Merge Encounter reaches the same conclusion for a weaker reason — its
+ * card rows are server-authored `Prompt`/`Value` pairs whose sensitivity the client cannot assess; here
+ * the fields are named outright, so there is nothing to assess.)
+ *
+ * What *is* persisted is the queue position, the filter, the lock id, and the pending decisions — all
+ * flat, non-PHI values, and all unrecoverable if dropped:
+ * - the **pending queues** are the entire point of the screen and exist nowhere else until Process
+ *   Requests commits them (legacy holds them in two in-memory arrays that die with the form);
+ * - the **lock id** is stored separately from everything else so a restored pill can release a lock it
+ *   still holds even when the rest of the payload failed to restore — the same reason
+ *   `MoveEncounterState.lockId` is stored apart from `encounter`.
+ */
+export interface SuspectDuplicateState {
+  /** The facility filter's OID, `0` for no filter (legacy's own default). */
+  facilityOID: number;
+  /** Display name for {@link facilityOID}, so the control rehydrates without a dictionary round trip. */
+  facilityName: string;
+  /** Dictionary code for {@link facilityOID}, needed to rehydrate the `cm-dictionary` control. */
+  facilityCode: string;
+  /**
+   * The queue lock this session holds, `0` when none.
+   *
+   * A real **lock id**, unlike either merge tab's session-keyed flag: `SuspectDupGetDupMsg` returns
+   * `LockID`, so the release is `releaselock/{lockId}` and is ownership-checked server-side. Every
+   * re-filter replaces it, which is why the previous one must be released first.
+   */
+  lockId: number;
+  /** Queue-lock contention text, `''` when uncontended. Non-empty means the queue is refused. */
+  lockMessage: string;
+  /**
+   * The displayed patient's 1-based queue position (`SelectedPatTPOOID`) — also the `N` in
+   * "Patient N of M". `0` when nothing is loaded.
+   */
+  selectedPatTPOOID: number;
+  /**
+   * The displayed patient's name, kept **only** as the anchor the restore re-fetch needs
+   * (`SuspectDupGetPatData` pages relative to a named patient, not to server cursor state).
+   *
+   * ⚠ This is the one piece of identifying text in this state. It is unavoidable: without it the
+   * restore cannot ask the server for the same patient again, and re-landing the reviewer on patient 1
+   * mid-review while their queued decisions still reference other patients would be worse.
+   */
+  anchorPatientName: string;
+  /** Total patients in the queue (`NumberOfPatients`) — the `M` in "Patient N of M". */
+  numberOfPatients: number;
+  /** The 1-based index of the displayed candidate within the patient's list (legacy `miSuspDupNo`). */
+  selectedDupNumOID: number;
+  /** Every queued "merge, keeping one side" decision. Legacy's `MergeQ()`. */
+  pendingMerge: SuspectDuplicateMergeRequest[];
+  /** Every queued "not a duplicate" decision. Legacy's `RemoveQ()`. */
+  pendingRemove: SuspectDuplicateRemoveRequest[];
 }
 
 /**
