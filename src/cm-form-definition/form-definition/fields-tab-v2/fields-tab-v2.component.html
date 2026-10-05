@@ -76,7 +76,7 @@
    
     <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
       <div class="fields-tab-v2__cell-main">
-        @if (isRowActive(cell.data)) {
+        @if (isNameActive(cell.data)) {
         <!-- cm-text (Alloy) instead of dx-text-box, matching the Rules tab's Rule Name cell. The row
              FormGroup stays the source of truth (formControlName); focusin/focusout are native bubbling
              events off the inner input, so the snapshot + duplicate/rename commit fire reliably. -->
@@ -124,7 +124,7 @@
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
       <span class="fields-tab-v2__error">Field name must be unique.</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] && isFieldNameTouched(cell.data)) {
-      <!-- A disallowed character (` ~ \ |) — surface the real reason rather than "Required" (CF-021). -->
+      <!-- A disallowed character (` ~ \ | ^) — surface the real reason rather than "Required" (CF-021). -->
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] }}</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] && isFieldNameTouched(cell.data)) {
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] }}</span>

@@ -22,7 +22,7 @@
         [placeholder]="'Form name here'"
         [showMaxLengthError]="false"
         [setTooltip]="false"
-        [ngClass]="{ form_type_border: !!validationMessage }"
+        [cmclass]="validationMessage ? 'form-icon-field-invalid' : 'form-icon-field'"
         (focusout)="onNameBlur()"
         (input)="onNameInput()"
         [attr.data-testid]="testIds.duplicateFocusName"

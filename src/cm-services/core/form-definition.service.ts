@@ -125,8 +125,8 @@ export class FormDefinitionService {
    * @param focusOID  form id
    * @returns  form details
    */
-  public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
-    return this.focusService.getUserFormDefinition(focusOID);
+  public getRdeUserFormData(focusOID: number, inquiryMode: boolean = false): Observable<FocusCriteriaDefn> {
+    return this.focusService.getUserFormDefinition(focusOID, inquiryMode);
   }
 
   public ResponseType(functionCode): Observable<ResponseTypeObjectAPI> {

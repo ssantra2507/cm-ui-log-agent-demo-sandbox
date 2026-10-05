@@ -28,12 +28,16 @@
         @if (previousValue === 'Selected') {
         <div>
           <label class="mb-0">Display Order:</label>
+          <!-- No `appendTo="body"`: this field sits in the Customizations panel's own scroll
+               container (inside the fields grid row expansion). A body-appended overlay is
+               positioned independently of that container, so PrimeNG's hide-on-scroll kicks in
+               mid-scroll and the panel visibly slides/jumps before closing. Rendering inline keeps
+               it in the same flow, so it scrolls with its container instead of fighting it. -->
           <p-dropdown
             class="form-control p-0"
             [options]="displayOrderOption"
             optionLabel="name"
             optionValue="value"
-            appendTo="body"
             formControlName="DisplayOrder"
           ></p-dropdown>
         </div>

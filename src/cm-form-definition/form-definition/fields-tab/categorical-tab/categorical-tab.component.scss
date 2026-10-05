@@ -53,6 +53,10 @@
   overflow: visible !important;
 }
 
+#tblCategoricaltab .p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead {
+  z-index: 1 !important;
+}
+
 .sympl-list-item__content--expanded {
   text-align: left;
 }
