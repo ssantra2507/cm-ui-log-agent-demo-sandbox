@@ -189,8 +189,41 @@ export class UserDefinitionComponent
   /** Loading state to prevent timing issues between reference data and user data loading. */
   protected readonly referenceDataLoaded = signal(false);
   protected readonly userDataLoaded = signal(false);
+
+  // Per-tab data loading state for lazy loading optimization
+  private readonly criticalDataLoaded = signal(false); // User tab + user record
+  private readonly systemTabDataLoaded = signal(false);
+  private readonly facilitiesTabDataLoaded = signal(false);
+  private readonly payersTabDataLoaded = signal(false);
+  private readonly indicatorsTabDataLoaded = signal(false);
+  private readonly worklistTabDataLoaded = signal(false);
+  private readonly emailGroupsTabDataLoaded = signal(false);
   /** Overall loading state - true when initial data is still loading (prevents tab switching). */
   protected readonly isLoadingData = computed(() => !this.referenceDataLoaded() || !this.userDataLoaded());
+
+  /** True if the currently active tab's data is still loading (for tab-level spinner). */
+  protected readonly isActiveTabLoading = computed(() => {
+    const tabId = this.activeTabId();
+    switch (tabId) {
+      case UserDefinitionTabId.User:
+        // User/Users tab loading is covered by the full-page spinner (isLoadingData), no tab spinner needed
+        return false;
+      case UserDefinitionTabId.System:
+        return !this.systemTabDataLoaded();
+      case UserDefinitionTabId.Facilities:
+        return !this.facilitiesTabDataLoaded();
+      case UserDefinitionTabId.Payers:
+        return !this.payersTabDataLoaded();
+      case UserDefinitionTabId.Indicators:
+        return !this.indicatorsTabDataLoaded();
+      case UserDefinitionTabId.Worklist:
+        return !this.worklistTabDataLoaded();
+      case UserDefinitionTabId.EmailGroups:
+        return !this.emailGroupsTabDataLoaded();
+      default:
+        return false;
+    }
+  });
   /** Incremented when form is patched - triggers child tabs to refresh their computed selections. */
   protected readonly formPatchRevision = signal(0);
   protected readonly facilities = signal<UserDefinitionLookupItem[]>([]);
@@ -819,6 +852,10 @@ export class UserDefinitionComponent
     });
   }
 
+  /**
+   * Load only the critical data needed for the User/Users tab (tab 1) - the fast path.
+   * Other tabs' data will be prefetched in the background after the form is visible.
+   */
   private loadReferenceData(): void {
     const isRole = this.context() === 'R';
 
@@ -841,24 +878,13 @@ export class UserDefinitionComponent
       catchError(() => of([] as UserDefinitionLookupItem[]))
     );
 
+    // CRITICAL PATH: Only load what's needed for User/Users tab (tab 1)
     this.subSink.sink = forkJoin({
-      securities: this.userDefinitionService.getSecurities(),
-      treeDefinitions: this.userDefinitionService.getTreeDefinitions(),
-      passwordOnly: this.userDefinitionService.hasPasswordSecurityOnly().pipe(catchError(() => of(false))),
       // For User context, load Roles; for Role context, load Users (same lookup, different filter)
       rolesOrUsers: lookup(isRole ? UserDefinitionLookup.Users : UserDefinitionLookup.Roles),
       dashboards: dashboards$,
-      facilities: lookup(UserDefinitionLookup.Facilities),
-      payers: lookup(UserDefinitionLookup.Payers),
-      indicators: lookup(UserDefinitionLookup.Indicators),
-      focusStudies: lookup(UserDefinitionLookup.FocusStudies),
-      emailGroups: lookup(UserDefinitionLookup.EmailGroups),
-      reviewers: lookup(UserDefinitionLookup.Reviewers),
     }).subscribe({
       next: (data) => {
-        this.securities.set(data.securities?.SystemSecurities ?? []);
-        this.treeDefinitions.set(data.treeDefinitions?.TreeNodeDefinition ?? []);
-        this.hasPasswordSecurityOnly.set(data.passwordOnly);
         // Context-aware: rolesOrUsers is Roles for User context, Users for Role context
         if (isRole) {
           this.users.set(data.rolesOrUsers);
@@ -867,16 +893,12 @@ export class UserDefinitionComponent
         }
         // Dashboards used in BOTH contexts (User context and Role context per legacy UserDefinition.vb:3092)
         this.dashboards.set(data.dashboards);
-        this.facilities.set(data.facilities);
-        this.payers.set(data.payers);
-        this.indicators.set(data.indicators);
-        this.focusStudies.set(data.focusStudies);
-        this.emailGroups.set(data.emailGroups);
-        this.reviewers.set(data.reviewers);
-        this.referenceDataLoaded.set(true);
+
+        this.criticalDataLoaded.set(true);
+        this.referenceDataLoaded.set(true); // Allow form to show
 
         // Sort checkbox lists if user data is already loaded (otherwise sort will happen in patchForm)
-        console.log('[loadReferenceData] Reference data loaded - userDataLoaded:', this.userDataLoaded());
+        console.log('[loadReferenceData] Critical data loaded - userDataLoaded:', this.userDataLoaded());
         if (this.userDataLoaded() && this.loadedUser) {
           console.log('[loadReferenceData] User data already loaded - sorting now');
           this.sortCheckboxListsBySelection(this.loadedUser);
@@ -884,17 +906,110 @@ export class UserDefinitionComponent
           console.log('[loadReferenceData] User data not loaded yet - will sort when it arrives');
         }
 
+        // Start prefetching remaining tabs' data in the background
+        this.prefetchRemainingTabs();
+
         this.cd?.detectChanges();
       },
       error: () => {
         this.toastService.genericToast(
-          'Securities could not be loaded',
-          'The security trees are unavailable, so this record cannot be edited safely. Close the form and try again.',
+          'Reference data could not be loaded',
+          'Try again, or contact support.',
           'error'
         );
-        this.theForm?.disable({ emitEvent: false });
-        this.isInquiryMode = true;
         this.cd?.detectChanges();
+      },
+    });
+  }
+
+  /**
+   * Prefetch all remaining tabs' data in the background after the form is visible.
+   * Runs asynchronously so user can start interacting with User/Users tab immediately.
+   */
+  private prefetchRemainingTabs(): void {
+    const lookup = (which: UserDefinitionLookup) =>
+      this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
+
+    // Load System tab data
+    this.subSink.sink = forkJoin({
+      securities: this.userDefinitionService.getSecurities(),
+      treeDefinitions: this.userDefinitionService.getTreeDefinitions(),
+      passwordOnly: this.userDefinitionService.hasPasswordSecurityOnly().pipe(catchError(() => of(false))),
+    }).subscribe({
+      next: (data) => {
+        this.securities.set(data.securities?.SystemSecurities ?? []);
+        this.treeDefinitions.set(data.treeDefinitions?.TreeNodeDefinition ?? []);
+        this.hasPasswordSecurityOnly.set(data.passwordOnly);
+        this.systemTabDataLoaded.set(true);
+        this.worklistTabDataLoaded.set(true); // Worklist uses treeDefinitions
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        console.error('[prefetch] System tab data failed to load');
+      },
+    });
+
+    // Load Facilities tab data
+    this.subSink.sink = lookup(UserDefinitionLookup.Facilities).subscribe({
+      next: (data) => {
+        this.facilities.set(data);
+        this.facilitiesTabDataLoaded.set(true);
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        console.error('[prefetch] Facilities tab data failed to load');
+      },
+    });
+
+    // Load Payers tab data
+    this.subSink.sink = lookup(UserDefinitionLookup.Payers).subscribe({
+      next: (data) => {
+        this.payers.set(data);
+        this.payersTabDataLoaded.set(true);
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        console.error('[prefetch] Payers tab data failed to load');
+      },
+    });
+
+    // Load Indicators/Focus tab data
+    this.subSink.sink = forkJoin({
+      indicators: lookup(UserDefinitionLookup.Indicators),
+      focusStudies: lookup(UserDefinitionLookup.FocusStudies),
+    }).subscribe({
+      next: (data) => {
+        this.indicators.set(data.indicators);
+        this.focusStudies.set(data.focusStudies);
+        this.indicatorsTabDataLoaded.set(true);
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        console.error('[prefetch] Indicators/Focus tab data failed to load');
+      },
+    });
+
+    // Load Worklist tab data (reviewers - tree already loaded with System tab)
+    this.subSink.sink = lookup(UserDefinitionLookup.Reviewers).subscribe({
+      next: (data) => {
+        this.reviewers.set(data);
+        // worklistTabDataLoaded already set to true with System tab (treeDefinitions)
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        console.error('[prefetch] Worklist reviewers data failed to load');
+      },
+    });
+
+    // Load Email Groups tab data
+    this.subSink.sink = lookup(UserDefinitionLookup.EmailGroups).subscribe({
+      next: (data) => {
+        this.emailGroups.set(data);
+        this.emailGroupsTabDataLoaded.set(true);
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        console.error('[prefetch] Email Groups tab data failed to load');
       },
     });
   }
@@ -2278,6 +2393,14 @@ export class UserDefinitionComponent
       this.hasPasswordSecurityOnly.set(stored.referenceData.hasPasswordSecurityOnly ?? false);
       // Mark reference data as loaded so patchForm() will sort the lists immediately
       this.referenceDataLoaded.set(true);
+      // Mark all tabs as loaded since we restored everything from storage
+      this.criticalDataLoaded.set(true);
+      this.systemTabDataLoaded.set(true);
+      this.facilitiesTabDataLoaded.set(true);
+      this.payersTabDataLoaded.set(true);
+      this.indicatorsTabDataLoaded.set(true);
+      this.worklistTabDataLoaded.set(true);
+      this.emailGroupsTabDataLoaded.set(true);
     }
 
     if (this.loadedUser) {
