@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { of } from 'rxjs';
-import { FocusDefnType, FocusLookupByIDAllTypesResult, FocusStdRptType } from 'projects/cm-midas-api';
+import { FocusDefnType, FocusLookupByIDAllTypesResult, FocusStdRptType, PatDemographics } from 'projects/cm-midas-api';
 import { FocusService } from 'src/cm-services/core/focus.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { FOCUS_FIELD_ID, FocusOptionsInput, FocusReportOptionsService } from './focus-report-options.service';
 
 describe('FocusReportOptionsService', () => {
   let service: FocusReportOptionsService;
   let focusServiceSpy: jasmine.SpyObj<FocusService>;
+  let patientServiceSpy: jasmine.SpyObj<PatientService>;
 
   const input: FocusOptionsInput = {
     userOid: 7,
@@ -35,7 +37,13 @@ describe('FocusReportOptionsService', () => {
 
   beforeEach(() => {
     focusServiceSpy = jasmine.createSpyObj('FocusService', ['findFocusID']);
-    TestBed.configureTestingModule({ providers: [{ provide: FocusService, useValue: focusServiceSpy }] });
+    patientServiceSpy = jasmine.createSpyObj('PatientService', ['getPatDemo']);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: FocusService, useValue: focusServiceSpy },
+        { provide: PatientService, useValue: patientServiceSpy },
+      ],
+    });
     service = TestBed.inject(FocusReportOptionsService);
   });
 
@@ -329,6 +337,170 @@ describe('FocusReportOptionsService', () => {
       new FormControl([{ value: ' 26-531 ' }, { value: '' }, { value: '26-532' }])
     );
     expect(service.readFocusIds(form)).toEqual(['26-531', '26-532']);
+  });
+
+  it('reads the raw id back out of an already display-enriched row', () => {
+    const form = new FormGroup<Record<string, FormControl>>({});
+    form.addControl(
+      'f_' + FOCUS_FIELD_ID.focusIds,
+      new FormControl([{ value: '9/26/2024 Dinesh,Valandas (26-123)' }, { value: '26-531' }])
+    );
+    expect(service.readFocusIds(form)).toEqual(['26-123', '26-531']);
+  });
+
+  describe('extractFocusId', () => {
+    it('returns the bare value unchanged when it has no trailing parens', () => {
+      expect(service.extractFocusId('26-531')).toBe('26-531');
+      expect(service.extractFocusId('  26-531  ')).toBe('26-531');
+    });
+
+    it('pulls the id out of the trailing "(<FocusID>)" an enriched label ends with', () => {
+      expect(service.extractFocusId('9/26/2024 Dinesh,Valandas (26-123)')).toBe('26-123');
+      expect(service.extractFocusId('123456 Doe,John (26-531)')).toBe('26-531');
+    });
+
+    it('handles empty/undefined input without throwing', () => {
+      expect(service.extractFocusId('')).toBe('');
+      expect(service.extractFocusId(undefined as unknown as string)).toBe('');
+    });
+  });
+
+  describe('focusIdNotFoundMessage', () => {
+    it('names the specific Focus when one is selected', () => {
+      expect(service.focusIdNotFoundMessage('26-999', 'TAT - BUG 115689 - PROCESS FOCUS', FocusDefnType.Encounter)).toBe(
+        'Focus ID - 26-999 does not exist in TAT - BUG 115689 - PROCESS FOCUS focus.'
+      );
+    });
+
+    it('falls back to the encounter/patient-level generic message when no Focus is selected', () => {
+      expect(service.focusIdNotFoundMessage('26-999', undefined, FocusDefnType.Encounter)).toBe(
+        'Focus ID - 26-999 does not match any encounter level focus.'
+      );
+      expect(service.focusIdNotFoundMessage('26-999', undefined, FocusDefnType.Patient)).toBe(
+        'Focus ID - 26-999 does not match any patient level focus.'
+      );
+    });
+  });
+
+  describe('focusIdFacilityWarningMessage', () => {
+    it('reproduces legacy\'s Facility-not-chosen confirmation text verbatim', () => {
+      expect(service.focusIdFacilityWarningMessage('26-123', 'JAK Facility Two')).toBe(
+        'Facility (JAK Facility Two) for encounter in focus data referenced by Focus ID - 26-123 is not a chosen facility.' +
+          '<br>Focus data for these encounters will not appear on report.<br><br>Continue?'
+      );
+    });
+  });
+
+  describe('validateFocusIdsWithDemographics', () => {
+    it('returns found: false, with no demographics call, for an id that does not resolve', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(of({} as FocusLookupByIDAllTypesResult));
+
+      service.validateFocusIdsWithDemographics(['26-999'], FocusDefnType.Encounter).subscribe((results) => {
+        expect(results).toEqual([{ id: '26-999', found: false }]);
+        expect(patientServiceSpy.getPatDemo).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    it('resolves demographics and composes the Encounter label ("<Date> <Name> (<FocusID>)")', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 5, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' } as FocusLookupByIDAllTypesResult)
+      );
+      patientServiceSpy.getPatDemo.and.returnValue(
+        of({ Info: { Name: 'Dinesh,Valandas', EncStartDate: '9/26/2024' } } as PatDemographics)
+      );
+
+      service.validateFocusIdsWithDemographics(['26-123'], FocusDefnType.Encounter).subscribe((results) => {
+        expect(patientServiceSpy.getPatDemo).toHaveBeenCalledWith(501, 42);
+        expect(results[0].id).toBe('26-123');
+        expect(results[0].found).toBeTrue();
+        expect(results[0].displayLabel).toBe('9/26/2024 Dinesh,Valandas (26-123)');
+        expect(results[0].facilityWarning).toBeUndefined();
+        done();
+      });
+    });
+
+    it('composes the Patient label ("<PatientID2> <Name> (<FocusID>)") instead, for Patient focus type', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 5, PatientOID: 501, EncounterOID: 0, FocusID: '19-661' } as FocusLookupByIDAllTypesResult)
+      );
+      patientServiceSpy.getPatDemo.and.returnValue(
+        of({ Info: { Name: 'Taylor,Tim', PatientID2: 'MRN-100' } } as PatDemographics)
+      );
+
+      service.validateFocusIdsWithDemographics(['19-661'], FocusDefnType.Patient).subscribe((results) => {
+        expect(results[0].displayLabel).toBe('MRN-100 Taylor,Tim (19-661)');
+        done();
+      });
+    });
+
+    it('flags facilityWarning for Encounter when the resolved facility is not chosen', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 5, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' } as FocusLookupByIDAllTypesResult)
+      );
+      patientServiceSpy.getPatDemo.and.returnValue(
+        of({
+          Info: { Name: 'Dinesh,Valandas', EncStartDate: '9/26/2024', EncFacility: { OID: 9, Name: 'JAK Facility Two', Code: '' } },
+        } as PatDemographics)
+      );
+
+      service.validateFocusIdsWithDemographics(['26-123'], FocusDefnType.Encounter, [1, 2]).subscribe((results) => {
+        expect(results[0].facilityWarning).toEqual({ facilityName: 'JAK Facility Two' });
+        done();
+      });
+    });
+
+    it('does not flag facilityWarning when the resolved facility is in the chosen list', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 5, PatientOID: 501, EncounterOID: 42, FocusID: '26-123' } as FocusLookupByIDAllTypesResult)
+      );
+      patientServiceSpy.getPatDemo.and.returnValue(
+        of({
+          Info: { Name: 'Dinesh,Valandas', EncStartDate: '9/26/2024', EncFacility: { OID: 9, Name: 'JAK Facility Two', Code: '' } },
+        } as PatDemographics)
+      );
+
+      service.validateFocusIdsWithDemographics(['26-123'], FocusDefnType.Encounter, [9]).subscribe((results) => {
+        expect(results[0].facilityWarning).toBeUndefined();
+        done();
+      });
+    });
+
+    it('never flags facilityWarning for Patient, even with an unchosen facility on the demographics', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 5, PatientOID: 501, EncounterOID: 42, FocusID: '19-661' } as FocusLookupByIDAllTypesResult)
+      );
+      patientServiceSpy.getPatDemo.and.returnValue(
+        of({
+          Info: { Name: 'Taylor,Tim', PatientID2: 'MRN-100', EncFacility: { OID: 9, Name: 'JAK Facility Two', Code: '' } },
+        } as PatDemographics)
+      );
+
+      service.validateFocusIdsWithDemographics(['19-661'], FocusDefnType.Patient, [1, 2]).subscribe((results) => {
+        expect(results[0].facilityWarning).toBeUndefined();
+        done();
+      });
+    });
+
+    it('resolves found: true with no displayLabel when the resolved subject has no PatientOID', (done) => {
+      focusServiceSpy.findFocusID.and.returnValue(
+        of({ FocusOID: 5, PatientOID: 0, FocusID: '26-123' } as FocusLookupByIDAllTypesResult)
+      );
+
+      service.validateFocusIdsWithDemographics(['26-123'], FocusDefnType.Encounter).subscribe((results) => {
+        expect(results).toEqual([{ id: '26-123', found: true }]);
+        expect(patientServiceSpy.getPatDemo).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    it('returns an empty array without calling the API when given no ids', (done) => {
+      service.validateFocusIdsWithDemographics([], FocusDefnType.Encounter).subscribe((results) => {
+        expect(results).toEqual([]);
+        expect(focusServiceSpy.findFocusID).not.toHaveBeenCalled();
+        done();
+      });
+    });
   });
 
   it('resolves Focus IDs to OIDs and reports ones that are not found', (done) => {

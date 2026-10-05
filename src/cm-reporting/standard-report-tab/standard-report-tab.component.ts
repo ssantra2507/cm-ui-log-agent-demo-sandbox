@@ -2390,13 +2390,19 @@ export class StandardReportTabComponent implements OnInit {
     ctrl?.setValue(updated);
   }
 
-  /** Clears a specific typed Focus ID row — mirrors legacy's cell-commit rejection when the user
-   *  declines the facility warning (or, defensively, if a not-found id was somehow left behind). */
+  /** Blanks a specific typed Focus ID row's value — mirrors legacy's cell-commit rejection when
+   *  the user declines the facility warning (or, defensively, if a not-found id was somehow left
+   *  behind). Maps in place rather than filtering the row out: `FormArray.setValue()` requires
+   *  the replacement array to be the exact same length as the array it currently holds, so
+   *  shrinking it here would throw — `updateFocusIdRowDisplay()` above has the same constraint. */
   private removeFocusIdRow(id: string): void {
     this.validatedFocusIds.delete(id);
     const ctrl = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
     const rows = (ctrl?.value as { value?: string }[]) ?? [];
-    ctrl?.setValue(rows.filter((row) => !row?.value || this.focusOptionsService.extractFocusId(row.value) !== id));
+    const updated = rows.map((row) =>
+      row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: '' } : row
+    );
+    ctrl?.setValue(updated);
   }
 
   /** Compile path for FOCUS SUMMARY — validates the generated panel and emits the FocusStdRpt
