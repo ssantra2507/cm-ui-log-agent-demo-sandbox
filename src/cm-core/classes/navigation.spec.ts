@@ -35,6 +35,7 @@ describe('Navigation', () => {
       'obstetricsLockCheck',
       'bloodBankLockCheck',
       'criticalCareLockCheck',
+      'neonatalLockCheck',
       'getFocusLockedTitle',
       'getFocusLockedMessage',
     ]);
@@ -542,23 +543,30 @@ describe('Navigation', () => {
         MessageIcon.warning,
         jasmine.any(Array)
       );
-      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('should run the lock check and navigate when the gate is clear (empty message)', () => {
       neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalledWith(200);
       expect(router.navigate).toHaveBeenCalled();
     });
 
     it('should fall back to lock-check-and-navigate when the gate errors', () => {
       neonatalService.neonatalEncounterInOB.and.returnValue(throwError(() => new Error('x')));
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should navigate anyway when the neonatal lock check itself errors', () => {
+      neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
+      lockingService.neonatalLockCheck.and.returnValue(throwError(() => new Error('x')));
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(router.navigate).toHaveBeenCalled();
     });
 
@@ -574,9 +582,9 @@ describe('Navigation', () => {
         lockingService,
         encounterService
       );
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      lockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(lockingService.neonatalLockCheck).toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalled();
     });
   });
@@ -1060,6 +1068,85 @@ describe('Navigation', () => {
       expect(lockingService.lockCheck).toHaveBeenCalledWith(
         'MIDPFC', 999, null, 0
       );
+    });
+
+    it('skips the lock check entirely for an unsaved definition (formOID 0 or negative)', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      const mockModuleFunction = {
+        IDEdit: 'TESTPFC',
+        IDView: 'TESTPFCI',
+        FeatureLevel: FeatureLevel.Episode,
+        DefaultRoute: '/test',
+        GlobalReference: ['MIDPFC'],
+        MidFMNumber: 0,
+        GetPillKey: jasmine.createSpy().and.returnValue('TESTPFC|100|200|-1'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/test', 'TESTPFC', 100, 200]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+
+      navigation.navigate('TESTPFC' as any, 100, 200, 300, 'name', {} as BsModalRef, undefined, {}, -1);
+
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+  });
+
+  describe('renavigate - Employee FeatureLevel', () => {
+    it('uses patientOID (the employee slot) as lockCheckID when there is no case OID', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // EMHE = Employee Health Edit, FeatureLevel = Employee, no episodeOID/case.
+      navigation.navigate('EMHE', 100, 0, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 100, null, jasmine.any(Number));
+    });
+
+    it('prefers episodeOID (the case OID) over the employee slot when both are present', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      // WKCPE = Workers Comp Edit, FeatureLevel = Employee, distinct cases lock independently.
+      navigation.navigate('WKCPE', 100, 0, 55, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith(jasmine.any(String), 55, null, jasmine.any(Number));
+    });
+  });
+
+  describe('renavigate - Employee Health global remap (MIDEH -> MIDEMP)', () => {
+    it('checks the lock under MIDEMP, since that is what the server actually reports it under', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('EMHE', 100, 0, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDEMP', 100, null, jasmine.any(Number));
+    });
+  });
+
+  describe('renavigate - report pill switch for the scheduled/report processing screens', () => {
+    it('switches tabs on the open report-processing pill instead of opening a new route', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      Object.defineProperty(router, 'url', { value: '/reporting/userreportprocessing/', configurable: true });
+      const pillTabSwitch = new Subject<string>();
+      Object.defineProperty(openItemsService, 'pillTabSwitch', { value: pillTabSwitch, configurable: true });
+      spyOn(pillTabSwitch, 'next');
+      spyOn(navigation, 'close');
+
+      navigation.navigate('GRPT', 0, 0, 0, 'name', {} as BsModalRef);
+
+      expect(pillTabSwitch.next).toHaveBeenCalledWith('GRPT');
+      expect(navigation.close).toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the route normally when the current URL is not the report-processing screen', () => {
+      openItemsService.getItemByProp.and.returnValue(null);
+      authService.isFunctionSupported.and.returnValue(true);
+      Object.defineProperty(router, 'url', { value: '/some-other-page', configurable: true });
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+
+      navigation.navigate('GRPT', 0, 0, 0, 'name', {} as BsModalRef);
+
+      expect(router.navigate).toHaveBeenCalled();
     });
   });
 });

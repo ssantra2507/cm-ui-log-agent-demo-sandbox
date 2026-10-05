@@ -1027,4 +1027,17 @@ describe('DictionaryComponent', () => {
       expect(callArgs.dictSearchBy).toBe('Description');
     });
   });
+
+  // TEMP DIAGNOSTIC — does the input DOM reflect valueName after value is set on a fresh control?
+  describe('DIAG render of hydrated value into input DOM', () => {
+    it('logs the input DOM value after setting a hydrated term', () => {
+      component.displayFields = ['Name'];
+      component.value = { OID: 5, Name: 'Diagnosis', Code: '' };
+      fixture.detectChanges();
+      const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+      // eslint-disable-next-line no-console
+      console.log('>>>DIAG valueName=', JSON.stringify(component.valueName), 'inputValue=', JSON.stringify(input?.value));
+      expect(input).toBeTruthy();
+    });
+  });
 });

@@ -5,10 +5,14 @@ import { DictionaryObject } from 'src/cm-model/form-definition';
 import {
   CoreService,
   DictDisplayFields,
+  DictFetch,
+  DictFilter,
+  DictIndexExactMatch,
   Dictionary,
   DictLookupParameters,
   DictLookupResults,
   DictMaint,
+  DictSearchIndices,
   MidasFunctions,
   MultipleDictLookupResults,
   SortColumnDirection,
@@ -61,6 +65,38 @@ export class DictionaryService {
    * @return HTTP post object
    */
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    // `FocusDefnConditions` is a server-staged, per-session on-the-fly dictionary (legacy `dicCondField`,
+    // `UserFormDefinition.vb:12770`). It returns nothing under the default lookup shape, so it must send the
+    // exact key set legacy's `DictLookupExecute` uses. Dynamic values (`LookupID = SessionID.WorkID`,
+    // `FunctionCode`, `DisplayFields = Name`, `Input = ?`, `MaxToReturn`) arrive from the `cm-dictionary`
+    // inputs on the Rules-tab picker; the rest are the fixed legacy defaults.
+    if (dictNum === Dictionary.FocusDefnConditions) {
+      const focusBody = {
+        DictNum: dictNum,
+        Input: addlParameters?.Input ?? '?',
+        MaxToReturn: addlParameters?.MaxToReturn ?? 10000,
+        // Page the results at the app-wide default (Config.DictLookupDefaultPageSize, 50) like every other
+        // lookup, not the former hardcoded 500 — an explicit caller-supplied PageSize still wins.
+        PageSize: addlParameters?.PageSize ?? this.authenticationService.Config.DictLookupDefaultPageSize,
+        DisplayFields: addlParameters?.DisplayFields ?? DictDisplayFields.Name,
+        LookupID: addlParameters?.LookupID,
+        Filter: DictFilter.DefaultValue,
+        Fetch: DictFetch.DefaultValue,
+        FunctionCode: addlParameters?.FunctionCode,
+        EncounterOID: 0,
+        EpisodeOID: 0,
+        IndexExactMatch: DictIndexExactMatch.DefaultValue,
+        SearchIndices: DictSearchIndices.DefaultValue,
+        ShowDeactivatedTerms: false,
+        UserOID: this.authenticationService.getUser()?.OID ?? 0,
+        LookupPayerOID: 0,
+        SortColumn: 0,
+        SortColumnDirection: SortColumnDirection.Descending,
+        SearchColumn: '',
+      };
+      return this.apiCoreService.dictionaryLookup(focusBody);
+    }
+
     // Need to pass this FacilityOID in Dictionary Lookup for UnAuthenticated RDE to honor
     // Facility Restrictions for Locations. Bug #800116,#844877
     const rdeFormParams = JSON.parse(sessionStorage?.getItem('RdeFormParams')) as RdeFormStateParameters;

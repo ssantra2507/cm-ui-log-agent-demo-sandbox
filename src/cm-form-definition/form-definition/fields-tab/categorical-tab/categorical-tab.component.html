@@ -1,13 +1,24 @@
 <form [formGroup]="definitionGridData">
   <div class="col-sm-6 col-lg-6">
     <label class="req_field mb-0">Field</label>
-    <cm-dictionary
-      dictionary="FocusDefnComputedFields"
-      [removeCodeDiscribe]="true"
-      [dictLookupID]="lookUpID"
-      [detachFromBody]="true"
-      formControlName="CategoricalSourceField"
-    ></cm-dictionary>
+    <div class="form-icon-wrapper">
+      <cm-dictionary
+        dictionary="FocusDefnComputedFields"
+        [removeCodeDiscribe]="true"
+        [dictLookupID]="lookUpID"
+        [detachFromBody]="true"
+        formControlName="CategoricalSourceField"
+        [attr.data-testid]="testIds.categoricalSourceField"
+      ></cm-dictionary>
+    </div>
+    <!-- Same shape as the Computed tab's Reference Field: the message keeps its space when hidden, so
+         showing it never shifts the table below. -->
+    <span
+      class="d-block hasTexError text-invalid"
+      [class.invisible]="!definitionGridData?.get('CategoricalSourceField')?.invalid"
+    >
+      {{ validationError(definitionGridData?.get('CategoricalSourceField')) }}
+    </span>
   </div>
   <div class="focus-container pb-1 pt-3">
     <p-table
@@ -67,12 +78,14 @@
               [cmclass]="CategoricalGridData?.get('LowValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.lowValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('LowValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('LowValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('LowValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -88,12 +101,14 @@
               [cmclass]="CategoricalGridData?.get('HiValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.hiValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('HiValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('HiValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('HiValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -110,12 +125,14 @@
               [cmclass]="CategoricalGridData?.get('CodedValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.codedValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('CodedValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('CodedValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('CodedValue'), '') }}
             </span>
-            }
           </td>
           <td class="col-input-text-width">
             <cm-text
@@ -129,12 +146,14 @@
               [cmclass]="CategoricalGridData?.get('DisplayValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.displayValue + '-' + index"
             ></cm-text>
-            @if (CategoricalGridData?.get('DisplayValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">
+            <span
+              class="d-block hasTexError text-invalid"
+              [class.invisible]="!CategoricalGridData?.get('DisplayValue')?.invalid"
+            >
               {{ validationError(CategoricalGridData?.get('DisplayValue'), '') }}
             </span>
-            }
           </td>
 
           <td class="ellipse-icon-column">
@@ -145,6 +164,7 @@
                 (selected)="onHeaderMenu($event, index)"
                 [disabled]="isInquiryMode ? true : false"
                 (menuOpen)="setHeaderItems(CategoricalGridData)"
+                [attr.data-testid]="testIds.symplQuickMenu + '-' + index"
               >
               </sympl-quick-menu>
             </div>
@@ -162,6 +182,7 @@
         type="button"
         text="Add Row"
         icon="si-plus-circle"
+        [attr.data-testid]="testIds.addRowBtn"
       >
       </sympl-secondary-button>
     </div>

@@ -511,6 +511,15 @@ describe('FocusRestrictionModalComponent', () => {
     });
   });
 
+  // ngDestory (sic) is not an Angular lifecycle hook, so it never fires on its own; covered by direct call.
+  describe('ngDestory', () => {
+    it('should hide the modal via the modal service', () => {
+      component.ngDestory();
+
+      expect(mockModalService.hide).toHaveBeenCalled();
+    });
+  });
+
   describe('component properties', () => {
     it('should have correct dropdown values', () => {
       expect(component['dropDownValues']).toEqual([

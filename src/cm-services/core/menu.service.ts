@@ -311,6 +311,15 @@ export class MenuService {
     let isNewTabItem = true;
     const footerTabItems = this.openitemsService?.getItemList();
     const excludeList = ['RDEDR', 'RDEDRI', 'RDEEHE', 'RDEEHEI', 'RDEDP', 'RDEDPI', 'ESD', 'ESDI', 'FD', 'FDI'];
+    // `FD` only: the menu entry must never be a no-op. The exclude list matches on the function code
+    // alone, so any open Focus Definition pill — listing OR editor — used to deaden the entry for
+    // both dispatchers (this service and the Favorites rail). When the *listing* pill is open we
+    // switch to it; when only editor pills are open we let the ClickAction open the listing fresh.
+    // Deliberately not extended to ESD / RDE*: those still open modals and are out of scope.
+    if (selectedMenuItem?.FunctionCode === MidasFunctions.FD) {
+      // false = "handled here, don't run the ClickAction"; true = "open the listing".
+      return !this.activateFocusDefinitionListingPill();
+    }
     if (footerTabItems && footerTabItems.length > 0) {
       const isTabItemAdded = footerTabItems?.filter((tabItem) => {
         return (
@@ -322,6 +331,29 @@ export class MenuService {
       isNewTabItem = isTabItemAdded?.length === 0;
     }
     return isNewTabItem;
+  }
+
+  /**
+   * Switches to the already-open Focus Study Definition **listing** pill, if there is one.
+   *
+   * The listing pill's key is the bare function code (`'FD|'`) — see
+   * `CMFunctionsTree.FocusDefinitionDef.GetPillKey` — which is what distinguishes it from the
+   * editor pills (`FD|0|0|<formOID>|0`).
+   *
+   * @returns true when a listing pill was found and activated
+   */
+  private activateFocusDefinitionListingPill(): boolean {
+    const listingKey = MidasFunctions.FD + '|';
+    const listingPill = this.openitemsService
+      ?.getItemList()
+      ?.find((tabItem) => tabItem?.componentKey === listingKey && !tabItem.isHidden);
+    if (!listingPill) {
+      return false;
+    }
+    // Same shape as a pill-strip click (footer.component.ts).
+    this.openitemsService.selectItem(listingPill.id);
+    this.router.navigate([listingPill.route]);
+    return true;
   }
 
   /** buildMenuItem builds a PrimeNG MenuItem from a Care Management Functions entry or lookup navigation menu

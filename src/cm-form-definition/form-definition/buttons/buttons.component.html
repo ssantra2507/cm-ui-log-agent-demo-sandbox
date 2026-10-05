@@ -1,8 +1,24 @@
 <div class="col d-sm-flex d-xs-none d-md-flex height1"></div>
-<div class="container-fluid pad mb-3">
+<div class="container-fluid pad">
   <div class="row">
     <div class="col-md-12">
       <div class="float-end">
+        @if (isInquiryMode) {
+        <!--
+          No `button-pad` here: that margin is the gap *between* buttons, and `Close` is the only one in
+          inquiry mode - with it, `Close` stopped 16px short of the card's right edge, where `Save & close`
+          (which carries no `button-pad` either) sits in edit mode.
+        -->
+        <sympl-secondary-button
+          tabindex="97"
+          (click)="onCancel()"
+          size="sm"
+          text="Close"
+          icon=""
+          [attr.data-testid]="testIds.closeBtn"
+        >
+        </sympl-secondary-button>
+        } @else {
         <sympl-tertiary-button
           tabindex="97"
           class="button-pad"
@@ -11,6 +27,7 @@
           text="Cancel"
           icon=""
           disabled="false"
+          [attr.data-testid]="testIds.cancelBtn"
         >
         </sympl-tertiary-button>
         <sympl-secondary-button
@@ -18,8 +35,9 @@
           class="button-pad"
           (click)="onSaveCont()"
           size="sm"
-          text="Save & continue"
+          text="Save"
           icon=""
+          [attr.data-testid]="testIds.saveBtn"
         >
         </sympl-secondary-button>
         <sympl-primary-button
@@ -28,7 +46,9 @@
           size="sm"
           text="Save & close"
           icon=""
+          [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
+        }
       </div>
     </div>
   </div>

@@ -13,7 +13,7 @@ import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ResponseSelectMultipleComponent } from './response-select-multiple.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, FocusService, NeonatalService, QMService, RDEService } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ResponseSelectMultipleComponent', () => {
@@ -53,6 +53,9 @@ describe('ResponseSelectMultipleComponent', () => {
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
         RDEService,
         CoreService,
         FocusService,
@@ -183,6 +186,13 @@ describe('ResponseSelectMultipleComponent', () => {
           }),
         ]),
         MidicDictionary: new FormControl(''),
+        // The panel only ever opens on a dictionary-backed row, and the fill is now the service's
+        // `applyDefaultDictionary`, which reads the row's response type before writing anything.
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('SELECT MULTIPLE'),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
       });
 
       component.definitionGridData = mockFormGroup;
@@ -191,8 +201,41 @@ describe('ResponseSelectMultipleComponent', () => {
 
       component.ngOnInit();
 
+      // `as unknown`: the control was built from `''`, so its inferred type is `string`.
+      expect(mockFormGroup.get('MidicDictionary').value as unknown).toEqual({
+        OID: 236,
+        Name: 'FOCUS-SUBCRITERIA',
+        Code: '',
+      });
       expect(mockFormGroup.get('DictTermsToUse').value).toBe('All');
       expect(component.previousValue).toBe('All');
+    });
+
+    it('leaves a dictionary the row already has, and the term subset with it', () => {
+      // Re-opening the panel must not re-run the default over the user's own pick — and a DataVision
+      // dictionary (`OID: 0`, Bug 1765555) counts as the user's own pick.
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('Selected'),
+        SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({}) })]),
+        SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl({}) })]),
+        SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl({ Name: 'Term' }) })]),
+        MidicDictionary: new FormControl({ OID: 0, Name: 'ANTIBIOTICS', Code: '' }),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('SELECT MULTIPLE'),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
+      });
+
+      component.definitionGridData = mockFormGroup;
+      spyOn(fieldTabService.selectTerm, 'next');
+      spyOn(component, 'procedureChanged');
+
+      component.ngOnInit();
+
+      expect(mockFormGroup.get('MidicDictionary').value?.Name).toBe('ANTIBIOTICS');
+      expect(mockFormGroup.get('DictTermsToUse').value).toBe('Selected');
+      expect(component.previousValue).toBe('Selected');
     });
   });
 
@@ -259,6 +302,30 @@ describe('ResponseSelectMultipleComponent', () => {
       component.selectTerms(event);
 
       expect(component.previousValue).toBe(previousValueBefore);
+    });
+
+    // The confirm modal fires when *any* of begin-with / end-with / sub-criteria already has a Name.
+    [
+      { only: 'SubCriteriaEndWith', end: { Name: 'End' }, sub: {} },
+      { only: 'SubCriteria', end: {}, sub: { Name: 'Sub' } },
+    ].forEach(({ only, end, sub }) => {
+      it(`should show the confirm modal when only ${only} has existing data`, () => {
+        component.definitionGridData = new FormGroup({
+          DictTermsToUse: new FormControl('Selected'),
+          DisplayOrder: new FormControl('2'),
+          SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({}) })]),
+          SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl(end) })]),
+          SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl(sub) })]),
+        });
+        component.previousValue = 'Selected';
+        (modalService as any).onHide = new (require('rxjs').Subject)();
+        spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({ initialState: {} } as any);
+        spyOn(modalService, 'show').and.returnValue({} as any);
+
+        component.selectTerms({ target: { value: 'BeginEnd' } });
+
+        expect(modalService.show).toHaveBeenCalled();
+      });
     });
 
     it('should show modal and update data when user confirms change with existing data', (done) => {

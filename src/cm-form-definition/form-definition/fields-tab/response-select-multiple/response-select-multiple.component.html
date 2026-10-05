@@ -2,18 +2,22 @@
   <form [formGroup]="definitionGridData">
     <div class="row col-sm-12 col-lg-12 mt-3">
       <div class="col-sm-6 col-lg-6">
-        <label class="mb-0">Dictionary:</label>
-        <cm-dictionary
-          dictionary="MidsDictDirectory"
-          filter=""
-          name="localtions"
-          fieldLabelText="Dictionary: "
-          [detachFromBody]="true"
-          formControlName="MidicDictionary"
-          (changed)="procedureChanged()"
-          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
-          [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
-        ></cm-dictionary>
+        <!-- Required for every response type that renders this panel — see
+             `FieldTabService.dictionaryRequiredForDictionaryTypes`. -->
+        <label class="req_field mb-0">Dictionary:</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            dictionary="MidsDictDirectory"
+            filter=""
+            name="localtions"
+            fieldLabelText="Dictionary: "
+            [detachFromBody]="true"
+            formControlName="MidicDictionary"
+            (changed)="procedureChanged()"
+            [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+            [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
+          ></cm-dictionary>
+        </div>
         <div>
           @if (definitionGridData?.get('MidicDictionary')?.invalid) {
           <span class="d-block hasTexError text-invalid">
@@ -24,12 +28,16 @@
         @if (previousValue === 'Selected') {
         <div>
           <label class="mb-0">Display Order:</label>
+          <!-- No `appendTo="body"`: this field sits in the Customizations panel's own scroll
+               container (inside the fields grid row expansion). A body-appended overlay is
+               positioned independently of that container, so PrimeNG's hide-on-scroll kicks in
+               mid-scroll and the panel visibly slides/jumps before closing. Rendering inline keeps
+               it in the same flow, so it scrolls with its container instead of fighting it. -->
           <p-dropdown
             class="form-control p-0"
             [options]="displayOrderOption"
             optionLabel="name"
             optionValue="value"
-            appendTo="body"
             formControlName="DisplayOrder"
           ></p-dropdown>
         </div>

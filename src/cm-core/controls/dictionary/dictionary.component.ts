@@ -120,14 +120,22 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** value input variable for the typeahead control */
   // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
-  @Input('value') private _value: DictTermItem = null;
+  private _value: DictTermItem = null;
 
   /** value getter */
   public get value() {
     return this._value;
   }
 
-  /** value setter */
+  /** value setter.
+   *
+   * `@Input()` lives on the setter (not the `_value` field) so a one-way `[value]` template binding runs
+   * this logic — composing `valueName`, the `[(ngModel)]` the visible input shows. When the alias sat on
+   * `_value`, `[value]` wrote the field directly and never populated `valueName`, so a `[value]`-bound
+   * control (the rule-builder's field-name pickers, which are computed getters rather than form controls)
+   * rendered blank on entering edit mode even though the term was set. `formControlName` was unaffected —
+   * it routes through `writeValue` → this setter — which is why every other dictionary usage worked. */
+  @Input()
   public set value(val) {
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };
@@ -364,6 +372,12 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
          * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
          * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
         preferDisplayValue: this.preferDisplayValue,
+        // Locally-sourced terms the caller wants merged into the server results — e.g. the Rules-tab
+        // `Field name` picker's fields added on the Fields tab this session but not yet saved, which are
+        // absent from the server-staged dictionary until a save re-stages it. The typeahead path already
+        // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
+        // search-modal path the same live-added terms.
+        extraLocalTerms: this.extraLocalTerms,
       },
       'dictionary-lookup-modal',
       false

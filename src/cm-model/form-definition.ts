@@ -1,6 +1,19 @@
-import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnRule } from 'projects/cm-midas-api';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
+
+/**
+ * The name of the Form Designer's own `<ngx-spinner>` overlay.
+ *
+ * Deliberately **not** the default (`primary`) spinner. `ModuleComponent` toggles `primary` from
+ * places that are mid-load for this screen — `assignFields()` hides it once the app-var/user-field
+ * round trip settles (`modulecomponent.ts:1639`), which for a definition happens while `loadData` is
+ * still waiting on the IndexedDB write that reveals the Fields tab. Sharing `primary` therefore made
+ * the overlay come down and go straight back up when the tab started hydrating: two loaders for one
+ * open. Naming it hands this screen sole ownership of its overlay, so the shell can hold it open for
+ * the whole load and drop it exactly once.
+ */
+export const FORM_DEFINITION_SPINNER = 'form-definition';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
@@ -13,16 +26,36 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   qualifyingCriteria?: string;
   forms: {};
   Criteria?: [];
+  /** The Rules tab's rules, so a restored pill keeps unsaved rule edits (D-12). Untyped like `Criteria`
+   * beside it, because what goes to storage is the raw FormArray value, not the API DTO. */
+  Rules?: UserFormDefnRule[];
+  /** The rule row that was selected when the pill was minimised, so the user returns to the same rule. */
+  selectedRuleIndex?: number;
+  /** The rule builder mode (`'empty'|'view'|'edit'`) when the pill was minimised, so an in-progress
+   * edit reopens in edit mode rather than collapsing to view. */
+  ruleBuilderMode?: string;
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
   draft?: boolean;
   authentication?: boolean;
   preview?: boolean;
   theData?: {};
+  /** The definition's work-copy handle (`^TPO("SESSION")`) returned by the definition GET. Persisted so a
+   * pill/tab restore (which skips `loadData`) can re-seat `FieldTabService.workId` — the Rules-tab field
+   * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
+   * returns an empty list (500 in the typeahead branch). */
+  workId?: number;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;
   fieldActiveStatusChanged?: boolean;
+  /**
+   * Read-only mode for a definition pill, which has no inquiry function code to carry it (see
+   * `CMFunctionsTree.FocusDefinitionDef`). The route is identical to the editable pill's, so this flag
+   * is the *only* thing that survives a pill switch — `Navigation` hands it over once as
+   * `navParams.readOnly` and every later restore reads it from here.
+   */
+  readOnly?: boolean;
 }
 
 export enum UFDTabs {
@@ -371,8 +404,17 @@ export const RDEResponseTypes = [
   { label: 'TAB', value: 'TAB' },
 ];
 
+/** Standing note on the Elapsed Combo / Elapsed Days / Elapsed Time customization tabs, telling the
+ * designer up front what an elapsed field needs rather than waiting for the operands to be left empty. */
+export const ELAPSED_RANGE_REQUIRED_MESSAGE =
+  'Calculation cannot be performed until the Start and End range is defined';
+
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
+/** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
+ * container — a GRID row's own subcriteria explorer already covers that field, so a second Explorer tab
+ * on the member itself would be redundant. */
+export const YesNoResponseTypes = ['YES/NO', 'YES/NO/BLANK', 'YES/NO/NA/BLANK', 'YES/NO/UNKNOWN', 'YES/NO/UNKNOWN/BLANK'];
 export const ExcludeGridFromListedResponseType = [
   'GRID',
   'TAB',
@@ -526,4 +568,5 @@ export const validationMessage = {
     ' missing. Click the Database Fields button to add all required fields to the form before saving the definition:',
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
+  No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
 };

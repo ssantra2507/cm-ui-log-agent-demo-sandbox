@@ -7,7 +7,12 @@ import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.
 import { CustomizationTabs } from 'src/cm-model/field-tab';
 import { BehaviorSubject } from 'rxjs';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
-import { warningMessages } from 'src/cm-core/classes/constant';
+import {
+  constantSubTabs,
+  warningMessages,
+  DICTIONARY_BACKED_RESPONSE_TYPES,
+  DEFAULT_FOCUS_DICTIONARY,
+} from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
 @Injectable({
@@ -27,14 +32,19 @@ export class FieldTabService {
   public selectTerm = new BehaviorSubject(false);
   public formType;
   public workId;
+  /** The screen's MIDAS function code (FD / ESD / RDEDP …) — the "type of definition", passed on the
+   * `FocusDefnConditions` field-name lookup so the server scopes it to this definition type (legacy sends
+   * `FunctionCode` on that DictLookup). Set from the route in `form-definition.component.loadData`. */
+  public functionCode: MidasFunctions;
   public elapsStatus: boolean = false;
 
   public populateFieldTable(rowData): FormGroup {
-    return new FormGroup({
+    const fieldFormGroup = new FormGroup({
       Criteria: new FormControl('', {
         validators: [
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
+          this.customValidators.noInvalidFieldNameCharacters(),
           Validators.maxLength(80),
           Validators.minLength(1),
         ],
@@ -165,11 +175,14 @@ export class FieldTabService {
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
       ),
-      CategoricalSourceField: new FormControl({}),
+      CategoricalSourceField: new FormControl({}, { validators: [this.categoricalSourceFieldRequired()] }),
       CategoricalFields: new FormArray(
         !rowData?.CategoricalFields
           ? []
           : rowData?.CategoricalFields?.map((subItem) => this.getCategoricalGroup(subItem))
+      ),
+      ComputedFields: new FormArray(
+        !rowData?.ComputedFields ? [] : rowData?.ComputedFields?.map((subItem) => this.getComputedGroup(subItem))
       ),
       StartDateField: new FormControl({}),
       EndDateField: new FormControl({}),
@@ -184,7 +197,9 @@ export class FieldTabService {
       StartTimeFieldID: new FormControl(''),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
-      MidicDictionary: new FormControl('', { validators: [this.customValidators.dictionaryRequiredValidator()] }),
+      MidicDictionary: new FormControl('', {
+        validators: [this.midicDictionaryRequired(), this.dictionaryRequiredForDictionaryTypes()],
+      }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
@@ -197,17 +212,133 @@ export class FieldTabService {
       }),
       SecureComments: new FormControl(''),
     });
+    // FormControl validators run at FormControl construction time, before this FormGroup
+    // exists to be their `parent` — so categoricalSourceFieldRequired's first pass always
+    // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
+    fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('MidicDictionary')?.updateValueAndValidity({ onlySelf: true });
+    // Same reasoning as above: `subCriteriaRequired` reads `DictTermsToUse` off the control's parent,
+    // which isn't wired up until this group exists.
+    fieldFormGroup.get('SubCriteria')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('SubCriteriaBeginWith')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('SubCriteriaEndWith')?.updateValueAndValidity({ onlySelf: true });
+    return fieldFormGroup;
   }
 
+  /** Builds one sub-criteria row for `SubCriteria` / `SubCriteriaBeginWith` / `SubCriteriaEndWith`.
+   *
+   * The term is read from the control's **own** key. It used to be read from `SubCriteriaBeginWith`
+   * unconditionally, so only the Begin-With array ever hydrated: `SubCriteria` and `SubCriteriaEndWith`
+   * rows were built with the right row count but a blank `{Name:'',OID:'',Code:''}` term. That silently
+   * dropped a Select Single/Multiple field's defined term subset from the live Fields-tab form — which the
+   * Rules tab reads as its field domain (`RulesTabService.getSubCriteriaOptions`), leaving a Set Value
+   * action with no terms to offer. */
   getSubCriteria(subItem, subCriteria): FormGroup {
+    const term = subItem?.[subCriteria] as { Name?: string; OID?: string | number; Code?: string } | undefined;
     const subCriteriaFormGroup = this.nonNullFormBuilder.group({
       [subCriteria]: new FormGroup({
-        Name: new FormControl(subItem?.SubCriteriaBeginWith?.Name || ''),
-        OID: new FormControl(subItem?.SubCriteriaBeginWith?.OID || ''),
-        Code: new FormControl(subItem?.SubCriteriaBeginWith?.Code || ''),
+        Name: new FormControl(term?.Name || ''),
+        OID: new FormControl(term?.OID || ''),
+        Code: new FormControl(term?.Code || ''),
       }),
     });
     return subCriteriaFormGroup;
+  }
+
+  /**
+   * The Categorical panel's `Field` (its `req_field` label has always said so) — required, but only on a
+   * CATEGORICAL row: `populateFieldTable` builds every response type's controls on every row, so an
+   * unconditional validator would leave every other field on the definition invalid.
+   *
+   * Neither stock validator expresses it. `Validators.required` passes because the control holds a
+   * `{OID, Name, Code}` term and starts life as `{}`, which is truthy; `dictionaryRequiredValidator`
+   * objects only to an explicitly *empty* term (`OID: 0`), never to that initial empty object. So the
+   * test is for a term that names something — `Name` as well as `OID`, since a lookup can hand back a
+   * code-only term.
+   *
+   * Active rows only, as in legacy (`Focus/UserFormDefinition.vb` `FormDataSave`: the missing-source check
+   * sits inside `If objFocDefn.Criteria(iRow).Active = True`). A deactivated row is hidden from the grid,
+   * so failing it would block Save on a row the user cannot see (Bug 1765555).
+   */
+  private categoricalSourceFieldRequired(): ValidatorFn {
+    return (control) => {
+      const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
+      if (responseType !== constantSubTabs.categorical || control?.parent?.get('Active')?.disabled || control?.parent?.get('Active')?.value === false) {
+        return null;
+      }
+      const term = control?.value;
+      return term?.Name || +term?.OID > 0 ? null : { required: true };
+    };
+  }
+
+  /**
+   * A row's dictionary is required, but — as in legacy — a term counts as populated when it has an `OID`
+   * **or** a `Name` (`Focus/UserFormDefinition.vb:7667-7669`). DataVision definitions carry dictionaries
+   * numbered above 2500 that aren't in `^MIDIC(0`, so they arrive as `{OID: 0, Name: 'ANTIBIOTICS'}` with
+   * the number in `DictionaryNo` (`:7695-7699`). The shared `dictionaryRequiredValidator` rejects any
+   * `OID: 0`, which left those definitions invalid on load and blocked Preview (it saves first when the
+   * form is invalid) with "One or more problems found" (Bug 1765555 — reintroduced once by a merge that
+   * restored the shared validator here; do not swap it back).
+   */
+  private midicDictionaryRequired(): ValidatorFn {
+    return (control) => {
+      const term = control?.value;
+      return term && +term.OID === 0 && !term.Name ? { required: true } : null;
+    };
+  }
+
+  /**
+   * `MidicDictionary`'s own `midicDictionaryRequired` only objects to an explicitly empty term
+   * (`OID: 0`) — it treats the field's initial `''` as valid, so the field was never actually required in
+   * practice. For every dictionary-backed type the dictionary drives the field's whole option list, so all
+   * three get a real required check, and the `Single/Multi-Select` panel marks the label accordingly.
+   *
+   * A row only ever reaches the user already satisfying this check: `applyDefaultDictionary` below supplies
+   * the default on every path that produces a dictionary-backed row — a response-type change
+   * (`FieldsTabV2Component.syncDefaultDictionary`), hydration from a stored definition, and fields copied
+   * from another definition — so a definition saved before this check existed with `Dictionary: 'None'` is
+   * healed as it loads rather than arriving invalid with no way back. What the check catches is the user
+   * clearing the picker themselves, which is the one empty dictionary nothing should silently refill.
+   */
+  private dictionaryRequiredForDictionaryTypes(): ValidatorFn {
+    return (control) => {
+      const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
+      if (!DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
+        return null;
+      }
+      const term = control?.value;
+      return term?.Name || +term?.OID > 0 ? null : { required: true };
+    };
+  }
+
+  /**
+   * Give a dictionary-backed row the `FOCUS-SUBCRITERIA` / `All` default when it has no dictionary of its
+   * own, and report whether it needed one. A no-op on every other response type, and on a row that already
+   * names a dictionary.
+   *
+   * The "already has one" test matches `dictionaryRequiredForDictionaryTypes` exactly — `Name` counts as
+   * well as `OID`, since a lookup can hand back a code-only term — so the two can never disagree and write
+   * a default over a dictionary the validator was happy with.
+   *
+   * `emitEvent: false` is for the hydration callers, which fill a whole definition in and then bring the
+   * `FormArray` back in step once.
+   */
+  public applyDefaultDictionary(row, options: { emitEvent?: boolean } = {}): boolean {
+    const dictionary = row?.get('MidicDictionary');
+    const responseType = row?.get('ResponseValidation')?.get('Name')?.value;
+    if (!dictionary || !DICTIONARY_BACKED_RESPONSE_TYPES.has(responseType)) {
+      return false;
+    }
+    const term = dictionary.value;
+    if (term?.Name || +term?.OID > 0) {
+      return false;
+    }
+    dictionary.setValue({ ...DEFAULT_FOCUS_DICTIONARY }, options);
+    const termsToUse = row.get('DictTermsToUse');
+    if (!termsToUse?.value) {
+      termsToUse?.setValue('All', options);
+    }
+    return true;
   }
 
   getCategoricalGroup(subItem): FormGroup {
@@ -229,10 +360,40 @@ export class FieldTabService {
     return subCategoricalGroups;
   }
 
+  /** One `Field | Weight` row for the Computed tab's reference-field table. `ReferenceField` is a
+   * plain control (not a `Name`/`OID`/`Code` group) because `cm-dictionary` writes the whole
+   * `{OID, Name, Code}` term onto the control it's bound to, the same shape `CategoricalSourceField`
+   * uses above. */
+  getComputedGroup(subItem): FormGroup {
+    const computedGroup = this.nonNullFormBuilder.group({
+      ComputedFieldID: new FormControl(subItem?.ComputedFieldID || ''),
+      ReferenceField: new FormControl(subItem?.ReferenceField || null),
+      Weight: new FormControl(subItem?.Weight || '', {
+        validators: [this.customValidators?.nonNegativeInteger(), Validators.maxLength(20)],
+      }),
+    });
+    return computedGroup;
+  }
+
+  public setComputedMenuItems() {
+    return [
+      {
+        text: 'Duplicate row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+      },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+      },
+    ];
+  }
+
   public setCategoricalMenuItems(categoricalGridData) {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:
@@ -267,10 +428,30 @@ export class FieldTabService {
     return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
   }
   addFormArray(rowData, controlName) {
-    return new FormArray(
-      !rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName),
-      this.customValidators?.noDuplicateValidator(controlName)
-    );
+    return new FormArray(!rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName), [
+      this.customValidators?.noDuplicateValidator(controlName),
+      this.subCriteriaRequired(controlName),
+    ]);
+  }
+
+  /**
+   * `SubCriteria` / `SubCriteriaBeginWith` / `SubCriteriaEndWith` are built on every row
+   * (`populateFieldTable` builds every response type's controls on every row), but only
+   * `ResponseSelectMultipleComponent`'s Terms picker ever needs one of them filled in — `SubCriteria`
+   * when `DictTermsToUse` is `Selected`, `SubCriteriaBeginWith`/`SubCriteriaEndWith` when it's
+   * `BeginEnd`. Matches the legacy "Midas" dialog's required-field check for this panel (dictionary
+   * lookup must hold at least one value before save). An unfilled row is `{OID: 0, Code: '', Name: ''}`
+   * (`getSubCriteria`'s template default), which `multiDictionaryRequiredValidator` already treats as
+   * absent, so it's reused here instead of duplicated.
+   */
+  private subCriteriaRequired(controlName: string): ValidatorFn {
+    const termsMode = controlName === 'SubCriteria' ? 'Selected' : 'BeginEnd';
+    return (control) => {
+      if (control?.parent?.get('DictTermsToUse')?.value !== termsMode) {
+        return null;
+      }
+      return this.customValidators?.multiDictionaryRequiredValidator(controlName)(control);
+    };
   }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
@@ -321,7 +502,20 @@ export class FieldTabService {
     }
   }
 
-  public isParentDeactivated(selectedField, fieldsTab): boolean {
+  /**
+   * Whether the field's container is deactivated.
+   *
+   * `deactivatedFieldNames` is an optional precomputed set of the deactivated fields' names. Callers
+   * that ask this for many rows at once — hydrating a large definition, or re-evaluating every row after
+   * an Active toggle — should pass it: without it each call scans the whole `fieldsTab`, so the pass as a
+   * whole is quadratic in the number of fields. The answer is identical either way; only the lookup
+   * differs. Left optional so existing callers are unaffected.
+   */
+  public isParentDeactivated(selectedField, fieldsTab, deactivatedFieldNames?: Set<string>): boolean {
+    if (deactivatedFieldNames) {
+      const parentName = selectedField?.value?.MemberOf?.Name;
+      return !!parentName && deactivatedFieldNames.has(parentName);
+    }
     let isParentDeactivated: boolean = false;
     fieldsTab?.controls?.forEach((rowData) => {
       if (
@@ -368,7 +562,8 @@ export class FieldTabService {
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
     rdeFormMandatoryFields?,
-    fieldsTab?
+    fieldsTab?,
+    isDraft: boolean = true
   ) {
     return [
       {
@@ -389,6 +584,7 @@ export class FieldTabService {
         icon: 'pi si-edit',
         key: 'Customize',
         disabled:
+          isInquiryMode ||
           !definitionGridData.get('ResponseValidation')?.get('Name')?.value ||
           !this.formType ||
           this.checkCustomizeErrors(fieldsTab)
@@ -399,9 +595,15 @@ export class FieldTabService {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
+        // `checkCustomizeErrors`, the same condition that disables Customize row above: while the open
+        // Customizations panel holds errors its row has not been committed, and deleting *another* row
+        // renumbers the FormArray underneath it. Errors outside a panel (a blank or duplicate field name)
+        // deliberately do not disable this — deleting the row is how the user resolves those.
         disabled:
           isInquiryMode ||
+          !isDraft ||
           definitionGridData.get('SystemField')?.value ||
+          this.checkCustomizeErrors(fieldsTab) ||
           (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
             ? true
             : false,
@@ -607,6 +809,7 @@ export class FieldTabService {
       }
     });
   }
+
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 
@@ -625,7 +828,12 @@ export class FieldTabService {
   public setRadiogroupMenuItems(radioGroupTab, isSingleRow: boolean) {
     return [
       {
-        text: 'Copy & paste row',
+        // "Duplicate row", not "Copy & paste row": this menu sits inside the Customizations panel of the
+        // Fields grid, whose own row menu renames the same `CloneRow` key that way
+        // (`fields-tab-v2.component.ts` → `rowMenuItemsFor`). Two menus on screen at once should not give
+        // the one action two names. Renamed here rather than at the call site because
+        // `setRadiogroupMenuItems` has exactly one caller.
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:

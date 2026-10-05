@@ -1,0 +1,31 @@
+<!-- Prototype parity: the connective renders as an AND / OR segmented control above each non-first
+     sibling. Every control in a set shows and writes the same parent `LogicalOperator`, so toggling any
+     one of them sets the whole set (D-16 — one connective per sibling set; mixed logic is grouping). -->
+@if (interactive) {
+  <div class="cm-fd-seg" role="group" aria-label="Logical operator">
+    <button
+      type="button"
+      class="cm-fd-seg-btn"
+      [class.active]="!isOr"
+      [disabled]="disabled"
+      [attr.aria-pressed]="!isOr"
+      [attr.data-testid]="testIds.andBtn"
+      (click)="set(false)"
+    >
+      AND
+    </button>
+    <button
+      type="button"
+      class="cm-fd-seg-btn"
+      [class.active]="isOr"
+      [disabled]="disabled"
+      [attr.aria-pressed]="isOr"
+      [attr.data-testid]="testIds.orBtn"
+      (click)="set(true)"
+    >
+      OR
+    </button>
+  </div>
+} @else {
+  <span class="cm-fd-operator" aria-hidden="true">{{ isOr ? logicalOr : 'And' }}</span>
+}

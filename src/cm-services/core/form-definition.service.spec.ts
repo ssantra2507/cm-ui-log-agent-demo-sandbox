@@ -58,7 +58,7 @@ describe('FormDefinitionService', () => {
     mockModalRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
 
     rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters']);
-    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata']);
+    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata', 'buildUserFormDefnCondDict', 'getUserFormDefnCondDBFields', 'getUserFormDefnActionAppVars', 'getUserFormDefnConditionNew']);
     coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
     authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
     modalServiceSpy = {
@@ -124,9 +124,13 @@ describe('FormDefinitionService', () => {
   });
 
   describe('getRdeUserFormData', () => {
-    it('should delegate to focusService.getUserFormDefinition', () => {
+    it('should delegate to focusService.getUserFormDefinition, locking by default', () => {
       service.getRdeUserFormData(200);
-      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200);
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200, false);
+    });
+    it('should pass inquiryMode through so a read-only caller takes no lock', () => {
+      service.getRdeUserFormData(200, true);
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200, true);
     });
     it('should return the Observable', () => {
       const obs = of({}) as any;
@@ -421,8 +425,10 @@ describe('FormDefinitionService', () => {
     it('FD without formResData.Type → uses userDefinedFormType', () => {
       expect(service.getFormDefinitionType(MidasFunctions.FD, null, 'Organization')).toBe('Organization');
     });
-    it('FDI with formResData.Type → uses formResData.Type', () => {
-      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('encounter');
+    // FDI is Focus Definition *Import*, not a screen function code, so it takes the default branch and
+    // must ignore formResData.Type rather than resolving as a Focus Definition type.
+    it('FDI falls to the default branch and ignores formResData.Type', () => {
+      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('User Fields Definition');
     });
     it('should set formDefinitionType property', () => {
       service.getFormDefinitionType(MidasFunctions.RDEDR);
@@ -795,7 +801,7 @@ describe('FormDefinitionService', () => {
 
     it('should return empty filteredData when LocationToStore is empty and ResponseValidation.Name is empty', () => {
       const rowData = { value: { LocationToStore: '', Criteria: '', ResponseValidation: { Name: '' }, MemberOf: { Name: '' } } };
-      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData);
+      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData) as unknown as string[];
       expect(result.length).toBe(0);
     });
 
@@ -812,6 +818,36 @@ describe('FormDefinitionService', () => {
       spyOn(service as any, 'extractDataFromTheList').and.callThrough();
       service.validateMemberOfList(rowData, ['Item1'], fieldData);
       expect((service as any).extractDataFromTheList).toHaveBeenCalledWith('GRID', rowData, jasmine.any(Array), fieldData, false);
+    });
+
+    /**
+     * AB#1760409 — legacy filters the Member Of list by response type only, never by saved status. A saved
+     * field must still be offered a GRID; picking it is refused at pick time by the Fields tab's modal.
+     */
+    it('offers GRID containers to a saved field whose response type may join a grid', () => {
+      const rowData = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'comment', ResponseValidation: { Name: 'COMMENTS' }, MemberOf: { Name: '' } },
+      };
+      const result = service.validateMemberOfList(rowData, ['Grid', 'Group'], fieldData) as unknown as string[];
+      expect(result).toEqual(['', 'Grid', 'Group']);
+    });
+
+    it('filters a saved row exactly like a new row of the same response type', () => {
+      const savedRow = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'comment', ResponseValidation: { Name: 'COMMENTS' }, MemberOf: { Name: '' } },
+      };
+      const newRow = { value: { ...savedRow.value, LocationToStore: '' } };
+      expect(service.validateMemberOfList(savedRow, ['Grid', 'Group'], fieldData)).toEqual(
+        service.validateMemberOfList(newRow, ['Grid', 'Group'], fieldData),
+      );
+    });
+
+    it('still hides GRID containers from a saved field whose response type cannot join a grid', () => {
+      const rowData = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'Tab', ResponseValidation: { Name: 'TAB' }, MemberOf: { Name: '' } },
+      };
+      const result = service.validateMemberOfList(rowData, ['Grid', 'Group'], fieldData) as unknown as string[];
+      expect(result).toEqual(['', 'Group']);
     });
   });
 
@@ -832,6 +868,19 @@ describe('FormDefinitionService', () => {
       const fd = [{ Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } }];
       const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd, true);
       expect(result as any).not.toContain('GridItem');
+    });
+
+    // Every production call passes `checkCondition` explicitly, so the parameter's default is never
+    // exercised. Omitting the argument pins it at false — the same filtering as the first spec above.
+    it('defaults checkCondition to false when the argument is omitted', () => {
+      const selectedRowData = { Criteria: 'Group1' };
+      const memberList = [{ value: 'GROUP' }, { value: 'TAB' }];
+      const fd = [{ Criteria: 'Group1', ResponseValidation: { Name: 'GRID' } }];
+      const isSelectedMemberOfIsGrid = spyOn(service as any, 'isSelectedMemberOfIsGrid');
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd);
+      expect(result).toEqual([{ value: 'GROUP' }, { value: 'TAB' }]);
+      // The false arm never consults the GRID check — that call only happens under checkCondition.
+      expect(isSelectedMemberOfIsGrid).not.toHaveBeenCalled();
     });
   });
 
@@ -911,10 +960,23 @@ describe('FormDefinitionService', () => {
       expect(result.OID).toBe(999);
     });
 
-    it('should set Rules to rulesTabData or empty string when null', () => {
+    it('should set Rules to an empty array when rulesTabData is null', () => {
       const form = makeForm('Risk');
       const result = service.saveFocusDefinition(mockTheData, form, null);
-      expect(result.Rules as any).toBe('');
+      expect(result.Rules as any).toEqual([]);
+    });
+
+    it('should set Rules to an empty array when rulesTabData is an empty array', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Rules as any).toEqual([]);
+    });
+
+    it('should pass rulesTabData through when it has entries', () => {
+      const form = makeForm('Risk');
+      const rules = [{ ruleId: 1 }] as any;
+      const result = service.saveFocusDefinition(mockTheData, form, rules);
+      expect(result.Rules as any).toBe(rules);
     });
   });
 
@@ -985,6 +1047,170 @@ describe('FormDefinitionService', () => {
     it('should include the RDE_Mandatory_Start prefix', () => {
       const result = service.setValidationMessage(['FieldX']);
       expect(result).toContain(validationMessage.RDE_Mandatory_Start);
+    });
+  });
+
+  // ─── stale definition tracking ─────────────────────────────────────────────
+
+  /**
+   * The cross-pill invalidation set. It lives here rather than on the listing component because a
+   * pill switch destroys that component, so it cannot be subscribed at the moment an editor pill
+   * saves or deletes — it can only read durable state when it is rebuilt.
+   */
+  describe('stale definition tracking', () => {
+    it('reports an unknown OID as fresh', () => {
+      expect(service.isDefinitionStale(5)).toBeFalse();
+    });
+
+    it('markDefinitionStale flags the OID', () => {
+      service.markDefinitionStale(5);
+      expect(service.isDefinitionStale(5)).toBeTrue();
+    });
+
+    it('ignores a non-positive OID — a negative FormOID is a new-definition pill slot, never a listed row', () => {
+      service.markDefinitionStale(-3);
+      service.markDefinitionStale(0);
+      expect(service.isDefinitionStale(-3)).toBeFalse();
+      expect(service.isDefinitionStale(0)).toBeFalse();
+    });
+
+    it('clearStaleDefinitions drops every marker', () => {
+      service.markDefinitionStale(5);
+      service.markDefinitionStale(6);
+      service.clearStaleDefinitions();
+      expect(service.isDefinitionStale(5)).toBeFalse();
+      expect(service.isDefinitionStale(6)).toBeFalse();
+    });
+
+    it('notifyDefinitionUpdated both flags the OID and emits the payload', () => {
+      const payloads = [];
+      service.definitionUpdated$.subscribe((payload) => payloads.push(payload));
+
+      service.notifyDefinitionUpdated({ oid: 7, name: 'STUDY A', draft: true, type: 'Process' });
+
+      expect(service.isDefinitionStale(7)).toBeTrue();
+      expect(payloads).toEqual([{ oid: 7, name: 'STUDY A', draft: true, type: 'Process' }]);
+    });
+  });
+
+  // ─── COVERAGE GAP TESTS ────────────────────────────────────────────────────
+
+  describe('COVERAGE GAPS', () => {
+    // Line 122 partial: || {} default when JSON.parse returns null
+    it('ResponseType uses || {} default when cached value is null', () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue('null');
+      spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: ['X'] } }) as any);
+      service.ResponseType(MidasFunctions.FD);
+      // JSON.parse('null') → null, then || {} gives {}, so responseType[FD] is undefined → fetch runs
+      expect(service.getResponseType).toHaveBeenCalled();
+    });
+
+    // Line 292 partial: else branch when LocationToStore populated but isSelectedMemberOfIsGrid false
+    it('validateMemberOfList filters non-GRID items from saved field', () => {
+      const fieldData = [
+        { Criteria: 'TextItem', ResponseValidation: { Name: 'TEXT' } },
+        { Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } },
+      ];
+      const rowData = { value: { LocationToStore: 'loc', Criteria: 'SelfRef', MemberOf: { Name: 'GridItem' } } };
+      const result = service.validateMemberOfList(rowData, ['TextItem', 'GridItem', 'SelfRef'], fieldData) as unknown as string[];
+      // For saved field, filter checks isSelectedMemberOfIsGrid per item:
+      // GridItem → true → return data === MemberOf.Name → 'GridItem' === 'GridItem' → true (included)
+      // TextItem → false → else branch → return data !== Criteria → 'TextItem' !== 'SelfRef' → true
+      // SelfRef → false → else → 'SelfRef' !== 'SelfRef' → false (excluded)
+      expect(result).toContain('GridItem');
+      expect(result).toContain('TextItem');
+      expect(result).not.toContain('SelfRef');
+    });
+
+    // Line 294 uncovered + partial: MemberOf is null so ?.Name returns undefined
+    it('validateMemberOfList handles null MemberOf in saved field', () => {
+      const fieldData = [{ Criteria: 'Grid1', ResponseValidation: { Name: 'GRID' } }];
+      const rowData = { value: { LocationToStore: 'saved', Criteria: 'Field1', MemberOf: null } };
+      const result = service.validateMemberOfList(rowData, ['Grid1', 'Field1'], fieldData) as unknown as string[];
+      // MemberOf is null → line 294: data === null?.Name → data === undefined → always false
+      // So GRID items get filtered out, non-GRID items go to else branch
+      expect(result).not.toContain('Field1');
+    });
+
+    // Line 338 partial: memberList?.filter when memberList is null
+    it('extractDataFromTheList handles null memberList', () => {
+      const selectedRowData = { value: { Criteria: 'X' } };
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, null, [], false);
+      // memberList?.filter returns undefined when memberList is null
+      expect(result).toBeUndefined();
+    });
+
+    // Line 410 partial: || operator — second condition matches when first doesn't
+    it('getResponseTypeSubtabConfig matches on functionCode when formDefinitionType differs', () => {
+      // `formDefinitionType` matches no entry in responseTypeSubtabMap, so the config can only be
+      // resolved by the second half of the `||` — the functionCode arm. 'ESD' is the User Field
+      // Definition entry, and it is not 'FD', so the trailing FocusSubTabPatient override stays off.
+      service.formDefinitionType = 'NoSuchType';
+      const result = service.getResponseTypeSubtabConfig('ESD', false);
+      expect(result).toBe(responseTypeSubTabCommonConfig.FieldSubTabsUFD);
+    });
+
+    // Line 411 uncovered: forEach body executes but if condition never true
+    it('getResponseTypeSubtabConfig when no mapItem matches and not RDE/FD', () => {
+      service.formDefinitionType = 'NonExistent';
+      const result = service.getResponseTypeSubtabConfig('UNKNOWN', false);
+      // forEach runs, if never true, subTabData stays {}, isRDE false so no override, FD check false
+      expect(result).toEqual({});
+    });
+  });
+
+  // =========================================================================
+  // Focus condition API wrappers
+  // =========================================================================
+
+  describe('Focus condition API wrappers', () => {
+    it('buildUserFormDefnCondDict should delegate to focusService', () => {
+      const body = { Name: 'TestDef' } as any;
+      focusServiceSpy.buildUserFormDefnCondDict.and.returnValue(of(42) as any);
+      let result: number | undefined;
+      service.buildUserFormDefnCondDict(body).subscribe((v) => (result = v));
+      expect(focusServiceSpy.buildUserFormDefnCondDict).toHaveBeenCalledWith(body);
+      expect(result).toBe(42);
+    });
+
+    it('getUserFormDefnCondDBFields should pass destructured params', () => {
+      const body = { Name: 'TestDef', Origin: 'Focus' as any, Type: 'Focus' as any, StandardFileNumber: '0' } as any;
+      focusServiceSpy.getUserFormDefnCondDBFields.and.returnValue(of({ Dictionaries: [] } as any));
+      service.getUserFormDefnCondDBFields(body);
+      expect(focusServiceSpy.getUserFormDefnCondDBFields).toHaveBeenCalledWith('TestDef', 'Focus' as any, 'Focus' as any, '0');
+    });
+
+    it('getUserFormDefnActionAppVars should pass name', () => {
+      const body = { Name: 'TestDef' } as any;
+      focusServiceSpy.getUserFormDefnActionAppVars.and.returnValue(of({ AppVars: [] } as any));
+      service.getUserFormDefnActionAppVars(body);
+      expect(focusServiceSpy.getUserFormDefnActionAppVars).toHaveBeenCalledWith('TestDef');
+    });
+
+    it('getUserFormDefnConditionNew should delegate to focusService with fieldOID and workID', () => {
+      const mockResponse = {
+        FieldType: { OID: 0, Code: '', Name: 'SELECT SINGLE' },
+        Dictionary: 'Payer_31',
+      };
+      focusServiceSpy.getUserFormDefnConditionNew.and.returnValue(of(mockResponse as any));
+      let result: any;
+      service.getUserFormDefnConditionNew(50010, 99).subscribe((v) => (result = v));
+      expect(focusServiceSpy.getUserFormDefnConditionNew).toHaveBeenCalledWith(50010, 99);
+      expect(result.FieldType.Name).toBe('SELECT SINGLE');
+      expect(result.Dictionary).toBe('Payer_31');
+    });
+
+    it('getUserFormDefnConditionNew should handle SET response with SetItems', () => {
+      const mockResponse = {
+        FieldType: { OID: 0, Code: '', Name: 'SET' },
+        Dictionary: null,
+        SetItems: [{ ExternalValue: 'FEMALE', InternalValue: 'F' }],
+      };
+      focusServiceSpy.getUserFormDefnConditionNew.and.returnValue(of(mockResponse as any));
+      let result: any;
+      service.getUserFormDefnConditionNew(50020, 99).subscribe((v) => (result = v));
+      expect(result.FieldType.Name).toBe('SET');
+      expect(result.SetItems.length).toBe(1);
     });
   });
 });

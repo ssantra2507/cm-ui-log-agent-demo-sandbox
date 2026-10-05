@@ -1,0 +1,272 @@
+<div class="cm-fd-logic">
+  <!-- ---------------------------------------------------------------- WHEN -->
+  <!-- No "If" heading: the condition section is headed by the first condition's "When" label (rendered by
+       cm-fd-logic-group, matching the Focus Study prototype). A separate "If" subhead read as a second,
+       redundant header stacked above "When" — the rule reads "When … Then", not "If / When … Then". -->
+  <section class="cm-fd-logic-section" id="cm-fd-if-section">
+    @if (applyAlways) {
+      <!-- `Apply Always` means the rule fires unconditionally, so legacy skips the condition check
+           entirely. Saying so is better than showing an empty condition list that looks broken. -->
+      <p class="cm-fd-note">
+        This rule always applies, so no conditions are evaluated. Clear <strong>Always Apply</strong> to add
+        conditions.
+      </p>
+    } @else {
+      <cm-fd-logic-group
+        [attr.data-testid]="testIds.logicGroup"
+        [group]="rootCondition"
+        [criteria]="criteria"
+        [eventType]="eventType"
+        [readOnly]="readOnly"
+        groupId="cm-fd-root"
+        (treeChanged)="treeChanged.emit()"
+      ></cm-fd-logic-group>
+    }
+  </section>
+
+  <!-- ---------------------------------------------------------------- THEN -->
+  <section class="cm-fd-logic-section" id="cm-fd-then-section">
+    <!-- Edit mode keeps the "Then" subhead above the card (alongside the "When" label above the condition
+         cards). In read-only the label moves *inside* the card as a left-aligned label beside an inner chip
+         box, so "Then <action> <fields>" reads within one box — matching the prototype's ViewMode. -->
+    @if (!readOnly) {
+      <h3 class="cm-fd-subhead">Then</h3>
+    }
+
+    <div class="cm-fd-action-card" [class.cm-fd-action-card--view]="readOnly" [formGroup]="actionGroup">
+      @if (readOnly) {
+        <div class="cm-fd-then-row">
+          <span class="cm-fd-then-label">Then</span>
+          <div class="cm-fd-action-summary">
+            <cm-fd-logic-pill [attr.data-testid]="testIds.actionPill" [text]="actionLabel" treatment="field"></cm-fd-logic-pill>
+
+          @if (isFieldListAction) {
+            @for (name of actionFieldPills; track $index) {
+              <!-- A Focus-field reference — teal, per the pill spec (only literals/values are grey). -->
+              <cm-fd-logic-pill [attr.data-testid]="testIds.fieldPill + '-' + $index" [text]="name" treatment="field"></cm-fd-logic-pill>
+            }
+          }
+          @if (isMessageAction && actionGroup?.get('Message')?.value) {
+            <cm-fd-logic-pill [attr.data-testid]="testIds.messagePill" [text]="actionGroup?.get('Message')?.value" treatment="value"></cm-fd-logic-pill>
+          }
+          @if (isSetValueAction) {
+            <!-- Set Value's target is a Focus-field reference — teal; its literal value below stays grey.
+                 Read from `FieldIDs[0]` (via `setValueFieldTerm`), the slot legacy actually persists. -->
+            <cm-fd-logic-pill
+              [attr.data-testid]="testIds.setValueFieldPill"
+              [text]="setValueFieldTerm.Name || ''"
+              treatment="field"
+            ></cm-fd-logic-pill>
+            <span class="cm-fd-action-operator-text">to</span>
+            <cm-fd-logic-pill [attr.data-testid]="testIds.setValuePill" [text]="setValueDisplay" treatment="value"></cm-fd-logic-pill>
+          }
+          </div>
+        </div>
+      } @else {
+        <div class="cm-fd-action-row">
+          <div class="cm-fd-action-type">
+            <label class="cm-fd-label req_field" for="cm-fd-action-type">Action</label>
+            <cm-staticdropdown
+              Id="cm-fd-action-type"
+              [optionList]="actionOptions"
+              [value]="selectedAction"
+              [Isdisabled]="readOnly ? true : null"
+              [showClear]="false"
+              [className]="actionMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
+              (dropdownValueChanged)="onActionChange($event.detail)"
+            ></cm-staticdropdown>
+            @if (actionMissing && actionGroup?.get('Action')?.touched) {
+              <span class="d-block hasTexError text-invalid">Required</span>
+            }
+          </div>
+
+          @if (isFieldListAction) {
+            <div class="cm-fd-action-payload">
+              <label class="cm-fd-label req_field" for="cm-fd-action-fields">Fields</label>
+              <!-- Dictionary control fed from a LOCAL data source (the definition's own criteria), not a
+                   dropdown — legacy `dicActionField.UseLocalDataSource = True`. The selected field shows
+                   inside the input (single target field, held as `FieldIDs[0]`). -->
+              <div class="form-icon-wrapper">
+                <cm-dictionarylocal
+                  id="cm-fd-action-fields"
+                  [dictdata]="actionFieldDict"
+                  [forceLocalLookup]="true"
+                  [displayFields]="['Name']"
+                  fieldLabelText="Fields"
+                  [value]="actionFieldTerm"
+                  [readonly]="readOnly"
+                  [cmclass]="!fieldIds?.length && rule?.get('Actions')?.touched ? 'form-icon-field-invalid' : ''"
+                  (changed)="onActionFieldChange($event)"
+                ></cm-dictionarylocal>
+              </div>
+
+              @if (!fieldIds?.length && rule?.get('Actions')?.touched) {
+                <span class="d-block hasTexError text-invalid">Required</span>
+              }
+            </div>
+          }
+
+          @if (isMessageAction) {
+            <div class="cm-fd-action-payload">
+              <label class="cm-fd-label req_field" for="cm-fd-action-message">Message</label>
+              <!-- Plain bounded text, not `cm-comment` (D-14): this string is rule metadata shown to the
+                   end user at save time, not clinical narrative, so it carries no comment security. -->
+              <cm-text
+                type="text"
+                formControlName="Message"
+                [attr.data-testid]="testIds.message"
+                [placeholder]="'Message'"
+                maxlength="240"
+                [showMaxLengthError]="false"
+                [setTooltip]="false"
+                class="inputstyle"
+                [Isdisabled]="readOnly ? true : null"
+                [cmclass]="!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched ? 'form-icon-field-invalid' : ''"
+              ></cm-text>
+              @if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
+                <span class="d-block hasTexError text-invalid">Required</span>
+              }
+            </div>
+          }
+
+          @if (isSetValueAction) {
+            <div class="cm-fd-action-payload">
+              <label class="cm-fd-label req_field" for="cm-fd-action-setfield">Focus field</label>
+              <div class="form-icon-wrapper">
+                <cm-dictionarylocal
+                  id="cm-fd-action-setfield"
+                  [dictdata]="actionFieldDict"
+                  [forceLocalLookup]="true"
+                  [displayFields]="['Name']"
+                  fieldLabelText="Focus field"
+                  [value]="setValueFieldTerm"
+                  [readonly]="readOnly"
+                  [cmclass]="!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                  (changed)="onSetValueFieldChange($event)"
+                ></cm-dictionarylocal>
+              </div>
+              @if (!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched) {
+                <span class="d-block hasTexError text-invalid">Required</span>
+              }
+
+              <!-- The asterisk is bound, not fixed: it has to agree with what Done actually enforces
+                   (`setValueValueRequired` is the one owner of that), or the form promises a mandatory field
+                   nothing checks — or worse, blocks Done on a field it never marked mandatory. -->
+              <label class="cm-fd-label mt-2" [class.req_field]="setValueValueRequired" for="cm-fd-action-setvalue"
+                >Value</label
+              >
+              @if (setValueHasFixedOptions) {
+                <cm-staticdropdown
+                  Id="cm-fd-action-setvalue"
+                  [optionList]="setValueFixedOptions"
+                  [value]="actionGroup?.get('Value')?.value"
+                  [Isdisabled]="readOnly ? true : null"
+                  [showClear]="true"
+                  [className]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
+                  (dropdownValueChanged)="actionGroup?.get('Value')?.setValue($event.detail ?? ''); rule?.markAsDirty(); treeChanged.emit()"
+                ></cm-staticdropdown>
+              } @else if (setValueUsesDictLookup) {
+                <!-- Multi Select focus field: a live dictionary lookup on the field's own dictionary —
+                     legacy `dicActionValue` (`UserFormDefinition.vb:13317-13339`), a single pick, mirroring
+                     the condition side's `'dictlookup'` case (`logic-block.component.html`). -->
+                <div class="form-icon-wrapper">
+                  <cm-dictionary
+                    id="cm-fd-action-setvalue"
+                    [dictionary]="setValueDictionary"
+                    [dictLookupID]="setValueDictLookupID"
+                    [displayFields]="['Name']"
+                    [dictDisplayFields]="'Name'"
+                    fieldLabelText="Value"
+                    [value]="actionGroup?.get('DictionaryTerm')?.value"
+                    [readonly]="readOnly"
+                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                    (changed)="onSetValueDictLookupChange($event)"
+                  ></cm-dictionary>
+                </div>
+              } @else if (setValueUsesLocalCodedList) {
+                <!-- RADIO GROUP focus field: the value is one of the field's own coded options, not free
+                     text — legacy renders `dicActionValue` with a local data source. Coded value round-trips
+                     through `DictionaryTerm.Code` (mirrors the condition side's `'dictionary'` value case). -->
+                <div class="form-icon-wrapper">
+                  <cm-dictionarylocal
+                    id="cm-fd-action-setvalue"
+                    [dictdata]="setValueCodedDict"
+                    [forceLocalLookup]="true"
+                    [displayFields]="['Name']"
+                    fieldLabelText="Value"
+                    [value]="setValueCodedTerm"
+                    [readonly]="readOnly"
+                    [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                    (changed)="onSetValueCodedChange($event)"
+                  ></cm-dictionarylocal>
+                </div>
+              } @else if (setValueUsesDictionaryLookup) {
+                <!-- SELECT-family focus field (Select Single / Drop Down Single Select / Select Multiple):
+                     the value is PICKED from a dictionary, never typed — a free-text box here let a rule set
+                     a value the Focus form would reject. The pick round-trips through `DictionaryTerm`
+                     (never `Value`); see `onSetValueDictChange`. -->
+                @if (setValueUsesSubCriteriaList) {
+                  <!-- The field declares SubCriteria — a defined subset of its dictionary — so the picker is a
+                       LOCAL list of exactly those terms: legacy `ValueObj.UseSubCriteriaList = True` /
+                       `dicActionValue.UseLocalDataSource = True` (:11936-11958, :13323-13329). -->
+                  <div class="form-icon-wrapper">
+                    <cm-dictionarylocal
+                      id="cm-fd-action-setvalue"
+                      [dictdata]="setValueSubCriteriaDict"
+                      [forceLocalLookup]="true"
+                      [displayFields]="['Name']"
+                      fieldLabelText="Value"
+                      lookuptitle="FieldValues"
+                      [value]="setValueDictTerm"
+                      [readonly]="readOnly"
+                      [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                      (changed)="onSetValueDictChange($event)"
+                    ></cm-dictionarylocal>
+                  </div>
+                } @else {
+                  <!-- No SubCriteria declared: the field is unrestricted, so the value comes from a live
+                       lookup on the FIELD'S OWN dictionary — legacy `dicActionValue.Dictionary =
+                       ValueObj.Dictionary` / `.DictLookupID = ValueObj.LookupID` (:13327-13334).
+                       No `dictDisplayFields` override — that would make the server return only the
+                       Description column and strip Code from the lookup modal. -->
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      id="cm-fd-action-setvalue"
+                      [dictionary]="setValueDictionary"
+                      [dictLookupID]="setValueDictLookupID"
+                      [displayFields]="['Name']"
+                      fieldLabelText="Value"
+                      [value]="setValueDictTerm"
+                      [readonly]="readOnly"
+                      [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                      (changed)="onSetValueDictChange($event)"
+                    ></cm-dictionary>
+                  </div>
+                }
+              } @else {
+                <cm-text
+                  type="text"
+                  formControlName="Value"
+                  [attr.data-testid]="testIds.value"
+                  [placeholder]="'Value'"
+                  maxlength="240"
+                  [showMaxLengthError]="false"
+                  [setTooltip]="false"
+                  class="inputstyle"
+                  [Isdisabled]="readOnly ? true : null"
+                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                ></cm-text>
+              }
+              <!-- Inline (beside the control), not the builder's top banner: the mandatory-value message
+                   belongs next to the Value field. The builder suppresses it from the banner (see
+                   `RuleBuilderComponent.bannerMessageFor`). -->
+              @if (setValueValueMissing && actionGroup?.get('Action')?.touched) {
+                <span class="d-block hasTexError text-invalid">Required</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</div>

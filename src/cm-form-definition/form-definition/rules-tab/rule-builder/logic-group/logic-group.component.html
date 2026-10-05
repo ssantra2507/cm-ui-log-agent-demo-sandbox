@@ -1,0 +1,211 @@
+<!-- The root group renders as a bare list (no card, no header) — it is a persistence artefact, not
+     something the user created, so giving it group chrome would invite them to delete or rename it. -->
+<ng-container
+  [ngTemplateOutlet]="groupBody"
+  [ngTemplateOutletContext]="{ node: group, path: groupId, depth: 0 }"
+></ng-container>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<!-- Recursive body: the children of one group. Prototype parity — each child is a card with the       -->
+<!-- AND/OR segmented control above every non-first item, a left drag-handle strip and a right kebab.   -->
+<!-- The whole sibling set is one CDK drop-list so conditions reorder by drag (D-16 is preserved:       -->
+<!-- reorder is presentation of positional evaluation order, never a connective change).                -->
+<!-- ------------------------------------------------------------------------------------------- -->
+<ng-template #groupBody let-node="node" let-path="path" let-depth="depth">
+  <div
+    class="cm-fd-group-body"
+    cdkDropList
+    [cdkDropListDisabled]="readOnly"
+    (cdkDropListDropped)="dropCondition(node, $event)"
+  >
+    @for (child of conditionsOf(node)?.controls; track $index) {
+      <div class="cm-fd-node" cdkDrag [cdkDragDisabled]="readOnly">
+        @if ($index > 0) {
+          <!-- Connective above each non-first sibling (prototype's AND/OR segmented control). Only the
+               first connective is interactive; the rest re-read the same parent operator (D-16). -->
+          <div class="cm-fd-operator-col">
+            <cm-fd-logic-operator
+              [attr.data-testid]="testIds.operator + '-' + $index"
+              [operator]="logicalOperatorOf(node)"
+              [interactive]="$index === 1 && !readOnly"
+              [disabled]="readOnly"
+              (operatorChange)="setLogicalOperator(node, $event)"
+            ></cm-fd-logic-operator>
+          </div>
+        } @else if (depth === 0 && !readOnly) {
+          <!-- First condition of the whole rule reads "When", matching the Focus Study prototype. In edit
+               mode the label sits above the card (alongside the AND/OR connectives). In read-only the label
+               moves *inside* the card, inline before the field pill (passed as `leadingLabel` below), so the
+               summary reads "When <field> <op> <value>" within one box — matching the prototype's ViewMode. -->
+          <div class="cm-fd-when-label">When</div>
+        }
+
+        @if (isGroupNode(child)) {
+          <ng-container
+            [ngTemplateOutlet]="groupCard"
+            [ngTemplateOutletContext]="{
+              node: child,
+              parent: node,
+              index: $index,
+              path: path + '-g' + $index,
+              depth: depth + 1
+            }"
+          ></ng-container>
+        } @else {
+          <!-- Leaf condition card: drag-handle strip | inner content | kebab strip. -->
+          <div class="cm-fd-block">
+            @if (!readOnly) {
+              <span class="cm-fd-drag-strip" cdkDragHandle aria-label="Drag to reorder condition">
+                <i class="si-grip-vertical si-sm"></i>
+              </span>
+            }
+
+            <cm-fd-logic-block
+              class="cm-fd-block-body"
+              [attr.data-testid]="testIds.logicBlock + '-' + $index"
+              [condition]="child"
+              [criteria]="criteria"
+              [eventType]="eventType"
+              [readOnly]="readOnly"
+              [leadingLabel]="readOnly && depth === 0 && $index === 0 ? 'When' : ''"
+              [blockId]="path + '-c' + $index"
+            ></cm-fd-logic-block>
+
+            @if (!readOnly) {
+              <span class="cm-fd-menu-strip">
+                <!-- Direct `sympl-contextual-menu` (not `sympl-quick-menu`): the wrapper never forwards
+                     `directional-hint` to its inner menu, so the dropdown always fell back to `bottom-start`
+                     (left-aligned, opening rightwards) and ran off the right edge for this far-right kebab.
+                     Using the contextual menu directly lets us right-align it (`bottom-end`) so it opens
+                     leftwards and its right border stays inside the screen. -->
+                <button
+                  #condMenuBtn
+                  type="button"
+                  class="cm-fd-icon-btn"
+                  aria-label="Condition actions"
+                  aria-haspopup="true"
+                  [attr.data-testid]="testIds.conditionActionsBtn + '-' + $index"
+                  (click)="condMenu.toggle()"
+                >
+                  <i class="si-more-horizontal si-sm"></i>
+                </button>
+                <sympl-contextual-menu
+                  #condMenu
+                  aria-label="Condition actions"
+                  [attr.data-testid]="testIds.conditionActions + '-' + $index"
+                  [items]="conditionMenuItems(conditionsOf(node)?.length > 1 || depth > 0)"
+                  directional-hint="bottom-end"
+                  [target]="condMenuBtn"
+                  (selected)="onConditionMenu(node, $index, $event.detail)"
+                ></sympl-contextual-menu>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Root group (depth 0) owns no add buttons here — the builder header's `Add condition` /
+         `Add grouping` act on it. Nested groups keep their own, so a child can be added to the group
+         it belongs to. -->
+    @if (!readOnly && depth > 0) {
+      <div class="cm-fd-group-add">
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Add condition"
+          icon="si-plus-circle"
+          [attr.data-testid]="testIds.addConditionBtn"
+          (click)="addCondition(node)"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Add group"
+          icon="si-plus-circle"
+          [attr.data-testid]="testIds.addGroupBtn"
+          (click)="addGroup(node)"
+        ></sympl-secondary-button>
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<!-- A nested group: header (drag handle, name, collapse, delete) + its recursive body.           -->
+<!-- ------------------------------------------------------------------------------------------- -->
+<ng-template #groupCard let-node="node" let-parent="parent" let-index="index" let-path="path" let-depth="depth">
+  <div class="cm-fd-group-card" [id]="path" [formGroup]="node">
+    <div class="cm-fd-group-header">
+      @if (!readOnly) {
+        <span class="cm-fd-group-drag" cdkDragHandle aria-label="Drag to reorder group">
+          <i class="si-grip-vertical si-sm"></i>
+        </span>
+      }
+
+      <button
+        type="button"
+        class="cm-fd-icon-btn"
+        [attr.aria-expanded]="isExpanded(node)"
+        [attr.aria-label]="(isExpanded(node) ? 'Collapse ' : 'Expand ') + groupNameOf(node)"
+        [disabled]="isExpanded(node) && !canCollapse(node)"
+        [attr.title]="isExpanded(node) && !canCollapse(node) ? 'Fix the invalid fields in this group before collapsing it' : null"
+        [attr.data-testid]="testIds.expandBtn + '-' + index"
+        (click)="toggleExpand(node, $event)"
+      >
+        <i class="si-sm"  [ngClass]="isExpanded(node) ? 'si-chevron-down' : 'si-chevron-right'"></i>
+      </button>
+
+      @if (readOnly) {
+        <span class="cm-fd-group-name">{{ groupNameOf(node) }}</span>
+      } @else {
+        <div class="d-flex flex-column cm-fd-group-name-field">
+          <cm-text
+            type="text"
+            formControlName="GroupName"
+            [attr.data-testid]="testIds.groupName + '-' + index"
+            [placeholder]="'Group name'"
+            maxlength="100"
+            [showMaxLengthError]="false"
+            [setTooltip]="false"
+            class="inputstyle cm-fd-group-name-input"
+            [cmclass]="node.get('GroupName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          <!-- `noInvalidCacheCharacters()` on GroupName (rules-tab.service) flags ~ ^ \ — surface it. -->
+          @if (node.get('GroupName')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(node.get('GroupName')) }}</span>
+          }
+        </div>
+      }
+
+      <!-- Collapsed groups must still say what is inside them: a collapsed node with no summary is a
+           rule the user cannot review without re-expanding every branch. -->
+      @if (!isExpanded(node)) {
+        <cm-fd-logic-pill [attr.data-testid]="testIds.childCountPill + '-' + index" [text]="childCountLabel(node)" treatment="value" [showTooltip]="false"></cm-fd-logic-pill>
+      }
+
+      <span class="cm-fd-group-header-spacer"></span>
+
+      @if (!readOnly) {
+        <button
+          type="button"
+          class="cm-fd-icon-btn"
+          aria-label="Delete group"
+          tooltip="Delete group"
+          container="body"
+          [attr.data-testid]="testIds.deleteGroupBtn + '-' + index"
+          (click)="removeAt(parent, index)"
+        >
+          <i class="si-trash-2 si-sm"></i>
+        </button>
+      }
+    </div>
+
+    @if (isExpanded(node)) {
+      <ng-container
+        [ngTemplateOutlet]="groupBody"
+        [ngTemplateOutletContext]="{ node: node, path: path, depth: depth }"
+      ></ng-container>
+    }
+  </div>
+</ng-template>

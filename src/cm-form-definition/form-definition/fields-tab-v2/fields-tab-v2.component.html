@@ -1,0 +1,336 @@
+
+<div class="fields-tab-v2" [class.fields-tab-v2--empty]="hasNoFields()">
+
+  <dx-data-grid
+    id="tblFieldsTabV2"
+    class="fields-tab-v2__grid"
+    [height]="hasNoFields() ? 'auto' : '100%'"
+    [dataSource]="rows()"
+    keyExpr="__gridRowKey"
+    [showBorders]="true"
+    [showRowLines]="true"
+    [showColumnLines]="false"
+    [hoverStateEnabled]="true"
+    [columnAutoWidth]="false"
+    [wordWrapEnabled]="false"
+    [noDataText]="''"
+    [rowDragging]="rowDragging"
+    (onInitialized)="onGridInitialized($event)"
+    (onSelectionChanged)="onSelectionChanged($event)"
+    (onRowExpanding)="onRowExpanding($event)"
+    (onRowExpanded)="onRowExpanded($event)"
+    (onRowCollapsing)="onRowCollapsing($event)"
+    (onRowCollapsed)="onRowCollapsed($event)"
+    (onRowPrepared)="onRowPrepared($event)"
+  >
+
+    <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
+
+    <dxo-paging [enabled]="false"></dxo-paging>
+    <dxo-pager [visible]="false"></dxo-pager>
+
+    <dxo-load-panel [enabled]="false"></dxo-load-panel>
+    <dxo-selection mode="single"></dxo-selection>
+
+    <dxo-master-detail [enabled]="true" template="fieldConfig"></dxo-master-detail>
+
+    <dxi-column caption="" cellTemplate="dragCell" [width]="32" [allowResizing]="false"></dxi-column>
+
+    <dxi-column
+      caption="Field Name"
+      cellTemplate="nameCell"
+      headerCellTemplate="requiredHeader"
+      [minWidth]="180"
+      [width]="'29%'"
+    ></dxi-column>
+    <dxi-column
+      caption="Response Type"
+      cellTemplate="responseCell"
+      headerCellTemplate="requiredHeader"
+      [minWidth]="160"
+      [width]="'28%'"
+    ></dxi-column>
+    <dxi-column caption="Active" cellTemplate="activeCell" [width]="72" alignment="center"></dxi-column>
+    <!-- Legacy calls this Mandatory; the redesign labels it Required. Same persisted control. -->
+    <dxi-column caption="Required" cellTemplate="requiredCell" [width]="84" alignment="center"></dxi-column>
+    <dxi-column
+      caption="Member Of"
+      cellTemplate="memberCell"
+      headerCellTemplate="memberHeader"
+      [minWidth]="160"
+      [width]="'28%'"
+    ></dxi-column>
+ 
+    <dxi-column caption="" cellTemplate="actionsCell" [width]="56" alignment="right"></dxi-column>
+
+    <div *dxTemplate="let cell of 'dragCell'" class="fields-tab-v2__cell fields-tab-v2__drag">
+ 
+      <!-- The open-config row keeps its grip, greyed out; without the handle class it cannot start a drag. -->
+      @if (isConfigOpen(cell.data) && !isRowLocked(cell.data)) {
+      <i class="si-grip-vertical fields-tab-v2__drag-handle--disabled" aria-hidden="true"></i>
+      } @else if (!isRowReadOnly(cell.data)) {
+      <i class="si-grip-vertical fields-tab-v2__drag-handle" aria-hidden="true"></i>
+      }
+    </div>
+
+   
+    <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--name">
+      <div class="fields-tab-v2__cell-main">
+        @if (isNameActive(cell.data)) {
+        <!-- cm-text (Alloy) instead of dx-text-box, matching the Rules tab's Rule Name cell. The row
+             FormGroup stays the source of truth (formControlName); focusin/focusout are native bubbling
+             events off the inner input, so the snapshot + duplicate/rename commit fire reliably. -->
+        <cm-text
+          type="text"
+          formControlName="Criteria"
+          [placeholder]="'Field name'"
+          maxlength="80"
+          minlength="1"
+          required="true"
+          [showMaxLengthError]="false"
+          [setTooltip]="false"
+          class="fields-tab-v2__input"
+          [id]="'fieldsV2Name' + cell.rowIndex"
+          [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
+          [readonly]="isFieldNameLocked(cell.data)"
+          [cmclass]="cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data) ? 'form-icon-field-invalid' : ''"
+          (focusin)="onFieldNameFocus(cell.data)"
+          (focusout)="onFieldNameChange(cell.data)"
+          (keyPressed)="blockInvalidFieldNameKeys($event)"
+          (input)="stripInvalidFieldNameChars(cell.data)"
+        ></cm-text>
+        } @else {
+
+        <span
+          class="fields-tab-v2__value"
+          [class.alloylink]="cell.data?.get('Criteria')?.valid"
+          [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
+          [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('Criteria')?.value"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('Criteria')?.value }}</span
+        >
+        }
+      </div>
+      <!-- Gated on `touched`, like the Response Type error below and the `.invalid-row` tint in
+           `onRowPrepared`: a row added by Add to Row / Add to Bottom starts empty and therefore invalid,
+           and an ungated error printed this line on a row the user had not typed in yet — which also grew
+           that row taller than every other one, because the error line is exactly what takes a `td` past
+           its 3.375rem minimum. `UIControlComponent.runChange` calls `onTouchedFn` on every edit and
+           `revealInvalidRows` marks the row touched on a save attempt, so the error still appears the
+           moment it is the user's problem: they cleared the name, or they tried to save without one. -->
+      @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
+      <span class="fields-tab-v2__error">Field name must be unique.</span>
+      } @else if (cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] && isFieldNameTouched(cell.data)) {
+      <!-- A disallowed character (` ~ \ | ^) — surface the real reason rather than "Required" (CF-021). -->
+      <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] }}</span>
+      } @else if (cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] && isFieldNameTouched(cell.data)) {
+      <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] }}</span>
+      } @else if (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data)) {
+      <span class="fields-tab-v2__error">Required</span>
+      }
+    </div>
+
+    <!-- The red asterisk is CSS rather than part of the caption, matching `.required-table-header-col`. -->
+    <div *dxTemplate="let info of 'requiredHeader'" class="fields-tab-v2__header-required">
+      {{ info.column.caption }}
+    </div>
+
+    <div *dxTemplate="let info of 'memberHeader'" class="fields-tab-v2__header-hint">
+      <span>Member Of</span>
+      <sympl-icon name="si-info-square" size="sm" class="clickable">
+        <sympl-tooltip
+          text="Select a GRID, GROUP, or TAB container to group related fields"
+        ></sympl-tooltip>
+      </sympl-icon>
+    </div>
+
+    <div *dxTemplate="let cell of 'responseCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
+      <div class="fields-tab-v2__cell-main">
+        @if (isRowActive(cell.data)) {
+        <!-- cm-staticdropdown (Alloy sympl-dropdown) instead of dx-select-box, matching the Rules tab's
+             Apply Rule cell. Not a ControlValueAccessor: bound with [value]/(dropdownValueChanged) and the
+             pick is written onto ResponseValidation.Name by onResponseTypeChange. -->
+        <cm-staticdropdown
+          [Id]="'fieldsV2Response' + cell.rowIndex"
+          class="fields-tab-v2__select"
+          [optionList]="responseTypeItemsFor(cell.data)"
+          [value]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+          [Isdisabled]="isResponseTypeLocked(cell.data) ? true : null"
+          [searchable]="true"
+          [showClear]="false"
+          [className]="cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched ? 'form-icon-field-invalid' : ''"
+          [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+          (dropdownValueChanged)="onResponseTypeChange(cell.data, $event.detail)"
+        ></cm-staticdropdown>
+        } @else {
+
+        <span
+          class="fields-tab-v2__value fields-tab-v2__value--text"
+          [attr.data-testid]="'fields-tab-v2-response-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('ResponseValidation')?.get('Name')?.value"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('ResponseValidation')?.get('Name')?.value }}</span
+        >
+        }
+      </div>
+      @if (cell.data?.get('ResponseValidation')?.get('Name')?.invalid && cell.data?.touched) {
+      <span class="fields-tab-v2__error">Required</span>
+      }
+    </div>
+    <!-- Active. `sympl-check-box` instead of dx-check-box, matching the Rules tab. Bound with `[value]` +
+         `(symplvalue)` (not formControlName) because toggling Active cascades enablement across the sibling
+         rows — the change has to be applied and then propagated, exactly the vetoable pattern the Rules tab
+         uses for Always Apply. `onActiveChange` writes the value and re-runs enablement; its echo guard
+         swallows the `[value]` re-sync the row re-render emits. `[disabled]` also honours the control's own
+         disabled state, since a member of a deactivated container has its Active control disabled. -->
+    <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
+      <div class="fields-tab-v2__cell-main">
+        <sympl-check-box
+          class="fields-tab-v2__checkbox"
+          [value]="!!cell.data?.get('Active')?.value"
+          [disabled]="isRowReadOnly(cell.data) || cell.data?.get('Active')?.disabled"
+          aria-label="Active"
+          [attr.data-testid]="'fields-tab-v2-active-' + cell.rowIndex"
+          (symplvalue)="onActiveChange(cell.data, $event.detail)"
+        ></sympl-check-box>
+      </div>
+    </div>
+
+    <!-- Required (legacy Mandatory). No cross-row side effect, so a plain CVA `formControlName` like the
+         Rules tab's Active cell; `(symplvalue)` only flags the row edited. -->
+    <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
+      <div class="fields-tab-v2__cell-main">
+        <sympl-check-box
+          class="fields-tab-v2__checkbox"
+          formControlName="Mandatory"
+          [disabled]="isRequiredLocked(cell.data)"
+          aria-label="Required"
+          [attr.data-testid]="'fields-tab-v2-required-' + cell.rowIndex"
+          (symplvalue)="markRowEdited(cell.data)"
+        ></sympl-check-box>
+      </div>
+    </div>
+
+    <div *dxTemplate="let cell of 'memberCell'" [formGroup]="cell.data" class="fields-tab-v2__cell fields-tab-v2__cell--select">
+      <div class="fields-tab-v2__cell-main">
+        @if (isRowActive(cell.data)) {
+        <!-- cm-staticdropdown (Alloy sympl-dropdown) instead of dx-select-box, matching the Rules tab.
+             show-clear is on so a member can be un-set; onMemberOfChange writes the pick onto MemberOf.Name. -->
+        <cm-staticdropdown
+          [Id]="'fieldsV2Member' + cell.rowIndex"
+          class="fields-tab-v2__select"
+          [optionList]="memberOfItemsFor(cell.data)"
+          [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
+          [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value) ? true : null"
+          [searchable]="true"
+          [showClear]="true"
+          [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+          (dropdownValueChanged)="onMemberOfChange(cell.data, $event.detail)"
+        ></cm-staticdropdown>
+        } @else {
+        <span
+          class="fields-tab-v2__value fields-tab-v2__value--text"
+          [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
+          [tooltip]="cell.data?.get('MemberOf')?.get('Name')?.value"
+          container="body"
+          [adaptivePosition]="false"
+          triggers="mouseenter:mouseleave"
+          >{{ cell.data?.get('MemberOf')?.get('Name')?.value }}</span
+        >
+        }
+      </div>
+    </div>
+
+    <div *dxTemplate="let cell of 'actionsCell'" class="fields-tab-v2__cell fields-tab-v2__actions">
+      @if (isConfigOpen(cell.data)) {
+      <!-- `toggleConfig` collapses an open row, so the close path is the one the menu's Customize item
+           already used — this button is a second way to reach it, not a second implementation.
+
+           The wrapper carries the tooltip rather than the button: a disabled button dispatches no
+           hover events, so a tooltip on the button itself would never open — and while the panel is
+           invalid the refusal is silent, making that tooltip the only explanation the user gets. -->
+      <span
+        class="fields-tab-v2__close"
+        [class.fields-tab-v2__close--blocked]="panelInvalid()"
+        [tooltip]="panelInvalid() ? 'Resolve the errors in this panel before closing it.' : ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        <sympl-icon-button
+          [id]="'fieldsV2RowClose' + cell.rowIndex"
+          icon="si-x"
+          size="sm"
+          type="button"
+          aria-label="Close customizations"
+          [disabled]="panelInvalid()"
+          [attr.aria-disabled]="panelInvalid()"
+          [attr.data-testid]="'fields-tab-v2-close-' + cell.rowIndex"
+          (click)="toggleConfig(cell.data)"
+        ></sympl-icon-button>
+      </span>
+      } @else {
+      <sympl-quick-menu
+        [id]="'fieldsV2RowMenu' + cell.rowIndex"
+        [items]="rowMenuItemsFor(cell.data)"
+        (selected)="onRowMenuSelected($event.detail, cell.data)"
+        [attr.data-testid]="'fields-tab-v2-menu-' + cell.rowIndex"
+      ></sympl-quick-menu>
+      }
+    </div>
+    <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">
+      @if (configReady()) {
+      <cm-app-response-type-subtab-config
+        [defGridRowData]="detail.data"
+        [isInquiryMode]="isInquiryMode()"
+        [index]="indexOf(detail.data)"
+        [selectedResponse]="detail.data?.get('ResponseValidation')?.get('Name')?.value"
+        [isMemberOfGrid]="isMemberOfGrid(detail.data)"
+        [attr.data-testid]="testIds.cmAppResponseTypeSubtabConfig"
+      ></cm-app-response-type-subtab-config>
+      }
+    </div>
+  </dx-data-grid>
+
+  @if (hasNoFields()) {
+  <div class="fields-tab-v2__empty" data-testid="fields-tab-v2-empty">
+    @if (hasOnlyInactiveFields()) {
+    <p class="fields-tab-v2__empty-text">
+      No active fields available.
+    </p>
+    } @else {
+    <p class="fields-tab-v2__empty-text">
+      No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
+    </p>
+    <!-- Inquiry mode can read the message but has nothing to act on. -->
+    @if (!isInquiryMode()) {
+    <div class="fields-tab-v2__empty-actions">
+      <sympl-secondary-button
+        id="fieldsV2CopyFields"
+        icon="si-copy"
+        text="Copy fields from"
+        size="sm"
+        type="button"
+        data-testid="fields-tab-v2-copy-fields"
+        (click)="openCopyFieldsLookup()"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        id="fieldsV2AddFirstRow"
+        icon="si-plus"
+        text="Add Row"
+        size="sm"
+        type="button"
+        data-testid="fields-tab-v2-add-row"
+        (click)="addRow()"
+      ></sympl-secondary-button>
+    </div>
+    }
+    }
+  </div>
+  }
+</div>
