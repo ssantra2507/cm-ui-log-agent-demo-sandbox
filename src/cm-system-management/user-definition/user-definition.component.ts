@@ -865,7 +865,7 @@ export class UserDefinitionComponent
     // Dashboards use the cached list from dashboard service (loaded at app startup), no API call needed
     // Loaded for BOTH contexts: User context uses it, Role context uses it (UserDefinition.vb:3092)
     const dashboards$ = of(
-      this.dashboardService.dashboards.map(
+      (this.dashboardService.dashboards ?? []).map(
         (d) =>
           ({
             OID: d.ID ?? 0,
