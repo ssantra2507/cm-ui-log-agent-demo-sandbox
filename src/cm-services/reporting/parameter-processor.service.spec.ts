@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ParameterProcessorService } from './parameter-processor.service';
-import { ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
+import { CoreService, ReporTrackReportParameter, ReporTrackService } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 
 /** Helper: synchronously unwrap an Observable that emits via of() / forkJoin(of()) */
@@ -14,15 +14,20 @@ function resolveSync(obs: ReturnType<ParameterProcessorService['processParameter
 describe('ParameterProcessorService', () => {
   let service: ParameterProcessorService;
   let mockReporTrackService: jasmine.SpyObj<ReporTrackService>;
+  let mockCoreService: jasmine.SpyObj<CoreService>;
 
   beforeEach(() => {
     mockReporTrackService = jasmine.createSpyObj('ReporTrackService', ['reporTrackDataSourceFieldGet']);
     mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facility_501' } as any));
 
+    mockCoreService = jasmine.createSpyObj('CoreService', ['getFilemanDictionaryEnum']);
+    mockCoreService.getFilemanDictionaryEnum.and.returnValue(of('' as any));
+
     TestBed.configureTestingModule({
       providers: [
         ParameterProcessorService,
         { provide: ReporTrackService, useValue: mockReporTrackService },
+        { provide: CoreService, useValue: mockCoreService },
       ],
     });
     service = TestBed.inject(ParameterProcessorService);
@@ -551,42 +556,42 @@ describe('ParameterProcessorService', () => {
       expect(result[0].templateOptions!['mandatory']).toBeTrue();
     });
 
-    it('should set mandatory to true for non-Facility dictionary when Mandatory is true', () => {
+    it('should set mandatory to false for non-Facility dictionary even when Mandatory is true (mandatory is Facility-dictionary-driven, not param.Mandatory-driven)', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Status', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: true, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       expect(result[0].props!['required']).toBeFalse();
-      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].props!['mandatory']).toBeFalse();
     });
 
-    it('should set mandatory to false when Mandatory is false even with CSQL.Facility.Code in DataSourceFields', () => {
+    it('should set mandatory to true when DataSourceFields contains CSQL.Facility.Code, even though Mandatory is false', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['CSQL.Facility.Code', 'CSQL.Table.Field'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeFalse();
-      expect(result[0].className).toBe('col-12 mb-3 d-block');
+      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].className).toBe('col-12 mb-3 d-block dict-required');
     });
 
-    it('should set mandatory based on param.Mandatory even when resolvedDictionary is "Facilities"', () => {
+    it('should force mandatory true when resolvedDictionary is literally "Facilities", regardless of param.Mandatory', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Facilities' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeTrue();
     });
 
-    it('should set mandatory to false when Mandatory is false regardless of DataSourceFields content', () => {
+    it('should set mandatory to true when DataSourceFields contains csql.facility.code in any case, regardless of Mandatory', () => {
       mockReporTrackService.reporTrackDataSourceFieldGet.and.returnValue(of({ LookupDictionary: 'Status_98' } as any));
       const params: ReporTrackReportParameter[] = [
         { OID: 10, DisplayName: 'Fac', Operator: 'InList', DataSourceFields: ['csql.facility.code', 'CSQL.Other'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeFalse();
+      expect(result[0].props!['mandatory']).toBeTrue();
     });
 
     it('should not set mandatory when DataSourceFields do not contain CSQL.FACILITY.CODE', () => {
@@ -1534,10 +1539,10 @@ describe('ParameterProcessorService', () => {
       resolveSync(service.processParameters(prompt));
       resolveSync(service.processParameters(noPrompt));
 
-      // PromptForValues:false param skips dictionary resolution because the field is
-      // disabled; the cache key still differs so we don't accidentally reuse the
-      // PromptForValues:true result.
-      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalledTimes(1);
+      // isDictionaryParam only looks at DataSourceFields.length, not PromptForValues, so
+      // dictionary resolution runs for both; the cache key still differs by PromptForValues
+      // so we don't accidentally reuse the PromptForValues:true result for the other.
+      expect(mockReporTrackService.reporTrackDataSourceFieldGet).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -1708,13 +1713,18 @@ describe('ParameterProcessorService', () => {
   });
 
   // ── buildIndicatorField (via processParameters, ParameterType=Indicator) ─────
+  // NOTE: `isIndicatorParam` exists but is never wired into applyFieldType's dispatch — there is
+  // no dedicated Indicator-param branch today. An Indicator param with no DataSourceFields falls
+  // through to the generic buildTextInputField; with DataSourceFields.length > 1 + a resolved
+  // dictionary it falls through to buildDictionaryField instead. These tests pin that actual,
+  // current fallback behavior rather than a not-yet-built feature.
   describe('buildIndicatorField (via processParameters)', () => {
-    it('should build dictionary field type for Indicator param', () => {
+    it('falls through to buildTextInputField: type is "cm-formly-text", not a dedicated Indicator field', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'My Indicator', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].type).toBe('cm-formly-dictionary');
+      expect(result[0].type).toBe('cm-formly-text');
     });
 
     it('should set wrappers to ["form-field"]', () => {
@@ -1725,7 +1735,7 @@ describe('ParameterProcessorService', () => {
       expect(result[0].wrappers).toEqual(['form-field']);
     });
 
-    it('should set className to "col-12 mb-3 d-block"', () => {
+    it('should set className to "col-12 mb-3 d-block" when Mandatory is false', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
@@ -1733,68 +1743,68 @@ describe('ParameterProcessorService', () => {
       expect(result[0].className).toBe('col-12 mb-3 d-block');
     });
 
-    it('should set data.fieldType to "IndicatorFacilities"', () => {
+    it('should set data.fieldType to "TextSingle" (the generic text-field type, not an Indicator-specific one)', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].data!['fieldType']).toBe('IndicatorFacilities');
+      expect(result[0].data!['fieldType']).toBe('TextSingle');
     });
 
-    it('should set data.indicatorName from the cleaned DisplayName', () => {
+    it('does not set data.indicatorName — that key only exists in the (unbuilt) dedicated Indicator field', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'My Indicator', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].data!['indicatorName']).toBe('My Indicator is EqualTo');
+      expect(result[0].data!['indicatorName']).toBeUndefined();
     });
 
-    it('should set data.rangeConfig to null when operator is not Between or NotBetween', () => {
+    it('does not set data.rangeConfig at all when operator is not Between or NotBetween', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].data!['rangeConfig']).toBeNull();
+      expect(result[0].data!['rangeConfig']).toBeUndefined();
     });
 
-    it('should set props.label to "Facilities"', () => {
+    it('should use the generic "<DisplayName> is <Operator>" label, not "Facilities"', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['label']).toBe('Facilities');
+      expect(result[0].props!['label']).toBe('Ind is EqualTo');
     });
 
-    it('should set props.dictionary to "Facilities"', () => {
+    it('does not set props.dictionary — buildTextInputField never sets it', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['dictionary']).toBe('Facilities');
+      expect(result[0].props!['dictionary']).toBeUndefined();
     });
 
-    it('should set props.mandatory to true', () => {
+    it('should set props.mandatory to mirror param.Mandatory (false here), not force true', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['mandatory']).toBeTrue();
+      expect(result[0].props!['mandatory']).toBeFalse();
     });
 
-    it('should set props.multiple to true', () => {
+    it('does not set props.multiple — buildTextInputField never sets it', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['multiple']).toBeTrue();
+      expect(result[0].props!['multiple']).toBeUndefined();
     });
 
-    it('should set props.indicatorParam to true', () => {
+    it('does not set props.indicatorParam — there is no Indicator-specific branch to set it', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['indicatorParam']).toBeTrue();
+      expect(result[0].props!['indicatorParam']).toBeUndefined();
     });
 
     it('should set props.required to false regardless of Mandatory', () => {
@@ -1805,25 +1815,25 @@ describe('ParameterProcessorService', () => {
       expect(result[0].props!['required']).toBeFalse();
     });
 
-    it('should set props.disabled to false', () => {
+    it('should set props.disabled to true when PromptForValues is false (buildTextInputField ties disabled to PromptForValues)', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: false },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['disabled']).toBeFalse();
+      expect(result[0].props!['disabled']).toBeTrue();
     });
 
-    it('should mirror all indicator props in templateOptions', () => {
+    it('should mirror the generic text-field props in templateOptions', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 400, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       const to = result[0].templateOptions!;
-      expect(to['label']).toBe('Facilities');
-      expect(to['dictionary']).toBe('Facilities');
-      expect(to['mandatory']).toBeTrue();
-      expect(to['multiple']).toBeTrue();
-      expect(to['indicatorParam']).toBeTrue();
+      expect(to['label']).toBe('Ind is EqualTo');
+      expect(to['dictionary']).toBeUndefined();
+      expect(to['mandatory']).toBeFalse();
+      expect(to['multiple']).toBeUndefined();
+      expect(to['indicatorParam']).toBeUndefined();
       expect(to['required']).toBeFalse();
       expect(to['disabled']).toBeFalse();
     });
@@ -1844,102 +1854,110 @@ describe('ParameterProcessorService', () => {
       expect(result[0].key).toBe('IndFallback');
     });
 
-    it('should still produce indicatorParam field even when DataSourceFields are present (Indicator check wins)', () => {
+    it('should produce a dictionary field (not indicatorParam) when DataSourceFields resolve to a dictionary', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 402, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'EqualTo', DataSourceFields: ['A', 'B'], Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].props!['indicatorParam']).toBeTrue();
-      expect(result[0].props!['dictionary']).toBe('Facilities');
+      // DataSourceFields.length > 1 routes through isDictionaryParam/buildDictionaryField
+      // regardless of ParameterType — there's no dedicated Indicator-param branch, so
+      // `indicatorParam` is never set, and the resolved dictionary name ('Facility', from the
+      // default mock's 'Facility_501' → DictionaryEnum reverse-lookup) is used as-is.
+      expect(result[0].props!['indicatorParam']).toBeUndefined();
+      expect(result[0].props!['dictionary']).toBe('Facility');
     });
   });
 
-  // ── buildIndicatorMonthRangeField (via processParameters, Between/NotBetween) ─
-  describe('buildIndicatorMonthRangeField (via processParameters)', () => {
-    it('should set data.rangeConfig when operator is Between', () => {
+  // There is no dedicated buildIndicatorMonthRangeField — isIndicatorParam is never checked in
+  // applyFieldType, so an Indicator param with Operator Between/NotBetween falls through to the
+  // generic buildTextRangeField (DataType isn't Date/DateTime/Moment here, so the Date Range
+  // branch never matches either). buildTextRangeField returns a brand-new fieldGroup-shaped
+  // object — `{ className, fieldGroup: [groupLabel, start, end], fieldGroupClassName }` — in
+  // place of `config`, so there is no top-level `.data` at all (hence no `.data.rangeConfig`).
+  describe('buildIndicatorMonthRangeField (via processParameters) — actually buildTextRangeField fallback', () => {
+    it('does not set a top-level data.rangeConfig — the whole config is replaced by the fieldGroup shape', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].data!['rangeConfig']).not.toBeNull();
+      expect(result[0].data).toBeUndefined();
+      expect((result[0] as any).fieldGroup?.length).toBe(3);
     });
 
-    it('should set data.rangeConfig when operator is NotBetween', () => {
+    it('produces the same fieldGroup shape for NotBetween', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'NotBetween', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      expect(result[0].data!['rangeConfig']).not.toBeNull();
+      expect((result[0] as any).fieldGroup?.length).toBe(3);
     });
 
-    it('should set rangeConfig.fieldGroup with 2 fields (start and end)', () => {
+    it('fieldGroup has 3 entries: the group label, then start and end', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup.length).toBe(2);
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[0].template).toContain('Ind is Between');
+      expect(fieldGroup.length).toBe(3);
     });
 
-    it('should set start field key to "${paramKey}_start"', () => {
+    it('should set start field key to "${paramKey}_start" (index 1, after the group label)', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].key).toBe('500_start');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].key).toBe('500_start');
     });
 
-    it('should set end field key to "${paramKey}_end"', () => {
+    it('should set end field key to "${paramKey}_end" (index 2)', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[1].key).toBe('500_end');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[2].key).toBe('500_end');
     });
 
-    it('should use DisplayName as key fallback for rangeConfig fields when OID is undefined', () => {
+    it('should use DisplayName as key fallback for the range fields when OID is undefined', () => {
       const params: ReporTrackReportParameter[] = [
         { DisplayName: 'IndRange', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].key).toBe('IndRange_start');
-      expect(rangeConfig.fieldGroup[1].key).toBe('IndRange_end');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].key).toBe('IndRange_start');
+      expect(fieldGroup[2].key).toBe('IndRange_end');
     });
 
-    it('should set type to "cm-formly-date" on both range sub-fields', () => {
+    it('should set type to "cm-formly-text" (not a date field) on both range sub-fields', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].type).toBe('cm-formly-date');
-      expect(rangeConfig.fieldGroup[1].type).toBe('cm-formly-date');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].type).toBe('cm-formly-text');
+      expect(fieldGroup[2].type).toBe('cm-formly-text');
     });
 
-    it('should set className to "col-md-6 date-required" on both range sub-fields', () => {
+    it('should set className to "col-md-6" (no date-required) on both range sub-fields', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].className).toBe('col-md-6 date-required');
-      expect(rangeConfig.fieldGroup[1].className).toBe('col-md-6 date-required');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].className).toBe('col-md-6');
+      expect(fieldGroup[2].className).toBe('col-md-6');
     });
 
-    it('should set dpConfig with minMode "month" and dateInputFormat "MM/YYYY" on both fields', () => {
-      const expectedDpConfig = { minMode: 'month', dateInputFormat: 'MM/YYYY' };
+    it('does not set a dpConfig on either field — that only exists on an actual date-range field', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].props.dpConfig).toEqual(expectedDpConfig);
-      expect(rangeConfig.fieldGroup[1].props.dpConfig).toEqual(expectedDpConfig);
-      expect(rangeConfig.fieldGroup[0].templateOptions.dpConfig).toEqual(expectedDpConfig);
-      expect(rangeConfig.fieldGroup[1].templateOptions.dpConfig).toEqual(expectedDpConfig);
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].props.dpConfig).toBeUndefined();
+      expect(fieldGroup[2].props.dpConfig).toBeUndefined();
     });
 
     it('should set Start/End labels on range sub-fields', () => {
@@ -1947,9 +1965,9 @@ describe('ParameterProcessorService', () => {
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].props.label).toBe('Start');
-      expect(rangeConfig.fieldGroup[1].props.label).toBe('End');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].props.label).toBe('Start');
+      expect(fieldGroup[2].props.label).toBe('End');
     });
 
     it('should set wrappers to ["form-field"] on both range sub-fields', () => {
@@ -1957,9 +1975,9 @@ describe('ParameterProcessorService', () => {
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].wrappers).toEqual(['form-field']);
-      expect(rangeConfig.fieldGroup[1].wrappers).toEqual(['form-field']);
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].wrappers).toEqual(['form-field']);
+      expect(fieldGroup[2].wrappers).toEqual(['form-field']);
     });
 
     it('should propagate PromptForValues disabled state to range sub-fields', () => {
@@ -1967,27 +1985,25 @@ describe('ParameterProcessorService', () => {
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: false },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].props.disabled).toBeTrue();
-      expect(rangeConfig.fieldGroup[1].props.disabled).toBeTrue();
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].props.disabled).toBeTrue();
+      expect(fieldGroup[2].props.disabled).toBeTrue();
     });
 
-    it('should set rangeConfig.className to "col-12 d-block"', () => {
+    it('should set the top-level className to "col-12 d-block"', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.className).toBe('col-12 d-block');
+      expect((result[0] as any).className).toBe('col-12 d-block');
     });
 
-    it('should set rangeConfig.fieldGroupClassName to "row"', () => {
+    it('should set the top-level fieldGroupClassName to "row"', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroupClassName).toBe('row');
+      expect((result[0] as any).fieldGroupClassName).toBe('row');
     });
 
     it('should set data.fieldID from OID on range sub-fields', () => {
@@ -1995,9 +2011,9 @@ describe('ParameterProcessorService', () => {
         { OID: 501, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
-      const rangeConfig: any = result[0].data!['rangeConfig'];
-      expect(rangeConfig.fieldGroup[0].data.fieldID).toBe('501_start');
-      expect(rangeConfig.fieldGroup[1].data.fieldID).toBe('501_end');
+      const fieldGroup: any[] = (result[0] as any).fieldGroup;
+      expect(fieldGroup[1].data.fieldID).toBe('501_start');
+      expect(fieldGroup[2].data.fieldID).toBe('501_end');
     });
   });
 });

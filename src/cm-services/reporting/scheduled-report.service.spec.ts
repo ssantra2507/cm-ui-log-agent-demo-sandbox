@@ -14,6 +14,7 @@ describe('ScheduledReportService', () => {
   let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  let mockLockingService: jasmine.SpyObj<LockingService>;
 
   beforeEach(() => {
     mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
@@ -37,6 +38,7 @@ describe('ScheduledReportService', () => {
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getMidasUser']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
 
     TestBed.configureTestingModule({
       providers: [
@@ -45,6 +47,7 @@ describe('ScheduledReportService', () => {
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: LockingService, useValue: mockLockingService },
       ],
     });
 

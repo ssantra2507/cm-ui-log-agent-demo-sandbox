@@ -65,7 +65,14 @@ describe('ReportCompileViewerComponent', () => {
       HubURL: 'http://localhost/notification',
     };
 
-    standardReportServiceMock = {};
+    standardReportServiceMock = {
+      apiStandardReportCompilePost: jasmine
+        .createSpy('apiStandardReportCompilePost')
+        .and.returnValue(of('job-std-1')),
+      apiStandardReportCompileresultUserIdJobIdGet: jasmine
+        .createSpy('apiStandardReportCompileresultUserIdJobIdGet')
+        .and.returnValue(of(['/path/to/standard-report.pdf'])),
+    };
 
     reportingServiceMock = {
       startDefinitionCompile: jasmine.createSpy('startDefinitionCompile').and.returnValue(of({ JobId: 'job-123' })),
@@ -1077,4 +1084,196 @@ describe('ReportCompileViewerComponent', () => {
       expect(openPdfSpy).toHaveBeenCalledWith('/path/to/report.pdf');
     }));
   });
+
+  describe('isStandardReport / standard-report compile branch', () => {
+    it('should call apiStandardReportCompilePost when kind is "standard"', () => {
+      createComponent();
+      component['kind'] = 'standard';
+      component['startCompilation']({ reportId: 1 });
+
+      expect(standardReportServiceMock.apiStandardReportCompilePost).toHaveBeenCalledWith({ reportId: 1 });
+      expect(reporTrackServiceMock.apiReporTrackCompilereportPost).not.toHaveBeenCalled();
+    });
+
+    it('should store jobID and connect SignalR on a successful standard compile', () => {
+      createComponent();
+      const connectSpy = spyOn<any>(component, 'connectSignalR');
+      component['kind'] = 'standard';
+      component['startCompilation']({ reportId: 1 });
+
+      expect(component['jobID']).toBe('job-std-1');
+      expect(connectSpy).toHaveBeenCalledWith('job-std-1');
+    });
+
+    it('should show error when the standard compile call fails', () => {
+      standardReportServiceMock.apiStandardReportCompilePost.and.returnValue(throwError(() => new Error('fail')));
+      createComponent();
+      const showErrorSpy = spyOn<any>(component, 'showError');
+      component['kind'] = 'standard';
+      component['startCompilation']({ reportId: 1 });
+
+      expect(showErrorSpy).toHaveBeenCalledWith('Failed to compile report');
+    });
+  });
+
+  describe('startDefinitionCompile (kind=definition)', () => {
+    beforeEach(() => {
+      createComponent();
+      component['kind'] = 'definition';
+    });
+
+    it('should call reportingService.startDefinitionCompile with the request', () => {
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(reportingServiceMock.startDefinitionCompile).toHaveBeenCalledWith({ Name: 'MyDef' });
+    });
+
+    it('should connect SignalR with the returned JobId', () => {
+      const connectSpy = spyOn<any>(component, 'connectSignalR');
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(component['jobID']).toBe('job-123');
+      expect(connectSpy).toHaveBeenCalledWith('job-123');
+    });
+
+    it('should surface a JobId result\'s WarningMessage as the status message', () => {
+      reportingServiceMock.startDefinitionCompile.and.returnValue(
+        of({ JobId: 'job-123', WarningMessage: 'Some fields were skipped.' })
+      );
+      spyOn<any>(component, 'connectSignalR');
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(component.statusMessage).toBe('Some fields were skipped.');
+    });
+
+    it('should show the server Message and not connect when neither JobId nor ConfirmationMessage is present', () => {
+      reportingServiceMock.startDefinitionCompile.and.returnValue(of({ Message: 'Refused: no selection criteria.' }));
+      const connectSpy = spyOn<any>(component, 'connectSignalR');
+      const showErrorSpy = spyOn<any>(component, 'showError');
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith('Refused: no selection criteria.');
+      expect(connectSpy).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to a generic failure message when the result carries neither Message nor JobId', () => {
+      reportingServiceMock.startDefinitionCompile.and.returnValue(of({}));
+      const showErrorSpy = spyOn<any>(component, 'showError');
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith('Failed to compile report');
+    });
+
+    it('should show an error when the compile call itself fails', () => {
+      reportingServiceMock.startDefinitionCompile.and.returnValue(throwError(() => new Error('boom')));
+      const showErrorSpy = spyOn<any>(component, 'showError');
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(showErrorSpy).toHaveBeenCalledWith('Failed to compile report');
+    });
+
+    it('should open the Cartesian confirmation dialog on ConfirmationMessage', () => {
+      const onHidden$ = new Subject<void>();
+      modalRefMock.onHidden = onHidden$.asObservable();
+      reportingServiceMock.startDefinitionCompile.and.returnValues(
+        of({ ConfirmationMessage: 'This report has a Cartesian join. Continue?' }),
+        of({ JobId: 'job-after-yes' })
+      );
+      component['startCompilation']({ Name: 'MyDef' });
+
+      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(reportingServiceMock.startDefinitionCompile).toHaveBeenCalledTimes(1); // waiting on the dialog
+    });
+
+    it('should re-post CartesianConfirmed=false on No and still resolve the compile chain', () => {
+      const onHidden$ = new Subject<void>();
+      modalRefMock.onHidden = onHidden$.asObservable();
+      const request = { Name: 'MyDef' };
+      reportingServiceMock.startDefinitionCompile.and.returnValues(
+        of({ ConfirmationMessage: 'Continue?' }),
+        of({ JobId: 'job-after-no' })
+      );
+      const connectSpy = spyOn<any>(component, 'connectSignalR');
+      component['startCompilation'](request);
+
+      modalRefMock.content = { value: 'No' };
+      onHidden$.next();
+
+      expect(reportingServiceMock.startDefinitionCompile).toHaveBeenCalledTimes(2);
+      expect(reportingServiceMock.startDefinitionCompile.calls.argsFor(1)[0]).toEqual({
+        Name: 'MyDef',
+        CartesianConfirmed: false,
+      });
+      expect(connectSpy).toHaveBeenCalledWith('job-after-no');
+    });
+
+    it('should re-post CartesianConfirmed=true on Yes and connect on the follow-up JobId', () => {
+      const onHidden$ = new Subject<void>();
+      modalRefMock.onHidden = onHidden$.asObservable();
+      const request = { Name: 'MyDef' };
+      reportingServiceMock.startDefinitionCompile.and.returnValues(
+        of({ ConfirmationMessage: 'Continue?' }),
+        of({ JobId: 'job-after-yes' })
+      );
+      const connectSpy = spyOn<any>(component, 'connectSignalR');
+      component['startCompilation'](request);
+
+      modalRefMock.content = { value: 'Yes' };
+      onHidden$.next();
+
+      expect(reportingServiceMock.startDefinitionCompile.calls.argsFor(1)[0]).toEqual({
+        Name: 'MyDef',
+        CartesianConfirmed: true,
+      });
+      expect(connectSpy).toHaveBeenCalledWith('job-after-yes');
+    });
+
+    it('should treat a dismiss (no content.value) as No', () => {
+      const onHidden$ = new Subject<void>();
+      modalRefMock.onHidden = onHidden$.asObservable();
+      modalRefMock.content = {};
+      const request = { Name: 'MyDef' };
+      reportingServiceMock.startDefinitionCompile.and.returnValues(
+        of({ ConfirmationMessage: 'Continue?' }),
+        of({ JobId: 'job-after-dismiss' })
+      );
+      component['startCompilation'](request);
+
+      onHidden$.next();
+
+      expect(reportingServiceMock.startDefinitionCompile.calls.argsFor(1)[0]).toEqual({
+        Name: 'MyDef',
+        CartesianConfirmed: false,
+      });
+    });
+  });
+
+  describe('isStandardReport getter', () => {
+    it('is true only when kind is "standard"', () => {
+      createComponent();
+      component['kind'] = 'standard';
+      expect(component['isStandardReport']).toBeTrue();
+      component['kind'] = 'definition';
+      expect(component['isStandardReport']).toBeFalse();
+      component['kind'] = '';
+      expect(component['isStandardReport']).toBeFalse();
+    });
+  });
+
+  describe('retrieveCompiledOutput (standard report)', () => {
+    it('should resolve the standard-report result endpoint instead of the ReporTrack one', () => {
+      createComponent();
+      component['kind'] = 'standard';
+      component['userId'] = 'user1';
+      component['jobID'] = 'job-std-1';
+      component['output'] = 'standard';
+      const openSpy = spyOn<any>(component, 'openPdfViewer');
+      component['retrieveCompiledOutput']();
+
+      expect(standardReportServiceMock.apiStandardReportCompileresultUserIdJobIdGet).toHaveBeenCalledWith('user1', 'job-std-1');
+      expect(reporTrackServiceMock.apiReporTrackCompilereportresultUserIdJobIdGet).not.toHaveBeenCalled();
+      expect(openSpy).toHaveBeenCalledWith('/path/to/standard-report.pdf');
+    });
+  });
+
 });

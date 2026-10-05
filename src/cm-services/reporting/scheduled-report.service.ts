@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, Subscriber, forkJoin, of } from 'rxjs';
+import { Observable, Subscriber, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -496,15 +496,17 @@ export class ScheduledReportService {
               });
 
               let completed = false;
+              let sub: Subscription | undefined;
+              let hiddenSub: Subscription | undefined;
 
-              const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
+              sub = modalRef.content?.continueClicked?.subscribe((mode: RecurrenceScopeMode) => {
                 sub?.unsubscribe();
                 completed = true;
                 observer.next({ mode, recurrencePattern, recipientList });
                 observer.complete();
               });
 
-              const hiddenSub = modalRef.onHidden?.subscribe(() => {
+              hiddenSub = modalRef.onHidden?.subscribe(() => {
                 hiddenSub?.unsubscribe();
                 sub?.unsubscribe();
                 if (!completed) {

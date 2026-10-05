@@ -3,6 +3,7 @@ import { of, Subject } from 'rxjs';
 import {
   CoreService as ApiCoreService,
   RDEService as ApiRDEService,
+  EmployeeService,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from './authentication.service';
@@ -80,6 +81,12 @@ function buildService(options: {
   const sessionSpy = jasmine.createSpyObj<SessionStorageService>('SessionStorageService', ['getItemAsValue', 'setItem']);
   sessionSpy.getItemAsValue.and.returnValue(options.sessionParams ?? null);
 
+  const employeeSpy = jasmine.createSpyObj<EmployeeService>('EmployeeService', [
+    'getEmployeeByName', 'getEmployeeByNumber',
+  ]);
+  employeeSpy.getEmployeeByName.and.returnValue(of(null) as any);
+  employeeSpy.getEmployeeByNumber.and.returnValue(of(null) as any);
+
   TestBed.configureTestingModule({
     providers: [
       RdeService,
@@ -89,6 +96,7 @@ function buildService(options: {
       { provide: AuthenticationService, useValue: authSpy     },
       { provide: PatientService,        useValue: patientSpy  },
       { provide: SessionStorageService, useValue: sessionSpy  },
+      { provide: EmployeeService,       useValue: employeeSpy },
     ],
   });
 

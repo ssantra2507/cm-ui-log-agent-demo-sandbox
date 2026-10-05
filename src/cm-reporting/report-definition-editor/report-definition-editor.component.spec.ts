@@ -1,0 +1,1835 @@
+import { ChangeDetectorRef, ElementRef } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
+import * as fileSaver from 'file-saver';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { AccessLogService, AuthenticationService, CoreService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { ParameterType } from './services/record-selection-data';
+import { ReportDefinitionEditorService } from './services/report-definition-editor.service';
+import { ReportDefinitionEditorComponent } from './report-definition-editor.component';
+import { IndicatorCriterionModalComponent } from './components/record-selection-panel/components/indicator-criterion-modal/indicator-criterion-modal.component';
+import { CriterionModalComponent } from './components/record-selection-panel/components/criterion-modal/criterion-modal.component';
+import { FormulaBuilderModalComponent } from './components/formula-library-panel/components/formula-builder-modal/formula-builder-modal.component';
+import { CollectionModalComponent } from './components/formula-library-panel/components/collection-modal/collection-modal.component';
+import { ExportFileModalComponent } from './components/export-file-modal/export-file-modal.component';
+import { PreviewCountModalComponent } from './components/preview-count-modal/preview-count-modal.component';
+import { SaveAsModalComponent } from './components/save-as-modal/save-as-modal.component';
+import { MoreReportDataModalComponent } from './components/more-report-data-modal/more-report-data-modal.component';
+import { DataSourceLinksModalComponent } from './components/data-source-links-modal/data-source-links-modal.component';
+import { DataSourceLookupModalComponent } from './components/data-source-lookup-modal/data-source-lookup-modal.component';
+import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
+import { LayoutSettingsModalComponent } from './components/layout-settings-modal/layout-settings-modal.component';
+import { ReportItemType } from './services/report-canvas-data';
+
+/**
+ * Scope note: this component is 2000+ lines extending `ModuleComponent` (pill/lock/access-log machinery). This
+ * suite covers the testable surface reachable from the "Create new definition" path without rendering the
+ * post-confirm template (so the heavy canvas/formula-library/record-selection children never instantiate):
+ * the name gate, the right-rail exclusivity, data-source add/remove/join, and record-selection delegation.
+ * Save / Save As / Compile / Export / Formula builder / lock-contention paths are NOT covered here — each needs
+ * its own dedicated pass with its own service surface (file-saver, compile endpoints, lock reacquire).
+ */
+describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', () => {
+  let component: ReportDefinitionEditorComponent;
+  let fixture: ComponentFixture<ReportDefinitionEditorComponent>;
+  let editorService: jasmine.SpyObj<ReportDefinitionEditorService>;
+  let reportingService: jasmine.SpyObj<ReportingService>;
+  let modalService: jasmine.SpyObj<BsModalService>;
+  let authenticationService: jasmine.SpyObj<AuthenticationService>;
+  let coreService: jasmine.SpyObj<CoreService>;
+  let openItemsService: jasmine.SpyObj<OpenitemsService>;
+  let accessLogService: jasmine.SpyObj<AccessLogService>;
+
+  let toast: { ErrorToast: jasmine.Spy; genericToast: jasmine.Spy; successToast: jasmine.Spy };
+
+  let mockParamMap: { get: (key: string) => string | null };
+
+  // Root singletons outlive a test's TestBed teardown, so spy once and reset on every later test.
+  const spyOrReset = (obj: object, method: string): jasmine.Spy => {
+    const existing = (obj as Record<string, jasmine.Func>)[method];
+    const spy = jasmine.isSpy(existing) ? (existing as jasmine.Spy) : spyOn(obj as never, method as never);
+    spy.calls.reset();
+    return spy;
+  };
+
+  /** A modal ref; `content.value` is read on `onHidden`, as `showEditorMessage` does. */
+  const modalRef = (content: Record<string, unknown> = {}) => ({
+    content,
+    onHidden: new Subject<void>(),
+    onHide: new Subject<void>(),
+  });
+
+  beforeEach(async () => {
+    mockParamMap = { get: () => null }; // no FunctionCode / name -> RPTRK + "Create new definition"
+
+    authenticationService = jasmine.createSpyObj(
+      'AuthenticationService',
+      ['isUserLoggedIn', 'getUser', 'hasFunctionOrWorklistFunctionSecurity'],
+      { cmFunctions: { getEditFromView: jasmine.createSpy().and.returnValue('RPTRK') }, loggedIn: true, loggingOut: false }
+    );
+    authenticationService.isUserLoggedIn.and.returnValue(false);
+    authenticationService.getUser.and.returnValue({ AuthFunctionsObj: {}, WorklistFunctionsObj: {} } as never);
+    authenticationService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+    const patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
+
+    reportingService = jasmine.createSpyObj('ReportingService', [
+      'getAvailableFormulas',
+      'getColumnCollections',
+      'getDataSourceTree',
+      'getFormula',
+      'deleteColumnCollection',
+      'getReportSqlType',
+      'getFormulaForEdit',
+      'deleteFormula',
+      'getColumnCollectionForEdit',
+      'getDefinitionOutput',
+      'buildAutoView',
+      'getReportDefinition',
+    ]);
+    reportingService.getAvailableFormulas.and.returnValue(of([]));
+    reportingService.getColumnCollections.and.returnValue(of([]));
+    reportingService.getDataSourceTree.and.returnValue(of(null));
+    reportingService.getFormula.and.returnValue(of(null));
+    reportingService.deleteColumnCollection.and.returnValue(of(true));
+    reportingService.getReportSqlType.and.returnValue(of(''));
+    reportingService.getFormulaForEdit.and.returnValue(of({ OID: 1, LockID: 5 } as never));
+    reportingService.deleteFormula.and.returnValue(of(true));
+    reportingService.getColumnCollectionForEdit.and.returnValue(of({ OID: 1 } as never));
+    reportingService.getDefinitionOutput.and.returnValue(of({ Content: 'QQ==', FileName: 'X.txt' } as never));
+    reportingService.buildAutoView.and.returnValue(of({ ViewResult: [] } as never));
+    reportingService.getReportDefinition.and.returnValue(of(null));
+
+    editorService = jasmine.createSpyObj('ReportDefinitionEditorService', ['isNameUnique', 'load', 'save', 'rename']);
+    editorService.isNameUnique.and.returnValue(of(true));
+    editorService.load.and.returnValue(of(null));
+    editorService.save.and.returnValue(of({ Saved: true, OID: 77 } as never));
+    editorService.rename.and.returnValue(of({ Validated: true, Renamed: true } as never));
+
+    const router = jasmine.createSpyObj('Router', ['navigate', 'navigateByUrl', 'parseUrl', 'serializeUrl'], {
+      events: new Subject(),
+      routeReuseStrategy: { shouldReuseRoute: () => true },
+      url: '/reporting/report-definition-editor/RPTRK',
+    });
+
+    const toastr = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning']);
+
+    coreService = jasmine.createSpyObj(
+      'CoreService',
+      ['cleanupSecureCommentsFrom', 'getSiteParameter', 'getSecureComment', 'extendedScreenAppVarsGet', 'getFunctionDefn'],
+      { countOfDocument: new BehaviorSubject(false), listOfDocument: new BehaviorSubject(null) }
+    );
+    coreService.getSiteParameter.and.returnValue(of(['N'] as never));
+    coreService.getSecureComment.and.returnValue(of({ Secured: false }));
+    coreService.extendedScreenAppVarsGet.and.returnValue(of(null));
+    coreService.getFunctionDefn.and.returnValue(of(null));
+
+    const rulesService = jasmine.createSpyObj('RulesService', ['setValidationDisplayStatus', 'setclikedsaveformStatus', 'getInterQualValue']);
+    rulesService.getInterQualValue.and.returnValue(new Subject());
+
+    openItemsService = jasmine.createSpyObj(
+      'OpenitemsService',
+      [
+        'getOpenItems', 'setItemIsDirty', 'handleDirtyStatus', 'getStoredData', 'saveDataToSessionStorage',
+        'setItemDescription', 'removeItem', 'getItem', 'getItemIndexByProp', 'getItemList',
+        'getItemProp', 'getPreviousAvailablePill', 'getTraversalIndex', 'registerItem', 'selectItem',
+        'setItemKey', 'setItemName', 'setItemRoute', 'markTraversal', 'cameFromWorklist',
+      ],
+      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, loadAction: null }
+    );
+    openItemsService.getItem.and.returnValue({ componentKey: 'RPTRK|NEW', name: '', route: '' } as never);
+    openItemsService.getItemList.and.returnValue([]);
+    openItemsService.getItemProp.and.returnValue(null);
+    openItemsService.getItemIndexByProp.and.returnValue(-1);
+    openItemsService.registerItem.and.returnValue(0);
+    openItemsService.cameFromWorklist.and.returnValue(false);
+    openItemsService.getTraversalIndex.and.returnValue(-1);
+
+    const lockingService = jasmine.createSpyObj('LockingService', ['lockRecord', 'unlockRecord', 'removeLock']);
+
+    accessLogService = jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']);
+    accessLogService.setAccessLogAction.and.returnValue({ Action: null });
+    accessLogService.addAuditLog.and.returnValue(of(null));
+
+    // The template renders <ngx-spinner> unconditionally; its own NgxSpinnerComponent.ngOnInit calls getSpinner().
+    const spinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
+    spinner.getSpinner.and.returnValue(EMPTY);
+    const helpService = jasmine.createSpyObj('HelpService', ['getHelpUrl', 'loadHelpDocument']);
+    const loaderService = jasmine.createSpyObj('LoaderService', [], { isLoading: new BehaviorSubject(false) });
+    const toastService = jasmine.createSpyObj('ToastNotificationService', ['showSuccess', 'showError', 'successToast', 'ErrorToast', 'genericToast']);
+    const sidebarCommentsService = jasmine.createSpyObj(
+      'SidebarCommentsService',
+      ['setCommentSidebarStatus', 'setDocumentSidebarStatus', 'getCommentSidebarStatus', 'getDocumentSidebarStatus', 'setDocumentDetails', 'setScheduleSidebarStatus'],
+      { showCommentSidebar: new BehaviorSubject(false), scheduleCloseRequest$: new Subject() }
+    );
+    sidebarCommentsService.getCommentSidebarStatus.and.returnValue(of(false));
+    sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(false));
+
+    modalService = jasmine.createSpyObj('BsModalService', ['show'], { onHide: new Subject(), onHidden: new Subject() });
+
+    const menuService = jasmine.createSpyObj('MenuService', ['openDefaultRouteFunction']);
+
+    // ModuleComponent itself `inject()`s DocumentService directly — without a mock, Angular tries to construct
+    // the real one, which needs the midas-api CoreService (a different token than cm-services' CoreService above).
+    const documentService = jasmine.createSpyObj('DocumentService', ['documentCount']);
+    documentService.documentCount.and.returnValue(of(0));
+
+    await TestBed.configureTestingModule({
+      imports: [ReportDefinitionEditorComponent],
+      providers: [
+        { provide: AuthenticationService, useValue: authenticationService },
+        { provide: PatientService, useValue: patientService },
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: mockParamMap }, url: new Subject() } },
+        { provide: ToastrService, useValue: toastr },
+        { provide: BsModalService, useValue: modalService },
+        { provide: OpenitemsService, useValue: openItemsService },
+        CMValidators,
+        { provide: LockingService, useValue: lockingService },
+        { provide: CoreService, useValue: coreService },
+        { provide: AccessLogService, useValue: accessLogService },
+        { provide: NgxSpinnerService, useValue: spinner },
+        { provide: HelpService, useValue: helpService },
+        { provide: FieldRulesService, useValue: null },
+        { provide: LoaderService, useValue: loaderService },
+        { provide: RulesService, useValue: rulesService },
+        { provide: ToastNotificationService, useValue: toastService },
+        { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
+        { provide: SidebarCommentsService, useValue: sidebarCommentsService },
+        { provide: ReportDefinitionEditorService, useValue: editorService },
+        { provide: ReportingService, useValue: reportingService },
+        { provide: MenuService, useValue: menuService },
+        { provide: DocumentService, useValue: documentService },
+        { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
+        { provide: ElementRef, useValue: new ElementRef(null) },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ReportDefinitionEditorComponent);
+    component = fixture.componentInstance;
+
+    // CmCoreModule brings in ModalModule.forRoot() / an AccessLog module, whose module-level providers win over
+    // the TestBed-level ones above for these two tokens (same gotcha noted in definition-detail.component.spec.ts).
+    // Spy on the REAL instances the component actually resolves, reusing the same `modalService` /
+    // `accessLogService` variables so every existing `.and.returnValue(...)` call below keeps working unchanged.
+    modalService = component['modalService'] as jasmine.SpyObj<BsModalService>;
+    spyOrReset(modalService, 'show').and.callFake(() => modalRef() as never);
+
+    accessLogService = component['accesslogService'] as jasmine.SpyObj<AccessLogService>;
+    // accessLogAdd only posts when Action is non-null (modulecomponent.ts:1307), so echo the action back.
+    spyOrReset(accessLogService, 'setAccessLogAction').and.callFake(
+      (action: unknown, _id: unknown, log: object) => ({ ...(log ?? {}), Action: action }) as never
+    );
+    spyOrReset(accessLogService, 'addAuditLog').and.returnValue(of(null));
+
+    const realToast = component['toastService'];
+    toast = {
+      ErrorToast: spyOrReset(realToast, 'ErrorToast').and.stub(),
+      genericToast: spyOrReset(realToast, 'genericToast').and.stub(),
+      successToast: spyOrReset(realToast, 'successToast').and.stub(),
+    };
+
+    // ngOnInit only renders the (lightweight) name-gate branch — confirmed() stays false, so the heavy
+    // post-confirm body (canvas / formula library / record selection) never mounts.
+    fixture.detectChanges();
+  });
+
+  it('starts a brand-new, unconfirmed definition with the name gate showing', () => {
+    expect(component).toBeTruthy();
+    expect(component.confirmed()).toBeFalse();
+    expect(component.hasSources()).toBeFalse();
+    expect(component.recordSelectionDisabled()).toBeTrue();
+    expect(component.formulasDisabled()).toBeTrue();
+  });
+
+  describe('name gate (confirmName)', () => {
+    it('rejects a blank name without a server round trip', () => {
+      component.confirmName();
+      expect(component.nameFieldError()).toBe('Enter a valid report name.');
+      expect(editorService.isNameUnique).not.toHaveBeenCalled();
+    });
+
+    it('reports a collision and stays unconfirmed', () => {
+      editorService.isNameUnique.and.returnValue(of(false));
+      component['theForm'].controls.Name.setValue('Taken');
+      component.confirmName();
+      expect(component.confirmed()).toBeFalse();
+      expect(component.nameFieldError()).toContain('already exists');
+    });
+
+    it('confirms on a unique name and writes the entry access log once', () => {
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callThrough();
+      component['theForm'].controls.Name.setValue('My Report');
+      component.confirmName();
+      expect(editorService.isNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, 'New Report');
+      expect(component.confirmed()).toBeTrue();
+      expect(component['theData'].Name).toBe('MY_REPORT');
+      expect(accessLogAddSpy).toHaveBeenCalledTimes(1);
+      expect(accessLogService.addAuditLog).toHaveBeenCalled();
+    });
+
+    it('is a no-op while a check is already in flight or once already confirmed', () => {
+      component.checkingName.set(true);
+      component.confirmName();
+      expect(editorService.isNameUnique).not.toHaveBeenCalled();
+      component.checkingName.set(false);
+      component.confirmed.set(true);
+      component.confirmName();
+      expect(editorService.isNameUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('right rail (common-layout-pattern §3b)', () => {
+    it('togglePanel claims the rail, and a repeat click closes it', () => {
+      component.togglePanel('dataSources');
+      expect(component.activePanel()).toBe('dataSources');
+      component.togglePanel('dataSources');
+      expect(component.activePanel()).toBeNull();
+    });
+
+    it('opening one panel replaces whichever was open', () => {
+      component.togglePanel('dataSources');
+      component.togglePanel('recordSelection');
+      expect(component.activePanel()).toBe('recordSelection');
+    });
+
+    it('closePanel clears the schedule snapshot and releases the rail', () => {
+      component.togglePanel('dataSources');
+      component.closePanel();
+      expect(component.activePanel()).toBeNull();
+      expect(component.scheduleDefinition()).toBeNull();
+    });
+  });
+
+  describe('data sources (Phase 3)', () => {
+    const patient: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Patient', DisplayName: 'Patient' };
+
+    beforeEach(() => {
+      // Confirm first — a confirmed, named report is the realistic state for data-source edits.
+      component['theForm'].controls.Name.setValue('My Report');
+      component.confirmName();
+    });
+
+    it('onDataSourceChosen adds a source once and drops a repeat silently', () => {
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      expect(component.sources().length).toBe(1);
+      expect(component.hasSources()).toBeTrue();
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      expect(component.sources().length).toBe(1);
+    });
+
+    it('onJoinToggled flips the join on the chosen source', () => {
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      component.onJoinToggled(0);
+      expect(component.sources()[0].JoinType).not.toBe('equi');
+    });
+
+    it('onRemoveDataSource removes a source with nothing blocking it', () => {
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      component.onRemoveDataSource(0);
+      expect(component.sources().length).toBe(0);
+    });
+
+    it('removing the last source after criteria were edited this session confirms the close-without-saving warning', () => {
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      component['criteriaEdited'] = true;
+      const hidden = new Subject<void>();
+      modalService.show.and.returnValue({ content: {}, onHidden: hidden } as never);
+      component.onRemoveDataSource(0);
+      expect(modalService.show).toHaveBeenCalled();
+      expect(component.sources().length).toBe(1); // not removed yet — waiting on the confirm
+    });
+
+    it('openDataSourceLookup / openLinks are no-ops while inquiry mode (read-only)', () => {
+      component['isInquiryMode'] = true;
+      component.openDataSourceLookup();
+      component.openLinks();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('record selection delegation (Phase 5)', () => {
+    beforeEach(() => {
+      component['theForm'].controls.Name.setValue('My Report');
+      component.confirmName();
+    });
+
+    const criterion = (oid: number): ReporTrackReportParameter => ({
+      OID: oid,
+      ParameterType: ParameterType.Data,
+      DisplayName: `Field ${oid}`,
+      LogicalJoin: 'AND',
+      ContainerParameterOID: 0,
+    });
+
+    it('onAddGroup adds a new group and dirties the form', () => {
+      component.onAddGroup(0);
+      expect(component.parameters().some((p) => p.ParameterType === ParameterType.ParameterGroup)).toBeTrue();
+      expect(component['theForm'].dirty).toBeTrue();
+      expect(component['criteriaEdited']).toBeTrue();
+    });
+
+    it('onLevelJoinChanged sets every sibling at that level', () => {
+      component['setParameters']([criterion(1), criterion(2)]);
+      component.onLevelJoinChanged({ containerOid: 0, join: 'OR' });
+      expect(component.parameters().every((p) => p.LogicalJoin === 'OR')).toBeTrue();
+    });
+
+    it('onRemoveCriterion removes the parameter', () => {
+      component['setParameters']([criterion(1), criterion(2)]);
+      component.onRemoveCriterion(component.parameters()[0]);
+      expect(component.parameters().map((p) => p.OID)).toEqual([2]);
+    });
+
+    it('onRenameGroup updates only the matching group', () => {
+      const group: ReporTrackReportParameter = { OID: 9, ParameterType: ParameterType.ParameterGroup, DisplayName: 'Old', ContainerParameterOID: 0 };
+      component['setParameters']([group]);
+      component.onRenameGroup({ group: component.parameters()[0], name: 'New' });
+      expect(component.parameters()[0].DisplayName).toBe('New');
+    });
+
+    it('onMoveCriterion re-homes a criterion into a group', () => {
+      const group: ReporTrackReportParameter = { OID: 9, ParameterType: ParameterType.ParameterGroup, DisplayName: 'G', ContainerParameterOID: 0 };
+      component['setParameters']([criterion(1), group]);
+      const moved = component.parameters().find((p) => p.OID === 1);
+      component.onMoveCriterion({ parameter: moved, containerOid: 9, before: null });
+      expect(component.parameters().find((p) => p.OID === 1)?.ContainerParameterOID).toBe(9);
+    });
+
+    it('onUngroup lifts a group\'s members back to its own container', () => {
+      const group: ReporTrackReportParameter = { OID: 9, ParameterType: ParameterType.ParameterGroup, DisplayName: 'G', ContainerParameterOID: 0 };
+      const member: ReporTrackReportParameter = { ...criterion(1), ContainerParameterOID: 9 };
+      component['setParameters']([group, member]);
+      component.onUngroup(component.parameters()[0]);
+      expect(component.parameters().some((p) => p.ParameterType === ParameterType.ParameterGroup)).toBeFalse();
+      expect(component.parameters().find((p) => p.OID === 1)?.ContainerParameterOID).toBe(0);
+    });
+
+    it('onAddCondition opens the criterion dialog with no fixed kind, and a save upserts the new parameter', () => {
+      const saved = new Subject<{ parameter: ReporTrackReportParameter; sourcePath: ReporTrackDataSource[] }>();
+      modalService.show.and.returnValue({ content: { saved } } as never);
+      component.onAddCondition({ kind: null, containerOid: 0 });
+      expect(modalService.show).toHaveBeenCalled();
+      saved.next({ parameter: criterion(1), sourcePath: [] });
+      expect(component.parameters().length).toBe(1);
+      expect(component['theForm'].dirty).toBeTrue();
+    });
+
+    it('onEditCriterion routes an indicator to the indicator dialog and a plain criterion to the criterion dialog', () => {
+      const indicator: ReporTrackReportParameter = { OID: 3, ParameterType: ParameterType.Indicator, DisplayName: 'Ind', ContainerParameterOID: 0 };
+      modalService.show.and.returnValue({ content: { saved: new Subject() } } as never);
+      component.onEditCriterion(indicator);
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(IndicatorCriterionModalComponent);
+
+      modalService.show.calls.reset();
+      component.onEditCriterion(criterion(1));
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(CriterionModalComponent);
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Shared helpers for the blocks below
+  // ---------------------------------------------------------------------------------------------------------------
+
+  const patientDs: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Patient', DisplayName: 'Patient' };
+  const encounterDs: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Encounter', DisplayName: 'Encounter' };
+
+  const confirmReport = (name = 'My Report'): void => {
+    component['theForm'].controls.Name.setValue(name);
+    component.confirmName();
+  };
+
+  const addSource = (ds: ReporTrackDataSource): void =>
+    component['onDataSourceChosen']({ dataSource: ds, includeModules: true, includeDictionaries: false });
+
+  /** The next modal answers `value` when it closes (`undefined` = a dismiss). */
+  const answer = (value?: string) => {
+    const ref = modalRef(value === undefined ? {} : { value });
+    modalService.show.and.returnValue(ref as never);
+    return ref;
+  };
+
+  /** The next modal exposes `emitter` under `key` on its content (`saved`, `applied`, `confirmed`, …). */
+  const emitting = <T>(key: string) => {
+    const emitter = new Subject<T>();
+    modalService.show.and.returnValue(modalRef({ [key]: emitter }) as never);
+    return emitter;
+  };
+
+  const lastModal = (): unknown => modalService.show.calls.mostRecent().args[0];
+
+  const dataCriterion = (oid: number, field = 'CSQL.Patient.DOB'): ReporTrackReportParameter => ({
+    OID: oid,
+    ParameterType: ParameterType.Data,
+    DisplayName: `Field ${oid}`,
+    LogicalJoin: 'AND',
+    ContainerParameterOID: 0,
+    DataSourceFields: [field],
+  });
+
+  describe('loadDefinition (opening an existing definition)', () => {
+    it('fails cleanly when the definition is not found', () => {
+      editorService.load.and.returnValue(of(null));
+      component['loadDefinition']('OLDRPT', false);
+      expect(component.loadFailed()).toBeTrue();
+      expect(component.loadFailedMessage()).toBe('OLDRPT could not be found.');
+      expect(component.confirmed()).toBeFalse();
+      expect(toast.ErrorToast).toHaveBeenCalled();
+    });
+
+    it('refuses a Document definition and releases the lock it took', () => {
+      const removeLock = spyOrReset(component['lockingService'], 'removeLock').and.stub();
+      editorService.load.and.returnValue(of({ Name: 'DOC', ReportStyle: 2, LockID: 9 } as never));
+      component['loadDefinition']('DOC', false);
+      expect(removeLock).toHaveBeenCalledWith(9);
+      expect(component.loadFailedMessage()).toContain('document definition');
+    });
+
+    it('shows the server\'s plain-string error body', () => {
+      editorService.load.and.returnValue(throwError(() => ({ error: 'Record is locked.' })));
+      component['loadDefinition']('OLDRPT', false);
+      expect(component.loadFailedMessage()).toBe('Record is locked.');
+    });
+
+    it('falls back to a generic message when the error has no string body', () => {
+      editorService.load.and.returnValue(throwError(() => new Error('boom')));
+      component['loadDefinition']('OLDRPT', false);
+      expect(component.loadFailedMessage()).toBe('Unable to open OLDRPT.');
+    });
+
+    it('applies a loaded Report definition, shows its server message and loads its source trees', () => {
+      spyOrReset(component['lockingService'], 'removeLock').and.stub();
+      reportingService.getDataSourceTree.and.returnValue(of({ ...patientDs, Fields: [] }));
+      editorService.load.and.returnValue(
+        of({
+          Name: 'OLDRPT',
+          ReportStyle: 0,
+          LockID: 5,
+          FriendlyName: 'Title',
+          Tracer: 'Tracer',
+          DataSources: [patientDs],
+          ReportItems: [],
+          Message: 'A data source no longer exists.',
+        } as never)
+      );
+      component['loadDefinition']('OLDRPT', false);
+      expect(component.confirmed()).toBeTrue();
+      expect(component['theForm'].controls.Name.value).toBe('OLDRPT');
+      expect(component.reportName()).toBe('OLDRPT');
+      expect(component.titleChip()).toBe('Title');
+      expect(component.sourceTreeList().length).toBe(1);
+      expect(toast.genericToast).toHaveBeenCalledWith('A data source no longer exists.', '', 'warning');
+    });
+  });
+
+  describe('Report details / File Structure Explorer', () => {
+    beforeEach(() => confirmReport());
+
+    it('applies Report details in memory and dirties the form', () => {
+      const applied = emitting('applied');
+      component.openReportDetails();
+      expect(lastModal()).toBe(MoreReportDataModalComponent);
+      applied.next({ Name: 'MY_REPORT', FriendlyName: 'Title', Tracer: 'Tr', Comments: 'c' });
+      expect(component.titleChip()).toBe('Title');
+      expect(component.tracerChip()).toBe('Tr');
+      expect(component['theForm'].dirty).toBeTrue();
+    });
+
+    it('stages a rename for a saved report, and un-stages it when renamed back', () => {
+      component['theData'] = { ...component['theData'], OID: 5 };
+      let applied = emitting('applied');
+      component.openReportDetails();
+      applied.next({ Name: 'NEW_NAME', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(component['renameFrom']).toBe('MY_REPORT');
+      expect(component['theData'].Name).toBe('NEW_NAME');
+
+      applied = emitting('applied');
+      component.openReportDetails();
+      applied.next({ Name: 'MY_REPORT', FriendlyName: '', Tracer: '', Comments: '' });
+      expect(component['renameFrom']).toBe('');
+    });
+
+    it('opens File Structure Explorer through the shared menu dispatcher', () => {
+      const open = spyOrReset(component['menuService'], 'openDefaultRouteFunction').and.stub();
+      component.openFileStructureExplorer();
+      expect(open).toHaveBeenCalledWith(jasmine.objectContaining({ DisplayName: 'File Structure Explorer' }));
+    });
+  });
+
+  describe('schedule and formula panel', () => {
+    beforeEach(() => confirmReport());
+
+    it('does not open the schedule drawer without a data source', () => {
+      component.openSchedule();
+      expect(component.activePanel()).toBeNull();
+    });
+
+    it('opens the schedule drawer with a snapshot, and a second click closes it', () => {
+      addSource(patientDs);
+      component.openSchedule();
+      expect(component.activePanel()).toBe('schedule');
+      expect(component.scheduleDefinition()).not.toBeNull();
+      component.openSchedule();
+      expect(component.activePanel()).toBeNull();
+      expect(component.scheduleDefinition()).toBeNull();
+    });
+
+    it('opening the formulas panel loads the library', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      component.togglePanel('formulas');
+      expect(load).toHaveBeenCalled();
+    });
+  });
+
+  describe('formula library (Phase 10)', () => {
+    beforeEach(() => {
+      confirmReport();
+      addSource(patientDs);
+    });
+
+    it('clears the library without a call when the report has no sources', () => {
+      component['theData'] = { ...component['theData'], DataSources: [] };
+      component.libraryFormulas.set([{ OID: 1 }]);
+      reportingService.getAvailableFormulas.calls.reset();
+      component.loadFormulaLibrary();
+      expect(component.libraryFormulas()).toEqual([]);
+      expect(reportingService.getAvailableFormulas).not.toHaveBeenCalled();
+    });
+
+    it('loads detail formulas and collections for the report sources', () => {
+      reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1, DisplayName: 'Age' }]));
+      reportingService.getColumnCollections.and.returnValue(of([{ CollectionOID: 2 }]));
+      component.loadFormulaLibrary();
+      expect(reportingService.getAvailableFormulas).toHaveBeenCalledWith(['CSQL.Patient'], true);
+      expect(component.libraryFormulas().length).toBe(1);
+      expect(component.libraryCollections().length).toBe(1);
+      expect(component.libraryLoading()).toBeFalse();
+    });
+
+    it('keeps the formulas when only the collections call fails', () => {
+      reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1 }]));
+      reportingService.getColumnCollections.and.returnValue(throwError(() => new Error('boom')));
+      component.loadFormulaLibrary();
+      expect(component.libraryFormulas().length).toBe(1);
+      expect(component.libraryCollections()).toEqual([]);
+    });
+
+    it('reports a formulas failure and empties both halves', () => {
+      reportingService.getAvailableFormulas.and.returnValue(throwError(() => new Error('boom')));
+      component.loadFormulaLibrary();
+      expect(component.libraryFormulas()).toEqual([]);
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to load formulas', '');
+    });
+
+    it('follows the active band: Details = detail, any other band = group, refetching only while visible', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      component.onActiveSectionChanged('Details');
+      expect(component.formulaKind()).toBe('Detail');
+      expect(load).not.toHaveBeenCalled();
+
+      component.activePanel.set('formulas');
+      component.onActiveSectionChanged('Page Header');
+      expect(component.formulaKind()).toBe('Group');
+      expect(load).toHaveBeenCalledTimes(1);
+
+      component.onActiveSectionChanged('Page Footer');
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('openFormulaBuilder is a no-op in inquiry mode', () => {
+      component['isInquiryMode'] = true;
+      component.openFormulaBuilder(null);
+      expect(reportingService.getReportSqlType).not.toHaveBeenCalled();
+    });
+
+    it('opens the builder for a new formula and reloads the library on save', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      const saved = emitting<number>('saved');
+      component.openFormulaBuilder(null);
+      expect(lastModal()).toBe(FormulaBuilderModalComponent);
+      saved.next(3);
+      expect(load).toHaveBeenCalled();
+    });
+
+    it('opens the builder for an edit once the lock is granted', () => {
+      reportingService.getFormulaForEdit.and.returnValue(of({ OID: 4, LockID: 5 } as never));
+      component.openFormulaBuilder({ OID: 4 });
+      expect(reportingService.getFormulaForEdit).toHaveBeenCalledWith(4);
+      expect(lastModal()).toBe(FormulaBuilderModalComponent);
+    });
+
+    it('refuses an edit when the lock is not granted', () => {
+      reportingService.getFormulaForEdit.and.returnValue(of({ OID: 4, LockID: 0, LockMessage: 'Held by Jane' } as never));
+      component.openFormulaBuilder({ OID: 4 });
+      expect(lastModal()).toBe(MessageComponent);
+    });
+
+    it('reports a failed edit load', () => {
+      reportingService.getFormulaForEdit.and.returnValue(throwError(() => new Error('boom')));
+      component.openFormulaBuilder({ OID: 4 });
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to open the formula', '');
+    });
+
+    describe('onDeleteFormula', () => {
+      it('is a no-op without an OID', () => {
+        component.onDeleteFormula({});
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('does nothing on Cancel', () => {
+        const ref = answer('Cancel');
+        component.onDeleteFormula({ OID: 4, DisplayName: 'Age' });
+        ref.onHidden.next();
+        expect(reportingService.deleteFormula).not.toHaveBeenCalled();
+      });
+
+      it('deletes on OK and reloads the library', () => {
+        const load = spyOn(component, 'loadFormulaLibrary');
+        const ref = answer('OK');
+        component.onDeleteFormula({ OID: 4, DisplayName: 'Age' });
+        ref.onHidden.next();
+        expect(reportingService.deleteFormula).toHaveBeenCalledWith(4);
+        expect(load).toHaveBeenCalled();
+      });
+
+      it('reports a refused delete', () => {
+        reportingService.deleteFormula.and.returnValue(of(false));
+        const ok = modalRef({ value: 'OK' });
+        modalService.show.and.returnValues(ok as never, modalRef() as never);
+        component.onDeleteFormula({ OID: 4, DisplayName: 'Age' });
+        ok.onHidden.next();
+        expect(modalService.show).toHaveBeenCalledTimes(2);
+      });
+
+      it('reports a failed delete', () => {
+        reportingService.deleteFormula.and.returnValue(throwError(() => new Error('boom')));
+        const ok = modalRef({ value: 'OK' });
+        modalService.show.and.returnValues(ok as never, modalRef() as never);
+        component.onDeleteFormula({ OID: 4, DisplayName: 'Age' });
+        ok.onHidden.next();
+        expect(modalService.show).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    describe('column collections', () => {
+      it('onDeleteCollection is a no-op without an OID', () => {
+        component.onDeleteCollection({});
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('onDeleteCollection deletes on OK and reloads', () => {
+        const load = spyOn(component, 'loadFormulaLibrary');
+        const ref = answer('OK');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(reportingService.deleteColumnCollection).toHaveBeenCalledWith(2);
+        expect(load).toHaveBeenCalled();
+      });
+
+      it('onDeleteCollection does nothing on Cancel', () => {
+        const ref = answer('Cancel');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(reportingService.deleteColumnCollection).not.toHaveBeenCalled();
+      });
+
+      it('onDeleteCollection reports a refused delete', () => {
+        reportingService.deleteColumnCollection.and.returnValue(of(false));
+        const ok = modalRef({ value: 'OK' });
+        modalService.show.and.returnValues(ok as never, modalRef() as never);
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ok.onHidden.next();
+        expect(modalService.show).toHaveBeenCalledTimes(2);
+      });
+
+      it('onDeleteCollection reports a failed delete', () => {
+        reportingService.deleteColumnCollection.and.returnValue(throwError(() => new Error('boom')));
+        const ref = answer('OK');
+        component.onDeleteCollection({ CollectionOID: 2, CollectionName: 'C_COL' });
+        ref.onHidden.next();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to delete the collection', '');
+      });
+
+      it('onCreateCollection opens the collection dialog and reloads on save', () => {
+        const load = spyOn(component, 'loadFormulaLibrary');
+        const saved = emitting<number>('saved');
+        component.onCreateCollection();
+        expect(lastModal()).toBe(CollectionModalComponent);
+        saved.next(1);
+        expect(load).toHaveBeenCalled();
+      });
+
+      it('onCreateCollection is a no-op in inquiry mode', () => {
+        component['isInquiryMode'] = true;
+        component.onCreateCollection();
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('onEditCollection loads with the lock and opens the dialog', () => {
+        component.onEditCollection({ CollectionOID: 2 });
+        expect(reportingService.getColumnCollectionForEdit).toHaveBeenCalledWith(2);
+        expect(lastModal()).toBe(CollectionModalComponent);
+      });
+
+      it('onEditCollection is a no-op without an OID', () => {
+        component.onEditCollection({});
+        expect(reportingService.getColumnCollectionForEdit).not.toHaveBeenCalled();
+      });
+
+      it('onEditCollection reports a failed load', () => {
+        reportingService.getColumnCollectionForEdit.and.returnValue(throwError(() => new Error('boom')));
+        component.onEditCollection({ CollectionOID: 2 });
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to open the collection', '');
+      });
+    });
+  });
+
+  describe('links, lookup, canvas, order by, layout', () => {
+    beforeEach(() => confirmReport());
+
+    it('openLinks is a no-op with fewer than two sources', () => {
+      addSource(patientDs);
+      component.openLinks();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('applies the links dialog result', () => {
+      addSource(patientDs);
+      addSource(encounterDs);
+      const applied = emitting('applied');
+      component.openLinks();
+      expect(lastModal()).toBe(DataSourceLinksModalComponent);
+      applied.next({ links: [{ SQLTableFrom: 'Patient', SQLTableTo: 'Encounter' }], preserveManualLinking: true });
+      expect(component.linkCount()).toBe(1);
+      expect(component['theData'].PreserveManualLinking).toBeTrue();
+    });
+
+    it('adds the source chosen in the lookup dialog', () => {
+      const added = emitting('added');
+      component.openDataSourceLookup();
+      expect(lastModal()).toBe(DataSourceLookupModalComponent);
+      added.next({ dataSource: patientDs, includeModules: true, includeDictionaries: true });
+      expect(component.sources().length).toBe(1);
+    });
+
+    it('onCanvasChanged is ignored in inquiry mode', () => {
+      component['isInquiryMode'] = true;
+      component.onCanvasChanged({ report: { ...component['theData'], Name: 'CHANGED' } });
+      expect(component['theData'].Name).toBe('MY_REPORT');
+    });
+
+    it('onCanvasChanged takes the new definition and lists the field\'s source path', () => {
+      component.onCanvasChanged({ report: { ...component['theData'] }, sourcePath: [patientDs] });
+      expect(component.sources().map((s) => s.SQLTableName)).toEqual(['Patient']);
+      expect(component['theForm'].dirty).toBeTrue();
+    });
+
+    it('applies the order-by dialog result', () => {
+      const applied = emitting('applied');
+      component.openOrderBy();
+      expect(lastModal()).toBe(OrderByModalComponent);
+      applied.next({ ...component['theData'], ReportItems: [] });
+      expect(component['theData'].ReportItems).toEqual([]);
+    });
+
+    it('applies layout settings, pushing fonts onto existing items only where asked', () => {
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          { OID: 1, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: 2, Type: ReportItemType.Label, Font: 'Courier New' },
+          { OID: 3, Type: ReportItemType.SqlDataField, Font: 'Courier New' },
+        ],
+      };
+      const applied = emitting('applied');
+      component.openLayoutSettings();
+      expect(lastModal()).toBe(LayoutSettingsModalComponent);
+      applied.next({
+        report: { MarginLeft: 1 },
+        data: { applyToExisting: false, family: 'Verdana', size: 9, style: 0, color: 0 },
+        label: { applyToExisting: true, family: 'Arial', size: 12, style: 1, color: -1 },
+      });
+      const items = component['theData'].ReportItems;
+      expect(items.find((i) => i.OID === 2).Font).toBe('Arial');
+      expect(items.find((i) => i.OID === 3).Font).toBe('Courier New');
+      expect(component['theData'].MarginLeft).toBe(1);
+    });
+  });
+
+  describe('record selection (dialog paths)', () => {
+    beforeEach(() => confirmReport());
+
+    it('adds a criterion from the indicator dialog', () => {
+      const saved = emitting('saved');
+      component.openIndicator();
+      expect(lastModal()).toBe(IndicatorCriterionModalComponent);
+      saved.next({ OID: -1, ParameterType: ParameterType.Indicator, DisplayName: 'Ind. - Falls', ContainerParameterOID: 0 });
+      expect(component.parameters().length).toBe(1);
+    });
+
+    it('replaces an edited criterion and lists its new source', () => {
+      component['setParameters']([dataCriterion(1)]);
+      const saved = emitting('saved');
+      component.openCriterion(component.parameters()[0]);
+      saved.next({ parameter: { ...dataCriterion(1), DisplayName: 'Changed' }, sourcePath: [encounterDs] });
+      expect(component.parameters().length).toBe(1);
+      expect(component.parameters()[0].DisplayName).toBe('Changed');
+      expect(component.sources().map((s) => s.SQLTableName)).toContain('Encounter');
+    });
+
+    it('blocks removing a source a criterion still uses', () => {
+      addSource(patientDs);
+      addSource(encounterDs);
+      component['setParameters']([dataCriterion(1, 'CSQL.Patient.DOB')]);
+      component.onRemoveDataSource(0);
+      expect(lastModal()).toBe(MessageComponent);
+      expect(component.sources().length).toBe(2);
+    });
+
+    it('removing the last source after criteria edits closes the report on OK', () => {
+      const cancel = spyOn(component, 'cancelForm');
+      addSource(patientDs);
+      component['criteriaEdited'] = true;
+      const ref = answer('OK');
+      component.onRemoveDataSource(0);
+      ref.onHidden.next();
+      expect(cancel).toHaveBeenCalled();
+    });
+
+    it('nextTempOid hands out unique, decreasing negative ids', () => {
+      const first = component.nextTempOid();
+      const second = component.nextTempOid();
+      expect(first).toBeLessThan(0);
+      expect(second).toBe(first - 1);
+    });
+  });
+
+  describe('compile / export (Phase 12)', () => {
+    let windowOpen: jasmine.Spy;
+    let setItem: jasmine.Spy;
+
+    const withCriteria = (): void => component['setParameters']([dataCriterion(1)]);
+    const openedUrl = (): string => windowOpen.calls.mostRecent().args[0] as string;
+    const storedRequest = (): { OutputDevice: string; Delimiter?: string } =>
+      JSON.parse(setItem.calls.mostRecent().args[1] as string);
+
+    beforeEach(() => {
+      confirmReport();
+      addSource(patientDs);
+      windowOpen = spyOn(window, 'open');
+      setItem = spyOn(localStorage, 'setItem');
+    });
+
+    it('requestCompile is a no-op before the name is confirmed', () => {
+      component.confirmed.set(false);
+      component.requestCompile('gen');
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('opens the compile viewer for a report with criteria', () => {
+      withCriteria();
+      component.requestCompile('gen');
+      expect(openedUrl()).toContain('kind=definition');
+      expect(openedUrl()).toContain('output=gen');
+      expect(storedRequest().OutputDevice).toBe('Standard Window');
+    });
+
+    it('warns when there are no criteria and compiles on "Compile anyway"', () => {
+      const ref = answer('Compile');
+      component.requestCompile('excel');
+      expect(lastModal()).toBe(MessageComponent);
+      ref.onHidden.next();
+      expect(openedUrl()).toContain('output=excel');
+    });
+
+    it('opens Record selection instead when the user picks it from the warning', () => {
+      const ref = answer('Criteria');
+      component.requestCompile('gen');
+      ref.onHidden.next();
+      expect(component.activePanel()).toBe('recordSelection');
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the warning is cancelled', () => {
+      const ref = answer('Cancel');
+      component.requestCompile('gen');
+      ref.onHidden.next();
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('asks for a delimiter before a file export', () => {
+      withCriteria();
+      const confirmed = emitting<string>('confirmed');
+      component.requestCompile('text');
+      expect(lastModal()).toBe(ExportFileModalComponent);
+      confirmed.next(';');
+      expect(openedUrl()).toContain('output=text');
+      expect(storedRequest().Delimiter).toBe(';');
+    });
+
+    it('requestPreview stores the entry count on the definition and compiles with it', () => {
+      withCriteria();
+      const confirmed = emitting<number>('confirmed');
+      component.requestPreview();
+      expect(lastModal()).toBe(PreviewCountModalComponent);
+      confirmed.next(25);
+      expect(component['theData'].PreviewSampleSize).toBe(25);
+      expect(windowOpen).toHaveBeenCalled();
+    });
+
+    it('requestPreview is a no-op before the name is confirmed', () => {
+      component.confirmed.set(false);
+      component.requestPreview();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('routes the Export ▾ keys', () => {
+      const autoView = spyOn(component, 'runAutoView');
+      const compile = spyOn(component, 'requestCompile');
+      component.onExportSelected(new CustomEvent('x', { detail: 'autoView' }));
+      component.onExportSelected(new CustomEvent('x', { detail: 'file' }));
+      component.onExportSelected(new CustomEvent('x', { detail: 'excel' }));
+      expect(autoView).toHaveBeenCalled();
+      expect(compile.calls.allArgs()).toEqual([['text'], ['excel']]);
+    });
+
+    it('routes the Compile ▾ keys', () => {
+      const preview = spyOn(component, 'requestPreview');
+      const definition = spyOn(component, 'showDefinitionOutput');
+      const compile = spyOn(component, 'requestCompile');
+      component.onCompileSelected(new CustomEvent('x', { detail: 'preview' }));
+      component.onCompileSelected(new CustomEvent('x', { detail: 'basic' }));
+      component.onCompileSelected(new CustomEvent('x', { detail: 'extended' }));
+      component.onCompileSelected(new CustomEvent('x', { detail: 'report' }));
+      expect(preview).toHaveBeenCalled();
+      expect(definition.calls.allArgs()).toEqual([[0], [1]]);
+      expect(compile).toHaveBeenCalledWith('gen');
+    });
+
+    it('disables Auto view for an unsaved report and memoises the menu', () => {
+      expect(component.autoViewReason()).toBe('Save the report first');
+      const menu = component.exportMenu();
+      expect(menu.find((m) => m.key === 'autoView').disabled).toBeTrue();
+      expect(component.exportMenu()).toBe(menu);
+    });
+
+    describe('showDefinitionOutput', () => {
+      it('downloads the definition file', () => {
+        const save = spyOn(fileSaver, 'saveAs');
+        component.showDefinitionOutput(0);
+        expect(reportingService.getDefinitionOutput).toHaveBeenCalledWith(jasmine.any(Object), 0, false);
+        expect(save).toHaveBeenCalledWith(jasmine.any(Blob), 'X.txt');
+      });
+
+      it('shows the server message when there is no content', () => {
+        reportingService.getDefinitionOutput.and.returnValue(of({ Message: 'No Data' } as never));
+        component.showDefinitionOutput(1);
+        expect(lastModal()).toBe(MessageComponent);
+      });
+
+      it('reports a failure', () => {
+        reportingService.getDefinitionOutput.and.returnValue(throwError(() => new Error('boom')));
+        component.showDefinitionOutput(0);
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to produce the definition', '');
+      });
+
+      it('is a no-op before the name is confirmed', () => {
+        component.confirmed.set(false);
+        component.showDefinitionOutput(0);
+        expect(reportingService.getDefinitionOutput).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('runAutoView', () => {
+      const asSaved = (overrides: Record<string, unknown> = {}): void => {
+        component['theData'] = { ...component['theData'], OID: 5, ...overrides };
+        component['theForm'].markAsPristine();
+      };
+
+      it('explains why Auto view is unavailable instead of building', () => {
+        component.runAutoView();
+        expect(lastModal()).toBe(MessageComponent);
+        expect(reportingService.buildAutoView).not.toHaveBeenCalled();
+      });
+
+      it('builds the view for a saved report and reads back the new view name', () => {
+        asSaved();
+        reportingService.getReportDefinition.and.returnValue(of({ AssociatedViewName: 'MY_REPORT_VIEW' } as never));
+        component.runAutoView();
+        expect(reportingService.buildAutoView).toHaveBeenCalledWith(5);
+        expect(component['theData'].AssociatedViewName).toBe('MY_REPORT_VIEW');
+      });
+
+      it('asks before rebuilding an existing view, and builds on Update', () => {
+        asSaved({ AssociatedViewName: 'OLD_VIEW' });
+        const ref = answer('Update');
+        component.runAutoView();
+        expect(reportingService.buildAutoView).not.toHaveBeenCalled();
+        ref.onHidden.next();
+        expect(reportingService.buildAutoView).toHaveBeenCalledWith(5);
+      });
+
+      it('does not rebuild an existing view on Cancel', () => {
+        asSaved({ AssociatedViewName: 'OLD_VIEW' });
+        const ref = answer('Cancel');
+        component.runAutoView();
+        ref.onHidden.next();
+        expect(reportingService.buildAutoView).not.toHaveBeenCalled();
+      });
+
+      it('reports a build failure', () => {
+        asSaved();
+        reportingService.buildAutoView.and.returnValue(throwError(() => new Error('boom')));
+        component.runAutoView();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to build the auto view', '');
+      });
+    });
+  });
+
+  describe('save before the name is confirmed', () => {
+    it('saveForm reports the missing name and does not save', () => {
+      component.saveForm();
+      expect(component.nameFieldError()).toBe('Enter a valid report name.');
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'Confirm the report name first.', 'error');
+      expect(editorService.save).not.toHaveBeenCalled();
+    });
+
+    it('saveForm asks for confirmation when a name is typed but not confirmed', () => {
+      component['theForm'].controls.Name.setValue('Typed');
+      component.saveForm();
+      expect(component.nameFieldError()).toBe('Confirm the report name before saving.');
+    });
+
+    it('saveAs does not open the name prompt', () => {
+      component.saveAs();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('save / save & close / save as / rename', () => {
+    let afterSave: jasmine.Spy;
+    let reload: jasmine.Spy;
+
+    beforeEach(() => {
+      confirmReport();
+      afterSave = spyOn(component, 'afterSuccessfulSave');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      reload = spyOn<any>(component, 'loadDefinition');
+      spyOrReset(component['location'], 'replaceState').and.stub();
+    });
+
+    it('saves, keeps the editor open and re-takes the lock', () => {
+      component.saveForm(false);
+      expect(editorService.save).toHaveBeenCalledWith(jasmine.objectContaining({ Name: 'MY_REPORT' }), false);
+      expect(component['theData'].OID).toBe(77);
+      expect(component.saving()).toBeFalse();
+      expect(component['theForm'].pristine).toBeTrue();
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(reload).toHaveBeenCalledWith('MY_REPORT', true);
+    });
+
+    it('Save & close does not reload', () => {
+      component.saveForm(true);
+      expect(afterSave).toHaveBeenCalledWith(true, false, false, null);
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('is a no-op in inquiry mode', () => {
+      component['isInquiryMode'] = true;
+      component.saveForm();
+      expect(editorService.save).not.toHaveBeenCalled();
+    });
+
+    it('routes an invalid form to processInvalidSave', () => {
+      const invalid = spyOn(component, 'processInvalidSave');
+      component['theForm'].controls.Name.setValue('');
+      component.saveForm();
+      expect(invalid).toHaveBeenCalled();
+      expect(editorService.save).not.toHaveBeenCalled();
+    });
+
+    it('shows the setter\'s message when the save is refused', () => {
+      editorService.save.and.returnValue(of({ Saved: false, Message: 'Bad definition.' } as never));
+      component.saveForm();
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the report', 'Bad definition.');
+      expect(component.saving()).toBeFalse();
+    });
+
+    it('shows the server error body when the save call fails', () => {
+      editorService.save.and.returnValue(throwError(() => ({ error: 'Server says no.' })));
+      component.saveForm();
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the report', 'Server says no.');
+    });
+
+    it('re-posts with the warnings confirmed on Yes', () => {
+      editorService.save.and.returnValues(
+        of({ ConfirmationMessage: 'Cartesian join. Continue?' } as never),
+        of({ Saved: true, OID: 77 } as never)
+      );
+      const ref = answer('Yes');
+      component.saveForm();
+      ref.onHidden.next();
+      expect(editorService.save).toHaveBeenCalledTimes(2);
+      expect(editorService.save.calls.argsFor(1)[1]).toBeTrue();
+    });
+
+    it('stops on No to the save warning', () => {
+      editorService.save.and.returnValue(of({ ConfirmationMessage: 'Continue?' } as never));
+      const ref = answer('No');
+      component.saveForm();
+      ref.onHidden.next();
+      expect(editorService.save).toHaveBeenCalledTimes(1);
+      expect(component.saving()).toBeFalse();
+    });
+
+    it('onFooterSave ignores a split-menu click and forwards Save & close', () => {
+      const save = spyOn(component, 'saveForm');
+      component.onFooterSave(null);
+      expect(save).not.toHaveBeenCalled();
+      component.onFooterSave(true);
+      expect(save).toHaveBeenCalledWith(true);
+    });
+
+    it('onCancel runs the shared close path', () => {
+      const cancel = spyOn(component, 'cancelForm');
+      component.onCancel();
+      expect(cancel).toHaveBeenCalled();
+    });
+
+    describe('staged rename (RTKR)', () => {
+      beforeEach(() => {
+        component['theData'] = { ...component['theData'], OID: 5 };
+        component['renameFrom'] = 'OLD_NAME';
+      });
+
+      it('validates, saves under the old name, renames, then reopens under the new name', () => {
+        editorService.rename.and.returnValues(of({ Validated: true } as never), of({ Renamed: true } as never));
+        component.saveForm();
+        expect(editorService.rename.calls.argsFor(0)).toEqual([5, 'OLD_NAME', 'MY_REPORT', false, true]);
+        expect(editorService.save).toHaveBeenCalledWith(jasmine.objectContaining({ Name: 'OLD_NAME' }), false);
+        expect(editorService.rename.calls.argsFor(1)[4]).toBeFalse();
+        expect(component['renameFrom']).toBe('');
+        expect(reload).toHaveBeenCalledWith('MY_REPORT', true);
+      });
+
+      it('stops before saving when the rename does not validate', () => {
+        editorService.rename.and.returnValue(of({ Validated: false, Message: 'Name taken.' } as never));
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to rename the report', 'Name taken.');
+        expect(editorService.save).not.toHaveBeenCalled();
+      });
+
+      it('reports a failed rename validation call', () => {
+        editorService.rename.and.returnValue(throwError(() => new Error('boom')));
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to rename the report', 'OLD_NAME has NOT been changed to MY_REPORT.');
+        expect(component.saving()).toBeFalse();
+      });
+
+      it('asks the view-drop question and re-validates with it confirmed on Yes', () => {
+        editorService.rename.and.returnValues(
+          of({ ConfirmationMessage: 'The view will be dropped.' } as never),
+          of({ Validated: true } as never),
+          of({ Renamed: true } as never)
+        );
+        const ref = answer('Yes');
+        component.saveForm();
+        ref.onHidden.next();
+        expect(editorService.rename.calls.argsFor(1)[3]).toBeTrue();
+      });
+
+      it('keeps the old name when the post-save rename is refused', () => {
+        editorService.rename.and.returnValues(
+          of({ Validated: true } as never),
+          of({ Renamed: false, Message: 'Rename refused.' } as never)
+        );
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to rename the report', 'Rename refused.');
+        expect(reload).toHaveBeenCalledWith('OLD_NAME', true);
+      });
+
+      it('keeps the old name when the post-save rename call fails', () => {
+        editorService.rename.and.returnValues(of({ Validated: true } as never), throwError(() => new Error('boom')));
+        component.saveForm();
+        expect(reload).toHaveBeenCalledWith('OLD_NAME', true);
+      });
+
+      it('reports a view that could not be dropped after a successful rename', () => {
+        editorService.rename.and.returnValues(
+          of({ Validated: true } as never),
+          of({ Renamed: true, Message: 'View kept.' } as never)
+        );
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Associated view not deleted', 'View kept.');
+        expect(reload).toHaveBeenCalledWith('MY_REPORT', true);
+      });
+    });
+
+    describe('saveAs', () => {
+      it('saves a copy under the new name with OID 0', () => {
+        const named = emitting<string>('named');
+        component.saveAs();
+        expect(lastModal()).toBe(SaveAsModalComponent);
+        named.next('COPY');
+        expect(editorService.save).toHaveBeenCalledWith(jasmine.objectContaining({ Name: 'COPY', OID: 0 }), false);
+        expect(component['theForm'].controls.Name.value).toBe('COPY');
+      });
+
+      it('warns that Title is not carried over, then saves and clears it', () => {
+        component['theForm'].controls.FriendlyName.setValue('Title');
+        const named = new Subject<string>();
+        const warning = modalRef();
+        modalService.show.and.returnValues(modalRef({ named }) as never, warning as never);
+        component.saveAs();
+        named.next('COPY');
+        expect(editorService.save).not.toHaveBeenCalled();
+        warning.onHidden.next();
+        expect(editorService.save).toHaveBeenCalledWith(jasmine.objectContaining({ Name: 'COPY', FriendlyName: '' }), false);
+        expect(component['theForm'].controls.FriendlyName.value).toBe('');
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Branch coverage: ngOnInit entry paths, guards and fallbacks
+  // ---------------------------------------------------------------------------------------------------------------
+
+  /** A fresh component for another launch path; the route stub reads the same `mockParamMap` object. */
+  const recreate = (
+    params: Record<string, string>,
+    options: { stored?: unknown; secure$?: unknown } = {}
+  ): void => {
+    mockParamMap.get = (key: string) => params[key] ?? null;
+    fixture = TestBed.createComponent(ReportDefinitionEditorComponent);
+    component = fixture.componentInstance;
+    spyOn(component, 'getOrInitializePill').and.returnValue(!!options.stored);
+    spyOn(component, 'getStoredData').and.returnValue((options.stored ?? null) as never);
+    spyOrReset(component['coreService'], 'getSecureComment').and.returnValue(
+      (options.secure$ ?? of({ Secured: false })) as never
+    );
+    fixture.detectChanges();
+  };
+
+  describe('ngOnInit launch paths', () => {
+    it('opens a named definition from the route', () => {
+      editorService.load.calls.reset();
+      recreate({ FunctionCode: 'RPTRK', name: 'ABC' });
+      expect(editorService.load).toHaveBeenCalledWith('ABC', false);
+    });
+
+    it('fails the secure-comment fetch closed (renders as secured)', () => {
+      recreate({}, { secure$: throwError(() => new Error('boom')) });
+      expect(component['secureComments']).toBeTrue();
+    });
+
+    it('reads the secured flag on a fresh open', () => {
+      recreate({}, { secure$: of({ Secured: true }) });
+      expect(component['secureComments']).toBeTrue();
+    });
+
+    it('restores a read-only pill without re-fetching or re-locking', () => {
+      editorService.load.calls.reset();
+      recreate(
+        { name: 'R' },
+        {
+          stored: {
+            report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+            confirmed: true,
+            formValues: { Name: 'R', FriendlyName: 'T', Tracer: '', Comments: '' },
+            inquiry: true,
+            includeModules: false,
+            includeDictionaries: true,
+            criteriaEdited: true,
+            renameFrom: 'OLD',
+            accessLogID: 12,
+            isDirty: true,
+            submittedInvalid: true,
+            secureComments: true,
+            secureOverride: true,
+          },
+        }
+      );
+      expect(editorService.load).not.toHaveBeenCalled();
+      expect(component['coreService'].getSecureComment).not.toHaveBeenCalled();
+      expect(component.confirmed()).toBeTrue();
+      expect(component.readOnly()).toBeTrue();
+      expect(component['theForm'].disabled).toBeTrue();
+      expect(component['renameFrom']).toBe('OLD');
+      expect(component['AccessLogID']).toBe(12);
+      expect(component['includeModules']).toBeFalse();
+      expect(component.titleChip()).toBe('T');
+    });
+
+    it('restores a minimal pill with every optional field defaulted', () => {
+      recreate({}, { stored: { report: { Name: 'R' }, confirmed: false } });
+      expect(component.confirmed()).toBeFalse();
+      expect(component.readOnly()).toBeFalse();
+      expect(component['includeModules']).toBeTrue();
+      expect(component['includeDictionaries']).toBeFalse();
+      expect(component['renameFrom']).toBe('');
+      expect(component.nameValue()).toBe('');
+    });
+
+    it('closes through the shared cancel path when its own pill is closed, and ignores other pills', () => {
+      const cancel = spyOn(component, 'cancelForm');
+      const pillClose = component['openItemsService'].pillCloseEvent;
+      pillClose.next({ id: component['footerItemIndex'] + 1, closeDirtyForm: false } as never);
+      expect(cancel).not.toHaveBeenCalled();
+      pillClose.next({ id: component['footerItemIndex'], closeDirtyForm: true } as never);
+      expect(cancel).toHaveBeenCalledWith(component['theForm'], component['theData'], component['accessLog'], true);
+    });
+
+    it('yields the rail when the Favorites star asks', () => {
+      component.togglePanel('dataSources');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sidebar = component['sidebarCommentService'] as any;
+      if (typeof sidebar.requestCloseScheduleSidebar === 'function') {
+        sidebar.requestCloseScheduleSidebar();
+      } else {
+        sidebar.scheduleCloseRequest$.next();
+      }
+      expect(component.activePanel()).toBeNull();
+    });
+
+    it('ngOnDestroy releases the rail before the base teardown', () => {
+      const release = spyOrReset(component['sidebarCommentService'], 'setScheduleSidebarStatus');
+      const baseDestroy = spyOn(Object.getPrototypeOf(ReportDefinitionEditorComponent.prototype), 'ngOnDestroy');
+      component.ngOnDestroy();
+      expect(release).toHaveBeenCalledWith(false);
+      expect(baseDestroy).toHaveBeenCalled();
+    });
+  });
+
+  describe('name gate fallbacks', () => {
+    it('reports a failed uniqueness check', () => {
+      editorService.isNameUnique.and.returnValue(throwError(() => new Error('boom')));
+      component['theForm'].controls.Name.setValue('My Report');
+      component.confirmName();
+      expect(component.nameFieldError()).toBe('Unable to verify the report name. Please try again.');
+      expect(component.checkingName()).toBeFalse();
+    });
+
+    it('does not write a second entry log when one already exists', () => {
+      const log = spyOn(component, 'accessLogAdd');
+      component['AccessLogID'] = 99;
+      confirmReport();
+      expect(log).not.toHaveBeenCalled();
+    });
+
+    it('shows the form validation message when no gate error is set', () => {
+      component['submittedInvalid'] = true;
+      component['theForm'].controls.Name.setValue('');
+      expect(component.nameFieldError()).not.toBe('');
+    });
+  });
+
+  describe('loadDefinition branches', () => {
+    it('re-acquiring after a save writes no second entry log and shows no toast without a message', () => {
+      const log = spyOn(component, 'accessLogAdd');
+      spyOrReset(component['lockingService'], 'removeLock').and.stub();
+      editorService.load.and.returnValue(of({ Name: 'R', ReportStyle: 0, LockID: 5 } as never));
+      component['loadDefinition']('R', true);
+      expect(component.confirmed()).toBeTrue();
+      expect(log).not.toHaveBeenCalled();
+      expect(toast.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('a load that came back without a lock is forced read-only', () => {
+      spyOrReset(component['lockingService'], 'removeLock').and.stub();
+      editorService.load.and.returnValue(of({ Name: 'R', ReportStyle: 1, LockID: 0 } as never));
+      component['loadDefinition']('R', false);
+      expect(component.readOnly()).toBeTrue();
+    });
+
+    it('a Document definition without a lock releases nothing', () => {
+      const removeLock = spyOrReset(component['lockingService'], 'removeLock').and.stub();
+      editorService.load.and.returnValue(of({ Name: 'DOC', ReportStyle: 3, LockID: 0 } as never));
+      component['loadDefinition']('DOC', false);
+      expect(removeLock).not.toHaveBeenCalled();
+    });
+
+    it('loadSourceTrees skips sources already loaded and leaves out a tree that fails', () => {
+      confirmReport();
+      addSource(patientDs); // the lookup result is already a loaded tree
+      component['theData'] = { ...component['theData'], DataSources: [patientDs, encounterDs] };
+      reportingService.getDataSourceTree.and.returnValue(of(null));
+      reportingService.getDataSourceTree.calls.reset();
+      component['loadSourceTrees']();
+      expect(reportingService.getDataSourceTree).toHaveBeenCalledTimes(1);
+      expect(reportingService.getDataSourceTree).toHaveBeenCalledWith('CSQL', 'Encounter');
+      expect(component.sourceTreeList().length).toBe(1);
+
+      reportingService.getDataSourceTree.calls.reset();
+      component['theData'] = { ...component['theData'], DataSources: [patientDs] };
+      component['loadSourceTrees']();
+      expect(reportingService.getDataSourceTree).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('guards and fallbacks after confirming', () => {
+    beforeEach(() => confirmReport());
+
+    it('Report details with a blank name keeps the current name; an unsaved rename stages nothing', () => {
+      let applied = emitting('applied');
+      component.openReportDetails();
+      applied.next({ Name: '', FriendlyName: 'T', Tracer: '', Comments: '' });
+      expect(component['theData'].Name).toBe('MY_REPORT');
+
+      applied = emitting('applied');
+      component.openReportDetails();
+      applied.next({ Name: 'OTHER', FriendlyName: 'T', Tracer: '', Comments: '' });
+      expect(component['theData'].Name).toBe('OTHER');
+      expect(component['renameFrom']).toBe('');
+    });
+
+    it('onJoinToggled and onRemoveDataSource are no-ops in inquiry mode or for a missing index', () => {
+      addSource(patientDs);
+      component.onRemoveDataSource(5);
+      expect(component.sources().length).toBe(1);
+      component['isInquiryMode'] = true;
+      component.onJoinToggled(0);
+      component.onRemoveDataSource(0);
+      expect(component.sources()[0].JoinType).toBe('equi');
+      expect(component.sources().length).toBe(1);
+    });
+
+    it('removing the last source with criteria edited does nothing on Cancel', () => {
+      const cancel = spyOn(component, 'cancelForm');
+      addSource(patientDs);
+      component['criteriaEdited'] = true;
+      const ref = answer('Cancel');
+      component.onRemoveDataSource(0);
+      ref.onHidden.next();
+      expect(cancel).not.toHaveBeenCalled();
+    });
+
+    it('resolveFormulaSources fetches each referenced formula once, and a failed read resolves to none', () => {
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [{ OID: 1, Type: ReportItemType.FormulaField, FormulaOID: 8 }],
+        Parameters: [{ OID: 2, ParameterType: ParameterType.Data, FormulaOID: 9 }],
+      };
+      reportingService.getFormula.and.callFake((oid: number) =>
+        oid === 8 ? of({ OID: 8, DataSources: ['CSQL.Patient'] } as never) : throwError(() => new Error('boom'))
+      );
+      let map: ReadonlyMap<number, readonly string[]> = new Map();
+      component.resolveFormulaSources().subscribe((m) => (map = m));
+      expect(map.get(8)).toEqual(['CSQL.Patient']);
+      expect(map.get(9)).toEqual([]);
+
+      reportingService.getFormula.calls.reset();
+      component.resolveFormulaSources().subscribe();
+      expect(reportingService.getFormula).not.toHaveBeenCalled();
+    });
+
+    it('openCriterion offers the report\'s detail formulas, and still opens when that read fails', () => {
+      addSource(patientDs);
+      reportingService.getAvailableFormulas.and.returnValue(throwError(() => new Error('boom')));
+      component.onAddCondition({ kind: 'field', containerOid: 0 });
+      expect(reportingService.getAvailableFormulas).toHaveBeenCalledWith(['CSQL.Patient'], true);
+      expect(lastModal()).toBe(CriterionModalComponent);
+    });
+
+    it('onEditCriterion defaults a missing container to the top level', () => {
+      const open = spyOn(component, 'openCriterion');
+      const plain = { OID: 1, ParameterType: ParameterType.Data, DisplayName: 'X' } as ReporTrackReportParameter;
+      component.onEditCriterion(plain);
+      expect(open).toHaveBeenCalledWith(plain, 0);
+    });
+
+    it('onCanvasChanged without a source path keeps the report\'s own sources', () => {
+      component.onCanvasChanged({ report: { ...component['theData'], DataSources: [encounterDs] } });
+      expect(component.sources().map((s) => s.SQLTableName)).toEqual(['Encounter']);
+    });
+
+    it('togglePanel loads nothing for a non-formula panel and closePanel is safe when nothing is open', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      component.closePanel();
+      component.togglePanel('recordSelection');
+      expect(load).not.toHaveBeenCalled();
+      expect(component.activePanel()).toBe('recordSelection');
+    });
+
+    describe('formula library guards', () => {
+      beforeEach(() => addSource(patientDs));
+
+      it('every delete / edit / create entry point is a no-op in inquiry mode', () => {
+        component['isInquiryMode'] = true;
+        component.onDeleteFormula({ OID: 4 });
+        component.onDeleteCollection({ CollectionOID: 2 });
+        component.onEditCollection({ CollectionOID: 2 });
+        component.openFormulaBuilder({ OID: 4 });
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(reportingService.getColumnCollectionForEdit).not.toHaveBeenCalled();
+      });
+
+      it('refuses an edit when no formula comes back (no lock message to append)', () => {
+        reportingService.getFormulaForEdit.and.returnValue(of(null));
+        component.openFormulaBuilder({ OID: 4 });
+        expect(lastModal()).toBe(MessageComponent);
+      });
+
+      it('opens the builder in group mode on a non-Details band', () => {
+        component.onActiveSectionChanged('Grand Total');
+        reportingService.getReportSqlType.and.returnValue(of(null));
+        component.openFormulaBuilder(null);
+        const options = modalService.show.calls.mostRecent().args[1] as unknown as {
+          initialState: { grouped: boolean; reportSqlType: string };
+        };
+        expect(options.initialState.grouped).toBeTrue();
+        expect(options.initialState.reportSqlType).toBe('');
+      });
+
+      it('loads group formulas when the mode is Group', () => {
+        component.onActiveSectionChanged('Page Header');
+        component.loadFormulaLibrary();
+        expect(reportingService.getAvailableFormulas).toHaveBeenCalledWith(['CSQL.Patient'], false);
+      });
+
+      it('passes null to the collection dialog when the locked read returns nothing', () => {
+        reportingService.getColumnCollectionForEdit.and.returnValue(of(null));
+        reportingService.getReportSqlType.and.returnValue(of(null));
+        component.onEditCollection({ CollectionOID: 2 });
+        const options = modalService.show.calls.mostRecent().args[1] as unknown as {
+          initialState: { collection: unknown; reportSqlType: string };
+        };
+        expect(options.initialState.collection).toBeNull();
+        expect(options.initialState.reportSqlType).toBe('');
+      });
+
+      it('onCreateCollection defaults a missing SQL type to empty', () => {
+        reportingService.getReportSqlType.and.returnValue(of(null));
+        component.onCreateCollection();
+        const options = modalService.show.calls.mostRecent().args[1] as unknown as { initialState: { reportSqlType: string } };
+        expect(options.initialState.reportSqlType).toBe('');
+      });
+
+      it('a dismissed delete prompt deletes nothing', () => {
+        const ref = answer();
+        component.onDeleteCollection({ CollectionOID: 2 });
+        ref.onHidden.next();
+        expect(reportingService.deleteColumnCollection).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('compile / export branches', () => {
+      let windowOpen: jasmine.Spy;
+
+      beforeEach(() => {
+        addSource(patientDs);
+        component['setParameters']([dataCriterion(1)]);
+        windowOpen = spyOn(window, 'open');
+        spyOn(localStorage, 'setItem');
+      });
+
+      it('requestPreview with an unchanged count, or in inquiry mode, leaves the definition alone', () => {
+        component['theData'] = { ...component['theData'], PreviewSampleSize: 25 };
+        component['theForm'].markAsPristine();
+        let confirmed = emitting<number>('confirmed');
+        component.requestPreview();
+        confirmed.next(25);
+        expect(component['theForm'].dirty).toBeFalse();
+
+        component['isInquiryMode'] = true;
+        confirmed = emitting<number>('confirmed');
+        component.requestPreview();
+        confirmed.next(50);
+        expect(component['theData'].PreviewSampleSize).toBe(25);
+        expect(windowOpen).toHaveBeenCalledTimes(2);
+      });
+
+      it('"Record selection" from the warning does not re-toggle an already-open panel, nor open one when disabled', () => {
+        component['setParameters']([]);
+        component.togglePanel('recordSelection');
+        let ref = answer('Criteria');
+        component.requestCompile('gen');
+        ref.onHidden.next();
+        expect(component.activePanel()).toBe('recordSelection');
+
+        component.closePanel();
+        component['theData'] = { ...component['theData'], DataSources: [] };
+        component.markDefinitionChanged();
+        ref = answer('Criteria');
+        component.requestCompile('gen');
+        ref.onHidden.next();
+        expect(component.activePanel()).toBeNull();
+      });
+
+      it('requestCompile is a no-op without a report name', () => {
+        component['theData'] = { ...component['theData'], Name: '' };
+        component.requestCompile('gen');
+        component.requestPreview();
+        component.showDefinitionOutput(0);
+        expect(windowOpen).not.toHaveBeenCalled();
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('marks the Auto view entry as built when the report already has a view, rebuilding the cached menu', () => {
+        const before = component.exportMenu();
+        component['theData'] = { ...component['theData'], AssociatedViewName: 'V' };
+        const after = component.exportMenu();
+        expect(after).not.toBe(before);
+        expect(after.find((m) => m.key === 'autoView').icon).toBe('si-check-circle');
+      });
+
+      it('autoViewReason covers unsaved changes and an over-long name', () => {
+        component['theData'] = { ...component['theData'], OID: 5 };
+        component['theForm'].markAsDirty();
+        expect(component.autoViewReason()).toBe('Save your changes to enable');
+        component['theForm'].markAsPristine();
+        component['theData'] = { ...component['theData'], Name: 'A_VERY_LONG_REPORT_NAME_X' };
+        expect(component.autoViewReason()).toContain('too long');
+      });
+
+      it('showDefinitionOutput tells the server a saved, clean definition is saved; no message falls back to "No Data"', () => {
+        component['theData'] = { ...component['theData'], OID: 5 };
+        component['theForm'].markAsPristine();
+        reportingService.getDefinitionOutput.and.returnValue(of(null));
+        component.showDefinitionOutput(1);
+        expect(reportingService.getDefinitionOutput).toHaveBeenCalledWith(jasmine.any(Object), 1, true);
+        expect(lastModal()).toBe(MessageComponent);
+      });
+
+      describe('auto view read-back', () => {
+        beforeEach(() => {
+          component['theData'] = { ...component['theData'], OID: 5 };
+          component['theForm'].markAsPristine();
+          reportingService.buildAutoView.and.returnValue(
+            of({ ViewResult: [{ BuildViewStatus: 'Success', Message: 'Built.' }] } as never)
+          );
+        });
+
+        it('leaves the definition alone when the stored view name is unchanged', () => {
+          const save = spyOn(component, 'saveDataToSessionStorage');
+          // A new report starts with AssociatedViewName '' (newReportSkeleton) — the same name reads back.
+          reportingService.getReportDefinition.and.returnValue(of({ AssociatedViewName: '' } as never));
+          component.runAutoView();
+          expect(save).not.toHaveBeenCalled();
+        });
+
+        it('ignores a missing record or a failed read-back', () => {
+          reportingService.getReportDefinition.and.returnValue(of(null));
+          component.runAutoView();
+          expect(component['theData'].AssociatedViewName).toBe('');
+
+          reportingService.getReportDefinition.and.returnValue(throwError(() => new Error('boom')));
+          component.runAutoView();
+          expect(component['theData'].AssociatedViewName).toBe('');
+        });
+      });
+    });
+
+    describe('save branches', () => {
+      let reload: jasmine.Spy;
+
+      beforeEach(() => {
+        spyOn(component, 'afterSuccessfulSave');
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        reload = spyOn<any>(component, 'loadDefinition');
+        spyOrReset(component['location'], 'replaceState').and.stub();
+      });
+
+      it('save and save-as are no-ops while a save is in flight or in inquiry mode', () => {
+        component.saving.set(true);
+        component.saveForm();
+        component.saveAs();
+        component.saving.set(false);
+        component['isInquiryMode'] = true;
+        component.saveAs();
+        expect(editorService.save).not.toHaveBeenCalled();
+        expect(modalService.show).not.toHaveBeenCalled();
+      });
+
+      it('a refused save without a message names the report; an error without a body falls back the same way', () => {
+        editorService.save.and.returnValue(of({ Saved: false } as never));
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the report', 'MY_REPORT has NOT been saved.');
+
+        editorService.save.and.returnValue(throwError(() => new Error('boom')));
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to save the report', 'MY_REPORT has NOT been saved.');
+      });
+
+      it('a dismissed save warning stops the save', () => {
+        editorService.save.and.returnValue(of({ ConfirmationMessage: 'Continue?' } as never));
+        const ref = answer();
+        component.saveForm();
+        ref.onHidden.next();
+        expect(editorService.save).toHaveBeenCalledTimes(1);
+        expect(component.saving()).toBeFalse();
+      });
+
+      it('keeps the server\'s audit stamps and refreshed links after a save', () => {
+        editorService.save.and.returnValue(
+          of({
+            Saved: true,
+            OID: 77,
+            CreatedBy: { OID: 1, Code: 'U1', Name: 'User One' },
+            UpdateBy: { OID: 2, Code: 'U2', Name: 'User Two' },
+            DateCreated: '2026-01-01',
+            LastUpdate: '2026-01-02',
+            LinkInfo: [{ SQLTableFrom: 'A', SQLTableTo: 'B' }],
+          } as never)
+        );
+        component.saveForm();
+        const saved = component['theData'];
+        expect(saved.CreatedBy).toEqual({ OID: 1, Code: 'U1', Name: 'User One' });
+        expect(saved.UpdateBy).toEqual({ OID: 2, Code: 'U2', Name: 'User Two' });
+        expect(saved.LastUpdate).toBe('2026-01-02');
+        expect(saved.LinkInfo.length).toBe(1);
+        expect(saved.LockID).toBe(0);
+      });
+
+      it('a rename with no messages uses the default wording, and falls back to the payload OID', () => {
+        component['theData'] = { ...component['theData'], OID: 5 };
+        component['renameFrom'] = 'OLD_NAME';
+        editorService.save.and.returnValue(of({ Saved: true, OID: 0 } as never));
+        editorService.rename.and.returnValues(of({ Validated: true } as never), of({ Renamed: false } as never));
+        component.saveForm();
+        expect(editorService.rename.calls.argsFor(1)[0]).toBe(5);
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to rename the report', 'OLD_NAME has NOT been changed to MY_REPORT.');
+        expect(reload).toHaveBeenCalledWith('OLD_NAME', true);
+      });
+
+      it('a rename that does not validate and carries no message uses the default wording', () => {
+        component['theData'] = { ...component['theData'], OID: 5 };
+        component['renameFrom'] = 'OLD_NAME';
+        editorService.rename.and.returnValue(of({ Validated: false } as never));
+        component.saveForm();
+        expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to rename the report', 'OLD_NAME has NOT been changed to MY_REPORT.');
+      });
+
+      it('a staged rename on an unsaved report is just an ordinary save', () => {
+        component['renameFrom'] = 'OLD_NAME';
+        component.saveForm();
+        expect(editorService.rename).not.toHaveBeenCalled();
+        expect(editorService.save).toHaveBeenCalledWith(jasmine.objectContaining({ Name: 'MY_REPORT' }), false);
+      });
+
+      it('Save As drops a staged rename', () => {
+        component['renameFrom'] = 'OLD_NAME';
+        const named = emitting<string>('named');
+        component.saveAs();
+        named.next('COPY');
+        expect(component['renameFrom']).toBe('');
+        expect(editorService.rename).not.toHaveBeenCalled();
+      });
+    });
+  });
+});

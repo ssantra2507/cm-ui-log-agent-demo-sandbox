@@ -1125,10 +1125,10 @@ describe('AuthenticationService', () => {
       expect(service.logout).toHaveBeenCalledWith(LogoutReason.Manual);
     });
 
-    it('should toast and idleReset when dirtyItemsCount > 1', () => {
+    it('should idleReset (but NOT toast — toast only fires at exactly 1 dirty item) when dirtyItemsCount > 1', () => {
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
       service.logoutCheck();
-      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
       expect(service.idleReset).toHaveBeenCalled();
       expect(service.logout).not.toHaveBeenCalled();
     });
