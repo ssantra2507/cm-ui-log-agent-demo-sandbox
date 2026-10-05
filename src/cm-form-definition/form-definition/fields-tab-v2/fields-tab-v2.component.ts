@@ -33,7 +33,13 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { warningMessages, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
 import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
-import { ExcludeList, FORM_DEFINITION_SPINNER, MemberOfTypes, RDEFormTypeWithMandatory } from 'src/cm-model/form-definition';
+import {
+  ExcludeList,
+  FORM_DEFINITION_SPINNER,
+  MemberOfTypes,
+  RDEFormTypeWithMandatory,
+  ResponseTypeLayoutDefaults,
+} from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rules-tab.service';
@@ -592,8 +598,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
-   * D-31: an RDE row backed by a database field (module, user field or Employee Health sub-field). Only its
-   * Field Name is editable; the lock is bound to the cells, never `control.disable()`.
+   * D-31: an RDE row backed by a database field (module, user field or Employee Health sub-field). Its
+   * Field Name, Active and Required are editable (Active / Required are locked only on a required DB row,
+   * D-20); the other cells are locked by binding, never `control.disable()`.
    */
   public isRdeDbRow(row: AbstractControl): boolean {
     return this.isRdeForm && this.fieldTabService?.rdeFieldKind(row, this.functionCode) !== 'formatting';
@@ -1284,6 +1291,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Put the response type's Layout defaults onto the row (`ResponseTypeLayoutDefaults`): TAB → Field Height
+   * 150, SPACE → Field Width 50 / Field Height 25. Called only when the type actually changes, so it never
+   * overwrites the sizes of a row that is reopened or re-rendered; like legacy, a type change resets them.
+   */
+  private applyLayoutDefaults(row: FormGroup, responseType: string): void {
+    const defaults = ResponseTypeLayoutDefaults[String(responseType ?? '').toUpperCase()];
+    if (!defaults) {
+      return;
+    }
+    if (defaults.FieldWidth !== undefined) {
+      row.get('FieldWidth')?.setValue(defaults.FieldWidth, { emitEvent: false });
+    }
+    if (defaults.FieldHeight !== undefined) {
+      row.get('FieldHeight')?.setValue(defaults.FieldHeight, { emitEvent: false });
+    }
+  }
+
+  /**
    * Member Of is fixed for system fields, for saved members of a GRID, and in inquiry mode.
    *
    * The GRID test reads the precomputed `gridFieldNames` instead of asking `isSelectedMemberOfIsGrid`,
@@ -1697,8 +1722,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * with it, the same shape the Active cell uses.
    */
   public isRequiredLocked(row: AbstractControl): boolean {
-    // D-31: an RDE DB row's Required is read-only (bound only, the control stays enabled).
-    return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled || this.isRdeDbRow(row);
+    // RDE: only a required DB row's Required is locked, and `applyMandatoryEnablement` disables that control.
+    // A non-required DB row's Required stays editable.
+    return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled;
   }
 
   /**
@@ -2447,6 +2473,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // checkbox stays live.
     this.suppressRowEvents++;
     try {
+      if (selected !== previous) {
+        this.applyLayoutDefaults(row, selected);
+      }
       this.applyMandatoryEnablement(row);
     } finally {
       this.suppressRowEvents--;
@@ -2464,6 +2493,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Same reasoning, for `dictionaryRequiredForDictionaryTypes`: switching a row into (or out of) a
     // dictionary type has to ask `MidicDictionary` to recheck itself against the new type.
     row?.get('MidicDictionary')?.updateValueAndValidity({ emitEvent: false });
+    // On an RDE the type decides whether a name may repeat (only TAB / GROUP names must be unique, D-27).
+    if (this.isRdeForm) {
+      this.refreshDuplicateNames();
+    }
     this.publishTabValidity();
     this.detectChanges();
     // The panel is where this type's required configuration lives, so it is opened for the user rather
@@ -2524,8 +2557,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * re-renders after this enablement pass, so re-processing can't loop.
    */
   public onActiveChange(row: FormGroup, checked?: boolean): void {
-    // D-31 backstop: the cell is read-only on an RDE DB row.
-    if (this.suppressRowEvents > 0 || this.isRdeDbRow(row)) {
+    // Backstop: Active is read-only only on an RDE required DB row; a non-required DB row can toggle it.
+    if (this.suppressRowEvents > 0 || (this.isRdeForm && this.isRdeRequiredRow(row))) {
       return;
     }
     if (checked !== undefined) {
@@ -2869,8 +2902,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       return;
     }
     this.duplicateValidatorAttached.add(row);
-    control.addValidators((candidate: AbstractControl): ValidationErrors | null => {
-      const key = this.duplicateKey(candidate?.value);
+    // Keyed off the row, not just the name: on an RDE the response type decides whether a name may repeat (D-27).
+    control.addValidators((): ValidationErrors | null => {
+      const key = this.rowDuplicateKey(row);
       return key && this.duplicateNameKeys.has(key) ? { duplicateName: true } : null;
     });
   }
@@ -2935,13 +2969,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       control?.updateValueAndValidity({ emitEvent: false });
       if (control?.errors?.duplicateName) {
         control.markAsTouched();
-        const key = this.duplicateKey(control.value);
-      const key = this.rowDuplicateKey(row);
-      const isDuplicate = !!key && (counts.get(key) ?? 0) > 1;
-
-      if (isDuplicate) {
-        control?.setErrors({ ...(control.errors ?? {}), duplicateName: true });
-        control?.markAsTouched();
+        const key = this.rowDuplicateKey(row);
         if (!duplicated.includes(labels.get(key))) {
           duplicated.push(labels.get(key));
         }

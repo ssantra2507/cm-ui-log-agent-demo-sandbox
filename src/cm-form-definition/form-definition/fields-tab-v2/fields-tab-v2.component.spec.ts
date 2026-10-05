@@ -65,6 +65,8 @@ describe('FieldsTabV2Component', () => {
     ResponseType?: string;
     MemberOf?: string;
     MidicDictionary?: unknown;
+    FieldWidth?: string;
+    FieldHeight?: string;
   }
 
   const realRow = (values: RowSeed = {}): FormGroup =>
@@ -93,6 +95,8 @@ describe('FieldsTabV2Component', () => {
       // field-tab.service.spec.ts, which has the real service rather than this stub.
       MidicDictionary: new FormControl(values.MidicDictionary ?? ''),
       DictTermsToUse: new FormControl(null),
+      FieldWidth: new FormControl(values.FieldWidth ?? ''),
+      FieldHeight: new FormControl(values.FieldHeight ?? ''),
     });
 
   /** Push seeded rows and bring `rows` / the Member Of cache in step, as a real mutation would. */
@@ -1116,6 +1120,46 @@ describe('FieldsTabV2Component', () => {
    * panel reads the same `ExcludeList.ExcludeFromMandatory` list, so the grid's Required cell must agree
    * with it rather than only honouring the row-level read-only state.
    */
+  /** Legacy `mhtLayoutDefaults`: picking TAB or SPACE seeds the Customize-row layout size. */
+  describe('layout defaults by response type', () => {
+    it('sets Field Height 150 when the type changes to TAB', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', FieldWidth: '80' });
+
+      component.onResponseTypeChange(row, 'TAB');
+
+      expect(row.get('FieldHeight')?.value).toBe('150');
+      // TAB has no Field Width box (legacy `msExcludeFieldWidth`), so its width is left alone.
+      expect(row.get('FieldWidth')?.value).toBe('80');
+    });
+
+    it('sets Field Width 50 and Field Height 25 when the type changes to SPACE', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT' });
+
+      component.onResponseTypeChange(row, 'SPACE');
+
+      expect(row.get('FieldWidth')?.value).toBe('50');
+      expect(row.get('FieldHeight')?.value).toBe('25');
+    });
+
+    it('leaves the size alone for a type with no layout defaults', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', FieldWidth: '80', FieldHeight: '20' });
+
+      component.onResponseTypeChange(row, 'DATE');
+
+      expect(row.get('FieldWidth')?.value).toBe('80');
+      expect(row.get('FieldHeight')?.value).toBe('20');
+    });
+
+    it('does not overwrite a saved size when the row already has the type', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'SPACE', FieldWidth: '70', FieldHeight: '30' });
+
+      component.onResponseTypeChange(row, 'SPACE');
+
+      expect(row.get('FieldWidth')?.value).toBe('70');
+      expect(row.get('FieldHeight')?.value).toBe('30');
+    });
+  });
+
   describe('Required lock by response type', () => {
     const excluded = [
       'CATEGORICAL',
@@ -1176,6 +1220,31 @@ describe('FieldsTabV2Component', () => {
 
       expect(row.get('Mandatory')?.value).toBeFalse();
       expect(row.get('Mandatory')?.enabled).toBeTrue();
+    });
+
+    // A DB row that is not on the type's required list keeps Active and Required editable.
+    it('lets a non-required RDE DB row toggle Active and Required', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true, Mandatory: false });
+      expect(component.isRdeDbRow(row)).toBeTrue();
+
+      component['applyMandatoryEnablement'](row);
+      expect(component.isRequiredLocked(row)).toBeFalse();
+
+      component.onActiveChange(row, false);
+      expect(row.get('Active')?.value).toBeFalse();
+      component.onActiveChange(row, true);
+      expect(row.get('Active')?.value).toBeTrue();
+    });
+
+    it('ignores an Active toggle on an RDE required DB row', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      spyOn(TestBed.inject(FieldTabService), 'checkRDEDBFormFields').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Active: true });
+
+      component.onActiveChange(row, false);
+
+      expect(row.get('Active')?.value).toBeTrue();
     });
 
     it('leaves Required editable for an answerable response type', () => {

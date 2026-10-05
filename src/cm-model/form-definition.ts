@@ -413,6 +413,16 @@ export const RDEResponseTypes = [
 export const ELAPSED_RANGE_REQUIRED_MESSAGE =
   'Calculation cannot be performed until the Start and End range is defined';
 
+/**
+ * Layout defaults a row takes when its response type changes to one of these types (legacy
+ * `mhtLayoutDefaults`, applied in `grdFocus_AfterEdit`). Only the boxes the type's Layout tab shows: TAB has
+ * Field Height only (legacy `msExcludeFieldWidth`), SPACE has both.
+ */
+export const ResponseTypeLayoutDefaults: Record<string, { FieldWidth?: string; FieldHeight?: string }> = {
+  TAB: { FieldHeight: '150' },
+  SPACE: { FieldWidth: '50', FieldHeight: '25' },
+};
+
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
 /** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID

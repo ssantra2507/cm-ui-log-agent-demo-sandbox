@@ -193,7 +193,7 @@
         <sympl-check-box
           class="fields-tab-v2__checkbox"
           [value]="!!cell.data?.get('Active')?.value"
-          [disabled]="isRowReadOnly(cell.data) || cell.data?.get('Active')?.disabled || isRdeDbRow(cell.data)"
+          [disabled]="isRowReadOnly(cell.data) || cell.data?.get('Active')?.disabled"
           aria-label="Active"
           [attr.data-testid]="'fields-tab-v2-active-' + cell.rowIndex"
           (symplvalue)="onActiveChange(cell.data, $event.detail)"

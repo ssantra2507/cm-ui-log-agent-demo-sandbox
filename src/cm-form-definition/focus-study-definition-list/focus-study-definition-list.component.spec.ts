@@ -932,7 +932,7 @@ describe('FocusStudyDefinitionListComponent', () => {
       });
 
       it('defaults a missing OID and name to 0 and empty in the Modify row', () => {
-        component['logMutateAccess'](null as never, null as never);
+        component['logMutateAccess'](null as never, null as never, MidasFunctions.FD);
         expect(postedLog().OID).toBe(0);
         expect(postedLog().FocusName).toBe('');
       });
@@ -1155,7 +1155,7 @@ describe('FocusStudyDefinitionListComponent', () => {
       });
 
       it('defaults a missing name and OID to empty and 0 in the Create row', () => {
-        component['logDuplicateAccess'](null as never, null as never);
+        component['logDuplicateAccess'](null as never, null as never, MidasFunctions.FD);
         expect(postedLog().FocusName).toBe('');
         expect(postedLog().OID).toBe(0);
       });
