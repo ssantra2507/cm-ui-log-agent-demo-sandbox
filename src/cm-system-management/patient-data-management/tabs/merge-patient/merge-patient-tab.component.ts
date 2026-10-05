@@ -16,8 +16,8 @@ import {
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { Subscription } from 'rxjs';
-import { filter, skip, take } from 'rxjs/operators';
+import { Observable, of, Subscription } from 'rxjs';
+import { catchError, filter, map, skip, switchMap, take } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -338,7 +338,6 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     this.destinationPatientOID.set(patientOID);
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
     this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
-    this.logAccessForDestinationPatient(patientOID);
     this.emitState();
   }
 
@@ -736,6 +735,15 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   /**
    * Issues the merge.
    *
+   * Audit trail, as legacy `PatEncMerge.vb` writes it (AB#1766825):
+   * 1. {@link logMergeEntry} posts the merge's own Access entry row (legacy `:1938-1948`) and returns its id.
+   * 2. That id goes to the merge API as `AccessLogID`. The server, after its lock check and **before** the
+   *    merge (legacy `:1341-1355`, "Must be done prior to calling Cache Merge code"), closes that row as
+   *    Modify with the duplicate's `IncorrectPatientOID`/`IncorrectEncounterOID`. Doing it while the
+   *    duplicate still exists is what fills the report's Merged From Pat / Merged From UID — a row written
+   *    after the merge cannot resolve them.
+   * The tab's own Access row (logged by the shell on tab click) is never touched.
+   *
    * Every success action lives in this `next` handler rather than being chained after the subscribe, so
    * there is no outer subscriber that can mistake a refusal for a completion (CF-008, remedy (b)).
    */
@@ -745,17 +753,20 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     const sourcePatientOID = this.sourcePatientOID();
     const destinationPatientOID = this.destinationPatientOID();
 
-    // No AccessLogID is sent (AB#1766825): the server writes a pre-merge Modify exit log against it, which
-    // overwrote the tab's Access row. The Modify row is posted as a new entry, after success, by
-    // {@link logModify}.
-    this.subSink.sink = this.patMerge
-      .mergePatient(sourcePatientOID, destinationPatientOID)
+    this.subSink.sink = this.logMergeEntry(destinationPatientOID)
+      .pipe(
+        switchMap((entryAccessLogID) =>
+          this.patMerge
+            .mergePatient(sourcePatientOID, destinationPatientOID, entryAccessLogID)
+            .pipe(map((result) => ({ result, entryAccessLogID })))
+        )
+      )
       .subscribe({
-      next: (result) => {
+      next: ({ result, entryAccessLogID }) => {
         this.merging.set(false);
 
         if (result?.Succeeded) {
-          this.onMergeSucceeded(closeOnSuccess);
+          this.onMergeSucceeded(closeOnSuccess, entryAccessLogID);
         } else {
           this.openMessage(
             MERGE_PATIENT_LOCKED_TITLE,
@@ -785,12 +796,13 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * "Save Changes" (AB#1767619) passes `true`, so the pill stays open on the default page and the user
    * can merge another pair right away.
    */
-  private onMergeSucceeded(closeOnSuccess: boolean): void {
-    const sourcePatientOID = this.sourcePatientOID();
-    const destinationPatientOID = this.destinationPatientOID();
-
-    // Log the Modify action after the successful merge
-    this.logModify(sourcePatientOID, destinationPatientOID);
+  private onMergeSucceeded(closeOnSuccess: boolean, entryAccessLogID: number): void {
+    // The server already closed the entry row as Modify (see performMerge). Only when no entry row could be
+    // created is a fallback Modify row posted here — without Merged From details, but still recording the
+    // merge. Read the duplicate's encounter before the cards are cleared below.
+    if (!(entryAccessLogID > 0)) {
+      this.logModify(this.sourcePatientOID(), this.sourcePatient()?.encounterOID ?? 0, this.destinationPatientOID());
+    }
 
     this.sourcePatientOID.set(0);
     this.sourcePatient.set(null);
@@ -842,55 +854,48 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   }
 
   /**
-   * Logs an Access entry for the destination patient (Record to keep).
+   * Posts the merge's own Access entry row and emits its id — legacy `PatEncMerge.vb:1938-1948`
+   * ("Set Entry access log only for Correct Patient, Return AccessLogID"), field for field. Legacy posts it
+   * on the Record-to-keep pick; it is posted here, at merge time, so picking a patient writes no log.
    *
-   * Called after selecting the destination patient to record that the user accessed this patient's
-   * information. Similar to Move Encounter's logModify but uses Access action instead.
-   *
-   * Not routed through `subSink`: the entry has been earned by viewing the patient, and a teardown
-   * should not cancel the POST.
+   * Emits 0 instead of failing when the user is not logged in or the POST errors: the merge must not be
+   * blocked by an audit write, and a 0 id makes {@link onMergeSucceeded} fall back to {@link logModify}.
    */
-  private logAccessForDestinationPatient(patientOID: number): void {
+  private logMergeEntry(destinationPatientOID: number): Observable<number> {
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
-      return;
+      return of(0);
     }
 
     const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.MG;
-    accessLog.PatientOID = patientOID;
-    accessLog.EncounterOID = 0;
-    accessLog.EmployeeOID = 0;
-    accessLog.IncorrectPatientOID = 0;
-    accessLog.NonPatientName = null;
-    accessLog.EntryLog = false;
+    accessLog.PatientOID = destinationPatientOID;
+    accessLog.PatientEncMerge = 'P';
+    accessLog.DataSaved = false;
+    accessLog.EntryLog = true;
     accessLog.OID = 0;
 
-    if (accessLog.Action === null) {
-      return;
-    }
-
-    this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) => console.error('Error adding access log for destination patient', err),
-    });
+    return this.accessLogService.addAuditLog(accessLog).pipe(
+      map((id) => (Number(id) > 0 ? Number(id) : 0)),
+      catchError(() => {
+        console.error('Error adding merge entry access log');
+        return of(0);
+      })
+    );
   }
 
   /**
-   * Logs a Modify entry after a successful merge (AB#1767077).
+   * Fallback Modify row, posted after a successful merge only when {@link logMergeEntry} produced no id
+   * (AB#1767077). Normally the server writes the Modify entry against that id instead — see
+   * {@link performMerge}. Posted after the merge, so the report cannot resolve Merged From Pat / UID.
    *
-   * Records the completed merge operation in the audit log. `PatientOID` carries the patient that
-   * survived (destination) and `IncorrectPatientOID` carries the patient that was merged away (source),
-   * making the audit row reconstructable — the same pairing Move Encounter uses for encounter moves.
-   *
-   * Written only once the merge API reports success, so the audit trail reads: the tab's own Access row
-   * (logged by the shell on tab click), then this new Modify row (AB#1766825). The merge request no
-   * longer carries the tab's AccessLogID, so the server's own pre-merge write cannot overwrite that
-   * Access row — see {@link performMerge}.
+   * `PatientOID` carries the patient that survived (destination) and `IncorrectPatientOID` the patient
+   * that was merged away (source) — the same pairing Move Encounter uses for encounter moves.
    *
    * Deliberately **not** routed through `subSink`: the entry has already been earned by a completed
    * merge, and a teardown that cancelled the POST would lose an audit record for a change that did
    * happen. `addAuditLog` is a one-shot call with nothing left to leak.
    */
-  private logModify(sourcePatientOID: number, destinationPatientOID: number): void {
+  private logModify(sourcePatientOID: number, sourceEncounterOID: number, destinationPatientOID: number): void {
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
@@ -900,7 +905,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     accessLog.PatientOID = destinationPatientOID;
     accessLog.EncounterOID = 0;
     accessLog.EmployeeOID = 0;
+    // The duplicate ("Merged From") side, as legacy sends it (`PatEncMerge.vb:1347-1348`): the server
+    // resolves the report's Merged From Pat / Merged From UID from these.
     accessLog.IncorrectPatientOID = sourcePatientOID;
+    accessLog.IncorrectEncounterOID = sourceEncounterOID;
     accessLog.NonPatientName = null;
     accessLog.PatientEncMerge = 'P';
     // Posted as its own entry row (EntryLog/DataSaved true, OID 0), not as an exit log: an exit log

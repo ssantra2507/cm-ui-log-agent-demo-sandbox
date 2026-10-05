@@ -421,6 +421,15 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(200, 0);
     });
 
+    it('should NOT post an access log when the Record to keep is picked', () => {
+      pickSource(100);
+      mockAccessLogService.addAuditLog.calls.reset();
+
+      pickDestination(200);
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
     it('should NOT register a recent access when the destination pick is rejected (same patient)', () => {
       pickSource(100);
       mockPatientService.getPatDemo.calls.reset();
@@ -788,7 +797,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(mockOpenItemsService.removeItem).toHaveBeenCalledWith(0);
       expect(mockOpenItemsService.cmItemList.OpenItems[0].isHidden).toBeTrue();
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 1);
       // No CF-008 "Merge these patients?" confirm in between — the Yes/No above already served that role.
       const titles = mockBsModalService.show.calls.allArgs().map((args) => (args[1].initialState as { title: string }).title);
       expect(titles).not.toContain(CONFIRM_MERGE_HEADER);
@@ -813,7 +822,7 @@ describe('MergePatientTabComponent', () => {
       answerConfirmWith(true, 'Yes');
 
       expect(mockOpenItemsService.cmItemList.OpenItems[1].isHidden).toBeTrue();
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 1);
     });
   });
 
@@ -850,7 +859,7 @@ describe('MergePatientTabComponent', () => {
 
       answerConfirmWith(true, 'Merge');
 
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 1);
     });
 
     it('should NOT merge when the dialog is cancelled', () => {
@@ -879,11 +888,40 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
 
-    it('should NOT forward an AccessLogID to the merge call, so the server cannot overwrite the tab Access row (AB#1766825)', () => {
+    // AB#1766825 — legacy PatEncMerge.vb audit flow: entry row first, its id to the merge API, which closes it
+    // as Modify before merging so the report can still resolve Merged From Pat / Merged From UID.
+    it('should post the legacy merge entry row (Access, EntryLog, record to keep) before calling the merge API', () => {
+      mockAccessLogService.addAuditLog.and.callFake(() => {
+        expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
+        return of(4321);
+      });
+
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({
+          Action: AccessLogAction.Access,
+          FunctionCode: MidasFunctions.MG,
+          PatientOID: 200,
+          PatientEncMerge: 'P',
+          DataSaved: false,
+          EntryLog: true,
+          OID: 0,
+        })
+      );
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 4321);
+    });
+
+    it('should NOT post a client Modify row when the entry row was created (the server writes Modify against it)', () => {
+      component.mergePatient();
+      answerConfirmWith(true, 'Merge');
+
+      expect(mockAccessLogService.setAccessLogAction).not.toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        jasmine.anything(),
+        jasmine.anything()
+      );
     });
 
     it('should clear both selections and toast success, but NOT emit mergeSucceeded from the in-tab button (closeOnSuccess defaults to false)', () => {
@@ -914,7 +952,19 @@ describe('MergePatientTabComponent', () => {
       expect(succeeded).toHaveBeenCalled();
     });
 
-    it('should log a Modify entry as a NEW row after a successful merge (AB#1767077, AB#1766825)', () => {
+    it('should still merge, with AccessLogID 0, when the entry row POST fails', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit down')));
+
+      component.mergePatient();
+      answerConfirmWith(true, 'Merge');
+
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 0);
+      expect(component.sourcePatientOID()).toBe(0);
+    });
+
+    it('should fall back to a client Modify row after success when no entry row id was returned (AB#1767077)', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
@@ -936,7 +986,24 @@ describe('MergePatientTabComponent', () => {
       );
     });
 
+    it('should carry the duplicate patient encounter as IncorrectEncounterOID in the fallback Modify row', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      component.sourcePatient.update((card) => ({ ...card!, encounterOID: 555 }));
+
+      component.mergePatient();
+      answerConfirmWith(true, 'Merge');
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          Action: AccessLogAction.Modify,
+          IncorrectPatientOID: 100,
+          IncorrectEncounterOID: 555,
+        })
+      );
+    });
+
     it('should NOT log a Modify entry when the merge is refused', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
       mockPatMerge.mergePatient.and.returnValue(of({ Succeeded: false, Message: 'Locked.' }));
 
       component.mergePatient();
