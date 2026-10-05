@@ -548,11 +548,11 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     }
     if (target === 'list') {
       const list = this.listValues();
-      const text = list[index] ?? '';
+      const item = list[index] ?? '';
       if (index === 0 && !list.some((v) => v.trim())) {
         return 'Required';
       }
-      return INVALID_CACHE_CHARACTERS.test(text) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+      return INVALID_CACHE_CHARACTERS.test(item) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
     }
     const text = this[target]();
     if (!text.trim()) {

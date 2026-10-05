@@ -20,12 +20,12 @@
           id="moreReportDataName"
           formControlName="Name"
           [maxlength]="nameMaxLength"
-          [cmclass]="hasFieldError('Name', 'Report name') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [cmclass]="hasFieldError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
           [attr.data-testid]="testIds.reportNameInput"
         ></cm-text>
-        @if (hasFieldError('Name', 'Report name')) {
+        @if (hasFieldError('Name')) {
           <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.reportNameError">
-            {{ fieldError('Name', 'Report name') }}
+            {{ fieldError('Name') }}
           </span>
         }
       } @else {
@@ -40,13 +40,13 @@
         id="moreReportDataTitle"
         formControlName="FriendlyName"
         [maxlength]="titleTracerMaxLength"
-        [cmclass]="hasFieldError('FriendlyName', 'Title') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [cmclass]="hasFieldError('FriendlyName') ? 'form-icon-field-invalid' : 'form-icon-field'"
         [attr.data-testid]="testIds.title"
       ></cm-text>
       <!-- CF-001 — cm-text does not self-render its errors. -->
-      @if (hasFieldError('FriendlyName', 'Title')) {
+      @if (hasFieldError('FriendlyName')) {
         <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.titleError">
-          {{ fieldError('FriendlyName', 'Title') }}
+          {{ fieldError('FriendlyName') }}
         </span>
       }
     </div>
@@ -57,12 +57,12 @@
         id="moreReportDataTracer"
         formControlName="Tracer"
         [maxlength]="titleTracerMaxLength"
-        [cmclass]="hasFieldError('Tracer', 'Tracer') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [cmclass]="hasFieldError('Tracer') ? 'form-icon-field-invalid' : 'form-icon-field'"
         [attr.data-testid]="testIds.tracer"
       ></cm-text>
-      @if (hasFieldError('Tracer', 'Tracer')) {
+      @if (hasFieldError('Tracer')) {
         <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.tracerError">
-          {{ fieldError('Tracer', 'Tracer') }}
+          {{ fieldError('Tracer') }}
         </span>
       }
     </div>

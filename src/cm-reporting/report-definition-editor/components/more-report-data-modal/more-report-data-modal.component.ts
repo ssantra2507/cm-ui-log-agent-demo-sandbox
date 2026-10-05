@@ -181,7 +181,7 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
   }
 
   /** CF-001 — a rendered message for Name/Title/Tracer; `cm-comment` renders its own. */
-  fieldError(name: 'Name' | 'FriendlyName' | 'Tracer', label: string): string {
+  fieldError(name: 'Name' | 'FriendlyName' | 'Tracer'): string {
     const unique =
       name === 'Name' ? this.nameUniqueError() : name === 'FriendlyName' ? this.titleUniqueError() : this.tracerUniqueError();
     if (unique) {
@@ -197,8 +197,8 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
     return typeof message === 'string' ? message : '';
   }
 
-  hasFieldError(name: 'Name' | 'FriendlyName' | 'Tracer', label: string): boolean {
-    return !!this.fieldError(name, label);
+  hasFieldError(name: 'Name' | 'FriendlyName' | 'Tracer'): boolean {
+    return !!this.fieldError(name);
   }
 
   /**
