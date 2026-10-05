@@ -79,9 +79,10 @@ export class PatMergeDataService {
    * exit path release unconditionally.
    */
   mergePatient(fromPatientOID: number, toPatientOID: number, accessLogID = 0): Observable<MergePatientResult> {
-    // The server writes a Modify *exit* log against `AccessLogID` before the merge, which overwrites that
-    // row. The Merge Patient tab therefore leaves it at 0 so its Access row survives, and posts its own
-    // Modify entry as a new row after a successful merge (AB#1766825).
+    // The server closes the `AccessLogID` row as Modify *before* the merge, as legacy does
+    // (`PatEncMerge.vb:1341`), while the duplicate still exists so the log can resolve its Merged From
+    // details. The Merge Patient tab passes the id of a merge-only entry row it posts just before this call,
+    // never the tab's own Access row (AB#1766825).
     return this.patMerge.mergePatient({
       FromPatientOID: fromPatientOID,
       ToPatientOID: toPatientOID,

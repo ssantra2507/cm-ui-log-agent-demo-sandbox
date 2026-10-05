@@ -61,6 +61,10 @@
         class="current-facility panel-section-title"
         id="changeFacilityCurrent"
         [attr.data-testid]="testIds.currentFacility"
+        [tooltip]="currentFacilityName || ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
       >
         {{ currentFacilityName || '—' }}
       </div>
