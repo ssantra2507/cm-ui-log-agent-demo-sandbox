@@ -14,7 +14,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
@@ -266,7 +266,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
       // there is no placeholder line for "no diagnosis on this encounter". A blocked diagnosis empties
       // the same way (the sentinel must never reach the screen) but still earns a line, which is what
       // the flag below is for — see `MoveEncounterSourceSummary`.
-      diagnosis: diagnosisBlocked ? '' : (row.Diagnosis ?? ''),
+      diagnosis: diagnosisBlocked ? '' : row.Diagnosis ?? '',
       diagnosisBlocked,
     };
   });
@@ -404,6 +404,10 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
+      // AB#1764032 (new mechanism): must be 'reportEncounterLookup', not 'openPatientLookup' — the shared
+      // PatientlookupComponent (patientlookup.component.ts:979) checks this exact value to route a
+      // selected-encounter pick into the safe `selectRecentPatient()` path; any other value falls to the
+      // `else` branch and calls `openEncounterOrFocus()`, which navigates away from this tab entirely.
       ClickAction: 'reportEncounterLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
@@ -415,7 +419,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
     };
 
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef: BsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.lookupResultSubscription = this.patientService.patientLookupDetails
       .pipe(
@@ -425,6 +429,16 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
       )
       .subscribe((details) => onSelected(details));
     this.subSink.sink = this.lookupResultSubscription;
+
+    // AB#1764032 (new mechanism): Cancel never emits on the shared `patientLookupDetails` subject, so
+    // without this the subscription above stays armed after a cancelled lookup — and since this
+    // component is never destroyed on tab switch (only on pill close), a patient picked later in a
+    // *different* PDM tab satisfies this tab's still-live `take(1)` too, running this tab's own
+    // `onSelected` against another tab's pick. `onHidden` fires on every close (pick or cancel); if a
+    // pick already arrived, `take(1)` already auto-unsubscribed, so this is a harmless no-op then.
+    this.subSink.sink = modalRef.onHidden?.subscribe(() => {
+      this.lookupResultSubscription?.unsubscribe();
+    });
   }
 
   /**

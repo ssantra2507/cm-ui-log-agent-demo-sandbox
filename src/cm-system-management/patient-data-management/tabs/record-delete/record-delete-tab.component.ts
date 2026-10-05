@@ -15,7 +15,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
@@ -457,6 +457,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
+      // AB#1764032 (new mechanism): must be 'reportEncounterLookup', not 'openPatientLookup' — the shared
+      // PatientlookupComponent (patientlookup.component.ts:979) checks this exact value to route a
+      // selected-encounter pick into the safe `selectRecentPatient()` path; any other value falls to the
+      // `else` branch and calls `openEncounterOrFocus()`, which navigates away from this tab entirely.
       ClickAction: 'reportEncounterLookup',
       DisplayName: 'Patient',
       LookupOptions: {
@@ -468,7 +472,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     };
 
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef: BsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.lookupResultSubscription = this.patientService.patientLookupDetails
       .pipe(
@@ -478,6 +482,15 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       )
       .subscribe((details) => this.applyPatient(details));
     this.subSink.sink = this.lookupResultSubscription;
+
+    // AB#1764032 (new mechanism): the comment above only guards re-opening *this* tab's own lookup — it
+    // does nothing for a cancelled lookup followed by picking a patient in a *different* PDM tab, since
+    // this component is never destroyed on tab switch (only on pill close) and Cancel never emits on the
+    // shared subject. `onHidden` fires on every close (pick or cancel); if a pick already arrived,
+    // `take(1)` already auto-unsubscribed, so this is a harmless no-op then.
+    this.subSink.sink = modalRef.onHidden?.subscribe(() => {
+      this.lookupResultSubscription?.unsubscribe();
+    });
   }
 
   /**
@@ -545,7 +558,11 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return;
     }
 
-    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, this.entryAccessLogID, GetDefaultAccessLog());
+    const accessLog = this.accessLogService.setAccessLogAction(
+      AccessLogAction.Access,
+      this.entryAccessLogID,
+      GetDefaultAccessLog()
+    );
     accessLog.FunctionCode = MidasFunctions.PTDEL;
     accessLog.OID = this.entryAccessLogID;
     accessLog.EntryLog = false;
@@ -587,10 +604,13 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     if (patientOID > 0) {
       this.loadTree(patientOID, { reselect: false });
       this.refreshPatientMRN(patientOID);
-      // AB#1764032: pass through `SelectedEncounter` if the lookup ever resolves one — this tab's own
-      // lookup is patient-level today so it never does, but this keeps the call shape consistent with
-      // the sibling tabs' identical fix instead of silently hardcoding 0 here too.
-      this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
+      // AB#1764032 (reopened, 3rd time): this lookup is opened with `FormLevel: 'Patient'` (`:464`), under
+      // which `okButtonDisabled()` only requires `selectedPatient` — the user is never required to pick a
+      // specific encounter to confirm. Any `SelectedEncounter` the modal resolves anyway (its own
+      // Recent/search row matching, `patientlookup.component.ts:1498-1501`) is therefore incidental, not a
+      // deliberate choice made here, and registering it leaked an unrelated encounter into every other
+      // PDM tab's Recent list via the shared cache. Always register patient-only.
+      this.registerRecentPatientAccess(patientOID);
     }
   }
 
@@ -870,7 +890,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   onRowSelected(event: RecordTreeRowSelectedEvent): void {
     const selection = event?.selection ?? null;
     this.selectedRow.set(selection);
-    this.selectedRowIndex.set(selection ? (event?.index ?? -1) : -1);
+    this.selectedRowIndex.set(selection ? event?.index ?? -1 : -1);
     this.source.set(selection ? 'list' : this.selectedNode() ? 'tree' : 'none');
     this.restoredScope.set(null);
     this.refusalMessage.set('');

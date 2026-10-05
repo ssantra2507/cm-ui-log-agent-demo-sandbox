@@ -13,7 +13,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
@@ -294,7 +294,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   readonly canPickDuplicate = computed(() => !this.isInquiry && this.patientOID() > 0);
 
   /** The keeper pick is offered only once the duplicate resolved **and** the pre-check passed. */
-  readonly canPickKeeper = computed(() => !this.isInquiry && this.duplicateEncounterOID() > 0 && this.keeperPickAllowed());
+  readonly canPickKeeper = computed(
+    () => !this.isInquiry && this.duplicateEncounterOID() > 0 && this.keeperPickAllowed()
+  );
 
   /**
    * The `PatLUResultsEncounter` the user picked for the duplicate — carries `StartDate`,
@@ -311,9 +313,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     () => this.selectedDuplicateLookup()?.StartDate || this.leadOf(this.duplicateEncounter())
   );
   /** The keeper card's lead — StartDate from the lookup payload, falling back to Facility.Name. */
-  readonly keeperLead = computed(
-    () => this.selectedKeeperLookup()?.StartDate || this.leadOf(this.keeperEncounter())
-  );
+  readonly keeperLead = computed(() => this.selectedKeeperLookup()?.StartDate || this.leadOf(this.keeperEncounter()));
 
   /**
    * Items for the duplicate card: TYPE / FACILITY / DIAGNOSIS from the lookup payload, with the
@@ -325,9 +325,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.lookupItemsOf(this.selectedDuplicateLookup(), this.duplicateEncounter())
   );
   /** Same for the keeper card. */
-  readonly keeperDisplayItems = computed(() =>
-    this.lookupItemsOf(this.selectedKeeperLookup(), this.keeperEncounter())
-  );
+  readonly keeperDisplayItems = computed(() => this.lookupItemsOf(this.selectedKeeperLookup(), this.keeperEncounter()));
 
   /**
    * The patient chip's `Name:` value, or `''`.
@@ -526,7 +524,14 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     if (!this.canPickDuplicate()) {
       return;
     }
-    this.openPatientLookup('Encounter', DUPLICATE_LOOKUP_TITLE, (details) => this.applyDuplicatePick(details), 0, 0, this.patientOID());
+    this.openPatientLookup(
+      'Encounter',
+      DUPLICATE_LOOKUP_TITLE,
+      (details) => this.applyDuplicatePick(details),
+      0,
+      0,
+      this.patientOID()
+    );
   }
 
   /** Opens the encounter-level lookup for the keeper. */
@@ -547,7 +552,14 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       }
       return;
     }
-    this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details), this.duplicateEncounterOID(), 0, this.patientOID());
+    this.openPatientLookup(
+      'Encounter',
+      KEEPER_LOOKUP_TITLE,
+      (details) => this.applyKeeperPick(details),
+      this.duplicateEncounterOID(),
+      0,
+      this.patientOID()
+    );
   }
 
   /**
@@ -749,9 +761,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
         // AB#1763182: IDNumber1 from the lookup payload can be SSN on some sites. Extract the
         // real MRN from PatMergePatInfoGet.Items — the server composes this list and includes
         // the patient's MRN/ID as one of the displayed rows.
-        const mrnItem = (info?.Items ?? []).find(
-          (item) => /mrn|medical.?record/i.test(item?.Prompt ?? '')
-        );
+        const mrnItem = (info?.Items ?? []).find((item) => /mrn|medical.?record/i.test(item?.Prompt ?? ''));
         if (mrnItem?.Value && mrnItem.Value !== '<Blocked>') {
           this.pickedPatientMRN.set(mrnItem.Value);
         }
@@ -848,6 +858,12 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
     const cmFunction: CMFunction = {
       FunctionCode: MidasFunctions.MG,
+      // AB#1764032 (new mechanism): must be 'reportEncounterLookup', not 'openPatientLookup' — the shared
+      // PatientlookupComponent (patientlookup.component.ts:979) checks this exact value to route a
+      // selected-encounter pick into the safe `selectRecentPatient()` path; any other value falls to the
+      // `else` branch and calls `openEncounterOrFocus()`, which navigates away from this tab entirely —
+      // this is what made a patient pick elsewhere in Patient Data Management appear to "redirect to
+      // Merge Encounter."
       ClickAction: 'reportEncounterLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
@@ -869,7 +885,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       { cmFunction, ...(enteringPatientOID > 0 ? { enteringPatientOID } : {}) },
       'patient-lookup-modal'
     );
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef: BsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.lookupResultSubscription = this.patientService.patientLookupDetails
       .pipe(
@@ -879,6 +895,16 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       )
       .subscribe((details) => onSelected(details));
     this.subSink.sink = this.lookupResultSubscription;
+
+    // AB#1764032 (new mechanism): Cancel never emits on the shared `patientLookupDetails` subject, so
+    // without this the subscription above stays armed after a cancelled lookup — and since this
+    // component is never destroyed on tab switch (only on pill close), a patient picked later in a
+    // *different* PDM tab satisfies this tab's still-live `take(1)` too, running this tab's own
+    // `onSelected` against another tab's pick. `onHidden` fires on every close (pick or cancel); if a
+    // pick already arrived, `take(1)` already auto-unsubscribed, so this is a harmless no-op then.
+    this.subSink.sink = modalRef.onHidden?.subscribe(() => {
+      this.lookupResultSubscription?.unsubscribe();
+    });
   }
 
   /**
@@ -986,7 +1012,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   private confirmAndMerge(closeOnSuccess: boolean): void {
     this.subSink.sink = this.openMessage(
       CONFIRM_MERGE_ENC_HEADER,
-      confirmMergeEncounterMessage(this.duplicateLead() || 'duplicate encounter', this.keeperLead() || 'encounter to keep'),
+      confirmMergeEncounterMessage(
+        this.duplicateLead() || 'duplicate encounter',
+        this.keeperLead() || 'encounter to keep'
+      ),
       MessageIcon.warning,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -1162,12 +1191,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * permanently.
    */
   private showContentionModal(message: string): void {
-    this.openMessage(
-      `${MERGE_ENCOUNTER_TITLE} is locked`,
-      message,
-      MessageIcon.warning,
-      [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    );
+    this.openMessage(`${MERGE_ENCOUNTER_TITLE} is locked`, message, MessageIcon.warning, [
+      { text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
   }
 
   /**
@@ -1230,7 +1256,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     }
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
-      next: (id) => { this.entryAccessLogId = id; },
+      next: (id) => {
+        this.entryAccessLogId = id;
+      },
       error: (err) => console.error('Error adding entry access log', err),
     });
   }
@@ -1325,8 +1353,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.pickedPatientMRN.set(`${state?.pickedPatientMRN ?? ''}`);
     // Restore lookup payloads so card items (StartDate / Type / Facility / Diagnosis) display immediately
     // on restore without waiting for PatMergeEncInfoGet to settle.
-    this.selectedDuplicateLookup.set(Number(state?.duplicateEncounterOID) > 0 ? (state?.selectedDuplicateLookup ?? null) : null);
-    this.selectedKeeperLookup.set(Number(state?.keeperEncounterOID) > 0 ? (state?.selectedKeeperLookup ?? null) : null);
+    this.selectedDuplicateLookup.set(
+      Number(state?.duplicateEncounterOID) > 0 ? state?.selectedDuplicateLookup ?? null : null
+    );
+    this.selectedKeeperLookup.set(Number(state?.keeperEncounterOID) > 0 ? state?.selectedKeeperLookup ?? null : null);
   }
 
   private emitState(): void {

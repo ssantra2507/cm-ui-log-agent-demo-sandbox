@@ -143,9 +143,23 @@
  * (`FormReadOnly.MakeControlReadOnly(Me.dicCurrentFacility, True)`). Plain text here instead: there is
  * nothing to look up, and a disabled lookup control invites a click that can never do anything.
  */
+/*
+ * AB#1769493: a facility name with no natural break point (no spaces) overflowed the panel instead of
+ * wrapping, because neither `overflow-wrap` nor any line-clamp was set. `overflow-wrap: anywhere` lets
+ * an unbroken run of characters break within itself so it can actually reach multiple lines; the
+ * 3-line clamp + ellipsis caps how far an extreme-length name grows the panel, with the full value
+ * carried in the `[tooltip]` binding in the template (same CF-022 treatment as the MRN/ID field and
+ * every grid cell in the Move Encounter Encounters table).
+ */
 .current-facility {
   font-size: 0.875rem;
   color: var(--alloy-alias-color-text-strong, #2d4460);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Matches the inline-error row every other form in the codebase uses under a `cm-*` control (see

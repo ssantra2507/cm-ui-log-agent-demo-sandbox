@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SortEvent } from 'primeng/api';
 import { TableModule } from 'primeng/table';
@@ -138,10 +138,7 @@ export const emptyEncFacilityChangeState = (): EncFacilityChangeState => {
   imports: [CommonModule, CmCoreModule, TableModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ChangeEncounterFacilityTabComponent
-  extends MidasTabComponent<EncFacilityChangeState>
-  implements OnInit
-{
+export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFacilityChangeState> implements OnInit {
   readonly testIds = ChangeEncounterFacilityTestIds;
 
   /** Condensed rewrite of legacy's two-paragraph `txtWarning`. See the constants file. */
@@ -377,6 +374,10 @@ export class ChangeEncounterFacilityTabComponent
 
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
+      // AB#1764032 (new mechanism): must be 'reportEncounterLookup', not 'openPatientLookup' — the shared
+      // PatientlookupComponent (patientlookup.component.ts:979) checks this exact value to route a
+      // selected-encounter pick into the safe `selectRecentPatient()` path; any other value falls to the
+      // `else` branch and calls `openEncounterOrFocus()`, which navigates away from this tab entirely.
       ClickAction: 'reportEncounterLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
@@ -388,7 +389,7 @@ export class ChangeEncounterFacilityTabComponent
     };
 
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef: BsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.lookupResultSubscription = this.patientService.patientLookupDetails
       .pipe(
@@ -398,6 +399,16 @@ export class ChangeEncounterFacilityTabComponent
       )
       .subscribe((details) => onSelected(details));
     this.subSink.sink = this.lookupResultSubscription;
+
+    // AB#1764032 (new mechanism): Cancel never emits on the shared `patientLookupDetails` subject, so
+    // without this the subscription above stays armed after a cancelled lookup — and since this
+    // component is never destroyed on tab switch (only on pill close), a patient picked later in a
+    // *different* PDM tab satisfies this tab's still-live `take(1)` too, running this tab's own
+    // `onSelected` against another tab's pick. `onHidden` fires on every close (pick or cancel); if a
+    // pick already arrived, `take(1)` already auto-unsubscribed, so this is a harmless no-op then.
+    this.subSink.sink = modalRef.onHidden?.subscribe(() => {
+      this.lookupResultSubscription?.unsubscribe();
+    });
   }
 
   /**
@@ -582,9 +593,7 @@ export class ChangeEncounterFacilityTabComponent
         const facility = payload?.Info?.EncFacility;
         this.currentFacilityOID.set(Number(facility?.OID) > 0 ? Number(facility.OID) : 0);
         this.currentFacilityName.set(
-          facility?.Name ||
-            this.encounters().find((row) => row.OID === encounterOID)?.FacilityName ||
-            ''
+          facility?.Name || this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
         );
         this.emitState();
         this.cd?.detectChanges();
@@ -594,9 +603,7 @@ export class ChangeEncounterFacilityTabComponent
         // Fall back to the grid row's display name so the panel is never blank; the OID stays 0, which
         // the server treats as "current facility not supplied" and skips its own equality guard for —
         // the write itself is still authorised by the lock.
-        this.currentFacilityName.set(
-          this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
-        );
+        this.currentFacilityName.set(this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || '');
         this.emitState();
         this.cd?.detectChanges();
       },
@@ -793,7 +800,9 @@ export class ChangeEncounterFacilityTabComponent
     this.logModify(encounterOID, previousFacilityOID, true);
 
     this.encounters.update((rows) =>
-      rows.map((row) => (row.OID === encounterOID ? { ...row, FacilityName: newFacilityName || row.FacilityName } : row))
+      rows.map((row) =>
+        row.OID === encounterOID ? { ...row, FacilityName: newFacilityName || row.FacilityName } : row
+      )
     );
 
     this.panelOpen.set(false);
