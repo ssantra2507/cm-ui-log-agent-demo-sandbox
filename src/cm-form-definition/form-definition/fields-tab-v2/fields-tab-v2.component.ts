@@ -1033,7 +1033,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * pristine, so this is what tells the shell's `Preview` that legacy's Save button would be enabled.
    */
   public hasUnsavedRows(): boolean {
-    return !!this.fieldsTab?.controls?.some((row) => row.get('Saved')?.value !== true);
+    return !!this.fieldsTab?.controls?.some((row) => { const ctrl = row.get('Saved'); return ctrl != null && ctrl.value !== true; });
   }
 
   /**
