@@ -13,7 +13,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
@@ -858,7 +858,13 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
     const cmFunction: CMFunction = {
       FunctionCode: MidasFunctions.MG,
-      ClickAction: 'openPatientLookup',
+      // AB#1764032 (new mechanism): must be 'reportEncounterLookup', not 'openPatientLookup' — the shared
+      // PatientlookupComponent (patientlookup.component.ts:979) checks this exact value to route a
+      // selected-encounter pick into the safe `selectRecentPatient()` path; any other value falls to the
+      // `else` branch and calls `openEncounterOrFocus()`, which navigates away from this tab entirely —
+      // this is what made a patient pick elsewhere in Patient Data Management appear to "redirect to
+      // Merge Encounter."
+      ClickAction: 'reportEncounterLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
         LookupTitle: lookupTitle,
@@ -879,7 +885,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       { cmFunction, ...(enteringPatientOID > 0 ? { enteringPatientOID } : {}) },
       'patient-lookup-modal'
     );
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef: BsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.lookupResultSubscription = this.patientService.patientLookupDetails
       .pipe(
@@ -889,6 +895,16 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       )
       .subscribe((details) => onSelected(details));
     this.subSink.sink = this.lookupResultSubscription;
+
+    // AB#1764032 (new mechanism): Cancel never emits on the shared `patientLookupDetails` subject, so
+    // without this the subscription above stays armed after a cancelled lookup — and since this
+    // component is never destroyed on tab switch (only on pill close), a patient picked later in a
+    // *different* PDM tab satisfies this tab's still-live `take(1)` too, running this tab's own
+    // `onSelected` against another tab's pick. `onHidden` fires on every close (pick or cancel); if a
+    // pick already arrived, `take(1)` already auto-unsubscribed, so this is a harmless no-op then.
+    this.subSink.sink = modalRef.onHidden?.subscribe(() => {
+      this.lookupResultSubscription?.unsubscribe();
+    });
   }
 
   /**
