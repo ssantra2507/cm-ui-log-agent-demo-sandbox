@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { FormGroup, UntypedFormArray } from '@angular/forms';
 import { forkJoin, map, Observable, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, switchMap } from 'rxjs/operators';
 import {
   BaseField,
   DictTerm,
@@ -11,10 +11,12 @@ import {
   FocusLookupByIDAllTypesResult,
   FocusStdRpt,
   FocusStdRptType,
+  PatDemographics,
 } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { SubReportField } from 'src/cm-services/reporting/report.service';
 import { FocusService } from 'src/cm-services/core/focus.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 
 /** Buckets a resolved Focus ID's OIDs fall into on FocusStdRpt — which one(s) apply
  *  depends on the focus's subject and is unverified against the legacy M routine. */
@@ -247,9 +249,25 @@ const userFieldValues = (baseField: BaseField, value: unknown): DictTerm[] => {
  * formly machinery) and turns the answered form back into the FocusStdRpt payload the Crystal
  * viewer hands to $$FocusStdRptGet^mmFocusStdRpt.
  */
+/** One typed Focus ID's on-blur validation outcome — mirrors legacy's
+ *  GetPatientEncounterFromFocusID (FocusRptOptions.vb:4899-4978): FocusLookupByID to find it,
+ *  then PatDemographicsGet to build the confirmation label from the subject's demographics. */
+export interface FocusIdValidation {
+  id: string;
+  found: boolean;
+  /** Set only when found and demographics resolved — "<Date> <Name> (<FocusID>)" (Encounter) or
+   *  "<PatientID2> <Name> (<FocusID>)" (Patient), matching FocusRptOptions.vb:4949-4958. */
+  displayLabel?: string;
+  /** Encounter only — set when the resolved encounter's facility isn't one of the chosen
+   *  Facilities (legacy's FacilityOK() check, FocusRptOptions.vb:4925-4936). The caller still
+   *  decides Continue/Cancel; this is informational, not a hard failure. */
+  facilityWarning?: { facilityName: string };
+}
+
 @Injectable({ providedIn: 'root' })
 export class FocusReportOptionsService {
   private readonly focusService = inject(FocusService);
+  private readonly patientService = inject(PatientService);
 
   /** FocusEncSummary.rpt etc. — legacy derives 15 names from FocusType × ReportType
    *  (FocusRptOptions.vb:6008+); only the Care Management Encounter ones are wired up. */
@@ -726,13 +744,39 @@ export class FocusReportOptionsService {
     };
   }
 
-  /** Non-empty, trimmed row values typed into the Entry-report Focus ID grid.
+  /** Legacy's two-variant "not found" message (FocusRptOptions.vb:4962-4970,
+   *  GetPatientEncounterFromFocusID) — "does not exist in <FocusName> focus." when a specific
+   *  Focus is selected, or the generic "does not match any <level> focus." when it isn't
+   *  (defensive only — Focus is mandatory before the Angular Focus ID field is reachable, so
+   *  focusName is expected to always be set here). */
+  focusIdNotFoundMessage(id: string, focusName: string | undefined, focusType: FocusDefnType): string {
+    if (focusName) {
+      return `Focus ID - ${id} does not exist in ${focusName} focus.`;
+    }
+    const level = focusType === FocusDefnType.Patient ? 'patient level' : 'encounter level';
+    return `Focus ID - ${id} does not match any ${level} focus.`;
+  }
+
+  /** Extracts the raw Focus ID from a row's current text — either the bare typed id, or, once a
+   *  successful validation has enriched the row to match legacy's `grd.CurrentText(0, nRow) =
+   *  sPat` (FocusRptOptions.vb:4958), the trailing "(<FocusID>)" that label always ends with
+   *  (`composeFocusIdLabel()`). There is no hidden per-row OID slot the way legacy's grid has, so
+   *  re-deriving the id from the visible text is how re-validation/Compile keep working after
+   *  the display has been enriched. */
+  extractFocusId(value: string): string {
+    const trimmed = value?.trim() ?? '';
+    const match = trimmed.match(/\(([^()]+)\)\s*$/);
+    return (match ? match[1].trim() : trimmed) || trimmed;
+  }
+
+  /** Non-empty, trimmed row values typed into the Entry-report Focus ID grid — see
+   *  extractFocusId() for why a row that's already been display-enriched still yields its raw id.
    *  cm-formly-multitext stores rows as { value: string }[] (see standard-report-tab.component.ts). */
   readFocusIds(form: FormGroup): string[] {
     const ctrl = form.get(fkey(FOCUS_FIELD_ID.focusIds));
     const rows = (ctrl?.value as { value?: string }[]) ?? [];
     return rows
-      .map((row) => row?.value?.trim())
+      .map((row) => (row?.value ? this.extractFocusId(row.value) : ''))
       .filter((value): value is string => !!value);
   }
 
@@ -777,5 +821,74 @@ export class FocusReportOptionsService {
         return resolution;
       })
     );
+  }
+
+  /** On-change validation for one or more typed Focus IDs — the same call sequence legacy's
+   *  GetPatientEncounterFromFocusID runs (FocusRptOptions.vb:4899-4978): FocusLookupByID
+   *  (`findFocusID`) to resolve the id, then — only when it resolves to a patient subject —
+   *  PatDemographicsGet (`patientService.getPatDemo`) both to build the confirmation label legacy
+   *  writes back into the grid cell (`sPat`, `:4949-4958`) and, for Encounter, to run the
+   *  Facility-chosen check against the resolved encounter's facility (`FacilityOK`, `:4925-4936`)
+   *  — `chosenFacilityOIDs` is the Encounter panel's own Facility grid answer. Unlike
+   *  `resolveFocusIds()`, this keeps the per-id association instead of bucketing OIDs, since the
+   *  demographics call and the label/warning it produces are per-id. */
+  validateFocusIdsWithDemographics(
+    ids: string[],
+    focusType: FocusDefnType,
+    chosenFacilityOIDs: number[] = []
+  ): Observable<FocusIdValidation[]> {
+    if (!ids.length) return of<FocusIdValidation[]>([]);
+    return forkJoin(
+      ids.map((id) =>
+        this.focusService.findFocusID(id, true, true).pipe(
+          switchMap((result) => {
+            if (!result?.FocusOID) return of<FocusIdValidation>({ id, found: false });
+            const patientOID = result.PatientOID ?? 0;
+            if (!patientOID) return of<FocusIdValidation>({ id, found: true });
+            return this.patientService.getPatDemo(patientOID, result.EncounterOID ?? 0).pipe(
+              map((demo) => {
+                const displayLabel = this.composeFocusIdLabel(id, result, demo, focusType);
+                const facility = demo?.Info?.EncFacility;
+                const facilityWarning =
+                  focusType === FocusDefnType.Encounter && facility?.OID && !chosenFacilityOIDs.includes(facility.OID)
+                    ? { facilityName: facility.Name ?? '' }
+                    : undefined;
+                return { id, found: true, displayLabel, facilityWarning };
+              }),
+              catchError(() => of<FocusIdValidation>({ id, found: true }))
+            );
+          }),
+          catchError(() => of<FocusIdValidation>({ id, found: false }))
+        )
+      )
+    );
+  }
+
+  /** Legacy's Facility-not-chosen confirmation text verbatim (FocusRptOptions.vb:4929-4931). */
+  focusIdFacilityWarningMessage(id: string, facilityName: string): string {
+    return (
+      `Facility (${facilityName}) for encounter in focus data referenced by Focus ID - ${id} is not a chosen facility.` +
+      `<br>Focus data for these encounters will not appear on report.<br><br>Continue?`
+    );
+  }
+
+  /** "<Date> <Name> (<FocusID>)" for Encounter, "<PatientID2> <Name> (<FocusID>)" for Patient —
+   *  FocusRptOptions.vb:4949-4958. `result.FocusID` stands in for legacy's `lu.Number`
+   *  (the WebAPI result carries no separate "Number" field); falls back to the typed id. */
+  private composeFocusIdLabel(
+    id: string,
+    result: FocusLookupByIDAllTypesResult,
+    demo: PatDemographics,
+    focusType: FocusDefnType
+  ): string {
+    const info = demo?.Info;
+    const focusNumber = result.FocusID || id;
+    let label = `${info?.Name ?? ''} (${focusNumber})`.trim();
+    if (focusType === FocusDefnType.Encounter && info?.EncStartDate) {
+      label = `${info.EncStartDate} ${label}`;
+    } else if (focusType === FocusDefnType.Patient && info?.PatientID2) {
+      label = `${info.PatientID2} ${label}`;
+    }
+    return label.trim();
   }
 }

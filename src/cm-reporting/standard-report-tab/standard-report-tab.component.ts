@@ -58,6 +58,9 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 type OrGroupUnit = { fieldId: string; fieldType: string }[];
 
@@ -107,6 +110,7 @@ export class StandardReportTabComponent implements OnInit {
   private authService = inject(AuthenticationService);
   private sidebarService = inject(SidebarCommentsService);
   private toastService = inject(ToastNotificationService);
+  private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
@@ -136,6 +140,11 @@ export class StandardReportTabComponent implements OnInit {
   private focusInput: FocusOptionsInput | null = null;
   private focusSet: FocusFieldSet | null = null;
   private focusWatch: Subscription | null = null;
+  /** Focus IDs already validated against the Focus dictionary this panel instance — avoids
+   *  re-querying rows the user hasn't touched every time the multitext array re-emits in full.
+   *  Cleared on every panel rebuild (applyFocusFields) since a ID valid under one Focus/report
+   *  type isn't necessarily valid under another. */
+  private validatedFocusIds = new Set<string>();
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
@@ -1709,6 +1718,13 @@ export class StandardReportTabComponent implements OnInit {
                 fieldWidth: '100%',
                 field: null,
                 model: null,
+                // Focus ID (Encounter/Patient Entry panel) validates against the Focus dictionary
+                // once the field loses focus — mirrors legacy's grdFocusIDEE_BeforeColUpdate
+                // (FocusRptOptions.vb:5147-5153), not just a Compile-time check. Deliberately
+                // onBlur, not onChange — onChange fires on every keystroke (cm-multitext's
+                // (input) handler), which would call the lookup/demographics APIs on every key
+                // press. Scoped to this one field id so no other TextMultiple consumer is affected.
+                onBlur: field.fieldId === FOCUS_FIELD_ID.focusIds ? () => this.validateFocusIdOnBlur() : undefined,
               },
             }),
             ...(field.orGroupKey
@@ -2181,6 +2197,7 @@ export class StandardReportTabComponent implements OnInit {
   private applyFocusFields(): void {
     const focusInput = this.focusInput;
     if (!focusInput) return;
+    this.validatedFocusIds.clear();
     const set = this.focusOptionsService.buildFields(focusInput);
     this.focusSet = set;
     this.applyFields(set.fields);
@@ -2288,6 +2305,104 @@ export class StandardReportTabComponent implements OnInit {
           },
         });
     });
+  }
+
+  /** Validates each newly-entered Focus ID against the Focus dictionary as soon as its row
+   *  commits (the multitext `(change)` → formly `onChange` hook fires on native blur-after-edit)
+   *  — mirrors legacy's grdFocusIDEE_BeforeColUpdate → GetPatientEncounterFromFocusID
+   *  (FocusRptOptions.vb:5147-5153, 4899-4978): FocusLookupByID to resolve the id, then
+   *  PatDemographicsGet for the subject's demographics so the same "<Date>/<MRN> <Name>
+   *  (<FocusID>)" confirmation legacy writes into the grid cell can be shown here too (as a
+   *  row's text with the resolved subject the way legacy does — `grd.CurrentText(0, nRow) = sPat`,
+   *  FocusRptOptions.vb:4958). Only runs for Encounter/Patient — Process's Focus ID is a
+   *  lookup-only pick (ProcessFocusLookup), never free-typed, so there is nothing to validate
+   *  there. */
+  private validateFocusIdOnBlur(): void {
+    const focusIds = this.focusOptionsService.readFocusIds(this.criteriaForm);
+    const newIds = focusIds.filter((id) => !this.validatedFocusIds.has(id));
+    if (!newIds.length) return;
+    const focusType = this.focusInput?.focusType ?? FocusDefnType.Encounter;
+    const chosenFacilityOIDs = (this.focusInput?.facilities ?? [])
+      .map((f) => f.OID)
+      .filter((oid): oid is number => !!oid);
+    this.focusOptionsService
+      .validateFocusIdsWithDemographics(newIds, focusType, chosenFacilityOIDs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((results) => {
+        const focusName = this.focusInput?.focus?.Name;
+        results.forEach(({ id, found, displayLabel, facilityWarning }) => {
+          if (!found) {
+            this.toastService.ErrorToast(this.focusOptionsService.focusIdNotFoundMessage(id, focusName, focusType));
+            return;
+          }
+          this.validatedFocusIds.add(id);
+          if (facilityWarning) {
+            this.confirmFocusIdFacilityWarning(id, facilityWarning.facilityName, displayLabel);
+            return;
+          }
+          if (displayLabel) {
+            this.updateFocusIdRowDisplay(id, displayLabel);
+          }
+        });
+      });
+  }
+
+  /** Legacy's Yes/No "Facility (...) ... is not a chosen facility. ... Continue?" confirm
+   *  (FocusRptOptions.vb:4928-4934, `MessageBox.Show(..., MessageBoxButtons.YesNo, ...)`). "No"
+   *  removes the just-typed id (mirrors legacy's `Return False` → `CancelAction = True` rejecting
+   *  the cell commit, before legacy ever reaches its own CurrentText update); "Yes" enriches the
+   *  row's display text, same as the no-warning path. */
+  private confirmFocusIdFacilityWarning(id: string, facilityName: string, displayLabel?: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: this.focusOptionsService.focusIdFacilityWarningMessage(id, facilityName),
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    let sub: Subscription | undefined;
+    sub = messageRef.onHidden?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      sub?.unsubscribe();
+      if (messageRef.content?.value !== 'Yes') {
+        this.removeFocusIdRow(id);
+      } else if (displayLabel) {
+        this.updateFocusIdRowDisplay(id, displayLabel);
+      }
+    });
+  }
+
+  /** Replaces a Focus ID row's typed text with its resolved, demographics-enriched label —
+   *  legacy's `grd.CurrentText(0, nRow) = sPat` (FocusRptOptions.vb:4958). Matched by the raw id
+   *  via `extractFocusId()`, since on a re-validated row the row already holds the enriched text,
+   *  not the bare id, by the time this runs again. */
+  private updateFocusIdRowDisplay(id: string, label: string): void {
+    const ctrl = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
+    const rows = (ctrl?.value as { value?: string }[]) ?? [];
+    const updated = rows.map((row) =>
+      row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: label } : row
+    );
+    ctrl?.setValue(updated);
+  }
+
+  /** Blanks a specific typed Focus ID row's value — mirrors legacy's cell-commit rejection when
+   *  the user declines the facility warning (or, defensively, if a not-found id was somehow left
+   *  behind). Maps in place rather than filtering the row out: `FormArray.setValue()` requires
+   *  the replacement array to be the exact same length as the array it currently holds, so
+   *  shrinking it here would throw — `updateFocusIdRowDisplay()` above has the same constraint. */
+  private removeFocusIdRow(id: string): void {
+    this.validatedFocusIds.delete(id);
+    const ctrl = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
+    const rows = (ctrl?.value as { value?: string }[]) ?? [];
+    const updated = rows.map((row) =>
+      row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: '' } : row
+    );
+    ctrl?.setValue(updated);
   }
 
   /** Compile path for FOCUS SUMMARY — validates the generated panel and emits the FocusStdRpt
