@@ -631,9 +631,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       map(([mandatory, grids]) => {
         this.rdeFormMandatoryFields = mandatory ?? this.rdeFormMandatoryFields;
         this.rdeGrids = grids ?? {};
-        // The required list decides Active enablement and the D-20 menu, so re-apply both now it is here.
+        // The required list decides Active / Required enablement and the D-20 menu, so re-apply them now it is here.
         const deactivated = this.deactivatedNames();
-        this.fieldsTab?.controls?.forEach((row) => this.applyActiveEnablement(row as FormGroup, deactivated));
+        this.fieldsTab?.controls?.forEach((row) => {
+          this.applyActiveEnablement(row as FormGroup, deactivated);
+          this.applyMandatoryEnablement(row as FormGroup);
+        });
         this.markRowsChanged();
       })
     );
@@ -1193,6 +1196,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private applyMandatoryEnablement(row: FormGroup): void {
     const mandatory = row?.get('Mandatory');
     if (!mandatory) {
+      return;
+    }
+    // An RDE required DB field (D-20) is always Required: forced on and locked, whatever its response type.
+    if (this.isRdeForm && this.isRdeRequiredRow(row)) {
+      this.mandatoryBeforeLock.delete(row);
+      mandatory.setValue(true, { emitEvent: false });
+      mandatory.disable({ emitEvent: false });
       return;
     }
     if (ExcludeList.ExcludeFromMandatory?.includes(row.get('ResponseValidation')?.get('Name')?.value)) {
@@ -2752,13 +2762,39 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       : name;
   }
 
+  /** RDE response types whose names must still be unique among rows of the same type (D-27). */
+  private static readonly rdeUniqueNameTypes = ['TAB', 'GROUP'];
+
+  /**
+   * The key two rows must share to count as duplicates. A Focus Definition compares every name. An RDE
+   * allows duplicate field names, as legacy does: only two TAB rows, or two GROUP rows, with the same
+   * name clash, so the key carries the type and a TAB and a GROUP may share a name (D-27).
+   */
+  private rowDuplicateKey(row: AbstractControl): string {
+    const key = this.duplicateKey(row.get('Criteria')?.value);
+    if (!key || !this.isRdeForm) {
+      return key;
+    }
+    const type = String(row.get('ResponseValidation')?.get('Name')?.value ?? '').toUpperCase();
+    return FieldsTabV2Component.rdeUniqueNameTypes.includes(type) ? `${type}|${key}` : '';
+  }
+
+  /** The row's duplicate-name error: per-type on an RDE ("Tab field names must be unique."), else generic. */
+  public duplicateNameMessage(row: AbstractControl): string {
+    if (this.isRdeForm) {
+      const type = String(row?.get('ResponseValidation')?.get('Name')?.value ?? '').toLowerCase();
+      return `${type.charAt(0).toUpperCase()}${type.slice(1)} field names must be unique.`;
+    }
+    return 'Field name must be unique.';
+  }
+
   public refreshDuplicateNames(): string[] {
     const controls = this.fieldsTab?.controls ?? [];
     const counts = new Map<string, number>();
     const labels = new Map<string, string>();
     controls.forEach((row) => {
       const value = row.get('Criteria')?.value;
-      const key = this.duplicateKey(value);
+      const key = this.rowDuplicateKey(row);
       if (key) {
         counts.set(key, (counts.get(key) ?? 0) + 1);
         if (!labels.has(key)) {
@@ -2770,7 +2806,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const duplicated: string[] = [];
     controls.forEach((row) => {
       const control = row.get('Criteria');
-      const key = this.duplicateKey(control?.value);
+      const key = this.rowDuplicateKey(row);
       const isDuplicate = !!key && (counts.get(key) ?? 0) > 1;
 
       if (isDuplicate) {

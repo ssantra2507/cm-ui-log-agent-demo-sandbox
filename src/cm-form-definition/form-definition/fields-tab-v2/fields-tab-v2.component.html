@@ -122,7 +122,7 @@
            `revealInvalidRows` marks the row touched on a save attempt, so the error still appears the
            moment it is the user's problem: they cleared the name, or they tried to save without one. -->
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
-      <span class="fields-tab-v2__error">Field name must be unique.</span>
+      <span class="fields-tab-v2__error">{{ duplicateNameMessage(cell.data) }}</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] && isFieldNameTouched(cell.data)) {
       <!-- A disallowed character (` ~ \ | ^) — surface the real reason rather than "Required" (CF-021). -->
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] }}</span>

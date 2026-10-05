@@ -169,6 +169,22 @@ describe('ResponseTypeSubtabConfigComponent', () => {
 
       expect(mockFormGroup.get('Mandatory').disabled).toBe(false);
     });
+
+    // The Fields tab owns the RDE lock; opening the panel must not unlock a required DB field.
+    it('does not re-enable Mandatory on an RDE', () => {
+      const mockFormGroup = new FormGroup({
+        Mandatory: new FormControl({ value: true, disabled: true }),
+      });
+      component.defGridRowData = mockFormGroup;
+      component['isRDE'] = true;
+
+      spyOn(component, 'isMandatoryFieldDisabled').and.returnValue(false);
+      spyOn(component, 'isReadOnlyDisabled').and.returnValue(false);
+
+      component['checkMandatoryField']();
+
+      expect(mockFormGroup.get('Mandatory').disabled).toBe(true);
+    });
   });
 
   describe('isMandatoryFieldDisabled', () => {

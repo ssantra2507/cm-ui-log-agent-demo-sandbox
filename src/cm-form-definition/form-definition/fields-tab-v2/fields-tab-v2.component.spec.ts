@@ -851,6 +851,66 @@ describe('FieldsTabV2Component', () => {
       expect(component.fieldsTab.length).toBe(2);
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
     });
+
+    it('shows the generic message on a Focus Definition', () => {
+      const [row] = seedRows({ Criteria: 'Alpha', ResponseType: 'TAB', FieldID: 1 });
+      expect(component.duplicateNameMessage(row)).toBe('Field name must be unique.');
+    });
+
+    // D-27: legacy RDE lets two fields share a name; only two TABs or two GROUPs may not.
+    describe('on an RDE', () => {
+      beforeEach(() => {
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      });
+
+      it('allows duplicate field names', () => {
+        seedRows(
+          { Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 },
+          { Criteria: 'alpha', ResponseType: 'TEXT', FieldID: 2 },
+          { Criteria: 'Alpha', ResponseType: 'LABEL', FieldID: 3 },
+        );
+        expect(component.refreshDuplicateNames()).toEqual([]);
+        expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeUndefined();
+        expect(component.fieldsTab.status).not.toBe('INVALID');
+      });
+
+      it('flags two TAB rows, or two GROUP rows, with the same name', () => {
+        seedRows(
+          { Criteria: 'Main', ResponseType: 'TAB', FieldID: 1 },
+          { Criteria: 'main', ResponseType: 'TAB', FieldID: 2 },
+          { Criteria: 'Box', ResponseType: 'GROUP', FieldID: 3 },
+          { Criteria: 'deact - Box', ResponseType: 'GROUP', FieldID: 4 },
+        );
+        expect(component.refreshDuplicateNames()).toEqual(['Main', 'Box']);
+        expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+        expect(component.fieldsTab.at(3).get('Criteria')?.errors?.duplicateName).toBeTrue();
+      });
+
+      it('lets a TAB and a GROUP, or a TAB and a field, share a name', () => {
+        seedRows(
+          { Criteria: 'Alpha', ResponseType: 'TAB', FieldID: 1 },
+          { Criteria: 'Alpha', ResponseType: 'GROUP', FieldID: 2 },
+          { Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 3 },
+        );
+        expect(component.refreshDuplicateNames()).toEqual([]);
+      });
+
+      it('clears a stale flag once the definition is an RDE', () => {
+        const [row] = seedRows({ Criteria: 'Alpha', ResponseType: 'TEXT', FieldID: 1 });
+        row.get('Criteria')?.setErrors({ duplicateName: true });
+        component.refreshDuplicateNames();
+        expect(row.get('Criteria')?.errors).toBeNull();
+      });
+
+      it('names the type in the message', () => {
+        const [tab, group] = seedRows(
+          { Criteria: 'A', ResponseType: 'TAB', FieldID: 1 },
+          { Criteria: 'B', ResponseType: 'GROUP', FieldID: 2 },
+        );
+        expect(component.duplicateNameMessage(tab)).toBe('Tab field names must be unique.');
+        expect(component.duplicateNameMessage(group)).toBe('Group field names must be unique.');
+      });
+    });
   });
 
   describe('row locking', () => {
@@ -1006,6 +1066,33 @@ describe('FieldsTabV2Component', () => {
         expect(row.get('Mandatory')?.value).toBeFalse();
         expect(component.isRequiredLocked(row)).toBeTrue();
       });
+    });
+
+    // D-20: an RDE required DB field is always Required — checked and locked, even on an excluded type.
+    ['TEXT', 'CHECKBOX'].forEach((responseType) => {
+      it(`forces Required checked and disabled on an RDE required DB row (${responseType})`, () => {
+        spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+        spyOn(TestBed.inject(FieldTabService), 'checkRDEDBFormFields').and.returnValue(true as never);
+        const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: responseType, Mandatory: false });
+
+        component['applyMandatoryEnablement'](row);
+
+        expect(row.get('Mandatory')?.value).toBeTrue();
+        expect(row.get('Mandatory')?.disabled).toBeTrue();
+        expect(component.isRequiredLocked(row)).toBeTrue();
+        // A disabled control still reaches the save payload through `getRawValue()`.
+        expect(row.getRawValue().Mandatory).toBeTrue();
+      });
+    });
+
+    it('keeps Required as the user set it on a non-required RDE row', () => {
+      spyOn(TestBed.inject(FieldTabService), 'isRDEForm').and.returnValue(true as never);
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, ResponseType: 'TEXT', Mandatory: false });
+
+      component['applyMandatoryEnablement'](row);
+
+      expect(row.get('Mandatory')?.value).toBeFalse();
+      expect(row.get('Mandatory')?.enabled).toBeTrue();
     });
 
     it('leaves Required editable for an answerable response type', () => {

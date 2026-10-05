@@ -92,7 +92,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private checkMandatoryField() {
     if (this.isMandatoryFieldDisabled(this.defGridRowData) || this.isReadOnlyDisabled(this.responseType)) {
       this.defGridRowData?.get('Mandatory')?.disable();
-    } else {
+    } else if (!this.isRDE) {
+      // RDE: the Fields tab owns Required's lock (a required DB field is always checked and disabled), and
+      // this panel's cached required list may be empty, so re-enabling here could unlock that row.
       this.defGridRowData?.get('Mandatory')?.enable();
     }
   }
