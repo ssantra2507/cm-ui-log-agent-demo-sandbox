@@ -1,6 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { NgxSpinnerService } from 'ngx-spinner';
 import { ListingPageComponent } from './listing-page.component';
 import { ListingAction, ListingColumn, ListingRowMenuItem } from './listing-page.types';
 
@@ -16,6 +17,8 @@ interface TestRow {
 describe('ListingPageComponent', () => {
   let component: ListingPageComponent;
   let fixture: ComponentFixture<ListingPageComponent>;
+  let showSpy: jasmine.Spy;
+  let hideSpy: jasmine.Spy;
 
   const rows: TestRow[] = [
     { OID: 2, Name: 'Beta', Count: 2, When: '2026-02-01', Status: 'Draft' },
@@ -50,6 +53,15 @@ describe('ListingPageComponent', () => {
 
     fixture = TestBed.createComponent(ListingPageComponent);
     component = fixture.componentInstance;
+
+    // The *real* service, spied on its two methods — the component drives the spinner through it
+    // rather than through `[showSpinner]` (AB#1767910). Spying rather than stubbing keeps the real
+    // `<ngx-spinner>` element working: it subscribes to `getSpinner()` in its own `ngOnInit`, which
+    // a bare `createSpyObj` would return `undefined` for. Installed before the first
+    // `detectChanges()` so the effect's very first run is observable.
+    const spinnerService = TestBed.inject(NgxSpinnerService);
+    showSpy = spyOn(spinnerService, 'show').and.resolveTo(true);
+    hideSpy = spyOn(spinnerService, 'hide').and.resolveTo(true);
   });
 
   // ---- INITIAL STATE / HEADER (cases 1, 1a) ----
@@ -322,6 +334,93 @@ describe('ListingPageComponent', () => {
     it('names its spinner per instance so two listings can coexist', () => {
       const second = TestBed.createComponent(ListingPageComponent);
       expect(component.spinnerName).not.toBe(second.componentInstance.spinnerName);
+    });
+
+    // ---- spinner wiring (AB#1767910) ----
+
+    it('shows the spinner on the FIRST render when loading is already true (AB#1767910)', () => {
+      // The regression. `[showSpinner]` could not do this: `NgxSpinnerComponent.ngOnChanges` opens
+      // with `if (changedProp.isFirstChange()) { return; }`, so an initial `true` was dropped and
+      // only a later `false → true` transition ever reached `show()`. Hosts set `loading` in their
+      // own `ngOnInit` — before this child exists — so first load showed no spinner at all while a
+      // search keystroke (a real transition) worked.
+      setBaseInputs();
+      fixture.componentRef.setInput('loading', true);
+
+      // First change detection *ever* for this fixture.
+      fixture.detectChanges();
+
+      expect(showSpy).toHaveBeenCalledWith(component.spinnerName);
+      expect(hideSpy).not.toHaveBeenCalled();
+    });
+
+    it('hides the spinner when loading goes false', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+      hideSpy.calls.reset();
+
+      fixture.componentRef.setInput('loading', false);
+      fixture.detectChanges();
+
+      expect(hideSpy).toHaveBeenCalledWith(component.spinnerName);
+    });
+
+    it('still shows the spinner on a later false → true transition', () => {
+      setBaseInputs();
+      fixture.detectChanges();
+      expect(showSpy).not.toHaveBeenCalled();
+
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+
+      expect(showSpy).toHaveBeenCalledWith(component.spinnerName);
+    });
+
+    it('addresses only its own spinner, never the global primary one', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('loading', false);
+      fixture.detectChanges();
+
+      // A bare `show()`/`hide()` defaults to ngx-spinner's `'primary'` name and would drive every
+      // other spinner mounted in the app.
+      for (const call of [...showSpy.calls.all(), ...hideSpy.calls.all()]) {
+        expect(call.args[0]).toBe(component.spinnerName);
+      }
+    });
+
+    it('leaves the backdrop colour to ngx-spinner so it matches the rest of the app (AB#1767910)', () => {
+      setBaseInputs();
+      fixture.detectChanges();
+      const spinner: HTMLElement = fixture.nativeElement.querySelector('ngx-spinner');
+
+      // A local `bdColor` override is what made this loader a near-white wash instead of the
+      // standard grey; every other `<ngx-spinner>` in the app omits it and inherits
+      // `DEFAULTS.BD_COLOR` (`rgba(51,51,51,0.8)`).
+      expect(spinner.getAttribute('bdColor')).toBeNull();
+      expect(spinner.getAttribute('bdcolor')).toBeNull();
+
+      // …and the overlay is full-screen, as in `form-definition.component.html` /
+      // `fields-tab.component.html`.
+      const instance = fixture.debugElement.query(By.css('ngx-spinner')).componentInstance as {
+        fullScreen: boolean;
+      };
+      expect(instance.fullScreen).toBe(true);
+    });
+
+    it('does not bind showSpinner, because the service is the source of truth', () => {
+      setBaseInputs();
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+
+      // Guards the fix against being "simplified" back to the input binding: if someone re-adds
+      // `[showSpinner]="loading()"`, this reads `true` and the first-load bug is back.
+      const instance = fixture.debugElement.query(By.css('ngx-spinner')).componentInstance as {
+        showSpinner: boolean;
+      };
+      expect(instance.showSpinner).toBe(false);
     });
   });
 
