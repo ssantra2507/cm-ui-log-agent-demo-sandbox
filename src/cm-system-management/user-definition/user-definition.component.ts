@@ -30,7 +30,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, Dashboard, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
