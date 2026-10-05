@@ -67,7 +67,7 @@
           <ng-template pTemplate="header">
             <tr>
               <th class="border-gap checkbox-col position-relative">
-                <label class="checkbox-label">
+                <label class="header-content checkbox-label">
                   <input
                     type="checkbox"
                     [checked]="areAllVisibleSelected()"
@@ -81,24 +81,30 @@
                 <span class="border-space-between"></span>
               </th>
               <th class="border-gap role-id-col position-relative" pSortableColumn="RoleID">
-                Role ID
-                <i class="si-sm float-end" [ngClass]="{
-                  'si-arrow-up-down': sortField !== 'RoleID',
-                  'si-arrow-up': sortField === 'RoleID' && sortOrder === 1,
-                  'si-arrow-down': sortField === 'RoleID' && sortOrder === -1
-                }"></i>
+                <div class="header-content">
+                  Role ID
+                  <i class="si-sm sort-icon" [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'RoleID',
+                    'si-arrow-up': sortField === 'RoleID' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'RoleID' && sortOrder === -1
+                  }"></i>
+                </div>
                 <span class="border-space-between"></span>
               </th>
               <th class="border-gap position-relative" pSortableColumn="RoleName">
-                Role name
-                <i class="si-sm float-end" [ngClass]="{
-                  'si-arrow-up-down': sortField !== 'RoleName',
-                  'si-arrow-up': sortField === 'RoleName' && sortOrder === 1,
-                  'si-arrow-down': sortField === 'RoleName' && sortOrder === -1
-                }"></i>
+                <div class="header-content">
+                  Role name
+                  <i class="si-sm sort-icon" [ngClass]="{
+                    'si-arrow-up-down': sortField !== 'RoleName',
+                    'si-arrow-up': sortField === 'RoleName' && sortOrder === 1,
+                    'si-arrow-down': sortField === 'RoleName' && sortOrder === -1
+                  }"></i>
+                </div>
                 <span class="border-space-between"></span>
               </th>
-              <th class="last-reset-col">Last reset</th>
+              <th class="last-reset-col">
+                <div class="header-content">Last reset</div>
+              </th>
             </tr>
           </ng-template>
 
