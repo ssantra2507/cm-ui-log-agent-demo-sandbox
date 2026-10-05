@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DxDataGridModule } from 'devextreme-angular';
-import { NgxSpinnerModule } from 'ngx-spinner';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subject, debounce, distinctUntilChanged, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -128,9 +128,10 @@ export class ListingPageComponent {
   private readonly searchTerm$ = new Subject<string>();
   private readonly debounceMs = computed(() => this.search()?.debounceMs ?? 300);
 
-  /** Grid-scoped spinner name — unique per instance so two listings can coexist. */
+  /** Spinner name — unique per instance so two listings can coexist. */
   public readonly spinnerName = `listing-page-${ListingPageComponent.instanceCounter++}`;
   private static instanceCounter = 0;
+  private readonly spinner = inject(NgxSpinnerService);
 
   public readonly titleActions = computed(() => this.actions().filter((a) => a.slot === 'title'));
   public readonly toolbarActions = computed(() => this.actions().filter((a) => (a.slot ?? 'toolbar') === 'toolbar'));
@@ -164,6 +165,23 @@ export class ListingPageComponent {
       const hostSort = this.sort();
       if (hostSort) {
         this.activeSort.set(hostSort);
+      }
+    });
+
+    // `loading()` is pushed to `NgxSpinnerService` here rather than bound to the element's
+    // `[showSpinner]` input, because that input **cannot show a spinner that is already true on the
+    // first change-detection pass**: `NgxSpinnerComponent.ngOnChanges` opens with
+    // `if (changedProp.isFirstChange()) { return; }`, so the initial `true` is dropped and only a
+    // later `false → true` transition reaches `show()`. Hosts set `loading` in their own `ngOnInit`
+    // (`focus-study-definition-list.component.ts:519` via `loadList()`), i.e. before this child
+    // exists — so the first-load spinner never appeared, while a search keystroke (a real
+    // transition) worked. Calling the service is also the app's existing idiom
+    // (`fields-tab-v2.component.ts:1828`). AB#1767910.
+    effect(() => {
+      if (this.loading()) {
+        void this.spinner.show(this.spinnerName);
+      } else {
+        void this.spinner.hide(this.spinnerName);
       }
     });
 

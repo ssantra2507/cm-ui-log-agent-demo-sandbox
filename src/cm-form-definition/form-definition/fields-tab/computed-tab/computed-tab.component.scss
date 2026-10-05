@@ -2,6 +2,19 @@
   position: relative;
 }
 
+// PrimeNG's scrollable table normally wants `.p-datatable-thead` pinned above the scrolling body
+// (table.css: `position: sticky; z-index: 2`), and an app-wide rule in `primeng.scss` cranks that to
+// `z-index: 556 !important` for every scrollable table in the app. That painted the header on top of
+// the row quick-menu's dropdown when flip() pushed "Duplicate row"/"Delete row" upward over it (seen
+// with the single seeded row, where there's no room below the trigger) — the dropdown is a child of
+// the row's actions cell, not portaled to <body>, so it's stuck behind anything stacked above the row.
+// The `.p-datatable-wrapper` rule below already turned off scrolling for this table (grown to fit its
+// short weighted list), so the sticky header has nothing left to float above — safe to drop its
+// z-index back down here rather than racing 556 on the row.
+#tblComputedtab .p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead {
+  z-index: 1 !important;
+}
+
 #tblComputedtab .p-datatable-thead > tr {
   display: flex;
   flex-wrap: nowrap;

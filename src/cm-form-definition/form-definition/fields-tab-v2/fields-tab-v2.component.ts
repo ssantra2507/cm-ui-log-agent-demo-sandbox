@@ -16,7 +16,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, ValidationErrors } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
@@ -455,6 +455,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   ngAfterViewInit(): void {
     this.restoreOpenConfig();
+    // Hydration can finish before the grid exists, in which case both restores above deferred to here.
+    this.restoreSelection();
     this.containDropdownWheel();
   }
 
@@ -998,7 +1000,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           return;
         }
         dataRequest.onsuccess = () => {
-          this.fieldsData = new Set(dataRequest?.result?.[0]?.Criteria ?? []);
+          const record = dataRequest?.result?.[0];
+          this.fieldsData = new Set(record?.Criteria ?? []);
+          // Read off the same record as the rows, so restoring the caret needs no plumbing through the
+          // shell. Absent on the record `loadData` writes (`{ Criteria }` alone), which is correct: a fresh
+          // load of a definition selects nothing.
+          this.indexToSelect = record?.selectedFieldIndex ?? -1;
           if (this.fieldsData.size) {
             if (this.isRdeForm) {
               this.rdeFormMandatoryFields = this.rdeService?.getRDEFormTypeMandatoryFields(this.functionCode);
@@ -1065,6 +1072,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.publishTabValidity();
     this.markRowsChanged();
     this.queueOpenConfigRestore();
+    this.queueSelectionRestore();
   }
 
   /** Write one stored field onto its row. Shared by the two `populateData` paths. */
@@ -1132,6 +1140,57 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.openConfigRow.set(this.rowToRestore);
     this.watchPanelValidity(this.rowToRestore);
     this.restoreOpenConfig();
+  }
+
+  /**
+   * FormArray index of the row that was being edited when the pill was switched away, or -1. Read from
+   * the store in `getFieldsData`, applied by `restoreSelection`.
+   */
+  private indexToSelect = -1;
+
+  /**
+   * Queue the selected-row restore, unless a Customizations panel is being reopened.
+   *
+   * A row with its panel open is never "active" (`isRowActive` returns false for it), so the two restores
+   * are mutually exclusive and the panel wins. Keyed on `openConfigRow()` rather than `rowToRestore`,
+   * because `queueOpenConfigRestore` may already have *consumed* the latter by the time this runs.
+   */
+  private queueSelectionRestore(): void {
+    if (this.openConfigRow()) {
+      this.indexToSelect = -1;
+      return;
+    }
+    this.restoreSelection();
+  }
+
+  /**
+   * Put the caret back on the row the user was editing, so it renders its editors (`nameCell`'s
+   * `cm-text`, `responseCell`'s dropdown) rather than the read-only label template.
+   *
+   * Without this an unfinished row came back from a pill switch as a blank line carrying two `Required`
+   * messages and nothing to type in — the errors were restored but the editing surface they belong to was
+   * not. Like `restoreOpenConfig`, it is one-shot and safe to call before the grid exists: `ngAfterViewInit`
+   * calls it again once there is an instance to select on.
+   */
+  private restoreSelection(): void {
+    const index = this.indexToSelect;
+    if (index < 0) {
+      return;
+    }
+    const row = this.fieldsTab?.at(index) as FormGroup;
+    if (!row) {
+      // The stored index no longer addresses a row (fewer rows came back than were cached). Nothing to
+      // restore, and retrying cannot change that.
+      this.indexToSelect = -1;
+      return;
+    }
+    if (!this.grid?.instance) {
+      return;
+    }
+    this.indexToSelect = -1;
+    this.selectedRow.set(row);
+    this.grid.instance.selectRows([this.rowKey(row)], false);
+    this.detectChanges();
   }
 
   /** Applies a queued restore, if there is one and the grid is up. Safe to call more than once. */
@@ -1529,6 +1588,20 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   public isRowActive(row: FormGroup): boolean {
     if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
+      return false;
+    }
+    const selected = this.selectedRow();
+    return !!selected && selected === row;
+  }
+
+  /**
+   * Field Name stays editable even while the row's Customizations panel is open: `Criteria` is edited
+   * outside the panel (see `customizeFormValidate`'s clone-minus-`Criteria`), and a response type that
+   * auto-opens the panel on first pick (`CONFIG_REQUIRED_RESPONSE_TYPES`) must not strand the name field
+   * on the read-only span the way `isRowActive` does for Response Type/Member Of, which the panel does own.
+   */
+  public isNameActive(row: FormGroup): boolean {
+    if (!row || this.isInquiryMode()) {
       return false;
     }
     const selected = this.selectedRow();
@@ -2762,6 +2835,46 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       : name;
   }
 
+  /**
+   * The normalised names currently held by more than one row. Recomputed by `refreshDuplicateNames` and
+   * read by the per-row validator below.
+   *
+   * A precomputed set rather than a sibling scan inside the validator: the validator runs on every
+   * revalidation of every `Criteria` control, and a scan there would make a single `refreshDuplicateNames`
+   * pass O(n²) — this screen hydrates definitions with a thousand fields (see `gridFieldNames`). Scoring
+   * stays one O(n) pass; the validator is a set lookup.
+   */
+  private readonly duplicateNameKeys = new Set<string>();
+
+  /** Rows whose `Criteria` already carries the validator, so re-scoring never stacks a second copy. */
+  private readonly duplicateValidatorAttached = new WeakSet<FormGroup>();
+
+  /**
+   * Attach the duplicate-name check as a real Angular **validator**, once per row.
+   *
+   * It used to be written straight onto the control with `setErrors({ duplicateName: true })`, and an
+   * imperative error survives only until something revalidates that control — any `updateValueAndValidity`,
+   * `enable()`/`disable()`, or a rebuild of the row group recomputes `errors` from the validators alone and
+   * the flag is gone with no trace. That is why the clash the user was looking at came back unflagged after
+   * a pill switch: hydration *does* re-score (`populateData` → `refreshDuplicateNames`), but the rows are
+   * then revalidated on their way to the grid, which silently dropped the only record of the duplicate —
+   * leaving a definition that looks clean and fails on save instead. As a validator the verdict is
+   * recomputed *by* every one of those passes rather than erased by them.
+   *
+   * Same shape as the Rules tab's rule-name check (`RulesTabService.addDuplicateNameValidator`).
+   */
+  private attachDuplicateNameValidator(row: FormGroup): void {
+    const control = row?.get('Criteria');
+    if (!control || this.duplicateValidatorAttached.has(row)) {
+      return;
+    }
+    this.duplicateValidatorAttached.add(row);
+    control.addValidators((candidate: AbstractControl): ValidationErrors | null => {
+      const key = this.duplicateKey(candidate?.value);
+      return key && this.duplicateNameKeys.has(key) ? { duplicateName: true } : null;
+    });
+  }
+
   /** RDE response types whose names must still be unique among rows of the same type (D-27). */
   private static readonly rdeUniqueNameTypes = ['TAB', 'GROUP'];
 
@@ -2789,7 +2902,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public refreshDuplicateNames(): string[] {
-    const controls = this.fieldsTab?.controls ?? [];
+    const controls = (this.fieldsTab?.controls ?? []) as FormGroup[];
     const counts = new Map<string, number>();
     const labels = new Map<string, string>();
     controls.forEach((row) => {
@@ -2803,9 +2916,26 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
     });
 
+    // Rewritten in place: the validator closures capture this set, so replacing it would orphan every
+    // validator already attached.
+    this.duplicateNameKeys.clear();
+    counts.forEach((count, key) => {
+      if (count > 1) {
+        this.duplicateNameKeys.add(key);
+      }
+    });
+
     const duplicated: string[] = [];
     controls.forEach((row) => {
       const control = row.get('Criteria');
+      this.attachDuplicateNameValidator(row);
+      // `emitEvent: false`: scoring is not an edit, and the row-level subscriptions this tab and the shell
+      // hold on `fieldsTab` must not see one. Validity still propagates to the array and to `theForm`,
+      // which is what the shell's Save gate reads.
+      control?.updateValueAndValidity({ emitEvent: false });
+      if (control?.errors?.duplicateName) {
+        control.markAsTouched();
+        const key = this.duplicateKey(control.value);
       const key = this.rowDuplicateKey(row);
       const isDuplicate = !!key && (counts.get(key) ?? 0) > 1;
 
@@ -2815,11 +2945,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         if (!duplicated.includes(labels.get(key))) {
           duplicated.push(labels.get(key));
         }
-      } else if (control?.errors?.duplicateName) {
-        // Clear only our own error key; leave any Validators errors (required/maxLength/...) intact.
-        const rest = { ...control.errors };
-        delete rest.duplicateName;
-        control.setErrors(Object.keys(rest).length ? rest : null);
       }
     });
     this.detectChanges();

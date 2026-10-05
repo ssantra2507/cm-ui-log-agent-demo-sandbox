@@ -3253,6 +3253,11 @@ export class FormDefinitionComponent
       workId: this.fieldTabService?.workId,
       theData: this.buildTheData(this.theData),
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
+      // The Fields-tab row the user was editing. Without it the row came back rendered as *labels* —
+      // the grid's read-only cell template — because `isRowActive` is keyed off the selected row, so an
+      // unfinished row reappeared as a blank line under two red `Required` messages with no editor to fix
+      // them in. Alongside `selectedRuleIndex`/`ruleBuilderMode`, which restore the Rules tab the same way.
+      selectedFieldIndex: this.fieldsTabComponent?.selectedIndex ?? -1,
       // D-12 — `getRawValue()`, not `value`: a disabled control (a read-only system rule) is omitted from
       // `value`, so restoring from it would drop those rows entirely.
       Rules: (this.theForm?.get('rulesTab') as FormArray)?.getRawValue(),
