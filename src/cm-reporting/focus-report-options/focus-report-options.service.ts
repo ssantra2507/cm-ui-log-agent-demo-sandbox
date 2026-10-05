@@ -93,6 +93,12 @@ export interface FocusOptionsInput {
   focusDefn?: FocusCriteriaDefn | null;
   sumBy1?: string;
   sumBy2?: string;
+  /** Entry reports only — current "Selected By" / Encounter·Patient·Focus-ID answers, kept
+   *  across a rebuild the same way focus/facilities already are. */
+  selectedBy?: string;
+  encounterIds?: unknown[];
+  patients?: unknown[];
+  focusIdRows?: unknown[];
 }
 
 /** Summarize By is offered for these CriteriaCode prefixes only (FocusRptOptions.vb:5208). */
@@ -146,6 +152,21 @@ const isoDaysFromToday = (days: number): string => {
 };
 
 const fkey = (fieldId: string): string => 'f_' + fieldId;
+
+/** Current value of an array-valued control (EncounterMultiselect/PatientMultiselect/
+ *  TextMultiple/ProcessFocusLookup), guarded against a present-but-non-array value — those
+ *  controls assume an array (e.g. *ngFor over the rows) and would throw on anything else. */
+const rawRows = (form: FormGroup, fieldId: string): unknown[] => {
+  const value = form.get(fkey(fieldId))?.value;
+  return Array.isArray(value) ? value : [];
+};
+
+/** FOCUS_FIELD_ID.focusIds is shared across focus types that render it with different row
+ *  shapes — TextMultiple (Encounter/Patient, `{ value }`) vs ProcessFocusLookup (Process,
+ *  `{ Name, NameName }`). Filters out rows of the wrong shape so a stale snapshot can never
+ *  hand the wrong shape to the other control type as its default. */
+const rowsMatchingShape = (rows: unknown[], key: 'value' | 'Name'): unknown[] =>
+  rows.filter((row) => row != null && typeof row === 'object' && key in row);
 
 const blank = (fieldId: string, fieldType: string, label: string): SubReportField => ({
   fieldId,
@@ -303,7 +324,11 @@ export class FocusReportOptionsService {
     if (input.reportType === FocusStdRptType.Entry) {
       if (input.focusType === FocusDefnType.Process) {
         // Process/Entry has no "Selected By" toggle, so Focus ID is the only filter and legacy requires it.
-        set.fields.push({ ...blank(FOCUS_FIELD_ID.focusIds, 'ProcessFocusLookup', 'Focus ID:'), mandatory: true });
+        set.fields.push({
+          ...blank(FOCUS_FIELD_ID.focusIds, 'ProcessFocusLookup', 'Focus ID:'),
+          mandatory: true,
+          defaultRows: rowsMatchingShape(input.focusIdRows ?? [], 'Name'),
+        });
       } else if (input.focusType === FocusDefnType.Encounter) {
         set.fields.push(
           {
@@ -314,14 +339,20 @@ export class FocusReportOptionsService {
               { key: SELECTED_BY.FocusID, text: 'Focus ID' },
             ],
             // Legacy defaults this to Encounter (not blank), so it's required immediately.
-            defaultValue: SELECTED_BY.Encounter,
+            // Preserves the user's answer across a rebuild (e.g. the deactivated-terms toggle).
+            defaultValue: input.selectedBy || SELECTED_BY.Encounter,
           },
           // Mutually exclusive with Focus ID (attachSelectedByToggle hides the unpicked one); firstMissingMandatory enforces only whichever is active.
           {
             ...blank(FOCUS_FIELD_ID.encounterIds, 'EncounterMultiselect', 'Encounter ID:'),
             mandatory: true,
+            defaultRows: input.encounterIds ?? [],
           },
-          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: true }
+          {
+            ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'),
+            mandatory: true,
+            defaultRows: rowsMatchingShape(input.focusIdRows ?? [], 'value'),
+          }
         );
       } else if (input.focusType === FocusDefnType.Patient) {
         set.fields.push(
@@ -333,14 +364,20 @@ export class FocusReportOptionsService {
               { key: SELECTED_BY.FocusID, text: 'Focus ID' },
             ],
             // Legacy defaults this to Patient (not blank), so it's required immediately.
-            defaultValue: SELECTED_BY.Patient,
+            // Preserves the user's answer across a rebuild (e.g. the deactivated-terms toggle).
+            defaultValue: input.selectedBy || SELECTED_BY.Patient,
           },
           // Mutually exclusive with Focus ID — see the Encounter branch above.
           {
             ...blank(FOCUS_FIELD_ID.patients, 'PatientMultiselect', 'Patient:'),
             mandatory: true,
+            defaultRows: input.patients ?? [],
           },
-          { ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'), mandatory: true }
+          {
+            ...blank(FOCUS_FIELD_ID.focusIds, 'TextMultiple', 'Focus ID:'),
+            mandatory: true,
+            defaultRows: rowsMatchingShape(input.focusIdRows ?? [], 'value'),
+          }
         );
       }
     }
@@ -570,6 +607,16 @@ export class FocusReportOptionsService {
       printMRN: readFlag(form, FOCUS_FIELD_ID.inclMRN),
       sumBy1: String(readValue(form, FOCUS_FIELD_ID.sumBy1) ?? ''),
       sumBy2: String(readValue(form, FOCUS_FIELD_ID.sumBy2) ?? ''),
+      // Raw control values (not run through readValue()) — these controls already store the
+      // exact row shape their formly type expects as a defaultValue, so round-tripping through
+      // readValue()'s DictTerm coercion would just have to be undone again in buildFields().
+      // Array.isArray guards against a present-but-non-array control value flowing through
+      // unchecked into another field's defaultValue (the multiselect/multitext controls assume
+      // an array and would throw, e.g. from *ngFor, on anything else).
+      selectedBy: this.readSelectedBy(form) || undefined,
+      encounterIds: rawRows(form, FOCUS_FIELD_ID.encounterIds),
+      patients: rawRows(form, FOCUS_FIELD_ID.patients),
+      focusIdRows: rawRows(form, FOCUS_FIELD_ID.focusIds),
     };
   }
 
