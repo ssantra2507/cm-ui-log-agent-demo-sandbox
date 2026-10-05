@@ -488,7 +488,8 @@ describe('PatientDataManagementComponent', () => {
       expect(mergePatientSpy).toHaveBeenCalledWith(false);
     });
 
-    it('saveForm() should call mergeEncounter(true) when Merge Encounter has duplicate picked', () => {
+    // Save Changes must keep the pill open, same as the footer's Merge encounter button (mirrors AB#1767619 for Merge Patient).
+    it('saveForm() should call mergeEncounter(false) when Merge Encounter has duplicate picked', () => {
       create();
       component['mergeEncounterState'] = { ...emptyMergeEncounterState(), duplicateEncounterOID: 10 };
       const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
@@ -496,10 +497,10 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      expect(mergeEncounterSpy).toHaveBeenCalledWith(true);
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
     });
 
-    it('saveForm() should call mergeEncounter(true) when Merge Encounter has keeper picked', () => {
+    it('saveForm() should call mergeEncounter(false) when Merge Encounter has keeper picked', () => {
       create();
       component['mergeEncounterState'] = { ...emptyMergeEncounterState(), keeperEncounterOID: 20 };
       const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
@@ -507,7 +508,7 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      expect(mergeEncounterSpy).toHaveBeenCalledWith(true);
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
     });
 
     it('saveForm() should call changeFacility() when facility change is pending with lock', () => {
