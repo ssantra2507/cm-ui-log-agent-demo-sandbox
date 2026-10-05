@@ -263,7 +263,7 @@ export class FieldTabService {
   private categoricalSourceFieldRequired(): ValidatorFn {
     return (control) => {
       const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
-      if (responseType !== constantSubTabs.categorical || control?.parent?.get('Active')?.value === false) {
+      if (responseType !== constantSubTabs.categorical || control?.parent?.get('Active')?.disabled || control?.parent?.get('Active')?.value === false) {
         return null;
       }
       const term = control?.value;
