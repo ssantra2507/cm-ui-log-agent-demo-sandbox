@@ -20,6 +20,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           <cm-multitext
             [parentArray]="formControl.value"
             [fgName]="fieldID"
+            (focusout)="onBlurField()"
             [cmclass]="
               ((rulesService.validationDisplayStatus$ | async) || formControl.value) && formControl.status === 'INVALID'
                 ? 'form-icon-field-invalid'
@@ -284,6 +285,19 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
     if (this.fieldData?.onChange) {
       const gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
       this.fieldData.onChange(this.field.key, gridName);
+    }
+  }
+
+  /** Triggers an optional field-specific blur callback, distinct from onChange which also fires
+   *  on every keystroke (cm-multitext's (input) handler) — use this for behavior that must only
+   *  run once the field loses focus. Bound to (focusout) on the host <cm-multitext> tag above:
+   *  cm-multitext exposes no blur output of its own, but native `focusout` bubbles up from its
+   *  inner <input> on blur, so this needs no change to the shared control. Mirrors
+   *  formly-text.component.ts's onBlurField(). */
+  onBlurField(): void {
+    if (this.fieldData?.onBlur) {
+      const gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+      this.fieldData.onBlur(this.field.key, gridName);
     }
   }
 }
