@@ -179,3 +179,13 @@ export const BLOCKED_FIELD_VALUE = '<Blocked>';
 
 /** Tooltip on a blocked value, matching the patient-lookup modal's grids. */
 export const BLOCKED_FIELD_TOOLTIP = 'Private';
+
+/** Confirmation modal header before the irreversible merge write — mirrors Merge Patient. */
+export const CONFIRM_MERGE_ENC_HEADER = 'Merge these encounters?';
+
+/**
+ * Names both encounters explicitly so the user can verify the pair before committing.
+ * Mirrors `confirmMergeMessage` in `merge-patient.constants.ts`.
+ */
+export const confirmMergeEncounterMessage = (duplicateLead: string, keeperLead: string): string =>
+  `This permanently merges ${duplicateLead} into ${keeperLead} and cannot be undone.`;

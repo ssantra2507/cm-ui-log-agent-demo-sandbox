@@ -112,13 +112,18 @@ export class EncMergeService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getEncounterMergeInfo(encOID: number, observe?: 'body', reportProgress?: boolean): Observable<PatMergeInfo>;
-    public getEncounterMergeInfo(encOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<PatMergeInfo>>;
-    public getEncounterMergeInfo(encOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<PatMergeInfo>>;
-    public getEncounterMergeInfo(encOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getEncounterMergeInfo(encOID: number, patientOid?: number, observe?: 'body', reportProgress?: boolean): Observable<PatMergeInfo>;
+    public getEncounterMergeInfo(encOID: number, patientOid?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<PatMergeInfo>>;
+    public getEncounterMergeInfo(encOID: number, patientOid?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<PatMergeInfo>>;
+    public getEncounterMergeInfo(encOID: number, patientOid: number = 0, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encOID === null || encOID === undefined) {
             throw new Error('Required parameter encOID was null or undefined when calling getEncounterMergeInfo.');
+        }
+
+        let queryParameters = new HttpParams();
+        if (patientOid > 0) {
+            queryParameters = queryParameters.set('patientOid', String(patientOid));
         }
 
         let headers = this.defaultHeaders;
@@ -145,6 +150,7 @@ export class EncMergeService {
 
         return this.httpClient.request<PatMergeInfo>('get',`${this.basePath}/api/EncMerge/encounter/${encodeURIComponent(String(encOID))}`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
