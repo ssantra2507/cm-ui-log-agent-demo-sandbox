@@ -4690,4 +4690,118 @@ describe('FieldsTabV2Component', () => {
       expect(setValue).not.toHaveBeenCalled();
     });
   });
+/**
+   * Bug 1765555: Preview on a clean, stored definition must not be forced through Save just because an
+   * Angular-only rule flags a stored row. The shell asks `hasUnsavedRows` instead of `theForm.invalid`.
+   */
+  describe('hasUnsavedRows (Preview gate, Bug 1765555)', () => {
+    const withSaved = (row: FormGroup, saved: unknown): FormGroup => {
+      row.addControl('Saved', new FormControl(saved));
+      return row;
+    };
+
+    it('is false when the definition has no rows', () => {
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is false when there is no fieldsTab array', () => {
+      component.theForm = new FormGroup({});
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is false when every row came back from the server as Saved', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      withSaved(a, true);
+      withSaved(b, true);
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is true when a row still carries the empty Saved from populateFieldTable', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: '', FieldID: 2 });
+      withSaved(a, true);
+      withSaved(b, '');
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+
+    it('treats a row without a Saved control as unsaved', () => {
+      seedRows({ Criteria: 'A', FieldID: 1 });
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+
+    it('is true for an inactive unsaved row as well', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, Active: false });
+      withSaved(row, false);
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+  });
+
+  /**
+   * Bug 1765555: `categoricalSourceFieldRequired` skips an inactive row (legacy checks active rows only),
+   * so `applyActiveEnablement` must re-run it after a load or an Active toggle. The real validator lives on
+   * the service (field-tab.service.spec.ts); this one mirrors its Active dependency.
+   */
+  describe('categorical source recheck on Active (Bug 1765555)', () => {
+    const activeOnlyRequired = (control: AbstractControl) =>
+      control?.parent?.get('Active')?.value === false || control?.value?.Name ? null : { required: true };
+
+    const withSource = (row: FormGroup): FormControl => {
+      const source = new FormControl({ OID: 0, Name: '', Code: '' }, activeOnlyRequired);
+      row.addControl('CategoricalSourceField', source);
+      return source;
+    };
+
+    it('clears a stale error once the row is known to be inactive', () => {
+      const [row] = seedRows({ Criteria: 'Cat', FieldID: 1 });
+      const source = withSource(row);
+      expect(source.invalid).toBeTrue();
+      row.get('Active')?.setValue(false, { emitEvent: false });
+      expect(source.invalid).withContext('Angular does not recheck on a sibling change').toBeTrue();
+
+      component['applyActiveEnablement'](row, new Set());
+
+      expect(source.valid).toBeTrue();
+      expect(row.valid).toBeTrue();
+    });
+
+    it('re-raises the error when the row is reactivated through onActiveChange', () => {
+      const [row] = seedRows({ Criteria: 'Cat', FieldID: 1, Active: false });
+      const source = withSource(row);
+      component['applyActiveEnablement'](row, new Set());
+      expect(source.valid).toBeTrue();
+
+      component.onActiveChange(row, true);
+
+      expect(source.invalid).toBeTrue();
+      expect(component.fieldsTab.invalid).toBeTrue();
+    });
+
+    it('rechecks cascaded members when their container is deactivated', () => {
+      const [, child] = seedRows({ Criteria: 'Grid', FieldID: 1 }, { Criteria: 'Cat', FieldID: 2, MemberOf: 'Grid' });
+      const source = withSource(child);
+      expect(source.invalid).toBeTrue();
+      component['cascadeActiveValue']('Grid', false);
+      component['finishActiveChange']();
+      expect(child.get('Active')?.value).toBeFalse();
+      expect(source.valid).toBeTrue();
+    });
+
+    it('does not mark the row dirty or emit valueChanges while rechecking', () => {
+      const [row] = seedRows({ Criteria: 'Cat', FieldID: 1 });
+      const source = withSource(row);
+      // `seedRows` resyncs through `onActiveChange`, which marks the first row edited/dirty — reset so
+      // the assertion sees only what the recheck itself does.
+      row.markAsPristine();
+      const emitted = jasmine.createSpy('valueChanges');
+      source.valueChanges.subscribe(emitted);
+      component['applyActiveEnablement'](row, new Set());
+      expect(emitted).not.toHaveBeenCalled();
+      expect(row.dirty).toBeFalse();
+    });
+
+    it('is a no-op for a row without the control', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      expect(() => component['applyActiveEnablement'](row, new Set())).not.toThrow();
+    });
+  });
 });
+

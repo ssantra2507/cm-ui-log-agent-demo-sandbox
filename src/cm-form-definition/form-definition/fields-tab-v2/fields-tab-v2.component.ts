@@ -948,6 +948,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     } else {
       active?.enable({ emitEvent: false });
     }
+    // `categoricalSourceFieldRequired` skips an inactive row, but Angular re-runs a control's validators
+    // only when that control changes — so after a load (`patchValue` may set the term before `Active`) or
+    // an Active toggle (cascaded members included), the term has to be asked to recheck itself.
+    row.get('CategoricalSourceField')?.updateValueAndValidity({ emitEvent: false });
   }
 
   /**
@@ -1021,6 +1025,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.markAsTouched();
       }
     });
+  }
+
+  /**
+   * Whether any row has never been saved. The server returns every stored field with `Saved: true`;
+   * a row from `addRow()` keeps `populateFieldTable`'s `''`. `addRow()` deliberately leaves the form
+   * pristine, so this is what tells the shell's `Preview` that legacy's Save button would be enabled.
+   */
+  public hasUnsavedRows(): boolean {
+    return !!this.fieldsTab?.controls?.some((row) => row.get('Saved')?.value !== true);
   }
 
   /**
