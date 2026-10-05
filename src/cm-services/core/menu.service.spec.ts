@@ -15,6 +15,7 @@ import {
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from './toast-notification.service';
 import { SessionStorageService } from './session-storage.service';
+import { SmartReportService } from 'src/cm-services/reporting/smart-report.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Navigation } from 'src/cm-core/classes/navigation';
@@ -88,6 +89,7 @@ describe('MenuService', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: AuthService,           useValue: {}                },
         { provide: SessionStorageService, useValue: {}                },
+        { provide: SmartReportService,    useValue: { launchSmartReport: jasmine.createSpy('launchSmartReport') } },
       ],
     });
 
