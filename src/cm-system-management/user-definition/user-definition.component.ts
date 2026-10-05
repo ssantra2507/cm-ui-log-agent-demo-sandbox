@@ -898,12 +898,8 @@ export class UserDefinitionComponent
         this.referenceDataLoaded.set(true); // Allow form to show
 
         // Sort checkbox lists if user data is already loaded (otherwise sort will happen in patchForm)
-        console.log('[loadReferenceData] Critical data loaded - userDataLoaded:', this.userDataLoaded());
         if (this.userDataLoaded() && this.loadedUser) {
-          console.log('[loadReferenceData] User data already loaded - sorting now');
           this.sortCheckboxListsBySelection(this.loadedUser);
-        } else {
-          console.log('[loadReferenceData] User data not loaded yet - will sort when it arrives');
         }
 
         // Start prefetching remaining tabs' data in the background
