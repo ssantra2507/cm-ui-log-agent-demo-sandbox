@@ -624,25 +624,27 @@ export class RulesTabService {
     const existing = new Set(
       (rulesArray.controls ?? []).map((c) => (((c as FormGroup).get('Name')?.value as string) ?? '').trim().toUpperCase())
     );
-    rules
-      .filter((rule) => !!rule)
-      .forEach((rule) => {
-        const name = this.uniqueRuleName(rule.Name ?? '', existing);
-        existing.add(name.trim().toUpperCase());
-        const group = this.buildRuleGroup({
-          ...rule,
-          Name: name,
-          SystemRule: false,
-          RootCondition: remapCondition(rule.RootCondition),
-          Actions: (rule.Actions ?? []).map((a) => ({ ...a, FieldIDs: (a?.FieldIDs ?? []).map(remapTerm) })),
-        });
-        rulesArray.push(group);
-        this.addDuplicateNameValidator(group, rulesArray);
-        group.markAsDirty();
+    const toAppend = rules.filter((rule) => !!rule);
+    if (!toAppend.length) {
+      return 0;
+    }
+    toAppend.forEach((rule) => {
+      const name = this.uniqueRuleName(rule.Name ?? '', existing);
+      existing.add(name.trim().toUpperCase());
+      const group = this.buildRuleGroup({
+        ...rule,
+        Name: name,
+        SystemRule: false,
+        RootCondition: remapCondition(rule.RootCondition),
+        Actions: (rule.Actions ?? []).map((a) => ({ ...a, FieldIDs: (a?.FieldIDs ?? []).map(remapTerm) })),
       });
+      rulesArray.push(group);
+      this.addDuplicateNameValidator(group, rulesArray);
+      group.markAsDirty();
+    });
     rulesArray.markAsDirty();
     this._rulesAppended.next();
-    return rules.length;
+    return toAppend.length;
   }
 
   /** `name`, or `name - Copy` / `name - Copy 2`… when it's already taken (`existing` is upper-cased). */

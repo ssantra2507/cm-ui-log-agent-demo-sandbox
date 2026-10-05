@@ -252,6 +252,17 @@ describe('RulesTabService', () => {
       expect(notified).toBe(0);
     });
 
+    it('should count only the rules actually appended, skipping null entries', () => {
+      const arr = new FormArray<FormGroup>([]);
+      let notified = 0;
+      service.rulesAppended$.subscribe(() => notified++);
+      expect(service.appendCopiedRules(arr, [null, { Name: 'R1' }, undefined] as never)).toBe(1);
+      expect(arr.length).toBe(1);
+      expect(service.appendCopiedRules(arr, [null, undefined] as never)).toBe(0);
+      expect(arr.length).toBe(1);
+      expect(notified).toBe(1);
+    });
+
     it('should remap condition, nested condition and action field references to the new FieldIDs', () => {
       const arr = new FormArray<FormGroup>([]);
       const rule: UserFormDefnRule = {

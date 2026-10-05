@@ -1906,16 +1906,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (definition) => {
-          const newIdBySourceId = this.appendCopiedFields(
-            (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
-          );
-          // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
-          this.rulesTabService.appendCopiedRules(
-            this.theForm?.get('rulesTab') as FormArray,
-            definition?.Rules ?? [],
-            newIdBySourceId
-          );
-          this.spinner?.hide(FORM_DEFINITION_SPINNER);
+          // `finally`, not just the `error` handler: RxJS doesn't route a throw from inside `next` to
+          // `error`, so a failure while appending would otherwise leave the screen behind the overlay.
+          try {
+            const newIdBySourceId = this.appendCopiedFields(
+              (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
+            );
+            // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
+            this.rulesTabService.appendCopiedRules(
+              this.theForm?.get('rulesTab') as FormArray,
+              definition?.Rules ?? [],
+              newIdBySourceId
+            );
+          } finally {
+            this.spinner?.hide(FORM_DEFINITION_SPINNER);
+          }
         },
         error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
       });
