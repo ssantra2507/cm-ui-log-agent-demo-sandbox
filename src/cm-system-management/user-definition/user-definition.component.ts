@@ -399,10 +399,12 @@ export class UserDefinitionComponent
     this.formName = functionCode === MidasFunctions.ROLEDF ? 'Role Definition' : 'User Definition';
 
     // Control full-page spinner based on loading state
+    let hasShown = false;
     effect(() => {
       if (this.isLoadingData()) {
+        hasShown = true;
         this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-      } else {
+      } else if (hasShown) {
         this.spinner?.hide();
       }
     });
