@@ -484,13 +484,10 @@ export class PatientDataManagementComponent
    * one can ever be genuinely pending (each tab clears its own state on completion) and the order costs
    * nothing when only one condition is ever true.
    *
-   * `true` tells the Merge Encounter tab to emit `mergeSucceeded` on success — this is the one path where
-   * the user has already chosen to leave the page. Its in-tab Merge button passes nothing (defaults to
-   * `false`) and keeps the pill open so the user can merge another pair.
-   *
-   * AB#1767619: Merge Patient is the exception — it is passed `false`, so a merge confirmed through the
-   * Unsaved-Changes "Save Changes" button behaves exactly like the footer's "Merge patient" button: the
-   * tab resets to its default (empty) state and the pill stays open.
+   * Both Merge Encounter and Merge Patient are passed `false` — the tab resets to its default (empty)
+   * state and the pill stays open, matching the footer button's own behaviour. The user can then close
+   * the pill manually if they still wish to leave. See AB#1767619 (Merge Patient) for the original fix;
+   * Merge Encounter was subsequently aligned to the same pattern.
    */
   public saveForm(): void {
     if (this.isMergePatientPending()) {
@@ -502,7 +499,9 @@ export class PatientDataManagementComponent
       (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
       (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0;
     if (mergeEncounterPending) {
-      this.mergeEncounterTabComponent?.mergeEncounter(true);
+      // AB#1767619 (same fix as Merge Patient): pass false so the Unsaved-Changes "Save Changes" path
+      // behaves like the footer "Merge encounter" button — the tab resets to empty and the pill stays open.
+      this.mergeEncounterTabComponent?.mergeEncounter(false);
       return;
     }
 
@@ -546,13 +545,11 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * Reached **only** from the shell-driven save path — the Merge Encounter tab emits `mergeSucceeded`
-   * solely when `saveForm()` asked it to, i.e. from the Unsaved-Changes modal's *Save Changes*.
-   *
-   * Same arguments, same reasons as `onMoveEncounterSucceeded`: `noAccessLog: true` because the tab
-   * already posted the specific `Modify` row (with `PatientEncMerge = 'E'` and both encounter OIDs), and
-   * the fourth argument is omitted so `afterSuccessfulSave` does not fire a second toast over the tab's.
-   * `cleanupPage` / `router.navigate` still run, so the page actually leaves.
+   * Kept for parity with `onMoveEncounterSucceeded` and in case a future caller passes `closeOnSuccess:
+   * true`. Today nothing does — `saveForm()` was aligned to pass `false` (same as Merge Patient, see
+   * AB#1767619), so this handler is never reached. If it ever fires, it closes the page on the same
+   * terms as the other siblings: `noAccessLog: true` (the tab already posted the Modify row) and the
+   * fourth argument omitted (no second toast).
    */
   onMergeEncounterSucceeded(): void {
     this.afterSuccessfulSave(true, false, false);
