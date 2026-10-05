@@ -876,7 +876,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     return this.accessLogService.addAuditLog(accessLog).pipe(
       map((id) => (Number(id) > 0 ? Number(id) : 0)),
-      catchError((err) => {
+      catchError(() => {
         console.error('Error adding merge entry access log');
         return of(0);
       })
