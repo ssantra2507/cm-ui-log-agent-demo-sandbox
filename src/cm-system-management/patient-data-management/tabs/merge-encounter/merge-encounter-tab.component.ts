@@ -984,7 +984,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * Patient's `confirmAndMerge`. Names both encounters so the user can verify the pair.
    */
   private confirmAndMerge(closeOnSuccess: boolean): void {
-    this.openMessage(
+    this.subSink.sink = this.openMessage(
       CONFIRM_MERGE_ENC_HEADER,
       confirmMergeEncounterMessage(this.duplicateLead() || 'duplicate encounter', this.keeperLead() || 'encounter to keep'),
       MessageIcon.warning,
