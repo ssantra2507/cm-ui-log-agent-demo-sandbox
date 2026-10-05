@@ -85,8 +85,9 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
   }
 
   /** Resolves a typed Focus ID via the same lookup API/search the modal uses, then adds it
-   *  through addRows() so it's labeled the same way as a lookup pick. No match = no-op. */
-  commitTypedEntry(rawValue: string, replaceIndex?: number): void {
+   *  through addRows() so it's labeled the same way as a lookup pick. No match = revert the
+   *  input back to its real value (new row: just leave the typed text for the user to fix). */
+  commitTypedEntry(rawValue: string, replaceIndex?: number, inputEl?: HTMLInputElement): void {
     const focusId = rawValue?.trim();
     if (!focusId) return;
     const focusOID = this.getFocusOID();
@@ -95,12 +96,23 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
       next: (response) => {
         // Confirm an exact ID match before adding a row.
         const matched = (response?.Episodes ?? []).filter((e) => e.Fields?.[0] === focusId);
-        if (!matched.length) return;
+        if (!matched.length) {
+          this.revertRowInput(replaceIndex, inputEl);
+          return;
+        }
         this.addRows(matched, replaceIndex);
         this.resetNewInput(replaceIndex);
       },
-      error: () => {},
+      error: () => {
+        this.revertRowInput(replaceIndex, inputEl);
+      },
     });
+  }
+
+  /** Resets an existing row's displayed text back to its real value after a failed typed resolve. */
+  private revertRowInput(replaceIndex?: number, inputEl?: HTMLInputElement): void {
+    if (replaceIndex == null || !inputEl) return;
+    inputEl.value = this.rows[replaceIndex]?.NameName ?? '';
   }
 
   private existingRows(replaceIndex?: number): ProcessFocusRow[] {

@@ -13,8 +13,8 @@
           [value]="row.NameName"
           [title]="row.NameName"
           [disabled]="props.disabled"
-          (keydown.enter)="commitTypedEntry(rowInput.value, i); $event.preventDefault()"
-          (blur)="commitTypedEntry(rowInput.value, i)"
+          (keydown.enter)="rowInput.blur(); $event.preventDefault()"
+          (blur)="commitTypedEntry(rowInput.value, i, rowInput)"
         />
         <span class="row-icons">
           <button
@@ -49,7 +49,7 @@
           class="form-control form-icon-field lookup-input row-input"
           [disabled]="props.disabled"
           (input)="newInputHasValue = !!newInput.value"
-          (keydown.enter)="commitTypedEntry(newInput.value); $event.preventDefault()"
+          (keydown.enter)="newInput.blur(); $event.preventDefault()"
           (blur)="commitTypedEntry(newInput.value)"
         />
         <span class="row-icons">
