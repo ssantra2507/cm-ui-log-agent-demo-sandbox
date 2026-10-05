@@ -1407,8 +1407,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     const accessLog = this.accessLogService.setAccessLogAction(action, entryAccessLogID, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.PTDEL;
     accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
-    accessLog.OID = entryAccessLogID;
-    accessLog.EntryLog = false;
+    accessLog.OID = !succeeded ? entryAccessLogID : 0;
+    accessLog.EntryLog = !succeeded ? false : true;
     accessLog.DataSaved = succeeded;
 
     if (!succeeded) {

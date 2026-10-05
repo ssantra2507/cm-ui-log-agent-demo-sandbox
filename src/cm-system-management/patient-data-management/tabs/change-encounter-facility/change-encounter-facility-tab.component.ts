@@ -847,7 +847,7 @@ export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFa
     accessLog.PatientOID = this.sourcePatientOID();
     accessLog.IncorrectFacilityOID = previousFacilityOID;
     accessLog.DataSaved = dataSaved;
-    accessLog.EntryLog = false;
+    accessLog.EntryLog = true;
     accessLog.OID = 0;
 
     if (accessLog.Action === null) {
