@@ -34,6 +34,9 @@ export interface SubReportField {
   defaultValue?: string;
   /** Pre-selected term for a *FromLookup field (cm-dictionary takes the DictTerm itself). */
   defaultTerm?: DictTerm;
+  /** Pre-selected rows for the array-valued multiselect/multitext controls (EncounterMultiselect,
+   *  PatientMultiselect, ProcessFocusLookup, TextMultiple) — their defaultValue is always []. */
+  defaultRows?: unknown[];
   dictLookupId?: string;
   lookupFunctionCode?: string;
   dictSearchIndices?: string;

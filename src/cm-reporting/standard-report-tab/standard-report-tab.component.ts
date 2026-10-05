@@ -1700,7 +1700,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-multitext',
-              defaultValue: [],
+              defaultValue: field.defaultRows ?? [],
               props: { label, required: field.mandatory, hideIcons: true },
               data: {
                 fieldID: key,
@@ -1854,7 +1854,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-process-focus-multiselect',
-              defaultValue: [],
+              defaultValue: field.defaultRows ?? [],
               props: { label, required: field.mandatory },
               data: {
                 fieldID: key,
@@ -1888,7 +1888,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-patient-encounter-multiselect',
-              defaultValue: [],
+              defaultValue: field.defaultRows ?? [],
               props: { label, required: field.mandatory },
               data: {
                 fieldID: key,

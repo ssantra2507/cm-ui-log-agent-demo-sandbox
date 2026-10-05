@@ -1703,6 +1703,67 @@ describe('StandardReportTabComponent', () => {
       });
     });
 
+    // Regression: these three control types used to hard-code defaultValue: [], so any value a
+    // user had entered (Encounter ID / Patient / Focus ID picks) was discarded whenever the panel
+    // rebuilt — e.g. toggling "Include Deactivated Terms". field.defaultRows must now flow through.
+    describe('TextMultiple — defaultRows passthrough', () => {
+      it('should use cm-formly-multitext type with defaultValue [] when no rows are preserved', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextMultiple', label: 'Focus ID:' }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].type).toBe('cm-formly-multitext');
+        expect(field.fieldGroup[1].defaultValue).toEqual([]);
+      });
+
+      it('should pre-fill defaultValue from field.defaultRows', () => {
+        const cfg = applyOne(
+          makeField({ fieldType: 'TextMultiple', label: 'Focus ID:', defaultRows: [{ value: '26-531' }] })
+        );
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].defaultValue).toEqual([{ value: '26-531' }]);
+      });
+    });
+
+    describe('ProcessFocusLookup — defaultRows passthrough', () => {
+      it('should use cm-formly-process-focus-multiselect type with defaultValue [] when no rows are preserved', () => {
+        const cfg = applyOne(makeField({ fieldType: 'ProcessFocusLookup', label: 'Focus ID:' }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].type).toBe('cm-formly-process-focus-multiselect');
+        expect(field.fieldGroup[1].defaultValue).toEqual([]);
+      });
+
+      it('should pre-fill defaultValue from field.defaultRows', () => {
+        const rows = [{ Name: { OID: 5, Name: '26-531', Code: '' }, NameName: '26-531' }];
+        const cfg = applyOne(makeField({ fieldType: 'ProcessFocusLookup', label: 'Focus ID:', defaultRows: rows }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].defaultValue).toEqual(rows);
+      });
+    });
+
+    describe('EncounterMultiselect / PatientMultiselect — defaultRows passthrough', () => {
+      it('should use cm-formly-patient-encounter-multiselect type with defaultValue [] when no rows are preserved', () => {
+        const cfg = applyOne(makeField({ fieldType: 'EncounterMultiselect', label: 'Encounter ID:' }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].type).toBe('cm-formly-patient-encounter-multiselect');
+        expect(field.fieldGroup[1].defaultValue).toEqual([]);
+      });
+
+      it('should pre-fill Encounter ID defaultValue from field.defaultRows', () => {
+        const rows = [{ Name: { OID: 777, Name: 'ENC-777', Code: '' }, NameName: 'ENC-777' }];
+        const cfg = applyOne(
+          makeField({ fieldType: 'EncounterMultiselect', label: 'Encounter ID:', defaultRows: rows })
+        );
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].defaultValue).toEqual(rows);
+      });
+
+      it('should pre-fill Patient defaultValue from field.defaultRows', () => {
+        const rows = [{ Name: { OID: 501, Name: 'DOE, JOHN', Code: '' }, NameName: 'DOE, JOHN' }];
+        const cfg = applyOne(makeField({ fieldType: 'PatientMultiselect', label: 'Patient:', defaultRows: rows }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].defaultValue).toEqual(rows);
+      });
+    });
+
     describe('unknown fieldType (default)', () => {
       it('should return empty object for unknown type', () => {
         const cfg = applyOne(makeField({ fieldType: 'UnknownType' as any }));

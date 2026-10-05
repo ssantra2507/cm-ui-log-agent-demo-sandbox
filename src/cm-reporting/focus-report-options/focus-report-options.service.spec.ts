@@ -350,6 +350,102 @@ describe('FocusReportOptionsService', () => {
     expect(service.readSelectedBy(form)).toBe('Patient');
   });
 
+  // Regression: toggling "Include Deactivated Terms" (or picking a Focus, or changing Report
+  // Type) rebuilds the whole panel via buildFields() — snapshot() must carry Selected By and the
+  // Encounter ID / Patient / Focus ID answers into that rebuild, or they silently reset.
+  describe('preserving Selected By / Encounter ID / Focus ID across a rebuild', () => {
+    it('snapshot() captures Selected By, Encounter ID rows, and Focus ID rows from the form', () => {
+      const form = new FormGroup<Record<string, FormControl>>({});
+      form.addControl('f_' + FOCUS_FIELD_ID.selectedBy, new FormControl({ label: 'Encounter', value: 'Encounter' }));
+      form.addControl(
+        'f_' + FOCUS_FIELD_ID.encounterIds,
+        new FormControl([{ Name: { OID: 777, Name: 'ENC-777', Code: '' }, NameName: 'ENC-777' }])
+      );
+      form.addControl('f_' + FOCUS_FIELD_ID.focusIds, new FormControl([{ value: '26-531' }]));
+
+      const snap = service.snapshot(form);
+      expect(snap.selectedBy).toBe('Encounter');
+      expect(snap.encounterIds).toEqual([{ Name: { OID: 777, Name: 'ENC-777', Code: '' }, NameName: 'ENC-777' }]);
+      expect(snap.focusIdRows).toEqual([{ value: '26-531' }]);
+    });
+
+    it('snapshot() captures Patient rows from the form', () => {
+      const form = new FormGroup<Record<string, FormControl>>({});
+      form.addControl('f_' + FOCUS_FIELD_ID.selectedBy, new FormControl({ label: 'Patient', value: 'Patient' }));
+      form.addControl(
+        'f_' + FOCUS_FIELD_ID.patients,
+        new FormControl([{ Name: { OID: 501, Name: 'DOE, JOHN', Code: '' }, NameName: 'DOE, JOHN' }])
+      );
+
+      const snap = service.snapshot(form);
+      expect(snap.selectedBy).toBe('Patient');
+      expect(snap.patients).toEqual([{ Name: { OID: 501, Name: 'DOE, JOHN', Code: '' }, NameName: 'DOE, JOHN' }]);
+    });
+
+    it('buildFields() feeds a preserved Selected By = "FocusID" and Focus ID rows back as defaults for Encounter/Entry', () => {
+      const entryInput: FocusOptionsInput = {
+        ...input,
+        focusType: FocusDefnType.Encounter,
+        reportType: FocusStdRptType.Entry,
+        selectedBy: 'FocusID',
+        focusIdRows: [{ value: '26-531' }],
+      };
+      const set = service.buildFields(entryInput);
+      expect(set.fields.find((f) => f.label === 'Selected By:')?.defaultValue).toBe('FocusID');
+      expect(set.fields.find((f) => f.label === 'Focus ID:')?.defaultRows).toEqual([{ value: '26-531' }]);
+      // Encounter ID wasn't answered — stays empty, not force-reset to some other default.
+      expect(set.fields.find((f) => f.label === 'Encounter ID:')?.defaultRows).toEqual([]);
+    });
+
+    it('buildFields() feeds preserved Encounter ID rows back as defaults for Encounter/Entry', () => {
+      const entryInput: FocusOptionsInput = {
+        ...input,
+        focusType: FocusDefnType.Encounter,
+        reportType: FocusStdRptType.Entry,
+        selectedBy: 'Encounter',
+        encounterIds: [{ Name: { OID: 777, Name: 'ENC-777', Code: '' }, NameName: 'ENC-777' }],
+      };
+      const set = service.buildFields(entryInput);
+      expect(set.fields.find((f) => f.label === 'Selected By:')?.defaultValue).toBe('Encounter');
+      expect(set.fields.find((f) => f.label === 'Encounter ID:')?.defaultRows).toEqual([
+        { Name: { OID: 777, Name: 'ENC-777', Code: '' }, NameName: 'ENC-777' },
+      ]);
+    });
+
+    it('buildFields() feeds preserved Patient rows back as defaults for Patient/Entry', () => {
+      const entryInput: FocusOptionsInput = {
+        ...input,
+        focusType: FocusDefnType.Patient,
+        reportType: FocusStdRptType.Entry,
+        selectedBy: 'Patient',
+        patients: [{ Name: { OID: 501, Name: 'DOE, JOHN', Code: '' }, NameName: 'DOE, JOHN' }],
+      };
+      const set = service.buildFields(entryInput);
+      expect(set.fields.find((f) => f.label === 'Selected By:')?.defaultValue).toBe('Patient');
+      expect(set.fields.find((f) => f.label === 'Patient:')?.defaultRows).toEqual([
+        { Name: { OID: 501, Name: 'DOE, JOHN', Code: '' }, NameName: 'DOE, JOHN' },
+      ]);
+    });
+
+    it('buildFields() feeds preserved Focus ID rows back as defaults for Process/Entry', () => {
+      const entryInput: FocusOptionsInput = {
+        ...input,
+        focusType: FocusDefnType.Process,
+        reportType: FocusStdRptType.Entry,
+        focusIdRows: [{ Name: { OID: 5, Name: '26-531', Code: '' }, NameName: '26-531' }],
+      };
+      const set = service.buildFields(entryInput);
+      expect(set.fields.find((f) => f.label === 'Focus ID:')?.defaultRows).toEqual([
+        { Name: { OID: 5, Name: '26-531', Code: '' }, NameName: '26-531' },
+      ]);
+    });
+
+    it('without a preserved Selected By, buildFields() still falls back to the legacy default', () => {
+      const entrySet = service.buildFields({ ...input, focusType: FocusDefnType.Encounter, reportType: FocusStdRptType.Entry });
+      expect(entrySet.fields.find((f) => f.label === 'Selected By:')?.defaultValue).toBe('Encounter');
+    });
+  });
+
   it('merges directly-picked patients into the FocusStdRpt payload', () => {
     const entryInput: FocusOptionsInput = { ...input, focusType: FocusDefnType.Patient, reportType: FocusStdRptType.Entry, focusDefn: null };
     const set = service.buildFields(entryInput);
