@@ -399,6 +399,35 @@ describe('FieldsTabV2Component', () => {
       expect(component.hasNoFields()).toBeFalse();
     });
 
+    it('copies the chosen definition’s rules into the Rules tab, re-pointed at the copied fields', () => {
+      const rulesTab = new FormArray<FormGroup>([]);
+      component.theForm.addControl('rulesTab', rulesTab);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [{ Criteria: 'Source A', FieldID: 11 }],
+          Rules: [
+            {
+              Name: 'Copied rule',
+              RootCondition: { Conditions: [{ FieldID: 11, FieldTerm: { OID: 11, Name: 'Source A' } }] },
+              Actions: [{ FieldIDs: [{ OID: 11, Name: 'Source A' }] }],
+            },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      const newFieldId = component.fieldsTab.at(0).get('FieldID')?.value;
+      expect(newFieldId).not.toBe(11);
+      expect(rulesTab.length).toBe(1);
+      const rule = rulesTab.at(0).getRawValue();
+      expect(rule.Name).toBe('Copied rule');
+      expect(rule.RootCondition.Conditions[0].FieldID).toBe(newFieldId);
+      expect(rule.Actions[0].FieldIDs[0].OID).toBe(newFieldId);
+    });
+
     it('repoints a copied member at its copied container, not at the source FieldID', () => {
       // MemberOf.OID holds the container's FieldID, and reissuing the IDs would otherwise leave it
       // pointing into the definition that was copied from.

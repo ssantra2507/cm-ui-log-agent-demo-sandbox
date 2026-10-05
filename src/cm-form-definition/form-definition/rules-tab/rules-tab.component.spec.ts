@@ -45,8 +45,10 @@ describe('RulesTabComponent', () => {
   let svc: jasmine.SpyObj<RulesTabService>;
   let modalShowSpy: jasmine.Spy;
   let modalOnHide: Subject<string>;
+  let rulesAppended: Subject<void>;
 
   beforeEach(async () => {
+    rulesAppended = new Subject<void>();
     modalOnHide = new Subject<string>();
     modalShowSpy = jasmine.createSpy('show');
 
@@ -88,6 +90,7 @@ describe('RulesTabComponent', () => {
     (svc as any).tabValid = _tabValid.asReadonly();
     (svc as any).criteria = _criteria.asReadonly();
     (svc as any).systemFieldIds = computed(() => new Set<number>());
+    (svc as any).rulesAppended$ = rulesAppended.asObservable();
     svc.setSelectedIndex.and.callFake((i: number) => _selectedIndex.set(i));
     svc.setBuilderMode.and.callFake((m: RuleBuilderMode) => _builderMode.set(m));
     svc.setTabValid.and.callFake((v: boolean) => _tabValid.set(v));
@@ -450,6 +453,27 @@ describe('RulesTabComponent', () => {
     it('should not throw when theForm has no fieldsTab', () => {
       component.theForm = new FormGroup({ rulesTab: new FormArray([]) });
       expect(() => component.ngOnInit()).not.toThrow();
+    });
+
+    it('should refresh the grid and select the first rule when rules are appended by Copy fields from', () => {
+      component.ngOnInit();
+      expect(component.selectedIndex).toBe(-1);
+      const before = component.rows().length;
+      component.rulesArray.push(makeRuleGroup({ Name: 'Copied' }));
+      rulesAppended.next();
+      expect(component.rows().length).toBe(before + 1);
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    it('should keep the current selection when rules are appended', () => {
+      component.rulesArray.push(makeRuleGroup({ Name: 'A' }));
+      component.rulesArray.push(makeRuleGroup({ Name: 'B' }));
+      component.ngOnInit();
+      component.selectedIndex = 1;
+      component.rulesArray.push(makeRuleGroup({ Name: 'Copied' }));
+      rulesAppended.next();
+      expect(component.selectedIndex).toBe(1);
     });
   });
 

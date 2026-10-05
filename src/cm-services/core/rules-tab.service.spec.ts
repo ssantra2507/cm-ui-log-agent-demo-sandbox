@@ -226,6 +226,118 @@ describe('RulesTabService', () => {
     });
   });
 
+  describe('appendCopiedRules', () => {
+    const term = (oid: number, name = ''): DictTerm => ({ OID: oid, Code: '', Name: name });
+
+    it('should append without clearing existing rules and notify the Rules tab', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{ Name: 'Existing' }] as UserFormDefnRule[]);
+      let notified = 0;
+      service.rulesAppended$.subscribe(() => notified++);
+      const added = service.appendCopiedRules(arr, [{ Name: 'R1' }, { Name: 'R2' }] as UserFormDefnRule[]);
+      expect(added).toBe(2);
+      expect(arr.length).toBe(3);
+      expect(arr.at(0).get('Name')!.value).toBe('Existing');
+      expect(arr.dirty).toBeTrue();
+      expect(notified).toBe(1);
+    });
+
+    it('should do nothing and not notify when there are no rules', () => {
+      const arr = new FormArray<FormGroup>([]);
+      let notified = 0;
+      service.rulesAppended$.subscribe(() => notified++);
+      expect(service.appendCopiedRules(arr, [])).toBe(0);
+      expect(service.appendCopiedRules(arr, undefined)).toBe(0);
+      expect(arr.length).toBe(0);
+      expect(notified).toBe(0);
+    });
+
+    it('should remap condition, nested condition and action field references to the new FieldIDs', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const rule: UserFormDefnRule = {
+        Name: 'R',
+        RootCondition: {
+          Operator: RuleOperator.Group,
+          Conditions: [
+            { FieldID: 1, FieldTerm: term(1, 'Age'), Operator: RuleOperator.Equal },
+            {
+              Operator: RuleOperator.Group,
+              GroupName: 'G',
+              Conditions: [{ FieldID: 2, FieldTerm: term(2, 'Sex'), Operator: RuleOperator.Equal }],
+            },
+          ],
+        },
+        Actions: [{ Action: RuleAction.Visible, FieldIDs: [term(1, 'Age'), term(2, 'Sex')] }],
+      };
+      service.appendCopiedRules(arr, [rule], new Map([[1, 101], [2, 102]]));
+      const value = arr.at(0).getRawValue();
+      expect(value.RootCondition.Conditions[0].FieldID).toBe(101);
+      expect(value.RootCondition.Conditions[0].FieldTerm.OID).toBe(101);
+      expect(value.RootCondition.Conditions[0].FieldTerm.Name).toBe('Age');
+      expect(value.RootCondition.Conditions[1].Conditions[0].FieldID).toBe(102);
+      expect(value.Actions[0].FieldIDs.map((f: DictTerm) => f.OID)).toEqual([101, 102]);
+    });
+
+    it('should remap value field references only for a Comparison = Field condition', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const byField: UserFormDefnRuleCondition = {
+        FieldID: 1,
+        IsValue: false,
+        Operator: RuleOperator.Equal,
+        Values: [{ FieldID: 2, FieldTerm: term(2, 'Other') }],
+      };
+      const byValue: UserFormDefnRuleCondition = {
+        FieldID: 1,
+        IsValue: true,
+        Operator: RuleOperator.Equal,
+        // A coded option's identifier, which happens to equal a source FieldID.
+        Values: [{ FieldID: 2, FieldTerm: term(2, 'Code') }],
+      };
+      service.appendCopiedRules(
+        arr,
+        [{ Name: 'R', RootCondition: { Operator: RuleOperator.Group, Conditions: [byField, byValue] } }],
+        new Map([[1, 101], [2, 102]])
+      );
+      const conditions = arr.at(0).getRawValue().RootCondition.Conditions;
+      expect(conditions[0].Values[0].FieldID).toBe(102);
+      expect(conditions[0].Values[0].FieldTerm.OID).toBe(102);
+      expect(conditions[1].Values[0].FieldID).toBe(2);
+      expect(conditions[1].Values[0].FieldTerm.OID).toBe(2);
+    });
+
+    it('should leave unmapped ids and application-variable terms untouched', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const condition: UserFormDefnRuleCondition = {
+        FieldID: 0,
+        ApplicationVariable: term(50001, 'PATIENT:Age'),
+        FieldTerm: term(1, 'PATIENT:Age'),
+        Operator: RuleOperator.Equal,
+      };
+      service.appendCopiedRules(
+        arr,
+        [{ Name: 'R', RootCondition: { Operator: RuleOperator.Group, Conditions: [condition] } }],
+        new Map([[1, 101]])
+      );
+      const copied = arr.at(0).getRawValue().RootCondition.Conditions[0];
+      expect(copied.FieldID).toBe(0);
+      expect(copied.ApplicationVariable.OID).toBe(50001);
+      expect(copied.FieldTerm.OID).toBe(1);
+    });
+
+    it('should rename colliding names and drop SystemRule', () => {
+      const arr = new FormArray<FormGroup>([]);
+      service.populateRules(arr, [{ Name: 'Rule' }, { Name: 'Rule - Copy' }] as UserFormDefnRule[]);
+      service.appendCopiedRules(arr, [
+        { Name: 'rule', SystemRule: true },
+        { Name: 'Unique' },
+      ] as UserFormDefnRule[]);
+      expect(arr.at(2).get('Name')!.value).toBe('rule - Copy 2');
+      expect(arr.at(2).get('SystemRule')!.value).toBeFalse();
+      expect(arr.at(3).get('Name')!.value).toBe('Unique');
+      expect(arr.controls.every((c) => !c.get('Name')!.hasError('duplicate'))).toBeTrue();
+    });
+  });
+
   describe('addDuplicateNameValidator', () => {
     it('should mark Name invalid when a duplicate exists in the array', () => {
       const arr = new FormArray<FormGroup>([]);

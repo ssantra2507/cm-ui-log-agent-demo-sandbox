@@ -13,6 +13,7 @@ import {
   UserFormDefnRuleCondition,
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
+import { Observable, Subject } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 
@@ -407,6 +408,12 @@ export class RulesTabService {
    * cascade — a rule referencing any of these is locked. */
   readonly systemFieldIds: Signal<Set<number>> = computed(() => this.buildSystemFieldIdSet(this._criteria()));
 
+  /** Emits after {@link appendCopiedRules} has pushed rows into the Rules FormArray from outside the Rules
+   * tab (the Fields tab's `Copy fields from`). The FormArray isn't reactive, so the Rules tab listens for
+   * this to re-key its grid, re-apply lock states and pick up a selection. */
+  private readonly _rulesAppended = new Subject<void>();
+  readonly rulesAppended$: Observable<void> = this._rulesAppended.asObservable();
+
   // -- Mutators -------
 
   setSelectedIndex(index: number): void {
@@ -575,6 +582,81 @@ export class RulesTabService {
     rulesArray.clear();
     (rules ?? []).forEach((rule) => rulesArray.push(this.buildRuleGroup(rule)));
     this.attachDuplicateNameValidators(rulesArray);
+  }
+
+  /**
+   * Appends another definition's rules to this one — the Rules half of the Fields tab's `Copy fields from`.
+   *
+   * The copied fields were given fresh `FieldID`s, so every field reference in a rule is re-pointed through
+   * `newIdBySourceId` (source `FieldID` → new `FieldID`): the condition's field, a `Comparison = Field`
+   * value's field, and an action's `FieldIDs[]`. IDs with no entry (database appvar fields, coded values)
+   * are left alone. A name that collides with a rule already here gets a ` - Copy` suffix so the copy is
+   * valid on arrival, and `SystemRule` is dropped — as with `Copy & paste row`, a copy is user-authored.
+   *
+   * @returns the number of rules appended.
+   */
+  public appendCopiedRules(
+    rulesArray: FormArray,
+    rules: UserFormDefnRule[] = [],
+    newIdBySourceId: Map<number, number> = new Map()
+  ): number {
+    if (!rulesArray || !rules?.length) {
+      return 0;
+    }
+    const remap = (id: number | undefined): number | undefined => newIdBySourceId.get(Number(id)) ?? id;
+    const remapTerm = (term: DictTerm | undefined): DictTerm | undefined =>
+      term?.OID && newIdBySourceId.has(Number(term.OID)) ? { ...term, OID: remap(term.OID) } : term;
+    const remapCondition = (condition?: UserFormDefnRuleCondition): UserFormDefnRuleCondition | undefined =>
+      condition && {
+        ...condition,
+        FieldID: remap(condition.FieldID),
+        // A DB appvar condition carries its id on `ApplicationVariable`; only a criteria field's term moves.
+        FieldTerm: condition.ApplicationVariable?.OID ? condition.FieldTerm : remapTerm(condition.FieldTerm),
+        // Values only hold a field reference under `Comparison = Field`; otherwise `FieldID`/`FieldTerm`
+        // carry a coded option's identifier, which must not be remapped.
+        Values:
+          condition.IsValue === false
+            ? (condition.Values ?? []).map((v) => ({ ...v, FieldID: remap(v.FieldID), FieldTerm: remapTerm(v.FieldTerm) }))
+            : condition.Values,
+        Conditions: (condition.Conditions ?? []).map(remapCondition),
+      };
+
+    const existing = new Set(
+      (rulesArray.controls ?? []).map((c) => (((c as FormGroup).get('Name')?.value as string) ?? '').trim().toUpperCase())
+    );
+    rules
+      .filter((rule) => !!rule)
+      .forEach((rule) => {
+        const name = this.uniqueRuleName(rule.Name ?? '', existing);
+        existing.add(name.trim().toUpperCase());
+        const group = this.buildRuleGroup({
+          ...rule,
+          Name: name,
+          SystemRule: false,
+          RootCondition: remapCondition(rule.RootCondition),
+          Actions: (rule.Actions ?? []).map((a) => ({ ...a, FieldIDs: (a?.FieldIDs ?? []).map(remapTerm) })),
+        });
+        rulesArray.push(group);
+        this.addDuplicateNameValidator(group, rulesArray);
+        group.markAsDirty();
+      });
+    rulesArray.markAsDirty();
+    this._rulesAppended.next();
+    return rules.length;
+  }
+
+  /** `name`, or `name - Copy` / `name - Copy 2`… when it's already taken (`existing` is upper-cased). */
+  private uniqueRuleName(name: string, existing: Set<string>): string {
+    const taken = (value: string): boolean => existing.has(value.trim().toUpperCase());
+    if (!name.trim() || !taken(name)) {
+      return name;
+    }
+    const base = `${name} - Copy`.trim();
+    let candidate = base;
+    for (let suffix = 2; taken(candidate); suffix++) {
+      candidate = `${base} ${suffix}`;
+    }
+    return candidate.substring(0, 100);
   }
 
   /** Attaches the duplicate-name validator to every rule's `Name` control in the array, and to any
