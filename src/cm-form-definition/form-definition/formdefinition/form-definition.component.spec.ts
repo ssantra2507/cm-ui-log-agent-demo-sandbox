@@ -598,7 +598,7 @@ describe('FormDefinitionComponent', () => {
   });
   it('Should call getDefinitionName - FD', () => {
     component.getDefinitionName('FD');
-    expect(component.formTitle).toEqual('Focus Definition');
+    expect(component.formTitle).toEqual('Focus Study Definition');
   });
 
   it('Sould call togglePanel - expandFeild & isTabDevice = true', () => {
@@ -1779,6 +1779,23 @@ describe('FormDefinitionComponent', () => {
     expect(result.existingName).toBe('Original');
   });
 
+  /**
+   * The Fields-tab caret has to be cached alongside the rows: `isRowActive` is keyed off the selected
+   * row, so a row that came back unselected rendered the grid's read-only label template — an unfinished
+   * field reappeared as a blank line under two `Required` messages with no editor to fix them in.
+   */
+  it('carries the Fields-tab selected row in the session data', () => {
+    component.fieldsTabComponent = { selectedIndex: 3 } as any;
+
+    expect(component.getSessionData().selectedFieldIndex).toBe(3);
+  });
+
+  it('caches -1 for the Fields-tab caret when the tab has never been rendered', () => {
+    component.fieldsTabComponent = undefined as any;
+
+    expect(component.getSessionData().selectedFieldIndex).toBe(-1);
+  });
+
   // ====== getDataToStore ======
   it('should return FormDefinitionStorageEntity from getDataToStore', () => {
     component.functionCode = MidasFunctions.FD;
@@ -1871,7 +1888,7 @@ describe('FormDefinitionComponent', () => {
   // must fall to the default branch rather than resolving as a Focus Definition.
   it('Should call getDefinitionName - FDI falls through to the default branch', () => {
     expect(component.getDefinitionName('FDI')).toBe('');
-    expect(component.formTitle).not.toEqual('Focus Definition');
+    expect(component.formTitle).not.toEqual('Focus Study Definition');
   });
 
   it('Should call getDefinitionName - default returns empty', () => {
@@ -4132,6 +4149,31 @@ describe('FormDefinitionComponent', () => {
     expect(() => component.onPreview()).not.toThrow();
   });
 
+  describe('onPreview after a pill switch', () => {
+    // A restored pill rebuilds `theForm` pristine; the pill's `isDirty` is what still says "unsaved".
+    beforeEach(() => {
+      component.theForm = new FormGroup({});
+      component.formOID = 100;
+      component.isInquiryMode = false;
+      spyOn(component, 'saveForm');
+      spyOn(component as any, 'revealPreview');
+    });
+
+    it('saves before previewing when the pill is dirty but the restored form is pristine', () => {
+      spyOn(component['openItemsService'], 'getItemProp').and.returnValue(true);
+      component.onPreview();
+      expect(component.saveForm).toHaveBeenCalledWith(true, true);
+      expect((component as any).revealPreview).not.toHaveBeenCalled();
+    });
+
+    it('previews straight away when neither the form nor the pill is dirty', () => {
+      spyOn(component['openItemsService'], 'getItemProp').and.returnValue(false);
+      component.onPreview();
+      expect(component.saveForm).not.toHaveBeenCalled();
+      expect((component as any).revealPreview).toHaveBeenCalled();
+    });
+  });
+
   // ====== toggleSettingsPopup ======
   describe('toggleSettingsPopup', () => {
     it('should do nothing when settingsPanel is null', () => {
@@ -5090,6 +5132,380 @@ describe('FormDefinitionComponent', () => {
       component.applyChange();
 
       expect(focusService.getUserFormDefnNew).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('branch coverage', () => {
+    it('repaints the Rules grid when the Rules tab becomes active', () => {
+      const repaintGrid = jasmine.createSpy('repaintGrid');
+      component.rulesTab = { repaintGrid } as never;
+      component.tabSelect({ detail: { name: 'Rules' } });
+      expect(repaintGrid).toHaveBeenCalled();
+    });
+
+    it('seeds a new definition with an empty name when none is set', () => {
+      component.name = undefined as never;
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 1 } as never) as never);
+      component['initNewFocusDefnCondDict']();
+      expect(focusService.getUserFormDefnNew).toHaveBeenCalledWith('', FocusDefnCriteriaOrigin.Focus, 0);
+    });
+
+    describe('saveForm tab gates', () => {
+      beforeEach(() => {
+        component.theForm.get('name').setValue('TestForm');
+        component.theForm.get('focusDefnType').setValue('Process');
+        component.isDuplicateName = false;
+        component['isLoading'] = false;
+        const fieldsTab = component.theForm.get('fieldsTab') as FormArray;
+        fieldsTab.push(new FormGroup({ Name: new FormControl('Field1'), Edited: new FormControl(false) }));
+        component.functionCode = MidasFunctions.FD;
+        component.isRDE = false;
+        formDefinitionService.enableEditInfo = false;
+        spyOn(component as any, 'validateAnyActiveStatusChange');
+      });
+
+      it('stops when the Rules tab blocks the save', () => {
+        spyOn(component as any, 'validateRulesTab').and.returnValue(false);
+        component.saveForm(false);
+        expect(component['validateAnyActiveStatusChange']).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('validateRulesTab', () => {
+      let selectTab: jasmine.Spy;
+      beforeEach(() => {
+        component.isInquiryMode = false;
+        selectTab = spyOn(component as any, 'selectTab');
+        spyOn(component as any, 'addInvalidTab');
+      });
+
+      it('passes when the Rules tab raises no objection', () => {
+        component.rulesTab = { validateForSave: () => true } as never;
+        expect(component['validateRulesTab']()).toBeTrue();
+      });
+
+      it('passes in inquiry mode without asking the tab', () => {
+        component.isInquiryMode = true;
+        component.rulesTab = { validateForSave: () => false } as never;
+        expect(component['validateRulesTab']()).toBeTrue();
+      });
+
+      it('moves onto the Rules tab when a rule blocks the save', () => {
+        component.rulesTab = { validateForSave: () => false } as never;
+        spyOn(component as any, 'getTabReferences').and.returnValue({ ByField: { rulesTab: 3 } });
+        component.activeIndex = 'Fields';
+        expect(component['validateRulesTab']()).toBeFalse();
+        expect(component.activeIndex).toBe('Rules');
+        expect(selectTab).toHaveBeenCalledWith(3);
+        expect(component['saveClicked']).toBeFalse();
+      });
+
+      it('does not re-select the Rules tab when it is already active', () => {
+        component.rulesTab = { validateForSave: () => false } as never;
+        spyOn(component as any, 'getTabReferences').and.returnValue({ ByField: { rulesTab: 3 } });
+        component.activeIndex = 'Rules';
+        expect(component['validateRulesTab']()).toBeFalse();
+        expect(selectTab).not.toHaveBeenCalled();
+      });
+
+      it('does not select a tab when the Rules tab index is unknown', () => {
+        component.rulesTab = { validateForSave: () => false } as never;
+        spyOn(component as any, 'getTabReferences').and.returnValue(undefined);
+        expect(component['validateRulesTab']()).toBeFalse();
+        expect(selectTab).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('getRulesPayload without a rules FormArray', () => {
+      beforeEach(() => component.theForm.removeControl('rulesTab'));
+
+      it('falls back to the loaded rules', () => {
+        component.rulesTabData = [{ Name: 'R1' }] as never;
+        expect(component['getRulesPayload']()).toEqual([{ Name: 'R1' }] as never);
+      });
+
+      it('falls back to an empty list when nothing was loaded', () => {
+        component.rulesTabData = undefined as never;
+        expect(component['getRulesPayload']()).toEqual([]);
+      });
+    });
+
+    it('takes the definition type straight from an FD response with no Type', async () => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      spyOn(component['indexDbService'], 'addDataIntoStore').and.resolveTo();
+      spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.functionCode = MidasFunctions.FD;
+      await component['loadData']({ Name: 'X', OID: 1, Rules: [], Criteria: [] });
+      expect(formDefinitionService.getFormDefinitionType).not.toHaveBeenCalled();
+      expect(component.deftype).toBeUndefined();
+    });
+
+    it('opens a queued preview once Save & Continue has reloaded', async () => {
+      component['saveAnCancelStatus'] = true;
+      component.name = 'Test';
+      component.formOID = 100;
+      component.fieldsTabComponent = { getFieldsData: jasmine.createSpy() } as any;
+      spyOn(component['openItemsService'], 'setItemIsDirty');
+      spyOn(component as any, 'loadData').and.resolveTo();
+      spyOn(component['toastService'], 'successToast');
+      const reveal = spyOn(component as any, 'revealPreview');
+      component['pendingPreviewAfterSave'] = true;
+
+      component['saveAndContinueMessage']({ OID: 100 });
+      await settle();
+
+      expect(reveal).toHaveBeenCalled();
+      expect(component['pendingPreviewAfterSave']).toBeFalse();
+    });
+
+    describe('preview', () => {
+      it('toasts instead of previewing while a panel holds errors', fakeAsync(() => {
+        component.fieldsTabComponent = { hasBlockingOpenPanel: () => true } as never;
+        const toast = spyOn(component['toastService'], 'genericToast');
+        const reveal = spyOn(component as any, 'revealPreview');
+        component.onPreview();
+        tick();
+        expect(reveal).not.toHaveBeenCalled();
+        expect(toast).toHaveBeenCalled();
+      }));
+
+      it('opens straight away in inquiry mode', () => {
+        component.isInquiryMode = true;
+        const reveal = spyOn(component as any, 'revealPreview');
+        component.onPreview();
+        expect(reveal).toHaveBeenCalled();
+      });
+
+      it('saves first for a never-saved slot', () => {
+        component.isInquiryMode = false;
+        component.formOID = -1;
+        spyOn(component.theForm, 'getRawValue').and.callThrough();
+        Object.defineProperty(component.theForm, 'dirty', { value: false, configurable: true });
+        Object.defineProperty(component.theForm, 'invalid', { value: false, configurable: true });
+        const save = spyOn(component, 'saveForm');
+        component.onPreview();
+        expect(save).toHaveBeenCalledWith(true, true);
+      });
+
+      it('reveals a clean saved definition without saving', () => {
+        component.isInquiryMode = false;
+        component.formOID = 10;
+        Object.defineProperty(component.theForm, 'dirty', { value: false, configurable: true });
+        Object.defineProperty(component.theForm, 'invalid', { value: false, configurable: true });
+        const save = spyOn(component, 'saveForm');
+        const reveal = spyOn(component as any, 'revealPreview');
+        component.onPreview();
+        expect(save).not.toHaveBeenCalled();
+        expect(reveal).toHaveBeenCalled();
+      });
+
+      /**
+       * Bug 1765555 (definition 11014): stored CATEGORICAL rows with no source field make `theForm` invalid
+       * on load. Legacy previews a clean definition without saving (`btnPreview_Click` saves only when
+       * `btnSave.Enabled`), so `invalid` alone must not route Preview into the save gate.
+       */
+      describe('save-first gate follows legacy (Bug 1765555)', () => {
+        const setFormState = (dirty: boolean, invalid: boolean): void => {
+          Object.defineProperty(component.theForm, 'dirty', { value: dirty, configurable: true });
+          Object.defineProperty(component.theForm, 'invalid', { value: invalid, configurable: true });
+        };
+
+        beforeEach(() => {
+          component.isInquiryMode = false;
+          component.formOID = 10;
+        });
+
+        it('reveals a clean stored definition even when a stored row fails validation', () => {
+          setFormState(false, true);
+          component.fieldsTabComponent = {
+            hasBlockingOpenPanel: () => false,
+            hasUnsavedRows: () => false,
+          } as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).not.toHaveBeenCalled();
+          expect(reveal).toHaveBeenCalled();
+        });
+
+        it('saves first when the Fields tab holds a never-saved row on a pristine form', () => {
+          setFormState(false, true);
+          component.fieldsTabComponent = {
+            hasBlockingOpenPanel: () => false,
+            hasUnsavedRows: () => true,
+          } as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).toHaveBeenCalledWith(true, true);
+          expect(reveal).not.toHaveBeenCalled();
+        });
+
+        it('saves first when the form is dirty, whatever the rows say', () => {
+          setFormState(true, false);
+          component.fieldsTabComponent = {
+            hasBlockingOpenPanel: () => false,
+            hasUnsavedRows: () => false,
+          } as never;
+          const save = spyOn(component, 'saveForm');
+          component.onPreview();
+          expect(save).toHaveBeenCalledWith(true, true);
+        });
+
+        it('reveals when the Fields tab is not mounted (no hasUnsavedRows to ask)', () => {
+          setFormState(false, true);
+          component.fieldsTabComponent = undefined as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).not.toHaveBeenCalled();
+          expect(reveal).toHaveBeenCalled();
+        });
+
+        it('reveals when the Fields tab predates hasUnsavedRows', () => {
+          setFormState(false, false);
+          component.fieldsTabComponent = { hasBlockingOpenPanel: () => false } as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).not.toHaveBeenCalled();
+          expect(reveal).toHaveBeenCalled();
+        });
+      });
+
+      it('refreshes an already-open preview rather than stacking another', () => {
+        const refresh = jasmine.createSpy('refresh');
+        component['previewRef'] = { content: { refresh }, hide: () => {} } as never;
+        component.formOID = 10;
+        const open = spyOn(component as any, 'openPreviewModal');
+        component['revealPreview']();
+        expect(refresh).toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
+      });
+
+      it('opens the modal when nothing is open', () => {
+        component['previewRef'] = null as never;
+        const open = spyOn(component as any, 'openPreviewModal');
+        component['revealPreview']();
+        expect(open).toHaveBeenCalled();
+      });
+
+      it('does not open for an unsaved slot or over an open preview', () => {
+        const show = spyOn(modalService, 'show');
+        component.formOID = -1;
+        component['openPreviewModal']();
+        component.formOID = 10;
+        component['previewRef'] = { content: {}, hide: () => {} } as never;
+        component['openPreviewModal']();
+        expect(show).not.toHaveBeenCalled();
+      });
+
+      it('settles once however the preview closes, toasting a load failure', () => {
+        const cancelled = new Subject<void>();
+        const loadFailed = new Subject<{ message: string; detail: string }>();
+        const onHidden = new Subject<void>();
+        spyOn(modalService, 'show').and.returnValue({ content: { cancelled, loadFailed }, onHidden } as never);
+        const toast = spyOn(component['toastService'], 'genericToast');
+        const reset = spyOn(component as any, 'resetSharedRulesState').and.callThrough();
+        component.formOID = 10;
+        component['previewRef'] = null as never;
+
+        component['openPreviewModal']();
+        loadFailed.next({ message: 'm', detail: 'd' });
+        cancelled.next();
+        onHidden.next();
+
+        expect(toast).toHaveBeenCalledWith('m', 'd', 'error');
+        expect(reset).toHaveBeenCalledTimes(1);
+        expect(component['previewRef']).toBeNull();
+      });
+
+      it('settles via onHidden and via cancel for a fresh preview each time', () => {
+        const cancelled = new Subject<void>();
+        const onHidden = new Subject<void>();
+        spyOn(modalService, 'show').and.returnValue({ content: { cancelled }, onHidden } as never);
+        component.formOID = 10;
+        component['previewRef'] = null as never;
+        component['openPreviewModal']();
+        onHidden.next();
+        expect(component['previewRef']).toBeNull();
+        component['openPreviewModal']();
+        cancelled.next();
+        expect(component['previewRef']).toBeNull();
+      });
+
+      it('inverts the preview toggle, falling back to the component flag', () => {
+        component.theForm.get('preview')?.setValue(true);
+        expect(component['previewBlockRules']).toBeFalse();
+        component.theForm.get('preview')?.setValue(null);
+        component.preview = false;
+        expect(component['previewBlockRules']).toBeTrue();
+      });
+
+      it('skips the rules-service context reset when there is no rules service', () => {
+        Object.defineProperty(component, 'rulesService', { value: undefined, configurable: true });
+        expect(() => component['resetSharedRulesState']()).not.toThrow();
+      });
+
+      it('closes an open preview before the footer Close runs', () => {
+        const hide = jasmine.createSpy('hide');
+        component['previewRef'] = { hide } as never;
+        const cancel = spyOn(component, 'cancelForm');
+        component.onFormClose();
+        expect(hide).toHaveBeenCalled();
+        expect(cancel).toHaveBeenCalled();
+        expect(component['previewRef']).toBeNull();
+      });
+    });
+
+    it('keeps the current identity when the stored record lacks it', () => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component['spinner'], 'hide');
+      spyOn(component['indexDbService'], 'isStoreExist').and.returnValue(of(true));
+      const storedData = {
+        accessLogID: 40, isDirty: false, rdeSaveOptions: {}, qualifyingCriteria: 'q', forms: {},
+        invalidTabAndFields: null, displayDeactivatedItems: false,
+        theData: { OID: 100, Name: 'Test', Draft: true, LockID: 0, LockMessage: '', StandardFileNumber: '0' },
+        preview: false, authentication: false, draft: true, formName: 'DBForm', defType: 'Process',
+        previewScreenDate: '', activeIndex: 'Fields', existingName: 'Original', newFormStatus: false,
+        fieldActiveStatusChanged: false, enableEditInfo: false, screenMode: 'default',
+      };
+      const mockDataRequest = { result: [storedData], onsuccess: null as any };
+      const mockDatabase = {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ getAll: () => mockDataRequest }) }),
+      };
+      const mockRequest = { onsuccess: null as any };
+      spyOn(window.indexedDB, 'open').and.returnValue(mockRequest as any);
+      spyOn(component, 'getFocusDefinitionType');
+      spyOn(component, 'finishLoading');
+      spyOn(component as any, 'assignFields');
+      spyOn(component as any, 'setBreadCrumbValues');
+      component.functionCode = MidasFunctions.FD;
+      component.isInquiryMode = true;
+      component.encounterOID = 1;
+      component.patientOID = 2;
+      component.episodeOID = 3;
+      component.formOID = 4;
+
+      component['getDataFromStorage']({ FunctionCode: MidasFunctions.FD });
+      mockRequest.onsuccess({ target: { result: mockDatabase } });
+      mockDataRequest.onsuccess();
+
+      expect(component.functionCode).toBe(MidasFunctions.FD);
+      expect(component.isInquiryMode).toBeTrue();
+      expect(component.encounterOID).toBe(1);
+      expect(component.patientOID).toBe(2);
+      expect(component.episodeOID).toBe(3);
+      expect(component.formOID).toBe(4);
+    });
+
+    it('does not show the load-time lock message in inquiry mode', () => {
+      component.isInquiryMode = true;
+      const toast = spyOn(component['toastService'], 'genericToast');
+      component['showRecordLockedOnLoadMessage']({ LockMessage: 'locked' } as never);
+      expect(toast).not.toHaveBeenCalled();
     });
   });
 });

@@ -1231,6 +1231,70 @@ describe('RulesTabService', () => {
     });
   });
 
+  describe('GroupName required / hasInvalidGroupName', () => {
+    it('should require GroupName only on a non-root group node', () => {
+      const group = service.buildGroupCondition(0);
+      group.get('GroupName')!.setValue('');
+      expect(group.get('GroupName')!.invalid).toBeTrue();
+      expect(service.buildConditionGroup().get('GroupName')!.valid).toBeTrue();
+      expect(service.buildConditionGroup({ Operator: RuleOperator.Group }, true).get('GroupName')!.valid).toBeTrue();
+    });
+
+    it('should report a blank nested group name', () => {
+      const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
+      const group = service.buildGroupCondition(0);
+      (root.get('Conditions') as FormArray).push(group);
+      expect(service.hasInvalidGroupName(root)).toBeFalse();
+
+      group.get('GroupName')!.setValue('');
+      expect(service.hasInvalidGroupName(root)).toBeTrue();
+    });
+
+    it('should gate a group whose seeded condition is still blank, and pass once it is complete', () => {
+      const group = service.buildGroupCondition(0);
+      expect(service.getGroupBlockMessage(group)).toBe(RuleMessages.condFieldMandatoryDelete);
+      (group.get('Conditions') as FormArray).push(service.buildConditionGroup());
+      expect(service.getGroupBlockMessage(group)).toBe(RuleMessages.condFieldMandatory);
+      expect(service.getGroupBlockMessage(null)).toBe('');
+    });
+
+    it('should re-expand only the collapsed groups that hold a problem, at any depth', () => {
+      const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
+      const outer = service.buildGroupCondition(0);
+      const inner = service.buildGroupCondition(0);
+      const complete = service.buildGroupCondition(1);
+      const blank = service.buildConditionGroup(); // no field / operator → fails the gate
+      (inner.get('Conditions') as FormArray).push(blank);
+      (outer.get('Conditions') as FormArray).push(inner);
+      (root.get('Conditions') as FormArray).push(outer);
+      (root.get('Conditions') as FormArray).push(complete);
+      spyOn(service, 'getGroupBlockMessage').and.callFake((g: any) => (g === complete ? '' : 'problem'));
+      [outer, inner, complete].forEach((g) => g.get('ExpandNode')!.setValue(false));
+
+      service.expandGroupsWithProblems(root);
+
+      expect(outer.get('ExpandNode')!.value).toBeTrue();
+      expect(inner.get('ExpandNode')!.value).toBeTrue();
+      expect(complete.get('ExpandNode')!.value).toBeFalse();
+    });
+
+    it('should bump revealErrorsTick on revealErrors', () => {
+      const before = service.revealErrorsTick();
+      service.revealErrors();
+      expect(service.revealErrorsTick()).toBe(before + 1);
+    });
+
+    it('should report an invalid group name at any depth', () => {
+      const root = service.buildConditionGroup({ Operator: RuleOperator.Group }, true);
+      const outer = service.buildGroupCondition(0);
+      const inner = service.buildGroupCondition(0);
+      (outer.get('Conditions') as FormArray).push(inner);
+      (root.get('Conditions') as FormArray).push(outer);
+      inner.get('GroupName')!.setValue('');
+      expect(service.hasInvalidGroupName(root)).toBeTrue();
+    });
+  });
+
   describe('buildGroupCondition', () => {
     it('should build a group with the correct name and operator', () => {
       const group = service.buildGroupCondition(1, LOGICAL_OR);
@@ -2877,4 +2941,50 @@ describe('RulesTabService', () => {
     });
   });
 
+  describe('branch coverage', () => {
+    /** A property that answers `first` on its first read and `undefined` after — so a `filter` guard
+     * passes while the `map` after it sees the value gone, reaching the map's `??` fallbacks. */
+    const readOnce = (target: object, key: string, first: unknown): void => {
+      let reads = 0;
+      Object.defineProperty(target, key, { get: () => (reads++ === 0 ? first : undefined), enumerable: true });
+    };
+
+    it('treats a null comparison-field signal as no database fields', () => {
+      (service as unknown as { _condComparisonFields: { set: (v: unknown) => void } })._condComparisonFields.set(null);
+      expect(service.getConditionFieldDomain([])).toEqual([]);
+    });
+
+    it('falls back to 0 / empty when an app var loses its id and name after the filter', () => {
+      const appVar = { AppVarFieldType: undefined };
+      readOnce(appVar, 'AppVarFieldID', 7);
+      readOnce(appVar, 'AppVarName', 'Var');
+      service.setActionAppVarFields({ AppVars: [appVar] } as never);
+      expect(service.actionAppVarFields).toEqual([{ fieldId: 0, name: '', responseType: '' }]);
+    });
+
+    it('falls back to an empty categorical key/text once both values are gone', () => {
+      const item = {};
+      readOnce(item, 'CodedValue', 'C');
+      const criteria = [{ FieldID: 1, CategoricalFields: [item] }] as never;
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: '', text: '' }]);
+    });
+
+    it('falls back to an empty radio key/text once both values are gone', () => {
+      const radio = { RadioButtonActive: true };
+      readOnce(radio, 'RadioButtonValue', 'R');
+      const criteria = [{ FieldID: 1, RadioGroups: [radio] }] as never;
+      expect(service.getCategoricalValueOptions(1, criteria)).toEqual([{ key: '', text: '' }]);
+    });
+
+    it('treats null criteria as no rows for the dictionary value and subcriteria lookups', () => {
+      expect(service.fieldDictionaryValue(1, null as never)).toBeNull();
+      expect(service.getSubCriteriaOptions(1, null as never)).toEqual([]);
+    });
+
+    it('matches a non-numeric field id against FieldID 0', () => {
+      const criteria = [{ FieldID: 0, DictionaryNumber: 5, SubCriteria: [] }] as never;
+      expect(service.fieldDictionaryValue(undefined as never, criteria)).toBe(5 as never);
+      expect(service.getSubCriteriaOptions(undefined as never, criteria)).toEqual([]);
+    });
+  });
 });

@@ -46,7 +46,7 @@ describe('InstructionsTabComponent', () => {
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
-        FieldTabService,
+        { provide: FieldTabService, useValue: { customizeFormValidate: () => null, validateAddrow: () => {}, validateTabOnChange: () => {} } },
         RDEService,
         CommonPropertiesService,
         CoreService,

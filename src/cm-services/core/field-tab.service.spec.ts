@@ -175,6 +175,60 @@ describe('FieldTabService', () => {
         // would make a DATE field invalid for a Categorical control it never shows.
         expect(sourceFieldFor('DATE', {})?.valid).toBeTrue();
       });
+      it('accepts a code-only term (positive OID, no Name)', () => {
+        expect(sourceFieldFor('CATEGORICAL', { OID: 12, Name: '', Code: 'ADM' })?.valid).toBeTrue();
+      });
+      it('objects to the stored empty term (OID 0, no Name) that definition 11014 carries', () => {
+        expect(sourceFieldFor('CATEGORICAL', { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+      });
+      it('objects to a null term', () => {
+        expect(sourceFieldFor('CATEGORICAL', null)?.hasError('required')).toBeTrue();
+      });
+      it('reports valid on a detached control (no parent row to read the type from)', () => {
+        const control = service.populateFieldTable(null).get('CategoricalSourceField') as FormControl;
+        const detached = new FormControl({}, control.validator);
+        expect(detached.valid).toBeTrue();
+      });
+
+      /**
+       * Bug 1765555 — legacy validates the missing source on active rows only (`Focus/UserFormDefinition.vb`
+       * `FormDataSave`: `If objFocDefn.Criteria(iRow).Active = True`). A deactivated row is hidden from the
+       * grid, so failing it blocked Save on a row the user could not see.
+       */
+      describe('active rows only (Bug 1765555)', () => {
+        const sourceFieldOn = (active: unknown, term: unknown) => {
+          const form = service.populateFieldTable(null);
+          form.patchValue({ ResponseValidation: { Name: 'CATEGORICAL' }, Active: active });
+          form.get('CategoricalSourceField')?.setValue(term);
+          return form.get('CategoricalSourceField');
+        };
+
+        it('leaves an inactive CATEGORICAL row with no source alone', () => {
+          expect(sourceFieldOn(false, { OID: 0, Name: '', Code: '' })?.valid).toBeTrue();
+        });
+        it('still objects on an active CATEGORICAL row with no source', () => {
+          expect(sourceFieldOn(true, { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+        });
+        it('treats the unset Active of a fresh row as active (only an explicit false exempts it)', () => {
+          // `populateFieldTable` initialises `Active` to `''`; `addRow` sets it true afterwards.
+          expect(sourceFieldOn('', {})?.hasError('required')).toBeTrue();
+        });
+        it('passes the untouched initial {} on an inactive row once rechecked', () => {
+          const form = service.populateFieldTable(null);
+          form.patchValue({ ResponseValidation: { Name: 'CATEGORICAL' }, Active: false });
+          form.get('CategoricalSourceField')?.updateValueAndValidity();
+          expect(form.get('CategoricalSourceField')?.valid).toBeTrue();
+        });
+        it('needs an explicit recheck after Active changes — Angular does not rerun it on a sibling', () => {
+          // Why `FieldsTabV2Component.applyActiveEnablement` calls `updateValueAndValidity` on this control.
+          const control = sourceFieldOn(true, {});
+          expect(control?.invalid).toBeTrue();
+          control?.parent?.get('Active')?.setValue(false);
+          expect(control?.invalid).toBeTrue();
+          control?.updateValueAndValidity();
+          expect(control?.valid).toBeTrue();
+        });
+      });
     });
 
     describe('MidicDictionary is required for every dictionary-backed row', () => {
@@ -194,11 +248,83 @@ describe('FieldTabService', () => {
         it(`accepts a dictionary term on ${responseType}`, () => {
           expect(dictionaryFor(responseType, { OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
         });
+        it(`accepts a DataVision dictionary (OID 0, named) on ${responseType}`, () => {
+          // Bug 1765555 — e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: DictionaryNo 2581 isn't in `^MIDIC(0`, so the
+          // term arrives with `OID: 0`. Legacy counts a Name as populated (`Focus/UserFormDefinition.vb:7667`).
+          expect(dictionaryFor(responseType, { OID: 0, Name: 'ANTIBIOTICS', Code: '' })?.valid).toBeTrue();
+        });
+        it(`objects to an explicitly empty term (OID 0, no Name) on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+        });
+        it(`objects to null on ${responseType}`, () => {
+          expect(dictionaryFor(responseType, null)?.hasError('required')).toBeTrue();
+        });
       }
 
       it('leaves a response type with no dictionary alone', () => {
         // Same reason as CategoricalSourceField: every row carries this control, dictionary type or not.
         expect(dictionaryFor('DATE', '')?.valid).toBeTrue();
+      });
+
+      it('keeps a loaded DataVision definition valid, so Preview is not blocked by its save-first gate', () => {
+        // Bug 1765555 regression guard: a merge once put `CMValidators.dictionaryRequiredValidator` back
+        // in place of `midicDictionaryRequired`. It rejects every `OID: 0`, so the untouched form loaded
+        // invalid and Preview stopped at "One or more problems found".
+        const form = dictionaryFor('SELECT SINGLE', { OID: 0, Name: 'ANTIBIOTICS', Code: '' });
+
+        expect(form?.errors).toBeNull();
+      });
+
+      it('re-checks when the row switches from a dictionary-free type to a dictionary-backed one', () => {
+        const form = service.populateFieldTable(null);
+        form.get('MidicDictionary')?.setValue('');
+        expect(form.get('MidicDictionary')?.valid).toBeTrue();
+
+        form.patchValue({ ResponseValidation: { Name: 'SELECT MULTIPLE' } });
+        form.get('MidicDictionary')?.updateValueAndValidity();
+
+        expect(form.get('MidicDictionary')?.hasError('required')).toBeTrue();
+      });
+    });
+
+    /**
+     * `midicDictionaryRequired` — the type-independent half of `MidicDictionary`'s validation (Bug 1765555).
+     * Exercised on a DATE row so `dictionaryRequiredForDictionaryTypes` stays out of the way and every result
+     * below is this validator's alone.
+     */
+    describe('MidicDictionary validator (Bug 1765555)', () => {
+      const dictControlFor = (term: unknown) => {
+        const form = service.populateFieldTable(null);
+        form.patchValue({ ResponseValidation: { Name: 'DATE' } });
+        form.get('MidicDictionary')?.setValue(term);
+        return form.get('MidicDictionary');
+      };
+
+      it('is invalid when OID is 0 and Name is empty — no dictionary at all', () => {
+        expect(dictControlFor({ OID: 0, Name: '' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is invalid when OID is the string "0" and Name is missing', () => {
+        // `+term.OID` — the API can hand the OID back as a string.
+        expect(dictControlFor({ OID: '0' })?.hasError('required')).toBeTrue();
+      });
+
+      it('is valid when OID is 0 but Name is set — DataVision dictionary', () => {
+        // e.g. FD 76 CORE SCIP ANTIBIOTICS 2@: {OID: 0, Name: 'ANTIBIOTICS'}, DictionaryNo 2581
+        expect(dictControlFor({ OID: 0, Name: 'ANTIBIOTICS' })?.valid).toBeTrue();
+      });
+
+      it('is valid when OID is positive — standard MIDIC dictionary', () => {
+        expect(dictControlFor({ OID: 236, Name: 'FOCUS-SUBCRITERIA', Code: '' })?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds a plain empty string (initial state before row data loads)', () => {
+        // The control starts as ''; the validator must not fail that — it applies only to object terms.
+        expect(dictControlFor('')?.valid).toBeTrue();
+      });
+
+      it('is valid when control holds null', () => {
+        expect(dictControlFor(null)?.valid).toBeTrue();
       });
     });
   });
@@ -1120,73 +1246,6 @@ describe('FieldTabService', () => {
     });
   });
 
-  // ─── elapsed operands ─────────────────────────────────────────────────────
-
-  /**
-   * The one source the leave-row warning, the v2 tab's Add Row refusal and the save gate all read, so the
-   * three cannot disagree about which rows can never calculate.
-   */
-  describe('getElapsedRowWarning', () => {
-    /** An untouched operand control holds the `{}` `populateFieldTable` built it with. */
-    const elapsedDaysRow = (start: unknown, end: unknown) => ({
-      Criteria: 'Length of stay',
-      ResponseValidation: { Name: 'ELAPSED DAYS' },
-      StartDateField: start,
-      EndDateField: end,
-    });
-
-    it('returns null for a row that is not an elapsed type', () => {
-      expect(service.getElapsedRowWarning({ Criteria: 'A', ResponseValidation: { Name: 'TEXT' } })).toBeNull();
-    });
-
-    it('returns null when both operands are picked', () => {
-      expect(service.getElapsedRowWarning(elapsedDaysRow({ Name: 'Admit' }, { Name: 'Discharge' }))).toBeNull();
-    });
-
-    it('names the row and the type’s noun when an operand was never picked', () => {
-      expect(service.getElapsedRowWarning(elapsedDaysRow({}, { Name: 'Discharge' }))).toBe(
-        'No start/end date defined for Length of stay. Calculation will not be performed.'
-      );
-    });
-
-    it('treats a cleared operand as missing — the object stays behind with an empty Name', () => {
-      expect(service.getElapsedRowWarning(elapsedDaysRow({ Name: 'Admit' }, { Name: '' }))).toContain(
-        'No start/end date defined'
-      );
-    });
-
-    it('reads a live row FormGroup as well as a raw value, so the tab can ask about the open panel', () => {
-      const row = new FormGroup({
-        Criteria: new FormControl('Elapsed time'),
-        ResponseValidation: new FormGroup({ Name: new FormControl('ELAPSED TIME') }),
-        StartTimeField: new FormControl({}),
-        EndTimeField: new FormControl({}),
-      });
-
-      expect(service.getElapsedRowWarning(row)).toBe(
-        'No start/end time defined for Elapsed time. Calculation will not be performed.'
-      );
-    });
-
-    it('lists one warning per incomplete row and skips the complete ones', () => {
-      const warnings = service.getElapsedOperandWarnings([
-        elapsedDaysRow({}, {}),
-        elapsedDaysRow({ Name: 'Admit' }, { Name: 'Discharge' }),
-        {
-          Criteria: 'Combined',
-          ResponseValidation: { Name: 'ELAPSED COMBINED DAYS/TIME' },
-          StartCombinedDateTimeField: { Name: 'Admit' },
-          EndCombinedDateTimeField: {},
-        },
-      ]);
-
-      expect(warnings).toEqual([
-        'No start/end date defined for Length of stay. Calculation will not be performed.',
-        'No start/end combination defined for Combined. Calculation will not be performed.',
-      ]);
-    });
-  });
-
   // ─── createInputElement ───────────────────────────────────────────────────
 
   describe('createInputElement', () => {
@@ -1213,6 +1272,24 @@ describe('FieldTabService', () => {
       };
       service.createInputElement(mockRenderer, { nativeElement: mockNativeElement });
       expect(mockRenderer.addClass).toHaveBeenCalledWith(mockInput, 'hidden-element');
+    });
+  });
+
+  describe('branch coverage', () => {
+    it('builds Computed rows from ComputedFields, defaulting missing values', () => {
+      const form = service.populateFieldTable({
+        ComputedFields: [{ ComputedFieldID: 3, ReferenceField: { OID: 1 }, Weight: '2' }, {}],
+      });
+      const computed = form.get('ComputedFields') as FormArray;
+      expect(computed.length).toBe(2);
+      expect(computed.at(0).value).toEqual({ ComputedFieldID: 3, ReferenceField: { OID: 1 }, Weight: '2' });
+      expect(computed.at(1).value).toEqual({ ComputedFieldID: '', ReferenceField: null, Weight: '' });
+    });
+
+    it('offers Duplicate row and Delete row on the Computed table menu', () => {
+      // `CloneRow` was added alongside `Delete` (handled in `ComputedTabComponent`'s menu dispatch).
+      expect(service.setComputedMenuItems().map((item) => item.key)).toEqual(['CloneRow', 'Delete']);
+      expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Duplicate row', 'Delete row']);
     });
   });
 });

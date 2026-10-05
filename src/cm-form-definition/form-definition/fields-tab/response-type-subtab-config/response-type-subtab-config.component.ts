@@ -57,7 +57,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   public tabSetConfig = [];
   private responseType;
   private responseTypeTabs;
-  private selectedMessage;
   private selectedTerm;
   private subSink = new SubSink();
 
@@ -213,7 +212,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
     let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
-    let message = 'No Subcriteria terms have been entered for ' + this.defGridRowData?.get('Criteria')?.value + '.';
+    const message =
+      'No Subcriteria terms have been entered for ' + this.defGridRowData?.get('Criteria')?.value + '.';
     let subCriteria: boolean = false;
     if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -224,17 +224,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
-    const elapsedResult = this.selectedElapsed();
-    if (elapsedResult) {
-      this.fieldTabService?.selectTerm?.next(true);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      subCriteria = elapsedResult;
-      message = this.fieldTabService?.elapsedOperandWarning(
-        this.defGridRowData?.get('Criteria')?.value,
-        this.selectedMessage
-      );
-    }
-
+    // Elapsed rows deliberately raise nothing here. The three elapsed tabs state the requirement in place
+    // — see `ELAPSED_RANGE_REQUIRED_MESSAGE` on `ElapsedComponent` — so an incomplete start/end range is
+    // something the designer has already been told about and is free to leave that way. This used to
+    // interrupt with "No start/end … defined for X" in a modal on every response-type change.
     if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
       this.fieldTabService?.selectMultiple?.next(true);
       this.fieldTabService?.selectTerm?.next(false);
@@ -270,18 +263,5 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       }
     }
     return hasvalue;
-  }
-  private selectedElapsed() {
-    const config = this.fieldTabService?.getElapsedOperandConfig(
-      this.defGridRowData?.value?.ResponseValidation?.Name
-    );
-    if (!config) {
-      return undefined;
-    }
-    this.selectedMessage = config.noun;
-    return config.fields.some((field) => this.checkElaps(field));
-  }
-  checkElaps(selectedFields) {
-    return this.fieldTabService?.isElapsedOperandMissing(this.defGridRowData?.get(selectedFields)?.value);
   }
 }
