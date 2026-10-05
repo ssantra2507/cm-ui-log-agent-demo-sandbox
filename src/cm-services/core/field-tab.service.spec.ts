@@ -175,6 +175,60 @@ describe('FieldTabService', () => {
         // would make a DATE field invalid for a Categorical control it never shows.
         expect(sourceFieldFor('DATE', {})?.valid).toBeTrue();
       });
+      it('accepts a code-only term (positive OID, no Name)', () => {
+        expect(sourceFieldFor('CATEGORICAL', { OID: 12, Name: '', Code: 'ADM' })?.valid).toBeTrue();
+      });
+      it('objects to the stored empty term (OID 0, no Name) that definition 11014 carries', () => {
+        expect(sourceFieldFor('CATEGORICAL', { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+      });
+      it('objects to a null term', () => {
+        expect(sourceFieldFor('CATEGORICAL', null)?.hasError('required')).toBeTrue();
+      });
+      it('reports valid on a detached control (no parent row to read the type from)', () => {
+        const control = service.populateFieldTable(null).get('CategoricalSourceField') as FormControl;
+        const detached = new FormControl({}, control.validator);
+        expect(detached.valid).toBeTrue();
+      });
+
+      /**
+       * Bug 1765555 — legacy validates the missing source on active rows only (`Focus/UserFormDefinition.vb`
+       * `FormDataSave`: `If objFocDefn.Criteria(iRow).Active = True`). A deactivated row is hidden from the
+       * grid, so failing it blocked Save on a row the user could not see.
+       */
+      describe('active rows only (Bug 1765555)', () => {
+        const sourceFieldOn = (active: unknown, term: unknown) => {
+          const form = service.populateFieldTable(null);
+          form.patchValue({ ResponseValidation: { Name: 'CATEGORICAL' }, Active: active });
+          form.get('CategoricalSourceField')?.setValue(term);
+          return form.get('CategoricalSourceField');
+        };
+
+        it('leaves an inactive CATEGORICAL row with no source alone', () => {
+          expect(sourceFieldOn(false, { OID: 0, Name: '', Code: '' })?.valid).toBeTrue();
+        });
+        it('still objects on an active CATEGORICAL row with no source', () => {
+          expect(sourceFieldOn(true, { OID: 0, Name: '', Code: '' })?.hasError('required')).toBeTrue();
+        });
+        it('treats the unset Active of a fresh row as active (only an explicit false exempts it)', () => {
+          // `populateFieldTable` initialises `Active` to `''`; `addRow` sets it true afterwards.
+          expect(sourceFieldOn('', {})?.hasError('required')).toBeTrue();
+        });
+        it('passes the untouched initial {} on an inactive row once rechecked', () => {
+          const form = service.populateFieldTable(null);
+          form.patchValue({ ResponseValidation: { Name: 'CATEGORICAL' }, Active: false });
+          form.get('CategoricalSourceField')?.updateValueAndValidity();
+          expect(form.get('CategoricalSourceField')?.valid).toBeTrue();
+        });
+        it('needs an explicit recheck after Active changes — Angular does not rerun it on a sibling', () => {
+          // Why `FieldsTabV2Component.applyActiveEnablement` calls `updateValueAndValidity` on this control.
+          const control = sourceFieldOn(true, {});
+          expect(control?.invalid).toBeTrue();
+          control?.parent?.get('Active')?.setValue(false);
+          expect(control?.invalid).toBeTrue();
+          control?.updateValueAndValidity();
+          expect(control?.valid).toBeTrue();
+        });
+      });
     });
 
     describe('MidicDictionary is required for every dictionary-backed row', () => {
@@ -1232,8 +1286,10 @@ describe('FieldTabService', () => {
       expect(computed.at(1).value).toEqual({ ComputedFieldID: '', ReferenceField: null, Weight: '' });
     });
 
-    it('offers only Delete row on the Computed table menu', () => {
-      expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Delete row']);
+    it('offers Duplicate row and Delete row on the Computed table menu', () => {
+      // `CloneRow` was added alongside `Delete` (handled in `ComputedTabComponent`'s menu dispatch).
+      expect(service.setComputedMenuItems().map((item) => item.key)).toEqual(['CloneRow', 'Delete']);
+      expect(service.setComputedMenuItems().map((item) => item.text)).toEqual(['Duplicate row', 'Delete row']);
     });
   });
 });
