@@ -35,8 +35,12 @@ export class EncMergeDataService {
    * server-authored `Prompt`/`Value` list the client renders verbatim — its values can carry the
    * privacy sentinel `'<Blocked>'`, so every rendered row must go through the blocked-value helpers.
    */
-  getEncounterMergeInfo(encounterOID: number): Observable<PatMergeInfo> {
-    return this.api.getEncounterMergeInfo(encounterOID);
+  /**
+   * When `patientOID` is provided (always the case from the Angular tab which knows the patient
+   * from stage-0 pick), the WebAPI calls `EncounterGet` directly — one IRIS call instead of two.
+   */
+  getEncounterMergeInfo(encounterOID: number, patientOID = 0): Observable<PatMergeInfo> {
+    return this.api.getEncounterMergeInfo(encounterOID, patientOID);
   }
 
   /**

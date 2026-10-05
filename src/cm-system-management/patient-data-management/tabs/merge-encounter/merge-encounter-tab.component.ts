@@ -45,6 +45,8 @@ import {
   EXPLORER_OPEN_MESSAGE,
   KEEPER_LOOKUP_TITLE,
   MERGE_ENCOUNTER_INSTRUCTION,
+  CONFIRM_MERGE_ENC_HEADER,
+  confirmMergeEncounterMessage,
   MERGE_ENCOUNTER_TITLE,
   MERGE_ENCOUNTER_WARNING,
   MERGE_ENCOUNTER_WARNING_HEADER,
@@ -314,13 +316,18 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   );
 
   /**
-   * Items for the duplicate card: always TYPE / FACILITY / DIAGNOSIS from the lookup payload.
-   * IRIS `PatMergeEncInfoGet.Items` (Account No, Principal Payer, etc.) are never shown —
-   * the lookup payload is the only source.
+   * Items for the duplicate card: TYPE / FACILITY / DIAGNOSIS from the lookup payload, with the
+   * encounter type expanded to its full name from `PatMergeEncInfoGet.Items` when available —
+   * the lookup payload carries only the raw code (e.g. `'E'`), while the server's Items carry
+   * the display name (e.g. `'Emergency'`), matching Move Encounter's `EncType.Name` pattern.
    */
-  readonly duplicateDisplayItems = computed(() => this.lookupItemsOf(this.selectedDuplicateLookup()));
-  /** Same for the keeper card — lookup payload only, never IRIS items. */
-  readonly keeperDisplayItems = computed(() => this.lookupItemsOf(this.selectedKeeperLookup()));
+  readonly duplicateDisplayItems = computed(() =>
+    this.lookupItemsOf(this.selectedDuplicateLookup(), this.duplicateEncounter())
+  );
+  /** Same for the keeper card. */
+  readonly keeperDisplayItems = computed(() =>
+    this.lookupItemsOf(this.selectedKeeperLookup(), this.keeperEncounter())
+  );
 
   /**
    * The patient chip's `Name:` value, or `''`.
@@ -770,7 +777,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    */
   private loadCard(encounterOID: number, onLoaded: (info: PatMergeInfo | null) => void): void {
     this.loadingCard.set(true);
-    this.subSink.sink = this.encMerge.getEncounterMergeInfo(encounterOID).subscribe({
+    this.subSink.sink = this.encMerge.getEncounterMergeInfo(encounterOID, this.patientOID()).subscribe({
       next: (info) => {
         this.loadingCard.set(false);
         onLoaded(info ?? null);
@@ -968,6 +975,34 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       return;
     }
 
+    // Final confirm before the irreversible write — mirrors Merge Patient's `confirmAndMerge`.
+    this.confirmAndMerge(closeOnSuccess);
+  }
+
+  /**
+   * Shows a Yes/No confirmation modal before the merge POST, identical in structure to Merge
+   * Patient's `confirmAndMerge`. Names both encounters so the user can verify the pair.
+   */
+  private confirmAndMerge(closeOnSuccess: boolean): void {
+    this.subSink.sink = this.openMessage(
+      CONFIRM_MERGE_ENC_HEADER,
+      confirmMergeEncounterMessage(this.duplicateLead() || 'duplicate encounter', this.keeperLead() || 'encounter to keep'),
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Merge encounter', value: 'Merge', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
+    )
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Merge') {
+          this.performMerge(closeOnSuccess);
+        }
+      });
+  }
+
+  /** Performs the actual merge POST after all gates and confirmation pass. */
+  private performMerge(closeOnSuccess: boolean): void {
     const patientOID = this.patientOID();
     const duplicateEncounterOID = this.duplicateEncounterOID();
     const keeperEncounterOID = this.keeperEncounterOID();
@@ -1327,12 +1362,23 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * renders them as `'—'` rather than skipping the row entirely. Returns null only when the payload
    * itself is absent (so the caller falls back to IRIS Items).
    */
-  private lookupItemsOf(enc: PatLUResultsEncounter | null): ValueList[] | null {
+  /**
+   * Builds the card items from the lookup payload. For the encounter TYPE, `PatLUResultsEncounter`
+   * carries only the raw code (e.g. `'E'`), exactly as Move Encounter's encounters table does.
+   * `PatMergeEncInfoGet.Items` carries the server-rendered full name (e.g. `'Emergency'`), so when
+   * `info` is provided we look for a "type"-labelled item there first — mirroring Move Encounter's
+   * `EncType.Name` fallback (`EncMoveGetEncData`). Facility and Diagnosis are always from the lookup.
+   */
+  private lookupItemsOf(enc: PatLUResultsEncounter | null, info?: PatMergeInfo | null): ValueList[] | null {
     if (!enc) {
       return null;
     }
+    // Prefer the server-resolved full name (EncType.Name or EncTypeName from EncounterGet).
+    // Do NOT fall back to the raw code from the lookup payload — it causes a brief "I"→"Inpatient"
+    // flash. Show "—" until the PatMergeEncInfoGet response arrives, then show the full name.
+    const encTypeName = info?.EncType?.Name || info?.EncTypeName || null;
     return [
-      { Prompt: 'Type', Value: enc.EncounterType || null },
+      { Prompt: 'Type', Value: encTypeName },
       { Prompt: 'Facility', Value: enc.FacilityName || null },
       { Prompt: 'Diagnosis', Value: enc.Diagnosis || null },
     ];
