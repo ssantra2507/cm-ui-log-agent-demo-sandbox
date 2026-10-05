@@ -294,7 +294,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   readonly canPickDuplicate = computed(() => !this.isInquiry && this.patientOID() > 0);
 
   /** The keeper pick is offered only once the duplicate resolved **and** the pre-check passed. */
-  readonly canPickKeeper = computed(() => !this.isInquiry && this.duplicateEncounterOID() > 0 && this.keeperPickAllowed());
+  readonly canPickKeeper = computed(
+    () => !this.isInquiry && this.duplicateEncounterOID() > 0 && this.keeperPickAllowed()
+  );
 
   /**
    * The `PatLUResultsEncounter` the user picked for the duplicate — carries `StartDate`,
@@ -311,9 +313,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     () => this.selectedDuplicateLookup()?.StartDate || this.leadOf(this.duplicateEncounter())
   );
   /** The keeper card's lead — StartDate from the lookup payload, falling back to Facility.Name. */
-  readonly keeperLead = computed(
-    () => this.selectedKeeperLookup()?.StartDate || this.leadOf(this.keeperEncounter())
-  );
+  readonly keeperLead = computed(() => this.selectedKeeperLookup()?.StartDate || this.leadOf(this.keeperEncounter()));
 
   /**
    * Items for the duplicate card: TYPE / FACILITY / DIAGNOSIS from the lookup payload, with the
@@ -325,9 +325,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.lookupItemsOf(this.selectedDuplicateLookup(), this.duplicateEncounter())
   );
   /** Same for the keeper card. */
-  readonly keeperDisplayItems = computed(() =>
-    this.lookupItemsOf(this.selectedKeeperLookup(), this.keeperEncounter())
-  );
+  readonly keeperDisplayItems = computed(() => this.lookupItemsOf(this.selectedKeeperLookup(), this.keeperEncounter()));
 
   /**
    * The patient chip's `Name:` value, or `''`.
@@ -526,7 +524,14 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     if (!this.canPickDuplicate()) {
       return;
     }
-    this.openPatientLookup('Encounter', DUPLICATE_LOOKUP_TITLE, (details) => this.applyDuplicatePick(details), 0, 0, this.patientOID());
+    this.openPatientLookup(
+      'Encounter',
+      DUPLICATE_LOOKUP_TITLE,
+      (details) => this.applyDuplicatePick(details),
+      0,
+      0,
+      this.patientOID()
+    );
   }
 
   /** Opens the encounter-level lookup for the keeper. */
@@ -547,7 +552,14 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       }
       return;
     }
-    this.openPatientLookup('Encounter', KEEPER_LOOKUP_TITLE, (details) => this.applyKeeperPick(details), this.duplicateEncounterOID(), 0, this.patientOID());
+    this.openPatientLookup(
+      'Encounter',
+      KEEPER_LOOKUP_TITLE,
+      (details) => this.applyKeeperPick(details),
+      this.duplicateEncounterOID(),
+      0,
+      this.patientOID()
+    );
   }
 
   /**
@@ -749,9 +761,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
         // AB#1763182: IDNumber1 from the lookup payload can be SSN on some sites. Extract the
         // real MRN from PatMergePatInfoGet.Items — the server composes this list and includes
         // the patient's MRN/ID as one of the displayed rows.
-        const mrnItem = (info?.Items ?? []).find(
-          (item) => /mrn|medical.?record/i.test(item?.Prompt ?? '')
-        );
+        const mrnItem = (info?.Items ?? []).find((item) => /mrn|medical.?record/i.test(item?.Prompt ?? ''));
         if (mrnItem?.Value && mrnItem.Value !== '<Blocked>') {
           this.pickedPatientMRN.set(mrnItem.Value);
         }
@@ -848,7 +858,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
 
     const cmFunction: CMFunction = {
       FunctionCode: MidasFunctions.MG,
-      ClickAction: 'reportEncounterLookup',
+      ClickAction: 'openPatientLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
         LookupTitle: lookupTitle,
@@ -986,7 +996,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   private confirmAndMerge(closeOnSuccess: boolean): void {
     this.subSink.sink = this.openMessage(
       CONFIRM_MERGE_ENC_HEADER,
-      confirmMergeEncounterMessage(this.duplicateLead() || 'duplicate encounter', this.keeperLead() || 'encounter to keep'),
+      confirmMergeEncounterMessage(
+        this.duplicateLead() || 'duplicate encounter',
+        this.keeperLead() || 'encounter to keep'
+      ),
       MessageIcon.warning,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
@@ -1162,12 +1175,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * permanently.
    */
   private showContentionModal(message: string): void {
-    this.openMessage(
-      `${MERGE_ENCOUNTER_TITLE} is locked`,
-      message,
-      MessageIcon.warning,
-      [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    );
+    this.openMessage(`${MERGE_ENCOUNTER_TITLE} is locked`, message, MessageIcon.warning, [
+      { text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
   }
 
   /**
@@ -1230,7 +1240,9 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     }
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
-      next: (id) => { this.entryAccessLogId = id; },
+      next: (id) => {
+        this.entryAccessLogId = id;
+      },
       error: (err) => console.error('Error adding entry access log', err),
     });
   }
@@ -1325,8 +1337,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     this.pickedPatientMRN.set(`${state?.pickedPatientMRN ?? ''}`);
     // Restore lookup payloads so card items (StartDate / Type / Facility / Diagnosis) display immediately
     // on restore without waiting for PatMergeEncInfoGet to settle.
-    this.selectedDuplicateLookup.set(Number(state?.duplicateEncounterOID) > 0 ? (state?.selectedDuplicateLookup ?? null) : null);
-    this.selectedKeeperLookup.set(Number(state?.keeperEncounterOID) > 0 ? (state?.selectedKeeperLookup ?? null) : null);
+    this.selectedDuplicateLookup.set(
+      Number(state?.duplicateEncounterOID) > 0 ? state?.selectedDuplicateLookup ?? null : null
+    );
+    this.selectedKeeperLookup.set(Number(state?.keeperEncounterOID) > 0 ? state?.selectedKeeperLookup ?? null : null);
   }
 
   private emitState(): void {

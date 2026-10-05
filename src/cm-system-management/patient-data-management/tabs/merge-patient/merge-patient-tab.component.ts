@@ -210,9 +210,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * State-based checks (merging, loading) are removed per requirement to prevent validation-based disable.
    * The gates still run fresh every time Merge is clicked (see {@link mergePatient}), not proactively on pick.
    */
-  readonly canMerge = computed(
-    () => !this.isInquiry && this.hasValidPair()
-  );
+  readonly canMerge = computed(() => !this.isInquiry && this.hasValidPair());
 
   constructor(modalService: BsModalService) {
     super(modalService);
@@ -279,7 +277,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
+      ClickAction: 'openPatientLookup',
       DisplayName: 'Patient',
       LookupOptions: {
         LookupTitle: lookupTitle,
@@ -316,10 +314,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.sourcePatientOID.set(patientOID);
     this.loadCard(patientOID, this.sourcePatient, details?.BirthDate ?? '');
-    // AB#1764032: pass through `SelectedEncounter` if the lookup ever resolves one — this tab's own
-    // lookup is patient-level today so it never does, but this keeps the call shape consistent with the
-    // sibling tabs' identical fix instead of silently hardcoding 0 here too.
-    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
+    // AB#1764032 (reopened, 3rd time): this lookup is opened with `FormLevel: 'Patient'` (`:284`), under
+    // which `okButtonDisabled()` only requires `selectedPatient` — the user is never required to pick a
+    // specific encounter to confirm. Any `SelectedEncounter` the modal resolves anyway is therefore
+    // incidental, not deliberate, and registering it leaked an unrelated encounter into every other PDM
+    // tab's Recent list via the shared cache. Always register patient-only.
+    this.registerRecentPatientAccess(patientOID);
     this.emitState();
   }
 
@@ -337,7 +337,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
 
     this.destinationPatientOID.set(patientOID);
     this.loadCard(patientOID, this.destinationPatient, details?.BirthDate ?? '');
-    this.registerRecentPatientAccess(patientOID, details?.SelectedEncounter?.OID ?? 0);
+    // AB#1764032 (reopened, 3rd time): same reasoning as `applySourcePatient` above — this lookup is also
+    // `FormLevel: 'Patient'`, so `SelectedEncounter` is incidental, not deliberate. Patient-only.
+    this.registerRecentPatientAccess(patientOID);
     this.logAccessForDestinationPatient(patientOID);
     this.emitState();
   }
@@ -570,8 +572,8 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     const referencedPatientName = findOtherPillReferencingPatient(openItems, this.sourcePatientOID())
       ? sourceName
       : findOtherPillReferencingPatient(openItems, this.destinationPatientOID())
-        ? destinationName
-        : null;
+      ? destinationName
+      : null;
 
     if (referencedPatientName) {
       this.showReferencingWindowsMessage(referencedPatientName);
@@ -614,12 +616,9 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * actionable) beats the generic "close other windows" message.
    */
   private showSiblingTabsConflictMessage(tabNames: string[]): void {
-    this.openMessage(
-      MERGE_PATIENT_TITLE,
-      activeSiblingTabsMessage(tabNames),
-      MessageIcon.warning,
-      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    );
+    this.openMessage(MERGE_PATIENT_TITLE, activeSiblingTabsMessage(tabNames), MessageIcon.warning, [
+      { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
   }
 
   /**
@@ -641,8 +640,8 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     const offending = findOpenPatientExplorerPill(openItems, sourceOID)
       ? { patientOID: sourceOID, patientName: sourceName }
       : findOpenPatientExplorerPill(openItems, destinationOID)
-        ? { patientOID: destinationOID, patientName: destinationName }
-        : null;
+      ? { patientOID: destinationOID, patientName: destinationName }
+      : null;
 
     if (!offending) {
       this.confirmAndMerge(sourceName, destinationName, closeOnSuccess);
@@ -748,9 +747,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     // No AccessLogID is sent (AB#1766825): the server writes a pre-merge Modify exit log against it, which
     // overwrote the tab's Access row. The Modify row is posted as a new entry, after success, by
     // {@link logModify}.
-    this.subSink.sink = this.patMerge
-      .mergePatient(sourcePatientOID, destinationPatientOID)
-      .subscribe({
+    this.subSink.sink = this.patMerge.mergePatient(sourcePatientOID, destinationPatientOID).subscribe({
       next: (result) => {
         this.merging.set(false);
 
@@ -769,7 +766,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
       error: (err) => {
         this.merging.set(false);
         console.error('Unable to merge the patients', err);
-        this.toastService.ErrorToast('Unable to merge patients', 'The patients were not merged. No change has been made.');
+        this.toastService.ErrorToast(
+          'Unable to merge patients',
+          'The patients were not merged. No change has been made.'
+        );
         this.cd?.detectChanges();
       },
     });

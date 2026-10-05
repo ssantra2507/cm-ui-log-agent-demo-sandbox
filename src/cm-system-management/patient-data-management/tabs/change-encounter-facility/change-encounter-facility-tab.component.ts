@@ -138,10 +138,7 @@ export const emptyEncFacilityChangeState = (): EncFacilityChangeState => {
   imports: [CommonModule, CmCoreModule, TableModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class ChangeEncounterFacilityTabComponent
-  extends MidasTabComponent<EncFacilityChangeState>
-  implements OnInit
-{
+export class ChangeEncounterFacilityTabComponent extends MidasTabComponent<EncFacilityChangeState> implements OnInit {
   readonly testIds = ChangeEncounterFacilityTestIds;
 
   /** Condensed rewrite of legacy's two-paragraph `txtWarning`. See the constants file. */
@@ -377,7 +374,7 @@ export class ChangeEncounterFacilityTabComponent
 
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
+      ClickAction: 'openPatientLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
         LookupTitle: lookupTitle,
@@ -582,9 +579,7 @@ export class ChangeEncounterFacilityTabComponent
         const facility = payload?.Info?.EncFacility;
         this.currentFacilityOID.set(Number(facility?.OID) > 0 ? Number(facility.OID) : 0);
         this.currentFacilityName.set(
-          facility?.Name ||
-            this.encounters().find((row) => row.OID === encounterOID)?.FacilityName ||
-            ''
+          facility?.Name || this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
         );
         this.emitState();
         this.cd?.detectChanges();
@@ -594,9 +589,7 @@ export class ChangeEncounterFacilityTabComponent
         // Fall back to the grid row's display name so the panel is never blank; the OID stays 0, which
         // the server treats as "current facility not supplied" and skips its own equality guard for —
         // the write itself is still authorised by the lock.
-        this.currentFacilityName.set(
-          this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || ''
-        );
+        this.currentFacilityName.set(this.encounters().find((row) => row.OID === encounterOID)?.FacilityName || '');
         this.emitState();
         this.cd?.detectChanges();
       },
@@ -764,7 +757,7 @@ export class ChangeEncounterFacilityTabComponent
           console.error('Unable to change the encounter facility', err);
           this.toastService.ErrorToast(
             'Unable to change facility',
-            'The encounter\'s facility was not changed. No change has been made.'
+            "The encounter's facility was not changed. No change has been made."
           );
           this.cd?.detectChanges();
         },
@@ -793,7 +786,9 @@ export class ChangeEncounterFacilityTabComponent
     this.logModify(encounterOID, previousFacilityOID, true);
 
     this.encounters.update((rows) =>
-      rows.map((row) => (row.OID === encounterOID ? { ...row, FacilityName: newFacilityName || row.FacilityName } : row))
+      rows.map((row) =>
+        row.OID === encounterOID ? { ...row, FacilityName: newFacilityName || row.FacilityName } : row
+      )
     );
 
     this.panelOpen.set(false);

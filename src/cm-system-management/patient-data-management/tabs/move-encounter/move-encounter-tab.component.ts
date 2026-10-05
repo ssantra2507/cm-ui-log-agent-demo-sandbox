@@ -266,7 +266,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
       // there is no placeholder line for "no diagnosis on this encounter". A blocked diagnosis empties
       // the same way (the sentinel must never reach the screen) but still earns a line, which is what
       // the flag below is for — see `MoveEncounterSourceSummary`.
-      diagnosis: diagnosisBlocked ? '' : (row.Diagnosis ?? ''),
+      diagnosis: diagnosisBlocked ? '' : row.Diagnosis ?? '',
       diagnosisBlocked,
     };
   });
@@ -404,7 +404,7 @@ export class MoveEncounterTabComponent extends MidasTabComponent<MoveEncounterSt
 
     const cmFunction: CMFunction = {
       FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
+      ClickAction: 'openPatientLookup',
       DisplayName: formLevel === 'Encounter' ? 'Encounter' : 'Patient',
       LookupOptions: {
         LookupTitle: lookupTitle,
