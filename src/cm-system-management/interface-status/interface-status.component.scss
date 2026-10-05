@@ -396,7 +396,6 @@ cm-interface-status {
      */
     overflow-y: auto;
     overflow-x: hidden;
-    resize: vertical;
     background-color: var(--alloy-alias-color-background-light, #fff);
   }
 
@@ -624,7 +623,7 @@ cm-interface-status {
     }
 
     // Target the actual input element that displays the selected value
-    input[type="text"],
+    input[type='text'],
     .sympl-input,
     .sympl-dropdown__input {
       padding-left: 0.3rem !important;

@@ -8,6 +8,7 @@ import {
   OnInit,
   ViewEncapsulation,
   computed,
+  effect,
   signal,
 } from '@angular/core';
 import {
@@ -396,6 +397,15 @@ export class UserDefinitionComponent
       toastService
     );
     this.formName = functionCode === MidasFunctions.ROLEDF ? 'Role Definition' : 'User Definition';
+
+    // Control full-page spinner based on loading state
+    effect(() => {
+      if (this.isLoadingData()) {
+        this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+      } else {
+        this.spinner?.hide();
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------
