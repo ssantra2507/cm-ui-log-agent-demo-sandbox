@@ -1,5 +1,5 @@
 /*
-  Page frame — same flex chain as display-jobs.component.scss (page -> content -> ... ->
+  Page frame (page -> content -> ... ->
   .tabs-container -> sympl-tabs -> .sympl-tabs__content -> .sympl-tab--selected), so each tab's own grid
   (see processors-tab/disks-tab/databases-tab .component.scss, which each `@include scrollableGrid(...)`)
   scrolls in place instead of the whole page growing. `min-height: 0` at every level is what lets a flex
@@ -58,6 +58,15 @@
     flex-wrap: nowrap;
   }
 
+  // Single node projected per sympl-tab (toolbar + grid) — see .sympl-tab--selected > div below.
+  .psm-tab-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
   .processor-status-monitor-content {
     display: flex;
     flex-direction: column;
@@ -111,6 +120,8 @@
 
   .tabs-container {
     width: 100%;
+    // Inset tab strip from card edge.
+    padding: 1rem 1rem 0.75rem 1.5rem;
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -159,9 +170,8 @@
   }
 }
 
-// Fix: The Processors grid's table header (<thead> with <th> columns) renders on top of the dropdown
-// callout when the Refresh Interval dropdown opens. Push the grid's header down in z-index so the
-// dropdown options overlay renders above it.
+// z-index only — don't override `position`, PrimeNG's own sticky-header rule needs it to pin the
+// header while only body rows scroll (table.css:45-48).
 ::ng-deep .processor-status-monitor-page {
   // Lower the grid's table header z-index so dropdown callout renders on top
   .psm-grid,
@@ -170,7 +180,6 @@
     thead,
     .p-datatable-thead {
       z-index: 1 !important;
-      position: relative !important;
     }
   }
 
@@ -229,7 +238,6 @@
     // The chain has to continue INTO the Alloy tab wrapper itself: `sympl-tab.css` ships
     // `.sympl-tab--selected { display: block; }`, a plain block box with no height of its own, so a
     // `height: 100%` on the projected tab component below never has anything to resolve against.
-    // Mirrors display-jobs.component.scss's identical block — see that file's comment for the full
     // DOM-inspection detail (the class actually lands on `<sympl-segment>`, and Stencil's scoped-slot
     // polyfill wraps the slotted tab component in a bare, class-less `<div>` one level below that).
     .sympl-tab--selected {

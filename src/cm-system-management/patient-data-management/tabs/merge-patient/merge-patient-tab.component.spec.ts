@@ -632,7 +632,7 @@ describe('MergePatientTabComponent', () => {
 
       component.mergePatient();
 
-      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_LOCKED_TITLE);
+      expect(lastMessageArgs().title).toBe(MERGE_PATIENT_TITLE);
       expect(lastMessageArgs().message).toBe(
         'Close the other windows that are referencing Patient: Richards,Irving before attempting this procedure. Data could be corrupted or lost permanently.'
       );
@@ -788,7 +788,7 @@ describe('MergePatientTabComponent', () => {
 
       expect(mockOpenItemsService.removeItem).toHaveBeenCalledWith(0);
       expect(mockOpenItemsService.cmItemList.OpenItems[0].isHidden).toBeTrue();
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 0);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
       // No CF-008 "Merge these patients?" confirm in between — the Yes/No above already served that role.
       const titles = mockBsModalService.show.calls.allArgs().map((args) => (args[1].initialState as { title: string }).title);
       expect(titles).not.toContain(CONFIRM_MERGE_HEADER);
@@ -813,7 +813,7 @@ describe('MergePatientTabComponent', () => {
       answerConfirmWith(true, 'Yes');
 
       expect(mockOpenItemsService.cmItemList.OpenItems[1].isHidden).toBeTrue();
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 0);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
     });
   });
 
@@ -850,7 +850,7 @@ describe('MergePatientTabComponent', () => {
 
       answerConfirmWith(true, 'Merge');
 
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 0);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
     });
 
     it('should NOT merge when the dialog is cancelled', () => {
@@ -879,13 +879,11 @@ describe('MergePatientTabComponent', () => {
       expect(mockPatMerge.mergePatient).not.toHaveBeenCalled();
     });
 
-    it('should pass the shell-provided accessLogID through to the merge call', () => {
-      component.accessLogID = 555;
-
+    it('should NOT forward an AccessLogID to the merge call, so the server cannot overwrite the tab Access row (AB#1766825)', () => {
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
-      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200, 555);
+      expect(mockPatMerge.mergePatient).toHaveBeenCalledWith(100, 200);
     });
 
     it('should clear both selections and toast success, but NOT emit mergeSucceeded from the in-tab button (closeOnSuccess defaults to false)', () => {
@@ -916,7 +914,7 @@ describe('MergePatientTabComponent', () => {
       expect(succeeded).toHaveBeenCalled();
     });
 
-    it('should log a Modify entry after a successful merge (AB#1767077)', () => {
+    it('should log a Modify entry as a NEW row after a successful merge (AB#1767077, AB#1766825)', () => {
       component.mergePatient();
       answerConfirmWith(true, 'Merge');
 
@@ -929,9 +927,25 @@ describe('MergePatientTabComponent', () => {
           IncorrectPatientOID: 100, // source patient (merged away)
           EncounterOID: 0,
           EmployeeOID: 0,
-          EntryLog: false,
+          PatientEncMerge: 'P',
+          // EntryLog true + OID 0 makes the server add a new row; EntryLog false only closes an existing one.
+          EntryLog: true,
+          DataSaved: true,
           OID: 0,
         })
+      );
+    });
+
+    it('should NOT log a Modify entry when the merge is refused', () => {
+      mockPatMerge.mergePatient.and.returnValue(of({ Succeeded: false, Message: 'Locked.' }));
+
+      component.mergePatient();
+      answerConfirmWith(true, 'Merge');
+
+      expect(mockAccessLogService.setAccessLogAction).not.toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        jasmine.anything(),
+        jasmine.anything()
       );
     });
 

@@ -150,17 +150,6 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
   @Input() restoredState: MergePatientState | null = null;
 
   /**
-   * The shell's open access-log entry id, forwarded to the merge so the server-side Modify entry amends
-   * that row instead of orphaning a new one.
-   *
-   * An audit entry for a merge is written **server-side, before the merge**, because legacy writes it
-   * there for a load-bearing reason (`PatEncMerge.vb:1341`): after the merge the source patient no longer
-   * exists, so a row naming it cannot be resolved. An additional client-side Modify entry is written
-   * AFTER the merge succeeds ({@link logModify}, AB#1767077) to record the completed operation.
-   */
-  @Input() accessLogID = 0;
-
-  /**
    * Function provided by the shell to check which sibling tabs (Move Encounter, Change Encounter Facility,
    * Merge Encounter, Record Delete) are currently using specific patient OIDs.
    *
@@ -605,7 +594,7 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    */
   private showReferencingWindowsMessage(patientName: string): void {
     this.openMessage(
-      MERGE_PATIENT_LOCKED_TITLE,
+      MERGE_PATIENT_TITLE,
       REFERENCING_WINDOWS_MESSAGE.replace('{name}', patientName),
       MessageIcon.warning,
       [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
@@ -756,8 +745,11 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     const sourcePatientOID = this.sourcePatientOID();
     const destinationPatientOID = this.destinationPatientOID();
 
+    // No AccessLogID is sent (AB#1766825): the server writes a pre-merge Modify exit log against it, which
+    // overwrote the tab's Access row. The Modify row is posted as a new entry, after success, by
+    // {@link logModify}.
     this.subSink.sink = this.patMerge
-      .mergePatient(sourcePatientOID, destinationPatientOID, this.accessLogID)
+      .mergePatient(sourcePatientOID, destinationPatientOID)
       .subscribe({
       next: (result) => {
         this.merging.set(false);
@@ -889,11 +881,10 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
    * survived (destination) and `IncorrectPatientOID` carries the patient that was merged away (source),
    * making the audit row reconstructable — the same pairing Move Encounter uses for encounter moves.
    *
-   * This client-side log is written AFTER the merge succeeds, complementing the server-side entry that
-   * is written BEFORE the merge (which amends the shell's entry via `accessLogID`). The server-side
-   * entry exists for a load-bearing reason (legacy `PatEncMerge.vb:1341`): after the merge the source
-   * patient no longer exists, so that row cannot name it. This client-side Modify entry logs the
-   * successful completion of the operation.
+   * Written only once the merge API reports success, so the audit trail reads: the tab's own Access row
+   * (logged by the shell on tab click), then this new Modify row (AB#1766825). The merge request no
+   * longer carries the tab's AccessLogID, so the server's own pre-merge write cannot overwrite that
+   * Access row — see {@link performMerge}.
    *
    * Deliberately **not** routed through `subSink`: the entry has already been earned by a completed
    * merge, and a teardown that cancelled the POST would lose an audit record for a change that did
@@ -911,7 +902,12 @@ export class MergePatientTabComponent extends MidasTabComponent<MergePatientStat
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = sourcePatientOID;
     accessLog.NonPatientName = null;
-    accessLog.EntryLog = false;
+    accessLog.PatientEncMerge = 'P';
+    // Posted as its own entry row (EntryLog/DataSaved true, OID 0), not as an exit log: an exit log
+    // (EntryLog false) only closes the row named by OID, so with OID 0 it wrote nothing (AB#1766825).
+    // Same server contract as `ModuleComponent.accessLogAdd`'s `postAsNewEntry`.
+    accessLog.EntryLog = true;
+    accessLog.DataSaved = true;
     accessLog.OID = 0;
 
     if (accessLog.Action === null) {
