@@ -232,6 +232,17 @@ export class RulesTabComponent
         this.detectChanges();
       });
     }
+    // `Copy fields from` on the Fields tab appends the source definition's rules straight into
+    // `rulesArray`; re-key the grid, re-apply the lock cascade and land a selection if there was none.
+    this.subSink.sink = this.rulesTabService.rulesAppended$.subscribe(() => {
+      this.markRowsChanged();
+      this.updateTabValidity();
+      if (this.selectedIndex < 0) {
+        this.selectFirstAvailableRow();
+      }
+      this.detectChanges();
+      this.repaintGrid();
+    });
   }
 
   public ngAfterViewInit(): void {
