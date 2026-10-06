@@ -229,19 +229,19 @@ export class InterfaceStatusComponent
     // Basic tree mode: show interface headers + day rows (no transaction rows)
     // Respect interface-level expansion: only show day rows for expanded interfaces
     if (!inSearchMode) {
-      const result: InterfaceTreeRow[] = [];
+      const basicTreeResult: InterfaceTreeRow[] = [];
       let currentInterfaceExpanded = false;
 
       for (const row of allRows) {
         if (row.kind === 'interface') {
           currentInterfaceExpanded = expanded.has(row.key);
-          result.push(row);
+          basicTreeResult.push(row);
         } else if (row.kind === 'day' && currentInterfaceExpanded) {
-          result.push(row);
+          basicTreeResult.push(row);
         }
       }
 
-      return result;
+      return basicTreeResult;
     }
 
     // Filter to only show the searched interface (prototype pattern)
