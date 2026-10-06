@@ -29,7 +29,14 @@ import {
   MessageButtonType,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
-import { RuleBuilderMode, RuleMessages, RULE_EVENT_OPTIONS, RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import {
+  RuleBuilderMode,
+  RuleMessages,
+  RULE_EVENT_ON_LOAD_CHANGE,
+  RULE_EVENT_ON_SAVE,
+  RULE_EVENT_OPTIONS,
+  RulesTabService,
+} from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RulesTabTestIds } from './rules-tab.testids';
 
@@ -311,7 +318,12 @@ export class RulesTabComponent
     return keyed[GRID_ROW_KEY];
   }
 
-  /** FormArray index of a row. The grid hands back the FormGroup itself. */
+  /** FormArray index of a row. The grid hands back the FormGroup itself.
+   *
+   * Cell templates must resolve their row through this, **never** `cell.rowIndex`: with
+   * `rowRenderingMode="virtual"` DevExtreme's `rowIndex` counts from the first *rendered* row, so once the
+   * list scrolls past its initial window it points at a different rule. Indexing `rulesArray` with it made
+   * a new rule's Apply Rule write land on an existing rule (AB#1769602). */
   public indexOf(row: FormGroup | null | undefined): number {
     return row ? this.rulesArray?.controls?.indexOf(row) ?? -1 : -1;
   }
@@ -613,7 +625,7 @@ export class RulesTabComponent
     // Adding a fresh rule is not a blocked situation, so clear the error surface: the new empty row must
     // NOT show its `Rule Name` required error on sight (it renders only after a block or a save attempt).
     this.blockedRowErrors = false;
-    const group = this.rulesTabService.buildNewRuleGroup();
+    const group = this.rulesTabService.buildNewRuleGroup(this.defaultEventTypeForNewRule());
     this.rulesTabService.addDuplicateNameValidator(group, this.rulesArray);
     if (key === 'AddTop') {
       this.rulesArray.insert(0, group);
@@ -639,6 +651,16 @@ export class RulesTabComponent
     this.detectChanges();
     this.syncGridSelection();
     this.scrollSelectedRowIntoView();
+  }
+
+  /** A new rule inherits `On Save` when every existing rule is `On Save` (an On Save study), otherwise the
+   * `On Load/Change` default — so the new rule's action domain matches the study it is added to
+   * (AB#1769602, confirmed decision; legacy itself leaves the cell blank). */
+  private defaultEventTypeForNewRule(): string {
+    const rules = (this.rulesArray?.controls ?? []) as FormGroup[];
+    return rules.length && rules.every((r) => r.get('EventType')?.value === RULE_EVENT_ON_SAVE)
+      ? RULE_EVENT_ON_SAVE
+      : RULE_EVENT_ON_LOAD_CHANGE;
   }
 
   public onRowMenuSelected(key: string | number, row: FormGroup): void {
@@ -927,7 +949,7 @@ export class RulesTabComponent
 
     const action = (row.get('Actions') as FormArray)?.at(0)?.get('Action')?.value;
     if (this.rulesTabService.applyAlwaysConflictsWithAction(checked, action)) {
-      this.revertApplyAlways(row, index);
+      this.revertApplyAlways(row);
       this.openMessage('Apply Always', RuleMessages.applyAlwaysVsPreventSave, MessageIcon.warning);
       this.detectChanges();
       return;
@@ -950,7 +972,7 @@ export class RulesTabComponent
           if (this.messageRef?.content?.value === 'OK') {
             this.commitApplyAlwaysOn(row);
           } else {
-            this.revertApplyAlways(row, index);
+            this.revertApplyAlways(row);
             this.detectChanges();
           }
         });
@@ -975,10 +997,15 @@ export class RulesTabComponent
    * is unbound (`[value]`) and the user's click already flipped its visual state, but the model never
    * left `false`, so re-setting `false` is a no-op the `[value]` binding won't re-push. Repaint the row so
    * DevExtreme recreates the cell and the fresh `sympl-check-box` initialises unchecked from `[value]`. */
-  private revertApplyAlways(row: FormGroup, index: number): void {
+  private revertApplyAlways(row: FormGroup): void {
     row.get('ApplyAlways')?.setValue(false);
     this.markRowsChanged();
-    this.grid?.instance?.repaintRows?.([index]);
+    // `repaintRows` takes a *rendered*-row index, not a FormArray index — under virtual row rendering the
+    // two differ by the grid's row offset (AB#1769602), so resolve it from the row's key.
+    const visibleIndex = this.grid?.instance?.getRowIndexByKey?.(this.rowKey(row)) ?? -1;
+    if (visibleIndex >= 0) {
+      this.grid.instance.repaintRows([visibleIndex]);
+    }
   }
 
   /** Revalidates all rule names on blur so that fixing a duplicate clears the error on both
