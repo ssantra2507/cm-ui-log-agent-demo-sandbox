@@ -25,9 +25,9 @@
   (and the grid inside the Files pane) consistently fill the tab from the very first paint.
 -->
 <!--
-  AB#1770867 (Issue 3): the app-wide loading convention (user-definition-list.component.html:1 and ~50 other
-  top-level components) is this `ngx-spinner`, driven by `NgxSpinnerService.show()`/`.hide()` — not PrimeNG's
-  own bare `[loading]` overlay, which is what this tab used to render (the plain purple ring the bug reported).
+  AB#1770867 (Issue 3): the app-wide loading convention used by ~50 top-level components is this
+  `ngx-spinner`, driven by `NgxSpinnerService.show()`/`.hide()` — not PrimeNG's own bare `[loading]`
+  overlay, which is what this tab used to render (the plain purple ring the bug reported).
 -->
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 

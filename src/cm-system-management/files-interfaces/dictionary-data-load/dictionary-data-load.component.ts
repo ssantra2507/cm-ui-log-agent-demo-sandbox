@@ -76,7 +76,7 @@ export class DictionaryDataLoadComponent extends CleanUpComponent implements OnI
 
   private loadDictionaries(): void {
     this.isLoading = true;
-    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getFileLoadDictionaries().subscribe({
       next: (dictionaries) => {

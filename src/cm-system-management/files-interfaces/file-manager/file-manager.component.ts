@@ -512,7 +512,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
   private loadFolders(): void {
     this.foldersLoading = true;
-    // AB#1770867 (Issue 3): the app-wide loading indicator, matching user-definition-list.component.ts.
+    // AB#1770867 (Issue 3): the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getFileManagerFolders().subscribe({
       next: (folders) => {
@@ -651,7 +651,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
 
     this.isLoading = true;
-    // AB#1770867 (Issue 3): the app-wide loading indicator, matching user-definition-list.component.ts —
+    // AB#1770867 (Issue 3): the app-wide loading indicator (ngx-spinner / NgxSpinnerService) —
     // replaces the bare PrimeNG `[loading]` overlay this grid used to render.
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // Legacy blanks the strip at the top of LoadFiles (:1005), so a stale line does not linger over a

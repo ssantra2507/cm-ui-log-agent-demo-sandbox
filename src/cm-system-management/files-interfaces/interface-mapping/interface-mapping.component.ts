@@ -495,7 +495,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   /** Load all facilities from Facility_501 dictionary for the left-panel list. */
   private loadFacilities(): void {
     this.isLoading = true;
-    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     // Use the facilityDictionary property which is already set to DictionaryEnum.Facility ('Facility_501')
@@ -967,7 +967,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     const directoryOID = this.directoryOID;
 
     this.isLoading = true;
-    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService.getInterfaceMappingCodes(facilityOID, directoryOID).subscribe({
@@ -1010,7 +1010,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   private loadMappings(facilityOID: number, directoryOID: number, midicNum: number, silent = false): void {
     if (!silent) {
       this.isLoading = true;
-      // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+      // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
       this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     }
 
@@ -1272,7 +1272,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
 
     this.isSaving = true;
-    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService
@@ -1346,7 +1346,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
 
     this.isSaving = true;
-    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService
