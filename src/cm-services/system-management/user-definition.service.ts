@@ -294,19 +294,21 @@ export class UserDefinitionService {
   private static readonly SORT_COLUMN_INDEX: Record<'Name' | 'Code', number> = { Code: 1, Name: 2 };
 
   /**
-   * Server-side paginated search for the User Definition List View — the same dictionary/filter
-   * `getLookup(Users)` uses (`UserDefn_2006` / `UserDefnCheckProduct`), but through
-   * `core/dictionarylookup` instead of `UserDefinition/lookup/Users`: that endpoint always sends
-   * `MaxToReturn = 9999` with no `PageSize`, so it can only ever return everything in one call (see
-   * `UserDefinitionController.cs:GetLookup`). `DictionaryService.getDictionary(..., paging: true)` sets
-   * `PageSize` from the site's configured default, which is what makes the Cache side actually page and
-   * hand back a `WorkID` {@link pageUsers} can walk with Next/Previous.
+   * Server-side paginated search over `UserDefn_2006`, shared by both the User Definition and Role
+   * Definition list views — same dictionary, same request shape, only `Filter` differs
+   * (`UserDefnCheckProduct` vs `UserDefnActiveRoles`, the same split `getLookup`'s `ResolveLookup`
+   * already draws for `Users`/`Roles`). Through `core/dictionarylookup` instead of
+   * `UserDefinition/lookup/{lookup}`: that endpoint always sends `MaxToReturn = 9999` with no `PageSize`,
+   * so it can only ever return everything in one call (see `UserDefinitionController.cs:GetLookup`).
+   * `DictionaryService.getDictionary(..., paging: true)` sets `PageSize` from the site's configured
+   * default, which is what makes the Cache side actually page and hand back a `WorkID`
+   * {@link pageUserDefnList} can walk with Next/Previous.
    *
    * `FunctionCode`/`ShowDeactivatedTerms` are passed explicitly because `core/dictionarylookup`
    * (`CoreController.DictionaryLookup`) does not default either one — unlike `GetLookup`, which already
    * hardcoded `FunctionCode = DP` server-side. Legacy's own `frmExpandedDLU` request for this exact
    * dictionary/filter sends both (`FunctionCode: DP`, `ShowDeactivatedTerms: true`); omitting them changes
-   * the actual row set `UserDefnCheckProduct` returns, not just its order.
+   * the actual row set the filter returns, not just its order.
    *
    * `UserOID`/`EpisodeOID`/`Fetch` are also on legacy's request. `LookupID` is deliberately **not**
    * sent — `CoreController.DictionaryLookup` already defaults it from `this.Token.SessionId` exactly the
@@ -320,20 +322,21 @@ export class UserDefinitionService {
    *
    * `sortField`/`sortOrder` are sent as `SortColumn`/`SortColumnDirection` so a grid-column-header click
    * re-sorts the whole result set server-side, not just whatever page happens to be loaded — matching
-   * legacy's own picker, where every sort change is a fresh `DictLookupExecute`. `pageUsers` below needs
-   * no equivalent parameter: Next/Previous walk the `WorkID` the Cache side already built *from* this
-   * call's sort, so the sort stays in effect across pages without being re-sent.
+   * legacy's own picker, where every sort change is a fresh `DictLookupExecute`. {@link pageUserDefnList}
+   * needs no equivalent parameter: Next/Previous walk the `WorkID` the Cache side already built *from*
+   * this call's sort, so the sort stays in effect across pages without being re-sent.
    */
-  searchUsers(
-    search: string = '',
-    sortField: 'Name' | 'Code' = 'Name',
-    sortOrder: 1 | -1 = 1
+  private searchUserDefn(
+    filter: DictFilter,
+    search: string,
+    sortField: 'Name' | 'Code',
+    sortOrder: 1 | -1
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
     return this.dictionaryService
       .getDictionary(
         Dictionary.UserDefn2006,
         {
-          Filter: DictFilter.UserDefnCheckProduct,
+          Filter: filter,
           // Legacy's own search box defaults to the literal text "?" and treats it as equivalent to
           // empty everywhere it actually filters (frmExpandedDLU.vb:1103, 1323) — but that unresolved
           // "?" is still what rides the very first request, before the user types anything.
@@ -353,8 +356,30 @@ export class UserDefinitionService {
       .pipe(map((response) => this.toPagedUsers(response)));
   }
 
-  /** Next/Previous page for the `WorkID` {@link searchUsers} returned. */
-  pageUsers(
+  /** User Definition List View — {@link searchUserDefn} with the `Users` filter. */
+  searchUsers(
+    search: string = '',
+    sortField: 'Name' | 'Code' = 'Name',
+    sortOrder: 1 | -1 = 1
+  ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
+    return this.searchUserDefn(DictFilter.UserDefnCheckProduct, search, sortField, sortOrder);
+  }
+
+  /** Role Definition List View — {@link searchUserDefn} with the `Roles` filter. */
+  searchRoles(
+    search: string = '',
+    sortField: 'Name' | 'Code' = 'Name',
+    sortOrder: 1 | -1 = 1
+  ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
+    return this.searchUserDefn(DictFilter.UserDefnActiveRoles, search, sortField, sortOrder);
+  }
+
+  /**
+   * Next/Previous page for the `WorkID` either {@link searchUsers} or {@link searchRoles} returned.
+   * One method for both: the `WorkID` cursor is Cache-side state from the original search (filter, sort,
+   * and all), so paging never needs to know which list it came from.
+   */
+  pageUserDefnList(
     direction: 'next' | 'previous',
     workID: number
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {

@@ -11,11 +11,14 @@ export const RoleDefinitionTestIds = {
   list: {
     root: 'role-definition-list',
     search: 'role-definition-list-search',
+    searchButton: 'role-definition-list-search-button',
     create: 'role-definition-list-create',
     table: 'role-definition-list-table',
     resultCount: 'role-definition-list-result-count',
     row: 'role-definition-list-row',
     duplicate: 'role-definition-list-duplicate',
+    prevPage: 'role-definition-list-prev-page',
+    nextPage: 'role-definition-list-next-page',
   },
   detail: {
     root: 'role-definition',

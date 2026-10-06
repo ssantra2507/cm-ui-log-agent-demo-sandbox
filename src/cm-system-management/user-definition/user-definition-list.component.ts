@@ -60,7 +60,7 @@ interface UserDefinitionListStorageEntity extends PillEntity {
  * sends `MaxToReturn = 9999` and has no `PageSize` — once, holding the entire dictionary client-side and
  * virtual-scrolling it. Legacy's own picker over this same dictionary (`frmExpandedDLU`) pages server-side
  * at 500 rows via `DictLookupNextPage`/`PreviousPage`, so this page now goes through
- * `UserDefinitionService.searchUsers`/`pageUsers`, which call the generic, already-paginated
+ * `UserDefinitionService.searchUsers`/`pageUserDefnList`, which call the generic, already-paginated
  * `core/dictionarylookup` + `core/dictionary/next|previous/{workId}` endpoints instead (the same ones
  * `DictLookupComponent`, the app's generic dictionary-lookup modal, already uses) — no WebAPI change
  * needed. The Search button commits a new server search (page 1); Prev/Next walk the committed search's
@@ -304,7 +304,7 @@ export class UserDefinitionListComponent
     }
 
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.subSink.sink = this.userDefinitionService.pageUsers(direction, workID).subscribe({
+    this.subSink.sink = this.userDefinitionService.pageUserDefnList(direction, workID).subscribe({
       next: ({ items, paging }) => {
         this.users.set(items);
         this.paging.set(paging);
