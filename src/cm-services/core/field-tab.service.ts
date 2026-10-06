@@ -258,11 +258,15 @@ export class FieldTabService {
    * objects only to an explicitly *empty* term (`OID: 0`), never to that initial empty object. So the
    * test is for a term that names something — `Name` as well as `OID`, since a lookup can hand back a
    * code-only term.
+   *
+   * Active rows only, as in legacy (`Focus/UserFormDefinition.vb` `FormDataSave`: the missing-source check
+   * sits inside `If objFocDefn.Criteria(iRow).Active = True`). A deactivated row is hidden from the grid,
+   * so failing it would block Save on a row the user cannot see (Bug 1765555).
    */
   private categoricalSourceFieldRequired(): ValidatorFn {
     return (control) => {
       const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
-      if (responseType !== constantSubTabs.categorical) {
+      if (responseType !== constantSubTabs.categorical || control?.parent?.get('Active')?.disabled || control?.parent?.get('Active')?.value === false) {
         return null;
       }
       const term = control?.value;

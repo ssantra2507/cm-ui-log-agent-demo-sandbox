@@ -45,6 +45,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rules-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
@@ -227,6 +228,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private readonly toastService = inject(ToastNotificationService);
   /** R-6: the rule-usage check before a row delete. */
+  private readonly rulesTabService = inject(RulesTabService);
+
+  /** `Copy fields from` also brings the source definition's rules across into the Rules tab's FormArray. */
   private readonly rulesTabService = inject(RulesTabService);
 
   /** Response-type options for a normal Form Definition. */
@@ -1238,6 +1242,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     } else {
       active?.enable({ emitEvent: false });
     }
+    // `categoricalSourceFieldRequired` skips an inactive row, but Angular re-runs a control's validators
+    // only when that control changes — so after a load (`patchValue` may set the term before `Active`) or
+    // an Active toggle (cascaded members included), the term has to be asked to recheck itself.
+    row.get('CategoricalSourceField')?.updateValueAndValidity({ emitEvent: false });
   }
 
   /**
@@ -1336,6 +1344,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         row.markAsTouched();
       }
     });
+  }
+
+  /**
+   * Whether any row has never been saved. The server returns every stored field with `Saved: true`;
+   * a row from `addRow()` keeps `populateFieldTable`'s `''`. `addRow()` deliberately leaves the form
+   * pristine, so this is what tells the shell's `Preview` that legacy's Save button would be enabled.
+   */
+  public hasUnsavedRows(): boolean {
+    return !!this.fieldsTab?.controls?.some((row) => { const ctrl = row.get('Saved'); return ctrl != null && ctrl.value !== true; });
   }
 
   /**
@@ -2221,19 +2238,33 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (definition) => {
-          this.appendCopiedFields((definition?.Criteria ?? []) as unknown as Record<string, unknown>[]);
-          this.spinner?.hide(FORM_DEFINITION_SPINNER);
+          // `finally`, not just the `error` handler: RxJS doesn't route a throw from inside `next` to
+          // `error`, so a failure while appending would otherwise leave the screen behind the overlay.
+          try {
+            const newIdBySourceId = this.appendCopiedFields(
+              (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
+            );
+            // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
+            this.rulesTabService.appendCopiedRules(
+              this.theForm?.get('rulesTab') as FormArray,
+              definition?.Rules ?? [],
+              newIdBySourceId
+            );
+          } finally {
+            this.spinner?.hide(FORM_DEFINITION_SPINNER);
+          }
         },
         error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
       });
   }
 
 
-  private appendCopiedFields(fields: Record<string, unknown>[]): void {
-    if (!fields.length) {
-      return;
-    }
+  /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
+  private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
     const newIdBySourceId = new Map<number, number>();
+    if (!fields.length) {
+      return newIdBySourceId;
+    }
     const copied: FormGroup[] = [];
 
     this.suppressRowEvents++;
@@ -2280,6 +2311,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.refreshDuplicateNames();
     this.publishTabValidity();
     this.markRowsChanged();
+    return newIdBySourceId;
   }
 
   /** Confirm, then remove the row and any rows that named it as their container. */

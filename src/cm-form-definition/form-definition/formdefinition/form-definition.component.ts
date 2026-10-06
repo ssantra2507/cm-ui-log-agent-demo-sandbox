@@ -1731,9 +1731,12 @@ export class FormDefinitionComponent
     // success path, and cleared on every early exit and error arm, so a failed save can never open a
     // stale preview. `true` = Save & continue: the designer must stay open behind the preview.
     //
-    // `invalid` is asked alongside `dirty` because the two come apart here: `addRow()` deliberately
-    // does not dirty the form (the new row is not an edit until the user names it), so a clean-but-
-    // invalid definition is one click away and used to sail straight past every gate.
+    // Legacy saves first only when there is something to save (`btnPreview_Click`:
+    // `If Not Me.IsReadOnly AndAlso btnSave.Enabled Then If FormDataSave() ...`); a clean definition
+    // previews as stored, even one an Angular-only rule now flags (Bug 1765555: definition 11014's
+    // CATEGORICAL rows without a source field). So `theForm.invalid` is not a reason to save. Unsaved
+    // rows are: `addRow()` deliberately does not dirty the form, so an added-but-unnamed row is caught by
+    // `hasUnsavedRows()` instead and still goes through the save gate.
     //
     // The pill's `isDirty` is asked as well because `theForm.dirty` does not survive a pill switch: the
     // restore path (`setFormFromSession` / `getDataFromStorage`) rebuilds the form with `setValue`, which
@@ -1742,7 +1745,8 @@ export class FormDefinitionComponent
     // cleared only by a successful save (`saveAndContinueMessage`), so without it an edited definition
     // switched away and back opened the preview against the server's pre-edit copy, unsaved.
     const pillDirty = !!this.openItemsService?.getItemProp(this.footerItemIndex, 'isDirty');
-    if (this.theForm?.dirty || pillDirty || this.theForm?.invalid || this.isNewFormSlot) {
+    const unsavedRows = !!this.fieldsTabComponent?.hasUnsavedRows?.();
+    if (this.theForm?.dirty || pillDirty || unsavedRows || this.isNewFormSlot) {
       this.saveForm(true, true);
       return;
     }

@@ -5074,6 +5074,80 @@ describe('FormDefinitionComponent', () => {
         expect(reveal).toHaveBeenCalled();
       });
 
+      /**
+       * Bug 1765555 (definition 11014): stored CATEGORICAL rows with no source field make `theForm` invalid
+       * on load. Legacy previews a clean definition without saving (`btnPreview_Click` saves only when
+       * `btnSave.Enabled`), so `invalid` alone must not route Preview into the save gate.
+       */
+      describe('save-first gate follows legacy (Bug 1765555)', () => {
+        const setFormState = (dirty: boolean, invalid: boolean): void => {
+          Object.defineProperty(component.theForm, 'dirty', { value: dirty, configurable: true });
+          Object.defineProperty(component.theForm, 'invalid', { value: invalid, configurable: true });
+        };
+
+        beforeEach(() => {
+          component.isInquiryMode = false;
+          component.formOID = 10;
+        });
+
+        it('reveals a clean stored definition even when a stored row fails validation', () => {
+          setFormState(false, true);
+          component.fieldsTabComponent = {
+            hasBlockingOpenPanel: () => false,
+            hasUnsavedRows: () => false,
+          } as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).not.toHaveBeenCalled();
+          expect(reveal).toHaveBeenCalled();
+        });
+
+        it('saves first when the Fields tab holds a never-saved row on a pristine form', () => {
+          setFormState(false, true);
+          component.fieldsTabComponent = {
+            hasBlockingOpenPanel: () => false,
+            hasUnsavedRows: () => true,
+          } as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).toHaveBeenCalledWith(true, true);
+          expect(reveal).not.toHaveBeenCalled();
+        });
+
+        it('saves first when the form is dirty, whatever the rows say', () => {
+          setFormState(true, false);
+          component.fieldsTabComponent = {
+            hasBlockingOpenPanel: () => false,
+            hasUnsavedRows: () => false,
+          } as never;
+          const save = spyOn(component, 'saveForm');
+          component.onPreview();
+          expect(save).toHaveBeenCalledWith(true, true);
+        });
+
+        it('reveals when the Fields tab is not mounted (no hasUnsavedRows to ask)', () => {
+          setFormState(false, true);
+          component.fieldsTabComponent = undefined as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).not.toHaveBeenCalled();
+          expect(reveal).toHaveBeenCalled();
+        });
+
+        it('reveals when the Fields tab predates hasUnsavedRows', () => {
+          setFormState(false, false);
+          component.fieldsTabComponent = { hasBlockingOpenPanel: () => false } as never;
+          const save = spyOn(component, 'saveForm');
+          const reveal = spyOn(component as any, 'revealPreview');
+          component.onPreview();
+          expect(save).not.toHaveBeenCalled();
+          expect(reveal).toHaveBeenCalled();
+        });
+      });
+
       it('refreshes an already-open preview rather than stacking another', () => {
         const refresh = jasmine.createSpy('refresh');
         component['previewRef'] = { content: { refresh }, hide: () => {} } as never;

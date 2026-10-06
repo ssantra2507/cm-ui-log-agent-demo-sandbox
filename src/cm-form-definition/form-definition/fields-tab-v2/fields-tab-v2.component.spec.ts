@@ -1,10 +1,10 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, config as rxjsConfig, of } from 'rxjs';
 
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
@@ -15,6 +15,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
@@ -412,6 +413,35 @@ describe('FieldsTabV2Component', () => {
         component.fieldsTab.at(1).get('FieldID')?.value,
       );
       expect(component.hasNoFields()).toBeFalse();
+    });
+
+    it('copies the chosen definition’s rules into the Rules tab, re-pointed at the copied fields', () => {
+      const rulesTab = new FormArray<FormGroup>([]);
+      component.theForm.addControl('rulesTab', rulesTab);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [{ Criteria: 'Source A', FieldID: 11 }],
+          Rules: [
+            {
+              Name: 'Copied rule',
+              RootCondition: { Conditions: [{ FieldID: 11, FieldTerm: { OID: 11, Name: 'Source A' } }] },
+              Actions: [{ FieldIDs: [{ OID: 11, Name: 'Source A' }] }],
+            },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      const newFieldId = component.fieldsTab.at(0).get('FieldID')?.value;
+      expect(newFieldId).not.toBe(11);
+      expect(rulesTab.length).toBe(1);
+      const rule = rulesTab.at(0).getRawValue();
+      expect(rule.Name).toBe('Copied rule');
+      expect(rule.RootCondition.Conditions[0].FieldID).toBe(newFieldId);
+      expect(rule.Actions[0].FieldIDs[0].OID).toBe(newFieldId);
     });
 
     it('repoints a copied member at its copied container, not at the source FieldID', () => {
@@ -4070,6 +4100,31 @@ describe('FieldsTabV2Component', () => {
 
       expect(spinner.hide).toHaveBeenCalled();
     });
+
+    it('stops the spinner when appending the copied rules throws', fakeAsync(() => {
+      const formDefinitionService = TestBed.inject(FormDefinitionService);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({ Criteria: [{ Criteria: 'Source A', FieldID: 11 }], Rules: [{ Name: 'R' }] }) as never,
+      );
+      spyOn(TestBed.inject(RulesTabService), 'appendCopiedRules').and.throwError('boom');
+      modalService.show.and.returnValue({ content: { selectedData: [{ OID: 42 }] } } as never);
+      const spinner = TestBed.inject(NgxSpinnerService);
+      // RxJS reports a throw from `next` on a later timer tick, reading `config.onUnhandledError` only
+      // then — so capture it and `flush()` before restoring, or it escapes into a later spec.
+      const unhandled = jasmine.createSpy('onUnhandledError');
+      const previous = rxjsConfig.onUnhandledError;
+      rxjsConfig.onUnhandledError = unhandled;
+      try {
+        component.openCopyFieldsLookup();
+        onHide.next();
+        flush();
+      } finally {
+        rxjsConfig.onUnhandledError = previous;
+      }
+
+      expect(spinner.hide).toHaveBeenCalled();
+      expect(unhandled).toHaveBeenCalled();
+    }));
   });
 
   describe('appended copies guard', () => {
@@ -4875,4 +4930,120 @@ describe('FieldsTabV2Component', () => {
       expect(setValue).not.toHaveBeenCalled();
     });
   });
+/**
+   * Bug 1765555: Preview on a clean, stored definition must not be forced through Save just because an
+   * Angular-only rule flags a stored row. The shell asks `hasUnsavedRows` instead of `theForm.invalid`.
+   */
+  describe('hasUnsavedRows (Preview gate, Bug 1765555)', () => {
+    const withSaved = (row: FormGroup, saved: unknown): FormGroup => {
+      row.addControl('Saved', new FormControl(saved));
+      return row;
+    };
+
+    it('is false when the definition has no rows', () => {
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is false when there is no fieldsTab array', () => {
+      component.theForm = new FormGroup({});
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is false when every row came back from the server as Saved', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: 'B', FieldID: 2 });
+      withSaved(a, true);
+      withSaved(b, true);
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is true when a row still carries the empty Saved from populateFieldTable', () => {
+      const [a, b] = seedRows({ Criteria: 'A', FieldID: 1 }, { Criteria: '', FieldID: 2 });
+      withSaved(a, true);
+      withSaved(b, '');
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+
+    it('does not count a row without a Saved control as unsaved', () => {
+      // Every real row is built by `populateFieldTable`, which always adds `Saved`; a row lacking the
+      // control is not evidence of an unsaved field, so it must not force Preview through Save.
+      seedRows({ Criteria: 'A', FieldID: 1 });
+      expect(component.hasUnsavedRows()).toBeFalse();
+    });
+
+    it('is true for an inactive unsaved row as well', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1, Active: false });
+      withSaved(row, false);
+      expect(component.hasUnsavedRows()).toBeTrue();
+    });
+  });
+
+  /**
+   * Bug 1765555: `categoricalSourceFieldRequired` skips an inactive row (legacy checks active rows only),
+   * so `applyActiveEnablement` must re-run it after a load or an Active toggle. The real validator lives on
+   * the service (field-tab.service.spec.ts); this one mirrors its Active dependency.
+   */
+  describe('categorical source recheck on Active (Bug 1765555)', () => {
+    const activeOnlyRequired = (control: AbstractControl) =>
+      control?.parent?.get('Active')?.value === false || control?.value?.Name ? null : { required: true };
+
+    const withSource = (row: FormGroup): FormControl => {
+      const source = new FormControl({ OID: 0, Name: '', Code: '' }, activeOnlyRequired);
+      row.addControl('CategoricalSourceField', source);
+      return source;
+    };
+
+    it('clears a stale error once the row is known to be inactive', () => {
+      const [row] = seedRows({ Criteria: 'Cat', FieldID: 1 });
+      const source = withSource(row);
+      expect(source.invalid).toBeTrue();
+      row.get('Active')?.setValue(false, { emitEvent: false });
+      expect(source.invalid).withContext('Angular does not recheck on a sibling change').toBeTrue();
+
+      component['applyActiveEnablement'](row, new Set());
+
+      expect(source.valid).toBeTrue();
+      expect(row.valid).toBeTrue();
+    });
+
+    it('re-raises the error when the row is reactivated through onActiveChange', () => {
+      const [row] = seedRows({ Criteria: 'Cat', FieldID: 1, Active: false });
+      const source = withSource(row);
+      component['applyActiveEnablement'](row, new Set());
+      expect(source.valid).toBeTrue();
+
+      component.onActiveChange(row, true);
+
+      expect(source.invalid).toBeTrue();
+      expect(component.fieldsTab.invalid).toBeTrue();
+    });
+
+    it('rechecks cascaded members when their container is deactivated', () => {
+      const [, child] = seedRows({ Criteria: 'Grid', FieldID: 1 }, { Criteria: 'Cat', FieldID: 2, MemberOf: 'Grid' });
+      const source = withSource(child);
+      expect(source.invalid).toBeTrue();
+      component['cascadeActiveValue']('Grid', false);
+      component['finishActiveChange']();
+      expect(child.get('Active')?.value).toBeFalse();
+      expect(source.valid).toBeTrue();
+    });
+
+    it('does not mark the row dirty or emit valueChanges while rechecking', () => {
+      const [row] = seedRows({ Criteria: 'Cat', FieldID: 1 });
+      const source = withSource(row);
+      // `seedRows` resyncs through `onActiveChange`, which marks the first row edited/dirty — reset so
+      // the assertion sees only what the recheck itself does.
+      row.markAsPristine();
+      const emitted = jasmine.createSpy('valueChanges');
+      source.valueChanges.subscribe(emitted);
+      component['applyActiveEnablement'](row, new Set());
+      expect(emitted).not.toHaveBeenCalled();
+      expect(row.dirty).toBeFalse();
+    });
+
+    it('is a no-op for a row without the control', () => {
+      const [row] = seedRows({ Criteria: 'A', FieldID: 1 });
+      expect(() => component['applyActiveEnablement'](row, new Set())).not.toThrow();
+    });
+  });
 });
+
