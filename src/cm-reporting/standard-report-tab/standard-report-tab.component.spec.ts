@@ -1749,6 +1749,43 @@ describe('StandardReportTabComponent', () => {
         const field = getFirstField(cfg);
         expect(field.fieldGroup[1].defaultValue).toEqual(rows);
       });
+
+      describe('data.getFocusOID / data.getFocusName — read live off the Focus control', () => {
+        const dataOf = (field: ExtendedFormlyFieldConfig) => (field.fieldGroup[1] as ExtendedFormlyFieldConfig).data;
+
+        it('read the OID and Name off the currently-selected Focus', () => {
+          const cfg = applyOne(makeField({ fieldType: 'ProcessFocusLookup', label: 'Focus ID:' }));
+          const field = getFirstField(cfg);
+          component.criteriaForm.addControl(
+            component.fkey(FOCUS_FIELD_ID.focus),
+            new UntypedFormControl({ OID: 4021, Name: 'FALLS', Code: '' })
+          );
+
+          expect(dataOf(field).getFocusOID()).toBe(4021);
+          // Regression: getFocusName previously dropped off this data block (lost on a merge),
+          // which the ProcessFocusMultiselect "does not exist in <FocusName> process." message
+          // silently fell back to '' for via its own optional chaining — no error, just a blank
+          // name in the toast. Covering it so a repeat drop fails loudly here instead.
+          expect(dataOf(field).getFocusName()).toBe('FALLS');
+        });
+
+        it('return 0 / empty string when no Focus is selected yet', () => {
+          const cfg = applyOne(makeField({ fieldType: 'ProcessFocusLookup', label: 'Focus ID:' }));
+          const field = getFirstField(cfg);
+          component.criteriaForm.addControl(component.fkey(FOCUS_FIELD_ID.focus), new UntypedFormControl(null));
+
+          expect(dataOf(field).getFocusOID()).toBe(0);
+          expect(dataOf(field).getFocusName()).toBe('');
+        });
+
+        it('return 0 / empty string when the Focus control does not exist at all', () => {
+          const cfg = applyOne(makeField({ fieldType: 'ProcessFocusLookup', label: 'Focus ID:' }));
+          const field = getFirstField(cfg);
+
+          expect(dataOf(field).getFocusOID()).toBe(0);
+          expect(dataOf(field).getFocusName()).toBe('');
+        });
+      });
     });
 
     describe('EncounterMultiselect / PatientMultiselect — defaultRows passthrough', () => {
