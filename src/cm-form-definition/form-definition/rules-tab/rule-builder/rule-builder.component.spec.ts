@@ -3,7 +3,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Component, Input } from '@angular/core';
 import { RuleBuilderComponent } from './rule-builder.component';
-import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RuleMessages, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -657,6 +657,32 @@ describe('RuleBuilderComponent', () => {
   // =========================================================================
   // onAddCondition
   // =========================================================================
+
+  describe('clearing the "At least one Condition" banner on add', () => {
+    beforeEach(() => {
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ Name: 'R1', conditions: [] });
+      spyOn<any>(component, 'conditionsBlocked').and.returnValue(false);
+    });
+
+    it('should clear it when a condition is added', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should clear it when a grouping is added', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.onAddGrouping();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should keep any other banner message', () => {
+      (component as any).blockMessage = RuleMessages.condFieldMandatoryDelete;
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe(RuleMessages.condFieldMandatoryDelete);
+    });
+  });
 
   describe('onAddCondition', () => {
     it('should do nothing when readOnly is true', () => {

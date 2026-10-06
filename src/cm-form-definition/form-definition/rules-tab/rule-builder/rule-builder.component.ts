@@ -184,6 +184,7 @@ export class RuleBuilderComponent implements OnChanges {
       return;
     }
     this.rootConditions?.push(this.rulesTabService.buildConditionGroup());
+    this.clearAtLeastOneConditionBanner();
     this.rootCondition?.markAsDirty();
     this.treeChanged.emit();
   }
@@ -203,8 +204,19 @@ export class RuleBuilderComponent implements OnChanges {
     const group = this.rulesTabService.buildGroupCondition(existingGroups);
     (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
     conditions.push(group);
+    this.clearAtLeastOneConditionBanner();
     this.rootCondition?.markAsDirty();
     this.treeChanged.emit();
+  }
+
+  /** A blocked Done on an empty rule leaves "At least one Condition is required" in the banner; adding the
+   * first condition or grouping resolves it, so drop it then rather than leaving it up until the next Done.
+   * Any other banner message (e.g. an empty grouping) isn't fixed by an add and stays. */
+  private clearAtLeastOneConditionBanner(): void {
+    const ruleName = (this.rule?.get('Name')?.value as string) || '';
+    if (this.blockMessage === RuleMessages.atLeastOneCondition(ruleName)) {
+      this.blockMessage = '';
+    }
   }
 
   /** Clicking anywhere in the view-mode logic area opens Edit, the same as the header Edit button.
