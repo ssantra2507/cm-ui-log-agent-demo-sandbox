@@ -40,6 +40,11 @@
           Search is a committed action now, not instant-on-type: `onSearch` only tracks what is typed
           (`searchInput`), and the server-side search (page 1) only runs from the Search button or Enter
           — see the class doc's "Server-side paged" note for why.
+
+          `(search)`, not `(keydown.enter)`: the component's own `onKeyDownHandler` (sympl-search-box.js
+          :200-206) calls `event.stopPropagation()` on Enter before any host-level `keydown` listener
+          ever sees it, so a bound `(keydown.enter)` on the host silently never fires. `search` is the
+          output the component emits itself in that same handler.
         -->
         <div class="user-definition-list__search-wrapper">
           <sympl-search-box
@@ -49,7 +54,7 @@
             placeholder="Search by name or user ID"
             [value]="searchInput()"
             (symplvalue)="onSearch($event)"
-            (keydown.enter)="onSearchSubmit()"
+            (search)="onSearchSubmit()"
             [attr.data-testid]="testIds.search"
           ></sympl-search-box>
           <i class="si-search si-xs user-definition-list__search-icon" aria-hidden="true"></i>
