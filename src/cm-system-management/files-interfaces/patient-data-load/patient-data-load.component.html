@@ -9,6 +9,10 @@
   "Date Last Loaded" is shown in the upload modal (fetched on row click via PatLoadGetFilename),
   not in the grid — the value is only available after the user selects an interface.
 -->
+<!-- AB#1770867: the app-wide loading convention (user-definition-list.component.html:1), replacing a
+     bare `[loading]` overlay. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
 <div class="container-fluid no-padding">
   <div class="row mb-3">
     <div class="col-md-4">
@@ -28,7 +32,6 @@
     <div class="col-md-12">
       <p-table
         [value]="filteredInterfaces"
-        [loading]="isLoading"
         dataKey="OID"
         styleClass="p-datatable-sm patient-data-load-grid"
         [attr.data-testid]="'patient-data-interface-grid'"

@@ -5,6 +5,11 @@
   Master-detail layout: left side shows interfaces table, right side shows a slide-out panel with export
   form when an interface is selected via Edit button.
 -->
+<!-- AB#1770867: the app-wide loading convention (user-definition-list.component.html:1) for the
+     interfaces-list load. The export flow's own `isExporting`/`statusMessage` progress text is a
+     separate, longer-running polling status and is untouched. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
 <div class="outbound-interface-export-container">
   <!-- Disclaimer row -->
   <div class="row mb-3">

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -32,7 +33,7 @@ import { FileLoadUploadModalComponent } from './upload-modal/file-load-upload-mo
   templateUrl: './dictionary-data-load.component.html',
   styleUrls: ['./dictionary-data-load.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DictionaryDataLoadComponent extends CleanUpComponent implements OnInit {
@@ -57,7 +58,8 @@ export class DictionaryDataLoadComponent extends CleanUpComponent implements OnI
 
   constructor(
     private systemManagerService: SystemManagerService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private spinnerService: NgxSpinnerService
   ) {
     super();
   }
@@ -66,16 +68,26 @@ export class DictionaryDataLoadComponent extends CleanUpComponent implements OnI
     this.loadDictionaries();
   }
 
+  override ngOnDestroy(): void {
+    // Guards against a stuck full-screen overlay if the tab is navigated away from mid-load.
+    this.spinnerService?.hide();
+    super.ngOnDestroy();
+  }
+
   private loadDictionaries(): void {
     this.isLoading = true;
+    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getFileLoadDictionaries().subscribe({
       next: (dictionaries) => {
         this.dictionaries = dictionaries ?? [];
         this.isLoading = false;
+        this.spinnerService?.hide();
       },
       error: () => {
         this.dictionaries = [];
         this.isLoading = false;
+        this.spinnerService?.hide();
       },
     });
   }

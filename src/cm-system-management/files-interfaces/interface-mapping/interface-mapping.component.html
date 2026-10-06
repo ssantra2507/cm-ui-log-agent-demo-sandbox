@@ -4,6 +4,10 @@
   Two-panel layout: left panel shows facilities list, right panel shows selected facility details +
   dictionary selector + mapping grid.
 -->
+<!-- AB#1770867: the app-wide loading convention (user-definition-list.component.html:1), replacing a
+     bare `[loading]` overlay on the mapping grid. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
 <div class="container-fluid no-padding">
   <div class="row">
     <!-- ============================= Left Panel: Facilities ============================= -->
@@ -113,13 +117,13 @@
               </div>
             </div>
 
-            <!-- Mapping grid — same p-table/[loading] overlay for both moments: isLoading while a
-                 dictionary's mappings are being fetched, isSaving while a save is in flight. -->
+            <!-- Mapping grid — loading state (isLoading while a dictionary's mappings are being
+                 fetched, isSaving while a save is in flight) now surfaces via the app-wide
+                 `ngx-spinner` above, not a `p-table`-local overlay (AB#1770867). -->
             <div class="row">
               <div class="col-md-12">
                 <p-table
                   [value]="mappings.controls"
-                  [loading]="isLoading || isSaving"
                   styleClass="p-datatable-sm interface-mapping-grid"
                   [attr.data-testid]="'interface-mapping-grid'"
                 >

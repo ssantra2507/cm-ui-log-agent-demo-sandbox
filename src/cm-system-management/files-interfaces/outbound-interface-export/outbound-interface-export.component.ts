@@ -5,6 +5,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { saveAs } from 'file-saver';
 import { TableModule } from 'primeng/table';
 import { forkJoin, interval } from 'rxjs';
@@ -242,7 +243,16 @@ const directoryInvalidCharactersValidator = (): ((control: AbstractControl) => V
   templateUrl: './outbound-interface-export.component.html',
   styleUrls: ['./outbound-interface-export.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, TooltipModule, AlloyFormsModule, CmCoreModule, TableModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    TooltipModule,
+    AlloyFormsModule,
+    CmCoreModule,
+    TableModule,
+    NgxSpinnerModule,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class OutboundInterfaceExportComponent extends CleanUpComponent implements OnInit {
@@ -364,9 +374,16 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
   constructor(
     private systemManagerService: SystemManagerService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private spinnerService: NgxSpinnerService
   ) {
     super();
+  }
+
+  override ngOnDestroy(): void {
+    // AB#1770867: guards against a stuck full-screen overlay if the tab is navigated away from mid-load.
+    this.spinnerService?.hide();
+    super.ngOnDestroy();
   }
 
   ngOnInit(): void {
@@ -446,15 +463,19 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
   private loadInterfaces(): void {
     this.isLoading = true;
+    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService.getOutboundInterfaces().subscribe({
       next: (items) => {
         this.isLoading = false;
+        this.spinnerService?.hide();
         this.interfaces = items ?? [];
         this.interfaceOptions = this.interfaces.map((item) => ({ key: item.Name, text: item.Name }));
       },
       error: () => {
         this.isLoading = false;
+        this.spinnerService?.hide();
         this.showMessage(OUTBOUND_EXPORT_MESSAGES.interfacesFailed, MessageIcon.error);
       },
     });

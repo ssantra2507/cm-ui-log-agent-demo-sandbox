@@ -13,6 +13,7 @@ import {
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
 import { Subscription } from 'rxjs';
 import { take } from 'rxjs/operators';
@@ -270,6 +271,7 @@ const duplicateHisCodeValidator = (): ((control: AbstractControl) => ValidationE
     AlloyFormsModule,
     CmCoreModule,
     SelectFirstInvalidDirective,
+    NgxSpinnerModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -361,7 +363,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     private dictionaryService: DictionaryService,
     private modalService: BsModalService,
     private sessionStorage: SessionStorageService,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private spinnerService: NgxSpinnerService
   ) {
     super();
   }
@@ -387,6 +390,9 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
 
   /** Persists on-screen state for a pill switch to restore; clears it instead on a real close. */
   override ngOnDestroy(): void {
+    // AB#1770867: guards against a stuck full-screen overlay if the tab is navigated away from mid-load.
+    this.spinnerService?.hide();
+
     if (this.pillClosing) {
       this.sessionStorage.removeItem(LAST_PAIR_STORAGE_KEY);
       this.sessionStorage.removeItem(FACILITY_STATE_CACHE_STORAGE_KEY);
@@ -489,6 +495,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   /** Load all facilities from Facility_501 dictionary for the left-panel list. */
   private loadFacilities(): void {
     this.isLoading = true;
+    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     // Use the facilityDictionary property which is already set to DictionaryEnum.Facility ('Facility_501')
     const facilityDict = this.facilityDictionary as Dictionary;
@@ -496,6 +504,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     this.subSink.sink = this.dictionaryService.getDictionaries([facilityDict]).subscribe({
       next: (results) => {
         this.isLoading = false;
+        this.spinnerService?.hide();
         const facilityData = results?.[0];
         const dictResults = facilityData?.Results?.Results;
         const dictArray = dictResults?.Dict;
@@ -517,6 +526,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       },
       error: () => {
         this.isLoading = false;
+        this.spinnerService?.hide();
         this.facilities = [];
       },
     });
@@ -957,10 +967,13 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     const directoryOID = this.directoryOID;
 
     this.isLoading = true;
+    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService.getInterfaceMappingCodes(facilityOID, directoryOID).subscribe({
       next: (codes) => {
         this.isLoading = false;
+        this.spinnerService?.hide();
 
         if (facilityOID !== this.facilityOID || directoryOID !== this.directoryOID) {
           return;
@@ -984,6 +997,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       },
       error: () => {
         this.isLoading = false;
+        this.spinnerService?.hide();
         this.showMessage(INTERFACE_MAPPING_MESSAGES.loadFailed, MessageIcon.error);
       },
     });
@@ -996,12 +1010,15 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
   private loadMappings(facilityOID: number, directoryOID: number, midicNum: number, silent = false): void {
     if (!silent) {
       this.isLoading = true;
+      // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+      this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     }
 
     this.subSink.sink = this.systemManagerService.getInterfaceDictMappings(facilityOID, midicNum).subscribe({
       next: (list) => {
         if (!silent) {
           this.isLoading = false;
+          this.spinnerService?.hide();
         }
 
         if (facilityOID !== this.facilityOID || directoryOID !== this.directoryOID) {
@@ -1013,6 +1030,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       error: () => {
         if (!silent) {
           this.isLoading = false;
+          this.spinnerService?.hide();
         }
         // Only show error modal if not a background reload
         if (!silent) {
@@ -1254,6 +1272,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
 
     this.isSaving = true;
+    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService
       .saveInterfaceDictMappings({
@@ -1265,6 +1285,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       .subscribe({
         next: (result) => {
           this.isSaving = false;
+          this.spinnerService?.hide();
 
           if (!result?.OK) {
             this.showMessage(result?.ErrorMessage || INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
@@ -1298,6 +1319,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
         },
         error: () => {
           this.isSaving = false;
+          this.spinnerService?.hide();
           this.showMessage(INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
           this.saveFailed.emit();
         },
@@ -1324,6 +1346,8 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
     }
 
     this.isSaving = true;
+    // AB#1770867: the app-wide loading indicator, matching user-definition-list.component.ts.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.subSink.sink = this.systemManagerService
       .saveInterfaceDictMappings({
@@ -1335,6 +1359,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
       .subscribe({
         next: (result) => {
           this.isSaving = false;
+          this.spinnerService?.hide();
 
           if (!result?.OK) {
             this.showMessage(result?.ErrorMessage || INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
@@ -1349,6 +1374,7 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
         },
         error: () => {
           this.isSaving = false;
+          this.spinnerService?.hide();
           this.showMessage(INTERFACE_MAPPING_MESSAGES.saveFailed, MessageIcon.error);
         },
       });

@@ -8,6 +8,10 @@
 
   There is deliberately no "Date Last Loaded" column — design decision D-2, no confirmed source.
 -->
+<!-- AB#1770867: the app-wide loading convention (user-definition-list.component.html:1), replacing a
+     bare `[loading]` overlay. -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
 <div class="container-fluid no-padding">
   <div class="row mb-3">
     <div class="col-md-4">
@@ -27,7 +31,6 @@
     <div class="col-md-12">
       <p-table
         [value]="filteredDictionaries"
-        [loading]="isLoading"
         dataKey="OID"
         styleClass="p-datatable-sm file-load-grid"
         [attr.data-testid]="'file-load-dictionary-grid'"
