@@ -484,6 +484,43 @@ describe('LogicBlockComponent', () => {
     });
   });
 
+  describe('operatorValue getter', () => {
+    it('should be null for the None sentinel (no condition picked)', () => {
+      component.condition = makeCondition({ Operator: RuleOperator.None });
+      expect(component.operatorValue).toBeNull();
+    });
+
+    it('should be null when the operator is empty', () => {
+      component.condition = makeCondition({ Operator: '' });
+      expect(component.operatorValue).toBeNull();
+    });
+
+    it('should pass a picked operator through', () => {
+      component.condition = makeCondition({ Operator: RuleOperator.Equal });
+      expect(component.operatorValue).toBe(RuleOperator.Equal);
+    });
+  });
+
+  describe('valueLabel getter', () => {
+    it('should read "Value" when comparing against a value', () => {
+      component.condition = makeCondition({ IsValue: true });
+      expect(component.valueLabel).toBe('Value');
+    });
+
+    it('should read "Field" when comparing against another field', () => {
+      component.condition = makeCondition({ IsValue: false });
+      expect(component.valueLabel).toBe('Field');
+    });
+
+    it('should pluralise for list operators', () => {
+      svc.operatorTakesList.and.returnValue(true);
+      component.condition = makeCondition({ IsValue: true });
+      expect(component.valueLabel).toBe('Values');
+      component.condition = makeCondition({ IsValue: false });
+      expect(component.valueLabel).toBe('Fields');
+    });
+  });
+
   describe('valueFieldName getter', () => {
     it('should return FieldTerm name first', () => {
       component.condition = makeCondition({ FieldTerm: { OID: 1, Code: '', Name: 'FT' } });
@@ -1393,8 +1430,19 @@ describe('LogicBlockComponent', () => {
       expect(ue.validator).toBeTruthy();
     });
 
-    it('should clear validators for other value kinds', () => {
+    it('should reject invalid Cache characters for the free-text kind', () => {
       svc.conditionValueKind.and.returnValue('text');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      component['syncValueValidators']();
+      const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
+      ue.setValue('a~b^c\\');
+      expect(ue.hasError('invalidCacheCharacters')).toBeTrue();
+      ue.setValue('plain text');
+      expect(ue.valid).toBeTrue();
+    });
+
+    it('should clear validators for other value kinds', () => {
+      svc.conditionValueKind.and.returnValue('date');
       component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
       const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
       ue.setValidators([() => ({ test: true })]);

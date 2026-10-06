@@ -1,6 +1,7 @@
 @use 'sass:list';
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
+@use '../dx-grid-scrollbar' as *;
 
 
 $active-row-outline: var(--alloy-comp-color-table-border-strong);
@@ -156,30 +157,9 @@ cm-app-fields-tab-v2 {
       overflow: visible;
     }
 
-    /**
-     * Hold the scrollbar at one width. DevExtreme tags its bars `dx-scrollbar-hoverable` and grows them
-     * 8px → 15px whenever the bar carries `dx-state-hover` or `dx-scrollable-scrollbar-active`
-     * (`dx.light.css`: `.dx-scrollbar-vertical.dx-scrollbar-hoverable.dx-scrollable-scrollbar-active, …
-     * .dx-state-hover, … .dx-state-hover .dx-scrollable-scroll { width: 15px }`). The active class is set
-     * on pointer-down on the bar and cleared only once the pointer both releases *and* leaves, so
-     * click-scrolling — drag the thumb, or click the track — leaves the bar sitting at the wider size, and
-     * the thumb visibly jumps sideways under the cursor mid-drag.
-     *
-     * Pinning the track and the thumb to the resting 8px keeps the hover/active *colour* change (separate
-     * rules on `.dx-scrollable-scroll-content`) and drops only the resize. Four classes deep here against
-     * DevExtreme's three, so no `!important` is needed.
-     */
-    .dx-scrollable-scrollbar.dx-scrollbar-hoverable {
-      &.dx-scrollbar-vertical,
-      &.dx-scrollbar-vertical .dx-scrollable-scroll {
-        width: 8px;
-      }
-
-      &.dx-scrollbar-horizontal,
-      &.dx-scrollbar-horizontal .dx-scrollable-scroll {
-        height: 8px;
-      }
-    }
+    // Scrollbars matched to the rule builder's (and the Rules tab grid). Also holds the bar at one width —
+    // no DevExtreme 8px -> 15px hover/active grow, which made the thumb jump sideways mid-drag.
+    @include dx-grid-scrollbar;
 
     /**
      * Top-aligned: each cell's `&__cell-main` box (below) is a fixed height and sits first, so it lands

@@ -529,8 +529,13 @@ export class RulesTabService {
       // No default Action for a new action group — the dropdown shows no default value and `required`
       // forces an explicit pick before save.
       Action: new FormControl(action?.Action ?? null, { validators: [Validators.required] }),
-      Message: new FormControl(action?.Message ?? '', { validators: [Validators.maxLength(240)] }),
-      Value: new FormControl(action?.Value ?? ''),
+      Message: new FormControl(action?.Message ?? '', {
+        validators: [Validators.maxLength(240), this.customValidators.noInvalidCacheCharacters()],
+      }),
+      // `Message` and Set Value's free-text `Value` are typed strings — Cache rejects `~`, `^` and `\`.
+      Value: new FormControl(action?.Value ?? '', {
+        validators: [this.customValidators.noInvalidCacheCharacters()],
+      }),
       FieldTerm: new FormControl(action?.FieldTerm ?? null),
       DictionaryTerm: new FormControl(action?.DictionaryTerm ?? null),
       Dictionary: new FormControl(action?.Dictionary ?? null),
@@ -713,10 +718,22 @@ export class RulesTabService {
       Active: !!row?.Active,
       ApplyAlways: !!row?.ApplyAlways,
       SystemRule: !!row?.SystemRule,
-      RootCondition: this.toConditionDto(row?.RootCondition),
+      RootCondition: this.toRootConditionDto(row?.RootCondition),
       // Exactly one action on the wire, as legacy enforces.
       Actions: [this.toActionDto(row?.Actions?.[0])],
     };
+  }
+
+  /** D-16 — connectives are per junction, so the root's own `LogicalOperator` is derived from the
+   * **first** top-level connective (the operator on the second top-level condition), mirroring legacy's
+   * `bFoundFirstLogicalNode` guard (`UserFormDefinition.vb:15660`); `And` when there is no connective
+   * (`:15643-15645`). */
+  private toRootConditionDto(root): UserFormDefnRuleCondition {
+    const dto = this.toConditionDto(root);
+    if (dto) {
+      dto.LogicalOperator = dto.Conditions?.[1]?.LogicalOperator || LOGICAL_AND;
+    }
+    return dto;
   }
 
   private toConditionDto(condition): UserFormDefnRuleCondition {
@@ -1675,7 +1692,7 @@ export class RulesTabService {
   public getRowMenuItems(cloneDisabled: boolean, deleteDisabled: boolean): Array<{}> {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled: cloneDisabled,
@@ -1736,7 +1753,8 @@ export class RulesTabService {
   }
 
   /** Builds a new **group** node (`Operator = Group`) for a parent condition, named from how many groups
-   * the parent already has and inheriting the parent's connective. Deliberately **unseeded** — callers
+   * the parent already has. Its `LogicalOperator` is its own junction's connective (D-16), `And` by
+   * default. Deliberately **unseeded** — callers
    * that start a fresh group push an empty condition into it (so it can't be born failing the
    * "a group must have children" check), while `groupChildAt` wraps an existing child instead. Shared by
    * `logic-group` and the builder-level `Add grouping` button so a group is built one way everywhere. */
