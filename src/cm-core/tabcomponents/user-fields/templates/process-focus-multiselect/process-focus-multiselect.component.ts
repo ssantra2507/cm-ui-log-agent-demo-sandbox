@@ -4,6 +4,8 @@ import { EpisodeLUResultsEpisode } from 'projects/cm-midas-api';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocusService } from 'src/cm-services/core/focus.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { FocusReportOptionsService } from 'src/cm-reporting/focus-report-options/focus-report-options.service';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Row shape written to the FormArray — matches cm-dictionarymultr's convention
@@ -32,7 +34,12 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
   /** Shows the blank row's clear (x) button while it has typed text. */
   newInputHasValue = false;
 
-  constructor(private modalService: BsModalService, private focusService: FocusService) {
+  constructor(
+    private modalService: BsModalService,
+    private focusService: FocusService,
+    private toastService: ToastNotificationService,
+    private focusOptionsService: FocusReportOptionsService
+  ) {
     super();
   }
 
@@ -42,6 +49,10 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
 
   private getFocusOID(): number {
     return this.fieldData?.getFocusOID?.() ?? 0;
+  }
+
+  private getFocusName(): string {
+    return this.fieldData?.getFocusName?.() ?? '';
   }
 
   /** Opens cm-core-processlookup. With `replaceIndex` (search icon on a picked row) the picked
@@ -74,7 +85,23 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
         const label = [p.Fields?.[1], p.Fields?.[0]].filter((v) => !!v).join(' - ');
         return { Name: { OID: p.OID ?? 0, Name: label, Code: '' }, NameName: label };
       });
+    if (!added.length) {
+      this.reportDuplicate(picked, existing);
+      return;
+    }
     this.insertRows(added, replaceIndex);
+  }
+
+  /** Legacy's ProcessDuplicate (FocusRptOptions.vb:7091-7111) — GetProcessEpisode checks every
+   *  pick (typed or from the lookup modal) against the grid's other rows and shows "Focus -
+   *  <name> is a duplicate" rather than silently dropping it. addRows() already deduped
+   *  silently; this surfaces the message legacy shows instead of leaving the user guessing why
+   *  nothing happened. */
+  private reportDuplicate(picked: EpisodeLUResultsEpisode[], existing: ProcessFocusRow[]): void {
+    const duplicate = picked.find((p) => p.OID != null && existing.some((r) => r.Name.OID === p.OID));
+    if (!duplicate) return;
+    const dupRow = existing.find((r) => r.Name.OID === duplicate.OID);
+    this.toastService.ErrorToast(`Focus - ${dupRow?.NameName ?? ''} is a duplicate`);
   }
 
   removeRow(index: number): void {
@@ -85,8 +112,10 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
   }
 
   /** Resolves a typed Focus ID via the same lookup API/search the modal uses, then adds it
-   *  through addRows() so it's labeled the same way as a lookup pick. No match = revert the
-   *  input back to its real value (new row: just leave the typed text for the user to fix). */
+   *  through addRows() so it's labeled the same way as a lookup pick. No match = legacy's
+   *  Process-specific "Focus ID - <id> does not exist in <FocusName> process." message
+   *  (ProcessFocusEpisodeLookup.vb:2631, FindItemWithID — the FocusOID>0 branch, since Focus is
+   *  mandatory before this field is reachable), then revert the input back to its real value. */
   commitTypedEntry(rawValue: string, replaceIndex?: number, inputEl?: HTMLInputElement): void {
     const focusId = rawValue?.trim();
     if (!focusId) return;
@@ -97,6 +126,9 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
         // Confirm an exact ID match before adding a row.
         const matched = (response?.Episodes ?? []).filter((e) => e.Fields?.[0] === focusId);
         if (!matched.length) {
+          this.toastService.ErrorToast(
+            this.focusOptionsService.processFocusIdNotFoundMessage(focusId, this.getFocusName())
+          );
           this.revertRowInput(replaceIndex, inputEl);
           return;
         }
@@ -104,6 +136,9 @@ export class ProcessFocusMultiselectComponent extends FormlyBaseComponent {
         this.resetNewInput(replaceIndex);
       },
       error: () => {
+        this.toastService.ErrorToast(
+          this.focusOptionsService.processFocusIdNotFoundMessage(focusId, this.getFocusName())
+        );
         this.revertRowInput(replaceIndex, inputEl);
       },
     });
