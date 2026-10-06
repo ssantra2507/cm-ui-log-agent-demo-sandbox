@@ -323,10 +323,26 @@ export class RulesTabComponent
    * Cell templates must resolve their row through this, **never** `cell.rowIndex`: with
    * `rowRenderingMode="virtual"` DevExtreme's `rowIndex` counts from the first *rendered* row, so once the
    * list scrolls past its initial window it points at a different rule. Indexing `rulesArray` with it made
-   * a new rule's Apply Rule write land on an existing rule (AB#1769602). */
+   * a new rule's Apply Rule write land on an existing rule (AB#1769602).
+   *
+   * O(1) in the common case: every rendered cell calls this on each change-detection pass (lock state,
+   * disabled bindings), so a linear scan per call was O(rows²) per pass. The map is derived from `rows()`
+   * and so rebuilt on every structural change; a hit is still verified against the live FormArray, and a
+   * miss or stale hit (a mutation not yet followed by `markRowsChanged()`) falls back to the scan, so the
+   * result is always the row's true position. */
   public indexOf(row: FormGroup | null | undefined): number {
-    return row ? this.rulesArray?.controls?.indexOf(row) ?? -1 : -1;
+    if (!row) {
+      return -1;
+    }
+    const cached = this.rowIndexMap().get(row);
+    if (cached !== undefined && this.rulesArray?.at(cached) === row) {
+      return cached;
+    }
+    return this.rulesArray?.controls?.indexOf(row) ?? -1;
   }
+
+  /** FormGroup → FormArray index for {@link indexOf}, recomputed only when `rows()` is. */
+  private readonly rowIndexMap = computed(() => new Map(this.rows().map((row, index) => [row, index])));
 
   private markRowsChanged(): void {
     this.syncRowLockStates();

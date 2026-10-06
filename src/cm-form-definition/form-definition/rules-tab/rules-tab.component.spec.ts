@@ -352,6 +352,39 @@ describe('RulesTabComponent', () => {
       component.theForm = makeForm([makeRuleGroup()]);
       expect(component.indexOf(makeRuleGroup())).toBe(-1);
     });
+
+    it('should resolve rows from the cached map without scanning', () => {
+      const rows = [makeRuleGroup({ Name: 'R1' }), makeRuleGroup({ Name: 'R2' }), makeRuleGroup({ Name: 'R3' })];
+      component.theForm = makeForm(rows);
+      component['markRowsChanged']();
+      const scanSpy = spyOn(component.rulesArray.controls, 'indexOf').and.callThrough();
+
+      expect(component.indexOf(rows[2])).toBe(2);
+      expect(scanSpy).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to a scan when the array changed before the cache was refreshed', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      const r2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([r1, r2]);
+      component['markRowsChanged']();
+      expect(component.indexOf(r2)).toBe(1);
+
+      // Structural change with no markRowsChanged() yet — the cached index for r2 is now stale.
+      component.rulesArray.insert(0, makeRuleGroup({ Name: 'New' }));
+
+      expect(component.indexOf(r2)).toBe(2);
+      expect(component.indexOf(r1)).toBe(1);
+    });
+
+    it('should pick up rows added after the cache was built', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' })]);
+      component['markRowsChanged']();
+      const added = makeRuleGroup({ Name: 'R2' });
+      component.rulesArray.push(added);
+
+      expect(component.indexOf(added)).toBe(1);
+    });
   });
 
   // =========================================================================
