@@ -765,7 +765,10 @@ export class FocusReportOptionsService {
    *  mandatory before Angular's Process Focus ID field is reachable, so the FocusOID=0 variant at
    *  :2629, "Focus ID - <id> does not exist.", is dead code here and intentionally not ported). */
   processFocusIdNotFoundMessage(id: string, focusName: string): string {
-    return `Focus ID - ${id} does not exist in ${focusName} process.`;
+    if (focusName) {
+      return `Focus ID - ${id} does not exist in ${focusName} process.`;
+    }
+    return `Focus ID - ${id} does not exist.`;
   }
 
   /** Extracts the raw Focus ID from a row's current text — either the bare typed id, or, once a
