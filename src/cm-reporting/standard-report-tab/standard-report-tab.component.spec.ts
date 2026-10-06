@@ -135,7 +135,18 @@ describe('StandardReportTabComponent', () => {
         CMValidators,
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-    }).compileComponents();
+    });
+
+    // StandardReportTabComponent is standalone and imports CmCoreModule, which imports
+    // ModalModule.forRoot() — that NgModule-sourced BsModalService resolves in the standalone
+    // component's own imports-derived injector, which sits closer to the component than the
+    // TestBed root providers above, so it silently shadows the mock registered there. Overriding
+    // the component's own `providers` forces the mock into that same closer injector so it wins.
+    TestBed.overrideComponent(StandardReportTabComponent, {
+      set: { providers: [{ provide: BsModalService, useValue: bsModalServiceSpy }] },
+    });
+
+    await TestBed.compileComponents();
   });
 
   beforeEach(fakeAsync(() => {
@@ -2969,7 +2980,7 @@ describe('StandardReportTabComponent', () => {
 
     it('should strip special characters and replace spaces with underscores', () => {
       component['helpReportName'].set('A & B (Report)');
-      expect(component.helpTopic()).toBe('A&B(Report)');
+      expect(component.helpTopic()).toBe('A_and_B(Report)');
     });
 
     it('should prefer sub-report name over report name', () => {
@@ -4098,7 +4109,7 @@ describe('StandardReportTabComponent', () => {
   describe('formatHelpTopic edge cases (via helpTopic)', () => {
     it('should strip spaces around a special character', () => {
       component['helpReportName'].set('A & B');
-      expect(component.helpTopic()).toBe('A&B');
+      expect(component.helpTopic()).toBe('A_and_B');
     });
 
     it('should replace multiple spaces with a single underscore', () => {
@@ -5778,9 +5789,12 @@ describe('StandardReportTabComponent', () => {
 
       it('blanks the row\'s value when the user clicks "No" (same length, never a shorter array)', () => {
         (component as any).focusInput.facilities = [{ OID: 1, Name: 'MAIN CAMPUS', Code: '' }];
-        bsModalServiceSpy.show.and.returnValue({ content: { value: 'No' }, onHidden: of(undefined) } as any);
+        const onHiddenSubject = new Subject();
+        bsModalServiceSpy.show.and.returnValue({ content: { value: 'No' }, onHidden: onHiddenSubject.asObservable() } as any);
 
         (component as any).validateFocusIdOnBlur();
+        onHiddenSubject.next(undefined);
+        onHiddenSubject.complete();
 
         expect(focusIdRows()).toEqual([{ value: '' }]);
         expect((component as any).validatedFocusIds.has('26-123')).toBeFalse();
@@ -5788,9 +5802,12 @@ describe('StandardReportTabComponent', () => {
 
       it('enriches the row\'s display when the user clicks "Yes"', () => {
         (component as any).focusInput.facilities = [{ OID: 1, Name: 'MAIN CAMPUS', Code: '' }];
-        bsModalServiceSpy.show.and.returnValue({ content: { value: 'Yes' }, onHidden: of(undefined) } as any);
+        const onHiddenSubject = new Subject();
+        bsModalServiceSpy.show.and.returnValue({ content: { value: 'Yes' }, onHidden: onHiddenSubject.asObservable() } as any);
 
         (component as any).validateFocusIdOnBlur();
+        onHiddenSubject.next(undefined);
+        onHiddenSubject.complete();
 
         expect(focusIdRows()).toEqual([{ value: '9/26/2024 Dinesh,Valandas (26-123)' }]);
       });

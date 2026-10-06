@@ -2176,8 +2176,8 @@ export class StandardReportTabComponent implements OnInit {
   /** FocusDefnType for a FOCUS SUMMARY sub-report ("Encounter", "Patient", "Process"), or null
    *  when this isn't a focus report. Mirrors the name→type mapping in StdReports.vb:2332.
    */
-  private focusTypeForSubReport(raw: StdReport): FocusDefnType | null {
-    if (raw.Code?.trim().toUpperCase() !== 'FRR') return null;
+  private focusTypeForSubReport(raw: StdReport | null): FocusDefnType | null {
+    if (!raw || raw.Code?.trim().toUpperCase() !== 'FRR') return null;
     const name = (this.helpSubReportName() ?? '').toUpperCase();
     if (name.includes('PROCESS')) return FocusDefnType.Process;
     if (name.includes('PATIENT')) return FocusDefnType.Patient;
@@ -2419,6 +2419,27 @@ export class StandardReportTabComponent implements OnInit {
     const set = this.focusSet;
     const raw = this.rawStdReport;
     if (!focusInput || !set || !raw) return;
+
+    // Patient/Encounter ID picks are already resolved OIDs (no lookup needed) — only Focus ID
+    // needs the async resolve-then-compile path. Process/Entry has no "Selected By" toggle, so
+    // its Focus ID list is always the active filter there.
+    const isEntry = focusInput.reportType === FocusStdRptType.Entry;
+    const selectedBy = isEntry ? this.focusOptionsService.readSelectedBy(this.criteriaForm) : '';
+    const focusIdActive = isEntry && (focusInput.focusType === FocusDefnType.Process || selectedBy === SELECTED_BY.FocusID);
+
+    // For Process Focus, check if there's unvalidated text in the blank input field BEFORE checking mandatory
+    if (focusIdActive && focusInput.focusType === FocusDefnType.Process) {
+      const inputs = document.querySelectorAll('.process-focus-multiselect .row-input');
+      if (inputs.length) {
+        const blankInput = inputs[inputs.length - 1] as HTMLInputElement;
+        const pendingValue = blankInput?.value?.trim();
+        if (pendingValue) {
+          this.toastService.ErrorToast('Focus ID not found: ' + pendingValue);
+          return;
+        }
+      }
+    }
+
     const missing = this.focusOptionsService.firstMissingMandatory(this.criteriaForm, set);
     if (missing) {
       this.toastService.ErrorToast('Please fill all required fields');
@@ -2429,16 +2450,11 @@ export class StandardReportTabComponent implements OnInit {
       return;
     }
 
-    // Patient/Encounter ID picks are already resolved OIDs (no lookup needed) — only Focus ID
-    // needs the async resolve-then-compile path. Process/Entry has no "Selected By" toggle, so
-    // its Focus ID list is always the active filter there.
-    const isEntry = focusInput.reportType === FocusStdRptType.Entry;
-    const selectedBy = isEntry ? this.focusOptionsService.readSelectedBy(this.criteriaForm) : '';
-    const focusIdActive = isEntry && (focusInput.focusType === FocusDefnType.Process || selectedBy === SELECTED_BY.FocusID);
     if (!focusIdActive) {
       this.emitFocusCompile(focusInput, set, raw);
       return;
     }
+
     const focusIds = this.focusOptionsService.readFocusIds(this.criteriaForm);
     if (!focusIds.length) {
       this.emitFocusCompile(focusInput, set, raw);
