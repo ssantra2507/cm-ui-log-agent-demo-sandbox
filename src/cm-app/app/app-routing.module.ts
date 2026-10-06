@@ -167,6 +167,19 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    // Modify Patient Tracking List (STTL) is mounted TOP-LEVEL, not under `/worklist`, even though the
+    // component lives in `src/cm-worklist/`. `worklist-routing.module.ts:10` declares a bare
+    // single-segment `path: ':ItemIndex'` catch-all owned by `WorklistComponent`, which would swallow
+    // `/worklist/modify-patient-tracking` before this route could match it.
+    path: 'modify-patient-tracking',
+    loadChildren: () =>
+      import('src/cm-worklist/modify-patient-tracking/modify-patient-tracking-routing.module').then(
+        (m) => m.modifyPatientTrackingRoutes
+      ),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
     path: 'document-viewer',
     component: DocumentViewerComponent,
   },

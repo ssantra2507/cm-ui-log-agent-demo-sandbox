@@ -1,0 +1,688 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  OnInit,
+  computed,
+  signal,
+} from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { TableModule } from 'primeng/table';
+import { Subscription, filter, skip, take } from 'rxjs';
+import {
+  AccessLog,
+  AccessLogAction,
+  DictFilter,
+  DictTerm,
+  MidasFunctions,
+  ModifyPatientTracking,
+  ModifyPatientTrackingPatients,
+} from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FormFooterComponent } from 'src/cm-core/layout/form-footer/form-footer.component';
+import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  ModifyPatientTrackingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import {
+  MODIFY_PATIENT_TRACKING_MESSAGES,
+  ModifyPatientTrackingSortField,
+  ModifyPatientTrackingStorageEntity,
+} from './modify-patient-tracking.model';
+import { ModifyPatientTrackingTestIds } from './modify-patient-tracking.testids';
+
+/**
+ * Function > Worklist > Modify Patient Tracking List (`STTL`, legacy
+ * `SmarTrackWorklists/PatTrackMod.vb`). Maintains the patient membership of a Patient Tracking rule.
+ *
+ * Extends `ModuleComponent` (not `OpenComponent`) for dirty tracking, the Modify audit entry, the pill
+ * lifecycle and `cleanupPage(lockID)` — but, being patient-less, it does its own init rather than
+ * calling the patient-centric `beforeOnInit()`.
+ *
+ * THE ONE THING TO UNDERSTAND BEFORE CHANGING ANYTHING HERE: the server holds the pending edit.
+ * `load()` copies the rule's list into a per-session `^TPO` scratch and locks the rule's LFN in
+ * `MIDIC(136,<ruleOID>)`; `addPatient`/`removePatient` mutate that scratch; `save()` commits it and
+ * releases the lock; `cancel()` discards it. The grid is a MIRROR of server state, not the source of
+ * truth — which is why there is no `FormArray`, why the duplicate check is a server response rather
+ * than a client validator, and why every non-save exit path MUST `cancel()` + `cleanupPage(lockID)`.
+ */
+@Component({
+  selector: 'cm-app-modify-patient-tracking',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  // CmCoreModule rather than DictionaryComponent directly: `cm-dictionary` is `standalone: false`
+  // (dictionary.component.ts:26), as is `cm-core-patientlookup`, which this form opens via
+  // `modalService.show()` and therefore also needs declared in a loaded NgModule.
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    TableModule,
+    TooltipModule,
+    NgxSpinnerModule,
+    FormHeaderComponent,
+    FormFooterComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './modify-patient-tracking.component.html',
+  styleUrl: './modify-patient-tracking.component.scss',
+})
+export class ModifyPatientTrackingComponent
+  extends ModuleComponent<ModifyPatientTracking, ModifyPatientTrackingStorageEntity>
+  implements OnInit, OnDestroy
+{
+  readonly testIds = ModifyPatientTrackingTestIds;
+  readonly messages = MODIFY_PATIENT_TRACKING_MESSAGES;
+
+  /**
+   * Term set and filter read off the legacy source lines, NOT inferred from the field's label
+   * (CF-015). `ServerClasses.vb` also carries `PatientTrackingLists_78`, `PatientTrackingRules` and
+   * `PatientTrackingList` — three decoys whose names match this screen's domain far better than
+   * `SmarTrackRules_136` does. Binding any of them would save an OID that re-resolves blank.
+   * Source: `PatTrackMod.vb:116` (`dicRule.Dictionary`) and `:114` (`dicRule.DictFilter`).
+   *
+   * `[dictionary]` takes the enum's KEY, not its value: `CommonDictionaryComponent` resolves
+   * `dictionaryList[this.dictionary]` (`commondictionary.component.ts:562`) to produce `DictNum`, so
+   * passing `DictionaryEnum.SmarTrackRules` ('SmarTrackRules_136') indexes to `undefined`, `DictNum`
+   * is dropped from the `DictLookupParameters` body, and Cache fails the lookup with
+   * "Cache ServerMethod errored". Typed as `keyof typeof DictionaryEnum` so the key is still checked
+   * at compile time rather than being a bare string literal like the sibling screens use.
+   */
+  readonly ruleDictionary: keyof typeof DictionaryEnum = 'SmarTrackRules';
+  readonly ruleFilter = DictFilter.ModifyPatientTracking;
+
+  /**
+   * No `#define` for Modify Patient Tracking exists in `Midas.WebAPI/wwwroot/help/CareMgmt.h`.
+   * `cm-form-header` only calls `HelpService` when `helpDocumentKey` is set and `HelpService` opens
+   * the help *index* for a falsy topic, so an empty key is the deliberate placeholder the sibling
+   * screens use rather than a 404 on an invented topic. Open question Q9.
+   */
+  readonly helpDocumentKey = '';
+
+  /** The grid's rows — a plain signal, NOT a `FormArray`. The authoritative list is server-side in
+   *  `^TPO`; these rows are read-only display plus the `PatientOID` the Remove action needs (CF-016
+   *  does not apply — its absence here is the design, not an omission). */
+  readonly rows = signal<ModifyPatientTrackingPatients[]>([]);
+
+  /** Set once a rule's list has actually loaded. Needed SEPARATELY from `LockID` because
+   *  `theData.LockID === 0` is ALSO the before-any-rule-is-picked state — gating the lock
+   *  announcement on `LockID` alone fires a spurious "record is locked" message on an empty screen
+   *  (CF-024, and the form-specific twist the catalog entry cannot know). */
+  readonly ruleLoaded = signal(false);
+
+  readonly sortField = signal<ModifyPatientTrackingSortField>('Name');
+  readonly sortOrder = signal<1 | -1>(1);
+
+  /** Legacy `BtnToggle` (`PatTrackMod.vb:349-365`): disabled in read-only; otherwise enabled whenever
+   *  a rule is loaded. Deliberately NOT disabled on an empty list — legacy exempts Add by name
+   *  (`:357`), so an emptied rule can still be repopulated. A `computed()`, never a template getter. */
+  readonly canAddPatient = computed(() => this.ruleLoaded() && !this.inquiry());
+
+  /** Row `✕ Remove`. Same `IsReadOnly` branch; no permission component — `PatTrackMod.vb` contains
+   *  ZERO `HasFunctionSecurity` calls, so there is no per-button function code to gate on. Bound to
+   *  the button's `[disabled]` by hand: `theForm.disable()` cannot reach a button (CF-014). */
+  readonly canRemoveRow = computed(() => this.ruleLoaded() && !this.inquiry());
+
+  /** D-7, user-directed: the Rule field is disabled while there are unsaved changes (legacy instead
+   *  made it read-only PERMANENTLY after the first load, `:275`). Switching rules while clean must
+   *  `cancel()` the old scratch and release the old lock BEFORE loading the new rule. */
+  readonly ruleFieldDisabled = computed(() => this.formDirty() || this.inquiry());
+
+  /** Empty-state split (D-15). Before a rule is picked the body stays blank with NO message — a
+   *  "no records" line there reads as "this rule has no patients" when no rule has been chosen. */
+  readonly showEmptyMessage = computed(() => this.ruleLoaded() && this.rows().length === 0);
+
+  /**
+   * `isInquiryMode` and `theForm.dirty` are plain fields, not signals, so an `OnPush` template
+   * reading them through a `computed()` would never see a change. These two mirrors are written from
+   * every code path that mutates the underlying state, and the `computed()`s above read the mirrors.
+   */
+  private readonly inquiry = signal(false);
+  private readonly formDirty = signal(false);
+
+  /** At most one armed patient lookup at a time. `patientService.patientLookupDetails` is an
+   *  app-wide `BehaviorSubject`, so two live subscriptions both receive one selection. */
+  private lookupSubscription: Subscription;
+
+  /** Guards the `ngOnDestroy` safety-net discard so Save & close (which already released the lock
+   *  server-side) and Cancel (which went through `leavePage`) do not fire a second `cancel()`. */
+  private discarded = false;
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: FormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    protected toastService: ToastNotificationService,
+    private trackingService: ModifyPatientTrackingService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.ModifyPatientTrackingList,
+      helpService,
+      toastService
+    );
+
+    this.formName = 'ModifyPatientTracking';
+  }
+
+  /**
+   * The screen opens EMPTY — legacy's `Form_Load` fetches nothing (`PatTrackMod.vb:440-452`).
+   * Deliberately does NOT call `beforeOnInit()`: that path reads `PatientOID`/`EncounterOID` route
+   * params this route does not carry and fetches patient demographics this form has no use for.
+   */
+  public ngOnInit(): void {
+    this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.STTL;
+
+    // CF-030 — this template has no `<app-patheader>`, so stale patient context from a prior page
+    // would otherwise render the patient banner. Must run before any load.
+    this.patientService.clearPatient();
+
+    // theData exists from the start so `theData.LockID` is always a safe read (the base's
+    // `cleanupPage`/`leavePage` dereference it unguarded on some paths).
+    this.theData = { LockID: 0 } as ModifyPatientTracking;
+
+    const fromStorage = this.getOrInitializePill({
+      Name: this.messages.pageTitle,
+      Description: '',
+      Route: `/modify-patient-tracking/${this.functionCode}`,
+      // GetPillKey returns the bare code — ONE pill per session. Load-bearing, not cosmetic: the
+      // server-side ^TPO scratch is keyed by SessionID alone, so a second concurrent instance in one
+      // session would overwrite the first's staged edits.
+      componentKey: this.functionCode,
+    });
+
+    // CF-005 — subscribe on BOTH the fresh-launch and the restored-from-storage branch, or closing a
+    // RESTORED pill leaves the component mounted. `beforeOnInit()` would have done this; this form
+    // does not call it, so it is wired by hand.
+    this.subscribeToPillClose();
+
+    // Access-on-load, posted unconditionally on a fresh launch — matching the base's `!fromStorage`
+    // rule. Do NOT add an `OID !== 0` gate: this form has no record OID, so such a gate would
+    // suppress the Access entry entirely (CF-034).
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+
+    if (fromStorage) {
+      const stored = this.getStoredData();
+      if (stored?.SelectedRule?.OID) {
+        // Re-GET rather than restoring rows from storage: the ^TPO scratch did NOT survive the pill
+        // switch, so restored rows would be a stale mirror of nothing and no lock would be held.
+        this.theForm.get('Rule').setValue(stored.SelectedRule, { emitEvent: false });
+        this.loadRule(stored.SelectedRule.OID);
+      }
+    }
+  }
+
+  public override ngOnDestroy(): void {
+    this.lookupSubscription?.unsubscribe();
+    // Safety net for the exit paths that never reach `leavePage` — a mega-menu click to another form
+    // while the form is clean, or a browser close. `pageCleanup` is set by `cleanupPage`, so a
+    // Cancel/pill-X/Save & close that already released the lock is skipped here.
+    if (!this.discarded && !this.pageCleanup && this.theData?.LockID > 0) {
+      this.discardStagedEdits();
+    }
+    super.ngOnDestroy();
+  }
+
+  /**
+   * One control. Legacy marks it explicitly NOT mandatory (`MandatoryValidator1.SetMandatory(
+   * Me.dicRule, False)`, `PatTrackMod.vb:126`); the target adds `dictionaryRequiredValidator()` as a
+   * `Codebase standard` divergence (D-6) so a Save with no rule is GATED rather than posting
+   * `ruleOID = 0`. `dictionaryRequiredValidator`, not bare `Validators.required`, because the latter
+   * treats `{ OID: 0 }` as populated.
+   *
+   * `cv.rowRequired()` is deliberately NOT applied to the list — an empty list is a valid, saveable
+   * state (`SetMandatory(lvwPatients, False)`, `:168`), and requiring a row would make "clear this
+   * rule's population" impossible. There is no free-text control, so `noInvalidCacheCharacters()`
+   * has no target, and no `cm-date`, so `dateSyntaxValidator()` has none either.
+   */
+  protected getReactiveForm(): FormGroup {
+    return this.fb.group({
+      Rule: [null as DictTerm, [this.customValidators.dictionaryRequiredValidator()]],
+    });
+  }
+
+  /** No tabs on this form — `PatTrackMod.vb` declares no `TabControl`, so there is no `TabHeaders`
+   *  enum and nothing for `processInvalidSave` to navigate to. */
+  protected getTabReferences(): { ByField; ByTab? } {
+    return { ByField: {} };
+  }
+
+  /** Nothing to normalise before a save: the payload is three integers and the server already holds
+   *  the list. There is no array on `theData` to strip empty rows from. */
+  protected cleanUpForm(): void {
+    return;
+  }
+
+  protected getDataToStore(): ModifyPatientTrackingStorageEntity {
+    // Only the SELECTED RULE is persisted — not the rows. See the model file's comment.
+    return {
+      Title: this.messages.pageTitle,
+      SelectedRule: this.theForm?.get('Rule')?.value,
+    } as ModifyPatientTrackingStorageEntity;
+  }
+
+  protected override assignDataFromStorage(storedData: ModifyPatientTrackingStorageEntity): void {
+    if (storedData?.SelectedRule) {
+      this.theForm?.get('Rule')?.setValue(storedData.SelectedRule, { emitEvent: false });
+    }
+  }
+
+  /** The only entry point to a data load — legacy `dicRule_Validated` (`PatTrackMod.vb:420-438`). */
+  public onRuleChanged(): void {
+    const rule: DictTerm = this.theForm.get('Rule')?.value;
+    if (!rule?.OID) {
+      this.clearList();
+      return;
+    }
+
+    // D-7: switching rules must discard the previous rule's scratch and release its lock FIRST.
+    // Reachable only while the form is clean (`ruleFieldDisabled`), so no unsaved work is lost here.
+    if (this.ruleLoaded() && this.theData?.LockID > 0) {
+      const previousLockId = this.theData.LockID;
+      this.subSink.sink = this.trackingService.cancel().subscribe({
+        next: () => {
+          this.cleanupLockOnly(previousLockId);
+          this.loadRule(rule.OID);
+        },
+        error: () => {
+          this.cleanupLockOnly(previousLockId);
+          this.loadRule(rule.OID);
+        },
+      });
+      return;
+    }
+
+    this.loadRule(rule.OID);
+  }
+
+  /** Add Patient — legacy `btnAddPatient_Click` (`PatTrackMod.vb:370-418`).
+   *  The modal is REUSED, not cloned, so CF-025's DTO→row `IsSecured` drop cannot occur: there is no
+   *  new patient row type here and the modal's own `hasSecurityForPatient` gate on
+   *  `okButtonDisabled()` stays intact. */
+  public addPatient(): void {
+    if (!this.canAddPatient()) {
+      return;
+    }
+
+    // At most one armed lookup — `patientLookupDetails` is app-wide, and two live subscriptions both
+    // receive a single selection.
+    this.lookupSubscription?.unsubscribe();
+
+    // FunctionCode 'CMDL' + ClickAction 'reportEncounterLookup' is what makes `okButtonFunction()`
+    // take the `openPatientLookupDocumentUtility()` branch — push the selection onto
+    // `patientLookupDetails` instead of NAVIGATING AWAY (which would abandon the staged ^TPO edits).
+    // 'CMDL' not 'STTL' deliberately: the modal runs its own patient-level security check against
+    // whatever code it is handed, and STTL is system-level with nothing for that check to succeed
+    // against — the same reason legacy forces `PtFuncInfo.Level = FunctionLevel.Patient` on a
+    // `FunctionInfo("STTL")` (`:379-383`). STTL's own gate is the endpoint `[RequiredPermissions]`.
+    // FormLevel 'Patient' because legacy disallows adding encounters/episodes (`:376-378`) and only
+    // `rtnPt.PatientOID` is used.
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: 'Patient',
+      LookupOptions: {
+        LookupTitle: 'Add Patient',
+        FormLevel: 'Patient',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+
+    const modalRef = this.modalService.show(
+      PatientlookupComponent,
+      Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal')
+    );
+
+    // skip(1) steps over the BehaviorSubject's replayed current value; take(1) disarms on the first
+    // real selection so a cancelled modal leaves nothing live and a later unrelated lookup cannot
+    // deliver here. Scoped to THIS modal ref rather than the shared `modalService.onHidden`.
+    this.lookupSubscription = this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((details) => !!(details?.OID || details?.Name)),
+        take(1)
+      )
+      .subscribe((details) => this.stagePatient(details?.OID ?? 0));
+    this.subSink.sink = this.lookupSubscription;
+
+    this.subSink.sink = modalRef.onHidden?.pipe(take(1)).subscribe(() => {
+      this.cd.markForCheck();
+    });
+  }
+
+  /** Row Actions > `✕ Remove` — legacy `btnRemovePatient_Click` (`PatTrackMod.vb:455-491`). No
+   *  confirmation prompt: legacy has none (D-3/D-4 carry the label forward, not a new modal). */
+  public removeRow(row: ModifyPatientTrackingPatients): void {
+    if (!this.canRemoveRow() || !row?.PatientOID) {
+      return;
+    }
+    this.subSink.sink = this.trackingService.removePatient(row.PatientOID).subscribe({
+      next: () => {
+        this.rows.update((current) => current.filter((item) => item.PatientOID !== row.PatientOID));
+        this.markDirty();
+        this.cd.markForCheck();
+      },
+      error: (err) => this.handleError(err, 'Unable to remove the patient from this rule.'),
+    });
+  }
+
+  /** `cm-form-footer` emits `true` = Save & close, `false` = Save, `null` = a split-button option
+   *  (there is no split button here). */
+  public onSave(saveAndClose: boolean | null): void {
+    if (saveAndClose === null) {
+      return;
+    }
+    this.saveForm(saveAndClose);
+  }
+
+  public saveForm(saveAndClose: boolean = false): void {
+    // Group validators must RUN before `.valid` is read.
+    updateFormValidity(this.theForm);
+    if (!this.theForm.valid) {
+      // ONE validation scope — no row grid, so exactly one call (CF-001: the error must also render,
+      // which the template does via `validationError(...)` gated on `submittedInvalid`).
+      this.processInvalidSave({});
+      this.toastService.genericToast(this.messages.noRuleTitle, this.messages.noRuleMessage, 'error');
+      this.cd.markForCheck();
+      return;
+    }
+
+    const ruleOID: number = this.theForm.get('Rule')?.value?.OID ?? 0;
+    const lockID: number = this.theData?.LockID ?? 0;
+    this.saveClicked = true;
+    this.cleanUpForm();
+
+    // CF-034 — post the audit entry BEFORE the save call, not inside its response handler: Save &
+    // close's `router.navigate()` destroys the component, `ngOnDestroy` unsubscribes `subSink`, and an
+    // in-flight audit POST is cancelled. `logAccessOnSave` would choose Create for an OID-less record;
+    // this form CREATES NOTHING (the rule already exists), so Modify is posted explicitly instead.
+    this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+    this.afterAccessLoggedSave(AccessLogAction.Modify);
+
+    this.subSink.sink = this.trackingService.save(ruleOID, lockID).subscribe({
+      next: (result) => {
+        this.saveClicked = false;
+
+        // Q4 — inspect the result. Legacy discards it (`:226`) and so can never report a server-side
+        // refusal. The failure representation is unverified, so the safe reading is
+        // "non-empty => surface it and do NOT treat the save as successful".
+        if (result) {
+          this.toastService.ErrorToast('Unable to save', String(result));
+          this.cd.markForCheck();
+          return;
+        }
+
+        // `ModifyPatTrackSet` releases the lock server-side (`:225` "unlocking is done here"), so zero
+        // the id BEFORE `afterSuccessfulSave` or `cleanupPage` attempts a second release (Q3).
+        this.theData.LockID = 0;
+        this.discarded = true;
+        this.theForm.markAsPristine();
+        this.formDirty.set(false);
+        this.submittedInvalid = false;
+
+        // CF-004 — the 4th argument must be passed explicitly, or `undefined !== null` suppresses the
+        // success toast. `noAccessLog = true` because the Modify entry was already posted above.
+        this.afterSuccessfulSave(true, !saveAndClose, false, null);
+
+        if (!saveAndClose) {
+          // D-13 / Q1 — a plain Save leaves ^TPO consumed and the lock released while the form stays
+          // open. Re-GET to re-stage and re-acquire, so a second Save cannot commit a partial list.
+          this.ruleLoaded.set(false);
+          this.loadRule(ruleOID);
+        }
+        this.cd.markForCheck();
+      },
+      error: (err) => {
+        this.saveClicked = false;
+        this.handleError(err, 'Unable to save the patient tracking list.');
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  /**
+   * Every non-save exit path funnels here — Cancel, pill "X" and the unsaved-changes Discard branch
+   * all reach `ModuleComponent.cancelForm()` → `leavePage()`.
+   *
+   * `cancel()` discards the `^TPO` scratch; `super.leavePage()` then calls
+   * `cleanupPage(theData.LockID)` **with** the lockId (the arg is optional, so a bare call compiles
+   * and orphans the rule's lock — CF-008's secondary effect). The navigation is deliberately deferred
+   * until the Kill has completed: firing both at once lets `ngOnDestroy`'s `subSink.unsubscribe()`
+   * cancel the in-flight Kill, which is the CF-034 race in a different costume.
+   */
+  public override leavePage(theData: ModifyPatientTracking, accessLog: AccessLog): void {
+    if (this.discarded || !(theData?.LockID > 0)) {
+      super.leavePage(theData, accessLog);
+      return;
+    }
+    this.discarded = true;
+    // Not registered on subSink on purpose — see the comment above.
+    this.trackingService.cancel().subscribe({
+      next: () => super.leavePage(theData, accessLog),
+      error: () => super.leavePage(theData, accessLog),
+    });
+  }
+
+  /** Sort handler. `sortField`/`sortOrder` are component signals driven from `(onSort)`, never read
+   *  off `<p-table>`'s internals. */
+  public onSort(event: { field?: string; order?: number }): void {
+    this.sortField.set((event?.field as ModifyPatientTrackingSortField) ?? 'Name');
+    this.sortOrder.set(event?.order === -1 ? -1 : 1);
+  }
+
+  /**
+   * CF-024 mechanism 3 — this override is what actually puts `LockMessage` in front of the user.
+   * `setInquiryMode` forces read-only from `LockID === 0` alone and NEVER reads `LockMessage`, where
+   * legacy's `HandleLockInfo` (`PatTrackMod.vb:290`) shows it unconditionally.
+   *
+   * The base implementation is unusable here for a specific reason: it derives `isNewEntry` from
+   * `!formdata?.OID`, and `ModifyPatientTracking` has **no** `OID` member at all — so the base would
+   * always take the new-entry branch, withhold "Open as Read-Only" and tell the user "Data cannot be
+   * entered at this time." This form has no new-entry concept; a contended rule is simply shown
+   * read-only, so the override offers Cancel (leave) and Open as Read-Only (stay).
+   */
+  protected override showRecordLockedOnLoadMessage(formdata: ModifyPatientTracking): void {
+    const lockMessage = formdata?.LockMessage;
+    if (!lockMessage) {
+      // Read-only for a reason other than lock contention, or no message supplied — nothing to report.
+      return;
+    }
+
+    const subscription = this.openMessage(
+      this.messages.lockedTitle,
+      `${lockMessage} ${this.messages.lockedReadOnlySuffix}`,
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        {
+          text: 'Open as Read-Only',
+          value: 'oaro',
+          buttonType: MessageButtonType.primary,
+          action: MessageAction.save,
+        },
+      ]
+    )?.subscribe(() => {
+      subscription?.unsubscribe();
+      if (this.messageRef?.content?.value !== 'oaro') {
+        this.leavePage(this.theData, this.accessLog);
+      }
+    });
+  }
+
+  private loadRule(ruleOID: number): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.trackingService.load(ruleOID).subscribe({
+      next: (data) => {
+        this.spinner.hide();
+        this.theData = data ?? ({ LockID: 0 } as ModifyPatientTracking);
+        this.rows.set(this.theData.Patients ?? []);
+        this.ruleLoaded.set(true);
+        this.discarded = false;
+
+        // Gate on "a rule WAS selected AND LockID is 0", never on LockID alone: 0 is also the
+        // before-any-rule-is-picked state, and gating on it alone fires a spurious locked-record
+        // modal on an empty screen (CF-024, form-specific twist).
+        const locked = !this.theData.LockID;
+        this.setInquiryMode(this.theData, undefined, this.functionCode, this.theForm);
+        if (locked) {
+          this.inquiry.set(true);
+          this.isInquiryMode = true;
+          this.theForm.disable({ emitEvent: false });
+          this.showRecordLockedOnLoadMessage(this.theData);
+        } else {
+          this.inquiry.set(false);
+          this.isInquiryMode = false;
+          this.theForm.enable({ emitEvent: false });
+        }
+
+        // Legacy `ResetFormButtons` (`:431`): the dictionary pick dirties the base form, and a
+        // freshly-loaded form must NOT be dirty — otherwise closing prompts "SAVE? yes/no/cancel".
+        this.theForm.markAsPristine();
+        this.formDirty.set(false);
+        this.cd.markForCheck();
+      },
+      error: (err) => {
+        // Legacy leaves the form stranded here (`:344-346` only reports, and `dicRule` is already
+        // read-only). Do better: clear state so the user can retry with another rule.
+        this.spinner.hide();
+        this.clearList();
+        this.handleError(err, 'Unable to load the patient list for this rule.');
+        this.cd.markForCheck();
+      },
+    });
+  }
+
+  private stagePatient(patientOID: number): void {
+    if (!patientOID) {
+      return;
+    }
+    this.subSink.sink = this.trackingService.addPatient(patientOID).subscribe({
+      next: (res) => {
+        // The duplicate check is SERVER-SIDE and the message text is the SERVER'S (`:390-395`).
+        // A rejected duplicate adds no row and must leave the form CLEAN — do not mark dirty here.
+        // Do not pre-check against `this.rows()`: another session may have added the patient to the
+        // same rule, and a stale local comparison would diverge from Cache's own answer.
+        if (res?.AlreadyOnList) {
+          this.toastService.genericToast(res.AlreadyOnList, '', 'warning');
+          this.cd.markForCheck();
+          return;
+        }
+        // Display values come from the ADD response, not from the lookup result (`:396-399`), and the
+        // row is appended at the end rather than re-sorted into position — legacy appends after its
+        // single ascending pass.
+        const added = res?.Patients?.[0];
+        if (added) {
+          this.rows.update((current) => [...current, added]);
+        }
+        this.markDirty();
+        this.cd.markForCheck();
+      },
+      error: (err) => this.handleError(err, 'Unable to add the patient to this rule.'),
+    });
+  }
+
+  /** Legacy `MakeFormDirty` (`:409`, `:467`) — also disables the Rule field (D-7). */
+  private markDirty(): void {
+    this.theForm.markAsDirty();
+    this.formDirty.set(true);
+  }
+
+  /** Releases a lock without the rest of `cleanupPage`'s teardown (which closes the pill and clears
+   *  the patient). Used by the D-7 rule switch, where the screen stays open. */
+  private cleanupLockOnly(lockId: number): void {
+    if (lockId > 0) {
+      this.lockingService.removeLock(lockId);
+    }
+    this.theData.LockID = 0;
+  }
+
+  /** Fire-and-forget `^TPO` discard for the teardown paths that never reach `leavePage`. */
+  private discardStagedEdits(): void {
+    this.discarded = true;
+    const lockId = this.theData.LockID;
+    this.theData.LockID = 0;
+    this.trackingService.cancel().subscribe({
+      next: () => this.lockingService.removeLock(lockId),
+      error: () => this.lockingService.removeLock(lockId),
+    });
+  }
+
+  private clearList(): void {
+    this.rows.set([]);
+    this.ruleLoaded.set(false);
+    this.theData = { LockID: 0 } as ModifyPatientTracking;
+    this.inquiry.set(false);
+    this.isInquiryMode = false;
+    this.theForm.enable({ emitEvent: false });
+    this.theForm.markAsPristine();
+    this.formDirty.set(false);
+  }
+
+  private subscribeToPillClose(): void {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+}

@@ -69,6 +69,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    *  server-searched dictionary control that need the same precedence. */
   @Input() public preferDisplayValue = false;
 
+  /** when false, the deep-search modal drops the Actions column holding the indicator-details button.
+   *  That column is keyed off the SmarTrackRules dictionary, which also backs non-indicator rules
+   *  (SmarTrack worklist / patient-tracking rules) where the overlay has nothing to show. Defaults to
+   *  `true` so existing lookups are unchanged. */
+  @Input() public showIndicatorDetails = true;
+
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
   /** getStyledText function to be local so that template can use it */

@@ -1,0 +1,197 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* Modify Patient Tracking List (STTL) — tab-less single-pane form shell: `cm-form-header` outside the
+   white card, white card, `cm-form-footer` band. `common-layout-pattern.md` §6 (tabset, per-tab SCSS,
+   tab-validity icons) does not apply; §2/§3/§5/§7 do.
+
+   The shell class names below (`main-title-container`, `accordion-border`, `padding-content`,
+   `line-divider`, …) are borrowed from view-encapsulated sibling components, so they resolve to
+   NOTHING here unless this component declares them itself. Declared locally rather than switching to
+   `ViewEncapsulation.None`, so styling never depends on whether an unrelated lazy screen was opened
+   first (the File Structure Explorer precedent). */
+
+/* Fixed-height flex column: the listing scrolls inside it, and the height RESERVES the footer band
+   rather than containing it. `cm-form-footer` is a root-level sibling whose band is
+   `position: absolute` against the initial containing block (`.left-container` is not positioned),
+   docked `bottom: 2.38rem` by the global `.lower-button-bar` rule — so it is out of flow and this
+   element has to end above it or the card runs on underneath the buttons.
+
+   This wrapper must therefore NOT be `position-relative`: that would make the band dock against it
+   instead of the viewport, which is what produced the half-height footer with the card continuing
+   below it. The template carries the same note.
+
+   Subtracted: app header 48px + pills bar 38px (2.38rem, the band's own offset) + the band itself
+   (py-2 + button + top border ~= 3.2rem). */
+.mpt-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 8.6rem);
+}
+
+.padding-content {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
+}
+
+/* The flex chain from `.mpt-page` down to `.mpt-listing-scroll`. EVERY link needs `min-height: 0`:
+   a flex item's default `min-height: auto` will not shrink below its content, and one missing link
+   anywhere means the grid pushes the footer off screen instead of scrolling. */
+.mpt-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+
+  /* `flex: 1 1 auto`, not just `min-height: 0`. This element is a Bootstrap `.col-md-12` and
+     `make-col-ready()` sets `flex-shrink: 0`, so however short the parent is it refuses to shrink
+     below its content and simply overflows. The `flex-grow-1` utility only fixes the GROW half. */
+  > .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+.mpt-body,
+.mpt-card,
+.mpt-card-inner,
+.mpt-listing-row {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+
+  /* `.mpt-listing-row` is a Bootstrap `.row`, which sets `flex-wrap: wrap` — and a WRAPPING flex
+     container sizes its line to the items' content and never shrinks them below it, making
+     `min-height: 0` and `overflow-y` further down dead letters. `nowrap` is what lets the chain
+     transmit the available height at all. */
+  flex-wrap: nowrap;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.line-divider {
+  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* Filter row: Rule field left at a fixed width, `+ Add patient` right. A `col-md-6` split would
+   stretch the input and push the button to the 50% mark. */
+.mpt-filter-row {
+  .ControlLabel {
+    display: block;
+    padding-bottom: 0.25rem;
+  }
+
+  .mpt-rule {
+    width: 21rem; /* legacy dicRule is 336px wide (PatTrackMod.vb:106) */
+    flex: 0 0 auto;
+  }
+
+  /* The global stylesheet carries only the `:focus-within` half of this rule and the
+     `position: relative` lives in other components' scoped SCSS, so it is declared here — without it
+     the control's clear-X / search icon renders below the input and is clipped (CF-012 factor 1). */
+  .form-icon-wrapper {
+    position: relative;
+  }
+
+  .text-invalid {
+    display: block;
+  }
+
+  .mpt-add-btn {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    padding-bottom: 0.125rem;
+  }
+}
+
+/* Scroll region for the listing. Sized by the flex chain rather than a `calc()` against the viewport:
+   a hard-coded guess at the surrounding chrome is exactly what breaks under zoom. */
+.mpt-listing-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Virtual-scroll grid (D-14 / CF-036).
+
+   NOTE — DELIBERATE DEVIATION from the pattern library: `commonmixins.scss` on this branch has NO
+   `scrollableGrid` / `virtualScrollGrid` mixin (only `commonStyles`, `htmlBorderStyles`,
+   `padding-marginStyles`, `typography-content`, `border`, `tableScrollHeight`), and there is no
+   `[virtualScroll]` consumer anywhere in `src/` to copy from. The rules below therefore reproduce by
+   hand what `virtualScrollGrid($class, $rowHeight)` is documented to do: the flex/height layout that
+   `scrollHeight="flex"` needs, plus the two virtual-scroll-specific fixes — border-left/right on the
+   table and a `box-shadow` row divider INSTEAD OF a real `border-bottom`.
+
+   CF-036 gotcha 2: the `box-shadow` divider must be the ONLY bottom-line mechanism on this grid. A
+   `border-bottom` adds real height to the row (a box-shadow does not), which breaks the fixed-size
+   virtual-scroll height contract and doubles the visible line wherever drift becomes visible. This
+   file declares no `border-bottom` on `.p-datatable-tbody` rows, and there is no shared parent
+   stylesheet for this component to inherit one from (it is the only file in its folder and the module
+   has no shell-level SCSS).
+
+   CF-036 gotcha 1: `[virtualScrollItemSize]` must equal the row's ACTUAL rendered height. CDK's
+   fixed-size strategy positions every row via `translateY(n * itemSize)` — pure arithmetic, never
+   measured — so a mismatch of even 1px drifts row n+1 off where row n ends and shows up as
+   overlapping or gapped rows on scroll. `40` is derived from the `$row-height` below (0.5rem padding
+   top + 0.5rem bottom + 1.5rem line-height = 2.5rem = 40px at the default root size) rather than
+   copied from a sibling grid. It still needs CONFIRMING in devtools against a rendered row — see the
+   task file's D-14. Keep this value and `[virtualScrollItemSize]` in the template in lockstep.
+--------------------------------------------------------------------------------------------------- */
+$mpt-row-height: 2.5rem;
+
+:host ::ng-deep .mpt-virtual-scroll-grid {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+
+  .p-datatable-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* Real borders on the table edges; the rows use a shadow instead (see above). */
+  table {
+    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    border-right: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .p-datatable-thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--alloy-alias-color-background-default);
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    white-space: nowrap;
+  }
+
+  .p-datatable-tbody > tr {
+    height: $mpt-row-height;
+
+    > td {
+      height: $mpt-row-height;
+      padding: 0.5rem;
+      line-height: 1.5rem;
+      vertical-align: middle;
+      /* The row divider. A box-shadow, NOT a border — see the CF-036 gotcha-2 note above. */
+      box-shadow: inset 0 -0.063rem 0 0 var(--alloy-alias-color-border-subtle);
+    }
+  }
+
+  /* Truncation half of CF-022; the tooltip half is the `[tooltip]` binding in the template. The two
+     have to be added together — truncation alone is a regression once the column is narrower than
+     the data. */
+  .text-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.mpt-card-inner {
+  min-height: 0;
+}

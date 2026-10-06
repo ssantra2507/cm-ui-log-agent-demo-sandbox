@@ -1,0 +1,45 @@
+import { DictTerm } from 'projects/cm-midas-api';
+import { PillEntity } from 'src/cm-model/core';
+
+/**
+ * Session-storage shape for the Modify Patient Tracking List pill.
+ *
+ * Only the SELECTED RULE is persisted — never the grid rows. The server-side `^TPO` staging scratch
+ * does not survive a pill switch, so restored rows would mirror nothing and no lock would be held;
+ * `ngOnInit` re-`GET`s the rule instead (see the component's restore branch).
+ */
+export interface ModifyPatientTrackingStorageEntity extends PillEntity {
+  /** Pill title, kept for parity with the other storage entities. */
+  Title?: string;
+  /** The rule whose patient list was loaded when the pill was switched away from. */
+  SelectedRule?: DictTerm;
+}
+
+/**
+ * User-facing copy for Modify Patient Tracking List, kept in one place so the component and any
+ * later spec reference the same literal rather than duplicating strings.
+ */
+export const MODIFY_PATIENT_TRACKING_MESSAGES = {
+  /** Page title — the Cache menu caption, not the legacy form caption (`PatTrackMod.vb:195`). D-5. */
+  pageTitle: 'Modify Patient Tracking List',
+
+  /**
+   * Shown only once a rule has been picked and returned zero patients (D-15). Before any rule is
+   * picked the grid body stays blank with NO message, otherwise it reads as "this rule has no
+   * patients" when no rule has been chosen at all.
+   */
+  emptyList: 'No patients are being tracked by this rule.',
+
+  /** Lock-contention modal title, matching `Navigation.showRecordIsLockedMessage`. */
+  lockedTitle: 'Record is Locked',
+
+  /** Appended to the server's LockMessage so the user knows what state the screen is now in. */
+  lockedReadOnlySuffix: 'The list is shown read-only.',
+
+  /** Raised when Save is pressed with no rule selected (D-6 / CF-001). */
+  noRuleTitle: 'Cannot Save Form',
+  noRuleMessage: 'Select a rule before saving.',
+} as const;
+
+/** Sortable columns of the patient grid. `DOB` sorts on a parsed date — see the component (Q10). */
+export type ModifyPatientTrackingSortField = 'Name' | 'DOB';

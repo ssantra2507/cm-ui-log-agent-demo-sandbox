@@ -1249,6 +1249,44 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  /**
+   * Modify Patient Tracking List (`STTL`, legacy `SmarTrackWorklists/PatTrackMod.vb`) — the SmarTrack
+   * utility that maintains the patient membership of a Patient Tracking rule.
+   *
+   * No `IDView`: `PatTrackMod.vb` has no inquiry sibling and no inquiry code exists for `STTL`
+   * (`MainMDI/GetFormInstance.vb` has a single `Case "STTL"`; `Permissions.cs` has no pair), so
+   * `getViewFromEdit('STTL')` must keep returning `''`. Read-only here is NOT a second function code
+   * — it is lock contention on the selected rule, surfaced from the form-load payload.
+   *
+   * `FeatureLevel.System` + `MidFMNumber: 1` pin `Navigation.renavigate`'s `lockCheckID` to the
+   * constant 1, i.e. the pre-navigation lock check always passes. That is CORRECT here, not
+   * tolerated: the record identity (the rule) does not exist until the user picks one in-form, so
+   * there is nothing for a pre-navigation check to check. The real lock is `MIDIC(136,<ruleOID>)`,
+   * allocated by `ModifyPatTrackGet` and delivered as `LockID`/`LockMessage` — which the component
+   * must announce itself (CF-024 mechanism 3).
+   *
+   * `GetPillKey` returns the bare function code, like every other System-level shell, so a pill
+   * restore and a Favorite/mega-menu relaunch resolve to the SAME single pill. That is load-bearing
+   * here, not conventional: the server-side `^TPO` staging scratch is keyed by SessionID alone, so a
+   * second concurrent instance in one session would overwrite the first's staged edits.
+   *
+   * Two-argument `GetRouteParams` deliberately: this form has no patient, encounter or episode, so
+   * there is no OID slot to get wrong.
+   */
+  public static ModifyPatientTrackingList: CMModuleFunction = {
+    IDEdit: MidasFunctions.STTL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/modify-patient-tracking/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STTL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -2094,6 +2132,21 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FSE,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // ONE entry. Required for three separate things, each failing SILENTLY without it:
+    //   * isFunctionSupported('STTL') (via cmFunctions.isInList) must be true or routeToPage refuses
+    //     to navigate
+    //   * getFavoriteListDataForItem returns null via firstOrDefault, and the Favorite is DROPPED
+    //   * the mega-menu leaf below resolves its DisplayName from here
+    // 'openDefaultRouteFunction' has an explicit case in sidebar.component.ts clickEventHandler, so a
+    // Favorite launches instead of falling through to the default arm's "... is not a valid
+    // function." toast (CF-023).
+    // No AlternateFunctionCodes and no second entry: STTL is the screen's only code, so there is no
+    // Entry/Inquiry pair to register.
+    {
+      DisplayName: 'Modify Patient Tracking List',
+      FunctionCode: MidasFunctions.STTL,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -2413,6 +2466,29 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DVR,
+          },
+        ],
+        columnSection: 4,
+      },
+      // NEW top-level group, user-directed placement: Function > Worklist > Modify Patient Tracking
+      // List. This is the 'Function' mega menu — deliberately NOT getMegaMenuSMNavigationMenu()
+      // ('System Management'), which is untouched by this change. None of the six existing Function
+      // groups is the right semantic home for a rule-maintenance utility, so a new group is added
+      // rather than forcing a fit.
+      //
+      // columnSection: 4 stacks it with the existing Focus Study / Reporting / DataVision groups in
+      // that column rather than opening a new column, keeping the dropdown's width unchanged.
+      //
+      // Note STTL is this group's ONLY child, so the group itself disappears for a user without STTL
+      // (traverseCMFunctionForAccess deletes a parent once its SubMenus empties) — unlike a
+      // multi-child group, which survives on its other codes.
+      {
+        FunctionCode: MidasFunctions.STTL,
+        DisplayName: 'Worklist',
+        icon: 'si-list-checks',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.STTL,
           },
         ],
         columnSection: 4,
@@ -3086,7 +3162,6 @@ STDR: 0
 STDW: 0
 STP: 0
 STPW: 0
-STTL: 0
 STW: 0
 SUMP: 0
 URAD: 0

@@ -364,6 +364,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
          * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
          * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
         preferDisplayValue: this.preferDisplayValue,
+        showIndicatorDetails: this.showIndicatorDetails,
       },
       'dictionary-lookup-modal',
       false
