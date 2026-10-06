@@ -169,6 +169,17 @@ describe('RulesTabService', () => {
       const conditions = group.get('RootCondition.Conditions') as FormArray;
       expect(conditions.length).toBe(1);
     });
+
+    // AB#1769602 — the Rules tab passes the study's default so a rule added to an On Save study is On Save.
+    it('should seed the given event type when one is passed', () => {
+      const group = service.buildNewRuleGroup(RULE_EVENT_ON_SAVE);
+      expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should leave the new rule without an action for an On Save default', () => {
+      const group = service.buildNewRuleGroup(RULE_EVENT_ON_SAVE);
+      expect((group.get('Actions') as FormArray).at(0).get('Action')!.value).toBeNull();
+    });
   });
 
   // =========================================================================

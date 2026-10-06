@@ -4,7 +4,12 @@ import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
 import { RulesTabComponent } from './rules-tab.component';
-import { RulesTabService, RuleBuilderMode } from 'src/cm-services/core/rules-tab.service';
+import {
+  RulesTabService,
+  RuleBuilderMode,
+  RULE_EVENT_ON_LOAD_CHANGE,
+  RULE_EVENT_ON_SAVE,
+} from 'src/cm-services/core/rules-tab.service';
 import { RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
@@ -346,6 +351,39 @@ describe('RulesTabComponent', () => {
     it('should return -1 when row is not in the array', () => {
       component.theForm = makeForm([makeRuleGroup()]);
       expect(component.indexOf(makeRuleGroup())).toBe(-1);
+    });
+
+    it('should resolve rows from the cached map without scanning', () => {
+      const rows = [makeRuleGroup({ Name: 'R1' }), makeRuleGroup({ Name: 'R2' }), makeRuleGroup({ Name: 'R3' })];
+      component.theForm = makeForm(rows);
+      component['markRowsChanged']();
+      const scanSpy = spyOn(component.rulesArray.controls, 'indexOf').and.callThrough();
+
+      expect(component.indexOf(rows[2])).toBe(2);
+      expect(scanSpy).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to a scan when the array changed before the cache was refreshed', () => {
+      const r1 = makeRuleGroup({ Name: 'R1' });
+      const r2 = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([r1, r2]);
+      component['markRowsChanged']();
+      expect(component.indexOf(r2)).toBe(1);
+
+      // Structural change with no markRowsChanged() yet — the cached index for r2 is now stale.
+      component.rulesArray.insert(0, makeRuleGroup({ Name: 'New' }));
+
+      expect(component.indexOf(r2)).toBe(2);
+      expect(component.indexOf(r1)).toBe(1);
+    });
+
+    it('should pick up rows added after the cache was built', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' })]);
+      component['markRowsChanged']();
+      const added = makeRuleGroup({ Name: 'R2' });
+      component.rulesArray.push(added);
+
+      expect(component.indexOf(added)).toBe(1);
     });
   });
 
@@ -715,6 +753,91 @@ describe('RulesTabComponent', () => {
       component.onAddRuleMenu('AddTop');
       expect(component.rulesArray.dirty).toBeTrue();
       expect(component.builderMode).toBe('edit');
+    });
+
+    // AB#1769602 — a new rule inherits On Save only when the study is all On Save.
+    describe('new rule Apply Rule default (AB#1769602)', () => {
+      it('should default to On Save when every existing rule is On Save', () => {
+        component.theForm = makeForm([
+          makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+          makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
+        ]);
+        component.onAddRuleMenu('AddBottom');
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_SAVE);
+      });
+
+      it('should default to On Load/Change when the study mixes event types', () => {
+        component.theForm = makeForm([
+          makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+          makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_LOAD_CHANGE }),
+        ]);
+        component.onAddRuleMenu('AddBottom');
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_LOAD_CHANGE);
+      });
+
+      it('should default to On Load/Change when there are no rules yet', () => {
+        component.theForm = makeForm([]);
+        component.onAddRuleMenu('AddTop');
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_LOAD_CHANGE);
+      });
+
+      it('should not change any existing rule when a rule is added', () => {
+        const existing = [
+          makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+          makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
+        ];
+        // A copy: FormArray adopts the array it's given as its `controls`, so the insert would mutate it.
+        component.theForm = makeForm([...existing]);
+        component.onAddRuleMenu('AddTop');
+        expect(existing.map((r) => r.get('EventType')!.value)).toEqual([RULE_EVENT_ON_SAVE, RULE_EVENT_ON_SAVE]);
+      });
+    });
+  });
+
+  // =========================================================================
+  // Cell handlers resolve their row from cell.data, not cell.rowIndex (AB#1769602)
+  // =========================================================================
+
+  describe('cell row resolution under virtual rendering (AB#1769602)', () => {
+    // With `rowRenderingMode="virtual"` DevExtreme's `cell.rowIndex` counts from the first *rendered* row,
+    // so a scrolled grid hands a cell an index offset from its FormArray position. The template resolves
+    // the row with `indexOf(cell.data)`; these pin that the resolved index targets the cell's own rule.
+    let rows: FormGroup[];
+
+    beforeEach(() => {
+      rows = [
+        makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
+        makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
+        makeRuleGroup({ Name: 'New', EventType: RULE_EVENT_ON_LOAD_CHANGE }),
+      ];
+      component.theForm = makeForm(rows);
+    });
+
+    it('should map an offset cell back to its own FormArray index', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      expect(component.indexOf(cell.data)).toBe(2);
+    });
+
+    it('should apply an Apply Rule change only to the cell\'s own rule', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      component.onEventTypeChange(component.indexOf(cell.data), RULE_EVENT_ON_SAVE);
+      expect(rows[2].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(rows[0].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(rows[0].dirty).toBeFalse();
+    });
+
+    it('should not write an echoed initial value onto an existing rule', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      component.onEventTypeChange(component.indexOf(cell.data), RULE_EVENT_ON_LOAD_CHANGE);
+      expect(rows[0].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+      expect(rows[1].get('EventType')!.value).toBe(RULE_EVENT_ON_SAVE);
+    });
+
+    it('should apply an Apply Always change only to the cell\'s own rule', () => {
+      const cell = { rowIndex: 0, data: rows[2] };
+      component.onApplyAlwaysChange(component.indexOf(cell.data), true);
+      expect(rows[2].get('ApplyAlways')!.value).toBeTrue();
+      expect(rows[0].get('ApplyAlways')!.value).toBeFalse();
     });
   });
 
@@ -2331,16 +2454,42 @@ describe('RulesTabComponent', () => {
   // =========================================================================
 
   describe('revertApplyAlways (private)', () => {
-    it('should set ApplyAlways to false and repaint the row', () => {
+    it('should set ApplyAlways to false and repaint the row at its rendered index', () => {
       const row = makeRuleGroup({ ApplyAlways: true });
       component.theForm = makeForm([row]);
       const repaintSpy = jasmine.createSpy('repaintRows');
-      component['grid'] = { instance: { repaintRows: repaintSpy } } as any;
+      // AB#1769602 — `repaintRows` takes a rendered-row index, resolved from the row's key, not the
+      // FormArray index (they differ once the virtual grid scrolls).
+      const getRowIndexByKey = jasmine.createSpy('getRowIndexByKey').and.returnValue(3);
+      component['grid'] = { instance: { repaintRows: repaintSpy, getRowIndexByKey } } as any;
 
-      component['revertApplyAlways'](row, 0);
+      component['revertApplyAlways'](row);
 
       expect(row.get('ApplyAlways')!.value).toBeFalse();
-      expect(repaintSpy).toHaveBeenCalledWith([0]);
+      expect(getRowIndexByKey).toHaveBeenCalledWith(component.rowKey(row));
+      expect(repaintSpy).toHaveBeenCalledWith([3]);
+    });
+
+    it('should skip the repaint when the row is not rendered', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      const repaintSpy = jasmine.createSpy('repaintRows');
+      const getRowIndexByKey = jasmine.createSpy('getRowIndexByKey').and.returnValue(-1);
+      component['grid'] = { instance: { repaintRows: repaintSpy, getRowIndexByKey } } as any;
+
+      component['revertApplyAlways'](row);
+
+      expect(row.get('ApplyAlways')!.value).toBeFalse();
+      expect(repaintSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when the grid is not available', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      component.theForm = makeForm([row]);
+      component['grid'] = undefined as any;
+
+      expect(() => component['revertApplyAlways'](row)).not.toThrow();
+      expect(row.get('ApplyAlways')!.value).toBeFalse();
     });
   });
 
