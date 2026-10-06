@@ -1,0 +1,175 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Shell copied from report-definition-editor.component.scss (same page chrome, rail and footer neutralisation).
+.document-definition-editor-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px);
+  min-height: 100%;
+  max-height: 100%;
+}
+
+.editor-container {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 100%;
+  padding: 1.5rem 3.5rem 0;
+}
+
+.editor-identity {
+  gap: 0.5rem;
+
+  .document-name {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    max-width: 24rem;
+  }
+
+  .identity-chip {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 1rem;
+    background: var(--alloy-alias-color-background-default);
+  }
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-bar {
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+
+  sympl-tertiary-button.action-active {
+    background: var(--alloy-alias-color-background-default);
+    border-radius: 4px;
+  }
+}
+
+.editor-workspace {
+  gap: 1rem;
+  margin-top: 1.5rem;
+  align-items: stretch;
+}
+
+.form-area.editor-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 4px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
+  min-height: 20rem;
+}
+
+.editor-card {
+  height: max(420px, calc(100vh - 380px));
+  overflow: hidden;
+
+  .rich-edit-area {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+// Full screen of the SAME card (iframe stays mounted, spec §9.27); Escape exits.
+.editor-card.editor-full-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  height: 100vh;
+  border-radius: 0;
+}
+
+.name-gate {
+  display: flex;
+  flex-direction: column;
+  max-width: 32rem;
+  padding: 1.5rem;
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+  }
+
+  .name-counter {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    padding-top: 0.25rem;
+
+    &.name-counter-warn {
+      color: var(--alloy-alias-color-status-warning-strong);
+    }
+  }
+
+  .field-error {
+    display: block;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+
+  .empty-state-title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .empty-state-text {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+  }
+}
+
+.editor-rail {
+  flex: 0 0 30%;
+  max-width: 30%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--alloy-alias-color-background-light, #fff);
+  border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+
+  schedule-report {
+    display: block;
+    height: 100%;
+  }
+}
+
+.rail-empty {
+  padding: 1rem 1.25rem;
+  gap: 1rem;
+
+  .rail-empty-title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .rail-empty-text {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+}
+
+cm-form-footer {
+  display: block;
+  margin: 1rem -3.5rem 1.5rem;
+
+  ::ng-deep .global-actions.position-absolute {
+    position: static !important;
+    width: 100%;
+  }
+}

@@ -38,6 +38,10 @@ export class DataSourcesPanelComponent {
   readonly sources = input<ReporTrackDataSource[]>([]);
   readonly linkCount = input<number>(0);
   readonly readOnly = input<boolean>(false);
+  /** `SCHEMA.TABLE` keys a function link requires — Remove disabled (`ReporTrack.vb:8715-8740`, document editor). */
+  readonly lockedSources = input<ReadonlySet<string>>(new Set());
+  /** Empty-state text; the document editor names a document. */
+  readonly emptyText = input<string>('Add at least one data source to start building your report.');
 
   readonly addRequested = output<void>();
   readonly removeRequested = output<number>();
@@ -48,6 +52,10 @@ export class DataSourcesPanelComponent {
   readonly testIds = DataSourcesPanelTestIds;
 
   readonly canViewLinks = computed(() => (this.sources()?.length ?? 0) > 1);
+
+  isLocked(ds: ReporTrackDataSource): boolean {
+    return this.lockedSources().has(`${ds?.SQLSchema ?? ''}.${ds?.SQLTableName ?? ''}`);
+  }
 
   isInner(ds: ReporTrackDataSource): boolean {
     return isInnerJoin(ds);

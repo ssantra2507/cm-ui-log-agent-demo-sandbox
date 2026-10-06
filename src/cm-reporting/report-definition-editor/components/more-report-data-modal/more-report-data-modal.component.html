@@ -1,6 +1,6 @@
 <section id="moreReportDataScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
   <header class="popup-header d-flex justify-content-between align-items-start">
-    <p class="mainTitle">Report details</p>
+    <p class="mainTitle">{{ title }}</p>
     <sympl-icon
       name="si-x"
       size="md"
@@ -15,7 +15,7 @@
     <!-- Editable only with RTKR (ReporTrack.vb:8896); the editor's Save runs the rename. -->
     <div class="pb-3">
       @if (canRename && !readOnly) {
-        <label class="pb-1 required field-label" for="moreReportDataName">Report name</label>
+        <label class="pb-1 required field-label" for="moreReportDataName">{{ entityLabel }} name</label>
         <cm-text
           id="moreReportDataName"
           formControlName="Name"
@@ -29,7 +29,7 @@
           </span>
         }
       } @else {
-        <label class="pb-1 field-label" for="moreReportDataName">Report name</label>
+        <label class="pb-1 field-label" for="moreReportDataName">{{ entityLabel }} name</label>
         <div id="moreReportDataName" class="read-only-value" [attr.data-testid]="testIds.reportName">{{ reportName }}</div>
       }
     </div>

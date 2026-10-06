@@ -716,6 +716,8 @@ export enum DictionaryEnum {
   // resolves `dictionaryList[dictionary]`, so a commented name resolves to `undefined` and the
   // lookup silently returns nothing. Promoted to real members, same as CareManagementDocuments above.
   DocumentGroupFunctions = 'DocumentGroupFunctions',
+  // Document Definition editor (17.18) function links — legacy ReportName.vb:670 (`ServerClasses.Dictionary.DocumentFunctions`).
+  DocumentFunctions = 'DocumentFunctions',
   UserReportDefnReporTrackQueries = 'UserReportDefnReporTrackQueries',
   AllReporTrackGroups = 'AllReporTrackGroups',
   // Runtime term sets used by the User Report definition screen (RPD).

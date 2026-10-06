@@ -26,6 +26,8 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   errorMessage = '';
   /**Prompts */
   prompts;
+  /** Answers to prefill, keyed by prompt (document definition editor's Back path). */
+  answers: Record<string, string> = {};
   /** Form data object */
 
   userPromptForm!: FormGroup;
@@ -55,7 +57,7 @@ export class UserpromptsComponent extends CleanUpComponent implements OnInit, On
   createForm(prompts): FormGroup {
     const group = {};
     prompts.forEach(field => {
-      group[field] = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
+      group[field] = new FormControl(this.answers?.[field] ?? '', [this.customValidators?.noInvalidCacheCharacters()]);
     });
     return new FormGroup(group);
   }

@@ -34,12 +34,116 @@ import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackData
 import { ReporTrackDataSourceField } from 'projects/cm-midas-api/model/reporTrackDataSourceField';
 import { ReporTrackLinks } from 'projects/cm-midas-api/model/reporTrackLinks';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
+import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
+import { ReporTrackDocumentLabel } from 'projects/cm-midas-api/model/reporTrackDocumentLabel';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { WordField } from 'projects/cm-midas-api/model/wordField';
 
 /**
  * The dialog captions legacy passes as `NewOrSaveAs` (`ReportName.vb:652-660` → `:337`). They are the contract,
  * not display text: `NewReport^mmReporTrack` tests `$P(NewOrSaveAs," ")="Save"` (`mmReporTrack.MAC:495`).
  */
-export type ReportDefinitionNameCaption = 'New Report' | 'Save Report As';
+export type ReportDefinitionNameCaption =
+  | 'New Report'
+  | 'Save Report As'
+  | 'New ReporTrack Document'
+  | 'Save Document As'
+  | 'New Document';
+
+// ---- Document Definition editor (17.18) wire shapes; hand-declared like the report editor's (client predates them).
+
+/** D1 result — `ReporTrackController.ReporTrackDocumentLoadResult`. */
+export interface DocumentDefinitionLoadResult {
+  Document: ReporTrackDocument;
+  /** `Report.LastUpdate` normalised server-side; posted back by D3 (U-5). */
+  ConcurrencyToken: string;
+}
+
+/** D2 result — the body as DOCX base64; `Exists` false means a server seed for a new document. */
+export interface DocumentBodyResult {
+  Exists: boolean;
+  DocxBase64: string;
+}
+
+/** D6 result — `<Name>_KEYFIELDS` and `<Name>_DEFAULTFIELDS` (`ReporTrack.vb:5730-5771`). */
+export interface DocumentWordFieldsResult {
+  KeyFields: WordField[];
+  DefaultFields: WordField[];
+}
+
+/** D3 concurrency refusal (§5.2) — `Kind` is Changed | Locked | Missing. */
+export interface DocumentSaveConflict {
+  Kind: 'Changed' | 'Locked' | 'Missing';
+  ChangedBy: string;
+  ChangedAt: string;
+  HeldBy: string;
+  CanOverwrite: boolean;
+}
+
+/** D3 request — `ReporTrackController.ReporTrackDocumentSetRequest`. */
+export interface DocumentSaveRequest {
+  Document: ReporTrackDocument;
+  BodyDocxBase64: string;
+  KeyFields: WordField[];
+  DefaultFields: WordField[];
+  OldOid: number;
+  ConfirmedWarnings: boolean;
+  ConcurrencyToken: string | null;
+  ConflictResolution: 'None' | 'Overwrite';
+  SaveAsFromOid: number;
+}
+
+/** D3 result — the report result plus the new token, a conflict, and the document as now stored. */
+export interface DocumentSaveResult extends ReportDefinitionSaveResult {
+  ConcurrencyToken: string;
+  Conflict: DocumentSaveConflict | null;
+  /** Re-read without a lock after the save (server-side merge-field sync / renumbering applied). */
+  Document: ReporTrackDocument | null;
+}
+
+/** D5 result — one function link resolved to its code and tables (`ReportName.vb:479-571`). */
+export interface DocumentFunctionResolveResult {
+  Function: ReporTrackDocumentFunction;
+  PrimarySource: ReporTrackDataSource | null;
+  ChildSource: ReporTrackDataSource | null;
+  Message: string;
+}
+
+/** D10 / D11 — `ServerClasses.ReporTrack_DocumentLabelProduct`. */
+export interface DocumentLabelProduct {
+  Name: string;
+  Labels: ReporTrackDocumentLabel[];
+}
+
+/** D7 request — the in-memory document generated without a save. */
+export interface DocumentGenerateRequest {
+  Document: ReporTrackDocument;
+  BodyDocxBase64: string;
+  DefaultFields: WordField[];
+  OutputKind: 'View' | 'Word' | 'Pdf';
+  UserPrompts: Record<string, string>;
+  SelectionCriteria?: ReporTrackReportParameter[];
+}
+
+/** D7 result. `Message` non-empty means nothing started. */
+export interface DocumentGenerateResult {
+  JobId: string;
+  Message: string;
+}
+
+/** D8 result — the definition print (`Report_ReporTrack.vb:2393-2453`); `Content` is base64. */
+export interface DocumentDefinitionPrintResult {
+  Content: string;
+  FileName: string;
+  Message: string;
+}
+
+/** D9 result. */
+export interface DocumentRenameResult {
+  Renamed: boolean;
+  Message: string;
+}
 
 /**
  * Outcome of the Report Definition save (E1) — `ReporTrackController.ReporTrackReportSetResult`. Hand-declared for
@@ -1561,6 +1665,123 @@ export class ReportingService {
     return this.httpClient.post<ReportAutoViewResults>(
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackReportViewBuild/${oid ?? 0}`,
       {}
+    );
+  }
+
+  // ---- Document Definition editor (17.18), D1-D11 on ReporTrackController, every one RPTRK-gated (D9 RTKR).
+
+  /** D1 — the document wrapper WITHOUT a lock (U-5) plus its concurrency token. */
+  public getDocumentDefinition(name: string): Observable<DocumentDefinitionLoadResult> {
+    return this.httpClient.get<DocumentDefinitionLoadResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentDefinitionGet/${encodeURIComponent(
+        (name ?? '').trim()
+      )}`
+    );
+  }
+
+  /** D2 — `<NAME>_WORDDOC.DOC` as DOCX base64, or the server seed for `documentType` when there is none. */
+  public getDocumentBody(name: string, documentType: number): Observable<DocumentBodyResult> {
+    const params = new HttpParams().set('documentType', String(documentType ?? 2));
+    return this.httpClient.get<DocumentBodyResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentBodyGet/${encodeURIComponent(
+        (name ?? '').trim()
+      )}`,
+      { params }
+    );
+  }
+
+  /** D6 — the two side lists. */
+  public getDocumentWordFields(name: string): Observable<DocumentWordFieldsResult> {
+    return this.httpClient.get<DocumentWordFieldsResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentWordFieldsGet/${encodeURIComponent(
+        (name ?? '').trim()
+      )}`
+    );
+  }
+
+  /** D3 — the whole document write surface (definition, body, field lists, side tables). */
+  public saveDocumentDefinition(request: DocumentSaveRequest): Observable<DocumentSaveResult> {
+    return this.httpClient.post<DocumentSaveResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentDefinitionSet`,
+      request
+    );
+  }
+
+  /** D4 — primes `Dictionary.DocumentFunctions` (AUTHFUNCS-filtered server-side). */
+  public primeDocumentFunctionLookup(): Observable<boolean> {
+    return this.httpClient.post<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentFunctionLookupsPrime`,
+      null
+    );
+  }
+
+  /** D5 — resolves a picked function (and, for a focus entry function, its focus) to code + tables. */
+  public resolveDocumentFunction(
+    functionText: string,
+    termOid: number,
+    reportName: string,
+    focusOid = 0,
+    focusName = ''
+  ): Observable<DocumentFunctionResolveResult> {
+    // `reportName` drives the KB / CSQL branch server-side (legacy `GetRptType`).
+    const params = new HttpParams()
+      .set('functionText', functionText ?? '')
+      .set('termOid', String(termOid ?? 0))
+      .set('focusOid', String(focusOid ?? 0))
+      .set('reportName', reportName ?? '')
+      .set('focusName', focusName ?? '');
+    return this.httpClient.get<DocumentFunctionResolveResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentFunctionResolve`,
+      { params }
+    );
+  }
+
+  /** D7 — generate the IN-MEMORY document (no save needed); follow the job like the document viewer does. */
+  public startDocumentDefinitionGenerate(request: DocumentGenerateRequest): Observable<DocumentGenerateResult> {
+    return this.httpClient.post<DocumentGenerateResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentGenerate`,
+      request
+    );
+  }
+
+  /** D8 — Document / Label / Envelope / Listing definition print; `definitionMode` is ReportDefinitionType 3-6. */
+  public getDocumentDefinitionPrint(document: ReporTrackDocument, definitionMode: number): Observable<DocumentDefinitionPrintResult> {
+    const params = new HttpParams().set('definitionMode', String(definitionMode));
+    return this.httpClient.post<DocumentDefinitionPrintResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentDefinitionPrint`,
+      document,
+      { params }
+    );
+  }
+
+  /** D9 — rename a saved document with its body file and field lists (`RTKR`). */
+  public renameDocumentDefinition(oid: number, oldName: string, newName: string): Observable<DocumentRenameResult> {
+    return this.httpClient.post<DocumentRenameResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentRename`,
+      { OID: oid, OldName: oldName, NewName: newName }
+    );
+  }
+
+  /** D10 — the label catalogue grouped by product. */
+  public getDocumentLabels(): Observable<DocumentLabelProduct[]> {
+    return this.httpClient
+      .get<{ Products?: DocumentLabelProduct[] }>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentLabelsGet`)
+      .pipe(map((result) => result?.Products ?? []));
+  }
+
+  /** D11 — save a custom label; returns the custom product with its labels. */
+  public saveDocumentCustomLabel(label: ReporTrackDocumentLabel): Observable<DocumentLabelProduct> {
+    return this.httpClient.post<DocumentLabelProduct>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentCustomLabelSet`,
+      label
+    );
+  }
+
+  /** D11 — delete a custom label; returns the custom product with its remaining labels. */
+  public deleteDocumentCustomLabel(label: ReporTrackDocumentLabel): Observable<DocumentLabelProduct> {
+    return this.httpClient.post<DocumentLabelProduct>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentCustomLabelDelete`,
+      label
     );
   }
 

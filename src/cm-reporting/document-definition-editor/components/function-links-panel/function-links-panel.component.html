@@ -1,0 +1,97 @@
+<section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Function links">
+  <header class="rail-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="rail-panel-title">Function Links</h2>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="cursor-pointer"
+      aria-label="Close function links"
+      [attr.data-testid]="testIds.close"
+      (click)="closed.emit()"
+    ></sympl-icon>
+  </header>
+  <p class="rail-count d-flex align-items-center gap-2" [attr.data-testid]="testIds.count">
+    <sympl-number-badge [number]="linkedCount()" badgeStatus="info" size="sm"></sympl-number-badge>
+    <span>{{ linkedCount() }} module(s) linked</span>
+  </p>
+  <sympl-separator type="horizontal"></sympl-separator>
+
+  <div class="rail-body">
+    @if (lockedReason()) {
+      <p class="rail-hint" [attr.data-testid]="testIds.lockedReason">{{ lockedReason() }}</p>
+    }
+
+    @if (readOnly()) {
+      @if (!functions().length) {
+        <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">No functions are linked to this document.</p>
+      }
+      <ul class="function-list d-flex flex-column" role="list">
+        @for (fn of functions(); track fn.FunctionName; let i = $index) {
+          <li class="function-row" [attr.data-testid]="testIds.readOnlyRow + '-' + i">
+            <span class="function-name">{{ fn.FunctionName }}</span>
+            @if (fn.FocusName) {
+              <span class="function-focus">{{ fn.FocusName }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (!lookupsPrimed()) {
+      <p class="rail-panel-empty" [attr.data-testid]="testIds.loading">Loading functions…</p>
+    } @else {
+      <!-- cm-dictionarymultr needs a parent FormGroupDirective (dictionarymultr.component.ts viewProviders). -->
+      <form [formGroup]="form" class="form-icon-wrapper">
+        <label class="field-label" for="ddeFunctionLinks">Linked modules</label>
+        <cm-dictionarymultr
+          id="ddeFunctionLinks"
+          [dictionary]="functionDictionary"
+          fgName="functionRows"
+          [templateItem]="functionTemplate"
+          [parentArray]="seed()"
+          lookuptitle="Function"
+          fieldLabelText="Function"
+          [dictDisplayFields]="nameDisplayFields"
+          [functionCode]="rptrkFunctionCode"
+          [disabled]="readOnly()"
+          [attr.data-testid]="testIds.functions"
+          (changed)="onFunctionsChanged()"
+        ></cm-dictionarymultr>
+      </form>
+      @if (form.get('functionRows')?.hasError('duplicates')) {
+        <span class="text-invalid pt-1 d-block" [attr.data-testid]="testIds.duplicate">Duplicate entries found.</span>
+      }
+
+      @if (focusRows().length) {
+        <div class="focus-rows pt-3">
+          @for (row of focusRows(); track row.key; let i = $index) {
+            <!-- CF-012 factor 1 + CF-011: wrapper and an explicit fieldLabelText per row. -->
+            <div class="mb-3 form-icon-wrapper" [attr.data-testid]="testIds.focusRow + '-' + i">
+              <label class="field-label required">Focus Name — {{ row.functionName }}</label>
+              <cm-dictionary
+                [formControl]="focusControl(row)"
+                [dictionary]="focusDictionary"
+                [filter]="focusFilter"
+                [searchIndices]="focusSearchIndices"
+                [filterParameter]="row.filterParameter"
+                lookuptitle="Focus Name"
+                [fieldLabelText]="'Focus Name for ' + row.functionName"
+                container="body"
+                [functionCode]="rptrkFunctionCode"
+                [cmclass]="focusError(row) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.focus + '-' + i"
+                (changed)="onFocusChanged(row)"
+              ></cm-dictionary>
+              @if (focusError(row)) {
+                <span class="text-invalid pt-1 d-block" [attr.data-testid]="testIds.focusError + '-' + i">{{ focusError(row) }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <sympl-separator type="horizontal"></sympl-separator>
+  <footer class="rail-footer d-flex justify-content-end">
+    <sympl-secondary-button text="Close" [attr.data-testid]="testIds.footerClose" (click)="closed.emit()"></sympl-secondary-button>
+  </footer>
+</section>

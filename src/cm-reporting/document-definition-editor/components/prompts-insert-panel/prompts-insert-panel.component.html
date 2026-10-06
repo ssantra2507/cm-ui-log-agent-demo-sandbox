@@ -1,0 +1,50 @@
+<section class="rail-panel" [attr.data-testid]="testIds.panel" aria-label="Prompts">
+  <header class="rail-panel-header d-flex justify-content-between align-items-center">
+    <h2 class="rail-panel-title">Prompts</h2>
+    <sympl-icon name="si-x" size="md" class="cursor-pointer" aria-label="Close prompts" [attr.data-testid]="testIds.close" (click)="closed.emit()"></sympl-icon>
+  </header>
+  <sympl-separator type="horizontal"></sympl-separator>
+
+  @if (!readOnly()) {
+    <div class="rail-toolbar">
+      <sympl-secondary-button
+        class="w-100"
+        icon="si-pencil"
+        text="Edit prompts"
+        [attr.data-testid]="testIds.edit"
+        (click)="edit.emit()"
+      ></sympl-secondary-button>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+  }
+
+  <div class="rail-body">
+    @if (!prompts()?.length) {
+      <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">No prompts defined yet.</p>
+    } @else {
+      <ul class="prompt-list d-flex flex-column" role="list">
+        @for (prompt of prompts(); track prompt.number; let i = $index) {
+          <li class="prompt-row d-flex align-items-center justify-content-between" [attr.data-testid]="testIds.row + '-' + i">
+            <span class="prompt-text" [title]="prompt.text">
+              <span class="prompt-number">Prompt {{ prompt.number }}</span> {{ prompt.text }}
+            </span>
+            @if (!readOnly()) {
+              <sympl-tertiary-button
+                text="+ Add"
+                size="sm"
+                [attr.aria-label]="'Insert prompt ' + prompt.number"
+                [attr.data-testid]="testIds.add + '-' + i"
+                (click)="insert.emit(prompt)"
+              ></sympl-tertiary-button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <sympl-separator type="horizontal"></sympl-separator>
+  <footer class="rail-footer d-flex justify-content-end">
+    <sympl-secondary-button text="Close" [attr.data-testid]="testIds.footerClose" (click)="closed.emit()"></sympl-secondary-button>
+  </footer>
+</section>

@@ -1,6 +1,6 @@
 <section id="reportDefinitionSaveAsScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
   <header class="popup-header d-flex justify-content-between align-items-start">
-    <p class="mainTitle">Save report as</p>
+    <p class="mainTitle">{{ title }}</p>
     <sympl-icon
       name="si-x"
       size="md"
@@ -17,7 +17,7 @@
          `sympl-text-field`, keydown hard stop + input re-clamp, one rendered error span. -->
     <div [class.is-invalid]="!!nameFieldError">
       <sympl-text-field
-        label="New report name"
+        [label]="nameLabel"
         [value]="newName()"
         [attr.data-testid]="testIds.nameInput"
         (keydown)="onNameKeydown($event)"

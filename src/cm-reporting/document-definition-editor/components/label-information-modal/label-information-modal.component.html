@@ -1,0 +1,85 @@
+<section id="ddeLabelInformationScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title() }}</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body row g-3">
+    <div class="col-md-7">
+      <div class="pb-3">
+        <label class="pb-1 field-label" [class.required]="editable()" for="ddeLabelName">Label Name</label>
+        @if (editable()) {
+          <sympl-text-field
+            id="ddeLabelName"
+            [value]="working().Name ?? ''"
+            [class.field-invalid]="!!nameError()"
+            [attr.data-testid]="testIds.name"
+            (symplvalue)="onName($event)"
+          ></sympl-text-field>
+          @if (nameError()) {
+            <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.nameError">{{ nameError() }}</span>
+          }
+        } @else {
+          <div id="ddeLabelName" class="read-only-value" [attr.data-testid]="testIds.name">{{ working().Name }}</div>
+        }
+      </div>
+
+      <div class="row g-2">
+        @for (field of numberFields; track field.key) {
+          <div class="col-6">
+            <label class="pb-1 field-label" [attr.for]="'ddeLabel' + field.key">{{ field.label }}</label>
+            <sympl-number-field
+              [id]="'ddeLabel' + field.key"
+              [suff]="field.integer ? '' : 'in'"
+              [step]="field.integer ? 1 : 0.01"
+              [min]="0"
+              [maxFractionDigits]="field.integer ? 0 : 2"
+              [hideButtons]="true"
+              [value]="numberValue(field.key)"
+              [readOnly]="readOnly"
+              [attr.data-testid]="testIds.field + '-' + field.key"
+              (symplvalue)="onNumber(field, $event)"
+            ></sympl-number-field>
+          </div>
+        }
+      </div>
+
+      <div class="pt-3">
+        <label class="pb-1 field-label" for="ddeLabelPageSize">Page Size</label>
+        @if (working().IsDotMatrix) {
+          <!-- Dot-matrix labels show the page size as text (`LabelInformation.vb:66-71`). -->
+          <div id="ddeLabelPageSize" class="read-only-value" [attr.data-testid]="testIds.pageSize">{{ working().PageSize }}</div>
+        } @else {
+          <sympl-dropdown
+            id="ddeLabelPageSize"
+            [options]="pageSizeOptions"
+            [value]="working().PageSize ?? ''"
+            [searchable]="false"
+            [disabled]="readOnly"
+            [attr.data-testid]="testIds.pageSize"
+            (symplvalue)="onPageSize($event)"
+          ></sympl-dropdown>
+        }
+      </div>
+    </div>
+
+    <div class="col-md-5">
+      <p class="group-title">Preview</p>
+      <div class="preview-frame" [attr.data-testid]="testIds.preview">
+        <svg [attr.width]="preview().width" [attr.height]="preview().height" role="img" aria-label="Label preview">
+          <rect x="0" y="0" [attr.width]="preview().width" [attr.height]="preview().height" class="sheet"></rect>
+          @for (cell of preview().cells; track $index) {
+            <rect [attr.x]="cell.x" [attr.y]="cell.y" [attr.width]="cell.w" [attr.height]="cell.h" rx="6" class="cell"></rect>
+          }
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Close" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (editable() && !readOnly) {
+      <sympl-primary-button text="OK" size="sm" [attr.data-testid]="testIds.ok" (click)="ok()"></sympl-primary-button>
+    }
+  </footer>
+</section>
