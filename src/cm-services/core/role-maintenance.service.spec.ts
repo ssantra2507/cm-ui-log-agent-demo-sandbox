@@ -44,8 +44,8 @@ describe('RoleMaintenanceService', () => {
     it('should fetch all roles with lock status', () => {
       const mockResponse: RoleMaintenanceGetResponse = {
         Roles: [
-          { RoleID: 'ADMN', RoleName: 'Administrator', LastReset: null },
-          { RoleID: 'NURS', RoleName: 'Nursing Staff', LastReset: '2026-09-20T10:30:00Z' },
+          { RoleID: 'ADMN', RoleName: 'Administrator' },
+          { RoleID: 'NURS', RoleName: 'Nursing Staff' },
         ],
         TotalCount: 2,
         LockID: 12345,
@@ -114,33 +114,6 @@ describe('RoleMaintenanceService', () => {
       req.flush(mockResponse);
     });
 
-    it('should handle roles with various LastReset timestamps', () => {
-      const mockResponse: RoleMaintenanceGetResponse = {
-        Roles: [
-          { RoleID: 'ADMN', RoleName: 'Administrator', LastReset: null },
-          { RoleID: 'NURS', RoleName: 'Nursing', LastReset: '2026-09-20T10:30:00Z' },
-          { RoleID: 'PHYS', RoleName: 'Physician', LastReset: '2026-08-15T14:20:00Z' },
-        ],
-        TotalCount: 3,
-        LockID: 12345,
-        LockMessage: '',
-      };
-
-      service.getRoles().subscribe((response) => {
-        expect(response.Roles[0].LastReset).toBeNull();
-        expect(response.Roles[1].LastReset).toBe('2026-09-20T10:30:00Z');
-        expect(response.Roles[2].LastReset).toBe('2026-08-15T14:20:00Z');
-      });
-
-      const req = httpMock.expectOne(
-        (r) =>
-          r.url === `${mockApiUrl}/api/RoleMaintenance/roles` &&
-          r.params.get('curPage') === '1' &&
-          r.params.get('pageSize') === '10'
-      );
-      req.flush(mockResponse);
-    });
-
     it('should warn when ApiUrl is empty and still make request', () => {
       spyOn(console, 'warn');
       Object.defineProperty(mockEnvironmentService, 'Config', {
@@ -188,7 +161,7 @@ describe('RoleMaintenanceService', () => {
     it('should fetch roles with custom curPage and pageSize', () => {
       const mockResponse: RoleMaintenanceGetResponse = {
         Roles: [
-          { RoleID: 'PHYS', RoleName: 'Physician', LastReset: '2026-08-15T14:20:00Z' },
+          { RoleID: 'PHYS', RoleName: 'Physician' },
         ],
         TotalCount: 51,
         LockID: 12345,
@@ -213,8 +186,8 @@ describe('RoleMaintenanceService', () => {
     it('should fetch roles with custom pageSize only', () => {
       const mockResponse: RoleMaintenanceGetResponse = {
         Roles: [
-          { RoleID: 'ADMN', RoleName: 'Administrator', LastReset: null },
-          { RoleID: 'NURS', RoleName: 'Nursing Staff', LastReset: '2026-09-20T10:30:00Z' },
+          { RoleID: 'ADMN', RoleName: 'Administrator' },
+          { RoleID: 'NURS', RoleName: 'Nursing Staff' },
         ],
         TotalCount: 2,
         LockID: 12345,
@@ -242,7 +215,6 @@ describe('RoleMaintenanceService', () => {
       const mockResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 3,
         AffectedUserCount: 25,
-        ResetTimestamp: '2026-09-24T15:45:00Z',
         LockID: 12346,
       };
 
@@ -250,7 +222,6 @@ describe('RoleMaintenanceService', () => {
         expect(response).toEqual(mockResponse);
         expect(response.AffectedRoleCount).toBe(3);
         expect(response.AffectedUserCount).toBe(25);
-        expect(response.ResetTimestamp).toBe('2026-09-24T15:45:00Z');
       });
 
       const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/reset`);
@@ -264,7 +235,6 @@ describe('RoleMaintenanceService', () => {
       const mockResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 1,
         AffectedUserCount: 8,
-        ResetTimestamp: '2026-09-24T16:00:00Z',
         LockID: 12346,
       };
 
@@ -284,7 +254,6 @@ describe('RoleMaintenanceService', () => {
       const mockResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 0,
         AffectedUserCount: 0,
-        ResetTimestamp: '2026-09-24T16:10:00Z',
         LockID: 12346,
       };
 
@@ -303,7 +272,6 @@ describe('RoleMaintenanceService', () => {
       const mockResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 50,
         AffectedUserCount: 500,
-        ResetTimestamp: '2026-09-24T16:20:00Z',
         LockID: 12346,
       };
 
@@ -343,7 +311,7 @@ describe('RoleMaintenanceService', () => {
       expect(body.RoleIDs).toBeDefined();
       expect(Array.isArray(body.RoleIDs)).toBeTrue();
       expect(body.RoleIDs).toEqual(roleIDs);
-      req.flush({ AffectedRoleCount: 3, AffectedUserCount: 15, ResetTimestamp: '2026-09-24T16:30:00Z' });
+      req.flush({ AffectedRoleCount: 3, AffectedUserCount: 15 });
     });
   });
 
@@ -353,7 +321,6 @@ describe('RoleMaintenanceService', () => {
       const mockResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 1,
         AffectedUserCount: 12,
-        ResetTimestamp: '2026-09-24T17:00:00Z',
         LockID: 12346,
       };
 
@@ -377,7 +344,7 @@ describe('RoleMaintenanceService', () => {
 
       // The spy should capture the call but we still need to handle the HTTP request
       const req = httpMock.expectOne(`${mockApiUrl}/api/RoleMaintenance/reset`);
-      req.flush({ AffectedRoleCount: 1, AffectedUserCount: 5, ResetTimestamp: '2026-09-24T17:10:00Z' });
+      req.flush({ AffectedRoleCount: 1, AffectedUserCount: 5 });
 
       expect(service.resetRoleSecurity).toHaveBeenCalledWith(['NURS']);
     });
@@ -387,7 +354,6 @@ describe('RoleMaintenanceService', () => {
       const mockResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 0,
         AffectedUserCount: 0,
-        ResetTimestamp: '2026-09-24T17:20:00Z',
         LockID: 12346,
       };
 
@@ -471,14 +437,14 @@ describe('RoleMaintenanceService', () => {
   describe('INTEGRATION SCENARIOS', () => {
     it('should handle multiple concurrent getRoles requests', () => {
       const mockResponse1: RoleMaintenanceGetResponse = {
-        Roles: [{ RoleID: 'ADMN', RoleName: 'Admin', LastReset: null }],
+        Roles: [{ RoleID: 'ADMN', RoleName: 'Admin' }],
         TotalCount: 1,
         LockID: 1,
         LockMessage: '',
       };
 
       const mockResponse2: RoleMaintenanceGetResponse = {
-        Roles: [{ RoleID: 'USER', RoleName: 'User', LastReset: null }],
+        Roles: [{ RoleID: 'USER', RoleName: 'User' }],
         TotalCount: 1,
         LockID: 2,
         LockMessage: '',
@@ -503,8 +469,8 @@ describe('RoleMaintenanceService', () => {
     it('should handle getRoles followed by resetRoleSecurity', () => {
       const getRolesResponse: RoleMaintenanceGetResponse = {
         Roles: [
-          { RoleID: 'ADMN', RoleName: 'Admin', LastReset: null },
-          { RoleID: 'USER', RoleName: 'User', LastReset: null },
+          { RoleID: 'ADMN', RoleName: 'Admin' },
+          { RoleID: 'USER', RoleName: 'User' },
         ],
         TotalCount: 2,
         LockID: 12345,
@@ -514,7 +480,6 @@ describe('RoleMaintenanceService', () => {
       const resetResponse: RoleMaintenanceResetResponse = {
         AffectedRoleCount: 2,
         AffectedUserCount: 20,
-        ResetTimestamp: '2026-09-24T18:00:00Z',
         LockID: 12346,
       };
 

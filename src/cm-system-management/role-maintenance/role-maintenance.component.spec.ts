@@ -41,9 +41,9 @@ describe('RoleMaintenanceComponent', () => {
 
   const mockGetResponse: RoleMaintenanceGetResponse = {
     Roles: [
-      { RoleID: 'ADMN', RoleName: 'Administrator', LastReset: null },
-      { RoleID: 'NURS', RoleName: 'Nursing Staff', LastReset: '2026-09-20T10:30:00Z' },
-      { RoleID: 'PHYS', RoleName: 'Physician', LastReset: '2026-08-15T14:20:00Z' },
+      { RoleID: 'ADMN', RoleName: 'Administrator' },
+      { RoleID: 'NURS', RoleName: 'Nursing Staff' },
+      { RoleID: 'PHYS', RoleName: 'Physician' },
     ],
     TotalCount: 3,
     LockID: 12345,
@@ -53,7 +53,6 @@ describe('RoleMaintenanceComponent', () => {
   const mockResetResponse: RoleMaintenanceResetResponse = {
     AffectedRoleCount: 2,
     AffectedUserCount: 25,
-    ResetTimestamp: '2026-09-24T15:45:00Z',
     LockID: 12346,
   };
 
@@ -226,7 +225,6 @@ describe('RoleMaintenanceComponent', () => {
         searchText: 'test search',
         currentPage: 2,
         pageSize: 25,
-        allRoles: mockGetResponse.Roles,
         sortField: '',
         sortOrder: 1,
       };
@@ -244,7 +242,6 @@ describe('RoleMaintenanceComponent', () => {
         searchText: '',
         currentPage: 1,
         pageSize: 10,
-        allRoles: mockGetResponse.Roles,
         sortField: '',
         sortOrder: 1,
       };
@@ -265,7 +262,6 @@ describe('RoleMaintenanceComponent', () => {
         searchText: '',
         currentPage: 2,
         pageSize: 2,
-        allRoles: [],
         sortField: '',
         sortOrder: 1,
       };
@@ -284,7 +280,6 @@ describe('RoleMaintenanceComponent', () => {
         searchText: '',
         currentPage: 1,
         pageSize: 10,
-        allRoles: mockGetResponse.Roles,
         sortField: 'RoleName',
         sortOrder: -1,
       };
@@ -295,6 +290,49 @@ describe('RoleMaintenanceComponent', () => {
 
       expect(component.sortField).toBe('RoleName');
       expect(component.sortOrder).toBe(-1);
+    });
+
+    it('should load roles from the API when restoring stored state', () => {
+      const storedData = {
+        selectedRoleIDs: [],
+        searchText: '',
+        currentPage: 1,
+        pageSize: 10,
+        sortField: '',
+        sortOrder: 1,
+        allRoles: [{ RoleID: 'ADMN', RoleName: 'Administrator' }],
+      } as RoleMaintenanceStorageEntity;
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+
+      component.ngOnInit();
+
+      expect(component.allRoles).toEqual(mockGetResponse.Roles);
+    });
+
+    it('should fetch all roles when a restored pageSize exceeds the first page returned', () => {
+      const storedData: RoleMaintenanceStorageEntity = {
+        selectedRoleIDs: [],
+        searchText: '',
+        currentPage: 1,
+        pageSize: 25,
+        sortField: '',
+        sortOrder: 1,
+      };
+      const firstPageResponse: RoleMaintenanceGetResponse = { ...mockGetResponse, TotalCount: 4 };
+      const allRolesResponse: RoleMaintenanceGetResponse = {
+        ...mockGetResponse,
+        Roles: [...mockGetResponse.Roles, { RoleID: 'TECH', RoleName: 'Technician' }],
+        TotalCount: 4,
+      };
+      mockRoleMaintenanceService.getRoles.and.returnValues(of(firstPageResponse), of(allRolesResponse));
+      spyOn(component as any, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component as any, 'getStoredData').and.returnValue(storedData);
+
+      component.ngOnInit();
+
+      expect(mockRoleMaintenanceService.getRoles).toHaveBeenCalledWith(1, 4);
+      expect(component.allRoles.length).toBe(4);
     });
 
     it('should subscribe to pill close events', () => {
@@ -405,7 +443,7 @@ describe('RoleMaintenanceComponent', () => {
         ...mockGetResponse,
         Roles: [
           ...mockGetResponse.Roles,
-          { RoleID: 'TECH', RoleName: 'Technician', LastReset: null },
+          { RoleID: 'TECH', RoleName: 'Technician' },
         ],
         TotalCount: 50,
       };
@@ -806,23 +844,6 @@ describe('RoleMaintenanceComponent', () => {
     });
   });
 
-  describe('formatLastReset', () => {
-    it('should return em dash for null date', () => {
-      expect(component.formatLastReset(null)).toBe('\u2014');
-    });
-
-    it('should format valid date string', () => {
-      const result = component.formatLastReset('2026-09-20T10:30:00Z');
-      expect(result).toContain('Sep');
-      expect(result).toContain('20');
-      expect(result).toContain('2026');
-    });
-
-    it('should return em dash for invalid date string', () => {
-      expect(component.formatLastReset('invalid-date')).toBe('\u2014');
-    });
-  });
-
   describe('confirmReset', () => {
     it('should show warning toast when no roles are selected', () => {
       component.confirmReset();
@@ -912,15 +933,6 @@ describe('RoleMaintenanceComponent', () => {
         jasmine.stringContaining('2 role(s)'),
         'success'
       );
-    });
-
-    it('should update LastReset timestamps for affected roles', () => {
-      component['executeReset']();
-
-      const roleADMN = component.allRoles.find((r) => r.RoleID === 'ADMN');
-      const roleNURS = component.allRoles.find((r) => r.RoleID === 'NURS');
-      expect(roleADMN?.LastReset).toBe('2026-09-24T15:45:00Z');
-      expect(roleNURS?.LastReset).toBe('2026-09-24T15:45:00Z');
     });
 
     it('should clear selection after successful reset', () => {
@@ -1033,13 +1045,12 @@ describe('RoleMaintenanceComponent', () => {
   });
 
   describe('getDataToStore', () => {
-    it('should return storage entity with selected roles, search text, pagination, sort, and allRoles', () => {
+    it('should return storage entity with selected roles, search text, pagination and sort', () => {
       component.selectedRoleIDs.add('ADMN');
       component.selectedRoleIDs.add('NURS');
       component.searchText = 'test';
       component.currentPage = 3;
       component.pageSize = 25;
-      component.allRoles = mockGetResponse.Roles;
       component.sortField = 'RoleName';
       component.sortOrder = -1;
 
@@ -1049,7 +1060,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(data.searchText).toBe('test');
       expect(data.currentPage).toBe(3);
       expect(data.pageSize).toBe(25);
-      expect(data.allRoles).toEqual(mockGetResponse.Roles);
       expect(data.sortField).toBe('RoleName');
       expect(data.sortOrder).toBe(-1);
     });
@@ -1063,7 +1073,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(data.searchText).toBe('');
       expect(data.currentPage).toBe(1);
       expect(data.pageSize).toBe(10);
-      expect(data.allRoles).toEqual([]);
       expect(data.sortField).toBe('');
       expect(data.sortOrder).toBe(1);
     });
@@ -1332,7 +1341,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(RoleMaintenanceTestIds.roleIdSortIcon).toBe('role-maintenance-role-id-sort-icon');
       expect(RoleMaintenanceTestIds.roleNameHeader).toBe('role-maintenance-role-name-header');
       expect(RoleMaintenanceTestIds.roleNameSortIcon).toBe('role-maintenance-role-name-sort-icon');
-      expect(RoleMaintenanceTestIds.lastResetHeader).toBe('role-maintenance-last-reset-header');
     });
 
     it('should export all table row test IDs', () => {
@@ -1340,7 +1348,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(RoleMaintenanceTestIds.roleRowCheckbox).toBe('role-maintenance-role-row-checkbox');
       expect(RoleMaintenanceTestIds.roleRowCode).toBe('role-maintenance-role-row-code');
       expect(RoleMaintenanceTestIds.roleRowName).toBe('role-maintenance-role-row-name');
-      expect(RoleMaintenanceTestIds.roleRowLastReset).toBe('role-maintenance-role-row-last-reset');
     });
 
     it('should export empty state and action button test IDs', () => {
@@ -1357,7 +1364,6 @@ describe('RoleMaintenanceComponent', () => {
       expect(rowIds.checkbox).toBe('role-maintenance-role-row-checkbox-ADMN');
       expect(rowIds.code).toBe('role-maintenance-role-row-code-ADMN');
       expect(rowIds.name).toBe('role-maintenance-role-row-name-ADMN');
-      expect(rowIds.lastReset).toBe('role-maintenance-role-row-last-reset-ADMN');
     });
 
     it('should generate unique row test IDs for different roles', () => {
