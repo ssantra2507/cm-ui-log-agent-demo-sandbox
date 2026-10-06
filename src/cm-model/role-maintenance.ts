@@ -6,8 +6,6 @@ export interface RoleSummary {
   RoleID: string;
   /** Role display name (e.g. "Administrator", "Nursing Staff") */
   RoleName: string;
-  /** ISO timestamp of the last security reset for this role, or null if never reset */
-  LastReset: string | null;
 }
 
 /** Request body for POST api/RoleMaintenance/reset. */
@@ -22,8 +20,6 @@ export interface RoleMaintenanceResetResponse {
   AffectedRoleCount: number;
   /** Number of users affected */
   AffectedUserCount: number;
-  /** ISO timestamp of when the reset was applied */
-  ResetTimestamp: string;
   /** New lock ID — the server re-acquires the lock after RoleMaintenanceClear releases it */
   LockID: number;
 }
@@ -50,8 +46,6 @@ export interface RoleMaintenanceStorageEntity extends PillEntity {
   currentPage: number;
   /** Page size */
   pageSize: number;
-  /** All roles with their LastReset timestamps — persisted so reset dates survive pill switches */
-  allRoles: RoleSummary[];
   /** Active sort column field name */
   sortField: string;
   /** Sort direction (1 = ascending, -1 = descending, null = unsorted) */

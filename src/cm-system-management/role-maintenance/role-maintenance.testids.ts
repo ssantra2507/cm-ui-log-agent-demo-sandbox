@@ -40,14 +40,12 @@ export const RoleMaintenanceTestIds = {
   roleIdSortIcon: 'role-maintenance-role-id-sort-icon',
   roleNameHeader: 'role-maintenance-role-name-header',
   roleNameSortIcon: 'role-maintenance-role-name-sort-icon',
-  lastResetHeader: 'role-maintenance-last-reset-header',
 
   // Table rows
   roleRow: 'role-maintenance-role-row',
   roleRowCheckbox: 'role-maintenance-role-row-checkbox',
   roleRowCode: 'role-maintenance-role-row-code',
   roleRowName: 'role-maintenance-role-row-name',
-  roleRowLastReset: 'role-maintenance-role-row-last-reset',
 
   // Empty state
   emptyRow: 'role-maintenance-empty-row',
@@ -68,5 +66,4 @@ export const RoleMaintenanceRowTestIds = (roleID: string) => ({
   checkbox: `role-maintenance-role-row-checkbox-${roleID}`,
   code: `role-maintenance-role-row-code-${roleID}`,
   name: `role-maintenance-role-row-name-${roleID}`,
-  lastReset: `role-maintenance-role-row-last-reset-${roleID}`,
 });
