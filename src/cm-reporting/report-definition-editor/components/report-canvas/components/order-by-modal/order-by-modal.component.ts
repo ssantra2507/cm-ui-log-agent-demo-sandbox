@@ -85,6 +85,8 @@ export class OrderByModalComponent implements OnInit, OnDestroy {
   trees: ReporTrackDataSource[] = [];
   readOnly = false;
   tempOid: () => number = () => 0;
+  /** Document editor: ordering only sorts generated records — no section copy or band warning (spec §9.13, X-24). */
+  sortOnly = false;
 
   readonly applied = new EventEmitter<ReporTrackReport>();
 
@@ -177,6 +179,10 @@ export class OrderByModalComponent implements OnInit, OnDestroy {
   }
 
   remove(section: ReporTrackReportItem): void {
+    if (this.sortOnly) {
+      this.commit(removeGroupSection(this.working(), section.OID));
+      return;
+    }
     const ref = this.modalService.show(
       MessageComponent,
       Utilities.getModalOptions<MessageComponent>(

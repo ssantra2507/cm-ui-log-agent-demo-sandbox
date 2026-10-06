@@ -1,0 +1,30 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#ddeEnvelopeOptionsScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+  }
+
+  .field-error {
+    display: block;
+  }
+
+  // Red border on an invalid number field after a submit attempt (CF-001).
+  sympl-number-field.field-invalid ::ng-deep input {
+    border-color: var(--alloy-alias-color-status-error-strong, #c62828);
+  }
+}

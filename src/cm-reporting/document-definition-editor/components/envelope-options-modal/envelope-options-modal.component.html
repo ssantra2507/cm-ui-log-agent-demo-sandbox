@@ -1,0 +1,73 @@
+<section id="ddeEnvelopeOptionsScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Envelope Options</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <sympl-list
+      class="size-list"
+      maxHeight="18rem"
+      [options]="options"
+      [selectedKey]="selected()"
+      [allowDoubleClick]="true"
+      [disabled]="readOnly"
+      aria-label="Envelope sizes"
+      [attr.data-testid]="testIds.sizes"
+      (change)="onSizeChanged($event)"
+      (doubleClick)="onSizeDoubleClick($event)"
+    ></sympl-list>
+
+    @if (isCustom()) {
+      <div class="row g-3 pt-3">
+        <div class="col-6">
+          <label class="pb-1 required field-label" for="ddeEnvelopeWidth">Width</label>
+          <sympl-number-field
+            id="ddeEnvelopeWidth"
+            suff="in"
+            [step]="0.1"
+            [min]="0"
+            [maxFractionDigits]="2"
+            [hideButtons]="true"
+            [allowEmpty]="true"
+            [value]="widthValue() ?? undefined"
+            [readOnly]="readOnly"
+            [class.field-invalid]="!!widthError()"
+            [attr.data-testid]="testIds.width"
+            (symplvalue)="onNumber('width', $event)"
+          ></sympl-number-field>
+          @if (widthError()) {
+            <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.widthError">{{ widthError() }}</span>
+          }
+        </div>
+        <div class="col-6">
+          <label class="pb-1 required field-label" for="ddeEnvelopeHeight">Height</label>
+          <sympl-number-field
+            id="ddeEnvelopeHeight"
+            suff="in"
+            [step]="0.1"
+            [min]="0"
+            [maxFractionDigits]="2"
+            [hideButtons]="true"
+            [allowEmpty]="true"
+            [value]="heightValue() ?? undefined"
+            [readOnly]="readOnly"
+            [class.field-invalid]="!!heightError()"
+            [attr.data-testid]="testIds.height"
+            (symplvalue)="onNumber('height', $event)"
+          ></sympl-number-field>
+          @if (heightError()) {
+            <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.heightError">{{ heightError() }}</span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Close" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button text="OK" size="sm" [attr.data-testid]="testIds.ok" (click)="ok()"></sympl-primary-button>
+    }
+  </footer>
+</section>

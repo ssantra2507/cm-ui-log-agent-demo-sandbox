@@ -13,12 +13,14 @@
     }
     <div [class.col-md-7]="!readOnly" [class.col-md-12]="readOnly">
       <p class="group-title">Ordered fields</p>
-      <p class="field-hint">Each ordered field becomes a group section in the canvas.</p>
+      @if (!sortOnly) {
+        <p class="field-hint">Each ordered field becomes a group section in the canvas.</p>
+      }
       <ol class="ordered-list">
         @for (section of ordered(); track section.OID; let i = $index; let last = $last) {
           <li class="ordered-row" [attr.data-testid]="testIds.row + '-' + i">
             <div class="d-flex align-items-center justify-content-between gap-2">
-              <span class="ordered-name">{{ i + 1 }}. {{ fieldName(section) }} <span class="field-hint">({{ itemCount(section) }} field(s) in its section)</span></span>
+              <span class="ordered-name">{{ i + 1 }}. {{ fieldName(section) }} @if (!sortOnly) {<span class="field-hint">({{ itemCount(section) }} field(s) in its section)</span>}</span>
               @if (!readOnly) {
                 <span class="d-flex gap-1">
                   <sympl-icon-button icon="si-arrow-up" size="sm" aria-label="Move up" [attr.disabled]="i === 0 ? '' : null" [attr.data-testid]="testIds.up + '-' + i" (click)="move(i, -1)"></sympl-icon-button>

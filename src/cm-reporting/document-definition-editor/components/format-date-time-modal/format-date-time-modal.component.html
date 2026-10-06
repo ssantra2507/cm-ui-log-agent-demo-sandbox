@@ -1,0 +1,51 @@
+<section id="ddeFormatDateTimeScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Format Date/Time Fields</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" [attr.data-testid]="testIds.close" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body row g-3">
+    <div class="col-md-6">
+      <p class="group-title">Date/Time Fields</p>
+      <sympl-list
+        [maxHeight]="'16rem'"
+        [options]="fieldOptions()"
+        [selectedKey]="'' + selectedRow()"
+        [attr.data-testid]="testIds.fields"
+        (change)="onFieldSelected($event)"
+      ></sympl-list>
+    </div>
+    <div class="col-md-6">
+      <p class="group-title">Date/Time Formats</p>
+      <sympl-list
+        [maxHeight]="'16rem'"
+        [allowDoubleClick]="true"
+        [disabled]="readOnly"
+        [options]="formatOptions()"
+        [selectedKey]="'' + selectedFormat()"
+        [attr.data-testid]="testIds.formats"
+        (change)="onFormatSelected($event)"
+        (doubleClick)="onFormatDoubleClick($event)"
+      ></sympl-list>
+    </div>
+    <div class="col-md-6">
+      <sympl-text-field
+        label="Format String"
+        [value]="formatString()"
+        [disabled]="readOnly"
+        [attr.data-testid]="testIds.formatString"
+        (symplvalue)="onFormatString($event)"
+      ></sympl-text-field>
+    </div>
+    <div class="col-md-6">
+      <sympl-text-field label="Sample" [value]="sample()" [readOnly]="true" [attr.data-testid]="testIds.sample"></sympl-text-field>
+    </div>
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Close" size="sm" [attr.data-testid]="testIds.cancel" (click)="close()"></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button text="OK" size="sm" [attr.data-testid]="testIds.ok" (click)="ok()"></sympl-primary-button>
+    }
+  </footer>
+</section>

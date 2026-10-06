@@ -1,0 +1,26 @@
+@import 'src/cm-app/commonmixins.scss';
+
+#ddeUserPromptsScreen {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header .mainTitle {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  .dialog-body {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .field-hint {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0 0 1rem;
+  }
+
+  .dialog-error {
+    margin: 0;
+  }
+}

@@ -1,0 +1,97 @@
+<div class="editor-strip d-flex align-items-center justify-content-end flex-wrap" role="toolbar" aria-label="Document editor tools" [attr.data-testid]="testIds.strip">
+  @if (!readOnly()) {
+    <sympl-tertiary-button
+      icon="si-arrow-up-down"
+      text="Order by"
+      [attr.data-testid]="testIds.orderBy"
+      (click)="orderBy.emit()"
+    ></sympl-tertiary-button>
+    @if (visibility().headerFooter) {
+      <sympl-tertiary-button
+        icon="si-layout-panel-top"
+        text="Header/Footer"
+        [attr.disabled]="editorReady() ? null : ''"
+        [attr.data-testid]="testIds.headerFooter"
+        (click)="headerFooter.emit()"
+      ></sympl-tertiary-button>
+    }
+    <sympl-tertiary-button
+      icon="si-message-square"
+      text="Prompts"
+      [class.action-active]="activePanel() === 'prompts'"
+      [attr.aria-pressed]="activePanel() === 'prompts'"
+      [attr.disabled]="editorReady() ? null : ''"
+      [attr.data-testid]="testIds.prompts"
+      (click)="prompts.emit()"
+    ></sympl-tertiary-button>
+    <span class="d-inline-flex position-relative">
+      <sympl-tertiary-button
+        #specialButton
+        icon="si-chevron-down"
+        [iconPosition]="'right'"
+        text="Special fields"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="specialMenuOpen()"
+        [attr.disabled]="editorReady() ? null : ''"
+        [attr.data-testid]="testIds.specialFields"
+        (click)="specialMenuOpen.set(!specialMenuOpen())"
+      ><sympl-icon name="si-hash" size="sm"></sympl-icon></sympl-tertiary-button>
+      <sympl-contextual-menu
+        aria-label="Special fields"
+        directional-hint="bottom-end"
+        [target]="specialButton"
+        [items]="specialMenuItems"
+        [visible]="specialMenuOpen()"
+        [attr.data-testid]="testIds.specialFieldsMenu"
+        (selected)="onSpecialSelected($event)"
+        (menuClose)="specialMenuOpen.set(false)"
+      ></sympl-contextual-menu>
+    </span>
+    <sympl-tertiary-button
+      icon="si-tag"
+      text="Fields"
+      [class.action-active]="activePanel() === 'fields'"
+      [attr.aria-pressed]="activePanel() === 'fields'"
+      [attr.data-testid]="testIds.fields"
+      (click)="fields.emit()"
+    ></sympl-tertiary-button>
+    <sympl-tertiary-button
+      icon="si-clock"
+      text="Format date/time"
+      [attr.data-testid]="testIds.formatDateTime"
+      (click)="formatDateTime.emit()"
+    ></sympl-tertiary-button>
+    @if (visibility().labelOptions) {
+      <sympl-tertiary-button
+        icon="si-layout-template"
+        text="Label options"
+        [attr.data-testid]="testIds.labelOptions"
+        (click)="labelOptions.emit()"
+      ></sympl-tertiary-button>
+    }
+    @if (visibility().envelopeOptions) {
+      <sympl-tertiary-button
+        icon="si-mail"
+        text="Envelope options"
+        [attr.data-testid]="testIds.envelopeOptions"
+        (click)="envelopeOptions.emit()"
+      ></sympl-tertiary-button>
+    }
+    @if (showProtect()) {
+      <sympl-tertiary-button
+        icon="si-lock"
+        text="Protect"
+        [attr.disabled]="editorReady() ? null : ''"
+        [attr.data-testid]="testIds.protect"
+        (click)="protect.emit()"
+      ></sympl-tertiary-button>
+    }
+  }
+  <sympl-icon-button
+    [icon]="fullScreen() ? 'si-minimize' : 'si-maximize'"
+    size="sm"
+    [attr.aria-label]="fullScreen() ? 'Exit full screen' : 'Full screen'"
+    [attr.data-testid]="testIds.fullScreen"
+    (click)="toggleFullScreen.emit()"
+  ></sympl-icon-button>
+</div>

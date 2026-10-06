@@ -10,6 +10,7 @@ import {
   Input,
   ViewChild,
   ElementRef,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -51,6 +52,7 @@ import { GeneratedDocumentFile } from 'projects/cm-midas-api/model/generatedDocu
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
+import { DocumentGenerateRequest, ReportingService } from 'src/cm-services/reporting/reporting.service';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -118,6 +120,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   functionCode: string | null;
   downloadId: string | null;
   outputOption: string | null;
+  private reportingService = inject(ReportingService);
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
   public schedOid: string;
@@ -270,6 +273,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             this.showScheduledError('Failed to preview scheduled report');
           },
         });
+    } else if (this.route.snapshot.queryParamMap.get('kind') === 'definition') {
+      this.startDefinitionJob(userId);
     } else {
       this.route.queryParamMap
         .pipe(
@@ -469,7 +474,71 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             return of(null);
           })
         )
-        .subscribe((jobId) => {
+        .subscribe((jobId) => this.followDocumentJob(jobId, userId));
+    } // end else (regular document path)
+
+    document.body.classList.add('no-fixed-header-padding');
+
+    window.addEventListener('blur', () => {
+      this.showDownloadOptions = false;
+      this.showDocumentListOptions = false;
+      this.cd.detectChanges();
+    });
+  }
+
+  /** Document Definition editor (17.18): post D7 with the in-memory document from localStorage, then follow its job. */
+  private startDefinitionJob(userId: number): void {
+    const params = this.route.snapshot.queryParamMap;
+    this.documentName = params.get('name');
+    this.functionCode = params.get('functionCode');
+    this.outputOption = params.get('outputOption') || null;
+    const key = params.get('storageKey') ?? '';
+    const stored = key ? localStorage.getItem(key) : null;
+    const data = stored ? (JSON.parse(stored) as { request: DocumentGenerateRequest; reportStyle: number }) : null;
+    if (!data?.request) {
+      this.showDefinitionError('Failed to fetch document');
+      return;
+    }
+    this.isDocTypeWordDocument = data.reportStyle === 2 && this.outputOption !== 'word';
+    this.statusMessage = 'Report generation started...';
+    this.reportingService
+      .startDocumentDefinitionGenerate(data.request)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError(() => {
+          this.showDefinitionError('Failed to compile documents');
+          return of(null);
+        })
+      )
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+        if (result.Message || !result.JobId) {
+          this.showDefinitionError(result.Message || 'Failed to compile documents');
+          return;
+        }
+        localStorage.removeItem(key);
+        this.followDocumentJob(result.JobId, userId);
+      });
+  }
+
+  private showDefinitionError(message: string): void {
+    this.loading = false;
+    this.error = true;
+    this.statusMessage = message;
+    this.spinner.hide();
+    this.openMessage(
+      '',
+      message,
+      MessageIcon.error,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+      true
+    );
+  }
+
+  /** Follow a generation job over SignalR and show / download its documents (shared by both compile paths). */
+  private followDocumentJob(jobId: string | null, userId: number): void {
           if (jobId) {
             this.signalRService.startConnection(`${this.envService.HubURL}`, jobId);
             this.jobID = jobId;
@@ -615,17 +684,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                 this.cd.detectChanges();
               });
           }
-        });
-    } // end else (regular document path)
-
-    document.body.classList.add('no-fixed-header-padding');
-
-    window.addEventListener('blur', () => {
-      this.showDownloadOptions = false;
-      this.showDocumentListOptions = false;
-      this.cd.detectChanges();
-    });
-  }
+          }
 
   private displayScheduledFiles(files: GeneratedDocumentFile[]): void {
     const filePaths = files.map((f) => f.FilePath).filter(Boolean) as string[];
