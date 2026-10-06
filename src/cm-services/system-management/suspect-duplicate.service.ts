@@ -93,8 +93,18 @@ export class SuspectDuplicateDataService {
    * Every call re-takes the lock and returns a **new** `LockID`, so a re-filter must release the
    * previous one.
    */
-  getQueue(facilityOID: number): Observable<SuspectDuplicate> {
-    return this.suspectDuplicate.getSuspectDuplicateQueue(facilityOID > 0 ? facilityOID : 0);
+  /**
+   * `facilityOIDs` with 2+ distinct positive entries routes to the multi-facility endpoint, which walks
+   * and merges each facility's queue server-side (see `SuspectDuplicateAggregateQueueStore` on the
+   * WebAPI). 0 or 1 entries behaves exactly as the single-facility call always has — same endpoint, same
+   * response shape, no behaviour change for the common case.
+   */
+  getQueue(facilityOIDs: number[]): Observable<SuspectDuplicate> {
+    const distinct = Array.from(new Set((facilityOIDs ?? []).filter((oid) => oid > 0)));
+    if (distinct.length > 1) {
+      return this.suspectDuplicate.getSuspectDuplicateQueueMulti({ FacilityOIDs: distinct });
+    }
+    return this.suspectDuplicate.getSuspectDuplicateQueue(distinct.length === 1 ? distinct[0] : 0);
   }
 
   /**

@@ -23,6 +23,8 @@
 
 .suspect-duplicate-toolbar {
   display: flex;
+  // `flex-end`: baseline-aligns the dictionary field's own label row against the pager, same as every
+  // other `cm-dictionary` + inline-actions toolbar in this shell.
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
@@ -33,11 +35,47 @@
 
 /*
  * Bounded rather than free-growing: the filter is one dictionary field, and letting it stretch across a
- * wide viewport would put the queue pager somewhere unpredictable relative to the cards below.
+ * wide viewport would put the queue pager somewhere unpredictable relative to the cards below. The chip
+ * list wraps onto its own line beneath it rather than widening the field, so a long pick list never
+ * pushes the pager sideways.
  */
 .filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
   min-width: 0;
   flex: 0 1 18rem;
+}
+
+.facility-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+/* Same visual language as `recipient-multiselect`'s own `.recipient-card`, compacted to chip size. */
+.facility-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle, #d8dee6);
+  border-radius: 1rem;
+  background-color: var(--alloy-alias-color-background-light, #fff);
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-strong, #2d4460);
+  white-space: nowrap;
+}
+
+.facility-chip-remove {
+  color: var(--alloy-alias-color-text-midtone, #6c757d);
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--alloy-alias-color-text-danger, #dc3545);
+  }
 }
 
 .queue-pager {

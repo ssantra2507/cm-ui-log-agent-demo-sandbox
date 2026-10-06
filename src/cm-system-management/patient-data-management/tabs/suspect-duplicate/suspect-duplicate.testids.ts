@@ -12,9 +12,14 @@
 export const SuspectDuplicateTestIds = {
   tab: 'suspect-duplicate-tab',
 
-  /** Facility filter — legacy's `dicFilterFacility`. Single-select, per the server contract (D-6). */
+  /**
+   * Facility filter — legacy's `dicFilterFacility`, extended to multi-select (D-6, resolved) via the
+   * same `cm-dictionary`-pick-accumulates-into-a-chip-list interaction `recipient-multiselect` already
+   * uses in this repo, not a checkbox panel.
+   */
   facilityFilter: 'suspect-duplicate-facility-filter',
-  facilityFilterClear: 'suspect-duplicate-facility-filter-clear',
+  facilityFilterChipList: 'suspect-duplicate-facility-filter-chip-list',
+  facilityFilterChip: 'suspect-duplicate-facility-filter-chip',
 
   /** The `← Patient N of M →` queue pager. Legacy's `btnPrevPat` / `btnNextPat`. */
   patientPager: 'suspect-duplicate-patient-pager',

@@ -19,29 +19,44 @@
 -->
 <div class="suspect-duplicate-content-area" [attr.data-testid]="testIds.tab">
   <!-- ── Toolbar: facility filter + queue pager ──────────────────────────────── -->
-  <div class="suspect-duplicate-toolbar" [formGroup]="theForm">
+  <div class="suspect-duplicate-toolbar">
     <div class="filter-field">
       <!--
-        Single-select, NOT the design's multi-select checkbox list — divergence D-6, still unconfirmed.
-        The only server call is `SuspectDupGetDupMsg(SessionID, FacilityOID As Integer)`, which accepts
-        exactly ONE facility OID, so a multi-select control here could not honour more than one pick
-        anyway. This reuses the same `cm-dictionary` legacy itself uses (`dicFilterFacility`), with
-        legacy's own `filterParameter = "E"` (set in its BeforeLookup handler) and the
-        `FacilitiesForUser` filter. Clearing it returns to the unfiltered queue, which is legacy's
-        default (`FacilityOID = 0`).
+        Multi-select *lookup*, not a checkbox panel — same `cm-dictionary` + accumulate-into-a-list
+        interaction `recipient-multiselect.component.html` already uses in this repo (pick → appends to
+        a chip list → control resets for the next pick), rather than a bespoke overlay panel. Each pick
+        re-filters immediately, same as legacy's single-pick `dicFilterFacility_Validated`
+        (`:1337-1345`); 2+ picks route through the WebAPI's multi-facility aggregate query, 0/1 behaves
+        exactly as the single-select always did.
       -->
       <cm-dictionary
-        formControlName="FilterFacility"
+        [formControl]="facilityPickControl"
         dictionary="Facilities"
         filter="FacilitiesForUser"
         filterParameter="E"
         label="Filter by Facility"
         lookuptitle="Filter by Facility"
+        [oidIgnoreList]="facilityOIDs()"
         [readonly]="isInquiry"
-        (changed)="onFacilityChanged($event)"
-        (cleared)="onFacilityCleared()"
+        (changed)="onFacilityPicked($event)"
         [attr.data-testid]="testIds.facilityFilter"
       ></cm-dictionary>
+
+      @if (facilityNames().length > 0) {
+        <div class="facility-chip-list" [attr.data-testid]="testIds.facilityFilterChipList">
+          @for (name of facilityNames(); track facilityOIDs()[$index]) {
+            <span class="facility-chip" [attr.data-testid]="testIds.facilityFilterChip + '-' + facilityOIDs()[$index]">
+              {{ name }}
+              <i
+                class="si si-x facility-chip-remove"
+                role="button"
+                [attr.aria-label]="'Remove ' + name"
+                (click)="removeFacility(facilityOIDs()[$index])"
+              ></i>
+            </span>
+          }
+        </div>
+      }
     </div>
 
     @if (!lockMessage() && numberOfPatients() > 0) {

@@ -269,7 +269,7 @@ cm-patient-data-management {
    * is what actually pushes that boundary in.
    */
   .tabs-with-help sympl-tabs {
-    max-width: 100%;
+    max-width: calc(100% - 89px);
   }
 
   /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management

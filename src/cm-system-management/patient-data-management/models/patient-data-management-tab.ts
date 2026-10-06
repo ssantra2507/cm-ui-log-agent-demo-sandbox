@@ -176,12 +176,14 @@ export interface PatientDataManagementEntity extends IDEntity {
  *   `MoveEncounterState.lockId` is stored apart from `encounter`.
  */
 export interface SuspectDuplicateState {
-  /** The facility filter's OID, `0` for no filter (legacy's own default). */
-  facilityOID: number;
-  /** Display name for {@link facilityOID}, so the control rehydrates without a dictionary round trip. */
-  facilityName: string;
-  /** Dictionary code for {@link facilityOID}, needed to rehydrate the `cm-dictionary` control. */
-  facilityCode: string;
+  /**
+   * The facility filter's picked OIDs, `[]` for no filter (legacy's own default of one unfiltered
+   * queue). Multi-select (divergence D-6, resolved): 2+ entries routes the load through the WebAPI's
+   * multi-facility aggregate query instead of the single-facility `SuspectDupGetDupMsg` call.
+   */
+  facilityOIDs: number[];
+  /** Display names for {@link facilityOIDs}, in the same order, so the panel rehydrates without a round trip. */
+  facilityNames: string[];
   /**
    * The queue lock this session holds, `0` when none.
    *

@@ -87,9 +87,8 @@ interface SuspectDuplicateFieldRow {
  */
 export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
   return {
-    facilityOID: 0,
-    facilityName: '',
-    facilityCode: '',
+    facilityOIDs: [],
+    facilityNames: [],
     lockId: 0,
     lockMessage: '',
     selectedPatTPOOID: 0,
@@ -211,10 +210,16 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   /** 1-based index of the displayed candidate within the patient's list (legacy `miSuspDupNo`). */
   readonly selectedDupNumOID = signal(1);
 
-  /** The facility filter's current pick. */
-  readonly facilityOID = signal(0);
-  readonly facilityName = signal('');
-  readonly facilityCode = signal('');
+  /** The facility filter's current picks (0 or more facilities), shown as removable chips. */
+  readonly facilityOIDs = signal<number[]>([]);
+  readonly facilityNames = signal<string[]>([]);
+
+  /**
+   * The `cm-dictionary`'s own control — a standalone `FormControl`, not `theForm`-bound, exactly like
+   * `recipient-multiselect.component.ts`'s `selectedTerm`: reset to `null` after every pick so the box is
+   * ready for the next one rather than displaying the just-picked term.
+   */
+  readonly facilityPickControl = new UntypedFormControl(null);
 
   /** In-flight flags, so a double-click cannot double-submit an irreversible write. */
   readonly loading = signal(false);
@@ -427,14 +432,11 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   constructor(modalService: BsModalService) {
     super(modalService);
 
-    // The facility filter is the tab's only form control. `cm-dictionary` is a ControlValueAccessor, so
-    // it needs a real FormGroup to bind into — the same arrangement the Change Encounter Facility
-    // sibling uses for its own single dictionary.
-    this.theForm = new UntypedFormGroup({
-      // No validator: the filter is optional and 0 ("no facility filter") is legacy's own default. A
-      // `Validators.required` here would make an unfiltered queue — the normal case — look invalid.
-      FilterFacility: new UntypedFormControl(this.emptyDictEntry),
-    });
+    // No reactive form control left on this tab — the facility filter is now a plain checkbox panel
+    // (D-6), not a `cm-dictionary` ControlValueAccessor. `theForm` stays an empty group because
+    // `MidasTabComponent` requires one; dirty-tracking for this tab goes through `isSuspectDuplicatePending`
+    // in the shell, never through `theForm.dirty`, matching the class doc's "Locking"/"Read-only" notes.
+    this.theForm = new UntypedFormGroup({});
   }
 
   override ngOnInit(): void {
@@ -469,7 +471,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
 
     this.loading.set(true);
 
-    this.subSink.sink = this.suspectDuplicate.getQueue(this.facilityOID()).subscribe({
+    this.subSink.sink = this.suspectDuplicate.getQueue(this.facilityOIDs()).subscribe({
       next: (payload) => {
         this.loading.set(false);
         this.applyQueuePayload(payload);
@@ -539,31 +541,47 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     this.selectedDupNumOID.set(target >= 1 && target <= candidateCount ? target : 1);
   }
 
-  /** The `cm-dictionary`'s `(changed)` — a facility was picked, so re-filter the whole queue. */
-  onFacilityChanged(term: DictTerm): void {
+  /**
+   * `cm-dictionary`'s `(changed)` — a facility was picked. Appends to the list and resets the control
+   * (`emitEvent: false`, same as `recipient-multiselect`'s own reset) so the box is ready for the next
+   * pick instead of displaying the one just added — `[oidIgnoreList]="facilityOIDs()"` already keeps the
+   * popup from offering an already-picked facility again, so no re-pick guard is needed here.
+   *
+   * Legacy re-runs its whole `FormDataLoad` on `dicFilterFacility_Validated` (`:1337-1345`); 2+ picks
+   * here route through the WebAPI's multi-facility aggregate query instead of legacy's single-OID
+   * `SuspectDupGetDupMsg` call.
+   */
+  onFacilityPicked(term: DictTerm): void {
     if (this.isInquiry) {
       return;
     }
 
     const pickedOID = Number(term?.OID) > 0 ? Number(term.OID) : 0;
-    this.facilityOID.set(pickedOID);
-    this.facilityName.set(term?.Name ?? '');
-    this.facilityCode.set(term?.Code ?? '');
+    if (pickedOID === 0) {
+      return;
+    }
 
-    // Legacy re-runs its whole FormDataLoad on `dicFilterFacility_Validated` (`:1337-1345`).
+    this.facilityOIDs.update((oids) => [...oids, pickedOID]);
+    this.facilityNames.update((names) => [...names, term?.Name ?? '']);
+    this.facilityPickControl.setValue(null, { emitEvent: false });
+
     this.loadQueue();
   }
 
-  /** The `cm-dictionary`'s `(cleared)` — its ✕ was clicked, so drop back to the unfiltered queue. */
-  onFacilityCleared(): void {
+  /** Chip's ✕ — drops one facility from the filter and re-filters the whole queue, same as a new pick. */
+  removeFacility(oid: number): void {
     if (this.isInquiry) {
       return;
     }
 
-    this.facilityOID.set(0);
-    this.facilityName.set('');
-    this.facilityCode.set('');
-    this.theForm.get('FilterFacility')?.setValue(this.emptyDictEntry);
+    const index = this.facilityOIDs().indexOf(oid);
+    if (index === -1) {
+      return;
+    }
+
+    this.facilityOIDs.update((oids) => oids.filter((_, i) => i !== index));
+    this.facilityNames.update((names) => names.filter((_, i) => i !== index));
+
     this.loadQueue();
   }
 
@@ -973,9 +991,8 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
    */
   currentState(): SuspectDuplicateState {
     return {
-      facilityOID: this.facilityOID(),
-      facilityName: this.facilityName(),
-      facilityCode: this.facilityCode(),
+      facilityOIDs: this.facilityOIDs(),
+      facilityNames: this.facilityNames(),
       lockId: this.lockId(),
       lockMessage: this.lockMessage(),
       selectedPatTPOOID: this.selectedPatTPOOID(),
@@ -995,9 +1012,12 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
    * the request body.
    */
   private applyState(state: SuspectDuplicateState): void {
-    this.facilityOID.set(this.toPositiveInt(state?.facilityOID));
-    this.facilityName.set(state?.facilityName ?? '');
-    this.facilityCode.set(state?.facilityCode ?? '');
+    const restoredOIDs = (Array.isArray(state?.facilityOIDs) ? state.facilityOIDs : [])
+      .map((oid) => this.toPositiveInt(oid))
+      .filter((oid) => oid > 0);
+    const restoredNames = Array.isArray(state?.facilityNames) ? state.facilityNames : [];
+    this.facilityOIDs.set(restoredOIDs);
+    this.facilityNames.set(restoredOIDs.map((_, index) => restoredNames[index] ?? ''));
     this.lockId.set(this.toPositiveInt(state?.lockId));
     this.lockMessage.set(state?.lockMessage ?? '');
     this.numberOfPatients.set(this.toPositiveInt(state?.numberOfPatients));
@@ -1028,15 +1048,9 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
         .filter((row) => row.SelectedPatTPOOID > 0 && row.SuspectedDupNumOID > 0)
     );
 
-    // Rehydrate the dictionary control from the stored OID/Code/Name triple rather than from a stored
-    // value object, so a tampered object can never be written straight back into a form control.
-    if (this.facilityOID() > 0) {
-      this.theForm.get('FilterFacility')?.setValue({
-        OID: this.facilityOID(),
-        Code: this.facilityCode(),
-        Name: this.facilityName(),
-      });
-    }
+    // Nothing further to rehydrate: the chip list renders straight off `facilityOIDs()`/`facilityNames()`
+    // set just above, and `facilityPickControl` has nothing to restore — it only ever holds a pick that
+    // is immediately reset to `null` (see `onFacilityPicked`).
   }
 
   private emitState(): void {
