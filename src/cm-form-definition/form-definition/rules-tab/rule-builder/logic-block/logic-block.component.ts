@@ -49,6 +49,10 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 import { LogicBlockTestIds } from './logic-block.testids';
 
+/** Condition field OIDs above this are Database Appvar fields (`^MIDIC(2044)` LFN + 50000) — legacy's
+ * `If dicCondField.OID > 49999` (`UserFormDefinition.vb:22396`). */
+const CONDITION_APPVAR_MIN_OID = 49999;
+
 /**
  * One **leaf condition** — `<field> <operator> <value>` — in either edit or read-only presentation.
  *
@@ -704,9 +708,12 @@ export class LogicBlockComponent implements OnChanges {
       // The reload may have returned the field with a blank/idless `FieldTerm` (server carried the DB
       // appvar on `ApplicationVariable`). Backfill the resolved display name/OID onto `FieldTerm` so the
       // picker keeps rendering it AND the next save re-persists it — without running the reset cascade.
-      const heldTerm = this.condition.get('FieldTerm')?.value as DictTerm;
+      // A DB appvar is backfilled onto `ApplicationVariable` instead (see `setConditionField`), so a rule
+      // legacy saved correctly isn't rewritten with the appvar's id on `FieldTerm` merely by re-editing it.
+      const isAppVar = displayOid > CONDITION_APPVAR_MIN_OID;
+      const heldTerm = this.condition.get(isAppVar ? 'ApplicationVariable' : 'FieldTerm')?.value as DictTerm;
       if (term?.Name && displayOid && (!heldTerm?.Name || !heldTerm?.OID)) {
-        this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term.Name });
+        this.setConditionField(fieldId, displayOid, term.Name);
       }
       return;
     }
@@ -826,13 +833,32 @@ export class LogicBlockComponent implements OnChanges {
     this.cdRef.markForCheck();
   }
 
+  /** Writes the picked field onto the condition in the slot legacy persists it in (`dicCondField_Validated`,
+   * `UserFormDefinition.vb:22393-22401`): an OID over 49999 is a Database Appvar field (`^MIDIC(2044)` LFN +
+   * 50000, e.g. `ENCOUNTER:DRG`) and goes on `ApplicationVariable` with `FieldID`/`FieldTerm` left empty;
+   * anything else is a user-defined field — `FieldTerm` for display, `FieldID` stored in Cache.
+   *
+   * AB#1770282: writing an appvar as `FieldID = 50xxx` + `FieldTerm` saved an id the server can't resolve
+   * against the definition's fields, so the Field name came back blank on reopen. The read side
+   * (`effectiveFieldId`, `resolveFieldTerm`, `selectedFieldRow`) already falls back to `ApplicationVariable`. */
+  private setConditionField(fieldId: number, displayOid: number, name: string): void {
+    if (displayOid > CONDITION_APPVAR_MIN_OID) {
+      this.condition.get('FieldID')?.setValue(0);
+      this.condition.get('FieldTerm')?.setValue(null);
+      this.condition.get('ApplicationVariable')?.setValue({ OID: displayOid, Code: '', Name: name });
+      return;
+    }
+    this.condition.get('FieldID')?.setValue(fieldId);
+    this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: name });
+    this.condition.get('ApplicationVariable')?.setValue(null);
+  }
+
   /** Commits a confirmed (or unconfigured) field change: keeps `FieldID`/`FieldTerm` in step, refreshes the
    * field's dictionary/response-type metadata and every dependent picker domain, blanks the operator so the
    * Condition must be re-picked for the new field, clears the now-mismatched values, and fetches the field's
    * authoritative metadata from the server. */
   private applyFieldChange(term: DictTerm, fieldId: number, displayOid: number, wasConfigured: boolean): void {
-    this.condition.get('FieldID')?.setValue(fieldId);
-    this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term?.Name ?? '' });
+    this.setConditionField(fieldId, displayOid, term?.Name ?? '');
     // Persist the field's own dictionary onto the condition (legacy `CondObj.Dictionary =
     // RuleCond.Dictionary`) so a dictionary-backed value (Select Single / Drop Down Single Select) round-
     // trips — the value editor and the legacy client both read the condition's `Dictionary` to know which

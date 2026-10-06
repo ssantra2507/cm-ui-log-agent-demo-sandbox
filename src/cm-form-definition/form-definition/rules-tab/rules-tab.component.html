@@ -122,7 +122,7 @@
 
             <!-- Drag handle -->
             <div *dxTemplate="let cell of 'dragCell'" class="rules-tab__cell rules-tab__drag rules-tab__cell-main">
-              @if (!parentDisabled && !isRowReadOnly(cell.rowIndex)) {
+              @if (!parentDisabled && !isRowReadOnly(indexOf(cell.data))) {
               <i class="si-grip-vertical rules-tab__drag-handle" aria-hidden="true"></i>
               }
             </div>
@@ -147,19 +147,19 @@
                   [setTooltip]="false"
                   class="inputstyle"
                   [cmclass]="hasError(cell.data?.get('Name')) ? 'form-icon-field-invalid' : ''"
-                  (blur)="onNameBlur(cell.rowIndex)"
+                  (blur)="onNameBlur(indexOf(cell.data))"
                 ></cm-text>
 
-                @if (isRowReadOnly(cell.rowIndex)) {
+                @if (isRowReadOnly(indexOf(cell.data))) {
                 <!-- D-3(b): legacy just repaints the row and says nothing, so a locked rule looks
                      broken rather than protected. The lock names its own reason. -->
                 <i
                   class="si-lock si-sm rule-lock"
-                  [tooltip]="rowReadOnlyReason(cell.rowIndex)"
+                  [tooltip]="rowReadOnlyReason(indexOf(cell.data))"
                   container="body"
                   aria-hidden="true"
                 ></i>
-                <span class="visually-hidden">{{ rowReadOnlyReason(cell.rowIndex) }}</span>
+                <span class="visually-hidden">{{ rowReadOnlyReason(indexOf(cell.data)) }}</span>
                 }
               </div>
               @if (hasError(cell.data?.get('Name'))) {
@@ -176,10 +176,10 @@
                   [Id]="'ruleEventType' + cell.rowIndex"
                   [optionList]="eventOptions"
                   [value]="cell.data?.get('EventType')?.value"
-                  [Isdisabled]="isRowReadOnly(cell.rowIndex) ? true : null"
+                  [Isdisabled]="isRowReadOnly(indexOf(cell.data)) ? true : null"
                   [showClear]="false"
                   [className]="hasError(cell.data?.get('EventType')) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
-                  (dropdownValueChanged)="onEventTypeChange(cell.rowIndex, $event.detail)"
+                  (dropdownValueChanged)="onEventTypeChange(indexOf(cell.data), $event.detail)"
                 ></cm-staticdropdown>
               </div>
               @if (hasError(cell.data?.get('EventType'))) {
@@ -197,7 +197,7 @@
                   class="cm-fd-rule-checkbox"
                   formControlName="Active"
                   [attr.data-testid]="testIds.active + '-' + cell.rowIndex"
-                  [disabled]="isRowReadOnly(cell.rowIndex)"
+                  [disabled]="isRowReadOnly(indexOf(cell.data))"
                   aria-label="Active"
                 ></sympl-check-box>
               </div>
@@ -216,9 +216,9 @@
                   class="cm-fd-rule-checkbox"
                   [value]="!!cell.data?.get('ApplyAlways')?.value"
                   [attr.data-testid]="testIds.alwaysApply + '-' + cell.rowIndex"
-                  [disabled]="isRowReadOnly(cell.rowIndex)"
+                  [disabled]="isRowReadOnly(indexOf(cell.data))"
                   aria-label="Always Apply"
-                  (symplvalue)="onApplyAlwaysChange(cell.rowIndex, $event.detail)"
+                  (symplvalue)="onApplyAlwaysChange(indexOf(cell.data), $event.detail)"
                 ></sympl-check-box>
               </div>
             </div>

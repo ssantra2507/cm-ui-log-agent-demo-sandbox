@@ -552,10 +552,10 @@ export class RulesTabService {
    * (confirmed UX). Turning it on still hides the condition pane (legacy semantics — an always-applied
    * rule evaluates no conditions), and `applyAlwaysConflictsWithAction` still vetoes the `Prevent Save`
    * pairing when either changes. */
-  public buildNewRuleGroup(): FormGroup {
-    return this.buildRuleGroup({
+  public buildNewRuleGroup(eventType: string = RULE_EVENT_ON_LOAD_CHANGE): FormGroup {
+    const group = this.buildRuleGroup({
       Name: '',
-      EventType: RULE_EVENT_ON_LOAD_CHANGE,
+      EventType: eventType,
       Active: true,
       ApplyAlways: false,
       SystemRule: false,
