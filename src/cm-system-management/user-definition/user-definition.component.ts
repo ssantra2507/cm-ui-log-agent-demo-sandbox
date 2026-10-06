@@ -30,7 +30,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, Dashboard, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -862,20 +862,17 @@ export class UserDefinitionComponent
     const lookup = (which: UserDefinitionLookup) =>
       this.userDefinitionService.getLookup(which).pipe(catchError(() => of([] as UserDefinitionLookupItem[])));
 
-    // Dashboards use the dashboard service (cached from login), not a dictionary lookup
+    // Dashboards use the cached list from dashboard service (loaded at app startup), no API call needed
     // Loaded for BOTH contexts: User context uses it, Role context uses it (UserDefinition.vb:3092)
-    const dashboards$ = this.dashboardService.getDashboards().pipe(
-      map((dashboards: Dashboard[]) =>
-        dashboards.map(
-          (d) =>
-            ({
-              OID: d.ID ?? 0,
-              Code: d.Name ?? '',
-              Name: d.Name ?? '',
-            } as UserDefinitionLookupItem)
-        )
-      ),
-      catchError(() => of([] as UserDefinitionLookupItem[]))
+    const dashboards$ = of(
+      (this.dashboardService.dashboards ?? []).map(
+        (d) =>
+          ({
+            OID: d.ID ?? 0,
+            Code: d.Name ?? '',
+            Name: d.Name ?? '',
+          } as UserDefinitionLookupItem)
+      )
     );
 
     // CRITICAL PATH: Only load what's needed for User/Users tab (tab 1)
