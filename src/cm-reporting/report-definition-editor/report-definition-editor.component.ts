@@ -116,6 +116,7 @@ import { collectionDeleteMessage } from './services/collection-rules';
 import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from './services/formula-rules';
 import { ExportFileModalComponent } from './components/export-file-modal/export-file-modal.component';
 import { PreviewCountModalComponent } from './components/preview-count-modal/preview-count-modal.component';
+import { RuntimeCriteriaModalComponent } from './components/runtime-criteria-modal/runtime-criteria-modal.component';
 import {
   autoViewBlockReason,
   autoViewMessage,
@@ -1593,7 +1594,7 @@ export class ReportDefinitionEditorComponent
       return;
     }
     if (output !== 'text') {
-      this.confirmCriteria(() => this.openCompileViewer(output, this.compilePayload()));
+      this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), output));
       return;
     }
     const ref = this.modalService.show(
@@ -1603,7 +1604,32 @@ export class ReportDefinitionEditorComponent
     ref.content?.confirmed
       ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
       ?.subscribe((delimiter: string) =>
-        this.confirmCriteria(() => this.openCompileViewer('text', this.compilePayload(), delimiter))
+        this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), 'text', delimiter))
+      );
+  }
+
+  /**
+   * Legacy `Report_ReporTrack.CheckReport()` (`Report_ReporTrack.vb:2318-2375`): a definition with "Ask when running"
+   * criteria prompts for them before every compile, and Cancel abandons it. The answers travel as `SelectionCriteria`
+   * for the server's `ApplyUserPrompts`, which also drops any optional prompt left blank, as legacy does.
+   */
+  private askRuntimeCriteria(report: ReporTrackReport, output: CompileOutput, delimiter?: string): void {
+    const parameters = report?.Parameters ?? [];
+    if (!parameters.some((p) => p?.PromptForValues)) {
+      this.openCompileViewer(output, report, delimiter);
+      return;
+    }
+    const ref = this.modalService.show(
+      RuntimeCriteriaModalComponent,
+      Utilities.getModalOptions<RuntimeCriteriaModalComponent>(
+        { name: report.FriendlyName || report.Name || '', parameters },
+        'modal-lg rde-runtime-criteria-dialog'
+      )
+    );
+    ref.content?.confirmed
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((answers: ReporTrackReportParameter[]) =>
+        this.openCompileViewer(output, report, delimiter, { Parameters: answers })
       );
   }
 
@@ -1628,7 +1654,7 @@ export class ReportDefinitionEditorComponent
         this.markDefinitionChanged();
       }
       const payload = { ...this.compilePayload(), PreviewSampleSize: count };
-      this.confirmCriteria(() => this.openCompileViewer('gen', payload));
+      this.confirmCriteria(() => this.askRuntimeCriteria(payload, 'gen'));
     });
   }
 
@@ -1636,12 +1662,18 @@ export class ReportDefinitionEditorComponent
    * Hand the in-memory definition to the shared `report-compile-viewer` (`kind=definition` → E9), which shows the
    * progress, follows the SignalR job and renders the output — no parallel preview surface.
    */
-  private openCompileViewer(output: CompileOutput, report: ReporTrackReport, delimiter?: string): void {
+  private openCompileViewer(
+    output: CompileOutput,
+    report: ReporTrackReport,
+    delimiter?: string,
+    selectionCriteria?: ReportDefinitionCompileRequest['SelectionCriteria']
+  ): void {
     const user = this.authenticationService.getUser();
     const request: ReportDefinitionCompileRequest = {
       Report: report,
       OutputDevice: COMPILE_OUTPUT_DEVICE[output],
       ...(output === 'text' ? { Delimiter: delimiter ?? '\t' } : {}),
+      ...(selectionCriteria?.Parameters?.length ? { SelectionCriteria: selectionCriteria } : {}),
     };
     const storageKey = `report-compile-data-${report.Name}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(request));
