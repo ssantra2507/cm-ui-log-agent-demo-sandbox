@@ -96,6 +96,20 @@ label.ControlLabel.required::before {
   }
 
   /*
+   * The invalid Type field must stay the same width as the valid one.
+   *
+   * `cm-staticdropdown` puts the invalid marker on the `sympl-dropdown` host, and
+   * `.form-icon-field-invalid` (`cm-core/styles/controls.scss:554`) carries `padding-right: 1.25rem`
+   * — icon room for the `fa-times` / search glyph a *native input* draws over its text. A dropdown has
+   * no such glyph (its chevron is inside the inner box), and on the host that padding is border-box
+   * padding around the whole control: the inner `.sympl-dropdown` is `width: 100%`, so it lost 20px
+   * and Type visibly shrank away from the name field above it the moment `Apply` turned it red.
+   */
+  ::ng-deep sympl-dropdown.form-icon-field-invalid {
+    padding-right: 0;
+  }
+
+  /*
    * The option panel, matched to the app's other dropdown panels — the ng-select list in Employee
    * Lookup (`controls.scss:1109`, `bodysm`) is the reference: `bodysm` text in a 36px row, and no
    * padding band above the first option or below the last.
