@@ -677,7 +677,14 @@ describe('RuleBuilderComponent', () => {
       expect((component as any).blockMessage).toBe('');
     });
 
-    it('should keep any other banner message', () => {
+    it('should still clear it after the rule was renamed since Done set it', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.rule!.get('Name')!.setValue('Renamed');
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should keep the empty-grouping banner message', () => {
       (component as any).blockMessage = RuleMessages.condFieldMandatoryDelete;
       component.onAddCondition();
       expect((component as any).blockMessage).toBe(RuleMessages.condFieldMandatoryDelete);

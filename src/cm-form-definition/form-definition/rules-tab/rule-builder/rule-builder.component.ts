@@ -211,10 +211,14 @@ export class RuleBuilderComponent implements OnChanges {
 
   /** A blocked Done on an empty rule leaves "At least one Condition is required" in the banner; adding the
    * first condition or grouping resolves it, so drop it then rather than leaving it up until the next Done.
-   * Any other banner message (e.g. an empty grouping) isn't fixed by an add and stays. */
+   * The empty-grouping message isn't fixed by an add and stays.
+   *
+   * Not an equality check against `atLeastOneCondition(<current name>)`: that message embeds the rule name
+   * as it was when Done ran, so renaming the rule afterwards would make it never match. `bannerMessageFor`
+   * only ever puts those two messages in the banner, and the empty-grouping one is a fixed string, so
+   * "anything other than it" is the no-conditions message whatever the name is now. */
   private clearAtLeastOneConditionBanner(): void {
-    const ruleName = (this.rule?.get('Name')?.value as string) || '';
-    if (this.blockMessage === RuleMessages.atLeastOneCondition(ruleName)) {
+    if (this.blockMessage && this.blockMessage !== RuleMessages.condFieldMandatoryDelete) {
       this.blockMessage = '';
     }
   }
