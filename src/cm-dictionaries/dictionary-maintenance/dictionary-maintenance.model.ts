@@ -487,6 +487,9 @@ export interface ParkedSidebar {
   structuredBasePayload: StructuredDictResponse | null;
   lastAcceptedDescription: string;
   lastAcceptedCode: string;
+  /** See `DictionaryMaintenanceComponent.sidebarHasUnsavedEdits`'s own doc comment — restored rather
+   * than reset, so switching pills and coming back does not itself clear a real unsaved edit. */
+  hasUnsavedEdits: boolean;
 }
 
 /**

@@ -392,9 +392,30 @@ export class DictionaryMaintenanceComponent
   /**
    * Legacy `txtCode.Tag` / `txtDescription.Tag` — the last value the server accepted for each field, and so
    * what the duplicate checks revert to. Reset every time the drawer opens.
+   *
+   * **Not** a "has this term been edited" flag, even though `isSidebarDirty` used to lean on it that
+   * way: `onSidebarDescriptionBlur`/`onSidebarCodeBlur` advance these to the just-typed value the moment
+   * a duplicate check passes — nothing to do with whether that value has been *saved*. Advancing them is
+   * correct for the duplicate check's own purpose (don't re-ask the server about a value it already
+   * cleared), but it quietly made `descriptionChanged`/`codeChanged` go false the instant the field blurs,
+   * which is exactly what let a real edit slip past the Cancel confirmation below: blur the field (which
+   * happens automatically when the Cancel button receives focus), these two go stale, and the very next
+   * click sees "nothing changed". `sidebarHasUnsavedEdits` below is the field that actually answers that
+   * question, kept deliberately separate from this pair.
    */
   private lastAcceptedDescription: string = '';
   private lastAcceptedCode: string = '';
+
+  /**
+   * Has anything on this drawer actually changed since it was opened (or last saved)? Set `true` the
+   * instant the user types or edits anything — never re-derived from a snapshot a duplicate-check blur
+   * handler can quietly move out from under it, the way `descriptionChanged`/`codeChanged` above could.
+   * Reset to `false` only on a fresh open and on a successful save; restored (not reset) across a
+   * same-session pill park/switch (`ParkedSidebar.hasUnsavedEdits`) and seeded `true` when a browser
+   * refresh restores a drawer that still has unsent edits (`pendingSidebarFormValuesReady`), so neither
+   * path loses a real edit's dirty state.
+   */
+  private sidebarHasUnsavedEdits: boolean = false;
 
   /**
    * A code reserved from the server for a term that does not exist yet. Tracked because leaking one burns
@@ -1180,6 +1201,7 @@ export class DictionaryMaintenanceComponent
       this.structuredBasePayload = saved.structuredBasePayload ?? null;
       this.lastAcceptedDescription = saved.lastAcceptedDescription;
       this.lastAcceptedCode = saved.lastAcceptedCode;
+      this.sidebarHasUnsavedEdits = saved.hasUnsavedEdits;
       this.showEditSidebar = true;
       this.hideFavoritesBar();
       return;
@@ -1420,6 +1442,7 @@ export class DictionaryMaintenanceComponent
       structuredBasePayload: this.structuredBasePayload,
       lastAcceptedDescription: this.lastAcceptedDescription,
       lastAcceptedCode: this.lastAcceptedCode,
+      hasUnsavedEdits: this.sidebarHasUnsavedEdits,
     });
 
     this.lockID = 0;
@@ -1428,6 +1451,7 @@ export class DictionaryMaintenanceComponent
     this.sidebarFields = null;
     this.structuredBasePayload = null;
     this.sidebarLoading = false;
+    this.sidebarHasUnsavedEdits = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
   }
@@ -1451,6 +1475,7 @@ export class DictionaryMaintenanceComponent
     this.sidebarFields = null;
     this.structuredBasePayload = null;
     this.sidebarLoading = false;
+    this.sidebarHasUnsavedEdits = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
   }
@@ -1677,6 +1702,11 @@ export class DictionaryMaintenanceComponent
       // Reset the save-in-flight flag when opening a new term — a previous save's flag shouldn't block
       // this new term's own save button.
       this.sidebarSaving = false;
+      // A fresh open starts clean; a browser-refresh restore (`applyPendingSidebar`'s own 2a/2b) starts
+      // dirty, since there is a genuine unsent edit waiting to be patched in below — checked here, before
+      // `pendingSidebarFormValuesReady` is cleared further down, and not reset again after that patch, so
+      // restoring that edit does not itself clear the flag it is seeding.
+      this.sidebarHasUnsavedEdits = this.pendingSidebarFormValuesReady;
       // Reset code verification flag for new term
       this.codeVerificationPending = false;
       // Reset isDirty flag for the new term so Save icon doesn't appear until user makes changes
@@ -1860,6 +1890,7 @@ export class DictionaryMaintenanceComponent
    * `updatePillDirtyFlag()` on every keystroke rather than replacing it.
    */
   public onSidebarDescriptionInput(): void {
+    this.sidebarHasUnsavedEdits = true;
     this.updatePillDirtyFlag();
 
     if (!this.sidebarTerm) {
@@ -1991,6 +2022,7 @@ export class DictionaryMaintenanceComponent
    * This prevents save until code duplicate verification completes.
    */
   public onSidebarCodeInput(): void {
+    this.sidebarHasUnsavedEdits = true;
     this.codeVerificationPending = true;
   }
 
@@ -2330,6 +2362,9 @@ export class DictionaryMaintenanceComponent
     this.subSink.sink = state.form.valueChanges
       .pipe(debounceTime(100))
       .subscribe(() => {
+        // Attached after the initial build/restore (both of which patch with `emitEvent: false`), so
+        // every value that reaches here is a genuine edit.
+        this.sidebarHasUnsavedEdits = true;
         this.updatePillDirtyFlag();
       });
   }
@@ -2354,10 +2389,15 @@ export class DictionaryMaintenanceComponent
     if (!this.sidebarTerm) {
       return false;
     }
-    // Only check if values have actually changed from their last accepted state
+    // The primary signal: set on every edit, untouched by the duplicate-check blur handlers (see
+    // `sidebarHasUnsavedEdits`'s own doc comment). The other three are kept as a fallback, not removed —
+    // in case some edit path still only touches `lastAccepted*`/`form.dirty` without also setting the
+    // flag directly, this still catches it.
+    if (this.sidebarHasUnsavedEdits) {
+      return true;
+    }
     const descriptionChanged = this.sidebarTerm.description !== this.lastAcceptedDescription;
     const codeChanged = this.sidebarTerm.code !== this.lastAcceptedCode;
-    // Check if any form control has been modified from its original value
     const formChanged = !!this.sidebarFields && this.hasFormValueChanged(this.sidebarFields.form);
     return descriptionChanged || codeChanged || formChanged;
   }
