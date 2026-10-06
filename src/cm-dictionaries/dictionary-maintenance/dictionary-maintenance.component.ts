@@ -24,6 +24,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from '
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { warningMessages } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import {
   MessageAction,
@@ -2340,14 +2341,25 @@ export class DictionaryMaintenanceComponent
    */
   public updatePillDirtyFlag(): void {
     if (this.sidebarFields && this.footerItemIndex >= 0) {
-      // Only check if values have actually changed from their last accepted state
-      const descriptionChanged = this.sidebarTerm?.description !== this.lastAcceptedDescription;
-      const codeChanged = this.sidebarTerm?.code !== this.lastAcceptedCode;
-      // Check if any form control has been modified from its original value
-      const formChanged = this.hasFormValueChanged(this.sidebarFields.form);
-      const isDirty = descriptionChanged || codeChanged || formChanged;
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isSidebarDirty());
     }
+  }
+
+  /**
+   * isSidebarDirty is the drawer's own single source of "has anything actually changed" — shared by
+   * `updatePillDirtyFlag` (the pill's Save icon) and `onSidebarCancelClick` (the unsaved-changes gate
+   * below), so the two can never disagree about what counts as dirty.
+   */
+  private isSidebarDirty(): boolean {
+    if (!this.sidebarTerm) {
+      return false;
+    }
+    // Only check if values have actually changed from their last accepted state
+    const descriptionChanged = this.sidebarTerm.description !== this.lastAcceptedDescription;
+    const codeChanged = this.sidebarTerm.code !== this.lastAcceptedCode;
+    // Check if any form control has been modified from its original value
+    const formChanged = !!this.sidebarFields && this.hasFormValueChanged(this.sidebarFields.form);
+    return descriptionChanged || codeChanged || formChanged;
   }
 
   /**
@@ -2361,6 +2373,69 @@ export class DictionaryMaintenanceComponent
     // Form is marked dirty, which means user has interacted with it
     // The form's dirty flag combined with value comparison ensures real changes
     return true;
+  }
+
+  /**
+   * onSidebarCancelClick is the drawer's own exit gate — both the header's X and the footer's "Cancel"
+   * button route through here instead of straight to `closeEditSidebar`, so an edited-but-unsaved term
+   * gets the same "Unsaved Changes" choice Concurrent Review's own close path already shows
+   * (`ConcurrentReviewEntryComponent.closeOption`), rather than silently discarding the edit the way
+   * this drawer used to.
+   */
+  public onSidebarCancelClick(): void {
+    if (!this.isSidebarDirty()) {
+      this.closeEditSidebar();
+      return;
+    }
+    this.confirmDiscardSidebarChanges();
+  }
+
+  /**
+   * confirmDiscardSidebarChanges mirrors `ConcurrentReviewEntryComponent.closeOption`'s own three-button
+   * dialog (Cancel / Discard Changes / Save Changes) rather than the plain Yes/No `confirm()` helper
+   * below — same shared `warningMessages` copy, so the drawer reads consistently with the rest of the
+   * app's own unsaved-changes prompt.
+   */
+  private confirmDiscardSidebarChanges(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: warningMessages.closeModelTitle,
+        message: warningMessages.closeModelMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          {
+            text: warningMessages.responseButtonsCancelText,
+            value: warningMessages.responseButtonsCancelValue,
+            buttonType: MessageButtonType.tertiary,
+            action: MessageAction.close,
+          },
+          {
+            text: warningMessages.responseButtonsDiscardText,
+            value: warningMessages.responseButtonsDiscardValue,
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          {
+            text: warningMessages.responseButtonsSaveText,
+            value: warningMessages.responseButtonsSaveValue,
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref = this.modalService.show(MessageComponent, modalOptions);
+    this.subSink.sink = ref.onHide.subscribe(() => {
+      const value = ref?.content?.value;
+      if (value === warningMessages.responseButtonsSaveValue) {
+        this.saveTermFromSidebar();
+      } else if (value === warningMessages.responseButtonsDiscardValue) {
+        this.closeEditSidebar();
+      }
+      // Cancel (or the backdrop/✕): leave the drawer open with the edit intact.
+    });
   }
 
   /** finishSidebarSave closes the drawer and reloads the list after any successful sidebar save — always

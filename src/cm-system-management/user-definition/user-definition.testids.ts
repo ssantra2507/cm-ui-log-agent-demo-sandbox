@@ -11,11 +11,13 @@ export const UserDefinitionTestIds = {
   list: {
     root: 'user-definition-list',
     search: 'user-definition-list-search',
+    searchButton: 'user-definition-list-search-button',
     create: 'user-definition-list-create',
     table: 'user-definition-list-table',
     resultCount: 'user-definition-list-result-count',
     row: 'user-definition-list-row',
     duplicate: 'user-definition-list-duplicate',
+    pager: 'user-definition-list-pager',
   },
   detail: {
     root: 'user-definition',
