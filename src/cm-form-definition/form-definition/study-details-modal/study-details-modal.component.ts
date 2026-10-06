@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  EventEmitter,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -90,7 +98,8 @@ export class StudyDetailsModalComponent implements OnInit {
   constructor(
     public modalRef: BsModalRef,
     private formDefinitionService: FormDefinitionService,
-    private customValidators: CMValidators
+    private customValidators: CMValidators,
+    private hostRef: ElementRef<HTMLElement>
   ) {}
 
   public ngOnInit(): void {
@@ -229,6 +238,7 @@ export class StudyDetailsModalComponent implements OnInit {
   public save(): void {
     this.saveAttempted = true;
     if (this.isSaveDisabled) {
+      this.focusFirstInvalidField();
       return;
     }
     if (this.isCheckingName) {
@@ -241,6 +251,28 @@ export class StudyDetailsModalComponent implements OnInit {
     // time), and emitting while still shown would stack one modal on top of another.
     this.hide();
     this.confirmed.emit(result);
+  }
+
+  /**
+   * Puts the caret in the first field in error after a refused `Apply`.
+   *
+   * Without this the focus stayed on the `Apply` button: the click surfaces the messages but moves
+   * nothing, so a keyboard user had to walk back up the modal to find the field `Required` was about.
+   * Name is checked first because it is the first field on the modal — that is the field order the
+   * user reads, and the messages are read from the same getters the template renders.
+   *
+   * Two details the DOM forces:
+   * - the `setTimeout` waits for the change-detection pass this click schedules, so the field the
+   *   message belongs to has rendered before it is looked for;
+   * - the Type field is an Alloy `sympl-dropdown`, and `focus()` on a custom element is a silent
+   *   no-op — the caret has to go to the `input` the component renders inside it.
+   */
+  private focusFirstInvalidField(): void {
+    setTimeout(() => {
+      const host = this.hostRef?.nativeElement;
+      const selector = this.validationMessage ? '#study-details-name input' : '.study-details-type input';
+      host?.querySelector<HTMLElement>(selector)?.focus();
+    });
   }
 
   public cancel(): void {

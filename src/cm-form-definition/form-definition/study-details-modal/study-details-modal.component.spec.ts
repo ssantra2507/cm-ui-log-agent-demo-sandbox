@@ -1,5 +1,5 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
@@ -35,6 +35,20 @@ describe('StudyDetailsModalComponent', () => {
   });
 
   const settle = (isDuplicate = false): void => duplicate$.next({ IsDuplicate: isDuplicate });
+
+  /**
+   * Stands in for the modal host so the focus assertions can read the selector that was used.
+   *
+   * The real `cm-text` / `cm-staticdropdown` never render under `NO_ERRORS_SCHEMA`, so a live fixture
+   * has no `input` to find — and the selector *is* the fix: the name field is looked up by its `id`,
+   * the Type field through its class, and the caret has to land on the `input` inside the Alloy
+   * dropdown rather than on the custom element.
+   */
+  const stubHost = (target: { focus: jasmine.Spy } | null = { focus: jasmine.createSpy('focus') }) => {
+    const querySelector = jasmine.createSpy('querySelector').and.returnValue(target);
+    component['hostRef'] = { nativeElement: { querySelector } } as never;
+    return { querySelector, target };
+  };
 
   describe('ngOnInit', () => {
     it('uppercases the incoming name and copies the type', () => {
@@ -569,6 +583,77 @@ describe('StudyDetailsModalComponent', () => {
       component.save();
       expect(emitCount).toBe(1);
     });
+  });
+
+  // A refused `Apply` must move the caret to the field the message is about — without this the focus
+  // stayed on the button, so a keyboard user had to walk back up the modal to find it.
+  describe('focus after a refused Apply', () => {
+    it('puts the caret in the name field when the name is what blocks Apply', fakeAsync(() => {
+      const { querySelector, target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.save();
+      tick();
+
+      expect(querySelector).toHaveBeenCalledWith('#study-details-name input');
+      expect(target.focus).toHaveBeenCalled();
+    }));
+
+    it('puts the caret in the Type dropdown when only Type is unset', fakeAsync(() => {
+      const { querySelector, target } = stubHost();
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.nameControl.setValue('ALPHA');
+      component.typeControl.setValue('');
+
+      component.save();
+      tick();
+
+      expect(component.validationMessage).toBe('');
+      expect(querySelector).toHaveBeenCalledWith('.study-details-type input');
+      expect(target.focus).toHaveBeenCalled();
+    }));
+
+    it('prefers the name field when both fields are in error', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.nameControl.setValue('');
+      component.typeControl.setValue('');
+
+      component.save();
+      tick();
+
+      expect(querySelector).toHaveBeenCalledOnceWith('#study-details-name input');
+    }));
+
+    it('moves no focus when Apply is accepted', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('ALPHA');
+
+      component.save();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('does not throw when the field cannot be found', fakeAsync(() => {
+      stubHost(null);
+      component.nameControl.setValue('');
+
+      component.save();
+
+      expect(() => tick()).not.toThrow();
+    }));
+
+    it('does not throw when the host is unavailable', fakeAsync(() => {
+      component['hostRef'] = null as never;
+      component.nameControl.setValue('');
+
+      component.save();
+
+      expect(() => tick()).not.toThrow();
+    }));
   });
 
   describe('cancel', () => {

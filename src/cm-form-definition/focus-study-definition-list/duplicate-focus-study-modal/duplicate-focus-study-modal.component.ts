@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  EventEmitter,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -90,7 +98,8 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   constructor(
     public modalRef: BsModalRef,
     private formDefinitionService: FormDefinitionService,
-    private customValidators: CMValidators
+    private customValidators: CMValidators,
+    private hostRef: ElementRef<HTMLElement>
   ) {}
 
   public ngOnInit(): void {
@@ -175,6 +184,7 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
   public confirm(): void {
     this.confirmAttempted = true;
     if (this.isConfirmDisabled) {
+      this.focusNameField();
       return;
     }
     if (this.isCheckingName) {
@@ -189,6 +199,22 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
       preview: !!this.preview,
     });
     this.close();
+  }
+
+  /**
+   * Puts the caret back in `Name` after a refused `Duplicate`.
+   *
+   * Name is the only field that can block the commit, so there is no "first invalid" to work out.
+   * Without this the focus stayed on the `Duplicate` button — the click surfaces the message but
+   * moves nothing, leaving a keyboard user to walk back up the modal to the field it is about.
+   *
+   * The `setTimeout` waits for the change-detection pass this click schedules, so the message and
+   * its invalid styling have rendered before the field is looked for.
+   */
+  private focusNameField(): void {
+    setTimeout(() => {
+      this.hostRef?.nativeElement?.querySelector<HTMLElement>('#duplicate-focus-name input')?.focus();
+    });
   }
 
   public close(): void {
