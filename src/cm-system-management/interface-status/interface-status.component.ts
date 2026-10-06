@@ -178,6 +178,12 @@ export class InterfaceStatusComponent
   // State
   // ---------------------------------------------------------------------------
 
+  /** True after initial load completes, so refresh interval changes can show toast. */
+  private isInitialized = false;
+
+  /** True during programmatic refresh interval changes (pill restore, etc.) to suppress toast. */
+  private isProgrammaticRefreshChange = false;
+
   /** Every area the user may point the screen at. */
   readonly namespaces = signal<InterfaceNamespace[]>([]);
 
@@ -221,8 +227,21 @@ export class InterfaceStatusComponent
     let allRows = this.treeRows();
 
     // Basic tree mode: show interface headers + day rows (no transaction rows)
+    // Respect interface-level expansion: only show day rows for expanded interfaces
     if (!inSearchMode) {
-      return allRows.filter(row => row.kind === 'interface' || row.kind === 'day');
+      const result: InterfaceTreeRow[] = [];
+      let currentInterfaceExpanded = false;
+
+      for (const row of allRows) {
+        if (row.kind === 'interface') {
+          currentInterfaceExpanded = expanded.has(row.key);
+          result.push(row);
+        } else if (row.kind === 'day' && currentInterfaceExpanded) {
+          result.push(row);
+        }
+      }
+
+      return result;
     }
 
     // Filter to only show the searched interface (prototype pattern)
@@ -236,8 +255,9 @@ export class InterfaceStatusComponent
         // Keep all interface/day rows (kind !== 'txn')
         if (row.kind !== 'txn') return true;
         // Filter transaction rows by iconColor matching active filters
-        const color = row.iconColor || '';
-        // "unprocessed" matches empty iconColor
+        // Treat "blank" as unprocessed (empty string)
+        const color = row.iconColor === 'blank' ? '' : (row.iconColor || '');
+        // "unprocessed" matches empty iconColor or "blank"
         if (filters.has('unprocessed') && color === '') return true;
         return filters.has(color);
       });
@@ -566,6 +586,12 @@ export class InterfaceStatusComponent
     // `visibilitychange` is the closest true analogue, and it matters for the same reason legacy's does —
     // a monitor left in a background tab should not keep polling the interface engine indefinitely.
     document.addEventListener('visibilitychange', this.visibilityListener);
+
+    // Mark as initialized after one tick, so any programmatic dropdown value changes during setup
+    // don't trigger the toast. Only user-initiated changes after this point will show the toast.
+    setTimeout(() => {
+      this.isInitialized = true;
+    }, 0);
   }
 
   /**
@@ -769,14 +795,12 @@ export class InterfaceStatusComponent
       return;
     }
 
-    this.busy.set(true);
+    // Busy state removed - buttons stay enabled during refresh to avoid distracting flash
     this.subSink.sink = this.interfaceStatusService.getTree(area).subscribe({
       next: (result) => {
-        this.busy.set(false);
         this.applyTree(result);
       },
       error: () => {
-        this.busy.set(false);
         this.toastService.ErrorToast('Unable to load', 'The interface tree could not be loaded.');
       },
     });
@@ -876,8 +900,17 @@ export class InterfaceStatusComponent
   onRefreshIntervalChange(value: string): void {
     // Legacy `ResetRefreshInterval`: `Math.Max(CInt(Val(cboRefresh.Text)), 0)`, then `* 1000`.
     const seconds = Math.max(Number(value) || 0, 0);
+    const previousSeconds = this.refreshSeconds();
     this.refreshSeconds.set(seconds);
     this.restartRefreshTimer();
+
+    // Toast feedback matching Monitor Processor Status pattern (only after initial load, only for user-initiated changes, and only when value actually changed)
+    if (this.isInitialized && !this.isProgrammaticRefreshChange && seconds !== previousSeconds) {
+      const message = seconds === 0
+        ? 'Auto-refresh disabled.'
+        : `Auto-refresh interval set to ${seconds}s.`;
+      this.toastService.genericToast(message, '', 'success');
+    }
   }
 
   private restartRefreshTimer(): void {
@@ -1238,15 +1271,23 @@ export class InterfaceStatusComponent
 
   /**
    * Extract the stats from day row text.
-   * Format: "Interface [NODE] — [DATE]    X processed, Y rejected..."
+   * Format: "[DATE]: X processed, Y rejected..." or "[DATE]    X processed, Y rejected..."
    * Returns: "X processed, Y rejected..."
+   * Works in both basic tree mode and search mode.
    */
   dayRowStats(row: InterfaceTreeRow): string {
     if (row.kind !== 'day') return '';
-    const text = row.text || '';
-    // Split on 4+ spaces which separates the label from stats
-    const parts = text.split(/\s{4,}/);
-    return parts.length > 1 ? parts.slice(1).join('    ') : '';
+    let text = row.text || '';
+
+    // Strip "Interface [NODE] — " prefix if present (appears in search mode and server data)
+    const match = text.match(/—\s*(.+)/);
+    if (match) {
+      text = match[1];
+    }
+
+    // Split on colon+spaces OR 2+ spaces which separates the date from stats
+    const parts = text.split(/:\s*|\s{2,}/);
+    return parts.length > 1 ? parts.slice(1).join(' ') : '';
   }
 
   /**
@@ -1354,14 +1395,33 @@ export class InterfaceStatusComponent
       // Extract everything after the " — "
       const match = text.match(/—\s*(.+)/);
       if (match) {
-        // Replace the "    " (4 spaces) separator with ": " for cleaner display
-        return match[1].replace(/\s{4}/, ': ');
+        // Just return the date and stats with original spacing (no colon)
+        return match[1];
       }
       return text;
     }
 
     // In search mode, show full text as-is
     return text;
+  }
+
+  /**
+   * Extract just the date portion from a day row.
+   * Works in both basic tree mode and search mode.
+   */
+  dayRowDate(row: InterfaceTreeRow): string {
+    if (row.kind !== 'day') return '';
+    let text = row.text || '';
+
+    // Strip "Interface [NODE] — " prefix if present (appears in search mode and server data)
+    const match = text.match(/—\s*(.+)/);
+    if (match) {
+      text = match[1];
+    }
+
+    // Split on colon+spaces OR multiple spaces (the separator between date and stats)
+    const parts = text.split(/:\s*|\s{2,}/);
+    return parts[0] || '';
   }
 
   /**
@@ -1510,8 +1570,9 @@ export class InterfaceStatusComponent
   /**
    * The Bootstrap/Alloy class for one transaction's status dot.
    *
-   * Only legacy's four colours map to a dot; anything else — including an empty string, which is a real
-   * state — renders no dot at all, because legacy's own legend says "No dot = not (yet) processed".
+   * Legacy's four colours (green, yellow, red, blue) map to filled dots. Anything else — including
+   * an empty string or "blank" (which both represent unprocessed transactions) — shows a hollow/outline
+   * dot (border with no fill).
    */
   dotClass(row: InterfaceTreeRow): string {
     switch (row.iconColor) {
@@ -1521,7 +1582,8 @@ export class InterfaceStatusComponent
       case 'blue':
         return `status-dot status-dot--${row.iconColor}`;
       default:
-        return '';
+        // "blank", empty string, or any other value = unprocessed (hollow dot)
+        return 'status-dot status-dot--unprocessed';
     }
   }
 
@@ -1580,9 +1642,14 @@ export class InterfaceStatusComponent
     this.searchCollapsed.set(stored.searchExpanded === false); // Inverted: searchCollapsed = !searchExpanded
 
     const seconds = Number(stored.refreshSeconds);
+    this.isProgrammaticRefreshChange = true;
     this.refreshSeconds.set(
       this.refreshIntervals.some((option) => Number(option.key) === seconds) ? seconds : 10
     );
+    // Reset flag after a tick to allow the binding to complete
+    setTimeout(() => {
+      this.isProgrammaticRefreshChange = false;
+    }, 0);
 
     if (stored.criteria) {
       this.theForm.patchValue(
