@@ -77,19 +77,27 @@
         </div>
       }
 
-      <!-- In view mode the whole logic area is a click target that opens Edit (mirrors the Edit button),
-           so the user doesn't have to hunt for the header button. The handler is a no-op in edit mode and
-           when read-only, so clicking a control mid-edit never re-triggers it. -->
-      <cm-fd-logic-container
-        class="cm-fd-logic-container"
-        [class.cm-fd-logic-container--clickable]="mode === 'view' && !readOnly"
-        [attr.data-testid]="testIds.logicContainer"
-        [rule]="rule"
-        [criteria]="criteria"
-        [readOnly]="mode !== 'edit' || readOnly"
-        (click)="onLogicClick()"
-        (treeChanged)="treeChanged.emit()"
-      ></cm-fd-logic-container>
+      @if (!showLogicBlock) {
+        <!-- No conditions yet (new rule): only the add buttons above — the logic block renders once the user
+             picks a condition or a grouping, so the first entry can be either. -->
+        <p class="cm-fd-empty" [attr.data-testid]="testIds.noConditionsHint">
+          Add a condition or a grouping to start building this rule.
+        </p>
+      } @else {
+        <!-- In view mode the whole logic area is a click target that opens Edit (mirrors the Edit button),
+             so the user doesn't have to hunt for the header button. The handler is a no-op in edit mode and
+             when read-only, so clicking a control mid-edit never re-triggers it. -->
+        <cm-fd-logic-container
+          class="cm-fd-logic-container"
+          [class.cm-fd-logic-container--clickable]="mode === 'view' && !readOnly"
+          [attr.data-testid]="testIds.logicContainer"
+          [rule]="rule"
+          [criteria]="criteria"
+          [readOnly]="mode !== 'edit' || readOnly"
+          (click)="onLogicClick()"
+          (treeChanged)="treeChanged.emit()"
+        ></cm-fd-logic-container>
+      }
     }
   </div>
 </div>

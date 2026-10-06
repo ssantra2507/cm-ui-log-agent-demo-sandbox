@@ -189,6 +189,33 @@ describe('RuleBuilderComponent', () => {
     });
   });
 
+  describe('showLogicBlock getter', () => {
+    it('should hide the logic block in Edit while the rule has no conditions (only the add buttons show)', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [] });
+      expect(component.hasConditions).toBeFalse();
+      expect(component.showLogicBlock).toBeFalse();
+    });
+
+    it('should show the logic block once a condition or grouping exists', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+
+    it('should show the logic block for an Apply Always rule (Then only, no condition pane)', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [], ApplyAlways: true });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+
+    it('should show the logic block in View mode', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup({ conditions: [] });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+  });
+
   describe('showConditionAdders getter', () => {
     it('should return true when mode=edit, not readOnly, rule exists, applyAlways=false', () => {
       component.mode = 'edit';
@@ -1232,7 +1259,8 @@ describe('RuleBuilderComponent', () => {
 
     it('should not add clickable class in edit mode', () => {
       component.mode = 'edit';
-      component.rule = makeRuleGroup();
+      // A condition so the logic block renders in Edit (an empty rule shows only the add buttons).
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
       component.readOnly = false;
       fixture.detectChanges();
 

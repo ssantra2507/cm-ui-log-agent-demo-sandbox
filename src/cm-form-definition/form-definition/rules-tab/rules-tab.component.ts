@@ -909,12 +909,12 @@ export class RulesTabComponent
 
     if (!checked) {
       row.get('ApplyAlways')?.setValue(false);
-      this.rulesTabService.seedEmptyCondition(row);
       row.markAsDirty();
       this.markRowsChanged();
-      // Unchecking re-seeds an empty condition placeholder — the rule now needs a condition authored, so
-      // open the builder in Edit (selecting the row first, mirroring `blockOnInvalidRow`) rather than
-      // leaving the user in a View pane showing a blank "When" they can't fill in.
+      // Unchecking leaves the rule with no conditions — it now needs one authored, so open the builder in
+      // Edit (selecting the row first, mirroring `blockOnInvalidRow`), where the `Add grouping` /
+      // `Add condition` buttons stand in for legacy's "<Add New Condition>" placeholder (no pre-seeded
+      // leaf, so the first entry can be a grouping — same as `buildNewRuleGroup`).
       this.selectedIndex = index;
       if (!this.isRowReadOnly(index)) {
         this.builderMode = 'edit';

@@ -543,23 +543,23 @@ export class RulesTabService {
     });
   }
 
-  /** A brand-new rule, seeded for the confirmed `Add rule` flow: `Active` on, **`Always Apply` off**, one
-   * empty condition (`Equal`, `Comparison = Value`), and a `Then` card defaulted to `Visible`.
+  /** A brand-new rule for the `Add rule` flow: `Active` on, **`Always Apply` off**, and **no conditions**.
+   * The builder opens on just its `Add grouping` / `Add condition` buttons and renders the logic block once
+   * the user picks one, so the first entry can be a grouping — a pre-seeded leaf made that impossible. The
+   * "At least one Condition is required" gate (`getRowChangeBlockMessage`) still blocks Done on an empty rule.
    *
    * `Always Apply` starts **off** so the `If`/condition card is visible the moment the rule is added
    * (confirmed UX). Turning it on still hides the condition pane (legacy semantics — an always-applied
    * rule evaluates no conditions), and `applyAlwaysConflictsWithAction` still vetoes the `Prevent Save`
    * pairing when either changes. */
   public buildNewRuleGroup(): FormGroup {
-    const group = this.buildRuleGroup({
+    return this.buildRuleGroup({
       Name: '',
       EventType: RULE_EVENT_ON_LOAD_CHANGE,
       Active: true,
       ApplyAlways: false,
       SystemRule: false,
     });
-    (group.get('RootCondition.Conditions') as FormArray).push(this.buildConditionGroup());
-    return group;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -1127,17 +1127,6 @@ export class RulesTabService {
    * (`toConditionDto` otherwise walks them verbatim). */
   public clearRuleConditions(row: FormGroup): void {
     (row?.get('RootCondition.Conditions') as FormArray)?.clear();
-  }
-
-  /** Legacy: unchecking Apply Always resets the tree to a single empty condition placeholder
-   * (`ResetTvwConditions` → "If: <Add New Condition>", `UserFormDefinition.vb:20949-20950`), so the builder
-   * reopens with an editable condition and the "at least one condition" gate is satisfiable. No-op when
-   * conditions already exist. */
-  public seedEmptyCondition(row: FormGroup): void {
-    const conditions = row?.get('RootCondition.Conditions') as FormArray;
-    if (conditions && conditions.length === 0) {
-      conditions.push(this.buildConditionGroup());
-    }
   }
 
   /** True when the operator needs no value at all (`Has Any Value` / `Has No Value`). */

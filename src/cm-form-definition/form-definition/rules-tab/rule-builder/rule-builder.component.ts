@@ -115,6 +115,19 @@ export class RuleBuilderComponent implements OnChanges {
 
   /** `Add grouping` / `Add condition` are hidden when the rule applies unconditionally (legacy evaluates
    * no conditions then) — matching the `If` pane, which shows the always-applies note instead. */
+  /** Whether the rule has any root-level condition or grouping. */
+  public get hasConditions(): boolean {
+    return !!this.rootConditions?.length;
+  }
+
+  /** A new rule (and one whose Apply Always was just unchecked) starts with no conditions: in Edit the
+   * builder shows only its `Add grouping` / `Add condition` buttons, and the When/Then logic block renders
+   * once the user picks one — so the first entry can be a grouping. Apply Always rules have no condition
+   * pane and View always renders the block, so both show it as before. */
+  public get showLogicBlock(): boolean {
+    return this.hasConditions || this.applyAlways || this.mode !== 'edit';
+  }
+
   public get applyAlways(): boolean {
     return !!this.rule?.get('ApplyAlways')?.value;
   }
