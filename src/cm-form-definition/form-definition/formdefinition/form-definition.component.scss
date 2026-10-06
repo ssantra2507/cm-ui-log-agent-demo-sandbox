@@ -849,6 +849,23 @@ body .p-dropdown {
 }
 
 /*
+ * Save Options' Buttons dropdown is the last control on the tab, so the panel's `overflow: auto` (and
+ * `.rde-save-options`' own `overflow-y: scroll`, styles.scss) left too little room under it and Alloy's
+ * `flip()` opened the list upward over the URL row. Same open-callout-only lift as the Fields tab above,
+ * so the list opens down; the page wrapper is already lifted by the rule below.
+ */
+:host ::ng-deep sympl-tab[name='Save Options'] sympl-segment.sympl-tab--selected:has(cm-staticdropdown [aria-expanded='true']),
+:host ::ng-deep .rde-save-options:has(cm-staticdropdown [aria-expanded='true']) {
+  overflow: visible;
+}
+
+/* `overflow-y: scroll` always reserves the 10px scrollbar (styles.scss `::-webkit-scrollbar`); lifting
+   it would widen the content while the list is open, so the gutter is held as padding instead. */
+:host ::ng-deep .rde-save-options:has(cm-staticdropdown [aria-expanded='true']) {
+  padding-right: 0.625rem;
+}
+
+/*
  * The last clip in the chain above the Fields dropdown. Once the grid's own containers and the tab
  * panel (both above) stop cropping the inline callout, a downward-opening 300px list is cut off at the
  * page wrapper's bottom edge instead — `.desktop-page-wrapper` (and its iPad stand-in `.page-container`)

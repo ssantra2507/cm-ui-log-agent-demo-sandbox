@@ -14,7 +14,7 @@
       <cm-comment
         formControlName="RDESaveText"
         (changed)="checkSpelling()"
-        class="bg-white form-area br-1 px-0 p-relative col-lg-6"
+        class="bg-white px-0 p-relative col-lg-6"
         id="cm_rdeSaveOption"
         [showCounter]="true"
         [secure]="secure"
@@ -30,7 +30,7 @@
             [cmclass]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true ? 'form-icon-field-invalid' : ''"
             formControlName="RDESaveLinkUrl"
             label="RDESaveLinkUrl"
-            placeholder="https://www.symplr.com"
+            placeholder=""
             (onfocus)="showError = false"
             (onblur)="showError = true"
             maxlength="32767"
@@ -49,7 +49,7 @@
             {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
           </span>
           }
-          <div class="pt-2">
+          <div class="rde-save-append">
             <sympl-check-box
               id="Append-Pt.name"
               label="Append Pt. Name"
@@ -99,13 +99,19 @@
         </div>
       </div>
     </div>
-    <div class="buttondropdown rde-save-buttons pl-3 pt-1 pb-3 position-relative">
-      <cm-staticdropdown
-        [labelName]="'Buttons'"
-        [optionList]="searchSelectors"
-        [value]="saveOptionForm?.get('RDESaveButtonDisplay')?.value"
-        (dropdownValueChanged)="saveOptionsSelected($event, 'RDESaveButtonDisplay')"
-      ></cm-staticdropdown>
+    <!-- Buttons sits in the same two-column row as URL | Label so it takes the URL column's width. -->
+    <div class="col-lg-6 col-md-12 pl-3 pe-2 pt-1 pb-3">
+      <div class="rde-save-link-row">
+        <div class="rde-save-link-col rde-save-buttons position-relative">
+          <cm-staticdropdown
+            [labelName]="'Buttons'"
+            [optionList]="searchSelectors"
+            [value]="saveOptionForm?.get('RDESaveButtonDisplay')?.value"
+            (dropdownValueChanged)="saveOptionsSelected($event, 'RDESaveButtonDisplay')"
+          ></cm-staticdropdown>
+        </div>
+        <div class="rde-save-link-col"></div>
+      </div>
     </div>
   </div>
 </form>

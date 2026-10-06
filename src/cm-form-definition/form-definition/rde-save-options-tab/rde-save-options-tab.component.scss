@@ -151,7 +151,7 @@
   }
 }
 
-/* D-24: URL and Label share one row of two equal columns, 16px apart; Buttons is the width of the URL. */
+/* D-24: URL and Label share one row of two equal columns, 16px apart; Buttons reuses the row so it is the width of the URL. */
 .rde-save-link-row {
   display: flex;
   gap: 1rem;
@@ -162,7 +162,62 @@
   min-width: 0;
 }
 
-.rde-save-buttons {
-  max-width: calc((50% - 1rem) / 2);
-  min-width: 15rem;
+/* Append Pt. Name: Alloy hides sympl-check-box's proxy input with `.sympl-checkbox--hidden`, but the
+   global `input[type='checkbox']` (controls.scss) puts it back in flow at 1.125rem + 0.5rem margin —
+   26px of invisible width that indented the glyph off the URL's left edge. The label's default top
+   padding and the glyph row's missing `align-items` dropped the text below the box. Same fix as
+   duplicate-focus-study-modal.component.scss. */
+.rde-save-append {
+  padding-top: 0.75rem;
+
+  sympl-check-box label {
+    padding-top: 0;
+  }
+
+  .sympl-checkbox {
+    align-items: center;
+  }
+
+  .sympl-checkbox--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+}
+
+/* Buttons dropdown panel — same as the Create Focus Study modal's Type dropdown
+   (study-details-modal.component.scss `.study-details-type`): no padding band above the first option
+   or below the last, `bodysm` text in a 36px row (commit 2660578a). Alloy's panel/item selectors carry
+   3 and 4 classes; the modal outranks them via its `[_ngcontent]` attribute, which this unencapsulated
+   component doesn't get — the doubled wrapper class stands in for it. */
+.rde-save-buttons.rde-save-buttons {
+  sympl-dropdown {
+    display: block;
+    width: 100%;
+  }
+
+  .sympl-dropdown {
+    min-height: 2.125rem;
+  }
+
+  .sympl-callout__content.sympl-callout__content {
+    padding: 0;
+  }
+
+  .sympl-callout.sympl-callout,
+  .sympl-callout__content.sympl-callout__content {
+    border-radius: 0.125rem;
+  }
+
+  li.sympl-dropdown-item.sympl-dropdown-item {
+    align-items: center;
+    display: flex;
+    font-family: var(--alloy-alias-type-bodysm-font);
+    font-size: var(--alloy-alias-type-bodysm-size);
+    line-height: var(--alloy-alias-type-bodysm-height);
+    padding: 0.5rem 0.625rem;
+  }
 }
