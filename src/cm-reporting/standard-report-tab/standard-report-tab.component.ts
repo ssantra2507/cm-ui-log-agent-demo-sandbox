@@ -1883,6 +1883,12 @@ export class StandardReportTabComponent implements OnInit {
                   const raw = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focus))?.value;
                   return raw && typeof raw === 'object' && 'OID' in raw ? Number((raw as { OID: unknown }).OID) || 0 : 0;
                 },
+                // For the "Focus ID - <id> does not exist in <FocusName> process." message
+                // (ProcessFocusEpisodeLookup.vb:2631) when a typed id doesn't resolve.
+                getFocusName: () => {
+                  const raw = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focus))?.value;
+                  return raw && typeof raw === 'object' && 'Name' in raw ? String((raw as { Name: unknown }).Name ?? '') : '';
+                },
               },
             }),
             ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),

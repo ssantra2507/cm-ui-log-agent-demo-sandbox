@@ -129,6 +129,10 @@ export interface FieldData {
   /** Reads the live Focus study OID from a sibling control — used by
    *  ProcessFocusMultiselectComponent to scope its search to the selected Focus. */
   getFocusOID?: () => number;
+  /** Reads the live Focus study Name from a sibling control — used by
+   *  ProcessFocusMultiselectComponent for its "Focus ID - <id> does not exist in <FocusName>
+   *  process." message. */
+  getFocusName?: () => string;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {

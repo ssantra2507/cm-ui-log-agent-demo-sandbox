@@ -757,6 +757,20 @@ export class FocusReportOptionsService {
     return `Focus ID - ${id} does not match any ${level} focus.`;
   }
 
+  /** Process's own "not found" message — a distinct string from focusIdNotFoundMessage() above
+   *  (note "process." not "focus."). Legacy's Process Focus ID doesn't go through
+   *  GetPatientEncounterFromFocusID at all: a typed id that doesn't resolve directly falls
+   *  through to the ProcessFocusEpisodeLookup dialog, whose own FindItemWithID is where this
+   *  exact text lives (ProcessFocusEpisodeLookup.vb:2623/2631 — the FocusOID>0 branches; Focus is
+   *  mandatory before Angular's Process Focus ID field is reachable, so the FocusOID=0 variant at
+   *  :2629, "Focus ID - <id> does not exist.", is dead code here and intentionally not ported). */
+  processFocusIdNotFoundMessage(id: string, focusName: string): string {
+    if (focusName) {
+      return `Focus ID - ${id} does not exist in ${focusName} process.`;
+    }
+    return `Focus ID - ${id} does not exist.`;
+  }
+
   /** Extracts the raw Focus ID from a row's current text — either the bare typed id, or, once a
    *  successful validation has enriched the row to match legacy's `grd.CurrentText(0, nRow) =
    *  sPat` (FocusRptOptions.vb:4958), the trailing "(<FocusID>)" that label always ends with
