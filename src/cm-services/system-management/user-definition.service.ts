@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
   Configuration,
+  DictFetch,
+  DictFilter,
+  Dictionary,
   DictLookupResults,
+  MidasFunctions,
+  SortColumnDirection,
   UserDefinitionLookup as ApiUserDefinitionLookup,
   UserDefinitionService as UserDefinitionApiService,
   UserDefn,
@@ -11,6 +16,7 @@ import { UserDefnSystemSecurities } from 'projects/cm-midas-api/model/userDefnSy
 import { UserDefnTreeNodeDefinitions } from 'projects/cm-midas-api/model/userDefnTreeNodeDefinitions';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { Paging } from 'src/cm-model/public-api';
 import {
   DeactivateUserRequest,
   DictTermRef,
@@ -22,6 +28,8 @@ import {
   UserDefnSystemSecuritiesResult,
   UserDefnTreeNodeDefinitionsResult,
 } from 'src/cm-model/user-definition';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 
 /**
  * Data access for System Management -> System/User Securities -> User Definition (legacy
@@ -48,6 +56,8 @@ export class UserDefinitionService {
   private api = inject(UserDefinitionApiService);
   private http = inject(HttpClient);
   private config = inject(Configuration);
+  private dictionaryService = inject(DictionaryService);
+  private authenticationService = inject(AuthenticationService);
 
   /**
    * Loads one user and **takes the record lock** — the lock rides the response as `LockID` /
@@ -257,6 +267,111 @@ export class UserDefinitionService {
         OID: Number(row?.OID ?? 0) || 0,
       }))
       .filter((item) => item.OID > 0);
+  }
+
+  /**
+   * Legacy's own `frmExpandedDLU` request for `UserDefn_2006`/`UserDefnCheckProduct` sends
+   * `MaxToReturn: 10000` and `PageSize: 500`. The WebAPI's configured defaults
+   * (`Settings.DictLookupMaxToReturn`/`DictLookupDefaultPageSize`, surfaced to the client as
+   * `authenticationService.Config.*` and applied by `DictionaryService.getDictionary` when neither is
+   * passed) are `1000`/`50` today — a site-wide value shared by every dictionary picker in the app, not
+   * something to override globally just to match this one screen. Passed explicitly in
+   * {@link searchUsers} instead, so only the User Definition list gets legacy's numbers.
+   */
+  private static readonly LEGACY_MAX_TO_RETURN = 10000;
+  private static readonly LEGACY_PAGE_SIZE = 500;
+
+  /**
+   * `SortColumn` on `DictLookupParameters` indexes the Cache-side DataSet's own columns, not the two
+   * names `ColumnHeaders` exposes — the DataSet's column 0 is `OID` (`parseRowForDisplay`'s "the OID is
+   * always the first piece of the row"), so `Code` is 1 and `Description`/Name is 2. Confirmed against a
+   * captured legacy `DictLookupExecute` request for this exact dictionary/filter. `0` itself is legacy's
+   * own "no explicit column" sentinel for an unsorted initial load (its very first request sends
+   * `SortColumn: 0`/`SortColumnDirection: Descending`) — not a real sort by `OID`, and not reproduced
+   * here: this screen's grid always shows an explicit Name-ascending arrow by default, so its first
+   * request sends that sort for real (`SortColumn: 2`, `Ascending`) rather than legacy's unsorted `0`.
+   */
+  private static readonly SORT_COLUMN_INDEX: Record<'Name' | 'Code', number> = { Code: 1, Name: 2 };
+
+  /**
+   * Server-side paginated search for the User Definition List View — the same dictionary/filter
+   * `getLookup(Users)` uses (`UserDefn_2006` / `UserDefnCheckProduct`), but through
+   * `core/dictionarylookup` instead of `UserDefinition/lookup/Users`: that endpoint always sends
+   * `MaxToReturn = 9999` with no `PageSize`, so it can only ever return everything in one call (see
+   * `UserDefinitionController.cs:GetLookup`). `DictionaryService.getDictionary(..., paging: true)` sets
+   * `PageSize` from the site's configured default, which is what makes the Cache side actually page and
+   * hand back a `WorkID` {@link pageUsers} can walk with Next/Previous.
+   *
+   * `FunctionCode`/`ShowDeactivatedTerms` are passed explicitly because `core/dictionarylookup`
+   * (`CoreController.DictionaryLookup`) does not default either one — unlike `GetLookup`, which already
+   * hardcoded `FunctionCode = DP` server-side. Legacy's own `frmExpandedDLU` request for this exact
+   * dictionary/filter sends both (`FunctionCode: DP`, `ShowDeactivatedTerms: true`); omitting them changes
+   * the actual row set `UserDefnCheckProduct` returns, not just its order.
+   *
+   * `UserOID`/`EpisodeOID`/`Fetch` are also on legacy's request. `LookupID` is deliberately **not**
+   * sent — `CoreController.DictionaryLookup` already defaults it from `this.Token.SessionId` exactly the
+   * way legacy's own `objDLU.LookupID = Globals.MidasObj.SessionID.ToString` does, so there is nothing
+   * for the client to supply there. The other three have no such server-side default:
+   * - `UserOID`: `this.authenticationService.getUser()?.OID`, the same accessor
+   *   `errorLogging.service.ts` already uses for this exact field.
+   * - `EpisodeOID`: legacy always sends `0` here (Users/Roles is not an episode-scoped lookup); explicit
+   *   rather than relying on the field being merely absent from the JSON body.
+   * - `Fetch`: legacy always sends `DefaultValue` (no fetch-shape override); same reasoning.
+   *
+   * `sortField`/`sortOrder` are sent as `SortColumn`/`SortColumnDirection` so a grid-column-header click
+   * re-sorts the whole result set server-side, not just whatever page happens to be loaded — matching
+   * legacy's own picker, where every sort change is a fresh `DictLookupExecute`. `pageUsers` below needs
+   * no equivalent parameter: Next/Previous walk the `WorkID` the Cache side already built *from* this
+   * call's sort, so the sort stays in effect across pages without being re-sent.
+   */
+  searchUsers(
+    search: string = '',
+    sortField: 'Name' | 'Code' = 'Name',
+    sortOrder: 1 | -1 = 1
+  ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
+    return this.dictionaryService
+      .getDictionary(
+        Dictionary.UserDefn2006,
+        {
+          Filter: DictFilter.UserDefnCheckProduct,
+          // Legacy's own search box defaults to the literal text "?" and treats it as equivalent to
+          // empty everywhere it actually filters (frmExpandedDLU.vb:1103, 1323) — but that unresolved
+          // "?" is still what rides the very first request, before the user types anything.
+          Input: search.trim() ? search : '?',
+          FunctionCode: MidasFunctions.DP,
+          ShowDeactivatedTerms: true,
+          MaxToReturn: UserDefinitionService.LEGACY_MAX_TO_RETURN,
+          PageSize: UserDefinitionService.LEGACY_PAGE_SIZE,
+          UserOID: this.authenticationService.getUser()?.OID ?? 0,
+          EpisodeOID: 0,
+          Fetch: DictFetch.DefaultValue,
+          SortColumn: UserDefinitionService.SORT_COLUMN_INDEX[sortField],
+          SortColumnDirection: sortOrder === 1 ? SortColumnDirection.Ascending : SortColumnDirection.Descending,
+        },
+        true
+      )
+      .pipe(map((response) => this.toPagedUsers(response)));
+  }
+
+  /** Next/Previous page for the `WorkID` {@link searchUsers} returned. */
+  pageUsers(
+    direction: 'next' | 'previous',
+    workID: number
+  ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
+    return this.dictionaryService.getBatch(direction, workID, 0).pipe(map((response) => this.toPagedUsers(response)));
+  }
+
+  private toPagedUsers(response: DictLookupResults): { items: UserDefinitionLookupItem[]; paging: Paging } {
+    return {
+      items: this.parseLookup(response),
+      paging: {
+        TotalCases: response?.NumResults ?? 0,
+        TotalBatches: response?.PageCount ?? 0,
+        BatchNumber: response?.CurrentPage ?? 1,
+        WorkID: response?.WorkID ?? 0,
+        SelectedBatch: response?.CurrentPage ?? 1,
+      },
+    };
   }
 
   /**

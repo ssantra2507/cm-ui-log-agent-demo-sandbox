@@ -14,7 +14,7 @@
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header [title]="title" [showHelp]="true" helpDocumentKey=""></cm-form-header>
 
-      <div class="user-definition-list__toolbar d-flex align-items-center justify-content-between">
+      <div class="user-definition-list__toolbar d-flex align-items-center">
         <!--
           `aria-label` and NOT `label`: `sympl-search-box` has no `hideLabel` property (verified in
           sympl-search-box.js — `[hideLabel]` is a dead binding), and any `label` value renders a
@@ -27,15 +27,19 @@
           Width is capped in the .scss rather than by a Bootstrap column — the design's box is ~21rem,
           not half the page.
 
-          `[value]="search()"` keeps the input in sync with the restored pill state — without it,
-          switching pills back to this list re-set the `search` signal from session storage (see
-          ngOnInit) but the web component never picked the value back up, since `sympl-search-box`
+          `[value]="searchInput()"` keeps the input in sync with the restored pill state — without it,
+          switching pills back to this list re-set the `search`/`searchInput` signals from session storage
+          (see ngOnInit) but the web component never picked the value back up, since `sympl-search-box`
           only reads `value` as a bound input, never from its own `symplvalue` output.
 
           The icon is a static left-side button, not `show-icon="true"`: the component's own icon
           (sympl-search-box.js :332-344) only ever renders trailing, after the input, with no
           position option — matching CPMS (cpms-mapping.component.html), which places its own
           `.fa-search` button over the input's left padding instead of using the component's icon.
+
+          Search is a committed action now, not instant-on-type: `onSearch` only tracks what is typed
+          (`searchInput`), and the server-side search (page 1) only runs from the Search button or Enter
+          — see the class doc's "Server-side paged" note for why.
         -->
         <div class="user-definition-list__search-wrapper">
           <sympl-search-box
@@ -43,18 +47,26 @@
             class="user-definition-list__search"
             aria-label="Search by name or user ID"
             placeholder="Search by name or user ID"
-            [value]="search()"
+            [value]="searchInput()"
             (symplvalue)="onSearch($event)"
+            (keydown.enter)="onSearchSubmit()"
             [attr.data-testid]="testIds.search"
           ></sympl-search-box>
           <i class="si-search si-xs user-definition-list__search-icon" aria-hidden="true"></i>
         </div>
+
+        <sympl-secondary-button
+          text="Search"
+          (click)="onSearchSubmit()"
+          [attr.data-testid]="testIds.searchButton"
+        ></sympl-secondary-button>
 
         <sympl-primary-button
           text="Create user"
           icon="si-plus"
           (click)="createUser()"
           [attr.data-testid]="testIds.create"
+          class="ms-auto"
         ></sympl-primary-button>
       </div>
 
@@ -65,25 +77,27 @@
       ></sympl-message-bar>
       }
 
-      <!-- Result count, as in the design. Reads the filtered rows, not the raw payload. -->
+      <!-- Result count, as in the design. Total across all pages, from the server — not just this page. -->
       <div class="user-definition-list__count" [attr.data-testid]="testIds.resultCount">
-        {{ rows().length }} {{ rows().length === 1 ? 'result' : 'results' }}
+        {{ paging().TotalCases }} {{ paging().TotalCases === 1 ? 'result' : 'results' }}
       </div>
 
       <!--
         The grid wrapper is load-bearing, not cosmetic: `scrollHeight="flex"` resolves against a
         definite-height ancestor, so without this bounded flex box the viewport computes to zero and
         the table renders NOTHING — not even the header row — from a perfectly good payload. The
-        wrapper is where `virtualScrollGrid()` is @include-d (see the .scss), which is why the table
+        wrapper is where `scrollableGrid()` is @include-d (see the .scss), which is why the table
         also needs its own scoping class alongside `p-datatable-sm`. It also carries the grid's own
         border (see .scss), matching message-board.component.scss's `.message-board-table`.
+
+        No `[virtualScroll]` — `rows()` is one server-paged page, not the whole dictionary (see the class
+        doc), so CF-036's "small/bounded" case applies and virtual scroll would only add its own gotchas
+        for nothing.
       -->
       <div class="user-definition-list__grid">
         <p-table
           [value]="rows()"
           [scrollable]="true"
-          [virtualScroll]="true"
-          [virtualScrollItemSize]="38"
           scrollHeight="flex"
           styleClass="p-datatable-sm user-definition-list-grid"
           [attr.data-testid]="testIds.table"
@@ -151,6 +165,22 @@
             </tr>
           </ng-template>
         </p-table>
+      </div>
+
+      <!-- Prev/Next walk the committed search's WorkID server-side — see the class doc. -->
+      <div class="user-definition-list__pager d-flex">
+        <sympl-secondary-button
+          text="Prev"
+          [disabled]="!hasPreviousPage()"
+          (click)="goToPage('previous')"
+          [attr.data-testid]="testIds.prevPage"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          text="Next"
+          [disabled]="!hasNextPage()"
+          (click)="goToPage('next')"
+          [attr.data-testid]="testIds.nextPage"
+        ></sympl-secondary-button>
       </div>
     </div>
   </div>
