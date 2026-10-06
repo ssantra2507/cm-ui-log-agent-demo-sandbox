@@ -45,7 +45,6 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rules-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
@@ -227,10 +226,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * and this is the same shape the Rules tab uses for the identical guard (`RulesTabComponent`).
    */
   private readonly toastService = inject(ToastNotificationService);
-  /** R-6: the rule-usage check before a row delete. */
-  private readonly rulesTabService = inject(RulesTabService);
-
-  /** `Copy fields from` also brings the source definition's rules across into the Rules tab's FormArray. */
+  /**
+   * R-6: the rule-usage check before a row delete. `Copy fields from` also uses it to bring the source
+   * definition's rules across into the Rules tab's FormArray.
+   */
   private readonly rulesTabService = inject(RulesTabService);
 
   /** Response-type options for a normal Form Definition. */
