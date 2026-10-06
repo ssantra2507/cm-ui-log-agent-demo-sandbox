@@ -318,6 +318,8 @@ export class FormDefinitionComponent
   public rdeFieldIdByLfn: Record<string, number> = {};
   /** A WorkID that arrived before the Fields tab rendered; the pre-load runs once it has. */
   private pendingRdePreloadWorkId: number | null = null;
+  /** The `Type` `UserFormDefnNew` returned for a new slot (legacy keeps it as-is for RDE, `UserFormDefinition.vb:6778`). */
+  private newDefnType: FocusDefnType | undefined;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -417,9 +419,11 @@ export class FormDefinitionComponent
     this.cd?.detectChanges();
   }
 
-  /** Whether the tab strip's "Add Row" button applies to the active tab. */
+  /** Whether the tab strip's "Add Row" button applies to the active tab. RDE's "Add formatting" stays
+   * on the strip on every tab, alongside "Add Database fields" (user 2026-10-06) - its menu adds to the
+   * Fields grid through the `formDefinitionService` triggers, so it works whichever tab is active. */
   get showAddRow(): boolean {
-    return !FormDefinitionComponent.TABS_WITHOUT_ROWS.includes(this.activeIndex);
+    return this.isRDE || !FormDefinitionComponent.TABS_WITHOUT_ROWS.includes(this.activeIndex);
   }
 
   tabSelect(event) {
@@ -552,6 +556,7 @@ export class FormDefinitionComponent
           // condition-field picker (`condDictWorkId`), matching what `loadData` seats for an existing form.
           this.fieldTabService.workId = response?.WorkID;
           this.rulesTabService.setCondDictWorkId(response?.WorkID);
+          this.newDefnType = response?.Type;
           if (origin !== FocusDefnCriteriaOrigin.Focus) {
             this.preloadRequiredDbRows(response?.WorkID);
             // A new slot skips `loadData`, so fetch the condition comparison DB fields here (origin-aware).
@@ -2564,11 +2569,17 @@ export class FormDefinitionComponent
     if (!origin || !workId) {
       return;
     }
+    // `deftype` is the RDE display label ('Employee Health' / 'Risk' / 'Patient Relations'), not a
+    // `FocusDefnType` member, so it must never reach the server - the enum binder rejects it with a 400.
+    // Legacy sends the definition's own Type untouched; with none known, omit it (server default Encounter).
+    const type = [this.type, this.newDefnType].find((t) =>
+      (Object.values(FocusDefnType) as string[]).includes(t as string)
+    ) as FocusDefnType | undefined;
     const body: FocusCriteriaDefn = {
       WorkID: workId,
       Name: this.theForm?.getRawValue()?.name || this.name || '',
       Origin: origin,
-      Type: (this.type || this.deftype) as FocusDefnType,
+      ...(type ? { Type: type } : {}),
       Criteria: this.theForm?.get('fieldsTab')?.getRawValue() ?? [],
     };
     this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(body).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(

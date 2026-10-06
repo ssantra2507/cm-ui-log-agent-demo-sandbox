@@ -1248,8 +1248,15 @@ describe('FormDefinitionComponent', () => {
 
     ['Rules', 'Qualifying Criteria', 'Description', 'Form'].forEach((tab) => {
       it(`should hide Add Row on the ${tab} tab`, () => {
+        component.isRDE = false;
         component.activeIndex = tab;
         expect(component.showAddRow).toBeFalse();
+      });
+
+      it(`should keep RDE "Add formatting" on the ${tab} tab`, () => {
+        component.isRDE = true;
+        component.activeIndex = tab;
+        expect(component.showAddRow).toBeTrue();
       });
     });
   });
