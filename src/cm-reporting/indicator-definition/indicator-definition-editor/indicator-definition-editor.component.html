@@ -1,0 +1,519 @@
+<ngx-spinner type="ball-clip-rotate" size="medium" [fullScreen]="true"></ngx-spinner>
+<div class="d-flex flex-column pt-4 pb-1 scrollbar fill-available indicator-definition-editor">
+  <div
+    class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content"
+    [formGroup]="theForm"
+    [(appSelectFirstInvalid)]="focusInvalidField"
+  >
+    <cm-form-header [title]="pageTitle()" [showHelp]="true" [helpDocumentKey]="helpKey" [showComments]="false">
+    </cm-form-header>
+
+    <!-- Header strip: Name / Type / Code / Title + Confirm (D-2) -->
+    <div class="container-fluid no-padding alloybody form-background mb-3" formGroupName="Header">
+      <div class="form-area p-3">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="pb-1 d-block required">Indicator name</label>
+            <cm-text
+              formControlName="Name"
+              id="indicatorName"
+              [maxlength]="65"
+              [readonly]="isInquiryMode"
+              data-testid="indicator-definition-name"
+              (onblur)="onNameBlur()"
+            ></cm-text>
+            @if (headerError('Name', 'Indicator name'); as err) {
+              <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            }
+          </div>
+          <div class="col-md-2">
+            <label class="pb-1 d-block">Type</label>
+            <div class="pt-2" data-testid="indicator-definition-type">{{ typeLabel() }}</div>
+          </div>
+          <div class="col-md-2">
+            <label class="pb-1 d-block required">Code</label>
+            <cm-text
+              formControlName="Code"
+              id="indicatorCode"
+              [maxlength]="15"
+              [readonly]="isInquiryMode"
+              data-testid="indicator-definition-code"
+              (onblur)="onCodeBlur()"
+            ></cm-text>
+            @if (headerError('Code', 'Code'); as err) {
+              <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            }
+          </div>
+          <div class="col-md-4">
+            <label class="pb-1 d-block">Title</label>
+            <cm-text
+              formControlName="Title"
+              id="indicatorTitle"
+              [maxlength]="60"
+              [readonly]="isInquiryMode"
+              data-testid="indicator-definition-title"
+              (onblur)="onTitleBlur()"
+            ></cm-text>
+            @if (headerError('Title', 'Title'); as err) {
+              <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            }
+          </div>
+        </div>
+        @if (!headerConfirmed()) {
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <sympl-secondary-button
+              type="button"
+              text="Cancel"
+              data-testid="indicator-definition-header-cancel"
+              (click)="onCancel()"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="button"
+              text="Confirm"
+              [attr.disabled]="isInquiryMode ? true : null"
+              data-testid="indicator-definition-header-confirm"
+              (click)="onConfirmHeader()"
+            ></sympl-primary-button>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (headerConfirmed()) {
+      <ng-container formGroupName="Body">
+        <!-- Definition -->
+        <div class="container-fluid no-padding alloybody form-background mb-3">
+          <div class="form-area p-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="heading-small">Definition</span>
+              <sympl-secondary-button
+                size="sm"
+                type="button"
+                text="Indicator restrictions"
+                [attr.disabled]="canEditRestrictions ? null : true"
+                data-testid="indicator-definition-restrictions"
+                (click)="openRestrictions()"
+              ></sympl-secondary-button>
+            </div>
+            <div class="row g-3">
+              @if (shows('CopyFrom')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block">Copy from</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="CopyFrom"
+                      dictionary="SmarTrackRules"
+                      [filter]="'SmarTrackDefnFilter'"
+                      [filterParameter]="copyFromParam()"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode || copied()"
+                      fieldLabelText="Copy from"
+                      lookuptitle="Copy from"
+                      data-testid="indicator-definition-copy-from"
+                      (changed)="onCopyFromChange($event)"
+                    ></cm-dictionary>
+                  </div>
+                </div>
+              }
+
+              @if (shows('MonitorType')) {
+                <div class="col-md-12">
+                  <label class="pb-1 d-block required">Monitor</label>
+                  <sympl-radio-group
+                    inline="true"
+                    [options]="monitorOptions"
+                    [value]="monitor()"
+                    [attr.disabled]="isInquiryMode ? true : null"
+                    data-testid="indicator-definition-monitor"
+                    (symplvalue)="onMonitorChange($event)"
+                  ></sympl-radio-group>
+                  @if (bodyError('MonitorType', 'Monitor'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+                @if (isModuleMonitor()) {
+                  <div class="col-md-6">
+                    <label class="pb-1 d-block required">{{ moduleLabel() }}</label>
+                    <div class="form-icon-wrapper">
+                      <cm-dictionary
+                        formControlName="TargetTable"
+                        dictionary="SmarTrackTables"
+                        [filter]="moduleFilter()"
+                        filterParameter="1"
+                        [functionCode]="functionCode"
+                        [readonly]="isInquiryMode"
+                        [fieldLabelText]="moduleLabel()"
+                        [lookuptitle]="moduleLabel()"
+                        data-testid="indicator-definition-module"
+                        (changed)="onModuleChange($event)"
+                      ></cm-dictionary>
+                    </div>
+                    @if (bodyError('TargetTable', moduleLabel()); as err) {
+                      <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                    }
+                  </div>
+                }
+              }
+
+              @if (shows('SumVariable')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block required">Sum field</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="SumVariable"
+                      dictionary="SmarTrackSumVariables"
+                      filter="SmarTrackDefnIndicatorDictionaries"
+                      filterParameter="2046"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Sum field"
+                      lookuptitle="Sum field"
+                      data-testid="indicator-definition-sum"
+                      (changed)="onSumChange($event)"
+                    ></cm-dictionary>
+                  </div>
+                  @if (bodyError('SumVariable', 'Sum field'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+              }
+
+              @if (shows('DaysAtRiskVariable')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block required">Days</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="DaysAtRiskVariable"
+                      dictionary="SmarTrackQualVars"
+                      [filter]="'SmarTrackDefnDaysAtRisk'"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Days"
+                      lookuptitle="Days"
+                      data-testid="indicator-definition-days"
+                      (changed)="onDaysChange($event)"
+                    ></cm-dictionary>
+                  </div>
+                  @if (bodyError('DaysAtRiskVariable', 'Days'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+              }
+
+              @if (shows('Numerator')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block required">Numerator</label>
+                  @for (row of numeratorRows.controls; track row; let i = $index) {
+                    <div class="d-flex align-items-start gap-2 mb-2" [formGroup]="$any(row)">
+                      <div class="operator-cell">
+                        @if (i === 0) {
+                          <div class="pt-2 text-center">+</div>
+                        } @else {
+                          <cm-text
+                            formControlName="op"
+                            [maxlength]="1"
+                            [readonly]="isInquiryMode"
+                            [attr.data-testid]="'indicator-definition-numerator-op-' + i"
+                          ></cm-text>
+                        }
+                      </div>
+                      <div class="flex-grow-1">
+                        <div class="form-icon-wrapper">
+                          <cm-dictionary
+                            formControlName="term"
+                            dictionary="SmarTrackRules"
+                            [filter]="'IndicatorCountSumDaysManual'"
+                            [functionCode]="functionCode"
+                            [readonly]="isInquiryMode"
+                            fieldLabelText="Numerator"
+                            lookuptitle="Numerator"
+                            [attr.data-testid]="'indicator-definition-numerator-' + i"
+                          ></cm-dictionary>
+                        </div>
+                        @if (gridRowError(row, 'op', 'Operator'); as err) {
+                          <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                        }
+                        @if (gridRowError(row, 'term', 'Numerator'); as err) {
+                          <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                        }
+                      </div>
+                      @if (!isInquiryMode && i > 0) {
+                        <sympl-icon
+                          name="si-trash"
+                          size="sm"
+                          aria-label="Remove numerator row"
+                          [attr.data-testid]="'indicator-definition-numerator-remove-' + i"
+                          (click)="removeGridRow(numeratorRows, i)"
+                        ></sympl-icon>
+                      }
+                    </div>
+                  }
+                  @if (!isInquiryMode) {
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="Add numerator"
+                      icon="si-plus-circle"
+                      [attr.disabled]="canAddGridRow(numeratorRows) ? null : true"
+                      data-testid="indicator-definition-numerator-add"
+                      (click)="addGridRow(numeratorRows)"
+                    ></sympl-secondary-button>
+                  }
+                </div>
+              }
+
+              @if (shows('Denominator')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block">Denominator</label>
+                  @for (row of denominatorRows.controls; track row; let i = $index) {
+                    <div class="d-flex align-items-start gap-2 mb-2" [formGroup]="$any(row)">
+                      <div class="operator-cell">
+                        @if (i === 0) {
+                          <div class="pt-2 text-center">+</div>
+                        } @else {
+                          <cm-text
+                            formControlName="op"
+                            [maxlength]="1"
+                            [readonly]="isInquiryMode"
+                            [attr.data-testid]="'indicator-definition-denominator-op-' + i"
+                          ></cm-text>
+                        }
+                      </div>
+                      <div class="flex-grow-1">
+                        <div class="form-icon-wrapper">
+                          <cm-dictionary
+                            formControlName="term"
+                            dictionary="SmarTrackRules"
+                            [filter]="'IndicatorCountSumDaysManual'"
+                            [functionCode]="functionCode"
+                            [readonly]="isInquiryMode"
+                            fieldLabelText="Denominator"
+                            lookuptitle="Denominator"
+                            [attr.data-testid]="'indicator-definition-denominator-' + i"
+                          ></cm-dictionary>
+                        </div>
+                        @if (gridRowError(row, 'op', 'Operator'); as err) {
+                          <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                        }
+                        @if (gridRowError(row, 'term', 'Denominator'); as err) {
+                          <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                        }
+                      </div>
+                      @if (!isInquiryMode) {
+                        <sympl-icon
+                          name="si-trash"
+                          size="sm"
+                          aria-label="Remove denominator row"
+                          [attr.data-testid]="'indicator-definition-denominator-remove-' + i"
+                          (click)="removeGridRow(denominatorRows, i)"
+                        ></sympl-icon>
+                      }
+                    </div>
+                  }
+                  @if (!isInquiryMode) {
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="Add denominator"
+                      icon="si-plus-circle"
+                      [attr.disabled]="canAddGridRow(denominatorRows) ? null : true"
+                      data-testid="indicator-definition-denominator-add"
+                      (click)="addGridRow(denominatorRows)"
+                    ></sympl-secondary-button>
+                  }
+                </div>
+              }
+
+              @if (shows('TargetValue')) {
+                <div class="col-md-2">
+                  <label class="pb-1 d-block">Benchmark</label>
+                  <cm-text
+                    formControlName="TargetValue"
+                    [maxlength]="10"
+                    [readonly]="isInquiryMode"
+                    data-testid="indicator-definition-target"
+                  ></cm-text>
+                  @if (bodyError('TargetValue', 'Benchmark'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+              }
+              @if (shows('Factor')) {
+                <div class="col-md-2">
+                  <label class="pb-1 d-block required">Per</label>
+                  <cm-text
+                    formControlName="Factor"
+                    [maxlength]="5"
+                    [readonly]="isInquiryMode"
+                    data-testid="indicator-definition-per"
+                  ></cm-text>
+                  @if (bodyError('Factor', 'Per'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+              }
+              @if (shows('DecimalPlc')) {
+                <div class="col-md-2">
+                  <label class="pb-1 d-block">Decimal Places</label>
+                  <cm-text
+                    formControlName="DecimalPlc"
+                    [maxlength]="1"
+                    [readonly]="isInquiryMode"
+                    data-testid="indicator-definition-decimals"
+                  ></cm-text>
+                  @if (bodyError('DecimalPlc', 'Decimal places'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+              }
+
+              @if (shows('ReferenceDateVar')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block" [class.required]="ruleType() !== RuleType.DaysAtRisk">Reference date</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="ReferenceDateVar"
+                      dictionary="SmarTrackDateVariables"
+                      filter="SmarTrackDefnIndicatorDictionaries"
+                      filterParameter="2045"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode || ruleType() === RuleType.DaysAtRisk"
+                      fieldLabelText="Reference date"
+                      lookuptitle="Reference date"
+                      data-testid="indicator-definition-reference-date"
+                    ></cm-dictionary>
+                  </div>
+                  @if (bodyError('ReferenceDateVar', 'Reference date'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
+              }
+              @if (shows('ReferenceProviderVar')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block">Reference provider</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="ReferenceProviderVar"
+                      dictionary="SmarTrackProvVars"
+                      filter="SmarTrackDefnIndicatorDictionaries"
+                      filterParameter="2049"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Reference provider"
+                      lookuptitle="Reference provider"
+                      data-testid="indicator-definition-reference-provider"
+                    ></cm-dictionary>
+                  </div>
+                </div>
+              }
+              @if (shows('CrosstabulateVariable')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block">Crosstabulate by</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="CrosstabulateVariable"
+                      dictionary="SmarTrackCrosstabVars"
+                      filter="SmarTrackDefnIndicatorDictionaries"
+                      filterParameter="2048"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Crosstabulate by"
+                      lookuptitle="Crosstabulate by"
+                      data-testid="indicator-definition-crosstab"
+                    ></cm-dictionary>
+                  </div>
+                </div>
+              }
+              @if (shows('DefaultFunction')) {
+                <div class="col-md-6">
+                  <label class="pb-1 d-block">Access function</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="DefaultFunction"
+                      dictionary="SysMgrFunctions"
+                      [filter]="defaultFunctionFilter()"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Access function"
+                      lookuptitle="Access function"
+                      data-testid="indicator-definition-access-function"
+                    ></cm-dictionary>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Conditions -->
+        @if (shows('Conditions')) {
+          <div class="container-fluid no-padding alloybody form-background mb-3">
+            <div class="form-area p-3">
+              <span class="heading-small d-block mb-2">Conditions</span>
+              <cm-st-condition-builder
+                [conditions]="conditions()"
+                (conditionsChange)="onConditionsChange($event)"
+                [functionCode]="functionCode"
+                [readOnly]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                (validityChange)="onConditionsValidity($event)"
+                (edited)="onConditionsEdited()"
+                data-testid="indicator-definition-conditions"
+              ></cm-st-condition-builder>
+              @if (conditionsError; as err) {
+                <div class="d-block hasTexError text-invalid">{{ err }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Display -->
+        <div class="container-fluid no-padding alloybody form-background mb-3">
+          <div class="form-area p-3">
+            <span class="heading-small d-block mb-2">Display</span>
+            <div class="row g-3 align-items-end">
+              <div class="col-md-2">
+                <label class="pb-1 d-block">Display symbol</label>
+                <cm-text
+                  formControlName="DisplaySymbol"
+                  [maxlength]="5"
+                  [readonly]="isInquiryMode"
+                  data-testid="indicator-definition-display-symbol"
+                ></cm-text>
+                @if (bodyError('DisplaySymbol', 'Display symbol'); as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+              </div>
+              <div class="col-md-4">
+                <label class="pb-1 d-block">Symbol position</label>
+                <sympl-radio-group
+                  inline="true"
+                  [options]="displayWhereOptions"
+                  [value]="displayWhere()"
+                  [attr.disabled]="isInquiryMode ? true : null"
+                  data-testid="indicator-definition-display-where"
+                  (symplvalue)="onDisplayWhereChange($event)"
+                ></sympl-radio-group>
+              </div>
+              @if (shows('Active')) {
+                <div class="col-md-2">
+                  <sympl-check-box
+                    formControlName="Active"
+                    label="Active"
+                    data-testid="indicator-definition-active"
+                  ></sympl-check-box>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    }
+  </div>
+</div>
+<cm-form-footer
+  [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+  [disabled]="saveInFlight()"
+  (save)="onSave($event)"
+  (cancelled)="onCancel()"
+></cm-form-footer>

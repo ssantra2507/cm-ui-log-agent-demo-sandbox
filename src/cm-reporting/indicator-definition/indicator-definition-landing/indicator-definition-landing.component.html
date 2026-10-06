@@ -1,0 +1,30 @@
+<div class="d-flex flex-column pt-4 pb-1 fill-available" data-testid="indicator-definition-landing">
+  <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 px-5">
+    <cm-form-header [title]="title" [showHelp]="true" helpDocumentKey="SmarTrackReporting_IndicatorRuleDefn">
+      <ng-container toolsEnd>
+        <sympl-primary-button
+          #createBtn
+          type="button"
+          text="Create"
+          icon="si-chevron-down"
+          [iconPosition]="'right'"
+          aria-haspopup="true"
+          data-testid="indicator-definition-create-btn"
+          (click)="menuOpen.set(!menuOpen())"
+        ></sympl-primary-button>
+        <sympl-contextual-menu
+          aria-label="Create indicator"
+          data-testid="indicator-definition-create-menu"
+          [items]="createItems"
+          directional-hint="bottom-end"
+          [target]="createBtn"
+          [visible]="menuOpen()"
+          (menuClose)="menuOpen.set(false)"
+          (selected)="menuOpen.set(false); onCreate($event)"
+        ></sympl-contextual-menu>
+      </ng-container>
+    </cm-form-header>
+
+    <!-- 15.10b: the indicator listing (legacy "Indicator to Edit:" lookup) and Delete Ind. land here. -->
+  </div>
+</div>

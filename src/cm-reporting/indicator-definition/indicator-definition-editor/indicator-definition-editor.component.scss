@@ -1,0 +1,15 @@
+.indicator-definition-editor {
+  &.scrollbar {
+    overflow-y: auto;
+  }
+
+  .padding-content {
+    padding: 3.5rem;
+    padding-bottom: 6rem;
+  }
+
+  .operator-cell {
+    width: 3rem;
+    flex: 0 0 3rem;
+  }
+}

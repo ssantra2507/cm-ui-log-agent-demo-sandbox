@@ -1,0 +1,74 @@
+<div class="container-fluid form-section text-wrap message-header p-3" data-testid="indicator-restrictions-modal">
+  <div class="row mx-0 mb-2">
+    <div class="col modal-header flex-grow-1 p-0">{{ title }}</div>
+    <div class="col-2 modal-header text-end p-0">
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        data-testid="indicator-restrictions-close"
+        (click)="close()"
+      ></sympl-icon>
+    </div>
+  </div>
+
+  <div class="row mx-0">
+    <div class="col-12 p-0">
+      <label class="pb-1">Restriction</label>
+      @for (row of rows.controls; track row; let i = $index) {
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="form-icon-wrapper flex-grow-1">
+            <cm-dictionary
+              [formControl]="row"
+              dictionary="IndicatorRestriction"
+              [functionCode]="functionCode"
+              [readonly]="readOnly"
+              fieldLabelText="Restriction"
+              lookuptitle="Restriction"
+              cmclass="form-icon-field"
+              [attr.data-testid]="'indicator-restrictions-term-' + i"
+            ></cm-dictionary>
+          </div>
+          @if (!readOnly) {
+            <sympl-icon
+              name="si-trash"
+              size="sm"
+              aria-label="Remove restriction"
+              [attr.data-testid]="'indicator-restrictions-remove-' + i"
+              (click)="removeRow(i)"
+            ></sympl-icon>
+          }
+        </div>
+      }
+      @if (!readOnly) {
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Add restriction"
+          icon="si-plus-circle"
+          [attr.disabled]="canAdd ? null : true"
+          data-testid="indicator-restrictions-add"
+          (click)="addRow()"
+        ></sympl-secondary-button>
+      }
+    </div>
+  </div>
+
+  <div class="row mx-0 mt-4 mb-3">
+    <div class="col button-section lower-btn-section d-flex justify-content-center gap-2">
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        data-testid="indicator-restrictions-cancel"
+        (click)="close()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        type="button"
+        text="OK"
+        [attr.disabled]="readOnly ? true : null"
+        data-testid="indicator-restrictions-ok"
+        (click)="ok()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</div>

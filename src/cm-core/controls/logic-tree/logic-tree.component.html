@@ -1,0 +1,234 @@
+<!-- The root node renders as a bare list (no card, no header): it is a persistence artefact, not something
+     the user created. `cdkDropListGroup` connects every list only when moves between groups are enabled. -->
+<div
+  class="cm-lt-root"
+  cdkDropListGroup
+  [cdkDropListGroupDisabled]="!allowMoveBetweenGroups"
+>
+  <ng-container
+    [ngTemplateOutlet]="groupBody"
+    [ngTemplateOutletContext]="{ node: group, path: groupId, depth: 0 }"
+  ></ng-container>
+</div>
+
+<!-- Recursive body: the children of one node. -->
+<ng-template #groupBody let-node="node" let-path="path" let-depth="depth">
+  <div
+    class="cm-lt-group-body"
+    cdkDropList
+    [cdkDropListData]="dropData(node, depth)"
+    [cdkDropListDisabled]="!dragEnabled"
+    (cdkDropListDropped)="dropCondition($event)"
+  >
+    @for (child of conditionsOf(node)?.controls; track child) {
+      <div class="cm-lt-node" cdkDrag [cdkDragDisabled]="!dragEnabled">
+        @if ($index > 0 && showConnectors) {
+          <!-- Only the first connective is interactive; the rest re-read the same parent operator. -->
+          <div class="cm-lt-operator-col">
+            <cm-logic-operator
+              [attr.data-testid]="testIds.operator + '-' + $index"
+              [operator]="logicalOperatorOf(node)"
+              [interactive]="$index === 1 && !readOnly"
+              [disabled]="readOnly"
+              (operatorChange)="setLogicalOperator(node, $event)"
+            ></cm-logic-operator>
+          </div>
+        } @else if ($index === 0 && depth === 0 && !readOnly && firstLabel) {
+          <div class="cm-lt-when-label">{{ firstLabel }}</div>
+        }
+
+        @if (isGroupNode(child)) {
+          <ng-container
+            [ngTemplateOutlet]="groupCard"
+            [ngTemplateOutletContext]="{
+              node: child,
+              parent: node,
+              index: $index,
+              path: path + '-g' + $index,
+              depth: depth + 1
+            }"
+          ></ng-container>
+        } @else {
+          <!-- Leaf card: drag-handle strip | [NOT] | screen leaf body | kebab strip. -->
+          <div class="cm-lt-block">
+            @if (dragEnabled) {
+              <span class="cm-lt-drag-strip" cdkDragHandle aria-label="Drag to move condition">
+                <i class="si-grip-vertical si-sm"></i>
+              </span>
+            }
+
+            @if (allowNot) {
+              <span class="cm-lt-not-strip">
+                <button
+                  type="button"
+                  class="cm-lt-not-btn"
+                  [class.active]="isNot(child)"
+                  [disabled]="readOnly"
+                  [attr.aria-pressed]="isNot(child)"
+                  [attr.data-testid]="testIds.notBtn + '-' + $index"
+                  (click)="toggleNot(child)"
+                >
+                  NOT
+                </button>
+              </span>
+            }
+
+            <div class="cm-lt-block-body" [attr.data-testid]="testIds.logicBlock + '-' + $index">
+              <ng-container
+                [ngTemplateOutlet]="leafTemplate"
+                [ngTemplateOutletContext]="leafContext(child, node, $index, path + '-c' + $index, depth)"
+              ></ng-container>
+            </div>
+
+            @if (!readOnly) {
+              <span class="cm-lt-menu-strip">
+                <button
+                  #condMenuBtn
+                  type="button"
+                  class="cm-lt-icon-btn"
+                  aria-label="Condition actions"
+                  aria-haspopup="true"
+                  [attr.data-testid]="testIds.conditionActionsBtn + '-' + $index"
+                  (click)="condMenu.toggle()"
+                >
+                  <i class="si-more-horizontal si-sm"></i>
+                </button>
+                <sympl-contextual-menu
+                  #condMenu
+                  aria-label="Condition actions"
+                  [attr.data-testid]="testIds.conditionActions + '-' + $index"
+                  [items]="conditionMenuItems(canDeleteLeaf(node, depth))"
+                  directional-hint="bottom-end"
+                  [target]="condMenuBtn"
+                  (selected)="onConditionMenu(node, $index, $event.detail)"
+                ></sympl-contextual-menu>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- The root owns no add buttons (the host's header acts on it); nested groups keep their own. -->
+    @if (!readOnly && depth > 0) {
+      <div class="cm-lt-group-add">
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Add condition"
+          icon="si-plus-circle"
+          [attr.data-testid]="testIds.addConditionBtn"
+          (click)="addCondition(node)"
+        ></sympl-secondary-button>
+        @if (canAddGroupAt(depth)) {
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Add group"
+            icon="si-plus-circle"
+            [attr.data-testid]="testIds.addGroupBtn"
+            (click)="addGroup(node)"
+          ></sympl-secondary-button>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- A nested group: header (drag handle, collapse, NOT, name, delete/ungroup) + its recursive body. -->
+<ng-template #groupCard let-node="node" let-parent="parent" let-index="index" let-path="path" let-depth="depth">
+  <div class="cm-lt-group-card" [id]="path" [formGroup]="node">
+    <div class="cm-lt-group-header">
+      @if (dragEnabled) {
+        <span class="cm-lt-group-drag" cdkDragHandle aria-label="Drag to move group">
+          <i class="si-grip-vertical si-sm"></i>
+        </span>
+      }
+
+      <button
+        type="button"
+        class="cm-lt-icon-btn"
+        [attr.aria-expanded]="isExpanded(node)"
+        [attr.aria-label]="(isExpanded(node) ? 'Collapse ' : 'Expand ') + groupNameOf(node)"
+        [disabled]="isExpanded(node) && !canCollapse(node)"
+        [attr.title]="isExpanded(node) && !canCollapse(node) ? 'Fix the invalid fields in this group before collapsing it' : null"
+        [attr.data-testid]="testIds.expandBtn + '-' + index"
+        (click)="toggleExpand(node, $event)"
+      >
+        <i class="si-sm" [ngClass]="isExpanded(node) ? 'si-chevron-down' : 'si-chevron-right'"></i>
+      </button>
+
+      @if (allowNot) {
+        <button
+          type="button"
+          class="cm-lt-not-btn"
+          [class.active]="isNot(node)"
+          [disabled]="readOnly"
+          [attr.aria-pressed]="isNot(node)"
+          [attr.data-testid]="testIds.groupNotBtn + '-' + index"
+          (click)="toggleNot(node)"
+        >
+          NOT
+        </button>
+      }
+
+      @if (readOnly) {
+        <span class="cm-lt-group-name" [attr.title]="groupNameOf(node)">{{ groupNameOf(node) }}</span>
+      } @else {
+        <div class="d-flex flex-column cm-lt-group-name-field">
+          <cm-text
+            type="text"
+            formControlName="GroupName"
+            [attr.data-testid]="testIds.groupName + '-' + index"
+            [placeholder]="'Group name'"
+            maxlength="100"
+            [showMaxLengthError]="false"
+            [setTooltip]="false"
+            class="inputstyle cm-lt-group-name-input"
+            [cmclass]="node.get('GroupName')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if (node.get('GroupName')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(node.get('GroupName')) }}</span>
+          }
+        </div>
+      }
+
+      <!-- A collapsed group must still say what is inside it. -->
+      @if (!isExpanded(node)) {
+        <cm-logic-pill
+          [attr.data-testid]="testIds.childCountPill + '-' + index"
+          [text]="childCountLabel(node)"
+          treatment="value"
+          [showTooltip]="false"
+        ></cm-logic-pill>
+      }
+
+      <span class="cm-lt-group-header-spacer"></span>
+
+      @if (!readOnly) {
+        <button
+          type="button"
+          class="cm-lt-icon-btn"
+          [attr.aria-label]="isUngroup(node) ? 'Ungroup' : 'Delete group'"
+          [tooltip]="isUngroup(node) ? 'Ungroup' : 'Delete group'"
+          container="body"
+          [attr.data-testid]="(isUngroup(node) ? testIds.ungroupBtn : testIds.deleteGroupBtn) + '-' + index"
+          (click)="removeOrUngroup(parent, node, index)"
+        >
+          <i class="si-sm" [ngClass]="isUngroup(node) ? 'si-folder-minus' : 'si-trash-2'"></i>
+        </button>
+      }
+    </div>
+
+    @if (host.groupProblem(node) && showGroupProblems) {
+      <span class="d-block hasTexError text-invalid">{{ host.groupProblem(node) }}</span>
+    }
+
+    @if (isExpanded(node)) {
+      <ng-container
+        [ngTemplateOutlet]="groupBody"
+        [ngTemplateOutletContext]="{ node: node, path: path, depth: depth }"
+      ></ng-container>
+    }
+  </div>
+</ng-template>

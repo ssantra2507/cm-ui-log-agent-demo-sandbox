@@ -1,0 +1,53 @@
+.st-cb {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.st-cb-field {
+  max-width: 480px;
+}
+
+.st-cb-values {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.st-cb-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-cb-caption {
+  min-width: 48px;
+}
+
+.st-cb-value-cell {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.st-cb-elapsed {
+  display: flex;
+  gap: 8px;
+}
+
+.st-cb-row-error {
+  flex-basis: 100%;
+  padding-left: 56px;
+}
+
+.st-cb-hint {
+  font-style: italic;
+}
+
+.st-cb-icon-btn {
+  background: none;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+}
