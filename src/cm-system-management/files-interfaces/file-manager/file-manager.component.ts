@@ -28,6 +28,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import {
   FileManagerFile,
@@ -430,11 +431,18 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   /** Legacy's `bYesToAll` (:1289): once set, later collisions in the batch replace without asking. */
   private replaceAll: boolean = false;
 
+  /** Count of successfully imported files in the current batch. */
+  private importedCount: number = 0;
+
+  /** Count of successfully deleted files in the current batch. */
+  private deletedCount: number = 0;
+
   constructor(
     private systemManagerService: SystemManagerService,
     private authenticationService: AuthenticationService,
     private modalService: BsModalService,
-    private hostElementRef: ElementRef<HTMLElement>
+    private hostElementRef: ElementRef<HTMLElement>,
+    private toastService: ToastNotificationService
   ) {
     super();
   }
@@ -990,6 +998,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     this.replaceAll = false;
     this.isBusy = true;
     this.noticeMessage = '';
+    this.importedCount = 0;
 
     this.importNext();
   }
@@ -1064,6 +1073,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         if (result?.OK) {
           // Legacy's status line (:1369).
           this.noticeMessage = result.StatusMessage || '';
+          this.importedCount++;
         } else {
           // Legacy shows a MessageBox and the For loop continues to the next file (:1372-1377).
           this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
@@ -1081,6 +1091,15 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   private finishImportBatch(): void {
     this.isBusy = false;
     this.replaceAll = false;
+
+    // Show success toast for imported files
+    if (this.importedCount > 0) {
+      const message = this.importedCount === 1
+        ? 'File imported successfully.'
+        : `${this.importedCount} files imported successfully.`;
+      this.toastService.genericToast(message, '', 'success');
+    }
+    this.importedCount = 0;
 
     // Legacy reloads once, after the whole loop (:1379). The last file's status line is carried
     // through the reload — see `loadFiles`.
@@ -1101,17 +1120,29 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     existingSize: string,
     existingModified: string
   ): Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'> {
+    // Format new file size
     const newSize = `${Math.round(file.size / 1024)} KB`;
-    const newModified = `modified: ${new Date(file.lastModified).toLocaleString()}`;
+
+    // Format new file date/time as MM/DD/YYYY, H:MM:SS AM|PM
+    const newDate = new Date(file.lastModified);
+    const newDateTime = this.formatDateTime(newDate);
+    const newFileDetails = `${newDateTime} (${newSize})`;
+
+    // Parse existing file date and reformat to match
+    // Server sends DateModifiedDisplay which we'll parse and reformat
+    const existingDate = new Date(existingModified);
+    const existingDateTime = this.formatDateTime(existingDate);
+    const existingFileDetails = `${existingDateTime} (${existingSize})`;
 
     // `message` is rendered with [innerHTML] (message.component.html), so every value that came from
     // a filename or the server is escaped before it is interpolated.
     const message = [
-      `This folder already contains a file named '${this.escapeHtml(existingName)}'`,
+      `This folder already contains a file named`,
+      `'${this.escapeHtml(existingName)}'`,
       `Would you like to replace the existing file`,
-      `${this.escapeHtml(existingSize)}<br />${this.escapeHtml(existingModified)}`,
+      `${this.escapeHtml(existingFileDetails)}`,
       `with this one?`,
-      `${this.escapeHtml(newSize)}<br />${this.escapeHtml(newModified)}`,
+      `${this.escapeHtml(newFileDetails)}`,
     ].join('<br /><br />');
 
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -1120,15 +1151,15 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         message,
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
           {
             text: 'Yes to All',
             value: 'YesToAll',
             buttonType: MessageButtonType.secondary,
             action: MessageAction.save,
           },
-          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'
@@ -1165,6 +1196,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   private startDeleteBatch(rows: FileManagerFile[]): void {
     this.isBusy = true;
     this.noticeMessage = '';
+    this.deletedCount = 0;
     this.deleteNext([...rows]);
   }
 
@@ -1179,6 +1211,14 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     if (!row) {
       this.isBusy = false;
       this.selectedOID = null;
+
+      // Show success toast for deleted files (before list refresh so toast appears as file disappears)
+      if (this.deletedCount > 0) {
+        const message = 'File deleted successfully.';
+        this.toastService.genericToast(message, '', 'success');
+      }
+      this.deletedCount = 0;
+
       // Legacy resets the viewer after a delete (:1537) and reloads once after the loop (:1698).
       this.clearPreview('');
       this.loadFiles(this.noticeMessage);
@@ -1214,6 +1254,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
                   if (result?.OK) {
                     // Legacy's status line (:1481).
                     this.noticeMessage = result.StatusMessage || '';
+                    this.deletedCount++;
                   } else {
                     this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
                   }
@@ -1246,8 +1287,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         icon: MessageIcon.warning,
         responseButtons: [
           // No first and primary: legacy defaults the focus to it, and this dialog destroys data.
-          { text: 'No', value: 'No', buttonType: MessageButtonType.primary, action: MessageAction.save },
-          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+          { text: 'Cancel', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+          { text: 'OK', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ],
       },
       'message-dialog'
@@ -1389,6 +1430,23 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  /** Format date as MM/DD/YYYY, H:MM:SS AM|PM */
+  private formatDateTime(date: Date): string {
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    const year = date.getFullYear();
+
+    let hours = date.getHours();
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const seconds = date.getSeconds().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+
+    hours = hours % 12;
+    hours = hours ? hours : 12; // 0 should be 12
+
+    return `${month}/${day}/${year}, ${hours}:${minutes}:${seconds} ${ampm}`;
   }
 
   override ngOnDestroy(): void {

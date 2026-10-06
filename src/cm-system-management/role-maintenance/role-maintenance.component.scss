@@ -119,13 +119,29 @@
   vertical-align: middle !important;
 }
 
-.checkbox-label {
-  display: inline-flex;
+// Every header cell wraps its content in a block-level flex row, so the checkbox,
+// labels and sort icons all centre on the same line (AB#1766679).
+.role-grid-table th {
+  vertical-align: middle !important;
+}
+
+.header-content {
+  display: flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  cursor: pointer;
   font-weight: inherit;
+
+  .sort-icon {
+    margin-left: auto;
+  }
+}
+
+// The global `label` rule (cm-core/styles/controls.scss) adds padding-top: 0.5rem,
+// which pushed "All" below the other header cells.
+.checkbox-label {
+  padding: 0;
+  cursor: pointer;
 }
 
 .role-id-col {
@@ -147,9 +163,10 @@ input[type='checkbox'] {
 
 // ── p-table grid container ──────────────────────────────────────────────────
 // Pagination handles overflow (10 rows per page), so the grid sizes to its
-// content — no internal scrollbar needed.  The scrollableGrid mixin forces
-// `height: 100%` on every flex level, which makes the table fill its parent
-// and clip rows; the overrides below let the table grow to fit all 10 rows.
+// content; on short viewports the wrapper scrolls so the last row isn't clipped.
+// The scrollableGrid mixin forces `height: 100%` on every flex level, which makes
+// the table fill its parent and clip rows; the overrides below let the table grow
+// to fit all 10 rows.
 .role-grid-table {
   display: flex;
   flex-direction: column;
@@ -169,7 +186,7 @@ input[type='checkbox'] {
 
     .p-datatable-wrapper {
       height: auto !important;
-      overflow-y: hidden !important;
+      overflow-y: auto !important;
     }
   }
 }

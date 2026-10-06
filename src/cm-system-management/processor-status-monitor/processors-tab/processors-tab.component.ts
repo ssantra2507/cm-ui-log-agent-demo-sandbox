@@ -13,7 +13,7 @@ import { ProcStatusProcessor } from 'projects/cm-midas-api';
  *
  * Column notes (see the task's tools-bar table, D-1..D-2):
  * - **Status** is colour-coded (green RUNNING, red STOPPED, grey other) — {@link statusClass}.
- * - **Last Untried** is wired to `LastCreated`, the only server field available (D-2). The label is
+ * - **Last Tried** is wired to `LastCreated`, the only server field available (D-2). The label is
  *   AC-required; there is no separate "oldest untried" value computed server-side.
  *
  * Every cell is an opaque, server-pre-formatted string (e.g. "0/0 in 10sec", "4765 - 9/16/2026

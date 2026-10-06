@@ -488,7 +488,8 @@ describe('PatientDataManagementComponent', () => {
       expect(mergePatientSpy).toHaveBeenCalledWith(false);
     });
 
-    it('saveForm() should call mergeEncounter(true) when Merge Encounter has duplicate picked', () => {
+    // Save Changes must keep the pill open, same as the footer's Merge encounter button (mirrors AB#1767619 for Merge Patient).
+    it('saveForm() should call mergeEncounter(false) when Merge Encounter has duplicate picked', () => {
       create();
       component['mergeEncounterState'] = { ...emptyMergeEncounterState(), duplicateEncounterOID: 10 };
       const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
@@ -496,10 +497,10 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      expect(mergeEncounterSpy).toHaveBeenCalledWith(true);
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
     });
 
-    it('saveForm() should call mergeEncounter(true) when Merge Encounter has keeper picked', () => {
+    it('saveForm() should call mergeEncounter(false) when Merge Encounter has keeper picked', () => {
       create();
       component['mergeEncounterState'] = { ...emptyMergeEncounterState(), keeperEncounterOID: 20 };
       const mergeEncounterSpy = jasmine.createSpy('mergeEncounter');
@@ -507,7 +508,7 @@ describe('PatientDataManagementComponent', () => {
 
       component.saveForm();
 
-      expect(mergeEncounterSpy).toHaveBeenCalledWith(true);
+      expect(mergeEncounterSpy).toHaveBeenCalledWith(false);
     });
 
     it('saveForm() should call changeFacility() when facility change is pending with lock', () => {
@@ -1215,16 +1216,6 @@ describe('PatientDataManagementComponent', () => {
       expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(456);
     });
 
-    it('should be used to pass tab-specific access log ID to Merge Patient tab component', () => {
-      accessLogService.addAuditLog.and.returnValue(of(789));
-      create(MidasFunctions.MG);
-      component.ngOnInit();
-
-      // The template uses [accessLogID]="getTabAccessLogId(TabId.MergePatient)"
-      // so we verify the method returns the correct ID that will be passed down
-      expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(789);
-    });
-
     it('should be used to pass tab-specific access log ID to Record Delete tab component', () => {
       accessLogService.addAuditLog.and.returnValue(of(999));
       create(MidasFunctions.PTDEL);
@@ -1269,8 +1260,7 @@ describe('PatientDataManagementComponent', () => {
         detail: { name: component.tabLabel(PatientDataManagementTabId.MergePatient), index: 2 },
       });
 
-      // When the Merge Patient tab makes a server call with accessLogID,
-      // it should use 200 (MG's log), not 100 (CFAC's log)
+      // Each tab's own Access row id is tracked separately: 200 (MG's log), not 100 (CFAC's log)
       expect(component.getTabAccessLogId(PatientDataManagementTabId.MergePatient)).toBe(200);
       expect(component.getTabAccessLogId(PatientDataManagementTabId.ChangeEncounterFacility)).toBe(100);
     });

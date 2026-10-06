@@ -431,6 +431,12 @@ describe('MergeEncounterTabComponent', () => {
       expect(component.duplicateEncounter()).toBe(duplicateInfo);
     });
 
+    it('should pass patientOID to getEncounterMergeInfo so the WebAPI uses a single EncounterGet call', () => {
+      // The component passes patientOID alongside encounterOID so the WebAPI can call
+      // EncounterGet(patientOID, encOID, InquiryMode=true) directly — one IRIS call instead of two.
+      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(10, 100);
+    });
+
     it('should refuse a duplicate from a different patient on the lookup payload alone', () => {
       component.openDuplicateLookup();
       emitLookupResult({ OID: 999, SelectedEncounter: { OID: 11 } as never });
@@ -675,6 +681,7 @@ describe('MergeEncounterTabComponent', () => {
 
     it('should POST From/To with the same patient OID on both sides', () => {
       component.mergeEncounter();
+      confirmMerge();
 
       expect(mockEncMerge.mergeEncounter).toHaveBeenCalledWith({
         FromPatOID: 100,
@@ -686,6 +693,7 @@ describe('MergeEncounterTabComponent', () => {
 
     it('should reset the selections, notify and set the reconciliation notice on success', () => {
       component.mergeEncounter();
+      confirmMerge();
 
       expect(component.duplicateEncounterOID()).toBe(0);
       expect(component.keeperEncounterOID()).toBe(0);
@@ -701,6 +709,7 @@ describe('MergeEncounterTabComponent', () => {
 
     it('should post the Modify audit row with both survivors and both folded-in OIDs', () => {
       component.mergeEncounter();
+      confirmMerge();
 
       const logged = mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
       expect(logged.EntryLog).toBeFalse();
@@ -716,6 +725,7 @@ describe('MergeEncounterTabComponent', () => {
       component.mergeSucceeded.subscribe(emitted);
 
       component.mergeEncounter();
+      confirmMerge();
 
       expect(emitted).not.toHaveBeenCalled();
     });
@@ -725,6 +735,7 @@ describe('MergeEncounterTabComponent', () => {
       component.mergeSucceeded.subscribe(emitted);
 
       component.mergeEncounter(true);
+      confirmMerge();
 
       expect(emitted).toHaveBeenCalled();
     });
@@ -733,6 +744,7 @@ describe('MergeEncounterTabComponent', () => {
       mockEncMerge.mergeEncounter.and.returnValue(of({ Succeeded: false, Message: '' }));
 
       component.mergeEncounter();
+      confirmMerge();
 
       expect(component.duplicateEncounterOID()).toBe(10);
     });
@@ -744,6 +756,7 @@ describe('MergeEncounterTabComponent', () => {
       );
 
       component.mergeEncounter();
+      confirmMerge();
 
       expect(component.refusalMessage()).toBe('Locked by SMITHJ on WORKSTATION12.');
       expect(lastMessageArgs().message).toBe('Locked by SMITHJ on WORKSTATION12.');
@@ -816,6 +829,8 @@ describe('MergeEncounterTabComponent', () => {
       mockEncMerge.mergeEncounter.and.returnValue(new Subject());
 
       component.mergeEncounter();
+      confirmMerge();
+      // Second click while merging is in flight — no new confirm modal, gate blocks silently.
       component.mergeEncounter();
 
       expect(mockEncMerge.mergeEncounter).toHaveBeenCalledTimes(1);
@@ -825,6 +840,7 @@ describe('MergeEncounterTabComponent', () => {
       mockEncMerge.mergeEncounter.and.returnValue(throwError(() => new Error('network')));
 
       component.mergeEncounter();
+      confirmMerge();
 
       expect(component.mergeLockHeld()).toBeFalse();
       expect(component.duplicateEncounterOID()).toBe(10);
@@ -886,8 +902,10 @@ describe('MergeEncounterTabComponent', () => {
       expect(component.duplicateEncounterOID()).toBe(10);
       expect(component.keeperEncounterOID()).toBe(20);
       expect(emitted).toHaveBeenCalled();
-      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(10);
-      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(20);
+      // patientOID (100) is passed alongside the encounter OID so the WebAPI can use
+      // EncounterGet directly (single IRIS call) instead of two calls.
+      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(10, 100);
+      expect(mockEncMerge.getEncounterMergeInfo).toHaveBeenCalledWith(20, 100);
       expect(mockEncMerge.getEncounterPatientInfo).toHaveBeenCalledWith(100);
     });
 
@@ -1003,6 +1021,18 @@ describe('MergeEncounterTabComponent', () => {
     mockBsModalService.onHide.next();
   }
 
+  /**
+   * Answers the "Merge these encounters?" confirmation — same pattern as answerClearConfirmWith.
+   * Must be called after component.mergeEncounter() to trigger performMerge().
+   */
+  function confirmMerge(): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
+      content: { formsaved?: boolean; value?: string };
+    };
+    ref.content = { formsaved: true, value: 'Merge' };
+    mockBsModalService.onHide.next();
+  }
+
   describe('clearPatient', () => {
     it('should do nothing when isInquiry is true', () => {
       component.isInquiry = true;
@@ -1099,6 +1129,54 @@ describe('MergeEncounterTabComponent', () => {
 
       const btn = (fixture.nativeElement as HTMLElement).querySelector('sympl-tertiary-button[text="Clear"]') as any;
       expect(btn?.disabled).toBe(true);
+    });
+  });
+
+  // ─── ENCOUNTER TYPE DISPLAY (duplicateDisplayItems / keeperDisplayItems) ─────
+
+  describe('ENCOUNTER TYPE DISPLAY', () => {
+    const encWithType = { OID: 10, EncounterType: 'I', FacilityName: 'MMC', Diagnosis: 'Flu' } as never;
+
+    beforeEach(() => {
+      pickPatient();
+      component.openDuplicateLookup();
+      emitLookupResult({ OID: 100, SelectedEncounter: encWithType, Encounters: twoEncounters });
+    });
+
+    it('shows the full encounter type name from EncTypeName when PatMergeEncInfoGet responds', () => {
+      // EncTypeName is populated by the WebAPI (EncounterGet.EncounterTypeCurrent.Name).
+      const infoWithTypeName = { ...duplicateInfo, EncTypeName: 'Inpatient' };
+      component.duplicateEncounter.set(infoWithTypeName);
+
+      const items = component.duplicateDisplayItems();
+      const typeItem = items?.find((i) => i.Prompt === 'Type');
+      expect(typeItem?.Value).toBe('Inpatient');
+    });
+
+    it('shows null (not raw code) for Type while PatMergeEncInfoGet is still in flight', () => {
+      // duplicateEncounter is null before the API response — Type must not flash the raw code.
+      component.duplicateEncounter.set(null);
+      component.selectedDuplicateLookup.set(encWithType);
+
+      const items = component.duplicateDisplayItems();
+      const typeItem = items?.find((i) => i.Prompt === 'Type');
+      expect(typeItem?.Value).toBeNull();
+    });
+
+    it('prefers EncType.Name over EncTypeName when both are present', () => {
+      const infoWithBoth = { ...duplicateInfo, EncType: { OID: 1, Code: 'I', Name: 'Inpatient (DictTerm)' }, EncTypeName: 'Inpatient (fallback)' };
+      component.duplicateEncounter.set(infoWithBoth as never);
+
+      const items = component.duplicateDisplayItems();
+      expect(items?.find((i) => i.Prompt === 'Type')?.Value).toBe('Inpatient (DictTerm)');
+    });
+
+    it('still shows Facility and Diagnosis from the lookup payload', () => {
+      component.duplicateEncounter.set({ ...duplicateInfo, EncTypeName: 'Inpatient' });
+
+      const items = component.duplicateDisplayItems();
+      expect(items?.find((i) => i.Prompt === 'Facility')?.Value).toBe('MMC');
+      expect(items?.find((i) => i.Prompt === 'Diagnosis')?.Value).toBe('Flu');
     });
   });
 
