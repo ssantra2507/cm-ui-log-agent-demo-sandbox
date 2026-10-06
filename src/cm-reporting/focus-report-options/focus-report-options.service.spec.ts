@@ -391,6 +391,22 @@ describe('FocusReportOptionsService', () => {
     });
   });
 
+  describe('processFocusIdNotFoundMessage', () => {
+    it('reproduces legacy\'s Process-specific "does not exist in <FocusName> process." text verbatim', () => {
+      expect(service.processFocusIdNotFoundMessage('26-999', 'TAT - BUG 115689 - PROCESS FOCUS')).toBe(
+        'Focus ID - 26-999 does not exist in TAT - BUG 115689 - PROCESS FOCUS process.'
+      );
+    });
+
+    it('is a distinct string from focusIdNotFoundMessage ("process." vs "focus.")', () => {
+      const process = service.processFocusIdNotFoundMessage('26-999', 'FALLS');
+      const encounter = service.focusIdNotFoundMessage('26-999', 'FALLS', FocusDefnType.Encounter);
+      expect(process).not.toBe(encounter);
+      expect(process.endsWith('process.')).toBeTrue();
+      expect(encounter.endsWith('focus.')).toBeTrue();
+    });
+  });
+
   describe('validateFocusIdsWithDemographics', () => {
     it('returns found: false, with no demographics call, for an id that does not resolve', (done) => {
       focusServiceSpy.findFocusID.and.returnValue(of({} as FocusLookupByIDAllTypesResult));
