@@ -394,6 +394,30 @@ describe('DuplicateFocusStudyModalComponent', () => {
 
       expect(() => tick()).not.toThrow();
     }));
+
+    // A backdrop or Escape dismiss destroys the modal without going through `close()`, so the
+    // pending hop has to be cancelled on destroy or it runs against a detached DOM.
+    it('cancels the pending focus hop when the modal is destroyed first', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('');
+
+      component.confirm();
+      fixture.destroy();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('keeps only one pending hop when Duplicate is clicked twice', fakeAsync(() => {
+      const { target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.confirm();
+      component.confirm();
+      tick();
+
+      expect(target.focus).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('close', () => {

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   OnInit,
@@ -94,13 +95,20 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
    * untouched modal shows no error, and the button stays enabled so the click asks for the verdict.
    */
   private confirmAttempted = false;
+  /** The pending focus hop, cancelled on destroy so it can never run against a detached modal. */
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     public modalRef: BsModalRef,
     private formDefinitionService: FormDefinitionService,
     private customValidators: CMValidators,
-    private hostRef: ElementRef<HTMLElement>
-  ) {}
+    private hostRef: ElementRef<HTMLElement>,
+    destroyRef: DestroyRef
+  ) {
+    // A backdrop or Escape dismiss tears the modal down without going through `close()`, so the
+    // timer is cleared here rather than there — this is the one path every exit takes.
+    destroyRef.onDestroy(() => this.clearFocusTimer());
+  }
 
   public ngOnInit(): void {
     // Same delimiter rule as the editor's `Focus Study detail` modal — `^ ~ \` are hard-rejected on a
@@ -212,9 +220,18 @@ export class DuplicateFocusStudyModalComponent implements OnInit {
    * its invalid styling have rendered before the field is looked for.
    */
   private focusNameField(): void {
-    setTimeout(() => {
+    this.clearFocusTimer();
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
       this.hostRef?.nativeElement?.querySelector<HTMLElement>('#duplicate-focus-name input')?.focus();
     });
+  }
+
+  private clearFocusTimer(): void {
+    if (this.focusTimer !== null) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = null;
+    }
   }
 
   public close(): void {

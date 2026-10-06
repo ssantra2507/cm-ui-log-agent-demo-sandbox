@@ -654,6 +654,47 @@ describe('StudyDetailsModalComponent', () => {
 
       expect(() => tick()).not.toThrow();
     }));
+
+    // The two messages are not required to explain every refusal between them. A selector that
+    // inferred Type from "not Name" would send the caret to a field that is perfectly valid.
+    it('moves no focus when neither message explains the refusal', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('ALPHA');
+      component.isDuplicateName = true;
+      component.duplicateMessage = '';
+
+      component.save();
+      tick();
+
+      expect(component.isSaveDisabled).toBeTrue();
+      expect(component.validationMessage).toBe('');
+      expect(component.typeValidationMessage).toBe('');
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    // A backdrop or Escape dismiss destroys the modal without going through `cancel()`, so the
+    // pending hop has to be cancelled on destroy or it runs against a detached DOM.
+    it('cancels the pending focus hop when the modal is destroyed first', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('');
+
+      component.save();
+      fixture.destroy();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('keeps only one pending hop when Apply is clicked twice', fakeAsync(() => {
+      const { target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.save();
+      component.save();
+      tick();
+
+      expect(target.focus).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('cancel', () => {
