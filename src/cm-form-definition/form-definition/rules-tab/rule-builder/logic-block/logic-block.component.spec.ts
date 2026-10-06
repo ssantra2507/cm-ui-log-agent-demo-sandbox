@@ -1528,6 +1528,123 @@ describe('LogicBlockComponent', () => {
   });
 
   // =========================================================================
+  // setConditionField (private) — AB#1770282 Database Appvar field slot
+  // =========================================================================
+
+  describe('setConditionField — Database Appvar (OID > 49999) persists on ApplicationVariable (AB#1770282)', () => {
+    const DRG: DictTerm = { OID: 50012, Code: '', Name: 'ENCOUNTER:DRG' };
+
+    it('should store a picked appvar on ApplicationVariable and leave FieldID/FieldTerm empty (legacy :22396)', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual({ OID: 50012, Code: '', Name: 'ENCOUNTER:DRG' });
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect(component.condition.dirty).toBeTrue();
+    });
+
+    it('should keep the picked appvar on screen via the ApplicationVariable fallback', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.fieldTerm.OID).toBe(50012);
+      expect(component.fieldTerm.Name).toBe('ENCOUNTER:DRG');
+      expect(component.fieldLabel).toBe('ENCOUNTER:DRG');
+      expect(component.hasFieldSelected).toBeTrue();
+    });
+
+    it('should store an appvar resolved from the comparison-field domain on ApplicationVariable too', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(50012, 'ENCOUNTER:DRG', 'NUMERIC')]);
+
+      component.onFieldChange(DRG);
+
+      expect((component.condition.get('ApplicationVariable')!.value as DictTerm).OID).toBe(50012);
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect((component.condition.get('FieldType')!.value as DictTerm).Name).toBe('NUMERIC');
+    });
+
+    it('should treat OID 49999 as a user-defined field (FieldID + FieldTerm, no ApplicationVariable)', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange({ OID: 49999, Code: '', Name: 'Boundary' });
+
+      expect(component.condition.get('FieldID')!.value).toBe(49999);
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).OID).toBe(49999);
+      expect(component.condition.get('ApplicationVariable')!.value).toBeNull();
+    });
+
+    it('should clear ApplicationVariable when an appvar condition is switched to a user-defined field', () => {
+      component.condition = makeCondition({ FieldID: 0, ApplicationVariable: DRG, Operator: RuleOperator.None, Values: [{}] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'MyField')]);
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'MyField' });
+
+      expect(component.condition.get('FieldID')!.value).toBe(10);
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('MyField');
+      expect(component.condition.get('ApplicationVariable')!.value).toBeNull();
+    });
+
+    it('should clear FieldID/FieldTerm when a user-defined field condition is switched to an appvar', () => {
+      component.condition = makeCondition({
+        FieldID: 10,
+        FieldTerm: { OID: 10, Code: '', Name: 'MyField' },
+        Operator: RuleOperator.None,
+        Values: [{}],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'MyField')]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect((component.condition.get('ApplicationVariable')!.value as DictTerm).Name).toBe('ENCOUNTER:DRG');
+    });
+
+    it('should replace one appvar with another', () => {
+      component.condition = makeCondition({ FieldID: 0, ApplicationVariable: DRG, Operator: RuleOperator.None, Values: [{}] });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange({ OID: 50020, Code: '', Name: 'ENCOUNTER:Disposition' });
+
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual({ OID: 50020, Code: '', Name: 'ENCOUNTER:Disposition' });
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+    });
+
+    it('should not rewrite a legacy-shaped appvar condition onto FieldTerm on the re-edit echo', () => {
+      component.condition = makeCondition({ FieldID: 0, FieldTerm: null, ApplicationVariable: DRG });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const dirtySpy = spyOn<any>(component.condition, 'markAsDirty');
+
+      component.onFieldChange(DRG);
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual(DRG);
+    });
+
+    it('should backfill a blank appvar name onto ApplicationVariable (not FieldTerm) on the echo', () => {
+      component.condition = makeCondition({ FieldID: 0, FieldTerm: null, ApplicationVariable: { OID: 50012, Code: '', Name: '' } });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual({ OID: 50012, Code: '', Name: 'ENCOUNTER:DRG' });
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+    });
+  });
+
+  // =========================================================================
   // fieldIdForName (private, via fieldTerm getter)
   // =========================================================================
 
