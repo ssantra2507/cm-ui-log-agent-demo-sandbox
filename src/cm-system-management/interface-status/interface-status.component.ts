@@ -1286,8 +1286,8 @@ export class InterfaceStatusComponent
     }
 
     // Split on colon+spaces OR 2+ spaces which separates the date from stats
-    const parts = text.split(/:\s*|\s{2,}/);
-    return parts.length > 1 ? parts.slice(1).join(' ') : '';
+    const parts = text.split(/:\s*|\s{2,}/, 2);
+    return parts.length > 1 ? parts[1] : '';
   }
 
   /**
