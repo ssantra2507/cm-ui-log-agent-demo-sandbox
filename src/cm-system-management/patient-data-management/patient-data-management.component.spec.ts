@@ -620,14 +620,22 @@ describe('PatientDataManagementComponent', () => {
   describe('closeShell — cross-tab Unsaved-Changes gate (Cancel and pill "X" share this)', () => {
     let modalService: jasmine.SpyObj<BsModalService>;
 
+    // AB#1770549: the dialog's tab list is now built from the same narrow "pending save" predicates
+    // `computeIsDirty()` uses, not merely "a patient is loaded" — so these fixtures must give each tab a
+    // genuinely pending, unsaved edit (CFAC: a locked encounter *and* a new facility chosen; Move
+    // Encounter: a destination patient picked), not just a `sourcePatientOID`.
     const twoTabsActive = (): void => {
       component.onEncFacilityChangeStateChange({
         ...emptyEncFacilityChangeState(),
         sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
       });
       component.onMoveEncounterStateChange({
         ...emptyMoveEncounterState(),
         sourcePatientOID: 200,
+        destinationPatientOID: 201,
       });
     };
 
@@ -726,7 +734,13 @@ describe('PatientDataManagementComponent', () => {
     });
 
     it('should still show the base single-tab Unsaved-Changes flow (no multi-tab warning) when only one tab is active, naming that tab', () => {
-      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
       const cancelFormSpy = spyOn(component, 'cancelForm');
       modalService.show.calls.reset();
 
@@ -743,7 +757,13 @@ describe('PatientDataManagementComponent', () => {
     });
 
     it('should put the single dirty tab\'s name on its own line, not inline in the sentence', () => {
-      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
       const cancelFormSpy = spyOn(component, 'cancelForm');
 
       component.onCancel();
@@ -775,7 +795,13 @@ describe('PatientDataManagementComponent', () => {
     });
 
     it('should include Record Delete alongside another active tab in the multi-tab warning', () => {
-      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
       component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 300 } as any);
       modalService.show.calls.reset();
 
