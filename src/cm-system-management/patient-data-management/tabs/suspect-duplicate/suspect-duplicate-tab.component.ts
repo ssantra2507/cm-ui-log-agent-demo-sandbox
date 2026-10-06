@@ -12,19 +12,20 @@ import {
   signal,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { take } from 'rxjs/operators';
 
-import { AccessLogAction, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   SUSPECT_DUPLICATE_LOOKUP,
@@ -59,6 +60,13 @@ import {
   VIEW_UNRESOLVED_MESSAGE,
 } from './suspect-duplicate.constants';
 import { SuspectDuplicateTestIds } from './suspect-duplicate.testids';
+
+/** One facility checkbox row in the "Filter by Facility" panel. */
+interface SuspectDuplicateFacilityOption {
+  OID: number;
+  Name: string;
+  checked: boolean;
+}
 
 /**
  * One rendered demographic row, shared by both cards.
@@ -188,7 +196,18 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   private readonly toastService = inject(ToastNotificationService);
   private readonly accessLogService = inject(AccessLogService);
   private readonly authenticationService = inject(AuthenticationService);
+  private readonly dictionaryService = inject(DictionaryService);
   private readonly cd = inject(ChangeDetectorRef);
+
+  /**
+   * The "Filter by Facility" panel's open state. A plain signal-gated `@if` div, not `sympl-overlay-panel`
+   * — that component wraps content in its own opaque `.sympl-callout` chrome (border/shadow/padding baked
+   * in, confirmed by `report-calendar.component.scss` having to `::ng-deep` override it), which fought
+   * every attempt to match `PatientDataManagementPage.tsx:1159` pixel-for-pixel. A hand-positioned div
+   * styled directly in this file's own SCSS is what the prototype itself does
+   * (`<div className="absolute top-full right-0 mt-1 ...">`), so that is what this reproduces.
+   */
+  readonly facilityFilterOpen = signal(false);
 
   // ── Queue state ────────────────────────────────────────────────────────────────────────────────
 
@@ -210,16 +229,25 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   /** 1-based index of the displayed candidate within the patient's list (legacy `miSuspDupNo`). */
   readonly selectedDupNumOID = signal(1);
 
-  /** The facility filter's current picks (0 or more facilities), shown as removable chips. */
+  /** The facility filter's current, applied picks (0 or more facilities). */
   readonly facilityOIDs = signal<number[]>([]);
   readonly facilityNames = signal<string[]>([]);
 
+  /** Every facility this user may filter by, loaded once. The panel's checkbox source list. */
+  readonly facilityOptions = signal<SuspectDuplicateFacilityOption[]>([]);
+
+  /** Draft copy mutated while the panel is open — discarded on close without Apply, committed on Apply. */
+  readonly draftFacilityOptions = signal<SuspectDuplicateFacilityOption[]>([]);
+
   /**
-   * The `cm-dictionary`'s own control — a standalone `FormControl`, not `theForm`-bound, exactly like
-   * `recipient-multiselect.component.ts`'s `selectedTerm`: reset to `null` after every pick so the box is
-   * ready for the next one rather than displaying the just-picked term.
+   * The Filter button's own label — folds the applied count into the button text itself
+   * (`Filter{dupeFacilityFilter.length > 0 ? \` · ${dupeFacilityFilter.length}\` : ''}`,
+   * `PatientDataManagementPage.tsx:1155`) rather than a separate summary span beside the button.
    */
-  readonly facilityPickControl = new UntypedFormControl(null);
+  readonly facilityFilterButtonLabel = computed(() => {
+    const count = this.facilityOIDs().length;
+    return count > 0 ? `Filter · ${count}` : 'Filter';
+  });
 
   /** In-flight flags, so a double-click cannot double-submit an irreversible write. */
   readonly loading = signal(false);
@@ -331,10 +359,14 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   );
 
   /** Card captions, matching legacy's dynamic grid column captions (`:691`, `:748`). */
-  readonly patientCardTitle = computed(() => `Patient #${this.selectedPatTPOOID()}`);
-  readonly duplicateCardTitle = computed(
-    () => `Suspected Duplicate ${this.selectedDupNumOID()} of ${this.duplicateCount()}`
+  /** `#-` rather than `#0` when nothing is loaded — the design's dashed-placeholder rule for an empty result. */
+  readonly patientCardTitle = computed(
+    () => `Patient #${this.selectedPatTPOOID() > 0 ? this.selectedPatTPOOID() : '-'}`
   );
+  readonly duplicateCardTitle = computed(() => {
+    const count = this.duplicateCount();
+    return `Suspected Duplicate ${count > 0 ? this.selectedDupNumOID() : '-'} of ${count > 0 ? count : '-'}`;
+  });
 
   /**
    * The demographic rows for both cards, with the pairwise diff already resolved.
@@ -345,11 +377,11 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
    * a template change here plus two more rows in this list, not new plumbing.
    */
   readonly fieldRows = computed<SuspectDuplicateFieldRow[]>(() => {
-    const patient = this.queue();
-    const duplicate = this.currentDuplicate();
-    if (!patient || !duplicate) {
-      return [];
-    }
+    // Falls back to an all-blank shell rather than returning `[]` when nothing is loaded (empty queue, no
+    // filter match) — the design wants the same labelled row list with dashed values (`cellText`'s own
+    // empty-string fallback), not the whole list disappearing.
+    const patient = this.queue() ?? ({} as Partial<SuspectDuplicate>);
+    const duplicate = this.currentDuplicate() ?? ({} as Partial<SuspectDuplicateSuspectedDuplicates>);
 
     const rows: Omit<SuspectDuplicateFieldRow, 'differs'>[] = [
       {
@@ -441,7 +473,10 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
 
   override ngOnInit(): void {
     if (this.restoredState) {
+      // Synchronous: sets `facilityOIDs()` before `loadFacilityOptions`'s async response arrives, so its
+      // own checked-state derivation (below) has something to check against.
       this.applyState(this.restoredState);
+      this.loadFacilityOptions();
       this.emitState();
       // The pair itself is never persisted (two patients' SSNs would land in session storage — see
       // `SuspectDuplicateState`), so a restore has to re-read it. This also re-takes the queue lock,
@@ -450,6 +485,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       return;
     }
 
+    this.loadFacilityOptions();
     this.loadQueue();
   }
 
@@ -542,46 +578,85 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   }
 
   /**
-   * `cm-dictionary`'s `(changed)` — a facility was picked. Appends to the list and resets the control
-   * (`emitEvent: false`, same as `recipient-multiselect`'s own reset) so the box is ready for the next
-   * pick instead of displaying the one just added — `[oidIgnoreList]="facilityOIDs()"` already keeps the
-   * popup from offering an already-picked facility again, so no re-pick guard is needed here.
-   *
-   * Legacy re-runs its whole `FormDataLoad` on `dicFilterFacility_Validated` (`:1337-1345`); 2+ picks
-   * here route through the WebAPI's multi-facility aggregate query instead of legacy's single-OID
-   * `SuspectDupGetDupMsg` call.
+   * Loads the facility checkbox list once, up front — a plain dictionary fetch (not the search-as-you-type
+   * `cm-dictionary` popup), same dictionary/filter legacy's `dicFilterFacility` used
+   * (`Facilities` + `FacilitiesForUser` + `filterParameter="E"`).
    */
-  onFacilityPicked(term: DictTerm): void {
-    if (this.isInquiry) {
-      return;
-    }
-
-    const pickedOID = Number(term?.OID) > 0 ? Number(term.OID) : 0;
-    if (pickedOID === 0) {
-      return;
-    }
-
-    this.facilityOIDs.update((oids) => [...oids, pickedOID]);
-    this.facilityNames.update((names) => [...names, term?.Name ?? '']);
-    this.facilityPickControl.setValue(null, { emitEvent: false });
-
-    this.loadQueue();
+  private loadFacilityOptions(): void {
+    this.subSink.sink = this.dictionaryService
+      // 'Facility_501' — the same literal `DictionaryEnum.Facilities` resolves to for `cm-dictionary`'s
+      // own `dictionary="Facilities"` input (`src/cm-core/classes/dictionaries.ts`).
+      .getDictionary('Facility_501', { Filter: 'FacilitiesForUser', FilterParameter: 'E', MaxToReturn: 9999 }, false)
+      .subscribe({
+        next: (response) => {
+          const rows: Array<{ OID: string | number; Name?: string; Description?: string }> =
+            response?.Results?.Dict ?? [];
+          // Checked against whatever `facilityOIDs()` already holds — set synchronously by `applyState`
+          // on a pill restore before this async response can arrive; empty on a fresh load, so every box
+          // starts unchecked there.
+          const restoredOIDs = this.facilityOIDs();
+          const options: SuspectDuplicateFacilityOption[] = rows
+            .map((row) => ({
+              OID: Number(row.OID) || 0,
+              Name: row.Description ?? row.Name ?? '',
+              checked: false,
+            }))
+            .filter((option) => option.OID > 0)
+            .map((option) => ({ ...option, checked: restoredOIDs.includes(option.OID) }));
+          this.facilityOptions.set(options);
+          this.draftFacilityOptions.set(options);
+          this.cd?.detectChanges();
+        },
+        error: (err) => console.error('Unable to load the facility filter list', err),
+      });
   }
 
-  /** Chip's ✕ — drops one facility from the filter and re-filters the whole queue, same as a new pick. */
-  removeFacility(oid: number): void {
+  /** Toolbar button — opens the panel on a draft copy of the applied selection, or discards an unapplied one on close. */
+  toggleFacilityFilterPopup(): void {
+    this.draftFacilityOptions.set(this.facilityOptions());
+    this.facilityFilterOpen.update((open) => !open);
+  }
+
+  /** Backdrop click — same close-without-applying as toggling the trigger button shut. */
+  closeFacilityFilterPopup(): void {
+    this.draftFacilityOptions.set(this.facilityOptions());
+    this.facilityFilterOpen.set(false);
+  }
+
+  /** One checkbox toggled in the open panel — draft only, not applied until {@link applyFacilityFilter}. */
+  onFacilityCheckChange(oid: number): void {
+    this.draftFacilityOptions.update((options) =>
+      options.map((option) => (option.OID === oid ? { ...option, checked: !option.checked } : option))
+    );
+  }
+
+  /** Panel's "Clear" — empties the draft (and, since nothing survives Apply from here, the applied filter too). */
+  clearFacilityFilter(): void {
+    this.draftFacilityOptions.update((options) => options.map((option) => ({ ...option, checked: false })));
+    this.applyFacilityFilter();
+  }
+
+  /**
+   * Panel's "Apply" — commits the draft selection and re-filters the whole queue. Legacy re-runs its
+   * whole `FormDataLoad` on `dicFilterFacility_Validated` (`:1337-1345`); 2+ picks here route through the
+   * WebAPI's multi-facility aggregate query instead of legacy's single-OID `SuspectDupGetDupMsg` call.
+   */
+  applyFacilityFilter(): void {
     if (this.isInquiry) {
       return;
     }
 
-    const index = this.facilityOIDs().indexOf(oid);
-    if (index === -1) {
-      return;
-    }
+    const picked = this.draftFacilityOptions().filter((option) => option.checked);
+    this.facilityOptions.set(
+      this.facilityOptions().map((option) => ({
+        ...option,
+        checked: picked.some((p) => p.OID === option.OID),
+      }))
+    );
+    this.facilityOIDs.set(picked.map((option) => option.OID));
+    this.facilityNames.set(picked.map((option) => option.Name));
 
-    this.facilityOIDs.update((oids) => oids.filter((_, i) => i !== index));
-    this.facilityNames.update((names) => names.filter((_, i) => i !== index));
-
+    this.facilityFilterOpen.set(false);
     this.loadQueue();
   }
 
@@ -1048,9 +1123,8 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
         .filter((row) => row.SelectedPatTPOOID > 0 && row.SuspectedDupNumOID > 0)
     );
 
-    // Nothing further to rehydrate: the chip list renders straight off `facilityOIDs()`/`facilityNames()`
-    // set just above, and `facilityPickControl` has nothing to restore — it only ever holds a pick that
-    // is immediately reset to `null` (see `onFacilityPicked`).
+    // The panel's option list isn't loaded yet at this point (see `ngOnInit`'s ordering) — its own
+    // load, once it resolves, re-checks whichever boxes `this.facilityOIDs()` names.
   }
 
   private emitState(): void {
