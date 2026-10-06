@@ -400,7 +400,7 @@
         size="sm"
         aria-label="Close"
         class="sidebar-close"
-        (click)="closeEditSidebar()"
+        (click)="onSidebarCancelClick()"
         [attr.data-testid]="'dict-maint-sidebar-close-btn'"
       ></sympl-tertiary-button>
     </div>
@@ -533,7 +533,7 @@
     <div class="sidebar-footer">
       <sympl-tertiary-button
         text="Cancel"
-        (click)="closeEditSidebar()"
+        (click)="onSidebarCancelClick()"
         [attr.data-testid]="'dict-maint-sidebar-cancel-btn'"
       ></sympl-tertiary-button>
       <sympl-primary-button

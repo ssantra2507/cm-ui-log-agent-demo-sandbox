@@ -396,7 +396,7 @@
               } @else {
               <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"
-                [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
+                [readonly]="isInquiry || renderField.field?.ReadOnly" [cmclass]="gridCellControl(row, itemKey.key)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                 class="w-100"></cm-text>
               }
               @if (gridCellControl(row, itemKey.key)?.invalid && gridCellControl(row, itemKey.key)?.touched) {
