@@ -152,17 +152,26 @@
 }
 
 /*
- * The flex/height chain that gives `scrollHeight="flex"` a real box to measure, plus virtual-scroll's
- * border handling (row borders become box-shadows so CDK's translateY row math never drifts). The row
- * height argument must stay in step with the template's [virtualScrollItemSize].
+ * The flex/height chain that gives `scrollHeight="flex"` a real box to measure. `scrollableGrid`, not
+ * `virtualScrollGrid` — the grid now holds one server-paged page at a time (CF-036's "small/bounded"
+ * case, same reasoning as user-definition-list.component.scss), not the whole dictionary, so there is no
+ * DOM-size problem left for virtual scroll to solve.
  */
 .role-definition-list__grid {
-  @include virtualScrollGrid('role-definition-list-grid', 40px);
+  @include scrollableGrid('role-definition-list-grid');
 }
 
 /* Row hover tint, matching the other System Management grids (display-jobs.component.scss). */
 ::ng-deep .role-definition-list-grid {
   .p-datatable-tbody > tr:hover > td {
     background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+  }
+}
+
+.role-definition-list {
+  &__pager {
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
   }
 }

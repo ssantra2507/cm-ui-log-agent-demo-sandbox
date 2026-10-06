@@ -247,18 +247,20 @@ describe('PdmRecordCardComponent', () => {
       expect(dd.nativeElement.textContent.trim()).toBe('');
     });
 
-    it('adds the private CSS class on a blocked value', () => {
+    it('adds the shared .private CSS class on a blocked value (matches encounter-lookup lock icon)', () => {
+      // Uses the global .private class (privacy.scss Font Awesome lock) rather than a custom
+      // emoji, so the lock glyph is identical to the encounter-lookup grid's blocked cells.
       host.items = [{ Prompt: 'Diagnosis', Value: BLOCKED_FIELD_VALUE }];
       detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
-      expect(dd.classes['pdm-record-card-value--private']).toBeTrue();
+      expect(dd.classes['private']).toBeTrue();
     });
 
-    it('does not add the private CSS class for a normal value', () => {
+    it('does not add the .private CSS class for a normal value', () => {
       host.items = [{ Prompt: 'Type', Value: 'Inpatient' }];
       detect();
       const dd = fixture.debugElement.query(By.css('.pdm-record-card-value'));
-      expect(dd.classes['pdm-record-card-value--private']).toBeFalsy();
+      expect(dd.classes['private']).toBeFalsy();
     });
   });
 

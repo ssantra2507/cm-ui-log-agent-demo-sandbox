@@ -125,9 +125,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
         if (storedData.selectedRoleIDs?.length) {
           this.selectedRoleIDs = new Set(storedData.selectedRoleIDs);
         }
-        if (storedData.allRoles?.length) {
-          this.allRoles = storedData.allRoles;
-        }
       }
     }
 
@@ -179,15 +176,9 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
         this.initializePill();
         this.logEntry();
 
-        // If allRoles was restored from session storage, use it directly
-        if (this.allRoles.length > 0) {
-          this.onRolesLoaded();
-          return;
-        }
-
         const serverTotal = response.TotalCount || 0;
 
-        if (serverTotal <= this.pageSize) {
+        if (serverTotal <= (response.Roles?.length ?? 0)) {
           // All roles fit in one page — no second call needed
           this.allRoles = response.Roles || [];
           this.onRolesLoaded();
@@ -329,23 +320,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
     this.applyFilterAndPaginate();
   }
 
-  /** Format a reset timestamp for display */
-  formatLastReset(dateStr: string | null): string {
-    if (!dateStr) return '\u2014';
-    try {
-      const date = new Date(dateStr);
-      return new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(date);
-    } catch {
-      return '\u2014';
-    }
-  }
-
   /** Open confirmation modal for the reset action */
   confirmReset(): void {
     if (this.selectedCount === 0) {
@@ -387,14 +361,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
           `Security reset for ${response.AffectedRoleCount} role(s).`,
           'success'
         );
-        // Update last-reset timestamps in the local data
-        const timestamp = response.ResetTimestamp;
-        this.allRoles = this.allRoles.map((role) => {
-          if (this.selectedRoleIDs.has(role.RoleID)) {
-            return { ...role, LastReset: timestamp };
-          }
-          return role;
-        });
         // Clear selection and refresh display
         this.selectedRoleIDs.clear();
         this.applyFilterAndPaginate();
@@ -437,7 +403,6 @@ export class RoleMaintenanceComponent extends OpenComponent<RoleMaintenanceStora
       searchText: this.searchText,
       currentPage: this.currentPage,
       pageSize: this.pageSize,
-      allRoles: this.allRoles,
       sortField: this.sortField,
       sortOrder: this.sortOrder,
     };

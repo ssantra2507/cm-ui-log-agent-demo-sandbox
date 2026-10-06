@@ -147,11 +147,6 @@
   color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
-.pdm-record-card-value--private::before {
-  content: '🔒';
-  font-size: 0.7rem;
-  opacity: 0.6;
-}
 
 .text-ellipsis {
   overflow: hidden;

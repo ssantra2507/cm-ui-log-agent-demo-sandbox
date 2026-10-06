@@ -487,6 +487,9 @@ export interface ParkedSidebar {
   structuredBasePayload: StructuredDictResponse | null;
   lastAcceptedDescription: string;
   lastAcceptedCode: string;
+  /** See `DictionaryMaintenanceComponent.sidebarHasUnsavedEdits`'s own doc comment — restored rather
+   * than reset, so switching pills and coming back does not itself clear a real unsaved edit. */
+  hasUnsavedEdits: boolean;
 }
 
 /**
@@ -586,6 +589,24 @@ const SPECIAL_DICT_SECTION_PATTERNS: Partial<
 
 const SPECIAL_SECTION_TAG = '__section__';
 
+/**
+ * Field ordering for specific sections within special-maintenance dictionaries, keyed first by
+ * dictionary then by section heading — scoped the same way as every other map in this file
+ * (`DICT_LABEL_OVERRIDES`, `SPECIAL_DICT_SECTION_PATTERNS`), so a request for Agency's own
+ * "Type/Region" order can never reach another dictionary that happens to reuse the same heading
+ * string.
+ *
+ * Each pattern array runs inside `injectSpecialDictSections`, against the server's own unrenamed
+ * `BaseField.Label` — before `buildRenderFields` appends the colon and before `DICT_LABEL_OVERRIDES`
+ * renames anything for display — so these patterns match legacy's real wording ("Services"/"Region"),
+ * not the renamed "Service"/"Service Region" the panel shows afterward.
+ */
+const SECTION_FIELD_ORDER: Partial<Record<Dictionary, Partial<Record<string, RegExp[]>>>> = {
+  Agency_513: {
+    'Type/Region': [/^service\s*type$/i, /^region$/i, /^services?$/i],
+  },
+};
+
 /** normalizeLabel strips punctuation/case, so `External Code:` and `ExternalCode` compare equal. */
 const normalizeLabel = (label: string | undefined): string => (label ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -601,6 +622,31 @@ const classifySection = (
     }
   }
   return null;
+};
+
+/** sortFieldsBySection reorders fields within one dictionary's own section, per SECTION_FIELD_ORDER —
+ * scoped to `dictNum` first, so a heading name shared by two dictionaries' own layouts never cross-applies
+ * one dictionary's field order to the other's fields under that same name. */
+const sortFieldsBySection = (dictNum: Dictionary, heading: string, fields: BaseField[]): BaseField[] => {
+  const orderPatterns = SECTION_FIELD_ORDER[dictNum]?.[heading];
+  if (!orderPatterns?.length) {
+    return fields;
+  }
+
+  const sorted: BaseField[] = [];
+  const remaining = [...fields];
+
+  for (const pattern of orderPatterns) {
+    for (let i = 0; i < remaining.length; i++) {
+      if (pattern.test(remaining[i].Label ?? '')) {
+        sorted.push(remaining[i]);
+        remaining.splice(i, 1);
+        break;
+      }
+    }
+  }
+
+  return [...sorted, ...remaining];
 };
 
 /**
@@ -642,7 +688,8 @@ export const injectSpecialDictSections = (dictNum: Dictionary, fields: BaseField
     if (!section.noHeading) {
       result.push({ FieldType: 'Group' as BaseFieldTypes, Label: section.heading, Tag: SPECIAL_SECTION_TAG });
     }
-    result.push(...bucket);
+    const sortedBucket = sortFieldsBySection(dictNum, section.heading, bucket);
+    result.push(...sortedBucket);
   }
 
   return result;
@@ -1774,9 +1821,16 @@ const DICT_EXISTING_FIELD_STRUCTURED_MAP: Partial<Record<Dictionary, ExistingFie
     // "ADL assistance"/"cane") is `SupportServices`, *not* `ServiceTypes` — that's the separate "Service
     // Type" field below it ("Acute Care"/"Assisted Living"). All three are distinct, real fields; the
     // earlier guess that "Services" meant `ServiceTypes` conflated two of them under one key.
-    { label: 'Services', structuredKey: 'SupportServices', wrapperKey: 'SupportServices' },
+    //
+    // `label` here is matched against the server's own unmodified `BaseField.Label` (see
+    // `attachMissingFieldMetadata`'s own normalized-label match) — it must stay "Services"/"Region", the
+    // real wording `dictMaintGet` sends, or this stops finding the field and the structured save silently
+    // drops the edit. The on-screen rename to "Service"/"Service Region" is display-only and lives in
+    // `DICT_LABEL_OVERRIDES` below instead, which runs after every label-pattern-matching step that still
+    // needs legacy's real wording.
     { label: 'Service Type', structuredKey: 'ServiceTypes', wrapperKey: 'Type' },
     { label: 'Region', structuredKey: 'ServiceRegions', wrapperKey: 'Region' },
+    { label: 'Services', structuredKey: 'SupportServices', wrapperKey: 'SupportServices' },
   ],
   // Confirmed live from a real `maintProviderGet`/`dictMaintGet` pair: `Specialty`/`PrimaryService`/
   // `FacilityPrimary` are single lookups (`Values[0]` the whole term, `SelectSingleFromLookup` — no
@@ -2309,6 +2363,10 @@ const DICT_LABEL_OVERRIDES: Partial<Record<Dictionary, { labelPattern: RegExp; n
     { labelPattern: /^medicare\s*beds:?$/i, newLabel: 'Medicare' },
     { labelPattern: /^private\s*beds:?$/i, newLabel: 'Private' },
     { labelPattern: /^indigent\s*beds:?$/i, newLabel: 'Indigent' },
+    // Type/Region's own "Region"/"Services" read better as "Service Region"/"Service" next to their
+    // sibling "Service Type" — anchored to the bare label so this never touches "Service Type" itself.
+    { labelPattern: /^region:?$/i, newLabel: 'Service Region' },
+    { labelPattern: /^services:?$/i, newLabel: 'Service' },
   ],
   Providers_1: [
     { labelPattern: /^primary\s*service:?$/i, newLabel: 'Default Service' },

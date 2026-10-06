@@ -134,7 +134,6 @@
                         [functionCode]="tabDescriptor(TabId.MergePatient)?.functionCode"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredMergePatientState"
-                        [accessLogID]="getTabAccessLogId(TabId.MergePatient)"
                         [siblingTabsUsingPatients]="siblingTabsUsingPatients.bind(this)"
                         (stateChange)="onMergePatientStateChange($event)"
                         (mergeSucceeded)="onMergePatientSucceeded()"

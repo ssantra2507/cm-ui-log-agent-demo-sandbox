@@ -31,7 +31,7 @@
         <dt class="pdm-record-card-key">{{ item.Prompt }}</dt>
         <dd
           class="pdm-record-card-value text-ellipsis"
-          [class.pdm-record-card-value--private]="isBlocked(item.Value)"
+          [class.private]="isBlocked(item.Value)"
           [tooltip]="cellTooltip(item.Value)"
           container="body"
         >

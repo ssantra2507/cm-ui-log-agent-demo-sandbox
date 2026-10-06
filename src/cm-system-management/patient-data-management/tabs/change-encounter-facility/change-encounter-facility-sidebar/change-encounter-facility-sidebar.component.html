@@ -61,11 +61,15 @@
         class="current-facility panel-section-title"
         id="changeFacilityCurrent"
         [attr.data-testid]="testIds.currentFacility"
+        [tooltip]="currentFacilityName || ''"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
       >
         {{ currentFacilityName || '—' }}
       </div>
 
-      <label class="field-label required" for="changeFacilityNew">New Facility</label>
+      <label class="field-label required" for="changeFacilityNew">New facility</label>
       <div class="form-icon-wrapper">
         <!--
           `filter="FacilitiesForUser"` with an empty `filterParameter`, matching the Encounter General
@@ -79,7 +83,8 @@
           dictionary="Facilities"
           filter="FacilitiesForUser"
           filterParameter=""
-          lookuptitle="New Facility"
+          fieldLabelText="New Facility"
+          lookuptitle="Facility"
           [readonly]="isPanelInquiry"
           [cmclass]="newFacilityError ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="facilityChanged.emit($event)"

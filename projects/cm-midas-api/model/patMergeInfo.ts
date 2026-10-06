@@ -12,10 +12,14 @@
 import { DictTerm } from './dictTerm';
 import { ValueList } from './valueList';
 
-export interface PatMergeInfo { 
+export interface PatMergeInfo {
     PatientOID?: number;
     PatientName?: string;
     EncounterOID?: number;
     Facility?: DictTerm;
     Items?: Array<ValueList>;
+    /** Full encounter-type DictTerm — auto-populated if IRIS serializes it (like EncMoveGetEncData.EncType). */
+    EncType?: DictTerm;
+    /** Full encounter-type name — populated server-side; use EncType?.Name first, then this fallback. */
+    EncTypeName?: string;
 }

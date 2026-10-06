@@ -34,7 +34,7 @@ export class RoleMaintenanceService {
   }
 
   /**
-   * Fetch roles with their last-reset timestamps and the lock/conflict status.
+   * Fetch roles and the lock/conflict status.
    * A non-empty `LockMessage` means Role Maintenance is blocked.
    * @param curPage Current page number (1-based). Defaults to 1.
    * @param pageSize Number of roles per page. Defaults to 10.

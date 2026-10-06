@@ -11,6 +11,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/core';
 import { OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -104,10 +105,14 @@ export class ProcessorStatusMonitorComponent
   implements OnInit, OnDestroy
 {
   private processorStatusService = inject(ProcessorStatusDataService);
+  private authenticationService = inject(AuthenticationService);
 
   title = 'Monitor Processor Status';
 
   functionCode: MidasFunctions;
+
+  /** Message Queue (18.38) link gate — ERR, the target's own code, same as display-jobs' identical link. */
+  protected canOpenMessageQueue = false;
 
   protected readonly refreshIntervalOptions = REFRESH_INTERVAL_OPTIONS;
 
@@ -179,6 +184,16 @@ export class ProcessorStatusMonitorComponent
     // in the service, or the header keeps showing a banner this form has no context for. First, before
     // any load.
     this.patientService.clearPatient();
+
+    // CF-026: gate on the target's own code (ERR), not MPS — same rule display-jobs applies for its
+    // identical Message Queue link.
+    this.canOpenMessageQueue = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.ERR,
+      true,
+      false,
+      false,
+      false
+    );
 
     const moduleFunction = CMFunctionsTree.ProcessorStatusMonitor;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
@@ -337,6 +352,11 @@ export class ProcessorStatusMonitorComponent
     // Navigate to Interface Status using its route: /interface-status/MPS
     // CMFunctionsTree.InterfaceStatus defines DefaultRoute='/interface-status/' with MPS function code
     this.router.navigate(['/interface-status', MidasFunctions.MPS]);
+  }
+
+  /** Opens Message Queue (18.38) */
+  onOpenMessageQueue(): void {
+    this.router.navigate(['/message-queue', MidasFunctions.ERR]);
   }
 
   /** Closes the page: releases the pill and navigates back. No dirty-state gate — nothing to save. */

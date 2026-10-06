@@ -3586,9 +3586,16 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.DJB,
           },
+          /*
+           * Message Board is gated on MBME alone, matching legacy MainMDIForm.vb (itemMessageBoardEntry.Tag =
+           * "MBME"). MBALL ("Access to Messages from all Users") is only an in-form permission there — it widens
+           * the filter once the board is open but never grants the menu entry — so it must not be the leaf's
+           * code or an alternate, or an MBALL-without-MBME user would still see and open the board.
+           * Explicit DisplayName keeps the label "Message Board" instead of the MBME row's "- My Entries".
+           */
           {
-            FunctionCode: MidasFunctions.MBALL,
-            AlternateFunctionCodes: [MidasFunctions.MBME],
+            FunctionCode: MidasFunctions.MBME,
+            DisplayName: 'Message Board',
           },
           {
             FunctionCode: MidasFunctions.ERR,

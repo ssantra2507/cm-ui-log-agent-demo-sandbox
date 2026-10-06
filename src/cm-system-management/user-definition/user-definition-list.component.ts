@@ -12,11 +12,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { PillEntity } from 'src/cm-model/core';
-import { UserDefinitionLookup, UserDefinitionLookupItem } from 'src/cm-model/user-definition';
+import { Paging } from 'src/cm-model/public-api';
+import { UserDefinitionLookupItem } from 'src/cm-model/user-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -24,7 +26,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 import { UserDefinitionService } from 'src/cm-services/system-management/user-definition.service';
 import { UserDefinitionTestIds } from 'src/cm-system-management/user-definition/user-definition.testids';
 
-/** Session-storage shape for the picker pill — the search text and sort the user left behind. */
+/** Session-storage shape for the picker pill — the committed search text and sort the user left behind. */
 interface UserDefinitionListStorageEntity extends PillEntity {
   search: string;
   sortField: string;
@@ -53,6 +55,20 @@ interface UserDefinitionListStorageEntity extends PillEntity {
  * exist in either repo). Fetching them would mean one `UserDefnGet` per user — and each of those *takes
  * the record lock*, so loading the list would lock every user in the system. The two columns are therefore
  * **not rendered**, and closing the gap needs a new Cache server method rather than a client change.
+ *
+ * ### Server-side paged, not a bulk fetch
+ * This used to call `UserDefinitionService.getLookup(Users)` — `UserDefinition/lookup/Users`, which always
+ * sends `MaxToReturn = 9999` and has no `PageSize` — once, holding the entire dictionary client-side and
+ * virtual-scrolling it. Legacy's own picker over this same dictionary (`frmExpandedDLU`) pages server-side
+ * at 500 rows via `DictLookupNextPage`/`PreviousPage`, so this page now goes through
+ * `UserDefinitionService.searchUsers`/`pageUserDefnList`, which call the generic, already-paginated
+ * `core/dictionarylookup` + `core/dictionary/next|previous/{workId}` endpoints instead (the same ones
+ * `DictLookupComponent`, the app's generic dictionary-lookup modal, already uses) — no WebAPI change
+ * needed. The Search button commits a new server search (page 1); Prev/Next walk the committed search's
+ * `WorkID`, which already carries whatever sort that search was run with. Clicking a column header is
+ * also a fresh server search (page 1) with `SortColumn`/`SortColumnDirection` set — not a local re-sort
+ * of whatever page happens to be loaded — so sort order is correct across the whole result set, not just
+ * the current page.
  */
 @Component({
   selector: 'cm-user-definition-list',
@@ -71,10 +87,26 @@ export class UserDefinitionListComponent
   readonly title = 'User Definition';
 
   protected readonly users = signal<UserDefinitionLookupItem[]>([]);
+  /** Live text in the search box — updated on every keystroke, but does not trigger a search by itself. */
+  protected readonly searchInput = signal('');
+  /** The last-committed search — what the current page of results was actually fetched with. */
   protected readonly search = signal('');
   protected readonly sortField = signal<'Name' | 'Code'>('Name');
   protected readonly sortOrder = signal(1);
   protected readonly loadFailed = signal(false);
+
+  /** `WorkID`/`BatchNumber`/`TotalBatches`/`TotalCases` for the committed search's current page. */
+  protected readonly paging = signal<Paging>({
+    WorkID: 0,
+    BatchNumber: 1,
+    TotalBatches: 0,
+    TotalCases: 0,
+    SelectedBatch: 1,
+  });
+  /** Fixed page size the server pages at — see {@link UserDefinitionService}'s `LEGACY_PAGE_SIZE`. Not
+   * user-configurable, so `sympl-paginator`'s own size-changer is left off. */
+  protected readonly pageSize = 500;
+  protected readonly totalPages = computed(() => this.paging().TotalBatches);
 
   private readonly route = inject(ActivatedRoute);
   private readonly patientService = inject(PatientService);
@@ -104,21 +136,14 @@ export class UserDefinitionListComponent
     super(openItemsService, modalService, router, fieldRulesService);
   }
 
-  /** Filtered + sorted rows. `computed()` rather than a getter so it is not recomputed on every CD cycle. */
-  protected readonly rows = computed(() => {
-    const term = this.search().trim().toLowerCase();
-    const field = this.sortField();
-    const direction = this.sortOrder();
-
-    const filtered = term
-      ? this.users().filter(
-          (user) =>
-            (user.Name ?? '').toLowerCase().includes(term) || (user.Code ?? '').toLowerCase().includes(term)
-        )
-      : [...this.users()];
-
-    return filtered.sort((a, b) => ((a[field] ?? '') > (b[field] ?? '') ? direction : -direction));
-  });
+  /**
+   * The current page, as the server returned it. Neither `search` nor sort is applied here anymore —
+   * both are the server's job now (see the class doc): `onSort` re-runs the search with
+   * `SortColumn`/`SortColumnDirection` rather than re-ordering whatever page happens to be loaded.
+   * `computed()` rather than a getter so the template reads a stable reference, not a fresh array every
+   * CD cycle.
+   */
+  protected readonly rows = computed(() => this.users());
 
   ngOnInit(): void {
     // A Favorite / mega-menu click can re-navigate to this same path; without this Angular reuses the
@@ -143,6 +168,7 @@ export class UserDefinitionListComponent
     if (fromStorage) {
       const stored = this.getStoredData();
       if (stored) {
+        this.searchInput.set(stored.search ?? '');
         this.search.set(stored.search ?? '');
         this.sortField.set((stored.sortField as 'Name' | 'Code') ?? 'Name');
         this.sortOrder.set(stored.sortOrder ?? 1);
@@ -159,7 +185,7 @@ export class UserDefinitionListComponent
       }
     });
 
-    this.loadUsers();
+    this.runSearch();
   }
 
   /**
@@ -179,18 +205,27 @@ export class UserDefinitionListComponent
     } as UserDefinitionListStorageEntity;
   }
 
+  /** Tracks what is typed; does not search. Searching only happens on {@link onSearchSubmit}. */
   protected onSearch(event: Event | CustomEvent): void {
     const detail = (event as CustomEvent)?.detail as unknown;
-    this.search.set(typeof detail === 'string' ? detail : `${(event?.target as HTMLInputElement)?.value ?? ''}`);
+    this.searchInput.set(typeof detail === 'string' ? detail : `${(event?.target as HTMLInputElement)?.value ?? ''}`);
   }
 
+  /** The Search button (or Enter in the box) commits `searchInput` and re-runs the search at page 1. */
+  protected onSearchSubmit(): void {
+    this.search.set(this.searchInput());
+    this.runSearch();
+  }
+
+  /** Re-runs the committed search server-side with the new sort — see the class doc. */
   protected onSort(field: 'Name' | 'Code'): void {
     if (this.sortField() === field) {
       this.sortOrder.update((order) => -order);
-      return;
+    } else {
+      this.sortField.set(field);
+      this.sortOrder.set(1);
     }
-    this.sortField.set(field);
-    this.sortOrder.set(1);
+    this.runSearch();
   }
 
   /** Opens the detail form for an existing user. The detail route's OID is what keys its own pill. */
@@ -241,13 +276,16 @@ export class UserDefinitionListComponent
     ]);
   }
 
-  private loadUsers(): void {
+  /** Runs the committed `search()` as a fresh server-side search — always lands on page 1. */
+  private runSearch(): void {
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loadFailed.set(false);
 
-    this.subSink.sink = this.userDefinitionService.getLookup(UserDefinitionLookup.Users).subscribe({
-      next: (users) => {
-        this.users.set(users);
+    const sortDirection: 1 | -1 = this.sortOrder() === -1 ? -1 : 1;
+    this.subSink.sink = this.userDefinitionService.searchUsers(this.search(), this.sortField(), sortDirection).subscribe({
+      next: ({ items, paging }) => {
+        this.users.set(items);
+        this.paging.set(paging);
         this.spinner?.hide();
       },
       error: () => {
@@ -255,6 +293,31 @@ export class UserDefinitionListComponent
         // is to list users, so the failure is announced rather than rendered as an empty grid.
         this.loadFailed.set(true);
         this.users.set([]);
+        this.spinner?.hide();
+        this.toastService.genericToast('Users could not be loaded', 'Try again, or contact support.', 'error');
+      },
+    });
+  }
+
+  /**
+   * `sympl-paginator`'s numbered `<< < 1 2 3 … > >>` control (same widget `role-maintenance` and
+   * `focus-search` already use) — jumps straight to the clicked page via the committed search's
+   * `WorkID`, rather than walking Next/Previous one step at a time.
+   */
+  protected onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    const page = event?.detail?.page || 1;
+    if (page === this.paging().BatchNumber) {
+      return;
+    }
+
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.userDefinitionService.pageUserDefnList('page', this.paging().WorkID, page).subscribe({
+      next: ({ items, paging }) => {
+        this.users.set(items);
+        this.paging.set(paging);
+        this.spinner?.hide();
+      },
+      error: () => {
         this.spinner?.hide();
         this.toastService.genericToast('Users could not be loaded', 'Try again, or contact support.', 'error');
       },

@@ -1340,6 +1340,14 @@ describe('CareManagementFunctions', () => {
       expect(codes).toContain(MidasFunctions.RDEP);
     });
 
+    it('Message Board leaf is gated on MBME only (MBALL must not grant the menu entry)', () => {
+      const utilities = smMenu.find((m) => m.DisplayName === 'System Management Utilities');
+      const leaf = utilities.SubMenus.find((s) => s.DisplayName === 'Message Board');
+      expect(leaf.FunctionCode).toBe(MidasFunctions.MBME);
+      expect(leaf.AlternateFunctionCodes ?? []).not.toContain(MidasFunctions.MBALL);
+      expect(utilities.SubMenus.some((s) => s.FunctionCode === MidasFunctions.MBALL)).toBeFalse();
+    });
+
     it('Hospital Case Management should include SRF, URS, URSD, URP, URSR, URPR sub-items', () => {
       const cm = smMenu.find((m) => m.DisplayName === 'Hospital Case Management');
       const codes = cm.SubMenus.map((s) => s.FunctionCode);

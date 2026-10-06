@@ -24,6 +24,7 @@ import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from '
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { warningMessages } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import {
   MessageAction,
@@ -391,9 +392,30 @@ export class DictionaryMaintenanceComponent
   /**
    * Legacy `txtCode.Tag` / `txtDescription.Tag` — the last value the server accepted for each field, and so
    * what the duplicate checks revert to. Reset every time the drawer opens.
+   *
+   * **Not** a "has this term been edited" flag, even though `isSidebarDirty` used to lean on it that
+   * way: `onSidebarDescriptionBlur`/`onSidebarCodeBlur` advance these to the just-typed value the moment
+   * a duplicate check passes — nothing to do with whether that value has been *saved*. Advancing them is
+   * correct for the duplicate check's own purpose (don't re-ask the server about a value it already
+   * cleared), but it quietly made `descriptionChanged`/`codeChanged` go false the instant the field blurs,
+   * which is exactly what let a real edit slip past the Cancel confirmation below: blur the field (which
+   * happens automatically when the Cancel button receives focus), these two go stale, and the very next
+   * click sees "nothing changed". `sidebarHasUnsavedEdits` below is the field that actually answers that
+   * question, kept deliberately separate from this pair.
    */
   private lastAcceptedDescription: string = '';
   private lastAcceptedCode: string = '';
+
+  /**
+   * Has anything on this drawer actually changed since it was opened (or last saved)? Set `true` the
+   * instant the user types or edits anything — never re-derived from a snapshot a duplicate-check blur
+   * handler can quietly move out from under it, the way `descriptionChanged`/`codeChanged` above could.
+   * Reset to `false` only on a fresh open and on a successful save; restored (not reset) across a
+   * same-session pill park/switch (`ParkedSidebar.hasUnsavedEdits`) and seeded `true` when a browser
+   * refresh restores a drawer that still has unsent edits (`pendingSidebarFormValuesReady`), so neither
+   * path loses a real edit's dirty state.
+   */
+  private sidebarHasUnsavedEdits: boolean = false;
 
   /**
    * A code reserved from the server for a term that does not exist yet. Tracked because leaking one burns
@@ -1179,6 +1201,7 @@ export class DictionaryMaintenanceComponent
       this.structuredBasePayload = saved.structuredBasePayload ?? null;
       this.lastAcceptedDescription = saved.lastAcceptedDescription;
       this.lastAcceptedCode = saved.lastAcceptedCode;
+      this.sidebarHasUnsavedEdits = saved.hasUnsavedEdits;
       this.showEditSidebar = true;
       this.hideFavoritesBar();
       return;
@@ -1419,6 +1442,7 @@ export class DictionaryMaintenanceComponent
       structuredBasePayload: this.structuredBasePayload,
       lastAcceptedDescription: this.lastAcceptedDescription,
       lastAcceptedCode: this.lastAcceptedCode,
+      hasUnsavedEdits: this.sidebarHasUnsavedEdits,
     });
 
     this.lockID = 0;
@@ -1427,6 +1451,7 @@ export class DictionaryMaintenanceComponent
     this.sidebarFields = null;
     this.structuredBasePayload = null;
     this.sidebarLoading = false;
+    this.sidebarHasUnsavedEdits = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
   }
@@ -1450,6 +1475,7 @@ export class DictionaryMaintenanceComponent
     this.sidebarFields = null;
     this.structuredBasePayload = null;
     this.sidebarLoading = false;
+    this.sidebarHasUnsavedEdits = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
   }
@@ -1676,6 +1702,11 @@ export class DictionaryMaintenanceComponent
       // Reset the save-in-flight flag when opening a new term — a previous save's flag shouldn't block
       // this new term's own save button.
       this.sidebarSaving = false;
+      // A fresh open starts clean; a browser-refresh restore (`applyPendingSidebar`'s own 2a/2b) starts
+      // dirty, since there is a genuine unsent edit waiting to be patched in below — checked here, before
+      // `pendingSidebarFormValuesReady` is cleared further down, and not reset again after that patch, so
+      // restoring that edit does not itself clear the flag it is seeding.
+      this.sidebarHasUnsavedEdits = this.pendingSidebarFormValuesReady;
       // Reset code verification flag for new term
       this.codeVerificationPending = false;
       // Reset isDirty flag for the new term so Save icon doesn't appear until user makes changes
@@ -1859,6 +1890,7 @@ export class DictionaryMaintenanceComponent
    * `updatePillDirtyFlag()` on every keystroke rather than replacing it.
    */
   public onSidebarDescriptionInput(): void {
+    this.sidebarHasUnsavedEdits = true;
     this.updatePillDirtyFlag();
 
     if (!this.sidebarTerm) {
@@ -1990,6 +2022,7 @@ export class DictionaryMaintenanceComponent
    * This prevents save until code duplicate verification completes.
    */
   public onSidebarCodeInput(): void {
+    this.sidebarHasUnsavedEdits = true;
     this.codeVerificationPending = true;
   }
 
@@ -2329,6 +2362,9 @@ export class DictionaryMaintenanceComponent
     this.subSink.sink = state.form.valueChanges
       .pipe(debounceTime(100))
       .subscribe(() => {
+        // Attached after the initial build/restore (both of which patch with `emitEvent: false`), so
+        // every value that reaches here is a genuine edit.
+        this.sidebarHasUnsavedEdits = true;
         this.updatePillDirtyFlag();
       });
   }
@@ -2340,14 +2376,30 @@ export class DictionaryMaintenanceComponent
    */
   public updatePillDirtyFlag(): void {
     if (this.sidebarFields && this.footerItemIndex >= 0) {
-      // Only check if values have actually changed from their last accepted state
-      const descriptionChanged = this.sidebarTerm?.description !== this.lastAcceptedDescription;
-      const codeChanged = this.sidebarTerm?.code !== this.lastAcceptedCode;
-      // Check if any form control has been modified from its original value
-      const formChanged = this.hasFormValueChanged(this.sidebarFields.form);
-      const isDirty = descriptionChanged || codeChanged || formChanged;
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isSidebarDirty());
     }
+  }
+
+  /**
+   * isSidebarDirty is the drawer's own single source of "has anything actually changed" — shared by
+   * `updatePillDirtyFlag` (the pill's Save icon) and `onSidebarCancelClick` (the unsaved-changes gate
+   * below), so the two can never disagree about what counts as dirty.
+   */
+  private isSidebarDirty(): boolean {
+    if (!this.sidebarTerm) {
+      return false;
+    }
+    // The primary signal: set on every edit, untouched by the duplicate-check blur handlers (see
+    // `sidebarHasUnsavedEdits`'s own doc comment). The other three are kept as a fallback, not removed —
+    // in case some edit path still only touches `lastAccepted*`/`form.dirty` without also setting the
+    // flag directly, this still catches it.
+    if (this.sidebarHasUnsavedEdits) {
+      return true;
+    }
+    const descriptionChanged = this.sidebarTerm.description !== this.lastAcceptedDescription;
+    const codeChanged = this.sidebarTerm.code !== this.lastAcceptedCode;
+    const formChanged = !!this.sidebarFields && this.hasFormValueChanged(this.sidebarFields.form);
+    return descriptionChanged || codeChanged || formChanged;
   }
 
   /**
@@ -2361,6 +2413,69 @@ export class DictionaryMaintenanceComponent
     // Form is marked dirty, which means user has interacted with it
     // The form's dirty flag combined with value comparison ensures real changes
     return true;
+  }
+
+  /**
+   * onSidebarCancelClick is the drawer's own exit gate — both the header's X and the footer's "Cancel"
+   * button route through here instead of straight to `closeEditSidebar`, so an edited-but-unsaved term
+   * gets the same "Unsaved Changes" choice Concurrent Review's own close path already shows
+   * (`ConcurrentReviewEntryComponent.closeOption`), rather than silently discarding the edit the way
+   * this drawer used to.
+   */
+  public onSidebarCancelClick(): void {
+    if (!this.isSidebarDirty()) {
+      this.closeEditSidebar();
+      return;
+    }
+    this.confirmDiscardSidebarChanges();
+  }
+
+  /**
+   * confirmDiscardSidebarChanges mirrors `ConcurrentReviewEntryComponent.closeOption`'s own three-button
+   * dialog (Cancel / Discard Changes / Save Changes) rather than the plain Yes/No `confirm()` helper
+   * below — same shared `warningMessages` copy, so the drawer reads consistently with the rest of the
+   * app's own unsaved-changes prompt.
+   */
+  private confirmDiscardSidebarChanges(): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: warningMessages.closeModelTitle,
+        message: warningMessages.closeModelMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          {
+            text: warningMessages.responseButtonsCancelText,
+            value: warningMessages.responseButtonsCancelValue,
+            buttonType: MessageButtonType.tertiary,
+            action: MessageAction.close,
+          },
+          {
+            text: warningMessages.responseButtonsDiscardText,
+            value: warningMessages.responseButtonsDiscardValue,
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          {
+            text: warningMessages.responseButtonsSaveText,
+            value: warningMessages.responseButtonsSaveValue,
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref = this.modalService.show(MessageComponent, modalOptions);
+    this.subSink.sink = ref.onHide.subscribe(() => {
+      const value = ref?.content?.value;
+      if (value === warningMessages.responseButtonsSaveValue) {
+        this.saveTermFromSidebar();
+      } else if (value === warningMessages.responseButtonsDiscardValue) {
+        this.closeEditSidebar();
+      }
+      // Cancel (or the backdrop/✕): leave the drawer open with the edit intact.
+    });
   }
 
   /** finishSidebarSave closes the drawer and reloads the list after any successful sidebar save — always
