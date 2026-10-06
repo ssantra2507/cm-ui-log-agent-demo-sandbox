@@ -553,7 +553,7 @@ export class RulesTabService {
    * rule evaluates no conditions), and `applyAlwaysConflictsWithAction` still vetoes the `Prevent Save`
    * pairing when either changes. */
   public buildNewRuleGroup(eventType: string = RULE_EVENT_ON_LOAD_CHANGE): FormGroup {
-    const group = this.buildRuleGroup({
+    return this.buildRuleGroup({
       Name: '',
       EventType: eventType,
       Active: true,
