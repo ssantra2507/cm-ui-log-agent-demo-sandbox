@@ -17,8 +17,7 @@ export const RoleDefinitionTestIds = {
     resultCount: 'role-definition-list-result-count',
     row: 'role-definition-list-row',
     duplicate: 'role-definition-list-duplicate',
-    prevPage: 'role-definition-list-prev-page',
-    nextPage: 'role-definition-list-next-page',
+    pager: 'role-definition-list-pager',
   },
   detail: {
     root: 'role-definition',

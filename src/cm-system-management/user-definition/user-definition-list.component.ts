@@ -12,6 +12,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
@@ -102,8 +103,10 @@ export class UserDefinitionListComponent
     TotalCases: 0,
     SelectedBatch: 1,
   });
-  protected readonly hasPreviousPage = computed(() => this.paging().BatchNumber > 1);
-  protected readonly hasNextPage = computed(() => this.paging().BatchNumber < this.paging().TotalBatches);
+  /** Fixed page size the server pages at — see {@link UserDefinitionService}'s `LEGACY_PAGE_SIZE`. Not
+   * user-configurable, so `sympl-paginator`'s own size-changer is left off. */
+  protected readonly pageSize = 500;
+  protected readonly totalPages = computed(() => this.paging().TotalBatches);
 
   private readonly route = inject(ActivatedRoute);
   private readonly patientService = inject(PatientService);
@@ -296,15 +299,19 @@ export class UserDefinitionListComponent
     });
   }
 
-  /** Prev/Next — walks the committed search's `WorkID` rather than re-searching. */
-  protected goToPage(direction: 'next' | 'previous'): void {
-    const workID = this.paging().WorkID;
-    if ((direction === 'previous' && !this.hasPreviousPage()) || (direction === 'next' && !this.hasNextPage())) {
+  /**
+   * `sympl-paginator`'s numbered `<< < 1 2 3 … > >>` control (same widget `role-maintenance` and
+   * `focus-search` already use) — jumps straight to the clicked page via the committed search's
+   * `WorkID`, rather than walking Next/Previous one step at a time.
+   */
+  protected onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    const page = event?.detail?.page || 1;
+    if (page === this.paging().BatchNumber) {
       return;
     }
 
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.subSink.sink = this.userDefinitionService.pageUserDefnList(direction, workID).subscribe({
+    this.subSink.sink = this.userDefinitionService.pageUserDefnList('page', this.paging().WorkID, page).subscribe({
       next: ({ items, paging }) => {
         this.users.set(items);
         this.paging.set(paging);

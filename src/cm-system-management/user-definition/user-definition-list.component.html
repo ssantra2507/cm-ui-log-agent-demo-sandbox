@@ -167,21 +167,26 @@
         </p-table>
       </div>
 
-      <!-- Prev/Next walk the committed search's WorkID server-side — see the class doc. -->
-      <div class="user-definition-list__pager d-flex">
-        <sympl-secondary-button
-          text="Prev"
-          [disabled]="!hasPreviousPage()"
-          (click)="goToPage('previous')"
-          [attr.data-testid]="testIds.prevPage"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          text="Next"
-          [disabled]="!hasNextPage()"
-          (click)="goToPage('next')"
-          [attr.data-testid]="testIds.nextPage"
-        ></sympl-secondary-button>
+      <!--
+        Numbered pager — `<< < 1 2 3 … > >>`, confirmed with RPD as the replacement for the earlier
+        Prev/Next pair, matching Focus Study search (focus-search.component.html) and Role Maintenance
+        (role-maintenance.component.html). `[compact]="true"` is what renders the condensed numbered
+        style rather than Alloy's full pager chrome. Jumps straight to the clicked page server-side via
+        the committed search's WorkID — see onPageChange / the class doc.
+      -->
+      @if (totalPages() > 1) {
+      <div class="user-definition-list__pager d-flex" [attr.data-testid]="testIds.pager">
+        <sympl-paginator
+          [current]="paging().BatchNumber"
+          [pageSize]="pageSize"
+          [total]="paging().TotalCases"
+          [compact]="true"
+          [showTotal]="false"
+          [showSizeChanger]="false"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
       </div>
+      }
     </div>
   </div>
 </div>

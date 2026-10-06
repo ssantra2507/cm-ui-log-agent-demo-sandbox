@@ -375,15 +375,19 @@ export class UserDefinitionService {
   }
 
   /**
-   * Next/Previous page for the `WorkID` either {@link searchUsers} or {@link searchRoles} returned.
-   * One method for both: the `WorkID` cursor is Cache-side state from the original search (filter, sort,
-   * and all), so paging never needs to know which list it came from.
+   * Jumps to any page for the `WorkID` either {@link searchUsers} or {@link searchRoles} returned — the
+   * numbered `<< < 1 2 3 … > >>` pager (`sympl-paginator`, `[compact]="true"`) always sends `'page'` with
+   * the clicked page number; `'next'`/`'previous'` remain for any future caller that walks the cursor
+   * one step at a time (the same `getBatch` the generic `DictLookupComponent` and `focus-search` already
+   * use). One method for both lists: the `WorkID` cursor is Cache-side state from the original search
+   * (filter, sort, and all), so paging never needs to know which list it came from.
    */
   pageUserDefnList(
-    direction: 'next' | 'previous',
-    workID: number
+    direction: 'next' | 'previous' | 'page',
+    workID: number,
+    page: number = 0
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
-    return this.dictionaryService.getBatch(direction, workID, 0).pipe(map((response) => this.toPagedUsers(response)));
+    return this.dictionaryService.getBatch(direction, workID, page).pipe(map((response) => this.toPagedUsers(response)));
   }
 
   private toPagedUsers(response: DictLookupResults): { items: UserDefinitionLookupItem[]; paging: Paging } {

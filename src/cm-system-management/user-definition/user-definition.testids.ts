@@ -17,8 +17,7 @@ export const UserDefinitionTestIds = {
     resultCount: 'user-definition-list-result-count',
     row: 'user-definition-list-row',
     duplicate: 'user-definition-list-duplicate',
-    prevPage: 'user-definition-list-prev-page',
-    nextPage: 'user-definition-list-next-page',
+    pager: 'user-definition-list-pager',
   },
   detail: {
     root: 'user-definition',
