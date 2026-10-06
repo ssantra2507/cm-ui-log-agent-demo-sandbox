@@ -61,128 +61,133 @@
         <div class="container-fluid no-padding alloybody form-background user-definition__header-card">
           <div class="col-12 form-area px-4" formGroupName="Header">
             <!--
-          CSS Grid layout: each input and its error message occupy the same column, so errors appear directly
-          below their corresponding inputs. The checkbox and action buttons span both rows (inputs + errors).
+          Plain flex-wrap (AB#1770342). All 7 items are direct siblings in prototype order — flex-wrap's
+          own ordering (later items wrap down with the first one that doesn't fit) reproduces the
+          "Provider / Locked out / Deactivate" second row with no grouping wrapper or hand-tuned breakpoints.
         -->
             <div class="user-definition__header-grid">
               <!-- Name field -->
-              <div class="user-definition__grid-field user-definition__grid-field--name">
-                <label for="userName" class="pb-1 required">Name</label>
-                <cm-text
-                  id="userName"
-                  formControlName="Name"
-                  [readonly]="isInquiryMode"
-                  (onblur)="onNameBlur()"
-                  [cmclass]="nameHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  [attr.data-testid]="testIds.name"
-                ></cm-text>
-              </div>
-              <div class="user-definition__grid-error user-definition__grid-error--name">
-                @if (nameHasError()) {
-                <span class="text-invalid user-definition__field-invalid-info">{{ nameValidationError() }}</span>
-                } @else if (nameDuplicateConfirmed) {
-                <span class="user-definition__name-duplicate-info"> Name already exists. You can still use it. </span>
+                <div class="user-definition__grid-field user-definition__grid-field--name">
+                  <label for="userName" class="pb-1 required">Name</label>
+                  <cm-text
+                    id="userName"
+                    formControlName="Name"
+                    [readonly]="isInquiryMode"
+                    (onblur)="onNameBlur()"
+                    [cmclass]="nameHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.name"
+                  ></cm-text>
+                  <div class="user-definition__grid-error">
+                    @if (nameHasError()) {
+                    <span class="text-invalid user-definition__field-invalid-info">{{ nameValidationError() }}</span>
+                    } @else if (nameDuplicateConfirmed) {
+                    <span class="user-definition__name-duplicate-info">
+                      Name already exists. You can still use it.
+                    </span>
+                    }
+                  </div>
+                </div>
+
+                <!-- User ID / Role ID field (context-aware label) -->
+                <div class="user-definition__grid-field user-definition__grid-field--userId">
+                  <label for="userId" class="pb-1 required">{{ context() === 'U' ? 'User ID' : 'Role ID' }}</label>
+                  <cm-text
+                    id="userId"
+                    formControlName="UserID"
+                    [readonly]="isInquiryMode"
+                    (onblur)="onUserIdBlur()"
+                    [cmclass]="userIdHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.userId"
+                  ></cm-text>
+                  <div class="user-definition__grid-error">
+                    @if (userIdHasError()) {
+                    <span class="text-invalid user-definition__field-invalid-info">{{
+                      validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID')
+                    }}</span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Password field - User context only -->
+                @if (context() === 'U') {
+                <div class="user-definition__grid-field user-definition__grid-field--password">
+                  <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
+                  <cm-password
+                    id="userPassword"
+                    formControlName="Password"
+                    [readonly]="isInquiryMode"
+                    (changed)="onPasswordChanged()"
+                    (onblur)="onPasswordBlur()"
+                    [cmclass]="passwordHasError() ? 'form-icon-field-invalid pe-0' : ''"
+                    [attr.data-testid]="testIds.password"
+                  ></cm-password>
+                  <div class="user-definition__grid-error user-definition__grid-error--password">
+                    @if (passwordHasError()) {
+                    <span class="text-invalid user-definition__field-invalid-info">{{
+                      passwordValidationError()
+                    }}</span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Employee field - User context only -->
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--employee">
+                  <label for="userEmployee" class="pb-1">Employee</label>
+                  <cm-dictionary
+                    id="userEmployee"
+                    dictionary="Employees"
+                    formControlName="Employee"
+                    fieldLabelText="Employee"
+                    [readonly]="isInquiryMode"
+                    [placeholder]="'Search employee...'"
+                    [attr.data-testid]="testIds.employee"
+                  ></cm-dictionary>
+                  <div class="user-definition__grid-error">
+                    <!-- No validation errors for Employee -->
+                  </div>
+                </div>
+
+                <!-- Provider field - User context only -->
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--provider">
+                  <label for="userProvider" class="pb-1">Provider</label>
+                  <cm-dictionary
+                    id="userProvider"
+                    dictionary="Providers"
+                    formControlName="Provider"
+                    fieldLabelText="Provider"
+                    [readonly]="isInquiryMode"
+                    [attr.data-testid]="testIds.provider"
+                  ></cm-dictionary>
+                  <div class="user-definition__grid-error">
+                    <!-- No validation errors for Provider -->
+                  </div>
+                </div>
+
+                <!-- Locked Out checkbox - User context only -->
+                <div class="user-definition-checkbox">
+                  <input
+                    type="checkbox"
+                    id="lockedOut"
+                    formControlName="LockedOut"
+                    [attr.data-testid]="testIds.lockedOut"
+                  />
+                  <label for="lockedOut" class="check-box-label">Locked Out</label>
+                </div>
                 }
-              </div>
 
-              <!-- User ID / Role ID field (context-aware label) -->
-              <div class="user-definition__grid-field user-definition__grid-field--userId">
-                <label for="userId" class="pb-1 required">{{ context() === 'U' ? 'User ID' : 'Role ID' }}</label>
-                <cm-text
-                  id="userId"
-                  formControlName="UserID"
-                  [readonly]="isInquiryMode"
-                  (onblur)="onUserIdBlur()"
-                  [cmclass]="userIdHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  [attr.data-testid]="testIds.userId"
-                ></cm-text>
-              </div>
-              <div class="user-definition__grid-error user-definition__grid-error--userId">
-                @if (userIdHasError()) {
-                <span class="text-invalid user-definition__field-invalid-info">{{
-                  validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID')
-                }}</span>
-                }
-              </div>
-
-              <!-- Password field - User context only -->
-              @if (context() === 'U') {
-              <div class="user-definition__grid-field user-definition__grid-field--password">
-                <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
-                <cm-password
-                  id="userPassword"
-                  formControlName="Password"
-                  [readonly]="isInquiryMode"
-                  (changed)="onPasswordChanged()"
-                  (onblur)="onPasswordBlur()"
-                  [cmclass]="passwordHasError() ? 'form-icon-field-invalid pe-0' : ''"
-                  [attr.data-testid]="testIds.password"
-                ></cm-password>
-              </div>
-              <div class="user-definition__grid-error user-definition__grid-error--password">
-                @if (passwordHasError()) {
-                <span class="text-invalid user-definition__field-invalid-info">{{ passwordValidationError() }}</span>
-                }
-              </div>
-
-              <!-- Employee field - User context only -->
-              <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--employee">
-                <label for="userEmployee" class="pb-1">Employee</label>
-                <cm-dictionary
-                  id="userEmployee"
-                  dictionary="Employees"
-                  formControlName="Employee"
-                  fieldLabelText="Employee"
-                  [readonly]="isInquiryMode"
-                  [placeholder]="'Search employee...'"
-                  [attr.data-testid]="testIds.employee"
-                ></cm-dictionary>
-              </div>
-              <div class="user-definition__grid-error user-definition__grid-error--employee">
-                <!-- No validation errors for Employee -->
-              </div>
-
-              <!-- Provider field - User context only -->
-              <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--provider">
-                <label for="userProvider" class="pb-1">Provider</label>
-                <cm-dictionary
-                  id="userProvider"
-                  dictionary="Providers"
-                  formControlName="Provider"
-                  fieldLabelText="Provider"
-                  [readonly]="isInquiryMode"
-                  [attr.data-testid]="testIds.provider"
-                ></cm-dictionary>
-              </div>
-              <div class="user-definition__grid-error user-definition__grid-error--provider">
-                <!-- No validation errors for Provider -->
-              </div>
-              }
-
-              <!-- Locked Out checkbox - User context only -->
-              @if (context() === 'U') {
-              <div class="user-definition-checkbox user-definition__grid-checkbox">
-                <input
-                  type="checkbox"
-                  id="lockedOut"
-                  formControlName="LockedOut"
-                  [attr.data-testid]="testIds.lockedOut"
-                />
-                <label for="lockedOut" class="check-box-label">Locked Out</label>
-              </div>
-              }
-
-              <!-- Action buttons - span both rows -->
-              <div class="user-definition__header-actions user-definition__grid-actions">
-                @if (showDeactivate()) {
-                <sympl-tertiary-button
-                  text="Deactivate"
-                  [disabled]="isDeactivated()"
-                  (click)="onDeactivate()"
-                  [attr.data-testid]="testIds.deactivate"
-                ></sympl-tertiary-button>
-                }
-              </div>
+                <!-- Action buttons -->
+                <div class="user-definition__header-actions">
+                  @if (showDeactivate()) {
+                  <sympl-tertiary-button
+                    text="Deactivate"
+                    icon="si-pause"
+                    size="sm"
+                    [disabled]="isDeactivated() || isInquiryMode"
+                    (click)="onDeactivate()"
+                    [attr.data-testid]="testIds.deactivate"
+                  ></sympl-tertiary-button>
+                  }
+                </div>
             </div>
           </div>
         </div>

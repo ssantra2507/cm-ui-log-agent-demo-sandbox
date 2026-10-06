@@ -107,88 +107,68 @@ cm-user-definition {
   }
 
   /*
-   * CSS Grid layout for header fields. Each input and its error message occupy the same column, ensuring
-   * error text appears directly below its corresponding input. The checkbox and action buttons span both
-   * rows (inputs + errors) and align with the input baselines.
-   *
-   * Grid structure:
-   * - Columns: name | userId | password | employee | provider | checkbox | actions
-   * - Row 1: input fields (label + input)
-   * - Row 2: error messages (or empty space to maintain alignment)
-   * - Checkbox and actions span rows 1-2
+   * Outer header layout (AB#1770342). All 7 items are direct children, plain `flex-wrap`, no grouping —
+   * flex-wrap reacts to this card's own width (shrinks when the Favorites rail opens), unlike a `@media`
+   * breakpoint which only matches the viewport.
    */
   .user-definition__header-grid {
-    display: grid;
-    grid-template-columns:
-      [name-start] minmax(10rem, 15rem) [name-end userId-start] minmax(6.5rem, 9rem) [userId-end password-start]
-      minmax(8rem, 10rem) [password-end employee-start] minmax(13rem, 17rem) [employee-end provider-start]
-      minmax(12rem, 15rem) [provider-end checkbox-start] auto [checkbox-end actions-start] 1fr [actions-end];
-    grid-template-rows: [inputs] auto [errors] auto;
+    display: flex;
+    flex-wrap: wrap;
     column-gap: 0.75rem;
-    align-items: end; /* Aligns all row 1 items (inputs, checkbox, buttons) at their bottom edge */
+    row-gap: 0.5rem;
+    align-items: flex-end;
   }
 
-  /*
-   * Grid field (label + input) - sits in row 1. Each field is a column, label above input.
-   */
+  /* Field (label + input + error), one flex item; min/max per field match the old grid's `minmax()` range. */
   .user-definition__grid-field {
     display: flex;
     flex-direction: column;
-    grid-row: inputs;
+    flex: 0 1 auto;
 
     &--name {
-      grid-column: name;
+      flex-basis: 15rem;
+      min-width: 10rem;
     }
     &--userId {
-      grid-column: userId;
+      flex-basis: 9rem;
+      min-width: 6.5rem;
     }
     &--password {
-      grid-column: password;
+      flex-basis: 10rem;
+      min-width: 8rem;
     }
+    /* Employee/Provider grow to absorb slack when the rail is closed; `max-width` caps it at the old grid's bound. */
     &--employee {
-      grid-column: employee;
+      flex: 1 1 13rem;
+      min-width: 13rem;
+      max-width: 17rem;
     }
     &--provider {
-      grid-column: provider;
+      flex: 1 1 12rem;
+      min-width: 12rem;
+      max-width: 15rem;
+    }
+  }
+
+  /* Error slot - always present (even empty) so error text never shifts the input above it. */
+  .user-definition__grid-error {
+    display: flex;
+    flex-direction: column;
+    min-height: 1.5rem;
+
+    /* Password's error text is longer than its siblings' — let it overflow on one line instead of wrapping. */
+    &--password {
+      overflow: visible;
     }
   }
 
   /*
-   * Grid error - sits in row 2, same column as its corresponding field. Always present (even when empty)
-   * so error text appearing/disappearing never shifts the input controls. Height matches one line of
-   * .text-invalid + its pt-1 top padding.
+   * `align-items: flex-end` aligns every item's bottom to the tallest (a field, whose error slot sits
+   * below the input) — this margin offsets that so Locked Out/Deactivate land flush with the input instead.
    */
-  .user-definition__grid-error {
-    display: flex;
-    flex-direction: column;
-    grid-row: errors;
-    min-height: 1.5rem;
-
-    &--name {
-      grid-column: name;
-    }
-    &--userId {
-      grid-column: userId;
-    }
-    /*
-     * Password's column (minmax(8rem, 10rem)) is sized for the input, not for its own error text — "Password
-     * must be between X and Y characters in length" is longer than Name's/UserID's messages, so it wrapped
-     * to two lines while they stayed on one, growing the shared `errors` grid row and breaking the
-     * side-by-side alignment every other field's single-line message sits at. `overflow: visible` here plus
-     * `white-space: nowrap` on the message itself (below) lets the text run on in one line past the
-     * password column's right edge, into the Employee column's error cell — which is always empty — instead
-     * of wrapping or being clipped.
-     */
-    &--password {
-      grid-column: password;
-      overflow: visible;
-    }
-    &--employee {
-      grid-column: employee;
-    }
-    &--provider {
-      grid-column: provider;
-    }
+  .user-definition__header-grid > .user-definition-checkbox,
+  .user-definition__header-grid > .user-definition__header-actions {
+    margin-bottom: 1.5rem;
   }
 
   /*
@@ -236,32 +216,13 @@ cm-user-definition {
     }
   }
 
-  /*
-   * Checkbox - sits in row 1 (inputs row), aligns with input baselines via grid's align-items: end.
-   */
-  .user-definition__grid-checkbox {
-    grid-column: checkbox;
-    grid-row: inputs;
-  }
-
-  /*
-   * Action buttons - sit in row 1 (inputs row), pushed to the right via 1fr column, align with input baselines.
-   */
-  .user-definition__grid-actions {
-    grid-column: actions;
-    grid-row: inputs;
-    justify-self: end; /* Push buttons to the right edge of the 1fr column */
-  }
-
-  /*
-   * Action buttons (Deactivate/Comments). Icon/label gap and padding tightened on the Alloy button's own
-   * --sm class (light DOM, no ::ng-deep needed) to save horizontal space.
-   */
+  /* `margin-left: auto` pins Deactivate to the right edge of whichever flex line it ends up on (AB#1770342). */
   .user-definition__header-actions {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     white-space: nowrap;
+    margin-left: auto;
 
     .sympl-tertiary-button--sm,
     .sympl-secondary-button--sm {
