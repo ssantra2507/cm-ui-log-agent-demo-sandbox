@@ -633,7 +633,7 @@ export class PatientDataManagementComponent
    */
   private closeShell(closeDirtyForm: boolean): void {
     if (!closeDirtyForm) {
-      const activeTabNames = this.allActivePatientDataManagementTabNames();
+      const activeTabNames = this.dirtyPatientDataManagementTabNames();
       if (activeTabNames.length > 1) {
         this.confirmMultiTabUnsavedChanges(activeTabNames);
         return;
@@ -1436,9 +1436,11 @@ export class PatientDataManagementComponent
     // (`[activeSiblingTabNames]` on `<cm-record-delete-tab>`, Step 5 of its own `openWindowsRefusal()`)
     // reads it as "which OTHER tab is active", and Record Delete itself always has a patient loaded while
     // it is the one asking — including it here would make every delete attempt see itself as its own
-    // blocking sibling. `allActivePatientDataManagementTabNames()` below adds Record Delete back in for
-    // the one caller (the Cancel/close gate) that genuinely means "any of the five tabs, including this
-    // one".
+    // blocking sibling. `dirtyPatientDataManagementTabNames()` adds Record Delete back in for the one
+    // caller (the Cancel/close gate) that genuinely means "any of the five tabs, including this one" —
+    // AB#1770549: that caller also needed this method's broader "patient loaded" tabs replaced with the
+    // narrow "has a pending save" ones for the other four, which is why it is no longer built from this
+    // method directly (see that method's own doc comment).
 
     const unchanged =
       names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
@@ -1449,16 +1451,47 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * All FIVE tabs with any activity — {@link activePatientDataManagementTabNames} plus Record Delete's
-   * own. Used only by the Cancel/pill-close gate (`closeShell`), which genuinely means "any of the five
-   * tabs", unlike that method's own sibling-refusal caller, which means "any OTHER tab".
+   * The tabs to name in the Cancel/pill-close Unsaved-Changes prompt — genuinely **pending, unsaved**
+   * edits only, plus Record Delete's own "a patient is loaded" inclusion (kept deliberately, see below).
    *
-   * Not cached like the method above: this is read once per close attempt, not once per change-detection
-   * tick from a template binding, so the reference-stability concern that motivates that cache does not
+   * AB#1770549: this used to delegate to {@link activePatientDataManagementTabNames}, which is
+   * deliberately *broader* than "has a pending edit" — it means "has a patient loaded at all", because
+   * its real job is the cross-tab data-corruption guard (`siblingTabsUsingPatients`): a sibling tab that
+   * merely has a patient loaded, pending edit or not, is reason enough to refuse a delete. That breadth
+   * is correct there and wrong here. Reusing it for this prompt meant a tab whose own change had already
+   * been saved — `sourcePatientOID` deliberately stays non-zero after a successful save; see
+   * `onChangeSucceeded`'s "the pill deliberately stays open and the source patient stays loaded" — kept
+   * being listed as having unsaved changes forever after, as soon as *any other* tab's genuine pending
+   * edit triggered this prompt. Each row below instead reuses the exact same narrow predicate
+   * {@link computeIsDirty} itself gates on, so a tab only appears here when it is part of why the prompt
+   * fired in the first place.
+   *
+   * Record Delete is the one deliberate exception, carried over unchanged: it is never part of
+   * `computeIsDirty()`'s union (a delete is immediate, nothing is ever "pending" to save), but a loaded
+   * delete-candidate patient still deliberately earns a mention here — this is the one caller that means
+   * "any of the five tabs has activity worth asking about", not "has a pending save".
+   *
+   * Not cached: this is read once per close attempt, not once per change-detection tick from a template
+   * binding, so the reference-stability concern {@link activePatientDataManagementTabNames} has does not
    * apply here.
    */
-  private allActivePatientDataManagementTabNames(): string[] {
-    const names = [...this.activePatientDataManagementTabNames()];
+  private dirtyPatientDataManagementTabNames(): string[] {
+    const names: string[] = [];
+    if (this.isEncFacilityChangePending()) {
+      names.push(this.tabLabel(PatientDataManagementTabId.ChangeEncounterFacility));
+    }
+    if ((this.moveEncounterState?.destinationPatientOID ?? 0) > 0) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MoveEncounter));
+    }
+    if (this.isMergePatientPending()) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergePatient));
+    }
+    if (
+      (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
+      (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0
+    ) {
+      names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
+    }
     if ((this.recordDeleteState?.patientOID ?? 0) > 0) {
       names.push(this.tabLabel(PatientDataManagementTabId.RecordDelete));
     }
