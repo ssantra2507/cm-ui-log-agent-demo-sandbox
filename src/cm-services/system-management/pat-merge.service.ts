@@ -79,11 +79,10 @@ export class PatMergeDataService {
    * exit path release unconditionally.
    */
   mergePatient(fromPatientOID: number, toPatientOID: number, accessLogID = 0): Observable<MergePatientResult> {
-    // The server (`MergePatientCommandHandler`) already writes its own Modify access-log row —
-    // Merged From Pat / Merged From UID included — unconditionally, inside this same call, before running
-    // the Caché merge routine. The Merge Patient tab therefore posts no audit log of its own around this
-    // call and always leaves `accessLogID` at its default 0 (AB#1766825 reopened: a client-side log here
-    // duplicated the server's own row); kept as a parameter only for a caller with its own open entry row.
+    // The server closes the `AccessLogID` row as Modify *before* the merge, as legacy does
+    // (`PatEncMerge.vb:1341`), while the duplicate still exists so the log can resolve its Merged From
+    // details. The Merge Patient tab passes the id of a merge-only entry row it posts just before this call,
+    // never the tab's own Access row (AB#1766825).
     return this.patMerge.mergePatient({
       FromPatientOID: fromPatientOID,
       ToPatientOID: toPatientOID,
