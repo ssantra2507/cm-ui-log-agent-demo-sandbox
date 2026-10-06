@@ -381,13 +381,15 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
 
     if (this.dpConfig?.minMode === 'month') {
       if (event instanceof Date && !isNaN(event.getTime())) {
-        const month = (event.getMonth() + 1).toString().padStart(2, '0');
-        const year = event.getFullYear();
+            const month = (event.getMonth() + 1).toString().padStart(2, '0');
+            const year = event.getFullYear();
 
-        this.value = `${month}/${year}`;
-        this.bsValue = event;
-        return;
-      }
+            this.value = `${month}/${year}`;
+            this.bsValue = event;
+            this.typedValue = '';
+            this.previousValue = this.value;
+            return;
+          }
 
        // Typed shortcuts for month-only fields: a bare month name/abbreviation (e.g. "jun") resolves
       // against the current year; one followed by a 2- or 4-digit year (e.g. "jun25", "june 2025")
