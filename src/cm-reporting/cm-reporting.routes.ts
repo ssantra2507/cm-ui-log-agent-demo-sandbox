@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 
 export const REPORTS_ROUTES: Routes = [
   {
@@ -61,6 +62,23 @@ export const REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./scheduled-report-maintenance/scheduled-report-maintenance.component').then(
         (c) => c.ScheduledReportMaintenanceComponent
+      ),
+  },
+  {
+    // Indicator Definition (STDF) editor. Declared before the landing route; `:OID` is `new-<Type>-<nonce>`
+    // for an unsaved record, then the saved OID (rewriteURL).
+    path: 'indicator-definition/:FunctionCode/:OID',
+    loadComponent: () =>
+      import('./indicator-definition/indicator-definition-editor/indicator-definition-editor.component').then(
+        (c) => c.IndicatorDefinitionEditorComponent
+      ),
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'indicator-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./indicator-definition/indicator-definition-landing/indicator-definition-landing.component').then(
+        (c) => c.IndicatorDefinitionLandingComponent
       ),
   },
   {

@@ -1212,6 +1212,21 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
+  /** SmarTrack Indicator Definition (legacy `IndicatorRuleDefn.vb`). Landing + per-record editor pills. */
+  public static IndicatorDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDF,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicator-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STDF],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -2082,6 +2097,11 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      DisplayName: 'Indicator Definition',
+      FunctionCode: MidasFunctions.STDF,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
@@ -2595,12 +2615,17 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.DBM,
         DisplayName: 'Reporting',
         icon: 'si-file-spreadsheet',
+        // STDF so a user with Indicator Definition but no DBM still sees the group.
+        AlternateFunctionCodes: [MidasFunctions.STDF],
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DBM,
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
+          },
+          {
+            FunctionCode: MidasFunctions.STDF,
           },
         ],
       },

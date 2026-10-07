@@ -1,0 +1,177 @@
+<div class="st-cb" [formGroup]="node">
+  <!-- Module:Field -->
+  <div class="st-cb-field">
+    <div class="form-icon-wrapper">
+      <cm-dictionary
+        formControlName="Field"
+        dictionary="SmarTrackQualVars"
+        filter="SmarTrackDefnIndicatorDictionaries"
+        filterParameter="2044"
+        [functionCode]="functionCode"
+        [readonly]="fieldLocked"
+        [attr.data-testid]="testIds.field + path"
+        fieldLabelText="Module:Field"
+        lookuptitle="Module:Field"
+        placeholder="Select a field"
+        [cmclass]="fieldError ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-dictionary>
+    </div>
+    @if (fieldError) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ fieldError }}</span>
+    }
+    @if (loading) {
+      <span class="st-cb-hint">Loading field...</span>
+    }
+  </div>
+
+  @if (row) {
+    <!-- Value mode -->
+    <div class="st-cb-mode">
+      <sympl-radio-group
+        inline="true"
+        [options]="modeOptions"
+        [value]="mode"
+        [attr.disabled]="readOnly ? true : null"
+        [attr.data-testid]="testIds.valueMode + path"
+        (symplvalue)="onModeChange($event)"
+      ></sympl-radio-group>
+    </div>
+
+    @if (isDate && mode !== 'missing') {
+      <span class="st-cb-hint">{{ messages.dateNoValue }}</span>
+    }
+
+    @if (showValues) {
+      <div class="st-cb-values" formArrayName="Values">
+        @if (isElapsed) {
+          <div class="d-flex gap-2 small fw-bold" [attr.data-testid]="testIds.valueCaption + path + '-header'">
+            <span>Operator</span><span>Days</span><span>Hours</span>
+          </div>
+        } @else if (!isSet && !isDictionary) {
+          <div class="small fw-bold">Value</div>
+        }
+        @for (entry of values.controls; track entry; let i = $index) {
+          <div class="st-cb-value-row" [formGroupName]="i">
+            <span class="st-cb-caption" [attr.data-testid]="testIds.valueCaption + path + '-' + i">{{ captionFor(i) }}</span>
+
+            @if (isElapsed) {
+              <div class="st-cb-elapsed">
+                <cm-text
+                  type="text"
+                  formControlName="attr"
+                  maxlength="1"
+                  [readonly]="readOnly"
+                  placeholder="< > ="
+                  [attr.data-testid]="testIds.elapsedAttr + path + '-' + i"
+                  [cmclass]="error(entry.get('attr')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                <cm-text
+                  type="text"
+                  formControlName="days"
+                  maxlength="10"
+                  [readonly]="readOnly"
+                  placeholder="Days"
+                  [attr.data-testid]="testIds.elapsedDays + path + '-' + i"
+                  [cmclass]="error(entry.get('days')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (focusout)="revalidateRow(i)"
+                ></cm-text>
+                <cm-text
+                  type="text"
+                  formControlName="hours"
+                  maxlength="10"
+                  [readonly]="readOnly"
+                  placeholder="Hours"
+                  [attr.data-testid]="testIds.elapsedHours + path + '-' + i"
+                  [cmclass]="error(entry.get('hours')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (focusout)="revalidateRow(i)"
+                ></cm-text>
+              </div>
+            } @else if (isDictionary && !valueDictionaryKey) {
+              <div class="st-cb-value-cell">
+                @if (dictionaryState === 'error') {
+                  <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path + '-dictionary'">{{ messages.dictionaryUnavailable }}</span>
+                } @else {
+                  <span class="st-cb-hint">Loading values...</span>
+                }
+              </div>
+            } @else if (isDictionary) {
+              <div class="form-icon-wrapper st-cb-value-cell">
+                <cm-dictionary
+                  formControlName="term"
+                  [dictionary]="valueDictionaryKey"
+                  [dictLookupID]="row?.DictLookupID"
+                  [filter]="valueDictionaryFilter"
+                  [filterParameter]="valueDictionaryFilterParameter"
+                  [showDeactivate]="!row?.IsTrackingListCondition"
+                  [functionCode]="functionCode"
+                  [readonly]="readOnly"
+                  fieldLabelText="Value"
+                  lookuptitle="Value"
+                  [attr.data-testid]="testIds.valueTerm + path + '-' + i"
+                  cmclass="form-icon-field"
+                ></cm-dictionary>
+              </div>
+            } @else if (isSet) {
+              <div class="st-cb-value-cell">
+                <cm-staticdropdown
+                  [optionList]="$any(setOptions)"
+                  [value]="entry.get('text')?.value"
+                  [readonly]="readOnly"
+                  [attr.data-testid]="testIds.valueSet + path + '-' + i"
+                  (dropdownValueChanged)="onSetValue(i, $event)"
+                ></cm-staticdropdown>
+              </div>
+            } @else {
+              <div class="st-cb-value-cell">
+                <cm-text
+                  type="text"
+                  formControlName="text"
+                  maxlength="32500"
+                  [readonly]="readOnly"
+                  [attr.data-testid]="testIds.valueText + path + '-' + i"
+                  [cmclass]="error(entry.get('text')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+              </div>
+            }
+
+            @if (!readOnly) {
+              <button
+                type="button"
+                class="st-cb-icon-btn"
+                aria-label="Remove value"
+                [attr.data-testid]="testIds.removeValueBtn + path + '-' + i"
+                (click)="removeValue(i)"
+              >
+                <i class="si-x si-sm"></i>
+              </button>
+            }
+
+            @for (c of ['text', 'attr', 'days', 'hours']; track c) {
+              @if (error(entry.get(c))) {
+                <span class="d-block hasTexError text-invalid st-cb-row-error">{{ error(entry.get(c)) }}</span>
+              }
+            }
+          </div>
+        }
+
+        @if (!readOnly) {
+          <div>
+            <sympl-secondary-button
+              size="sm"
+              type="button"
+              text="Add value"
+              icon="si-plus-circle"
+              [attr.disabled]="canAddValue ? null : true"
+              [attr.data-testid]="testIds.addValueBtn + path"
+              (click)="addValue()"
+            ></sympl-secondary-button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (leafError) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ leafError }}</span>
+    }
+  }
+</div>

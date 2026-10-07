@@ -1,0 +1,1712 @@
+import { CommonModule, Location } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  OnInit,
+  signal,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { EMPTY, Observable, of } from 'rxjs';
+import { catchError, map, switchMap, take } from 'rxjs/operators';
+
+import {
+  AccessLogAction,
+  DictFilter,
+  DictTerm,
+  Dictionary,
+  IndicatorDefinitionService,
+  MidasFunctions,
+  SmarTrackDisplayWhere,
+  SmarTrackMonitorType,
+  SmarTrackRules,
+  SmarTrackRulesIndicatorRestrictions,
+  SmarTrackRulesQualifyingConditions,
+  SmarTrackRulesSaveResponse,
+  SmarTrackRuleType,
+  SPCGoodDirection,
+} from 'projects/cm-midas-api';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { describeTree, fromFlat } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
+import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
+import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
+import {
+  SMARTRACK_CONDITION_SOURCE,
+  SmarTrackConditionSource,
+} from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-source';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { FormFooterComponent, SidePanelComponent } from 'src/cm-core/layout/public_api';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import {
+  INDICATOR_CREATE_TYPES,
+  IndicatorDefinitionStorageEntity,
+  indicatorTypeLabel,
+  NEW_INDICATOR_SEGMENT,
+} from '../indicator-definition.model';
+import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
+
+/** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
+const REGISTRANT_TABLE_OID = 103;
+const ENCOUNTER_TABLE_OID = 116;
+
+/** Legacy messages, verbatim (D-8). */
+const MSG = {
+  nameDuplicate: 'A term already exists with this name.\n\nProceed?',
+  codeDuplicate: (holder: string) => `This code is already assigned to ${holder}.`,
+  codeReserved: 'Codes of form "...:nnn..." are reserved for system rules. Use another pattern for your code.',
+  titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
+  displaySymbol: 'Display Symbol can have letters, a $ or a %.',
+  operator: 'Entry must be a "+" or "-" .',
+  noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
+  per: 'Per must be a positive number.',
+  decimal: 'Decimal places must be a single digit (0-9) or blank.',
+  referenceDateRequired: 'Reference date is required before this panel can be closed.',
+  noConditions: 'At least one condition is required.',
+  conditionErrors: 'Correct the highlighted condition errors.',
+  processNow: (type: string) =>
+    `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
+};
+
+const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
+const DISPLAY_SYMBOL = /^[A-Za-z]{0,}\${0,1}%{0,1}$/;
+
+/** Body controls each rule type uses (legacy's per-type control visibility, `IndicatorRuleDefn.vb`). */
+const TYPE_FIELDS: Record<string, readonly string[]> = {
+  [SmarTrackRuleType.Count]: [
+    'CopyFrom', 'MonitorType', 'TargetTable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
+    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+  ],
+  [SmarTrackRuleType.Sum]: [
+    'CopyFrom', 'SumVariable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable',
+    'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+  ],
+  [SmarTrackRuleType.DaysAtRisk]: [
+    'CopyFrom', 'DaysAtRiskVariable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
+    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+  ],
+  [SmarTrackRuleType.Rate]: [
+    'CopyFrom', 'Numerator', 'Denominator', 'TargetValue', 'Factor', 'DecimalPlc', 'DefaultFunction',
+    'DisplaySymbol', 'DisplaySymbolWhere',
+  ],
+  [SmarTrackRuleType.ManualIndicator]: ['DisplaySymbol', 'DisplaySymbolWhere'],
+};
+
+/** Copy From's `SmarTrackDefnFilter` parameter per rule type (legacy `dicCopyFrom.FilterParameter`). */
+const COPY_FROM_PARAM: Record<string, string> = {
+  [SmarTrackRuleType.Count]: '1',
+  [SmarTrackRuleType.Rate]: '2',
+  [SmarTrackRuleType.Sum]: '3',
+  [SmarTrackRuleType.DaysAtRisk]: '7',
+};
+
+const MONITOR_HELP: Record<string, string> = {
+  [SmarTrackMonitorType.MonitorRegistrants]: 'Evaluates once per patient — de-duplicates automatically.',
+  [SmarTrackMonitorType.MonitorEncounters]: 'Evaluates once per visit — de-duplicates automatically.',
+  [SmarTrackMonitorType.MonitorModule]: 'Evaluates each event or form entry in the selected module.',
+  [SmarTrackMonitorType.MonitorMultiple]: 'Evaluates each value in a multi-select field within the selected module.',
+};
+const MONITOR_REQUIRED_HELP = 'Required — determines how qualifying records are counted.';
+
+const SETTINGS_CONTROLS = [
+  'DefaultFunction', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable', 'DisplaySymbol',
+  'DisplaySymbolWhere',
+];
+
+interface SettingsDraft {
+  values: Record<string, unknown>;
+  pristine: string[];
+  displayWhere: SmarTrackDisplayWhere;
+
+  restrictions: SmarTrackRulesIndicatorRestrictions[];
+}
+
+const BODY_CONTROLS = [
+  'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
+  'TargetValue', 'Factor', 'DecimalPlc', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
+  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+];
+
+/** `customPattern` is the error key `Utilities.validationError` renders verbatim. */
+const patternValidator =
+  (pattern: RegExp, message: string): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const value = `${control.value ?? ''}`;
+    return value === '' || pattern.test(value) ? null : { customPattern: message };
+  };
+
+/** A dictionary term is "entered" only with a real OID — cm-dictionary normalises blank to `{OID: 0}`. */
+const termRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  (control.value?.OID ?? 0) > 0 ? null : { required: true };
+
+const hasTerm = (term: DictTerm | null | undefined): boolean => (term?.OID ?? 0) > 0;
+
+const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
+  hasTerm(term) ? { OID: term.OID, Name: term.Name ?? '', Code: term.Code ?? '' } : null;
+
+/**
+ * SmarTrack → Indicator Definition (`STDF`) — the **create** editor for Count / Sum / Rate / Days At Risk /
+ * Manual Entry indicators. Legacy: `SmarTrackReporting/IndicatorRuleDefn.vb`.
+ *
+ * ### Shape
+ * One reactive form: a `Header` group (Name / Code / Title — legacy's top strip) and a `Body` group holding
+ * every per-type control. {@link applyType} enables exactly the controls the rule type uses, so validators
+ * follow visibility (a disabled control is never invalid, and `getRawValue()` still reads a disabled one —
+ * which is how the server-derived DAR Reference Date reaches the payload, CF-018).
+ *
+ * ### Confirm step (D-2)
+ * The body stays disabled until the header is confirmed. Confirm runs the legacy leave-checks (BL-2), then
+ * enables the body. After Confirm the header fields stay editable in place and the same checks re-run on
+ * blur. Save auto-confirms an unconfirmed header.
+ *
+ * ### Code lifecycle (BL-1)
+ * A fresh open allocates a code (`CodeAutoAssign`). It is cancelled when the user replaces it, and on every
+ * abandon exit through {@link releaseAutoCode}, which {@link cleanupPage} reaches from Cancel, the pill X,
+ * the guard's discard and Save & close. A pill left open in the background keeps its code, exactly as a
+ * legacy MDI child left open would.
+ *
+ * ### Lock
+ * A new record has no lock (`LockID` 0) — legacy's Add path takes none either. `FeatureLevel.System` pins the
+ * pre-navigation `lockCheckID` to `1`, and the open-for-edit lock belongs to 15.10b.
+ */
+@Component({
+  selector: 'cm-indicator-definition-editor',
+  standalone: true,
+  // None, as the sibling SmarTrack screens use; the scss is scoped by the `.indicator-definition-editor` root class
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './indicator-definition-editor.component.html',
+  styleUrls: ['./indicator-definition-editor.component.scss'],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    AlloyFormsModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    FormFooterComponent,
+    SidePanelComponent,
+    SelectFirstInvalidDirective,
+    SmartrackConditionBuilderComponent,
+  ],
+  providers: [
+    {
+      // CF-002: the builder's server calls go through this screen's STDF-gated controller.
+      provide: SMARTRACK_CONDITION_SOURCE,
+      useFactory: (service: IndicatorDefinitionService): SmarTrackConditionSource => ({
+        conditionNew: (variableOID: number) => service.indicatorDefnConditionNew(variableOID),
+        validateValue: (variableOID: number, value: string) => service.indicatorDefnValidate(variableOID, value),
+      }),
+      deps: [IndicatorDefinitionService],
+    },
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class IndicatorDefinitionEditorComponent
+  extends ModuleComponent<SmarTrackRules, IndicatorDefinitionStorageEntity>
+  implements OnInit, OnDestroy
+{
+  readonly RuleType = SmarTrackRuleType;
+  readonly MonitorType = SmarTrackMonitorType;
+  readonly helpKey = 'SmarTrackReporting_IndicatorRuleDefn';
+
+  readonly monitorOptions: ISymplRadioGroupOption[] = [
+    { key: SmarTrackMonitorType.MonitorRegistrants, text: 'Registrant' },
+    { key: SmarTrackMonitorType.MonitorEncounters, text: 'Encounter' },
+    { key: SmarTrackMonitorType.MonitorModule, text: 'Module' },
+    { key: SmarTrackMonitorType.MonitorMultiple, text: 'Multiples' },
+  ];
+  readonly displayWhereOptions: ISymplRadioGroupOption[] = [
+    { key: SmarTrackDisplayWhere.After, text: 'After' },
+    { key: SmarTrackDisplayWhere.Before, text: 'Before' },
+  ];
+
+  protected readonly ruleType = signal<SmarTrackRuleType>(SmarTrackRuleType.Count);
+  protected readonly headerConfirmed = signal(false);
+  protected readonly savedName = signal('');
+  protected readonly saveInFlight = signal(false);
+  protected readonly monitor = signal<SmarTrackMonitorType | null>(null);
+  protected readonly displayWhere = signal<SmarTrackDisplayWhere>(SmarTrackDisplayWhere.After);
+  protected readonly defaultFunctionFilter = signal<DictFilter>(DictFilter.SmarTrackDefnAnyFunctions);
+  protected readonly conditions = signal<SmarTrackRulesQualifyingConditions[]>([]);
+  /** Copy From is one-shot: legacy locks the lookup once a source has been copied (`:4567-4572`). */
+  protected readonly copied = signal(false);
+  protected readonly restrictions = signal<SmarTrackRulesIndicatorRestrictions[]>([]);
+  /** Bumped whenever a header check settles, so the template re-reads plain-field state. */
+  protected readonly headerRevision = signal(0);
+  protected readonly settingsOpen = signal(false);
+  protected readonly summaryOpen = signal(false);
+  protected readonly settingsApplyTried = signal(false);
+
+  protected readonly typeLabel = computed(() => indicatorTypeLabel(this.ruleType()));
+  protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()} Indicator`);
+  protected readonly fields = computed(() => new Set(TYPE_FIELDS[this.ruleType()] ?? []));
+  protected readonly copyFromParam = computed(() => COPY_FROM_PARAM[this.ruleType()] ?? '');
+  protected readonly isModuleMonitor = computed(
+    () =>
+      this.monitor() === SmarTrackMonitorType.MonitorModule || this.monitor() === SmarTrackMonitorType.MonitorMultiple
+  );
+  protected readonly moduleLabel = computed(() =>
+    this.monitor() === SmarTrackMonitorType.MonitorMultiple ? 'Multiple' : 'Module'
+  );
+  protected readonly moduleFilter = computed<DictFilter>(() =>
+    this.monitor() === SmarTrackMonitorType.MonitorMultiple
+      ? DictFilter.SmarTrackDefnMultiples
+      : DictFilter.SmarTrackDefnEpisodes
+  );
+  protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? MONITOR_REQUIRED_HELP);
+  protected readonly conditionSummary = computed(() => describeTree(fromFlat(this.conditions())));
+  protected readonly settingsHasDisplay = computed(
+    () => this.shows('DisplaySymbol') && this.ruleType() !== SmarTrackRuleType.ManualIndicator
+  );
+
+  /** Focus trigger for `[(appSelectFirstInvalid)]`. */
+  protected focusInvalidField = false;
+  /** Header required errors show once Confirm (or Save) has been attempted. */
+  protected headerSubmitted = false;
+  protected conditionsValid = true;
+  private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
+  private settingsDraft: SettingsDraft | null = null;
+
+
+  private oid = 0;
+  private isNewRecord = true;
+  private nonce = 0;
+  private pendingAutoCode = '';
+  private baseRecord: SmarTrackRules = {};
+  /** Last header values a check accepted (legacy `msDescText` & co.) — a revert target and a re-check guard. */
+  private lastName = '';
+  private lastCode = '';
+  private lastTitle = '';
+  private codeServerError = '';
+  private titleServerError = '';
+  /** Suppresses the user-change side effects while the form is patched programmatically. */
+  private patching = false;
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService,
+    private readonly indicatorService: IndicatorDefinitionService,
+    private readonly dictionaryService: DictionaryService,
+    private readonly location: Location
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.IndicatorDefinition,
+      helpService,
+      toastService
+    );
+    this.formName = 'Indicator Definition';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Form construction
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Called twice: the base constructor runs it before this class's fields exist (`fb` is set, but the
+   * validators below close over `this`), so the first call returns an empty group.
+   */
+  protected override getReactiveForm(): UntypedFormGroup {
+    if (!this.ruleType) {
+      return this.fb.group({});
+    }
+    const cv = this.customValidators;
+    return this.fb.group({
+      Header: this.fb.group({
+        Name: ['', [Validators.required, Validators.maxLength(65), cv.noInvalidCacheCharacters()]],
+        Code: [
+          '',
+          [
+            Validators.required,
+            Validators.maxLength(15),
+            cv.noInvalidCacheCharacters(),
+            patternValidator(/^(?![A-Z0-9]*[:]\d{3}).*$/, MSG.codeReserved),
+            () => (this.codeServerError ? { customPattern: this.codeServerError } : null),
+          ],
+        ],
+        Title: [
+          '',
+          [
+            Validators.maxLength(60),
+            cv.noInvalidCacheCharacters(),
+            () => (this.titleServerError ? { customPattern: this.titleServerError } : null),
+          ],
+        ],
+      }),
+      Body: this.fb.group({
+        CopyFrom: [null],
+        MonitorType: [null, [Validators.required]],
+        TargetTable: [null, [termRequired]],
+        SumVariable: [null, [termRequired]],
+        DaysAtRiskVariable: [null, [termRequired]],
+        Numerator: this.fb.array([]),
+        Denominator: this.fb.array([]),
+        TargetValue: ['', [Validators.maxLength(10), cv.noInvalidCacheCharacters()]],
+        Factor: ['100', [Validators.required, Validators.maxLength(5), this.positiveNumber()]],
+        DecimalPlc: ['0', [Validators.maxLength(1), patternValidator(/^[0-9]?$/, MSG.decimal)]],
+        Conditions: [[], [this.conditionsValidator()]],
+        ReferenceDateVar: [null, [termRequired]],
+        ReferenceProviderVar: [null],
+        CrosstabulateVariable: [null],
+        DefaultFunction: [null],
+        DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
+        DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
+        Active: [true],
+      }),
+    });
+  }
+
+  /** Every control maps to the `-1` sentinel: this form has no tabs (see {@link tabsEnum}). */
+  protected override getTabReferences(): { ByField; ByTab? } {
+    const byField: Record<string, number> = {};
+    if (!this.theForm) {
+      return { ByField: byField };
+    }
+    for (const group of ['Header', 'Body']) {
+      for (const name of Object.keys((this.theForm.get(group) as UntypedFormGroup)?.controls ?? {})) {
+        byField[name] = -1;
+      }
+    }
+    return { ByField: byField };
+  }
+
+  private get tabsEnum(): { [key: number]: string } {
+    return { [-1]: 'Header' };
+  }
+
+  /** Nothing to normalise: {@link buildPayload} composes the record explicitly. */
+  protected cleanUpForm(): void {
+    // Intentionally empty.
+  }
+
+  protected get headerForm(): UntypedFormGroup {
+    return this.theForm?.get('Header') as UntypedFormGroup;
+  }
+
+  protected get bodyForm(): UntypedFormGroup {
+    return this.theForm?.get('Body') as UntypedFormGroup;
+  }
+
+  protected get numeratorRows(): UntypedFormArray {
+    return this.bodyForm?.get('Numerator') as UntypedFormArray;
+  }
+
+  protected get denominatorRows(): UntypedFormArray {
+    return this.bodyForm?.get('Denominator') as UntypedFormArray;
+  }
+
+  protected body(name: string): AbstractControl {
+    return this.bodyForm?.get(name);
+  }
+
+  protected header(name: string): AbstractControl {
+    return this.headerForm?.get(name);
+  }
+
+  protected shows(name: string): boolean {
+    return this.fields().has(name);
+  }
+
+  private positiveNumber(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const value = `${control.value ?? ''}`.trim();
+      if (value === '') {
+        return null;
+      }
+      return /^\d*\.?\d+$/.test(value) && Number(value) > 0 ? null : { customPattern: MSG.per };
+    };
+  }
+
+  /** D-19 (≥ 1 condition) plus the builder's own row validity. */
+  private conditionsValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const rows = (control.value ?? []) as SmarTrackRulesQualifyingConditions[];
+      if (!rows.length) {
+        return { customPattern: MSG.noConditions };
+      }
+      return this.conditionsValid === false ? { customPattern: MSG.conditionErrors } : null;
+    };
+  }
+
+  private newGridRow(op: string = '+', term: DictTerm | null = null): UntypedFormGroup {
+    return this.fb.group({
+      op: [op || '+', [patternValidator(/^[+-]$/, MSG.operator)]],
+      term: [term, [termRequired]],
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+  // ---------------------------------------------------------------------------
+
+  ngOnInit(): void {
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) ?? MidasFunctions.STDF;
+
+    const segment = this.route.snapshot.paramMap.get('OID') ?? '';
+    const newMatch = NEW_INDICATOR_SEGMENT.exec(segment);
+    const requestedType = newMatch
+      ? INDICATOR_CREATE_TYPES.find((t) => `${t.key}`.toLowerCase() === newMatch[1].toLowerCase())?.key
+      : undefined;
+    this.nonce = newMatch ? Number(newMatch[2]) || 0 : 0;
+    this.oid = newMatch ? 0 : Number(segment) || 0;
+    this.isNewRecord = this.oid === 0;
+    if (requestedType) {
+      this.ruleType.set(requestedType);
+    }
+
+    // CF-030: a system-level screen must drop any patient a previous pill left in the service.
+    this.patientService.clearPatient();
+
+    this.theData = { OID: this.oid };
+    this.theForm = this.getReactiveForm();
+    this.bodyForm.disable({ emitEvent: false });
+
+    const restored = this.initializePageTracking();
+    if (restored) {
+      return;
+    }
+
+    if (!requestedType) {
+      // A saved indicator's edit-open (listing / lock / load) is 15.10b. Without this pill's own state there
+      // is nothing to show, so say so rather than render an empty record that would save as a new one.
+      this.toastService.genericToast(
+        'Indicator Definition',
+        this.oid > 0
+          ? 'Opening an existing indicator is not available yet. Use the desktop application.'
+          : 'Choose an indicator type from Create.',
+        'warning'
+      );
+      this.cleanupPage(0);
+      this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+      return;
+    }
+
+    this.allocateAutoCode();
+  }
+
+  /** Returns true when the pill was restored from session storage. */
+  protected initializePageTracking(): boolean {
+    const recordKey = this.oid > 0 ? `${this.oid}` : `new-${this.ruleType()}-${this.nonce}`;
+    const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.oid, 0, 0)}|${recordKey}`;
+    const route = this.router.url.split('?')[0].split('#')[0];
+
+    const fromStorage = this.getOrInitializePill({
+      Name: this.formName,
+      Description: this.pageTitle(),
+      Route: route,
+      componentKey,
+    });
+
+    let restored = false;
+    if (fromStorage) {
+      const stored = this.getStoredData();
+      if (stored) {
+        this.AccessLogID = stored.accessLogID;
+        this.isDirty = stored.isDirty;
+        this.submittedInvalid = stored.submittedInvalid ?? false;
+        this.invalidTabAndFields = stored.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.assignDataFromStorage(stored);
+        restored = true;
+      }
+    }
+
+    this.updateMyFooter({ componentKey, description: this.pageTitle() });
+
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+
+    // CF-005: the pill "X" runs the same path as Cancel.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+    return restored;
+  }
+
+  /**
+   * A logout tears the page down without {@link cleanupPage}; nothing will come back for the allocated
+   * code, so it is cancelled here. A pill merely left in the background keeps it.
+   */
+  override ngOnDestroy(): void {
+    if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
+      this.releaseAutoCode();
+    }
+    super.ngOnDestroy();
+  }
+
+  /** Every exit path (Cancel, pill X, guard discard, Save & close) reaches this. */
+  override cleanupPage(lockOID?: number): void {
+    this.releaseAutoCode();
+    super.cleanupPage(lockOID ?? 0);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Code auto-assign (BL-1)
+  // ---------------------------------------------------------------------------
+
+  private allocateAutoCode(): void {
+    if (this.oid > 0) {
+      return;
+    }
+    this.subSink.sink = this.dictionaryService
+      .getAutoAssignCode(Dictionary.SmarTrackRules136)
+      .pipe(catchError(() => of('')))
+      .subscribe((code) => {
+        const value = `${code ?? ''}`.trim();
+        if (!value) {
+          return;
+        }
+        this.pendingAutoCode = value;
+        this.header('Code')?.setValue(value);
+        this.header('Code')?.markAsPristine();
+        this.lastCode = '';
+        this.cd?.detectChanges();
+      });
+  }
+
+  /**
+   * Idempotent, fire-and-forget: not routed through `subSink`, because this runs while the page is being
+   * torn down and `subSink.unsubscribe()` would cancel the request, leaking the code.
+   */
+  private releaseAutoCode(): void {
+    const code = this.pendingAutoCode;
+    this.pendingAutoCode = '';
+    if (code) {
+      this.dictionaryService
+        .cancelAutoAssignCode(Dictionary.SmarTrackRules136, code)
+        .subscribe({ error: () => undefined }); // best effort: the code is reclaimed server-side
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Header checks (BL-2) and Confirm (D-2)
+  // ---------------------------------------------------------------------------
+
+  protected onNameBlur(): void {
+    this.subSink.sink = this.checkName().subscribe(() => this.afterHeaderCheck());
+  }
+
+  protected onCodeBlur(): void {
+    this.subSink.sink = this.checkCode().subscribe(() => this.afterHeaderCheck());
+  }
+
+  protected onTitleBlur(): void {
+    this.subSink.sink = this.checkTitle().subscribe(() => this.afterHeaderCheck());
+  }
+
+  protected onConfirmHeader(): void {
+    this.subSink.sink = this.confirmHeader().subscribe();
+  }
+
+  /** Runs the outstanding header checks; enables the body when the header is valid. */
+  private confirmHeader(): Observable<boolean> {
+    this.headerSubmitted = true;
+    this.headerForm.markAllAsTouched();
+    return this.checkName().pipe(
+      switchMap((nameOk) => (nameOk ? this.checkCode() : of(false))),
+      switchMap((codeOk) => (codeOk ? this.checkTitle() : of(false))),
+      map(() => {
+        this.headerForm.updateValueAndValidity();
+        const ok = this.headerForm.valid;
+        if (ok && !this.headerConfirmed()) {
+          this.headerConfirmed.set(true);
+          this.applyType();
+        }
+        this.afterHeaderCheck();
+        return ok;
+      })
+    );
+  }
+
+  private afterHeaderCheck(): void {
+    this.headerRevision.update((v) => v + 1);
+    this.cd?.detectChanges();
+  }
+
+  /** Name: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`). */
+  private checkName(): Observable<boolean> {
+    const control = this.header('Name');
+    const name = `${control?.value ?? ''}`.trim();
+    if (name !== `${control?.value ?? ''}`) {
+      control.setValue(name);
+    }
+    if (!name || control.invalid) {
+      return of(false);
+    }
+    if (name === this.lastName) {
+      return of(true);
+    }
+    return this.indicatorService.indicatorDefnNameCheck(name, this.oid).pipe(
+      catchError(() => of('')),
+      switchMap((duplicate) => (`${duplicate ?? ''}` ? this.askYesNo(MSG.nameDuplicate) : of(true))),
+      map((accepted) => {
+        if (accepted) {
+          this.lastName = name;
+          if (!`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
+            this.allocateAutoCode();
+          }
+        } else {
+          control.setValue(this.lastName);
+        }
+        return accepted && !!this.lastName;
+      })
+    );
+  }
+
+  /** Code: reserved pattern + duplicate are hard blocks; replacing the auto code cancels it. */
+  private checkCode(): Observable<boolean> {
+    const control = this.header('Code');
+    const code = `${control?.value ?? ''}`.trim();
+    if (code !== `${control?.value ?? ''}`) {
+      control.setValue(code);
+    }
+    if (this.pendingAutoCode && code !== this.pendingAutoCode) {
+      this.releaseAutoCode();
+    }
+    if (code === this.lastCode) {
+      return of(control.valid);
+    }
+    this.codeServerError = '';
+    control.updateValueAndValidity();
+    if (!code || control.invalid || RESERVED_CODE.test(code)) {
+      this.lastCode = code;
+      return of(false);
+    }
+    return this.indicatorService.indicatorDefnCodeCheck(code, this.oid).pipe(
+      catchError(() => of('')),
+      map((holder) => {
+        this.codeServerError = `${holder ?? ''}` ? MSG.codeDuplicate(`${holder}`) : '';
+        this.lastCode = code;
+        control.updateValueAndValidity();
+        control.markAsTouched();
+        return control.valid;
+      })
+    );
+  }
+
+  /** Title: duplicate is a hard block. Blank is allowed. */
+  private checkTitle(): Observable<boolean> {
+    const control = this.header('Title');
+    const title = `${control?.value ?? ''}`.trim();
+    if (title !== `${control?.value ?? ''}`) {
+      control.setValue(title);
+    }
+    if (title === this.lastTitle) {
+      return of(control.valid);
+    }
+    this.titleServerError = '';
+    control.updateValueAndValidity();
+    if (!title || control.invalid) {
+      this.lastTitle = title;
+      return of(control.valid);
+    }
+    return this.indicatorService.indicatorDefnTitleCheck(title, this.oid).pipe(
+      catchError(() => of(false)),
+      map((duplicate) => {
+        this.titleServerError = duplicate === true ? MSG.titleDuplicate : '';
+        this.lastTitle = title;
+        control.updateValueAndValidity();
+        control.markAsTouched();
+        return control.valid;
+      })
+    );
+  }
+
+  protected headerError(name: string, label: string): string {
+    this.headerRevision();
+    const control = this.header(name);
+    if (!control || control.valid) {
+      return '';
+    }
+    const show = control.touched || this.headerSubmitted || this.submittedInvalid;
+    return show ? `${Utilities.validationError(control, label, true) || ''}` : '';
+  }
+
+  /** BL-3: Indicator Restrictions is available once Name is valid. */
+  protected get canEditRestrictions(): boolean {
+    const name = `${this.header('Name')?.value ?? ''}`.trim();
+    return !!name && !!this.header('Name')?.valid && name === this.lastName;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Per-type behaviour
+  // ---------------------------------------------------------------------------
+
+  /** Enables exactly the controls this type (and Monitor choice) uses; everything else is disabled. */
+  private applyType(): void {
+    if (!this.headerConfirmed()) {
+      this.bodyForm.disable({ emitEvent: false });
+      return;
+    }
+    const fields = this.fields();
+    for (const name of BODY_CONTROLS) {
+      const control = this.body(name);
+      let enabled = fields.has(name);
+      if (name === 'TargetTable') {
+        enabled = enabled && this.isModuleMonitor();
+      }
+      if (name === 'ReferenceDateVar' && this.ruleType() === SmarTrackRuleType.DaysAtRisk) {
+        // DAR's Reference Date is server-derived and read-only (CF-018: still read via getRawValue).
+        enabled = false;
+      }
+      if (enabled) {
+        control.enable({ emitEvent: false });
+      } else {
+        control.disable({ emitEvent: false });
+      }
+    }
+    if (this.ruleType() === SmarTrackRuleType.Rate && this.numeratorRows.length === 0) {
+      this.numeratorRows.push(this.newGridRow());
+    }
+    this.conditionsControlSync();
+  }
+
+  protected onMonitorChange(event: Event): void {
+    const value = ((event as CustomEvent<string>)?.detail as SmarTrackMonitorType) ?? null;
+    if (!value || value === this.monitor()) {
+      return;
+    }
+    this.monitor.set(value);
+    this.body('MonitorType').setValue(value);
+    this.body('MonitorType').markAsDirty();
+    // Changing the monitor clears Module (legacy `cboMonitor_SelectedIndexChanged`).
+    this.body('TargetTable').setValue(null);
+    this.applyType();
+  }
+
+  protected onDisplayWhereChange(event: Event): void {
+    const value = ((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After;
+    this.displayWhere.set(value);
+    this.body('DisplaySymbolWhere').setValue(value);
+    this.body('DisplaySymbolWhere').markAsDirty();
+  }
+
+  /** Module change: Default/EH/WC filter, no clearing (legacy `dicModule_Changed`). */
+  protected onModuleChange(term: DictTerm): void {
+    if (this.patching) {
+      return;
+    }
+    this.defaultFunctionFilter.set(this.functionFilterFor(term));
+  }
+
+  /** Sum Field change: Default/EH/WC filter, clearing an incompatible Access Function. */
+  protected onSumChange(term: DictTerm): void {
+    if (this.patching) {
+      return;
+    }
+    this.switchFunctionFilter(this.functionFilterFor(term));
+  }
+
+  /** Days change: derive the Reference Date (CF-018) and switch the Access Function filter. */
+  protected onDaysChange(term: DictTerm): void {
+    if (this.patching) {
+      return;
+    }
+    this.switchFunctionFilter(this.functionFilterFor(term));
+    const refDate = this.body('ReferenceDateVar');
+    if (!hasTerm(term)) {
+      refDate.setValue(null);
+      return;
+    }
+    this.subSink.sink = this.indicatorService
+      .indicatorDefnReferenceDate(term.OID)
+      // Legacy keeps the prior Ref. Date when the derivation fails
+      .pipe(catchError(() => EMPTY))
+      .subscribe((derived) => {
+        refDate.setValue(toTerm(derived));
+        refDate.markAsDirty();
+        this.cd?.detectChanges();
+      });
+  }
+
+  private functionFilterFor(term: DictTerm | null): DictFilter {
+    const name = `${term?.Name ?? ''}`.toUpperCase();
+    if (name.includes('EMPLOYEE HEALTH')) {
+      return DictFilter.SmarTrackDefnEmpHealthFunctions;
+    }
+    if (name.includes('WORKER\'S COMP')) {
+      return DictFilter.SmarTrackDefnWorkersCompFunctions;
+    }
+    return DictFilter.SmarTrackDefnDefaultFunctions;
+  }
+
+  private switchFunctionFilter(next: DictFilter): void {
+    if (next !== this.defaultFunctionFilter()) {
+      this.defaultFunctionFilter.set(next);
+      if (hasTerm(this.body('DefaultFunction').value)) {
+        this.body('DefaultFunction').setValue(null);
+      }
+    }
+  }
+
+  /** Copy From: patch the body from the source, keeping Name and Code and clearing Title. */
+  protected onCopyFromChange(term: DictTerm): void {
+    if (this.patching || !hasTerm(term)) {
+      return;
+    }
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorDefnCopy(term.OID).subscribe({
+      next: (source) => {
+        this.spinner?.hide();
+        if (!source) {
+          return;
+        }
+        this.applyRecord({ ...source, OID: 0, LockID: 0, LockMessage: '' }, true);
+        this.copied.set(true);
+        this.header('Title').setValue('');
+        this.lastTitle = '';
+        this.titleServerError = '';
+        this.header('Title').updateValueAndValidity();
+        this.theForm.markAsDirty();
+        this.cd?.detectChanges();
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.toastService.genericToast('Copy From', 'The selected indicator could not be copied.', 'error');
+      },
+    });
+  }
+
+  /** Patches the body (and type) from a record. The header is left as the user typed it. */
+  private applyRecord(record: SmarTrackRules, keepCopyFrom: boolean): void {
+    this.patching = true;
+    try {
+      this.baseRecord = { ...record };
+      if (record.TypeOfRule && TYPE_FIELDS[record.TypeOfRule]) {
+        this.ruleType.set(record.TypeOfRule);
+      }
+      const monitor = record.MonitorType ?? null;
+      this.monitor.set(monitor);
+      this.displayWhere.set(record.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After);
+
+      this.rebuildGrid(
+        this.numeratorRows,
+        [
+          ...(hasTerm(record.Numerator) ? [{ op: '+', term: record.Numerator }] : []),
+          ...(record.NumeratorOtherVars ?? []).map((r) => ({ op: r.OperatorForNumOth, term: r.NumeratorOtherVars })),
+        ]
+      );
+      this.rebuildGrid(
+        this.denominatorRows,
+        [
+          ...(hasTerm(record.Denominator) ? [{ op: '+', term: record.Denominator }] : []),
+          ...(record.DenominatorOtherVars ?? []).map((r) => ({ op: r.OperatorForDenOth, term: r.DenominatorOtherVars })),
+        ]
+      );
+
+      const isModule =
+        monitor === SmarTrackMonitorType.MonitorModule || monitor === SmarTrackMonitorType.MonitorMultiple;
+      this.bodyForm.patchValue(
+        {
+          CopyFrom: keepCopyFrom ? this.body('CopyFrom').value : null,
+          MonitorType: monitor,
+          TargetTable: isModule ? toTerm(record.TargetTable) : null,
+          SumVariable: toTerm(record.SumVariable),
+          DaysAtRiskVariable: toTerm(record.DaysAtRiskVariable),
+          TargetValue: record.TargetValue ?? '',
+          Factor: record.Factor ?? '100',
+          DecimalPlc: record.DecimalPlc ?? '0',
+          ReferenceDateVar: toTerm(record.ReferenceDateVar),
+          ReferenceProviderVar: toTerm(record.ReferenceProviderVar),
+          CrosstabulateVariable: toTerm(record.CrosstabulateVariable),
+          DefaultFunction: toTerm(record.DefaultFunction),
+          DisplaySymbol: record.DisplaySymbol ?? '',
+          DisplaySymbolWhere: record.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After,
+          Active: record.Active ?? true,
+        },
+        { emitEvent: false }
+      );
+      this.conditions.set([...(record.QualifyingConditions ?? [])]);
+      if (!keepCopyFrom) {
+        // Copy From keeps the user's own restrictions, as legacy does (`:3164`, `:3520`)
+        this.restrictions.set([...(record.IndicatorRestrictions ?? [])]);
+      }
+      this.defaultFunctionFilter.set(this.initialFunctionFilter(record));
+      this.applyType();
+    } finally {
+      this.patching = false;
+    }
+  }
+
+  private initialFunctionFilter(record: SmarTrackRules): DictFilter {
+    switch (record.TypeOfRule) {
+      case SmarTrackRuleType.Sum:
+        return this.functionFilterFor(record.SumVariable);
+      case SmarTrackRuleType.DaysAtRisk:
+        return this.functionFilterFor(record.DaysAtRiskVariable);
+      case SmarTrackRuleType.Count:
+        return hasTerm(record.TargetTable)
+          ? this.functionFilterFor(record.TargetTable)
+          : DictFilter.SmarTrackDefnAnyFunctions;
+      default:
+        return DictFilter.SmarTrackDefnAnyFunctions;
+    }
+  }
+
+  private rebuildGrid(array: UntypedFormArray, rows: { op?: string; term?: DictTerm }[]): void {
+    array.clear({ emitEvent: false });
+    rows.forEach((row) => array.push(this.newGridRow(row.op, toTerm(row.term)), { emitEvent: false }));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rate grids
+  // ---------------------------------------------------------------------------
+
+  /** CF-021 (flat grid, Add-only half): a new row only once the last one holds a valid term. */
+  protected canAddGridRow(array: UntypedFormArray): boolean {
+    if (this.isInquiryMode) {
+      return false;
+    }
+    const last = array.length ? array.at(array.length - 1) : null;
+    return !last || (!!last.get('term')?.value && !last.invalid && !last.pending);
+  }
+
+  protected addGridRow(array: UntypedFormArray): void {
+    if (!this.canAddGridRow(array)) {
+      return;
+    }
+    array.push(this.newGridRow());
+    this.theForm.markAsDirty();
+  }
+
+  protected removeGridRow(array: UntypedFormArray, index: number): void {
+    array.removeAt(index);
+    this.theForm.markAsDirty();
+  }
+
+  protected setGridOp(row: AbstractControl, op: string): void {
+    const control = row?.get('op');
+    if (!control || control.disabled || control.value === op) {
+      return;
+    }
+    control.setValue(op);
+    control.markAsDirty();
+    this.theForm.markAsDirty();
+  }
+
+
+  protected gridRowError(row: AbstractControl, name: 'op' | 'term', label: string): string {
+    const control = row?.get(name);
+    if (!control || control.valid || control.disabled) {
+      return '';
+    }
+    return control.touched || this.submittedInvalid
+      ? `${Utilities.validationError(control, label, true) || ''}`
+      : '';
+  }
+
+  protected bodyError(name: string, label: string): string {
+    const control = this.body(name);
+    if (!control || control.valid || control.disabled) {
+      return '';
+    }
+    return control.touched || this.submittedInvalid
+      ? `${Utilities.validationError(control, label, true) || ''}`
+      : '';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Conditions
+  // ---------------------------------------------------------------------------
+
+  protected onConditionsChange(rows: SmarTrackRulesQualifyingConditions[]): void {
+    this.conditions.set(rows ?? []);
+    this.conditionsControlSync();
+  }
+
+  protected onConditionsValidity(valid: boolean): void {
+    this.conditionsValid = valid;
+    this.conditionsControlSync();
+  }
+
+  protected onConditionsEdited(): void {
+    this.body('Conditions')?.markAsDirty();
+    this.theForm?.markAsDirty();
+  }
+
+  private conditionsControlSync(): void {
+    const control = this.body('Conditions');
+    if (control) {
+      control.setValue(this.conditions(), { emitEvent: false });
+    }
+  }
+
+  protected get conditionsError(): string {
+    return this.bodyError('Conditions', 'Conditions');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Restrictions modal
+  // ---------------------------------------------------------------------------
+
+  protected openRestrictions(): void {
+    if (!this.canEditRestrictions) {
+      return;
+    }
+    const modalRef = this.modalService.show(
+      IndicatorRestrictionsModalComponent,
+      Utilities.getModalOptions<IndicatorRestrictionsModalComponent>(
+        {
+          indicatorName: `${this.header('Name')?.value ?? ''}`,
+          restrictions: this.restrictions(),
+          functionCode: this.functionCode,
+          readOnly: this.isInquiryMode,
+        },
+        'modal-dialog-centered'
+      )
+    );
+    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
+      const value = modalRef.content?.value;
+      if (value) {
+        this.restrictions.set(value);
+        this.theForm.markAsDirty();
+        this.cd?.detectChanges();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Header tools, Settings and Summary panels
+  // ---------------------------------------------------------------------------
+
+  protected fieldLength(name: string): number {
+    return `${this.header(name)?.value ?? ''}`.length;
+  }
+
+  protected get canConfirm(): boolean {
+    return !this.isInquiryMode && !!`${this.header('Name')?.value ?? ''}`.trim();
+  }
+
+  protected get isActive(): boolean {
+    return this.body('Active')?.value === true;
+  }
+
+  protected openHelp(): void {
+    this.helpService?.loadHelpDocument(this.helpKey);
+  }
+
+  protected toggleActive(): void {
+    const control = this.body('Active');
+    if (!control || control.disabled || this.isInquiryMode) {
+      return;
+    }
+    control.setValue(!this.isActive);
+    control.markAsDirty();
+    this.theForm.markAsDirty();
+  }
+
+  protected get copiedFromName(): string {
+    return this.copied() ? `${this.body('CopyFrom')?.value?.Name ?? ''}` : '';
+  }
+
+  protected get settingsInvalid(): boolean {
+    return SETTINGS_CONTROLS.some((name) => {
+      const control = this.body(name);
+      return !!control && control.enabled && control.invalid;
+    });
+  }
+
+  protected get referenceDateError(): string {
+    const control = this.body('ReferenceDateVar');
+    if (!control || control.disabled || control.valid) {
+      return '';
+    }
+    if (control.hasError('required') && (this.settingsApplyTried() || this.submittedInvalid)) {
+      return MSG.referenceDateRequired;
+    }
+    return this.bodyError('ReferenceDateVar', 'Reference date');
+  }
+
+  protected toggleSettings(): void {
+    if (this.settingsOpen()) {
+      this.closeSettingsPanel();
+      return;
+    }
+    this.openSettings();
+  }
+
+  protected openSettings(): void {
+    if (!this.headerConfirmed() || this.settingsOpen()) {
+      return;
+    }
+    this.summaryOpen.set(false);
+    this.settingsDraft = {
+      values: Object.fromEntries(SETTINGS_CONTROLS.map((name) => [name, this.body(name)?.value])),
+      pristine: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.pristine),
+      displayWhere: this.displayWhere(),
+      restrictions: [...this.restrictions()],
+    };
+    this.settingsApplyTried.set(false);
+    this.settingsOpen.set(true);
+  }
+
+  protected applySettings(): void {
+    this.settingsApplyTried.set(true);
+    SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
+    if (this.settingsInvalid) {
+      return;
+    }
+    this.settingsDraft = null;
+    this.hideSettings();
+  }
+
+  protected cancelSettings(): void {
+    const draft = this.settingsDraft;
+    if (draft) {
+      SETTINGS_CONTROLS.forEach((name) => {
+        const control = this.body(name);
+        if (!control || control.disabled) {
+          return;
+        }
+        control.setValue(draft.values[name]);
+        if (draft.pristine.includes(name)) {
+          control.markAsPristine();
+          control.markAsUntouched();
+        }
+
+      });
+      this.displayWhere.set(draft.displayWhere);
+      this.restrictions.set(draft.restrictions);
+    }
+    this.settingsDraft = null;
+    this.hideSettings();
+  }
+
+  protected closeSettingsPanel(): void {
+    if (this.settingsInvalid) {
+      this.applySettings();
+      return;
+    }
+    this.cancelSettings();
+  }
+
+  protected toggleSummary(): void {
+    if (this.settingsOpen()) {
+      return;
+    }
+    this.summaryOpen.update((open) => !open);
+  }
+
+  protected rateSummary(array: UntypedFormArray): string[] {
+    return (array?.getRawValue() as { op: string; term: DictTerm }[])
+      .filter((row) => hasTerm(row.term))
+      .map((row, index) => `${index === 0 ? '' : `${row.op || '+'} `}${row.term.Name ?? ''}`);
+  }
+
+  private hideSettings(): void {
+    this.settingsApplyTried.set(false);
+    this.settingsOpen.set(false);
+  }
+
+  private revealSettingsIfInvalid(): void {
+    if (this.settingsInvalid && !this.settingsOpen()) {
+      this.openSettings();
+      this.settingsApplyTried.set(true);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save
+  // ---------------------------------------------------------------------------
+
+  protected override logAccessOnSave(theData: SmarTrackRules): AccessLogAction {
+    const action = this.isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    return action;
+  }
+
+  protected onSave(saveAndClose: boolean | null): void {
+    if (saveAndClose === null) {
+      return;
+    }
+    this.saveForm(saveAndClose);
+  }
+
+  public saveForm(saveAndClose: boolean = false): void {
+    if (this.isInquiryMode || this.saveInFlight()) {
+      return;
+    }
+    this.saveInFlight.set(true);
+    // Save auto-confirms an unconfirmed header (D-2), and re-runs any outstanding header check.
+    this.subSink.sink = this.confirmHeader().subscribe((headerOk) => {
+      if (!headerOk) {
+        this.saveInFlight.set(false);
+        this.beforeSave();
+        this.processInvalidSave(this.tabsEnum);
+        this.conditionBuilder()?.revealErrors();
+        this.focusInvalidField = true;
+        return;
+      }
+      void this.completeSave(saveAndClose);
+    });
+  }
+
+  private async completeSave(saveAndClose: boolean): Promise<void> {
+    const builder = this.conditionBuilder();
+    if (builder) {
+      this.conditionsValid = await builder.settled();
+      this.conditionsControlSync();
+    }
+
+    this.beforeSave();
+    if (!this.theForm.valid) {
+      this.saveInFlight.set(false);
+      this.processInvalidSave(this.tabsEnum);
+      builder?.revealErrors();
+      this.revealSettingsIfInvalid();
+      this.focusInvalidField = true;
+      return;
+    }
+    if (this.ruleType() === SmarTrackRuleType.Rate && !this.numeratorRows.controls.some((r) => hasTerm(r.get('term')?.value))) {
+      this.saveInFlight.set(false);
+      this.showOk('Indicator Definition', MSG.noNumerator, MessageIcon.warning);
+      return;
+    }
+    this.submittedInvalid = false;
+    this.persist(saveAndClose, false);
+  }
+
+  /** `SmarTrackDefnSet` handshake: CannotBeProcessed stops, NeedsConfirmation re-posts on OK. */
+  private persist(saveAndClose: boolean, confirmed: boolean): void {
+    this.saveInFlight.set(true);
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    const payload = this.buildPayload();
+    if (!confirmed) {
+      // Captured before the save resets the form: legacy `bSignificant` / `bActiveChanged` (`:3035-3042`).
+      this.saveChange = this.readSaveChange();
+    }
+
+    this.subSink.sink = this.indicatorService.indicatorDefnSet(payload, confirmed).subscribe({
+      next: (result: SmarTrackRulesSaveResponse) => {
+        this.spinner?.hide();
+        if (result?.CannotBeProcessed) {
+          this.saveInFlight.set(false);
+          if (result.ConfirmationMessage) {
+            this.showOk('Indicator Definition', result.ConfirmationMessage, MessageIcon.warning);
+          }
+          return;
+        }
+        if (result?.NeedsConfirmation) {
+          this.saveInFlight.set(false);
+          if (!result.ConfirmationMessage) {
+            this.persist(saveAndClose, true);
+            return;
+          }
+          this.askOkCancel(result.ConfirmationMessage).subscribe((ok) => {
+            if (ok) {
+              this.persist(saveAndClose, true);
+            }
+          });
+          return;
+        }
+        if (!(result?.OID > 0)) {
+          this.saveInFlight.set(false);
+          this.toastService.genericToast(
+            'Changes could not be saved',
+            'The server refused the save. Your changes are still on the form — try again.',
+            'error'
+          );
+          return;
+        }
+        this.afterSave(result, payload, saveAndClose);
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.saveInFlight.set(false);
+        this.toastService.genericToast('Changes could not be saved', 'Your changes are still on the form — try again.', 'error');
+      },
+    });
+  }
+
+  private afterSave(result: SmarTrackRulesSaveResponse, payload: SmarTrackRules, saveAndClose: boolean): void {
+    // CF-034: the Create/Modify entry is logged once the record exists, before any navigation can start.
+    const action = this.logAccessOnSave({ ...payload, OID: result.OID });
+    this.afterAccessLoggedSave(action);
+    if (action === AccessLogAction.Create && !this.AccessLogID) {
+      this.postAccessLogUpdate(action, result.OID);
+    }
+
+    // The code now belongs to the saved term; it must never be cancelled afterwards.
+    this.pendingAutoCode = '';
+    this.oid = result.OID;
+    this.isNewRecord = false;
+    this.baseRecord = { ...payload, OID: result.OID };
+    this.theData = { ...this.theData, OID: result.OID };
+    this.savedName.set(`${payload.Name ?? ''}`);
+    if (!saveAndClose) {
+      this.rewriteURL();
+    }
+    this.theForm.markAsPristine();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    this.updateMyFooter({ description: this.pageTitle() });
+
+    const finish = (): void => {
+      this.saveInFlight.set(false);
+      this.afterSuccessfulSave(true, !saveAndClose, false, null);
+      this.cd?.detectChanges();
+    };
+
+    this.promptProcessNow(payload, finish);
+  }
+
+  /** Which kind of edit this save carries. A new record, or any body field besides Active, is significant. */
+  private saveChange = { significant: true, activeChanged: false };
+
+  private readSaveChange(): { significant: boolean; activeChanged: boolean } {
+    const controls = this.bodyForm.controls;
+    const activeChanged = !!controls.Active?.dirty;
+    const significant =
+      !(this.oid > 0) || Object.keys(controls).some((name) => name !== 'Active' && !!controls[name].dirty);
+    return { significant, activeChanged };
+  }
+
+  /**
+   * Legacy `:3035-3049`: nothing is offered unless the edit was significant or Active changed; an
+   * insignificant edit of an inactive indicator offers nothing. Count / Sum / DAR then offer to process now.
+   */
+  private promptProcessNow(payload: SmarTrackRules, done: () => void): void {
+    const { significant, activeChanged } = this.saveChange;
+    const processable = [SmarTrackRuleType.Count, SmarTrackRuleType.Sum, SmarTrackRuleType.DaysAtRisk].includes(
+      payload.TypeOfRule
+    );
+    if ((!significant && !activeChanged) || (!significant && payload.Active !== true) || !processable) {
+      done();
+      return;
+    }
+    const oid = this.oid;
+    this.askYesNo(MSG.processNow(indicatorTypeLabel(payload.TypeOfRule))).subscribe((yes) => {
+      if (yes) {
+        // Fire-and-forget, outside subSink: Save & close tears the page down straight after.
+        this.indicatorService.indicatorDefnProcessNow(oid).subscribe({
+          error: () => this.toastService.genericToast('Process indicator', 'The indicator could not be queued for processing.', 'error'),
+        });
+      }
+      done();
+    });
+  }
+
+  /** Replaces `new-<Type>-<nonce>` with the saved OID, in the address bar and on the pill. */
+  private rewriteURL(): void {
+    const tree = this.router.parseUrl(this.router.url);
+    const segments = tree.root.children.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = `${this.oid}`;
+    const componentKey = `${this.moduleFunction.GetPillKey(this.functionCode, this.oid, 0, 0)}|${this.oid}`;
+    const newUrl = this.router.serializeUrl(tree);
+    this.updateMyFooter({ route: newUrl, componentKey });
+    this.location.go(newUrl);
+  }
+
+  /**
+   * The `SmarTrackRules` payload, per the task's Round-trip table (legacy `UpdateData`, `:3510-3600`).
+   * Spread over {@link baseRecord} so a Copy From source's members the form does not render survive.
+   */
+  buildPayload(): SmarTrackRules {
+    const header = this.headerForm.getRawValue();
+    const body = this.bodyForm.getRawValue();
+    const type = this.ruleType();
+    const fields = this.fields();
+    const pick = (name: string): DictTerm | null => (fields.has(name) ? toTerm(body[name]) : null);
+
+    const payload: SmarTrackRules = {
+      ...this.baseRecord,
+      OID: this.oid,
+      LockID: 0,
+      LockMessage: '',
+      TypeOfRule: type,
+      Name: `${header.Name ?? ''}`.trim(),
+      Code: `${header.Code ?? ''}`.trim(),
+      IndicatorIdentifier: `${header.Title ?? ''}`,
+      IndicatorRestrictions: this.restrictions().map((r) => ({
+        IndicatorRestrictions: toTerm(r?.IndicatorRestrictions),
+      })),
+      // D-17: SPC is out of scope — the values legacy writes for an untouched record.
+      ChartType: null,
+      TargetDirection: SPCGoodDirection.Neutral,
+      SumVariable: pick('SumVariable'),
+      DaysAtRiskVariable: pick('DaysAtRiskVariable'),
+      ReferenceDateVar: pick('ReferenceDateVar'),
+      ReferenceProviderVar: pick('ReferenceProviderVar'),
+      CrosstabulateVariable: pick('CrosstabulateVariable'),
+      DefaultFunction: pick('DefaultFunction'),
+      QualifyingConditions: fields.has('Conditions') ? [...this.conditions()] : [],
+    };
+
+    if (type === SmarTrackRuleType.Count) {
+      const monitor = body.MonitorType as SmarTrackMonitorType;
+      payload.MonitorType = monitor;
+      payload.TargetTable =
+        monitor === SmarTrackMonitorType.MonitorRegistrants
+          ? { OID: REGISTRANT_TABLE_OID }
+          : monitor === SmarTrackMonitorType.MonitorEncounters
+          ? { OID: ENCOUNTER_TABLE_OID }
+          : toTerm(body.TargetTable);
+    }
+
+    if (type === SmarTrackRuleType.Rate) {
+      const rows = (array: UntypedFormArray): { op: string; term: DictTerm }[] =>
+        (array.getRawValue() as { op: string; term: DictTerm }[])
+          .filter((r) => hasTerm(r.term))
+          .map((r) => ({ op: `${r.op ?? ''}`.trim() || '+', term: toTerm(r.term) }));
+      const numerator = rows(this.numeratorRows);
+      const denominator = rows(this.denominatorRows);
+      payload.Numerator = numerator[0]?.term ?? null;
+      payload.NumeratorOtherVars = numerator
+        .slice(1)
+        .map((r) => ({ NumeratorOtherVars: r.term, OperatorForNumOth: r.op }));
+      payload.Denominator = denominator[0]?.term ?? null;
+      payload.DenominatorOtherVars = denominator
+        .slice(1)
+        .map((r) => ({ DenominatorOtherVars: r.term, OperatorForDenOth: r.op }));
+      payload.TargetValue = `${body.TargetValue ?? ''}`;
+      payload.Factor = `${body.Factor ?? ''}`;
+      // BL-8: sent as typed; blank means 3 places in reporting. Never coerced.
+      payload.DecimalPlc = `${body.DecimalPlc ?? ''}`.trim();
+    }
+
+    const symbol = `${body.DisplaySymbol ?? ''}`.trim();
+    payload.DisplaySymbol = symbol;
+    if (symbol) {
+      payload.DisplaySymbolWhere = (body.DisplaySymbolWhere as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After;
+    } else {
+      delete payload.DisplaySymbolWhere;
+    }
+
+    if (fields.has('Active')) {
+      payload.Active = body.Active === true;
+    } else {
+      // Legacy never writes Active for a Rate or Manual indicator — omit rather than send false.
+      delete payload.Active;
+    }
+    return payload;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cancel and messages
+  // ---------------------------------------------------------------------------
+
+  protected onCancel(): void {
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+
+  private showOk(title: string, message: string, icon: MessageIcon): void {
+    this.showUserMessage(title, message, icon, [
+      { text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
+  }
+
+  /** Yes/No. `defaultNo` styles No as the primary button (legacy `MessageBoxDefaultButton.Button2`). */
+  private askYesNo(message: string, defaultNo: boolean = true): Observable<boolean> {
+    return new Observable<boolean>((subscriber) => {
+      this.showUserMessage(
+        'Midas',
+        message,
+        MessageIcon.warning,
+        [
+          {
+            text: 'Yes',
+            value: 'yes',
+            buttonType: defaultNo ? MessageButtonType.secondary : MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+          {
+            text: 'No',
+            value: 'no',
+            buttonType: defaultNo ? MessageButtonType.primary : MessageButtonType.secondary,
+            action: MessageAction.close,
+          },
+        ],
+        (value) => {
+          subscriber.next(value === 'yes');
+          subscriber.complete();
+        }
+      );
+    });
+  }
+
+  private askOkCancel(message: string): Observable<boolean> {
+    return new Observable<boolean>((subscriber) => {
+      this.showUserMessage(
+        'Indicator Definition',
+        message,
+        MessageIcon.warning,
+        [
+          // Legacy `MessageBoxDefaultButton.Button2` (`:3021`): Cancel is the default button.
+          { text: 'Cancel', value: 'cancel', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          { text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        ],
+        (value) => {
+          subscriber.next(value === 'ok');
+          subscriber.complete();
+        }
+      );
+    });
+  }
+
+  /** `showMessage` returns the service-wide `onHide`; unsubscribe on the first emission. */
+  private showUserMessage(
+    title: string,
+    message: string,
+    icon: MessageIcon,
+    buttons: ModalResponseButton[],
+    onClose?: (value: string) => void
+  ): void {
+    const onHide = this.showMessage(title, messageHtml(message), icon, buttons);
+    const subscription = onHide.subscribe(() => {
+      subscription.unsubscribe();
+      const value = `${(this.saveWarningRef?.content as { value?: string })?.value ?? ''}`;
+      onClose?.(value);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pill state
+  // ---------------------------------------------------------------------------
+
+  protected override getDataToStore(): IndicatorDefinitionStorageEntity {
+    return {
+      ruleType: this.ruleType(),
+      oid: this.oid,
+      isNewRecord: this.isNewRecord,
+      headerConfirmed: this.headerConfirmed(),
+      pendingAutoCode: this.pendingAutoCode,
+      baseRecord: this.baseRecord,
+      formValue: this.theForm?.getRawValue(),
+      conditions: this.conditions(),
+      restrictions: this.restrictions(),
+      lastName: this.lastName,
+      lastCode: this.lastCode,
+      lastTitle: this.lastTitle,
+      codeServerError: this.codeServerError,
+      titleServerError: this.titleServerError,
+    };
+  }
+
+  protected override assignDataFromStorage(stored: IndicatorDefinitionStorageEntity): void {
+    if (!stored) {
+      return;
+    }
+    if (stored.ruleType && TYPE_FIELDS[stored.ruleType]) {
+      this.ruleType.set(stored.ruleType);
+    }
+    this.oid = Number.isInteger(stored.oid) && stored.oid > 0 ? stored.oid : 0;
+    this.isNewRecord = stored.isNewRecord !== false;
+    this.theData = { ...this.theData, OID: this.oid };
+    this.pendingAutoCode = typeof stored.pendingAutoCode === 'string' ? stored.pendingAutoCode : '';
+    this.lastName = stored.lastName ?? '';
+    this.lastCode = stored.lastCode ?? '';
+    this.lastTitle = stored.lastTitle ?? '';
+    this.codeServerError = stored.codeServerError ?? '';
+    this.titleServerError = stored.titleServerError ?? '';
+    if (!this.isNewRecord) {
+      this.savedName.set(stored.baseRecord?.Name ?? '');
+    }
+
+    const value = (stored.formValue ?? {}) as { Header?: Record<string, unknown>; Body?: Record<string, unknown> };
+    const body = (value.Body ?? {}) as Record<string, unknown>;
+    this.patching = true;
+    try {
+      this.baseRecord = { ...(stored.baseRecord ?? {}) };
+      this.monitor.set((body.MonitorType as SmarTrackMonitorType) ?? null);
+      this.displayWhere.set((body.DisplaySymbolWhere as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After);
+      this.rebuildGrid(this.numeratorRows, (body.Numerator as { op: string; term: DictTerm }[]) ?? []);
+      this.rebuildGrid(this.denominatorRows, (body.Denominator as { op: string; term: DictTerm }[]) ?? []);
+      this.headerForm.patchValue(value.Header ?? {}, { emitEvent: false });
+      const rest = { ...body };
+      delete rest.Numerator;
+      delete rest.Denominator;
+      this.bodyForm.patchValue(rest, { emitEvent: false });
+      this.conditions.set(stored.conditions ?? []);
+      this.restrictions.set(stored.restrictions ?? []);
+      this.defaultFunctionFilter.set(
+        this.initialFunctionFilter({
+          TypeOfRule: this.ruleType(),
+          SumVariable: body.SumVariable as DictTerm,
+          DaysAtRiskVariable: body.DaysAtRiskVariable as DictTerm,
+          TargetTable: body.TargetTable as DictTerm,
+        })
+      );
+      this.headerConfirmed.set(stored.headerConfirmed === true);
+      this.headerSubmitted = this.headerConfirmed();
+      this.applyType();
+      this.headerForm.updateValueAndValidity({ emitEvent: false });
+    } finally {
+      this.patching = false;
+    }
+  }
+}
