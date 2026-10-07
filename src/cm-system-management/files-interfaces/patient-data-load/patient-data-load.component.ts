@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -34,7 +35,7 @@ import { PatientDataUploadModalComponent } from './upload-modal/patient-data-upl
   templateUrl: './patient-data-load.component.html',
   styleUrls: ['./patient-data-load.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientDataLoadComponent extends CleanUpComponent implements OnInit {
@@ -59,7 +60,8 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
 
   constructor(
     private systemManagerService: SystemManagerService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private spinnerService: NgxSpinnerService
   ) {
     super();
   }
@@ -68,16 +70,26 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
     this.loadInterfaces();
   }
 
+  override ngOnDestroy(): void {
+    // Guards against a stuck full-screen overlay if the tab is navigated away from mid-load.
+    this.spinnerService?.hide();
+    super.ngOnDestroy();
+  }
+
   private loadInterfaces(): void {
     this.isLoading = true;
+    // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getPatientDataInterfaces().subscribe({
       next: (interfaces) => {
         this.interfaces = interfaces ?? [];
         this.isLoading = false;
+        this.spinnerService?.hide();
       },
       error: () => {
         this.interfaces = [];
         this.isLoading = false;
+        this.spinnerService?.hide();
       },
     });
   }

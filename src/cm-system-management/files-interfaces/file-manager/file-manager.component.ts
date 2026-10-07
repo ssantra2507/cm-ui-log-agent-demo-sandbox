@@ -13,6 +13,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { MenuItem } from 'primeng/api';
 import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
 import { TableModule } from 'primeng/table';
@@ -245,7 +246,7 @@ const FILE_MANAGER_MESSAGES = {
   templateUrl: './file-manager.component.html',
   styleUrls: ['./file-manager.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class FileManagerComponent extends CleanUpComponent implements OnInit, AfterViewInit {
@@ -442,7 +443,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     private authenticationService: AuthenticationService,
     private modalService: BsModalService,
     private hostElementRef: ElementRef<HTMLElement>,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private spinnerService: NgxSpinnerService
   ) {
     super();
   }
@@ -510,15 +512,19 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
   private loadFolders(): void {
     this.foldersLoading = true;
+    // AB#1770867 (Issue 3): the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getFileManagerFolders().subscribe({
       next: (folders) => {
         this.allNodes = this.buildNodes(folders ?? []);
         this.rebuildVisibleNodes();
         this.foldersLoading = false;
+        this.spinnerService?.hide();
       },
       error: () => {
         this.showMessage(FILE_MANAGER_MESSAGES.foldersLoadFailed, MessageIcon.error);
         this.foldersLoading = false;
+        this.spinnerService?.hide();
       },
     });
   }
@@ -645,6 +651,9 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     }
 
     this.isLoading = true;
+    // AB#1770867 (Issue 3): the app-wide loading indicator (ngx-spinner / NgxSpinnerService) —
+    // replaces the bare PrimeNG `[loading]` overlay this grid used to render.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // Legacy blanks the strip at the top of LoadFiles (:1005), so a stale line does not linger over a
     // list it no longer describes.
     this.noticeMessage = '';
@@ -664,6 +673,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         this.countMessage = this.formatFileCount(fileCount);
         this.noticeMessage = notice || (list?.MaxReachedMessage ?? '');
         this.isLoading = false;
+        this.spinnerService?.hide();
 
         // No explicit pruning needed: `selectedFile` is derived by looking `selectedOID` up in the
         // fresh `files` array on every access, so a row the reload dropped simply stops matching —
@@ -1037,9 +1047,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
               this.importQueue = [];
               this.finishImportBatch();
               return;
-            case 'No':
-              this.importNext();
-              return;
             case 'YesToAll':
               this.replaceAll = true;
               this.importFile(file);
@@ -1107,8 +1114,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   }
 
   /**
-   * Legacy's `FileManagerReplace` dialog. Its four buttons and its exact sentences are reproduced;
-   * `Yes` is the accept button and `Cancel` the cancel button there, so `Yes` is primary here.
+   * Legacy's `FileManagerReplace` dialog, minus its `No` button — AB#1770867 (Issue 1): a `Design`-authority
+   * divergence from legacy's own four-button `FileManagerReplace.vb` (`:49-52, 157-188`). Legacy's `No` skips
+   * just the colliding file and continues the batch; removing it here means a collision can now only be
+   * replaced (`Yes`/`Yes to All`) or the whole remaining batch abandoned (`Cancel`) — the per-file skip is
+   * deliberately given up. `Yes` is the accept button and `Cancel` the cancel button, so `Yes` is primary here.
    *
    * `Cancel` is the only button wired to `MessageAction.close`, which leaves `MessageComponent.value`
    * as `''` (message.component.ts) — that also makes dismissing the dialog with Escape or the
@@ -1119,7 +1129,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     existingName: string,
     existingSize: string,
     existingModified: string
-  ): Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'> {
+  ): Observable<'Yes' | 'YesToAll' | 'Cancel'> {
     // Format new file size
     const newSize = `${Math.round(file.size / 1024)} KB`;
 
@@ -1152,7 +1162,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
           {
             text: 'Yes to All',
             value: 'YesToAll',
@@ -1167,14 +1176,12 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
     const ref = this.modalService.show(MessageComponent, modalOptions);
 
-    return new Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'>((subscriber) => {
+    return new Observable<'Yes' | 'YesToAll' | 'Cancel'>((subscriber) => {
       const sub = ref.onHide.subscribe(() => {
         sub.unsubscribe();
 
         const value = ref?.content?.value;
-        subscriber.next(
-          value === 'Yes' || value === 'YesToAll' || value === 'No' ? (value as 'Yes' | 'YesToAll' | 'No') : 'Cancel'
-        );
+        subscriber.next(value === 'Yes' || value === 'YesToAll' ? (value as 'Yes' | 'YesToAll') : 'Cancel');
         subscriber.complete();
       });
     });
@@ -1450,6 +1457,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   }
 
   override ngOnDestroy(): void {
+    // Guards against a stuck full-screen overlay if the tab is navigated away from mid-load.
+    this.spinnerService?.hide();
     // The preview holds a blob URL; without this the object stays alive for the page's lifetime.
     this.setPreviewUrl(null);
     super.ngOnDestroy();
