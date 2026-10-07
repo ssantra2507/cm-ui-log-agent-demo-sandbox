@@ -27,6 +27,7 @@ import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { SortColumnDirection } from 'projects/cm-midas-api/model/sortColumnDirection';
 import { Dictionaries } from 'src/cm-core/classes/dictionaries';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { ReporTrackLinkInfo } from 'projects/cm-midas-api/model/reporTrackLinkInfo';
 import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
@@ -84,6 +85,11 @@ export interface ReportDefinitionCompileRequest {
   Delimiter?: string;
   /** The answer to the Cartesian prompt; omitted until asked. */
   CartesianConfirmed?: boolean;
+  /**
+   * Answers to the definition's "Ask when running" criteria, keyed by the criterion OIDs in `Report` — the same
+   * shape User Report Processing sends to `compilereport`. Omitted when the definition asks nothing.
+   */
+  SelectionCriteria?: { Parameters: ReporTrackReportParameter[] };
 }
 
 /** E9 outcome — `ReporTrackReportStartResult`. */
