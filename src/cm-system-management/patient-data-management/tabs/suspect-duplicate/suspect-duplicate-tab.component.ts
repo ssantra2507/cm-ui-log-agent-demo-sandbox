@@ -19,7 +19,6 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { take } from 'rxjs/operators';
 
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
-import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -162,7 +161,7 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './suspect-duplicate-tab.component.html',
   styleUrls: ['./suspect-duplicate-tab.component.scss'],
-  imports: [CommonModule, CmCoreModule, TooltipModule],
+  imports: [CommonModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDuplicateState> implements OnInit {

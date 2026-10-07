@@ -35,6 +35,7 @@ import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
+import { SuspectDuplicateDataService } from 'src/cm-services/system-management/suspect-duplicate.service';
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
 import {
@@ -70,6 +71,7 @@ describe('PatientDataManagementComponent', () => {
   let encMerge: jasmine.SpyObj<EncMergeDataService>;
   let recordDelete: jasmine.SpyObj<RecordDeleteDataService>;
   let patMerge: jasmine.SpyObj<PatMergeDataService>;
+  let suspectDuplicate: jasmine.SpyObj<SuspectDuplicateDataService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
   let functionCode = MidasFunctions.MVENC;
 
@@ -257,6 +259,17 @@ describe('PatientDataManagementComponent', () => {
     patMerge.mergePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
     patMerge.releaseLock.and.returnValue(of(true));
 
+    // Only the shell's own eager `inject(SuspectDuplicateDataService)` field needs this to resolve —
+    // the tab's template is never rendered here (see the class doc above), so no return value is wired.
+    suspectDuplicate = jasmine.createSpyObj('SuspectDuplicateDataService', [
+      'getQueue',
+      'navigate',
+      'resolveOIDs',
+      'processRequests',
+      'releaseLock',
+    ]);
+    suspectDuplicate.releaseLock.and.returnValue(of(true));
+
     toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast', 'successToast']);
 
     const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
@@ -319,6 +332,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: EncMergeDataService, useValue: encMerge },
         { provide: RecordDeleteDataService, useValue: recordDelete },
         { provide: PatMergeDataService, useValue: patMerge },
+        { provide: SuspectDuplicateDataService, useValue: suspectDuplicate },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
