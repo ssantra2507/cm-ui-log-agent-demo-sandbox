@@ -1042,21 +1042,25 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * after a pill switch restores the row) re-derives it via `_updateTouched` as "is any child
    * touched" — and with only the group marked that answer is `false`, which silently dropped both
    * `Required` messages after a failed save once the user switched pills and came back.
+   *
+   * Walks the whole row rather than naming the controls, so a control added to the row later is
+   * covered without touching this. Valid controls are left alone, so the reveal never splashes
+   * anything onto them.
    */
   private revealInvalidRows(): void {
-    this.fieldsTab?.controls?.forEach((row) => {
-      const criteria = row.get('Criteria');
-      const responseType = row.get('ResponseValidation')?.get('Name');
-      if (criteria?.invalid || responseType?.invalid) {
-        if (criteria?.invalid) {
-          criteria.markAsTouched();
-        }
-        if (responseType?.invalid) {
-          responseType.markAsTouched();
-        }
-        row.markAsTouched();
-      }
-    });
+    this.fieldsTab?.controls?.forEach((row) => this.markInvalidLeavesTouched(row));
+  }
+
+  /** Marks every invalid leaf under `control` as touched; `markAsTouched` carries it up to the row. */
+  private markInvalidLeavesTouched(control: AbstractControl): void {
+    if (!control?.invalid) {
+      return;
+    }
+    if (control instanceof FormGroup || control instanceof FormArray) {
+      Object.values(control.controls).forEach((child) => this.markInvalidLeavesTouched(child));
+      return;
+    }
+    control.markAsTouched();
   }
 
   /**

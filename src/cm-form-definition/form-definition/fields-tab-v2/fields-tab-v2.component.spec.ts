@@ -3140,6 +3140,20 @@ describe('FieldsTabV2Component', () => {
       expect(row.touched).toBeTrue();
       expect(component.isFieldNameTouched(row)).toBeTrue();
     });
+
+    it('marks any invalid descendant, not only Criteria and the response type', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      // Stands in for a field added to the row later, nested so the walk has to recurse.
+      row.addControl('Extra', new FormGroup({ Value: new FormControl('', Validators.required) }));
+
+      component.markInvalidRowsAsTouched();
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.get('Extra')?.get('Value')?.touched).toBeTrue();
+      expect(row.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
+    });
   });
 
   /**
