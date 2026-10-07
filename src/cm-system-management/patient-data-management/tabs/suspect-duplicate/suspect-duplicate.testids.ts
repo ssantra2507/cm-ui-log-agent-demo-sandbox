@@ -37,6 +37,8 @@ export const SuspectDuplicateTestIds = {
   patientCardName: 'suspect-duplicate-patient-card-name',
   patientViewLink: 'suspect-duplicate-patient-view-link',
   patientMergeKeepLink: 'suspect-duplicate-patient-merge-keep-link',
+  /** Replaces `patientMergeKeepLink` once a decision is queued; resets it back to no-decision. */
+  patientChangeLink: 'suspect-duplicate-patient-change-link',
 
   /** The suspected-duplicate card (right). */
   duplicateCard: 'suspect-duplicate-duplicate-card',
@@ -45,6 +47,8 @@ export const SuspectDuplicateTestIds = {
   duplicateViewLink: 'suspect-duplicate-duplicate-view-link',
   duplicateMergeKeepLink: 'suspect-duplicate-duplicate-merge-keep-link',
   markDifferentLink: 'suspect-duplicate-mark-different-link',
+  /** Replaces both `duplicateMergeKeepLink` and `markDifferentLink` once a decision is queued. */
+  duplicateChangeLink: 'suspect-duplicate-duplicate-change-link',
 
   /** The within-patient candidate pager — legacy's `btnPrevDup` / `btnNextDup`, client-side only. */
   duplicatePager: 'suspect-duplicate-duplicate-pager',
@@ -62,11 +66,6 @@ export const SuspectDuplicateTestIds = {
   matchRule: 'suspect-duplicate-match-rule',
   /** The `*Item is different` footnote beside it. */
   differsLegend: 'suspect-duplicate-differs-legend',
-
-  /** The standing "Merge Requested: …" / "Patient not duplicate…" banner for the current patient. */
-  queuedBanner: 'suspect-duplicate-queued-banner',
-  /** Legacy's `btnRmvReq` — drops the queued decision for the displayed patient. */
-  cancelRequestLink: 'suspect-duplicate-cancel-request-link',
 
   /** Queue-lock refusal bar (CF-024) — never a silent degrade. */
   lockBar: 'suspect-duplicate-lock-bar',

@@ -326,8 +326,7 @@ export class PatientDataManagementComponent
    * one tab from bleeding into another now that two tabs can open the shared wrapper.
    */
   readonly showEncFacilityChangeSidebar = computed(
-    () =>
-      this.encFacilityChangePanelOpen() && this.isTabActive(PatientDataManagementTabId.ChangeEncounterFacility)
+    () => this.encFacilityChangePanelOpen() && this.isTabActive(PatientDataManagementTabId.ChangeEncounterFacility)
   );
 
   /** True when the shared sidebar wrapper should be docked open. */
@@ -360,7 +359,7 @@ export class PatientDataManagementComponent
   readonly suspectDuplicateFooterLabels = computed(() => {
     const count = this.suspectDuplicatePendingCount();
     return {
-      cancel: 'Exit review',
+      cancel: 'Cancel',
       save: 'Clear All Requests',
       saveClose: count > 0 ? `Process Requests (${count})` : 'Process Requests',
       close: 'Close',
@@ -849,7 +848,12 @@ export class PatientDataManagementComponent
       MessageIcon.warning,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-        { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        {
+          text: 'Discard Changes',
+          value: 'Discard',
+          buttonType: MessageButtonType.secondary,
+          action: MessageAction.save,
+        },
       ]
     );
     let confirmSubscription: Subscription | undefined;
@@ -880,7 +884,8 @@ export class PatientDataManagementComponent
    */
   private setTabAccess(): void {
     const accessible = this.allTabs.filter(
-      (tab) => !tab.functionCode || this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
+      (tab) =>
+        !tab.functionCode || this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
     );
     this.accessibleTabs = accessible;
 
@@ -1512,9 +1517,7 @@ export class PatientDataManagementComponent
   onSuspectDuplicateStateChange(state: SuspectDuplicateState): void {
     this.suspectDuplicateState = state;
     this.theData = { ...(this.theData ?? { OID: 0 }), suspectDuplicate: state };
-    this.suspectDuplicatePendingCount.set(
-      (state?.pendingMerge?.length ?? 0) + (state?.pendingRemove?.length ?? 0)
-    );
+    this.suspectDuplicatePendingCount.set((state?.pendingMerge?.length ?? 0) + (state?.pendingRemove?.length ?? 0));
 
     this.isDirty = this.computeIsDirty();
     this.setFormStatus();
@@ -1610,9 +1613,7 @@ export class PatientDataManagementComponent
    */
   private isEncFacilityChangePending(): boolean {
     const state = this.encFacilityChangeState;
-    return (
-      (state?.selectedEncounterOID ?? 0) > 0 && (state?.newFacilityOID ?? 0) > 0 && (state?.lockId ?? 0) > 0
-    );
+    return (state?.selectedEncounterOID ?? 0) > 0 && (state?.newFacilityOID ?? 0) > 0 && (state?.lockId ?? 0) > 0;
   }
 
   /**
@@ -1678,7 +1679,10 @@ export class PatientDataManagementComponent
     }
     // `patientOID` is derived from `duplicateEncounterOID` and never picked directly (D-2) — checking the
     // encounter OIDs themselves is the direct "has the user picked something" signal.
-    if ((this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 || (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0) {
+    if (
+      (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
+      (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0
+    ) {
       names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
     }
     // Record Delete is deliberately NOT included here: this method's one consumer today
@@ -1692,7 +1696,8 @@ export class PatientDataManagementComponent
     // method directly (see that method's own doc comment).
 
     const unchanged =
-      names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
+      names.length === this.cachedActiveTabNames.length &&
+      names.every((name, i) => name === this.cachedActiveTabNames[i]);
     if (!unchanged) {
       this.cachedActiveTabNames = names;
     }

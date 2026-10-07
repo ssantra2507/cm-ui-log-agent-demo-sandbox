@@ -186,27 +186,6 @@
     layout instead of replacing it. The per-pair actions below are still individually gated on
     `hasPair()` (already false while locked) so nothing clickable does something meaningless.
   -->
-  <!-- ── The standing queued-decision banner — legacy's `lblReqs` ──────────── -->
-  @if (queuedBanner()) {
-      <div
-        class="queued-banner"
-        [class.queued-banner--merge]="queuedBannerIsMerge()"
-        [class.queued-banner--remove]="!queuedBannerIsMerge()"
-        [attr.data-testid]="testIds.queuedBanner"
-      >
-        <span class="queued-banner-text">{{ queuedBanner() }}</span>
-        <!-- Legacy's `btnRmvReq` — drops this patient's queued decision. -->
-        <sympl-tertiary-button
-          type="button"
-          size="xs"
-          text="Cancel this request"
-          [disabled]="isInquiry"
-          (click)="cancelQueuedRequest()"
-          [attr.data-testid]="testIds.cancelRequestLink"
-        ></sympl-tertiary-button>
-      </div>
-    }
-
     <div class="comparison-columns">
       <!-- ── Selected patient card ──────────────────────────────────────────── -->
       <div class="comparison-column">
@@ -270,19 +249,36 @@
                 with the other card (divergence D-1): the direction comes from which card was clicked,
                 not from a directional button.
 
-                Deliberately NOT disabled when a request is already queued (legacy disables it):
-                the handler explains the refusal instead, so the user is never left clicking something
-                that silently does nothing (CF-001 in selection-prerequisite form).
+                Disabled while ANY decision is already queued for this patient — matching legacy's own
+                disable behaviour (and the UX prototype's identical pattern) rather than the earlier
+                "leave it clickable, let the handler explain the refusal" divergence: once a side has
+                a queued decision, this screen is for reviewing/reversing THAT decision (the own-side
+                badge + Change below), not for queuing a conflicting one from the other side.
               -->
-              <sympl-tertiary-button
-                type="button"
-                size="xs"
-                text="Merge keeping this record"
-                class="card-action-link"
-                [disabled]="isInquiry || !hasPair()"
-                (click)="queueMergeKeepingPatient()"
-                [attr.data-testid]="testIds.patientMergeKeepLink"
-              ></sympl-tertiary-button>
+              @if (hasPatientSideDecision()) {
+                <div class="card-queued-row">
+                  <span class="card-queued-badge card-queued-badge--merge">Queued: Merge keeping this record</span>
+                  <!-- Resets this card's queued decision back to its default (no decision) state. -->
+                  <sympl-tertiary-button
+                    type="button"
+                    size="xs"
+                    text="Change"
+                    [disabled]="isInquiry"
+                    (click)="cancelQueuedRequest()"
+                    [attr.data-testid]="testIds.patientChangeLink"
+                  ></sympl-tertiary-button>
+                </div>
+              } @else {
+                <sympl-tertiary-button
+                  type="button"
+                  size="xs"
+                  text="Merge keeping this record"
+                  class="card-action-link"
+                  [disabled]="isInquiry || !hasPair() || hasQueuedRequestForPatient()"
+                  (click)="queueMergeKeepingPatient()"
+                  [attr.data-testid]="testIds.patientMergeKeepLink"
+                ></sympl-tertiary-button>
+              }
             </div>
           </div>
         </div>
@@ -369,30 +365,52 @@
             <sympl-separator class="mt-2" type="horizontal"></sympl-separator>
 
             <div class="card-actions">
-              <!-- Keeps the suspected duplicate, retires the selected patient — `MergeOption: "right"`. -->
-              <sympl-tertiary-button
-                type="button"
-                size="xs"
-                text="Merge keeping this record"
-                class="card-action-link"
-                [disabled]="isInquiry || !hasPair()"
-                (click)="queueMergeKeepingDuplicate()"
-                [attr.data-testid]="testIds.duplicateMergeKeepLink"
-              ></sympl-tertiary-button>
+              @if (hasDuplicateSideDecision()) {
+                <div class="card-queued-row">
+                  <span
+                    class="card-queued-badge"
+                    [class.card-queued-badge--merge]="queuedBannerIsMerge()"
+                    [class.card-queued-badge--remove]="!queuedBannerIsMerge()"
+                  >{{ queuedBannerIsMerge() ? 'Queued: Merge keeping this record' : 'Queued: Mark as Different' }}</span>
+                  <!-- Resets this card's queued decision (either merge-right or mark-as-different)
+                       back to its default (no decision) state. -->
+                  <sympl-tertiary-button
+                    type="button"
+                    size="xs"
+                    text="Change"
+                    [disabled]="isInquiry"
+                    (click)="cancelQueuedRequest()"
+                    [attr.data-testid]="testIds.duplicateChangeLink"
+                  ></sympl-tertiary-button>
+                </div>
+              } @else {
+                <!-- Keeps the suspected duplicate, retires the selected patient — `MergeOption: "right"`.
+                     Disabled while any decision is queued for this patient — see patient card's own
+                     comment on this same divergence-reversal. -->
+                <sympl-tertiary-button
+                  type="button"
+                  size="xs"
+                  text="Merge keeping this record"
+                  class="card-action-link"
+                  [disabled]="isInquiry || !hasPair() || hasQueuedRequestForPatient()"
+                  (click)="queueMergeKeepingDuplicate()"
+                  [attr.data-testid]="testIds.duplicateMergeKeepLink"
+                ></sympl-tertiary-button>
 
-              <!--
-                "Mark as Different" lives on this card only, and raises NO confirmation — matching
-                legacy, which confirms a merge but not this. That asymmetry is real and deliberate.
-              -->
-              <sympl-tertiary-button
-                type="button"
-                size="xs"
-                text="Mark as Different"
-                class="card-action-link"
-                [disabled]="isInquiry || !hasPair()"
-                (click)="queueMarkAsDifferent()"
-                [attr.data-testid]="testIds.markDifferentLink"
-              ></sympl-tertiary-button>
+                <!--
+                  "Mark as Different" lives on this card only, and raises NO confirmation — matching
+                  legacy, which confirms a merge but not this. That asymmetry is real and deliberate.
+                -->
+                <sympl-tertiary-button
+                  type="button"
+                  size="xs"
+                  text="Mark as Different"
+                  class="card-action-link"
+                  [disabled]="isInquiry || !hasPair() || hasQueuedRequestForPatient()"
+                  (click)="queueMarkAsDifferent()"
+                  [attr.data-testid]="testIds.markDifferentLink"
+                ></sympl-tertiary-button>
+              }
             </div>
           </div>
         </div>
