@@ -618,7 +618,7 @@ describe('DictLookupComponent', () => {
       component.onRowSelect({ originalEvent: { ctrlKey: true, shiftKey: false, type: 'click' }, data: synonym });
 
       expect(component.lookupGrid.selection).toEqual([term]);
-      expect(component.selectedRows).toEqual([term]);
+      expect((component as any).selectedRows).toEqual([term]);
       expect(Object.keys(component.lookupGrid.selectionKeys)).toEqual(['0']);
     });
   });
