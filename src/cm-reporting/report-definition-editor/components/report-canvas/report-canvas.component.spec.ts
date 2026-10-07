@@ -463,6 +463,23 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
         expect(plain['text-align']).toBe('left');
       });
 
+      it('cardStyle includes font-family and font-size when set on the item, omits them when absent', () => {
+        // When Font and FontSize are set, they override the Alloy canvas-type SCSS fallback
+        const withFont = component.cardStyle({ Font: 'Times New Roman', FontSize: 14 });
+        expect(withFont['font-family']).toBe('Times New Roman');
+        expect(withFont['font-size']).toBe('14pt');
+
+        // When Font/FontSize are absent the keys must not appear (SCSS mixin provides the fallback)
+        const noFont = component.cardStyle({});
+        expect('font-family' in noFont).toBeFalse();
+        expect('font-size' in noFont).toBeFalse();
+
+        // FontSize of 0 is treated as absent (avoids '0pt' overriding the Alloy default)
+        const zeroSize = component.cardStyle({ Font: 'Arial', FontSize: 0 });
+        expect(zeroSize['font-family']).toBe('Arial');
+        expect('font-size' in zeroSize).toBeFalse();
+      });
+
       it('cardHeight follows the font size, defaulting to 10pt', () => {
         expect(component.cardHeight({ FontSize: 10 })).toBe(Math.round((10 * 96) / 72) * 1.7);
         expect(component.cardHeight({})).toBe(component.cardHeight({ FontSize: 10 }));
