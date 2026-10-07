@@ -66,7 +66,18 @@ const PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS: {
       // taken later — by the row selection — which makes this shell the only place contention can be
       // detected and surfaced (it does so from its own GET's `LockMessage`, CF-024).
       shell: 'PatientDataManagement',
-      codes: [MidasFunctions.CFAC, MidasFunctions.MVENC, MidasFunctions.MG, MidasFunctions.MGENC, MidasFunctions.PTDEL],
+      //
+      // SDUP (Suspected Duplicate, 18.29) belongs here for the same reason CFAC and MVENC do: a
+      // `FeatureLevel.System` shell with no record OID at page load, whose own lockable record (here the
+      // whole review queue) is locked by its own GET and surfaced from that GET's `LockMessage`.
+      codes: [
+        MidasFunctions.CFAC,
+        MidasFunctions.MVENC,
+        MidasFunctions.MG,
+        MidasFunctions.MGENC,
+        MidasFunctions.PTDEL,
+        MidasFunctions.SDUP,
+      ],
       mountedRoutePrefix: '/patient-data-management',
       skipPreNavigationLockCheck: true,
     },
