@@ -1027,26 +1027,4 @@ describe('DictionaryComponent', () => {
       expect(callArgs.dictSearchBy).toBe('Description');
     });
   });
-
-  describe('modal ignoreBackdropClick', () => {
-    const openAndGetOptions = (): any => {
-      const modalService = TestBed.inject(BsModalService);
-      spyOn(modalService, 'show').and.returnValue({ content: {}, onHide: new Subject<void>().asObservable() } as any);
-      component.openDictionarySearch();
-      return (modalService.show as jasmine.Spy).calls.mostRecent().args[1];
-    };
-
-    it('should keep the default backdrop behaviour when not opted in', () => {
-      const options = openAndGetOptions();
-      expect(options.ignoreBackdropClick).toBe(false);
-      expect(options.backdrop).toBe(false);
-    });
-
-    it('should use a static, tinted backdrop when opted in', () => {
-      component.ignoreBackdropClick = true;
-      const options = openAndGetOptions();
-      expect(options.ignoreBackdropClick).toBe(true);
-      expect(options.backdrop).toBe('static');
-    });
-  });
 });

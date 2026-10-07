@@ -112,7 +112,6 @@
             [fieldLabelText]="renderField.field?.Label"
             [formControl]="control(renderField)"
             [readonly]="isInquiry || renderField.field?.ReadOnly"
-            [ignoreBackdropClick]="true"
             container="body"
           ></cm-dictionary>
           }
@@ -137,7 +136,6 @@
               [fieldLabelText]="renderField.field?.Label"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
               [loadfromform]="true"
-              [ignoreBackdropClick]="true"
             ></cm-dictionarymultr>
           </div>
           @if (multiRowError(renderField)) {
@@ -392,7 +390,6 @@
                 [readonly]="isInquiry || renderField.field?.ReadOnly"
                 [cmclass]="gridCellShowsError(row, itemKey.key) ? 'form-icon-field-invalid' : null"
                 [filterParameter]="gridCellFilterParameter(renderField, row, itemKey)"
-                [ignoreBackdropClick]="true"
                 container="body"></cm-dictionary>
               } @else if (itemKey.kind === 'date') {
               <cm-date [id]="renderField.key + '-' + i + '-' + itemKey.key"

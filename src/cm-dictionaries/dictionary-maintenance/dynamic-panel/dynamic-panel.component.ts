@@ -55,6 +55,23 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   return map.has(id) ? map : map.set(id, key);
 }, new Map<string, string>());
 
+/** Tinted backdrop that ignores clicks — `Utilities.getModalOptions(…, false)` turns the backdrop off. */
+const STATIC_BACKDROP = { backdrop: 'static' as const, ignoreBackdropClick: true };
+
+/**
+ * withStaticLookupBackdrop wraps a `BsModalService` so every dictionary lookup (`DictLookupComponent`)
+ * shown through it gets `STATIC_BACKDROP` and only closes through its own Done / Cancel / X. Every other
+ * member — and every other modal — passes straight through to the wrapped service, so its modal stack,
+ * backdrop count and body class stay the app's one shared state.
+ */
+export function withStaticLookupBackdrop(modalService: BsModalService): BsModalService {
+  const show: BsModalService['show'] = (content, config) =>
+    modalService.show(content, content === DictLookupComponent ? { ...config, ...STATIC_BACKDROP } : config);
+  return new Proxy(modalService, {
+    get: (target, prop) => (prop === 'show' ? show : Reflect.get(target, prop)),
+  });
+}
+
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
  * 640x394 scrollable panel built at runtime from the server's BaseField array.
@@ -76,6 +93,15 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The `cm-dictionary` / `cm-dictionarymultr` lookups rendered here resolve `BsModalService` from this
+  // element injector, so their magnifier modals get the static backdrop without touching the shared
+  // controls (every other screen keeps dismiss-on-click).
+  providers: [
+    {
+      provide: BsModalService,
+      useFactory: () => withStaticLookupBackdrop(inject(BsModalService, { skipSelf: true })),
+    },
+  ],
 })
 export class DynamicPanelComponent {
   private readonly validators = inject(CMValidators);
@@ -597,10 +623,7 @@ export class DynamicPanelComponent {
         'dictionary-lookup-modal',
         false
       ),
-      // `getModalOptions(…, false)` turns the backdrop off with the animation; 'static' brings the tint
-      // back and, like `ignoreBackdropClick`, keeps a click outside from closing it.
-      backdrop: 'static' as const,
-      ignoreBackdropClick: true,
+      ...STATIC_BACKDROP,
     };
     const modalRef = this.modalService.show(DictLookupComponent, modalOptions);
     modalRef.onHide.pipe(take(1)).subscribe(() => {

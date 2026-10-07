@@ -69,11 +69,6 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    *  server-searched dictionary control that need the same precedence. */
   @Input() public preferDisplayValue = false;
 
-  /** when true, the lookup modal opened from the magnifier gets a tinted static backdrop and ignores clicks
-   *  outside it, so it only closes through its own Done / Cancel / X. Opt-in — every other consumer keeps
-   *  the default (no backdrop, dismiss-on-click). */
-  @Input() public ignoreBackdropClick = false;
-
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
 

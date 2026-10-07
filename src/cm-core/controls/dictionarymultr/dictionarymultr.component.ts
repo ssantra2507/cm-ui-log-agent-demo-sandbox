@@ -631,28 +631,25 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
     const initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
-    const modalOptions = {
-      ...Utilities.getModalOptions<DictLookupComponent>(
-        {
-          dictionary: this.dictionaryList[this.dictionary],
-          lookuptitle: this.lookuptitle,
-          seedValue: mySeed,
-          selectionMode: index === this.fa.length - 1 ? 'multiple' : 'single',
-          ignoreList: this.generateIgnoreList(this.fa, index),
-          searchSelectors: ['Code', 'Description'],
-          dictSearchBy: initialSearchBy,
-          addlParams: this.addPayerAndContext({}),
-          fieldLabelText: this.fieldLabelText,
-          filter,
-          filterParameter,
-          addToDictionary: this.enableAddToDictionary,
-          functionCode: this.functionCode,
-        },
-        'dictionary-lookup-modal',
-        false
-      ),
-      ...(this.ignoreBackdropClick ? { backdrop: 'static' as const, ignoreBackdropClick: true } : {}),
-    };
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: this.dictionaryList[this.dictionary],
+        lookuptitle: this.lookuptitle,
+        seedValue: mySeed,
+        selectionMode: index === this.fa.length - 1 ? 'multiple' : 'single',
+        ignoreList: this.generateIgnoreList(this.fa, index),
+        searchSelectors: ['Code', 'Description'],
+        dictSearchBy: initialSearchBy,
+        addlParams: this.addPayerAndContext({}),
+        fieldLabelText: this.fieldLabelText,
+        filter,
+        filterParameter,
+        addToDictionary: this.enableAddToDictionary,
+        functionCode: this.functionCode,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
     const openedModalRef = this.bsModalRef;
