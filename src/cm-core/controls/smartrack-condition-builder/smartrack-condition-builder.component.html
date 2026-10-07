@@ -1,52 +1,55 @@
 <div class="st-builder">
-  <div class="st-builder-toolbar">
-    <span class="st-builder-logic-label">Logic</span>
-    <sympl-radio-group
-      inline="true"
-      [options]="logicOptions"
-      [value]="shownLogic()"
-      [attr.disabled]="logicDisabled() ? true : null"
-      [attr.data-testid]="testIds.logicMode"
-      (symplvalue)="onLogicChange($event)"
-    ></sympl-radio-group>
-    <sympl-secondary-button
-      size="sm"
-      type="button"
-      text="Edit..."
-      [attr.disabled]="logicDisabled() || isCustom() ? true : null"
-      [attr.data-testid]="testIds.editLogicBtn"
-      (click)="editLogic()"
-    ></sympl-secondary-button>
-    <span class="st-builder-spacer"></span>
-    @if (!readOnly()) {
+  @if (showToolbar()) {
+    <div class="st-builder-toolbar">
+      <span class="st-builder-logic-label">Logic</span>
+      <sympl-radio-group
+        inline="true"
+        [options]="logicOptions"
+        [value]="shownLogic()"
+        [attr.disabled]="logicDisabled() ? true : null"
+        [attr.data-testid]="testIds.logicMode"
+        (symplvalue)="onLogicChange($event)"
+      ></sympl-radio-group>
       <sympl-secondary-button
         size="sm"
         type="button"
-        text="Add condition"
-        icon="si-plus-circle"
-        [attr.disabled]="canAddCondition() ? null : true"
-        [attr.data-testid]="testIds.addConditionBtn"
-        (click)="addCondition()"
+        text="Edit..."
+        [attr.disabled]="logicDisabled() || isCustom() ? true : null"
+        [attr.data-testid]="testIds.editLogicBtn"
+        (click)="editLogic()"
       ></sympl-secondary-button>
-      @if (isCustom()) {
+      <span class="st-builder-spacer"></span>
+      @if (!readOnly() && showActions()) {
         <sympl-secondary-button
           size="sm"
           type="button"
-          text="Add group"
+          text="Add condition"
           icon="si-plus-circle"
-          [attr.data-testid]="testIds.addGroupBtn"
-          (click)="addGroup()"
+          [attr.disabled]="canAddCondition() ? null : true"
+          [attr.data-testid]="testIds.addConditionBtn"
+          (click)="addCondition()"
         ></sympl-secondary-button>
+        @if (isCustom()) {
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            text="Add group"
+            icon="si-plus-circle"
+            [attr.data-testid]="testIds.addGroupBtn"
+            (click)="addGroup()"
+          ></sympl-secondary-button>
+        }
       }
-    }
-  </div>
+    </div>
+  }
 
   @if (root(); as rootNode) {
     @if (count() === 0 && !isCustom()) {
       <div class="st-builder-empty" [attr.data-testid]="testIds.emptyState">
-        No conditions defined. Use Add condition to define who this indicator counts.
+        <ng-content select="[stEmptyState]">No conditions defined. Use Add condition to add one.</ng-content>
       </div>
     }
+
     <cm-logic-tree
       [group]="rootNode"
       [readOnly]="readOnly()"

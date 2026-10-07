@@ -352,3 +352,44 @@ export const nextGroupName = (existing: string[]): string => {
   }
   return `Group Condition ${n}`;
 };
+
+const operatorWord = (op: string): string => (normalizeOperator(op) === ST_OR ? 'OR' : 'AND');
+
+const valueText = (row: SmarTrackRulesQualifyingConditions, e: StValueEntry): string => {
+  if (row?.ElapsedCombo) {
+    const days = `${e?.days ?? ''}`.trim();
+    const hours = `${e?.hours ?? ''}`.trim();
+    return [e?.attr ?? '', days ? `${days}d` : '', hours ? `${hours}h` : ''].filter((p) => !!p).join(' ');
+  }
+  if (row?.ConditionType === SmarTrackVariableType.Dictionary) {
+    return e?.term?.Name ?? '';
+  }
+  return `${e?.text ?? ''}`.trim();
+};
+
+const describeLeaf = (leaf: StLeafData): string => {
+  const field = leaf.row?.Variable?.Name || 'Unnamed field';
+  const not = leaf.not ? 'NOT ' : '';
+  if (leaf.mode === 'missing') {
+    return `${not}${field} is not entered`;
+  }
+  const values = (leaf.values ?? []).filter((v) => !isEmptyEntry(leaf.row, v)).map((v) => valueText(leaf.row, v));
+  const verb = leaf.mode === 'not' ? 'does not have value' : isLikeRow(leaf.row) ? 'is like' : 'has value';
+  if (!values.length) {
+    return `${not}${field} ${verb}`;
+  }
+  return `${not}${field} ${verb} ${values.join(leaf.mode === 'not' ? ' nor ' : ' or ')}`;
+};
+
+export const describeTree = (tree: StTreeData): string[] => {
+
+  const rootOp = operatorWord(tree?.operator);
+  return (tree?.items ?? []).map((item, index) => {
+    const lead = index === 0 ? 'If' : rootOp;
+    if (item.kind === 'condition') {
+      return `${lead} ${describeLeaf(item)}`;
+    }
+    const inner = item.members.map((m) => describeLeaf(m)).join(` ${operatorWord(item.operator)} `);
+    return `${lead} ${item.not ? 'NOT ' : ''}(${inner || item.name})`;
+  });
+};

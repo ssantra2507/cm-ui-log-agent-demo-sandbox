@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import {
@@ -49,13 +50,15 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { describeTree, fromFlat } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
+import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
 import {
   SMARTRACK_CONDITION_SOURCE,
   SmarTrackConditionSource,
 } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-source';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
-import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { FormFooterComponent, SidePanelComponent } from 'src/cm-core/layout/public_api';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -95,6 +98,7 @@ const MSG = {
   noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
   per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
+  referenceDateRequired: 'Reference date is required before this panel can be closed.',
   noConditions: 'At least one condition is required.',
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
@@ -132,6 +136,27 @@ const COPY_FROM_PARAM: Record<string, string> = {
   [SmarTrackRuleType.Sum]: '3',
   [SmarTrackRuleType.DaysAtRisk]: '7',
 };
+
+const MONITOR_HELP: Record<string, string> = {
+  [SmarTrackMonitorType.MonitorRegistrants]: 'Evaluates once per patient — de-duplicates automatically.',
+  [SmarTrackMonitorType.MonitorEncounters]: 'Evaluates once per visit — de-duplicates automatically.',
+  [SmarTrackMonitorType.MonitorModule]: 'Evaluates each event or form entry in the selected module.',
+  [SmarTrackMonitorType.MonitorMultiple]: 'Evaluates each value in a multi-select field within the selected module.',
+};
+const MONITOR_REQUIRED_HELP = 'Required — determines how qualifying records are counted.';
+
+const SETTINGS_CONTROLS = [
+  'DefaultFunction', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable', 'DisplaySymbol',
+  'DisplaySymbolWhere',
+];
+
+interface SettingsDraft {
+  values: Record<string, unknown>;
+  pristine: string[];
+  displayWhere: SmarTrackDisplayWhere;
+
+  restrictions: SmarTrackRulesIndicatorRestrictions[];
+}
 
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
@@ -195,8 +220,8 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
     AlloyFormsModule,
     NgxSpinnerModule,
     CmCoreModule,
-    FormHeaderComponent,
     FormFooterComponent,
+    SidePanelComponent,
     SelectFirstInvalidDirective,
     SmartrackConditionBuilderComponent,
   ],
@@ -245,6 +270,9 @@ export class IndicatorDefinitionEditorComponent
   protected readonly restrictions = signal<SmarTrackRulesIndicatorRestrictions[]>([]);
   /** Bumped whenever a header check settles, so the template re-reads plain-field state. */
   protected readonly headerRevision = signal(0);
+  protected readonly settingsOpen = signal(false);
+  protected readonly summaryOpen = signal(false);
+  protected readonly settingsApplyTried = signal(false);
 
   protected readonly typeLabel = computed(() => indicatorTypeLabel(this.ruleType()));
   protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()} Indicator`);
@@ -262,12 +290,20 @@ export class IndicatorDefinitionEditorComponent
       ? DictFilter.SmarTrackDefnMultiples
       : DictFilter.SmarTrackDefnEpisodes
   );
+  protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? MONITOR_REQUIRED_HELP);
+  protected readonly conditionSummary = computed(() => describeTree(fromFlat(this.conditions())));
+  protected readonly settingsHasDisplay = computed(
+    () => this.shows('DisplaySymbol') && this.ruleType() !== SmarTrackRuleType.ManualIndicator
+  );
 
   /** Focus trigger for `[(appSelectFirstInvalid)]`. */
   protected focusInvalidField = false;
   /** Header required errors show once Confirm (or Save) has been attempted. */
   protected headerSubmitted = false;
   protected conditionsValid = true;
+  private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
+  private settingsDraft: SettingsDraft | null = null;
+
 
   private oid = 0;
   private isNewRecord = true;
@@ -1011,6 +1047,17 @@ export class IndicatorDefinitionEditorComponent
     this.theForm.markAsDirty();
   }
 
+  protected setGridOp(row: AbstractControl, op: string): void {
+    const control = row?.get('op');
+    if (!control || control.disabled || control.value === op) {
+      return;
+    }
+    control.setValue(op);
+    control.markAsDirty();
+    this.theForm.markAsDirty();
+  }
+
+
   protected gridRowError(row: AbstractControl, name: 'op' | 'term', label: string): string {
     const control = row?.get(name);
     if (!control || control.valid || control.disabled) {
@@ -1092,6 +1139,146 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
+  // Header tools, Settings and Summary panels
+  // ---------------------------------------------------------------------------
+
+  protected fieldLength(name: string): number {
+    return `${this.header(name)?.value ?? ''}`.length;
+  }
+
+  protected get canConfirm(): boolean {
+    return !this.isInquiryMode && !!`${this.header('Name')?.value ?? ''}`.trim();
+  }
+
+  protected get isActive(): boolean {
+    return this.body('Active')?.value === true;
+  }
+
+  protected openHelp(): void {
+    this.helpService?.loadHelpDocument(this.helpKey);
+  }
+
+  protected toggleActive(): void {
+    const control = this.body('Active');
+    if (!control || control.disabled || this.isInquiryMode) {
+      return;
+    }
+    control.setValue(!this.isActive);
+    control.markAsDirty();
+    this.theForm.markAsDirty();
+  }
+
+  protected get copiedFromName(): string {
+    return this.copied() ? `${this.body('CopyFrom')?.value?.Name ?? ''}` : '';
+  }
+
+  protected get settingsInvalid(): boolean {
+    return SETTINGS_CONTROLS.some((name) => {
+      const control = this.body(name);
+      return !!control && control.enabled && control.invalid;
+    });
+  }
+
+  protected get referenceDateError(): string {
+    const control = this.body('ReferenceDateVar');
+    if (!control || control.disabled || control.valid) {
+      return '';
+    }
+    if (control.hasError('required') && (this.settingsApplyTried() || this.submittedInvalid)) {
+      return MSG.referenceDateRequired;
+    }
+    return this.bodyError('ReferenceDateVar', 'Reference date');
+  }
+
+  protected toggleSettings(): void {
+    if (this.settingsOpen()) {
+      this.closeSettingsPanel();
+      return;
+    }
+    this.openSettings();
+  }
+
+  protected openSettings(): void {
+    if (!this.headerConfirmed() || this.settingsOpen()) {
+      return;
+    }
+    this.summaryOpen.set(false);
+    this.settingsDraft = {
+      values: Object.fromEntries(SETTINGS_CONTROLS.map((name) => [name, this.body(name)?.value])),
+      pristine: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.pristine),
+      displayWhere: this.displayWhere(),
+      restrictions: [...this.restrictions()],
+    };
+    this.settingsApplyTried.set(false);
+    this.settingsOpen.set(true);
+  }
+
+  protected applySettings(): void {
+    this.settingsApplyTried.set(true);
+    SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
+    if (this.settingsInvalid) {
+      return;
+    }
+    this.settingsDraft = null;
+    this.hideSettings();
+  }
+
+  protected cancelSettings(): void {
+    const draft = this.settingsDraft;
+    if (draft) {
+      SETTINGS_CONTROLS.forEach((name) => {
+        const control = this.body(name);
+        if (!control || control.disabled) {
+          return;
+        }
+        control.setValue(draft.values[name]);
+        if (draft.pristine.includes(name)) {
+          control.markAsPristine();
+          control.markAsUntouched();
+        }
+
+      });
+      this.displayWhere.set(draft.displayWhere);
+      this.restrictions.set(draft.restrictions);
+    }
+    this.settingsDraft = null;
+    this.hideSettings();
+  }
+
+  protected closeSettingsPanel(): void {
+    if (this.settingsInvalid) {
+      this.applySettings();
+      return;
+    }
+    this.cancelSettings();
+  }
+
+  protected toggleSummary(): void {
+    if (this.settingsOpen()) {
+      return;
+    }
+    this.summaryOpen.update((open) => !open);
+  }
+
+  protected rateSummary(array: UntypedFormArray): string[] {
+    return (array?.getRawValue() as { op: string; term: DictTerm }[])
+      .filter((row) => hasTerm(row.term))
+      .map((row, index) => `${index === 0 ? '' : `${row.op || '+'} `}${row.term.Name ?? ''}`);
+  }
+
+  private hideSettings(): void {
+    this.settingsApplyTried.set(false);
+    this.settingsOpen.set(false);
+  }
+
+  private revealSettingsIfInvalid(): void {
+    if (this.settingsInvalid && !this.settingsOpen()) {
+      this.openSettings();
+      this.settingsApplyTried.set(true);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Save
   // ---------------------------------------------------------------------------
 
@@ -1119,26 +1306,33 @@ export class IndicatorDefinitionEditorComponent
         this.saveInFlight.set(false);
         this.beforeSave();
         this.processInvalidSave(this.tabsEnum);
+        this.conditionBuilder()?.revealErrors();
         this.focusInvalidField = true;
         return;
       }
-      this.completeSave(saveAndClose);
+      void this.completeSave(saveAndClose);
     });
   }
 
-  private completeSave(saveAndClose: boolean): void {
-    // Legacy checks the Numerator before anything else on a Rate (`:4591`).
-    if (this.ruleType() === SmarTrackRuleType.Rate && !this.numeratorRows.controls.some((r) => hasTerm(r.get('term')?.value))) {
-      this.saveInFlight.set(false);
-      this.showOk('Indicator Definition', MSG.noNumerator, MessageIcon.warning);
-      return;
+  private async completeSave(saveAndClose: boolean): Promise<void> {
+    const builder = this.conditionBuilder();
+    if (builder) {
+      this.conditionsValid = await builder.settled();
+      this.conditionsControlSync();
     }
 
     this.beforeSave();
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
       this.processInvalidSave(this.tabsEnum);
+      builder?.revealErrors();
+      this.revealSettingsIfInvalid();
       this.focusInvalidField = true;
+      return;
+    }
+    if (this.ruleType() === SmarTrackRuleType.Rate && !this.numeratorRows.controls.some((r) => hasTerm(r.get('term')?.value))) {
+      this.saveInFlight.set(false);
+      this.showOk('Indicator Definition', MSG.noNumerator, MessageIcon.warning);
       return;
     }
     this.submittedInvalid = false;
@@ -1160,7 +1354,9 @@ export class IndicatorDefinitionEditorComponent
         this.spinner?.hide();
         if (result?.CannotBeProcessed) {
           this.saveInFlight.set(false);
-          this.showOk('Indicator Definition', result.ConfirmationMessage || 'The indicator cannot be processed.', MessageIcon.warning);
+          if (result.ConfirmationMessage) {
+            this.showOk('Indicator Definition', result.ConfirmationMessage, MessageIcon.warning);
+          }
           return;
         }
         if (result?.NeedsConfirmation) {
@@ -1223,14 +1419,7 @@ export class IndicatorDefinitionEditorComponent
       this.cd?.detectChanges();
     };
 
-    const warning = `${result.ConfirmationMessage ?? ''}`;
-    const afterWarning = (): void => this.promptProcessNow(payload, finish);
-    if (warning) {
-      // BL-11: a success can still carry a server warning (e.g. crosstab mismatch) — never drop it.
-      this.showOk('Indicator Definition', warning, MessageIcon.warning, afterWarning);
-    } else {
-      afterWarning();
-    }
+    this.promptProcessNow(payload, finish);
   }
 
   /** Which kind of edit this save carries. A new record, or any body field besides Active, is significant. */
@@ -1238,7 +1427,7 @@ export class IndicatorDefinitionEditorComponent
 
   private readSaveChange(): { significant: boolean; activeChanged: boolean } {
     const controls = this.bodyForm.controls;
-    const activeChanged = !!controls['Active']?.dirty;
+    const activeChanged = !!controls.Active?.dirty;
     const significant =
       !(this.oid > 0) || Object.keys(controls).some((name) => name !== 'Active' && !!controls[name].dirty);
     return { significant, activeChanged };
@@ -1302,7 +1491,7 @@ export class IndicatorDefinitionEditorComponent
       TypeOfRule: type,
       Name: `${header.Name ?? ''}`.trim(),
       Code: `${header.Code ?? ''}`.trim(),
-      IndicatorIdentifier: `${header.Title ?? ''}`.trim(),
+      IndicatorIdentifier: `${header.Title ?? ''}`,
       IndicatorRestrictions: this.restrictions().map((r) => ({
         IndicatorRestrictions: toTerm(r?.IndicatorRestrictions),
       })),
@@ -1344,8 +1533,8 @@ export class IndicatorDefinitionEditorComponent
       payload.DenominatorOtherVars = denominator
         .slice(1)
         .map((r) => ({ DenominatorOtherVars: r.term, OperatorForDenOth: r.op }));
-      payload.TargetValue = `${body.TargetValue ?? ''}`.trim();
-      payload.Factor = `${body.Factor ?? ''}`.trim();
+      payload.TargetValue = `${body.TargetValue ?? ''}`;
+      payload.Factor = `${body.Factor ?? ''}`;
       // BL-8: sent as typed; blank means 3 places in reporting. Never coerced.
       payload.DecimalPlc = `${body.DecimalPlc ?? ''}`.trim();
     }
@@ -1375,14 +1564,10 @@ export class IndicatorDefinitionEditorComponent
     this.cancelForm(this.theForm, this.theData, this.accessLog);
   }
 
-  private showOk(title: string, message: string, icon: MessageIcon, onClose?: () => void): void {
-    this.showUserMessage(
-      title,
-      message,
-      icon,
-      [{ text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }],
-      () => onClose?.()
-    );
+  private showOk(title: string, message: string, icon: MessageIcon): void {
+    this.showUserMessage(title, message, icon, [
+      { text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
   }
 
   /** Yes/No. `defaultNo` styles No as the primary button (legacy `MessageBoxDefaultButton.Button2`). */
@@ -1441,7 +1626,7 @@ export class IndicatorDefinitionEditorComponent
     buttons: ModalResponseButton[],
     onClose?: (value: string) => void
   ): void {
-    const onHide = this.showMessage(title, message, icon, buttons);
+    const onHide = this.showMessage(title, messageHtml(message), icon, buttons);
     const subscription = onHide.subscribe(() => {
       subscription.unsubscribe();
       const value = `${(this.saveWarningRef?.content as { value?: string })?.value ?? ''}`;

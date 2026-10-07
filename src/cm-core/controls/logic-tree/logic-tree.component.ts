@@ -1,18 +1,20 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   effect,
   EventEmitter,
   inject,
   Input,
+  NgZone,
   Output,
   TemplateRef,
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -57,6 +59,7 @@ interface DropListData {
  * | `allowDuplicate` | `true` | Duplicate in the leaf kebab |
  * | `allowReorder` | `true` | drag-reorder within a sibling set |
  * | `minRootConditions` | `1` | the root keeps at least this many children (FD's last-condition guard) |
+ * | `testIdPrefix` | `'logic-tree'` | prefix of every test id (FD keeps `'logic-group'`) |
  *
  * Recursion is done with a self-referencing `ng-template`, so one instance owns the whole subtree and every
  * mutator takes the node it operates on.
@@ -107,10 +110,20 @@ export class LogicTreeComponent {
   /** A drag the depth rule vetoes (e.g. a group dropped into a group). */
   @Output() moveRejected = new EventEmitter<void>();
 
-  readonly testIds: Readonly<Record<string, string>> = LogicTreeTestIds;
+  @Input() set testIdPrefix(prefix: string) {
+    this.testIds = Object.fromEntries(
+      Object.entries(LogicTreeTestIds).map(([key, id]) => [key, id.replace(/^logic-tree/, prefix || 'logic-tree')])
+    );
+  }
+
+  testIds: Readonly<Record<string, string>> = LogicTreeTestIds;
 
   protected readonly host: LogicTreeHost = inject(LOGIC_TREE_HOST);
   private readonly cdRef = inject(ChangeDetectorRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly zone = inject(NgZone);
+  private dragPointer: { x: number; y: number } | null = null;
+  private stopPointerTracking: (() => void) | null = null;
 
   constructor() {
     // A blocked save re-expands groups holding a problem; that emits nothing into this OnPush view.
@@ -118,6 +131,7 @@ export class LogicTreeComponent {
       this.host.revealErrorsTick?.();
       this.cdRef.markForCheck();
     });
+    inject(DestroyRef).onDestroy(() => this.onDragEnded());
   }
 
   // -------------------------------------------------------------------------------------------
@@ -182,6 +196,49 @@ export class LogicTreeComponent {
 
   public dropData(node: FormGroup, depth: number): DropListData {
     return { node, depth };
+  }
+
+  public readonly canEnter = (drag: CdkDrag, drop: CdkDropList): boolean => {
+    if (drag.dropContainer === drop) {
+      return true;
+    }
+    if (!this.allowMoveBetweenGroups) {
+      return false;
+    }
+    if (!this.dragPointer) {
+      return true;
+    }
+    const under = this.document.elementFromPoint(this.dragPointer.x, this.dragPointer.y);
+    return under?.closest('.cdk-drop-list') === drop.element.nativeElement;
+  };
+
+  /** Window capture runs before the CDK's document listener, so `canEnter` sees the current pointer. */
+  public onDragStarted(): void {
+    this.onDragEnded();
+    const view = this.document.defaultView;
+    if (!view) {
+      return;
+    }
+    const track = (event: MouseEvent | TouchEvent): void => {
+      const point = 'touches' in event ? event.touches[0] : event;
+      if (point) {
+        this.dragPointer = { x: point.clientX, y: point.clientY };
+      }
+    };
+    this.zone.runOutsideAngular(() => {
+      view.addEventListener('mousemove', track, true);
+      view.addEventListener('touchmove', track, true);
+    });
+    this.stopPointerTracking = () => {
+      view.removeEventListener('mousemove', track, true);
+      view.removeEventListener('touchmove', track, true);
+    };
+  }
+
+  public onDragEnded(): void {
+    this.stopPointerTracking?.();
+    this.stopPointerTracking = null;
+    this.dragPointer = null;
   }
 
   public leafContext(
@@ -306,7 +363,16 @@ export class LogicTreeComponent {
     if (!moved) {
       return;
     }
-    if (moved === target.node || (this.isGroupNode(moved) && !this.canAddGroupAt(target.depth))) {
+    const tooDeep =
+      this.maxGroupDepth !== null &&
+      this.maxGroupDepth !== undefined &&
+      target.depth + this.groupLevels(moved) > this.maxGroupDepth;
+    if (
+      moved === target.node ||
+      this.containsNode(moved, target.node) ||
+      tooDeep ||
+      (this.host.canMove && !this.host.canMove(moved, target.node, target.depth))
+    ) {
       this.moveRejected.emit();
       return;
     }
@@ -338,6 +404,20 @@ export class LogicTreeComponent {
       this.isGroupNode(c as FormGroup)
     ).length;
     return this.host.newGroup(existingGroups, this.logicalOperatorOf(parent));
+  }
+
+  private containsNode(ancestor: FormGroup, node: FormGroup): boolean {
+    return (this.conditionsOf(ancestor)?.controls ?? []).some(
+      (child) => child === node || this.containsNode(child as FormGroup, node)
+    );
+  }
+
+  private groupLevels(node: FormGroup): number {
+    if (!this.isGroupNode(node)) {
+      return 0;
+    }
+    const children = (this.conditionsOf(node)?.controls ?? []) as FormGroup[];
+    return 1 + Math.max(0, ...children.map((child) => this.groupLevels(child)));
   }
 
   private touch(node: FormGroup): void {

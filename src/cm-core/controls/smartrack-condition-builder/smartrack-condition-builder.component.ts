@@ -1,28 +1,31 @@
 import { CommonModule } from '@angular/common';
 import {
+  afterNextRender,
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   effect,
   inject,
+  Injector,
   input,
   model,
   output,
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { take } from 'rxjs/operators';
+import { firstValueFrom, Subscription } from 'rxjs';
+import { filter, take } from 'rxjs/operators';
 import { MidasFunctions, SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { LOGIC_TREE_HOST } from '../logic-tree/logic-tree-host';
 import { LogicTreeComponent } from '../logic-tree/logic-tree.component';
-import { conditionCount, fromFlat, ST_AND, ST_OR, StLogicMode, StTreeData, toFlat } from './condition-adapter';
+import { conditionCount, fromFlat,
+ ST_AND, ST_OR, StLogicMode, StTreeData, toFlat } from './condition-adapter';
 import { messageHtml, StConditionMessages } from './smartrack-condition-builder.messages';
 import { StConditionBuilderTestIds } from './smartrack-condition-builder.testids';
 import { SmartrackLogicTreeHost } from './smartrack-logic-tree-host';
@@ -58,6 +61,7 @@ export class SmartrackConditionBuilderComponent {
   readonly submittedInvalid = input<boolean>(false);
   /** Logic (AND/OR/Custom) is meaningful from this many conditions (D-22: 2). */
   readonly logicMinConditions = input<number>(2);
+  readonly showActions = input<boolean>(true);
 
   /** `true` when every condition, value and group name is valid (and no async check is pending). */
   readonly validityChange = output<boolean>();
@@ -76,6 +80,7 @@ export class SmartrackConditionBuilderComponent {
   readonly shownLogic = computed(() => this.radioValue() ?? this.logicMode());
   readonly isCustom = computed(() => this.logicMode() === 'Custom');
   readonly logicDisabled = computed(() => this.readOnly() || this.count() < this.logicMinConditions());
+  readonly showToolbar = computed(() => this.showActions() || this.count() > 0 || this.isCustom());
   readonly logicOptions: ISymplRadioGroupOption[] = [
     { key: ST_AND, text: 'AND' },
     { key: ST_OR, text: 'OR' },
@@ -84,13 +89,16 @@ export class SmartrackConditionBuilderComponent {
 
   private readonly host = inject(SmartrackLogicTreeHost);
   private readonly modalService = inject(BsModalService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** The array this component last wrote, so its own emission does not rebuild the form. */
   private lastEmitted: SmarTrackRulesQualifyingConditions[] | null = null;
+  private lastEmittedJson = '';
   private lastValid: boolean | null = null;
+  private rootSubscription: Subscription | null = null;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.rootSubscription?.unsubscribe());
     effect(() => {
       const value = this.conditions();
       if (value === this.lastEmitted) {
@@ -115,8 +123,33 @@ export class SmartrackConditionBuilderComponent {
         } else {
           root.enable({ emitEvent: false });
         }
+        this.reportValidityAfterRender();
       });
     });
+  }
+
+  /** Resolves once no server value check is pending, with the builder's validity at that point. */
+  async settled(): Promise<boolean> {
+    const root = this.root();
+    if (root?.pending) {
+      await firstValueFrom(root.statusChanges.pipe(filter((status) => status !== 'PENDING')));
+    }
+    this.reportValidity();
+    return this.isValid(root);
+  }
+
+  revealErrors(): void {
+    const root = this.root();
+    if (!root) {
+      return;
+    }
+    root.markAllAsTouched();
+    this.host.allGroups(root).forEach((g) => {
+      if (this.host.groupProblem(g) || g.invalid) {
+        g.get('ExpandNode')?.setValue(true, { emitEvent: false });
+      }
+    });
+    this.host.revealErrorsTick.update((n) => n + 1);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -151,10 +184,6 @@ export class SmartrackConditionBuilderComponent {
     if (this.logicDisabled() || this.isCustom()) {
       return;
     }
-    if (this.count() < 2) {
-      this.showInfo(this.messages.customNeedsTwo);
-      return;
-    }
     this.logicMode.set('Custom');
     this.emit(true);
   }
@@ -180,10 +209,19 @@ export class SmartrackConditionBuilderComponent {
     this.emit(true);
   }
 
+  canAddGroup(): boolean {
+    return !this.readOnly();
+
+  }
+
   addGroup(): void {
+
     const root = this.root();
-    if (!root || this.readOnly() || !this.isCustom()) {
+    if (!root || !this.canAddGroup()) {
       return;
+    }
+    if (!this.isCustom()) {
+      this.logicMode.set('Custom');
     }
     const group = this.host.newGroup(this.host.allGroups(root).length, root.get('LogicalOperator')?.value || ST_AND);
     (group.get('Conditions') as FormArray).push(this.host.newCondition());
@@ -194,6 +232,7 @@ export class SmartrackConditionBuilderComponent {
   }
 
   onTreeChanged(): void {
+
     this.host.revalidateGroupNames();
     this.emit(true);
   }
@@ -213,22 +252,20 @@ export class SmartrackConditionBuilderComponent {
     if (this.readOnly()) {
       root.disable({ emitEvent: false });
     }
-    root.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.root() !== root) {
-        return;
-      }
-      this.host.revalidateGroupNames();
-      this.emit(true);
-    });
-    root.statusChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.root() === root) {
-        this.reportValidity();
-      }
-    });
+    this.rootSubscription?.unsubscribe();
+    this.rootSubscription = new Subscription();
+    this.rootSubscription.add(
+      root.valueChanges.subscribe(() => {
+        this.host.revalidateGroupNames();
+        this.emit(true);
+      })
+    );
+    this.rootSubscription.add(root.statusChanges.subscribe(() => this.reportValidity()));
     this.root.set(root);
     this.count.set(conditionCount(tree));
+    this.lastEmittedJson = JSON.stringify(toFlat(tree));
     this.lastValid = null;
-    this.reportValidity();
+    this.reportValidityAfterRender();
   }
 
   private readTree(): StTreeData | null {
@@ -242,16 +279,27 @@ export class SmartrackConditionBuilderComponent {
     if (!tree) {
       return;
     }
-    this.count.set(this.host.allLeaves(this.root()).length);
-    if (this.count() < this.logicMinConditions() && this.logicMode() === 'Custom' && !this.hasGroups()) {
+    const root = this.root();
+    this.count.set(this.host.allLeaves(root).length);
+    if (
+      this.count() < this.logicMinConditions() &&
+      this.logicMode() === 'Custom' &&
+      !this.hasGroups() &&
+      !this.host.allLeaves(root).some((leaf) => leaf.get('Not')?.value === true)
+    ) {
       // Below two conditions Custom has no meaning (D-22); fall back to the root operator.
-      this.logicMode.set((this.root()?.get('LogicalOperator')?.value || ST_AND) as StLogicMode);
+      this.logicMode.set((root?.get('LogicalOperator')?.value || ST_AND) as StLogicMode);
       tree.mode = this.logicMode();
     }
     const flat = toFlat(tree);
+    const json = JSON.stringify(flat);
+    this.reportValidity();
+    if (json === this.lastEmittedJson) {
+      return;
+    }
+    this.lastEmittedJson = json;
     this.lastEmitted = flat;
     this.conditions.set(flat);
-    this.reportValidity();
     if (userEdit) {
       this.edited.emit();
     }
@@ -262,14 +310,27 @@ export class SmartrackConditionBuilderComponent {
     return !!root && this.host.allGroups(root).length > 0;
   }
 
+  private isValid(root: FormGroup | null): boolean {
+    const groupsOk = !root || this.host.allGroups(root).every((g) => !this.host.groupProblem(g));
+    return !!root && (root.disabled || (root.valid && !root.pending)) && groupsOk;
+  }
+
+  /** A pending server check keeps the last reported validity; `settled()` waits it out on save. */
   private reportValidity(): void {
     const root = this.root();
-    const groupsOk = !root || this.host.allGroups(root).every((g) => !this.host.groupProblem(g));
-    const valid = !!root && (root.disabled || (root.valid && !root.pending)) && groupsOk;
+    if (root?.pending && !root.disabled) {
+      return;
+    }
+    const valid = this.isValid(root);
     if (valid !== this.lastValid) {
       this.lastValid = valid;
       this.validityChange.emit(valid);
     }
+  }
+
+  /** For changes made while the host is being checked, so its error bindings do not change mid-check. */
+  private reportValidityAfterRender(): void {
+    afterNextRender(() => this.reportValidity(), { injector: this.injector });
   }
 
   /** The OK path of the leave-Custom prompt: `RemoveGroups` — members join the root, NOT cleared. */
@@ -344,19 +405,5 @@ export class SmartrackConditionBuilderComponent {
         'message-dialog'
       )
     );
-  }
-
-  private revealErrors(): void {
-    const root = this.root();
-    if (!root) {
-      return;
-    }
-    root.markAllAsTouched();
-    this.host.allGroups(root).forEach((g) => {
-      if (this.host.groupProblem(g) || g.invalid) {
-        g.get('ExpandNode')?.setValue(true, { emitEvent: false });
-      }
-    });
-    this.host.revealErrorsTick.update((n) => n + 1);
   }
 }

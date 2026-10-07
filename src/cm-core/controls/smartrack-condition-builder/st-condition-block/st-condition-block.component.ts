@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { DictTerm, MidasFunctions, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -67,6 +68,7 @@ export class StConditionBlockComponent implements OnInit {
   private readonly source = inject(SMARTRACK_CONDITION_SOURCE);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cd = inject(ChangeDetectorRef);
+  private fieldRequest: Subscription | null = null;
 
   ngOnInit(): void {
     this.node
@@ -95,7 +97,7 @@ export class StConditionBlockComponent implements OnInit {
 
   /** The Module:Field picker locks once a field is chosen (legacy disables `cboFields` after Validated). */
   get fieldLocked(): boolean {
-    return this.readOnly || !!this.row;
+    return this.readOnly || this.loading || !!this.row;
   }
 
   get isDate(): boolean {
@@ -262,7 +264,8 @@ export class StConditionBlockComponent implements OnInit {
       return;
     }
     this.loading = true;
-    this.source
+    this.fieldRequest?.unsubscribe();
+    this.fieldRequest = this.source
       .conditionNew(oid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

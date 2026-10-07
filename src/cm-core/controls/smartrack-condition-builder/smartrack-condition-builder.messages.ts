@@ -13,8 +13,6 @@ export const StConditionMessages = {
   groupEmpty: (name: string): string => `${name} has no conditions.`,
   /** `CustomizeLogic.vb` MoveNodeUp/MoveNodeDown refusal (group into group). */
   moveNotAllowed: 'Attempted move is not allowed.',
-  /** `CustomizeLogic.vb` with fewer than 2 conditions. */
-  customNeedsTwo: 'Customized logic can only be defined on two or more conditions.',
   /** Elapsed grid Attribute column (`IndicatorRuleDefn.vb` grdElapCombo). */
   elapsedAttribute: 'Entry must be "<",">", or "="',
   /** IsLike value rule (`:2556-2575`). */
@@ -24,8 +22,7 @@ export const StConditionMessages = {
   checkboxValueRequired: 'Select Yes or No for this checkbox field.',
   /** Module:Field is mandatory on every condition row. */
   fieldRequired: 'Module:Field is required',
-  /** A Has Value / Does Not Have Value condition with no value row (legacy saves it, the row then never matches). */
-  valueRequired: 'Enter at least one value, or choose Is Not Entered.',
+  valueCheckFailed: 'This value could not be checked. Try again.',
   /** The server named no dictionary we can open for a `Dictionary` condition (never a free-text fallback). */
   dictionaryUnavailable: 'The values for this field cannot be loaded. Remove the condition or contact support.',
   /** D-18 (PO): dates take no specific value. */

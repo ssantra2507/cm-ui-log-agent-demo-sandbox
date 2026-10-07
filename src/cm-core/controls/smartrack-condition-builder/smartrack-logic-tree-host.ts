@@ -64,7 +64,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   // -------------------------------------------------------------------------------------------
 
   newCondition(seed?: unknown): FormGroup {
-    const leaf = (seed as StLeafData)?.kind === 'condition' ? (seed as StLeafData) : null;
+    const leaf = this.leafFromSeed(seed);
     const row = leaf?.row ?? null;
     const values = new FormArray<FormGroup>([]);
     (leaf?.values ?? []).forEach((v) => values.push(this.newValueEntry(row, v)));
@@ -123,6 +123,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       Conditions: conditions,
     });
     this.root = root;
+    this.revalidateGroupNames();
     return root;
   }
 
@@ -208,6 +209,26 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   // -------------------------------------------------------------------------------------------
   // Private
   // -------------------------------------------------------------------------------------------
+
+  private leafFromSeed(seed: unknown): StLeafData | null {
+    if (!seed || typeof seed !== 'object') {
+      return null;
+    }
+    if ((seed as StLeafData).kind === 'condition') {
+      return seed as StLeafData;
+    }
+    const raw = seed as { Row?: SmarTrackRulesQualifyingConditions | null; Not?: boolean; ValueMode?: StValueMode; Values?: StValueEntry[] };
+    if (!raw.Row) {
+      return null;
+    }
+    return {
+      kind: 'condition',
+      row: { ...raw.Row },
+      not: !!raw.Not,
+      mode: raw.ValueMode ?? 'has',
+      values: (raw.Values ?? []).map((v) => ({ ...emptyValueEntry(), ...v })),
+    };
+  }
 
   private buildGroup(group: StGroupData): FormGroup {
     const conditions = new FormArray<FormGroup>([]);
@@ -304,7 +325,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       return timer(300).pipe(
         switchMap(() => this.source.validateValue(oid, text)),
         map((r) => (r?.ValidResult === false ? custom(r.ValidationMessage || 'Invalid value') : null)),
-        catchError(() => of(null))
+        catchError(() => of(custom(StConditionMessages.valueCheckFailed)))
       );
     };
   }

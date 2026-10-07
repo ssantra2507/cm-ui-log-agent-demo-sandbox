@@ -22,6 +22,7 @@ export interface LogicTreeHost {
   isGroup(node: FormGroup): boolean;
   /** The message that blocks collapsing / completing a group, or `''` when the group is complete. */
   groupProblem(node: FormGroup): string;
+  canMove?(moved: FormGroup, target: FormGroup, targetDepth: number): boolean;
   /** Optional repaint signal: bump it when a blocked save re-expands groups (the tree is OnPush). */
   revealErrorsTick?: Signal<number>;
 }
