@@ -1408,6 +1408,30 @@ describe('DictionaryMaintenanceComponent', () => {
       expect(openItemsServiceSpy.setItemIsDirty).toHaveBeenCalledWith(0, true);
     });
 
+    it('should mark clean for a read-only term even after an edit was recorded', () => {
+      component.sidebarFields = { form: new UntypedFormGroup({}), inquiry: true } as any;
+      component.sidebarTerm = { oid: 1, description: 'Changed', code: '', isActive: true };
+      (component as any).lastAcceptedDescription = 'Original';
+      (component as any).sidebarHasUnsavedEdits = true;
+
+      component.updatePillDirtyFlag();
+
+      expect(openItemsServiceSpy.setItemIsDirty).toHaveBeenCalledWith(0, false);
+    });
+
+    it('should close a read-only drawer without the Unsaved Changes prompt', () => {
+      component.sidebarFields = { form: new UntypedFormGroup({}), inquiry: true } as any;
+      component.sidebarTerm = { oid: 1, description: 'Changed', code: '', isActive: true };
+      (component as any).sidebarHasUnsavedEdits = true;
+      const close = spyOn(component, 'closeEditSidebar');
+      const confirm = spyOn(component as any, 'confirmDiscardSidebarChanges');
+
+      component.onSidebarCancelClick();
+
+      expect(close).toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
+    });
+
     it('should mark clean when nothing has changed and the form is pristine', () => {
       const form = new UntypedFormGroup({});
       component.sidebarFields = { form } as any;

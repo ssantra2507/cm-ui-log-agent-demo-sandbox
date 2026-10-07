@@ -123,8 +123,8 @@
               "extractLicenses": true
             },
             "ngchrome": {
-              "optimization": true,
-              "outputHashing": "all",
+              "optimization": false,
+              "outputHashing": "none",
               "sourceMap": true,
               "extractLicenses": true,
               "budgets": [
