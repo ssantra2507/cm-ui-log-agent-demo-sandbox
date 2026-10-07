@@ -13,6 +13,8 @@
 }
 
 .editor-container {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
   overflow-y: auto;
@@ -43,6 +45,8 @@
   gap: 1rem;
   margin-top: 1rem;
   align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 // Full-height 30% drawer beside .editor-container, never position: fixed; width and chrome from user-report-definition.component.scss:44.
@@ -77,14 +81,83 @@
   min-height: 20rem;
 }
 
+// S1 stacks the name-gate card above the "enter a name" placeholder (design: two boxes,
+// not one tall one) — overrides the shared .form-area.editor-body min-height so the top
+// card hugs its content instead of claiming the full 20rem.
+.name-gate-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1.5rem;
+
+  .form-area.editor-body {
+    min-height: 0;
+    max-height: fit-content;
+  }
+}
+
+.name-gate-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 20rem;
+  border: 1px dashed var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+
+  sympl-icon {
+    --alloy-alias-color-graphic-default: var(--alloy-alias-color-text-subtle);
+  }
+
+  .empty-state-text {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+  }
+}
+
 .name-gate {
   display: flex;
   flex-direction: column;
-  max-width: 28rem;
+  max-width: 40rem;
   padding: 1.5rem;
+
+  // 2 columns (name field, confirm) x 3 rows (label, control, helper text) in DOM order — row 1's label
+  // top-aligns trivially, and align-items: center on row 2 centres the Confirm button on the input itself,
+  // not on the input-plus-error-plus-counter column.
+  .name-gate-row {
+    display: grid;
+    grid-template-columns: 20rem auto;
+    column-gap: 2rem;
+    row-gap: 0.375rem;
+    align-items: center;
+  }
+
+  .name-gate-name-input {
+    width: 100%;
+  }
+
+  .name-gate-label-spacer {
+    visibility: hidden;
+  }
+
+  .name-gate-helper {
+    display: flex;
+    flex-direction: column;
+  }
 
   .field-label {
     @include typography-content('bodysm', --alloy-alias-color-text-default);
+
+    // .required::before pulls the asterisk left with a negative margin (controls.scss),
+    // which overhangs past the field's left edge instead of sitting flush with it.
+    // Compensate so the asterisk — not the label text — lines up with the control below.
+    &.required {
+      padding-left: 0.625rem;
+    }
   }
 
   .name-counter {

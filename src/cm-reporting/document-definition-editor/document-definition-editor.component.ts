@@ -291,6 +291,8 @@ export class DocumentDefinitionEditorComponent
 
   // ---- Document wrapper members and side lists
   readonly functions = signal<ReporTrackDocumentFunction[]>([]);
+  /** Function names currently awaiting `resolveDocumentFunction` — blocks a second in-flight resolve for the same pick. */
+  private readonly resolvingFunctions = new Set<string>();
   private extras: DocumentExtras = { Functions: [], ChosenLabel: null, EnvelopeSize: '', EnvelopeHeight: 0, EnvelopeWidth: 0 };
   private keyFields: WordField[] = [];
   private defaultFields: WordField[] = [];
@@ -675,14 +677,27 @@ export class DocumentDefinitionEditorComponent
     this.confirmed.set(false);
     this.isInquiryMode = false;
     this.readOnly.set(false);
+    // A brand-new document must never inherit a prior pill's "Confirm was clicked while invalid" state —
+    // the pill component instance is reused (`initializePill`), so the flag and the control's own touched
+    // state need an explicit reset here. `isDirty` too: ModuleComponent.ngAfterViewInit → setFormStatus()
+    // runs AFTER this and calls theForm.markAsTouched() whenever isDirty is true, which would otherwise
+    // silently re-touch the form a moment after this reset.
+    this.submittedInvalid = false;
+    this.isDirty = false;
+    this.theForm.markAsUntouched();
     this.theForm.enable({ emitEvent: false });
     this.refreshDerivedState();
   }
 
   private restoreFromStorage(stored: DocumentDefinitionEditorPillState): void {
     this.AccessLogID = stored.accessLogID;
-    this.isDirty = !!stored.isDirty;
-    this.submittedInvalid = !!stored.submittedInvalid;
+    // The "New document" pill is keyed statically (`initializePill`), so reopening it can restore a PRIOR attempt's
+    // state. A still-unconfirmed draft (state 1, the name gate) must come back clean — only a confirmed draft that
+    // was mid-edit keeps its dirty/submitted-invalid state. `isDirty` matters here too: ModuleComponent's
+    // ngAfterViewInit → setFormStatus() runs AFTER this and calls theForm.markAsTouched() whenever isDirty is
+    // true, which would otherwise silently re-touch the form a moment after the markAsUntouched() below.
+    this.isDirty = !!stored.confirmed && !!stored.isDirty;
+    this.submittedInvalid = !!stored.confirmed && !!stored.submittedInvalid;
     this.secureComments = !!stored.secureComments;
     this.secureOverride = !!stored.secureOverride;
     this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
@@ -695,6 +710,9 @@ export class DocumentDefinitionEditorComponent
     this.documentStyle.set(stored.documentStyle ?? DocumentStyle.WordDocument);
     this.confirmed.set(!!stored.confirmed);
     this.theForm.patchValue(stored.formValues ?? {}, { emitEvent: false });
+    if (!stored.confirmed) {
+      this.theForm.markAsUntouched();
+    }
     this.nameValue.set(stored.formValues?.Name ?? '');
     this.refreshDerivedState();
     this.loadSourceTrees();
@@ -814,13 +832,19 @@ export class DocumentDefinitionEditorComponent
     this.typeValue.set(String((event as CustomEvent<string>).detail ?? '2'));
   }
 
-  /** CF-001 — rendered under the field, after submit only. */
+  /**
+   * CF-001 — rendered under the field, after interaction only. Gated on the control's own `touched` state, not
+   * the sticky `submittedInvalid` flag — the "New document" pill is a reused component instance
+   * (`initializePill`), so a boolean field would carry a prior attempt's state forward; `touched` is reset
+   * explicitly per draft instead.
+   */
   nameFieldError(): string {
     if (this.nameGateError()) {
       return this.nameGateError();
     }
-    const message = Utilities.validationError(this.theForm.controls.Name, '', this.submittedInvalid);
-    return this.submittedInvalid && typeof message === 'string' ? message : '';
+    const control = this.theForm.controls.Name;
+    const message = Utilities.validationError(control, '', control.touched);
+    return control.touched && typeof message === 'string' ? message : '';
   }
 
   /** Uniqueness before the empty check (`ReportName.vb:337`, `:346-349`); reports and documents share one namespace. */
@@ -891,7 +915,7 @@ export class DocumentDefinitionEditorComponent
           entityLabel: 'Document',
           renameCaption: 'New Document',
           reportName: this.theData?.Name ?? '',
-          canRename: this.canRename() && saved && !this.readOnly(),
+          canRename: !saved || (this.canRename() && !this.readOnly()),
           reportOid: this.theData?.OID ?? 0,
           friendlyName: values.FriendlyName ?? '',
           tracer: values.Tracer ?? '',
@@ -1371,14 +1395,20 @@ export class DocumentDefinitionEditorComponent
 
   /** D5 then the primary/child tables join the sources (`ReporTrack.vb:7689-7718`). */
   onFunctionAdded(event: { functionName: string; termOid: number }): void {
-    if (this.readOnly() || this.functions().some((f) => f.FunctionName === event.functionName)) {
+    if (
+      this.readOnly() ||
+      this.functions().some((f) => f.FunctionName === event.functionName) ||
+      this.resolvingFunctions.has(event.functionName)
+    ) {
       return;
     }
+    this.resolvingFunctions.add(event.functionName);
     this.reportingService
       .resolveDocumentFunction(event.functionName, event.termOid, this.theData?.Name ?? '')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
+          this.resolvingFunctions.delete(event.functionName);
           if (result?.Message) {
             this.showEditorMessage(result.Message, [this.okButton()]);
           }
@@ -1391,6 +1421,7 @@ export class DocumentDefinitionEditorComponent
           this.markDefinitionChanged();
         },
         error: (error: unknown) => {
+          this.resolvingFunctions.delete(event.functionName);
           this.functions.set([...this.functions()]);
           this.toastService.ErrorToast('Unable to link the function', DocumentDefinitionEditorComponent.serverText(error, ''));
         },

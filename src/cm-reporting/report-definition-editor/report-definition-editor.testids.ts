@@ -15,6 +15,7 @@ export const ReportDefinitionEditorTestIds = {
   nameCounter: 'report-definition-editor-name-counter',
   nameError: 'report-definition-editor-name-error',
   nameConfirm: 'report-definition-editor-name-confirm',
+  nameGateEmpty: 'report-definition-editor-name-gate-empty',
 
   // ---- The 8-item action bar (§3.4: exactly these, in this order)
   actionReportDetails: 'report-definition-editor-action-report-details',
