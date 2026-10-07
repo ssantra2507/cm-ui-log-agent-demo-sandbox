@@ -1,4 +1,28 @@
 <ngx-spinner type="ball-clip-rotate" size="medium" [fullScreen]="true"></ngx-spinner>
+@if (isManual()) {
+<!-- Manual Entry: a dialog over a dimmed backdrop, inside this pill (UX prototype) -->
+<cm-manual-indicator-dialog
+  [form]="theForm"
+  [title]="pageTitle()"
+  [typeLabel]="typeLabel()"
+  [functionCode]="functionCode"
+  [readOnly]="isInquiryMode"
+  [canEditRestrictions]="canEditRestrictions"
+  [restrictions]="restrictions()"
+  [displayWhere]="displayWhere()"
+  [saving]="saveInFlight()"
+  [errors]="manualErrors()"
+  [(focusInvalid)]="focusInvalidField"
+  (nameBlur)="onNameBlur()"
+  (codeBlur)="onCodeBlur()"
+  (titleBlur)="onTitleBlur()"
+  (displayWhereChange)="setDisplayWhere($event)"
+  (restrictionAdded)="addRestriction($event)"
+  (restrictionRemoved)="removeRestriction($event)"
+  (cancelled)="onCancel()"
+  (saved)="onSave(true)"
+></cm-manual-indicator-dialog>
+} @else {
 <div
   class="indicator-definition-editor fill-available"
   [formGroup]="theForm"
@@ -690,8 +714,9 @@
               <div class="d-block hasTexError text-invalid">{{ err }}</div>
             }
           </div>
-          @if (!isInquiryMode && i > 0) {
-
+          <!-- Only the Numerator keeps its first row: an empty Denominator is valid for a Rate (legacy
+               FormDataSave requires only a numerator), so every Denominator row can be removed. -->
+          @if (!isInquiryMode && (i > 0 || !required)) {
             <sympl-icon-button
               icon="si-x"
               size="sm"
@@ -755,3 +780,4 @@
   (save)="onSave($event)"
   (cancelled)="onCancel()"
 ></cm-form-footer>
+}

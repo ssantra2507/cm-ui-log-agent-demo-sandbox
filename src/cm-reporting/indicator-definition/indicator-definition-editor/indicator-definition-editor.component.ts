@@ -79,9 +79,12 @@ import {
   INDICATOR_CREATE_TYPES,
   IndicatorDefinitionStorageEntity,
   indicatorTypeLabel,
+  MANUAL_NOTES_MAX,
+  ManualIndicatorErrors,
   NEW_INDICATOR_SEGMENT,
 } from '../indicator-definition.model';
 import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
+import { ManualIndicatorDialogComponent } from '../manual-indicator-dialog/manual-indicator-dialog.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
 const REGISTRANT_TABLE_OID = 103;
@@ -126,7 +129,7 @@ const TYPE_FIELDS: Record<string, readonly string[]> = {
     'CopyFrom', 'Numerator', 'Denominator', 'TargetValue', 'Factor', 'DecimalPlc', 'DefaultFunction',
     'DisplaySymbol', 'DisplaySymbolWhere',
   ],
-  [SmarTrackRuleType.ManualIndicator]: ['DisplaySymbol', 'DisplaySymbolWhere'],
+  [SmarTrackRuleType.ManualIndicator]: ['DisplaySymbol', 'DisplaySymbolWhere', 'Notes'],
 };
 
 /** Copy From's `SmarTrackDefnFilter` parameter per rule type (legacy `dicCopyFrom.FilterParameter`). */
@@ -161,7 +164,7 @@ interface SettingsDraft {
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
   'TargetValue', 'Factor', 'DecimalPlc', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active', 'Notes',
 ];
 
 /** `customPattern` is the error key `Utilities.validationError` renders verbatim. */
@@ -202,6 +205,11 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
  * the guard's discard and Save & close. A pill left open in the background keeps its code, exactly as a
  * legacy MDI child left open would.
  *
+ * ### Manual Entry dialog
+ * A Manual Entry pill renders {@link ManualIndicatorDialogComponent} (a centred dialog over a dimmed
+ * backdrop, UX prototype) rather than the page layout; this class still owns its form, checks and save. It has no Confirm step: the body is enabled up front, and Save still runs every header check. The
+ * restrictions are picked inline (one `IndicatorRestriction` lookup, chips to remove) instead of the popup.
+ *
  * ### Lock
  * A new record has no lock (`LockID` 0) — legacy's Add path takes none either. `FeatureLevel.System` pins the
  * pre-navigation `lockCheckID` to `1`, and the open-for-edit lock belongs to 15.10b.
@@ -224,6 +232,7 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
     SidePanelComponent,
     SelectFirstInvalidDirective,
     SmartrackConditionBuilderComponent,
+    ManualIndicatorDialogComponent,
   ],
   providers: [
     {
@@ -275,6 +284,7 @@ export class IndicatorDefinitionEditorComponent
   protected readonly settingsApplyTried = signal(false);
 
   protected readonly typeLabel = computed(() => indicatorTypeLabel(this.ruleType()));
+  protected readonly isManual = computed(() => this.ruleType() === SmarTrackRuleType.ManualIndicator);
   protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()} Indicator`);
   protected readonly fields = computed(() => new Set(TYPE_FIELDS[this.ruleType()] ?? []));
   protected readonly copyFromParam = computed(() => COPY_FROM_PARAM[this.ruleType()] ?? '');
@@ -303,7 +313,7 @@ export class IndicatorDefinitionEditorComponent
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
   private settingsDraft: SettingsDraft | null = null;
-
+  private lastManualErrors: ManualIndicatorErrors = {};
 
   private oid = 0;
   private isNewRecord = true;
@@ -422,6 +432,8 @@ export class IndicatorDefinitionEditorComponent
         DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
         DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
         Active: [true],
+        // Manual Entry only. Not persisted: `SmarTrackRules` has no notes member yet.
+        Notes: ['', [Validators.maxLength(MANUAL_NOTES_MAX), cv.noInvalidCacheCharacters()]],
       }),
     });
   }
@@ -531,6 +543,11 @@ export class IndicatorDefinitionEditorComponent
     this.theData = { OID: this.oid };
     this.theForm = this.getReactiveForm();
     this.bodyForm.disable({ emitEvent: false });
+    if (this.isManual()) {
+      // The dialog shows every field at once — no Confirm step.
+      this.headerConfirmed.set(true);
+      this.applyType();
+    }
 
     const restored = this.initializePageTracking();
     if (restored) {
@@ -848,7 +865,10 @@ export class IndicatorDefinitionEditorComponent
   }
 
   protected onDisplayWhereChange(event: Event): void {
-    const value = ((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After;
+    this.setDisplayWhere(((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After);
+  }
+
+  protected setDisplayWhere(value: SmarTrackDisplayWhere): void {
     this.displayWhere.set(value);
     this.body('DisplaySymbolWhere').setValue(value);
     this.body('DisplaySymbolWhere').markAsDirty();
@@ -1279,6 +1299,44 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
+  // Manual Entry dialog
+  // ---------------------------------------------------------------------------
+
+  /** A restriction picked in the Manual Entry dialog joins the list (no duplicates). */
+  protected addRestriction(term: DictTerm): void {
+    if (!hasTerm(term) || this.restrictions().some((r) => r?.IndicatorRestrictions?.OID === term.OID)) {
+      return;
+    }
+    this.restrictions.update((rows) => [...rows, { IndicatorRestrictions: { OID: term.OID, Name: term.Name ?? '' } }]);
+    this.theForm.markAsDirty();
+  }
+
+  protected removeRestriction(oid: number): void {
+    this.restrictions.update((rows) => rows.filter((r) => r?.IndicatorRestrictions?.OID !== oid));
+    this.theForm.markAsDirty();
+  }
+
+  /**
+   * The dialog's messages, resolved here so they follow the same touched/submitted rules as the page. The
+   * same object is returned while nothing changed, so the binding stays stable between checks.
+   */
+  protected manualErrors(): ManualIndicatorErrors {
+    const next: ManualIndicatorErrors = {
+      name: this.headerError('Name', 'Indicator name'),
+      code: this.headerError('Code', 'Code'),
+      title: this.headerError('Title', 'Indicator title'),
+      displaySymbol: this.bodyError('DisplaySymbol', 'Symbol'),
+      notes: this.bodyError('Notes', 'Notes'),
+    };
+    const prev = this.lastManualErrors;
+    const same = (Object.keys(next) as (keyof ManualIndicatorErrors)[]).every((key) => prev[key] === next[key]);
+    if (!same) {
+      this.lastManualErrors = next;
+    }
+    return this.lastManualErrors;
+  }
+
+  // ---------------------------------------------------------------------------
   // Save
   // ---------------------------------------------------------------------------
 
@@ -1702,7 +1760,8 @@ export class IndicatorDefinitionEditorComponent
         })
       );
       this.headerConfirmed.set(stored.headerConfirmed === true);
-      this.headerSubmitted = this.headerConfirmed();
+      // The Manual dialog is confirmed from the start, so that alone says nothing about a submit attempt.
+      this.headerSubmitted = this.headerConfirmed() && !this.isManual();
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
     } finally {

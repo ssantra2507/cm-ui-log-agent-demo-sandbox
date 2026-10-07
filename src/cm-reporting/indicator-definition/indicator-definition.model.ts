@@ -15,6 +15,18 @@ export const INDICATOR_CREATE_TYPES: ReadonlyArray<{ key: SmarTrackRuleType; tex
   { key: SmarTrackRuleType.ManualIndicator, text: 'Manual Entry', icon: 'si-clipboard-list' },
 ];
 
+/** Manual Entry notes limit (UX prototype). */
+export const MANUAL_NOTES_MAX = 1000;
+
+/** Validation messages the editor resolves for the Manual Entry dialog; blank means no error shown. */
+export interface ManualIndicatorErrors {
+  name?: string;
+  code?: string;
+  title?: string;
+  displaySymbol?: string;
+  notes?: string;
+}
+
 /** Display name of a rule type, as legacy words it in titles and the ProcessNow prompt. */
 export const indicatorTypeLabel = (type: SmarTrackRuleType): string =>
   INDICATOR_CREATE_TYPES.find((t) => t.key === type)?.text ?? `${type ?? ''}`;

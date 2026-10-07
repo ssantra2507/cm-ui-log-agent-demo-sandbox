@@ -1,0 +1,87 @@
+// Scoped by the root class (ViewEncapsulation.None). The backdrop stops short of the 38px pill bar so other
+// pills stay reachable, and sits below the ngx-bootstrap modals (lookups, messages) that open over it.
+.manual-indicator-backdrop {
+  position: fixed;
+  inset: 0 0 38px 0;
+  z-index: 1035;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.4);
+
+  .manual-indicator-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 42rem;
+    max-height: 90%;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+
+    // The radio group renders in light DOM, so the global `label { padding-top: 0.5rem }`
+    // (cm-core/styles/controls.scss) drops each option's text below its circle.
+    .sympl-radio {
+      align-items: center;
+    }
+
+    .sympl-radio__label {
+      padding-top: 0;
+    }
+  }
+
+  // Notes, as the UX prototype draws it: plain bordered box, counter right-aligned beneath.
+  .manual-indicator-notes {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.625;
+    color: var(--alloy-alias-color-text-default);
+    background: #fff;
+    border: 1px solid var(--alloy-alias-color-border-default);
+    border-radius: 4px;
+    outline: none;
+    resize: vertical;
+
+    &::placeholder {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    &:focus {
+      // Same focus border as the Alloy inputs beside it.
+      border-color: var(--alloy-alias-color-border-secondary-strong);
+    }
+  }
+
+  .manual-indicator-count {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    color: var(--alloy-alias-color-text-subtle);
+
+    &--max {
+      color: var(--alloy-alias-color-status-critical-strong);
+    }
+  }
+
+  .manual-indicator-header {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+
+    sympl-icon {
+      cursor: pointer;
+    }
+  }
+
+  .manual-indicator-body {
+    overflow-y: auto;
+  }
+
+  .manual-indicator-section {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .manual-indicator-footer {
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+}
