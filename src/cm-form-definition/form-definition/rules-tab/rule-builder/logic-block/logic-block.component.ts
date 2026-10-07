@@ -493,13 +493,23 @@ export class LogicBlockComponent implements OnChanges {
   }
 
   /** The `DictTerm` a `Comparison = Field` value row shows. */
+  /** The picked comparison field for a Comparison = Field row. Read back the way legacy re-displays it
+   * (`UserFormDefinition.vb:16346-16351`): `FieldTerm` first, then `ApplicationVariable` (a Database Appvar
+   * target, OID > 49999 — see {@link onValueFieldChange}), then the bare `FieldID`. A term that comes back
+   * with its OID but a blank `Name` (the GET doesn't always hydrate it) is resolved against the field
+   * options by id, so the picker doesn't render empty for a value that is in fact stored. */
   public valueFieldTerm(index: number): DictTerm {
     const group = this.valuesArray?.at(index) as FormGroup;
-    const term = group?.get('FieldTerm')?.value as DictTerm;
-    if (term?.OID) {
-      return term;
+    const stored =
+      ((group?.get('FieldTerm')?.value as DictTerm)?.OID && (group?.get('FieldTerm')?.value as DictTerm)) ||
+      ((group?.get('ApplicationVariable')?.value as DictTerm)?.OID &&
+        (group?.get('ApplicationVariable')?.value as DictTerm)) ||
+      null;
+    if (stored?.Name) {
+      return stored;
     }
-    return this.rulesTabService.fieldTermForId(group?.get('FieldID')?.value, this.valueFieldOptions);
+    const id = Number(stored?.OID) || Number(group?.get('FieldID')?.value) || 0;
+    return this.rulesTabService.fieldTermForId(id, this.valueFieldOptions);
   }
 
   public get valuesArray(): FormArray {
@@ -516,7 +526,8 @@ export class LogicBlockComponent implements OnChanges {
       !!v?.DictionaryTerm?.OID ||
       !!v?.DictionaryTerm?.Code?.toString().trim() ||
       !!v?.DictionaryTerm?.Name?.toString().trim() ||
-      !!v?.FieldTerm?.OID
+      !!v?.FieldTerm?.OID ||
+      !!v?.ApplicationVariable?.OID
     );
   }
 
@@ -951,15 +962,30 @@ export class LogicBlockComponent implements OnChanges {
 
   /** `Comparison = Field` value pick — the value slot is another Focus field, so keep `FieldID` and
    * `FieldTerm` in step exactly as the condition field does. */
+  /** Comparison = Field pick. Persisted the way legacy does (`UserFormDefinition.vb:15090-15100`): a
+   * Database Appvar target (OID > 49999) goes in `ApplicationVariable`, any other field in `FieldTerm` +
+   * `FieldID` — and the unused slot is cleared, so a re-pick across the two kinds never leaves a stale one
+   * behind. Writing an appvar into `FieldTerm`/`FieldID` instead was dropped on save, so the reopened rule
+   * showed an empty Field. */
   public onValueFieldChange(index: number, term: DictTerm): void {
     const fieldId = this.resolveCriteriaFieldId(term);
     const group = this.valuesArray?.at(index) as FormGroup;
+    const heldId =
+      Number(group?.get('FieldID')?.value) || Number((group?.get('ApplicationVariable')?.value as DictTerm)?.OID) || 0;
     // Ignore the initial `[value]`-bind echo (see `onFieldChange`).
-    if (fieldId === (Number(group?.get('FieldID')?.value) || 0)) {
+    if (fieldId === heldId) {
       return;
     }
-    group?.get('FieldID')?.setValue(fieldId);
-    group?.get('FieldTerm')?.setValue({ OID: fieldId, Code: '', Name: term?.Name ?? '' });
+    const picked: DictTerm = { OID: fieldId, Code: '', Name: term?.Name ?? '' };
+    if (fieldId > CONDITION_APPVAR_MIN_OID) {
+      group?.get('ApplicationVariable')?.setValue(picked);
+      group?.get('FieldTerm')?.setValue(null);
+      group?.get('FieldID')?.setValue(0);
+    } else {
+      group?.get('FieldID')?.setValue(fieldId);
+      group?.get('FieldTerm')?.setValue(picked);
+      group?.get('ApplicationVariable')?.setValue(null);
+    }
     this.condition.markAsDirty();
   }
 

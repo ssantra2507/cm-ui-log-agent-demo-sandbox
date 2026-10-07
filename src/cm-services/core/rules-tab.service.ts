@@ -1656,7 +1656,9 @@ export class RulesTabService {
         !!v?.DictionaryTerm?.OID ||
         !!v?.DictionaryTerm?.Code?.toString().trim() ||
         !!v?.DictionaryTerm?.Name?.toString().trim() ||
-        !!v?.FieldTerm?.OID
+        !!v?.FieldTerm?.OID ||
+        // Comparison = Field against a Database Appvar (OID > 49999) is held here, not in `FieldTerm`.
+        !!v?.ApplicationVariable?.OID
     );
   }
 
