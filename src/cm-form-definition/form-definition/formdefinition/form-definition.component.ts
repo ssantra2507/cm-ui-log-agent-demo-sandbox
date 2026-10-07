@@ -401,6 +401,9 @@ export class FormDefinitionComponent
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
       if (this.activeIndex === 'Rules') {
         this.rulesTab?.repaintGrid();
+      } else if (this.activeIndex === 'Fields') {
+        // Same for Fields when the pill was restored onto another tab (AB#1767922).
+        this.fieldsTabComponent?.repaintGrid();
       }
     }
   }

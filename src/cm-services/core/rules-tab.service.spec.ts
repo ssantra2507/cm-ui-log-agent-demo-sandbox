@@ -38,6 +38,14 @@ function makeCriteria(
 describe('RulesTabService', () => {
   let service: RulesTabService;
 
+  /** `buildNewRuleGroup()` starts with no conditions (the builder's add buttons come first); the gate tests
+   * below need one empty leaf to fill in and validate. */
+  const newRuleWithCondition = (): FormGroup => {
+    const row = service.buildNewRuleGroup();
+    (row.get('RootCondition.Conditions') as FormArray).push(service.buildConditionGroup());
+    return row;
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [RulesTabService] });
     service = TestBed.inject(RulesTabService);
@@ -149,6 +157,22 @@ describe('RulesTabService', () => {
       expect(group.get('Value')!.value).toBe('');
     });
 
+    it('should reject invalid Cache characters in the action Value', () => {
+      const group = service.buildActionGroup();
+      group.get('Value')!.setValue('~^\\');
+      expect(group.get('Value')!.hasError('invalidCacheCharacters')).toBeTrue();
+      group.get('Value')!.setValue('ok');
+      expect(group.get('Value')!.valid).toBeTrue();
+    });
+
+    it('should reject invalid Cache characters in the action Message', () => {
+      const group = service.buildActionGroup();
+      group.get('Message')!.setValue('~');
+      expect(group.get('Message')!.hasError('invalidCacheCharacters')).toBeTrue();
+      group.get('Message')!.setValue('Cannot save yet');
+      expect(group.get('Message')!.valid).toBeTrue();
+    });
+
     it('should have required validator on Action', () => {
       const group = service.buildActionGroup();
       expect(group.get('Action')!.hasError('required')).toBeTrue();
@@ -161,13 +185,13 @@ describe('RulesTabService', () => {
   });
 
   describe('buildNewRuleGroup', () => {
-    it('should seed an active rule with one empty condition', () => {
+    it('should build an active rule with no conditions (first entry may be a grouping)', () => {
       const group = service.buildNewRuleGroup();
       expect(group.get('Active')!.value).toBeTrue();
       expect(group.get('ApplyAlways')!.value).toBeFalse();
       expect(group.get('EventType')!.value).toBe(RULE_EVENT_ON_LOAD_CHANGE);
       const conditions = group.get('RootCondition.Conditions') as FormArray;
-      expect(conditions.length).toBe(1);
+      expect(conditions.length).toBe(0);
     });
 
     // AB#1769602 — the Rules tab passes the study's default so a rule added to an On Save study is On Save.
@@ -875,7 +899,7 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
-  // ruleHasRealConditions / clearRuleConditions / seedEmptyCondition
+  // ruleHasRealConditions / clearRuleConditions
   // =========================================================================
 
   describe('ruleHasRealConditions', () => {
@@ -907,6 +931,7 @@ describe('RulesTabService', () => {
   describe('clearRuleConditions', () => {
     it('should clear the root condition children', () => {
       const row = service.buildNewRuleGroup();
+      (row.get('RootCondition.Conditions') as FormArray).push(service.buildConditionGroup());
       expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
       service.clearRuleConditions(row);
       expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(0);
@@ -1087,7 +1112,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return action mandatory when no action selected', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       // Set a valid condition so the condition check passes
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
@@ -1099,7 +1124,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return condition error message when checkConditions fails', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       // Set an invalid condition that will fail checkConditions
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(0); // No field selected
@@ -1108,7 +1133,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return empty when everything is valid', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       // Set a valid condition
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
@@ -1123,7 +1148,7 @@ describe('RulesTabService', () => {
 
   describe('getConditionsBlockMessage', () => {
     it('should return empty when conditions are valid', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1131,7 +1156,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return message when condition field is missing', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       expect(service.getConditionsBlockMessage(row)).toContain('Field entry is mandatory');
     });
   });
@@ -1864,7 +1889,7 @@ describe('RulesTabService', () => {
 
   describe('checkAction (via getRowChangeBlockMessage)', () => {
     it('should return error when message action has no message', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1875,7 +1900,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return error when field-list action has no fields', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1887,7 +1912,7 @@ describe('RulesTabService', () => {
 
     // Legacy holds the Set Value target field in FieldIDs[0], not FieldTerm, so the gate reads that slot.
     it('should return error when SetValue has no field in FieldIDs', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1898,7 +1923,7 @@ describe('RulesTabService', () => {
     });
 
     it('should return error when SetValue has no value and not in allowBlank list', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1915,7 +1940,7 @@ describe('RulesTabService', () => {
     });
 
     it('should allow blank SetValue when response type is in allowBlank list', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1932,7 +1957,7 @@ describe('RulesTabService', () => {
 
     // A coded (RADIO GROUP) value carries its display text in Value and a FieldTerm re-display helper.
     it('should treat a coded value (Value + FieldTerm) as present', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -1951,7 +1976,7 @@ describe('RulesTabService', () => {
     // Deliberate divergence: RADIO GROUP is in the allow-blank list, but a coded Set Value still requires
     // a value — an empty one blocks Done with the mandatory-value message.
     it('should require a value for an empty RADIO GROUP despite the allow-blank list', () => {
-      const row = service.buildNewRuleGroup();
+      const row = newRuleWithCondition();
       const cond = (row.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
       cond.get('FieldID')!.setValue(1);
       cond.get('Operator')!.setValue(RuleOperator.HasAnyValue);
@@ -2432,6 +2457,25 @@ describe('RulesTabService', () => {
 
     it('toConditionDto should return undefined for null condition', () => {
       expect(service['toConditionDto'](null)).toBeUndefined();
+    });
+
+    // --- toRootConditionDto: D-16 per-junction connectives ---
+    it('toRootConditionDto should derive the root operator from the first top-level connective', () => {
+      const dto = service['toRootConditionDto']({
+        LogicalOperator: LOGICAL_AND,
+        Conditions: [{ LogicalOperator: LOGICAL_AND }, { LogicalOperator: LOGICAL_OR }, { LogicalOperator: LOGICAL_AND }],
+      });
+      expect(dto?.LogicalOperator).toBe(LOGICAL_OR);
+      expect(dto?.Conditions?.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_OR, LOGICAL_AND]);
+    });
+
+    it('toRootConditionDto should default the root operator to And when there is no connective', () => {
+      const dto = service['toRootConditionDto']({ LogicalOperator: LOGICAL_OR, Conditions: [{ LogicalOperator: LOGICAL_OR }] });
+      expect(dto?.LogicalOperator).toBe(LOGICAL_AND);
+    });
+
+    it('toRootConditionDto should return undefined for null root', () => {
+      expect(service['toRootConditionDto'](null)).toBeUndefined();
     });
 
     // --- toConditionValueDto: null UserEntered ---

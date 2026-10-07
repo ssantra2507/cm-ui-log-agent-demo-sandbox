@@ -312,6 +312,18 @@ describe('LogicGroupComponent', () => {
     it('should not throw when node is null', () => {
       expect(() => component.setLogicalOperator(null as any, LOGICAL_OR)).not.toThrow();
     });
+
+    it('should change only the targeted junction, leaving sibling connectives untouched (D-16)', () => {
+      const second = makeLeaf();
+      const third = makeLeaf();
+      second.get('LogicalOperator')!.setValue(LOGICAL_AND);
+      third.get('LogicalOperator')!.setValue(LOGICAL_AND);
+      const parent = makeGroupNode([makeLeaf(), second, third], { LogicalOperator: LOGICAL_AND });
+      component.setLogicalOperator(third, LOGICAL_OR);
+      expect(third.get('LogicalOperator')!.value).toBe(LOGICAL_OR);
+      expect(second.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
+      expect(parent.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
+    });
   });
 
   describe('addCondition', () => {
@@ -344,13 +356,13 @@ describe('LogicGroupComponent', () => {
       const existingGroup = makeGroupNode([], { GroupName: 'Existing' });
       const node = makeGroupNode([existingGroup]);
       component.addGroup(node);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, LOGICAL_AND);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1);
     });
 
-    it('should pass the parent logical operator to the new group', () => {
+    it('should not inherit the parent logical operator (per-junction, D-16)', () => {
       const node = makeGroupNode([], { LogicalOperator: LOGICAL_OR });
       component.addGroup(node);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_OR);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
     });
   });
 
@@ -378,6 +390,31 @@ describe('LogicGroupComponent', () => {
       expect(svc.buildConditionGroup).toHaveBeenCalled();
       expect(node.dirty).toBeTrue();
       expect(spy).toHaveBeenCalled();
+    });
+
+    it('should not clone a condition that has a validation error', () => {
+      const child = makeLeaf();
+      child.get('GroupName')!.setErrors({ invalidCacheCharacters: '~' });
+      const node = makeGroupNode([child]);
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.duplicateAt(node, 0);
+      expect(component.conditionsOf(node).length).toBe(1);
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should not clone a condition with a validator error', () => {
+      const child = makeLeaf();
+      child.get('GroupName')!.setErrors({ invalidCacheCharacters: '~' });
+      const node = makeGroupNode([child]);
+      component.duplicateAt(node, 0);
+      expect(component.conditionsOf(node).length).toBe(1);
+    });
+
+    it('should not clone a condition failing a mandatory check', () => {
+      svc.getGroupBlockMessage.and.returnValue('Condition is required');
+      const node = makeGroupNode([makeLeaf()]);
+      component.duplicateAt(node, 0);
+      expect(component.conditionsOf(node).length).toBe(1);
     });
 
     it('should return early when the child at the index does not exist', () => {
@@ -463,6 +500,25 @@ describe('LogicGroupComponent', () => {
   // CONDITION MENU
   // =========================================================================
 
+  describe('canDuplicate', () => {
+    it('should allow a valid, complete condition', () => {
+      svc.getGroupBlockMessage.and.returnValue('');
+      expect(component.canDuplicate(makeLeaf())).toBeTrue();
+    });
+
+    it('should block a condition with a validator error', () => {
+      svc.getGroupBlockMessage.and.returnValue('');
+      const child = makeLeaf();
+      child.get('GroupName')!.setErrors({ invalidCacheCharacters: '~' });
+      expect(component.canDuplicate(child)).toBeFalse();
+    });
+
+    it('should block a condition failing a mandatory check', () => {
+      svc.getGroupBlockMessage.and.returnValue('Field name is required');
+      expect(component.canDuplicate(makeLeaf())).toBeFalse();
+    });
+  });
+
   describe('conditionMenuItems', () => {
     it('should return Duplicate and Delete items', () => {
       const items = component.conditionMenuItems(true);
@@ -479,6 +535,14 @@ describe('LogicGroupComponent', () => {
     it('should enable Delete when canDelete is true', () => {
       const items = component.conditionMenuItems(true);
       expect((items[1] as any).disabled).toBeFalse();
+    });
+
+    it('should enable Duplicate by default', () => {
+      expect((component.conditionMenuItems(true)[0] as any).disabled).toBeFalse();
+    });
+
+    it('should disable Duplicate when canDuplicate is false (condition has a validation error)', () => {
+      expect((component.conditionMenuItems(true, false)[0] as any).disabled).toBeTrue();
     });
   });
 
@@ -525,17 +589,17 @@ describe('LogicGroupComponent', () => {
   // =========================================================================
 
   describe('newGroup (private, via addGroup)', () => {
-    it('should pass existing group count and parent operator', () => {
+    it('should pass the existing group count only', () => {
       const existingNested = makeGroupNode();
       const parent = makeGroupNode([existingNested, makeLeaf()], { LogicalOperator: LOGICAL_OR });
       component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, LOGICAL_OR);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1);
     });
 
     it('should pass 0 when parent has no existing groups', () => {
       const parent = makeGroupNode([makeLeaf()], { LogicalOperator: LOGICAL_AND });
       component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
     });
 
     it('should handle parent with no Conditions control (nullish coalescing fallback)', () => {
@@ -544,7 +608,7 @@ describe('LogicGroupComponent', () => {
         makeGroupNode([], { GroupName: `New Group Condition ${count + 1}`, LogicalOperator: op ?? LOGICAL_AND })
       );
       component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
     });
   });
 });

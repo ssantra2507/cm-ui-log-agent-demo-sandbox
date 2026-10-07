@@ -313,6 +313,10 @@ export class LogicBlockComponent implements OnChanges {
         userEntered.setValidators([this.customValidators.validateTime() as ValidatorFn]);
       } else if (kind === 'integer') {
         userEntered.setValidators([this.customValidators.integer() as ValidatorFn]);
+      } else if (kind === 'text') {
+        // Free-typed literal — Cache rejects `~`, `^` and `\` in a stored string. Only the text editor:
+        // every other kind's `UserEntered` comes from a picker, a date/time control or a numeric box.
+        userEntered.setValidators([this.customValidators.noInvalidCacheCharacters() as ValidatorFn]);
       } else {
         userEntered.clearValidators();
       }
@@ -365,8 +369,11 @@ export class LogicBlockComponent implements OnChanges {
 
   /** Inline validation message for a value control (e.g. the TIME editor's `invalidTime` → "Invalid time"),
    * mirroring the CCM general tab's `validationError` (`general-tab.component.ts:65`). */
-  public validationError(field: AbstractControl | null): string | boolean {
-    return field ? Utilities.validationError(field) : '';
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
   }
 
   /** Maps a condition-field domain to `{ key, text }` picker options (legacy `dicCondField`). */
@@ -529,6 +536,13 @@ export class LogicBlockComponent implements OnChanges {
     return this.condition?.get('IsValue')?.value === false ? 'field' : 'value';
   }
 
+  /** Label over the value slot — follows the Comparison choice (`Field` when comparing against another
+   * field, legacy `rbField`), pluralised for list operators. */
+  public get valueLabel(): string {
+    const word = this.valueKindWord === 'field' ? 'Field' : 'Value';
+    return this.takesList ? `${word}s` : word;
+  }
+
   /** The field name shown in the mandatory-value message. */
   public get valueFieldName(): string {
     return (
@@ -552,6 +566,15 @@ export class LogicBlockComponent implements OnChanges {
    * operator check (`!Operator || Operator === None`) so the Condition dropdown surfaces its own inline
    * error like Field name and Value do — without it a rule with a picked field but no operator lit up
    * neither the dropdown nor an inline message, so Done was blocked with nothing to point at. */
+  /** The Condition dropdown's `[value]`. `null` while no operator is picked — never the `None` sentinel:
+   * `None` is not an option, so `sympl-dropdown`'s `dropdownText` resolves to `undefined` and its
+   * `resetFilter()` (run on blur/close, and on any window scroll — e.g. leaving and returning to the tab)
+   * assigns that straight to the input's `value`, which the browser stringifies to the text "undefined".
+   * `null` takes the dropdown's empty-value path instead (`dropdownText = ''`), so the field stays blank. */
+  public get operatorValue(): string | null {
+    return this.operatorMissing ? null : (this.condition?.get('Operator')?.value as string);
+  }
+
   public get operatorMissing(): boolean {
     const op = this.condition?.get('Operator')?.value as RuleOperator;
     return !op || op === RuleOperator.None;

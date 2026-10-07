@@ -10,7 +10,7 @@
               size="sm"
               type="button"
               text="Add rule"
-              icon="si-plus-circle"
+              icon="si-plus"
               [attr.disabled]="parentDisabled ? true : null"
               (click)="onAddRuleClick()"
             ></sympl-secondary-button>
@@ -63,6 +63,10 @@
             <dxo-paging [enabled]="false"></dxo-paging>
             <dxo-pager [visible]="false"></dxo-pager>
 
+            <!-- No header sorting: row order *is* evaluation order (drag to reorder). Sorting also makes
+                 DevExtreme reserve hidden sort-indicator space in each header cell, pushing centred captions
+                 (Active / Apply Always) off the centre of their checkboxes. -->
+            <dxo-sorting mode="none"></dxo-sorting>
             <dxo-load-panel [enabled]="false"></dxo-load-panel>
             <dxo-selection mode="single"></dxo-selection>
 

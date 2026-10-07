@@ -77,7 +77,6 @@ describe('RulesTabComponent', () => {
       'buildRuleGroup',
       'applyAlwaysConflictsWithAction',
       'ruleHasRealConditions',
-      'seedEmptyCondition',
       'clearRuleConditions',
       'clearRuleActions',
       'getActionsForEventType',
@@ -1426,15 +1425,13 @@ describe('RulesTabComponent', () => {
       const row = makeRuleGroup({ ApplyAlways: false });
       component.theForm = makeForm([row]);
       component.onApplyAlwaysChange(0, false);
-      expect(svc.seedEmptyCondition).not.toHaveBeenCalled();
       expect(svc.applyAlwaysConflictsWithAction).not.toHaveBeenCalled();
     });
 
-    it('should seed empty condition and update when unchecking', () => {
+    it('should update without seeding a condition when unchecking (the add buttons are the placeholder)', () => {
       const row = makeRuleGroup({ ApplyAlways: true });
       component.theForm = makeForm([row]);
       component.onApplyAlwaysChange(0, false);
-      expect(svc.seedEmptyCondition).toHaveBeenCalledWith(row);
       expect(row.get('ApplyAlways')!.value).toBeFalse();
       expect(row.dirty).toBeTrue();
     });
