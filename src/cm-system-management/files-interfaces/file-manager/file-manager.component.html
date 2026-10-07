@@ -11,20 +11,19 @@
   tooltip, because a document name is exactly the value that overflows.
 -->
 <!--
-  `[style.height.px]` overrides the CSS estimate in file-manager.component.scss with the exact,
-  runtime-measured space down to `.sympl-tabs__content`'s bottom edge — see
-  FileManagerComponent.recalculateMaxHeight. `null` until first measured, so that CSS fallback governs
-  the very first paint.
-
-  A firm `height`, not `max-height`: `max-height` alone is only a cap — with short content (few
-  folders, an empty "select a folder" message) the browser sizes `.file-manager` to that content
-  instead of the available space, and the `flex: 1 1 auto` / `height: 100%` chain below (`.fm-main-row`,
-  `.fm-pane`, `.fm-table-wrapper`) then has nothing real to stretch against, so it collapses to its own
-  short content too — the panes and the grid box both end up visibly shorter than the tab, with blank
-  space beneath, until enough data arrives to fill them. Forcing an actual height here makes every pane
-  (and the grid inside the Files pane) consistently fill the tab from the very first paint.
+  AB#1770867 follow-up: `.file-manager` fills its tab via a pure CSS flex/height chain now (see
+  file-manager.component.scss's header comment and files-and-interfaces.component.scss's
+  `.sympl-tab--selected` override) — no runtime measurement, so switching into this tab from another
+  one always sizes correctly, not just a direct deep-link into it.
 -->
-<div class="container-fluid no-padding file-manager" [style.height.px]="maxHeightPx">
+<!--
+  AB#1770867 (Issue 3): the app-wide loading convention used by ~50 top-level components is this
+  `ngx-spinner`, driven by `NgxSpinnerService.show()`/`.hide()` — not PrimeNG's own bare `[loading]`
+  overlay, which is what this tab used to render (the plain purple ring the bug reported).
+-->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="container-fluid no-padding file-manager">
   <div class="row fm-main-row">
     <!-- ============================ Folders (divergence D-2) ============================ -->
     <div class="col-md-3">
@@ -90,10 +89,13 @@
         <!--
           Legacy's txtLookup + btnLookup (:434, :568, :1848), server-side: the term is an argument to
           FolderGet, so it searches the whole folder rather than the capped page the grid holds.
-          Divergence: no button — every keystroke feeds a debounced auto-search (`onLookupChange`/
-          `lookupInput$`), so the list filters as the user types instead of waiting for an explicit
-          submit. `(keyup.enter)` still fires immediately, bypassing the debounce, for a user who
-          wants the result right away rather than waiting the ~300ms out.
+          Divergence: no button — `sympl-search-box`'s own `(searchMethod)` output (already debounced
+          ~300ms internally, and fired immediately on a clear/backspace-to-empty) drives `runLookup()`
+          directly, so the list filters as the user types instead of waiting for an explicit submit.
+          `(symplvalue)` only keeps `lookup` (the `[value]` binding) in sync on every keystroke — it does
+          NOT also trigger a search; AB#1770867 follow-up removed a second, redundant RxJS debounce that
+          used to be wired to it, which raced with `(searchMethod)`'s own debounce and fired the API
+          twice per search term.
         -->
         <div class="d-flex align-items-end gap-2 p-2 fm-toolbar">
           <div class="fm-lookup">
@@ -212,7 +214,6 @@
         <div class="fm-table-wrapper">
         <p-table
           [value]="files"
-          [loading]="isLoading"
           dataKey="OID"
           [rowTrackBy]="trackByOID"
           styleClass="p-datatable-sm file-manager-grid virtual-scroll-grid"

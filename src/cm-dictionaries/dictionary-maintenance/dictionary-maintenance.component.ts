@@ -392,9 +392,30 @@ export class DictionaryMaintenanceComponent
   /**
    * Legacy `txtCode.Tag` / `txtDescription.Tag` — the last value the server accepted for each field, and so
    * what the duplicate checks revert to. Reset every time the drawer opens.
+   *
+   * **Not** a "has this term been edited" flag, even though `isSidebarDirty` used to lean on it that
+   * way: `onSidebarDescriptionBlur`/`onSidebarCodeBlur` advance these to the just-typed value the moment
+   * a duplicate check passes — nothing to do with whether that value has been *saved*. Advancing them is
+   * correct for the duplicate check's own purpose (don't re-ask the server about a value it already
+   * cleared), but it quietly made `descriptionChanged`/`codeChanged` go false the instant the field blurs,
+   * which is exactly what let a real edit slip past the Cancel confirmation below: blur the field (which
+   * happens automatically when the Cancel button receives focus), these two go stale, and the very next
+   * click sees "nothing changed". `sidebarHasUnsavedEdits` below is the field that actually answers that
+   * question, kept deliberately separate from this pair.
    */
   private lastAcceptedDescription: string = '';
   private lastAcceptedCode: string = '';
+
+  /**
+   * Has anything on this drawer actually changed since it was opened (or last saved)? Set `true` the
+   * instant the user types or edits anything — never re-derived from a snapshot a duplicate-check blur
+   * handler can quietly move out from under it, the way `descriptionChanged`/`codeChanged` above could.
+   * Reset to `false` only on a fresh open and on a successful save; restored (not reset) across a
+   * same-session pill park/switch (`ParkedSidebar.hasUnsavedEdits`) and seeded `true` when a browser
+   * refresh restores a drawer that still has unsent edits (`pendingSidebarFormValuesReady`), so neither
+   * path loses a real edit's dirty state.
+   */
+  private sidebarHasUnsavedEdits: boolean = false;
 
   /**
    * A code reserved from the server for a term that does not exist yet. Tracked because leaking one burns
@@ -1080,14 +1101,19 @@ export class DictionaryMaintenanceComponent
 
     // First load for this dictionary (or after a mutation that deleted the cache entry). Always fetch
     // all terms so the cache covers every text + status combination without further requests.
+    // FunctionCode and UserOID are legacy ShowResults' `objDLU.FunctionCode`/`objDLU.UserOID`
+    // (DictMaintenance.vb), sent so the server lays out synonym rows as it does for legacy:
+    // Description = `SYNONYM {Description}`, Code = the term's own code.
     const parameters: DictLookupParameters = {
       DisplayFields: DictDisplayFields.NameCode,
       Filter: DictFilter.DefaultValue,
+      FunctionCode: this.functionCode,
       Input: '?',
       LookupID: this.lookupID(),
       MaxToReturn: TERM_FETCH_PAGE_SIZE,
       PageSize: TERM_FETCH_PAGE_SIZE,
       ShowDeactivatedTerms: true,
+      UserOID: this.authenticationService.getUser()?.OID,
     };
 
     this.isLoading = true;
@@ -1180,6 +1206,7 @@ export class DictionaryMaintenanceComponent
       this.structuredBasePayload = saved.structuredBasePayload ?? null;
       this.lastAcceptedDescription = saved.lastAcceptedDescription;
       this.lastAcceptedCode = saved.lastAcceptedCode;
+      this.sidebarHasUnsavedEdits = saved.hasUnsavedEdits;
       this.showEditSidebar = true;
       this.hideFavoritesBar();
       return;
@@ -1420,6 +1447,7 @@ export class DictionaryMaintenanceComponent
       structuredBasePayload: this.structuredBasePayload,
       lastAcceptedDescription: this.lastAcceptedDescription,
       lastAcceptedCode: this.lastAcceptedCode,
+      hasUnsavedEdits: this.sidebarHasUnsavedEdits,
     });
 
     this.lockID = 0;
@@ -1428,6 +1456,7 @@ export class DictionaryMaintenanceComponent
     this.sidebarFields = null;
     this.structuredBasePayload = null;
     this.sidebarLoading = false;
+    this.sidebarHasUnsavedEdits = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
   }
@@ -1451,6 +1480,7 @@ export class DictionaryMaintenanceComponent
     this.sidebarFields = null;
     this.structuredBasePayload = null;
     this.sidebarLoading = false;
+    this.sidebarHasUnsavedEdits = false;
     this.lastAcceptedDescription = '';
     this.lastAcceptedCode = '';
   }
@@ -1611,6 +1641,36 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
+   * seedSidebarTermFromRecord replaces the row-seeded Description/Code with the record's own, as legacy
+   * `grdItems_DoubleClick` does (it fills Name/Code from `DictMaintGet`, never from the grid). A synonym
+   * row shares its term's OID but shows `SYNONYM {Description}` as its text, so seeding from that row
+   * would put the synonym text in the drawer and Save would write it over the term's real name.
+   *
+   * Skipped for Add Term, for a refresh restore (its unsaved edits were laid over the row on purpose), and
+   * once the user has typed in either field while the read was in flight.
+   */
+  private seedSidebarTermFromRecord(response: DictMaint, descIndex: number): void {
+    const term = this.sidebarTerm;
+    if (!term || this.isNew || !term.oid || this.pendingSidebarFormValuesReady) {
+      return;
+    }
+    if (term.description !== this.lastAcceptedDescription || term.code !== this.lastAcceptedCode) {
+      return;
+    }
+
+    const description = String(response.Fields?.[descIndex]?.Values?.[0]?.Name ?? '').trim();
+    const code = String(response.Fields?.[CODE_FIELD_INDEX]?.Values?.[0]?.Name ?? '');
+    // A blank record value is an unreadable field, not a blank term — keep the row's value.
+    if (!description) {
+      return;
+    }
+
+    this.sidebarTerm = { ...term, description, code: code || term.code };
+    this.lastAcceptedDescription = this.sidebarTerm.description;
+    this.lastAcceptedCode = this.sidebarTerm.code;
+  }
+
+  /**
    * acceptSidebarPayload turns the response into the drawer's panel, form and read-only state.
    * @param structuredResponse the dictionary's own structured GET response, for special-maintenance
    * dictionaries only. Two things pull from it, both keyed by this dictionary's own config: a `Grid`-type
@@ -1626,6 +1686,7 @@ export class DictionaryMaintenanceComponent
     // Description slot — see `descriptionFieldIndexFor`. The fixed pair is picked out by index rather
     // than a boundary — everything else, in the server's own order, is the dynamic slice.
     const descIndex = descriptionFieldIndexFor(response.Fields);
+    this.seedSidebarTermFromRecord(response, descIndex);
     const fixedFields = [response.Fields?.[CODE_FIELD_INDEX], response.Fields?.[descIndex]].filter(
       (f): f is BaseField => !!f
     );
@@ -1677,6 +1738,11 @@ export class DictionaryMaintenanceComponent
       // Reset the save-in-flight flag when opening a new term — a previous save's flag shouldn't block
       // this new term's own save button.
       this.sidebarSaving = false;
+      // A fresh open starts clean; a browser-refresh restore (`applyPendingSidebar`'s own 2a/2b) starts
+      // dirty, since there is a genuine unsent edit waiting to be patched in below — checked here, before
+      // `pendingSidebarFormValuesReady` is cleared further down, and not reset again after that patch, so
+      // restoring that edit does not itself clear the flag it is seeding.
+      this.sidebarHasUnsavedEdits = this.pendingSidebarFormValuesReady;
       // Reset code verification flag for new term
       this.codeVerificationPending = false;
       // Reset isDirty flag for the new term so Save icon doesn't appear until user makes changes
@@ -1860,6 +1926,7 @@ export class DictionaryMaintenanceComponent
    * `updatePillDirtyFlag()` on every keystroke rather than replacing it.
    */
   public onSidebarDescriptionInput(): void {
+    this.sidebarHasUnsavedEdits = true;
     this.updatePillDirtyFlag();
 
     if (!this.sidebarTerm) {
@@ -1991,6 +2058,7 @@ export class DictionaryMaintenanceComponent
    * This prevents save until code duplicate verification completes.
    */
   public onSidebarCodeInput(): void {
+    this.sidebarHasUnsavedEdits = true;
     this.codeVerificationPending = true;
   }
 
@@ -2074,7 +2142,7 @@ export class DictionaryMaintenanceComponent
     if (!nextActive) {
       this.subSink.sink = this.confirmDeactivation().subscribe((proceed) => {
         if (proceed) {
-          this.persistTerm(row.OID, row.termName ?? '', row.termCode ?? '', nextActive, true);
+          this.persistTerm(row.OID, null, null, nextActive, true);
           return;
         }
         // Declined: `sympl-toggle` already flipped its own visual thumb to Inactive the instant it was
@@ -2092,7 +2160,7 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
-    this.persistTerm(row.OID, row.termName ?? '', row.termCode ?? '', nextActive, true);
+    this.persistTerm(row.OID, null, null, nextActive, true);
   }
 
   /**
@@ -2330,6 +2398,9 @@ export class DictionaryMaintenanceComponent
     this.subSink.sink = state.form.valueChanges
       .pipe(debounceTime(100))
       .subscribe(() => {
+        // Attached after the initial build/restore (both of which patch with `emitEvent: false`), so
+        // every value that reaches here is a genuine edit.
+        this.sidebarHasUnsavedEdits = true;
         this.updatePillDirtyFlag();
       });
   }
@@ -2354,10 +2425,15 @@ export class DictionaryMaintenanceComponent
     if (!this.sidebarTerm) {
       return false;
     }
-    // Only check if values have actually changed from their last accepted state
+    // The primary signal: set on every edit, untouched by the duplicate-check blur handlers (see
+    // `sidebarHasUnsavedEdits`'s own doc comment). The other three are kept as a fallback, not removed —
+    // in case some edit path still only touches `lastAccepted*`/`form.dirty` without also setting the
+    // flag directly, this still catches it.
+    if (this.sidebarHasUnsavedEdits) {
+      return true;
+    }
     const descriptionChanged = this.sidebarTerm.description !== this.lastAcceptedDescription;
     const codeChanged = this.sidebarTerm.code !== this.lastAcceptedCode;
-    // Check if any form control has been modified from its original value
     const formChanged = !!this.sidebarFields && this.hasFormValueChanged(this.sidebarFields.form);
     return descriptionChanged || codeChanged || formChanged;
   }
@@ -2491,17 +2567,19 @@ export class DictionaryMaintenanceComponent
    * Writing a term always sends the **whole** Fields array back (legacy-roundtrip-pattern.md), so the
    * `dictMaintGet` below fetches the fields beyond Code and Description to return them untouched;
    * without it the save silently blanks them.
+   * The grid toggle passes `null` for both values: a grid row holds the lookup's *display* columns,
+   * which on a synonym row are not the record's own Code/Description, so the record's are used instead.
    * @param oid the term's OID; 0 creates
-   * @param description the description as typed, without the marker
-   * @param code the code as typed, without the marker
+   * @param description the description as typed, without the marker; null takes the record's
+   * @param code the code as typed, without the marker; null takes the record's
    * @param isActive false appends/prefixes the inactive marker
    * @param announceStatus true when this call represents an Active/Deactive transition — shows the
    * design's `'{term}' activated`/`'{term}' deactivated` toast instead of the generic success one.
    */
   private persistTerm(
     oid: number,
-    description: string,
-    code: string,
+    description: string | null,
+    code: string | null,
     isActive: boolean,
     announceStatus: boolean = false
   ): void {
@@ -2517,13 +2595,12 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
-    const marked = this.markedTermValues(description, code, isActive);
-    if (!marked) {
+    const fromRecord = description === null || code === null;
+    // Typed values are checked before any request; the record's can only be checked once it arrives.
+    const typed = fromRecord ? null : this.markedTermValues(description, code, isActive);
+    if (!fromRecord && !typed) {
       return;
     }
-
-    const finalDescription = marked.description;
-    const finalCode = marked.code;
 
     // A lock from a previous edit must go before this fetch takes another, or the first leaks.
     this.releaseLock();
@@ -2546,6 +2623,22 @@ export class DictionaryMaintenanceComponent
           // boundary-based rebuild would either duplicate the real Description field or drop `Fields[1]`
           // entirely. Every other field — including `Fields[1]` here — round-trips exactly as sent.
           const descIndex = descriptionFieldIndexFor(response.Fields);
+          const marked =
+            typed ??
+            this.markedTermValues(
+              String(response.Fields[descIndex]?.Values?.[0]?.Name ?? ''),
+              String(response.Fields[CODE_FIELD_INDEX]?.Values?.[0]?.Name ?? ''),
+              isActive
+            );
+          if (!marked) {
+            this.isLoading = false;
+            this.releaseLock();
+            this.toastService.genericToast('Dictionary Maintenance', 'This term could not be read', 'error');
+            return;
+          }
+
+          const finalDescription = marked.description;
+          const finalCode = marked.code;
           const savePayload: DictMaint = {
             ...response,
             Fields: response.Fields.map((field, index) => {
@@ -2568,7 +2661,7 @@ export class DictionaryMaintenanceComponent
                 // Spent on the term just written, so `closeEditSidebar` must not cancel it.
                 this.autoAssignedCode = '';
                 if (announceStatus) {
-                  this.showStatusToast(description, isActive);
+                  this.showStatusToast(finalDescription, isActive);
                 } else {
                   this.toastService.successToast();
                 }
@@ -2875,8 +2968,12 @@ export class DictionaryMaintenanceComponent
     const dynamicHeaders = this.dynamicColumnHeaders(headers);
 
     return entries.map((entry) => {
-      // Use DisplayValue if available (from API), otherwise fall back to Description column
-      const description = entry?.DisplayValue ?? (descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '');
+      // The Description column, as legacy's grid shows it (DictMaintenance.vb UpdateDisplayResults fills
+      // cells from the display columns only). DisplayValue is the *fetch* value — on a synonym row it is
+      // the main term's name, so preferring it hid the row's own `SYNONYM {Description}` text.
+      const description = descriptionHeader
+        ? String(entry?.[descriptionHeader] ?? '')
+        : String(entry?.DisplayValue ?? '');
 
       const dynamic: Record<string, string> = {};
       for (const header of dynamicHeaders) {

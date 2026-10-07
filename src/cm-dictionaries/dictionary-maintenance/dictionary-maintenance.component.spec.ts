@@ -153,6 +153,7 @@ describe('DictionaryMaintenanceComponent', () => {
           provide: AuthenticationService,
           useValue: {
             getSessionId: () => 1,
+            getUser: () => ({ OID: 1 }),
             getSideBarState: () => false,
             setSideBarState: jasmine.createSpy('setSideBarState'),
             sideBarVisibilityChanged: new EventEmitter<boolean>(),
@@ -582,6 +583,13 @@ describe('DictionaryMaintenanceComponent', () => {
         expect(dictionaryServiceSpy.getDictionary).toHaveBeenCalled();
       });
 
+      it('should send the function code and user OID so synonym rows come back in the legacy layout', () => {
+        component.loadTerms();
+        const parameters = dictionaryServiceSpy.getDictionary.calls.mostRecent().args[1];
+        expect(parameters.FunctionCode).toBe(component.functionCode);
+        expect(parameters.UserOID).toBe(1);
+      });
+
       it('should set isLoading true during fetch', (done) => {
         component.loadTerms();
         setTimeout(() => {
@@ -770,6 +778,70 @@ describe('DictionaryMaintenanceComponent', () => {
       it('should not open if row is null', () => {
         component.openEditSidebar(null);
         expect(component.showEditSidebar).toBe(false);
+      });
+    });
+
+    describe('seedSidebarTermFromRecord', () => {
+      const record = (code: string, description: string): DictMaint =>
+        ({
+          OID: 1,
+          Fields: [{ Values: [{ Name: code }] } as any, { Values: [{ Name: description }] } as any],
+        }) as DictMaint;
+
+      const openOn = (description: string, code: string): void => {
+        component.isNew = false;
+        component.sidebarTerm = { oid: 1, description, code, isActive: true };
+        (component as any).lastAcceptedDescription = description;
+        (component as any).lastAcceptedCode = code;
+        (component as any).pendingSidebarFormValuesReady = false;
+      };
+
+      it("should replace a synonym row's text with the record's own Description and Code", () => {
+        // A synonym row shares the term's OID but shows `SYNONYM {Description}`.
+        openOn('S1 {pc22}', '1045');
+
+        (component as any).seedSidebarTermFromRecord(record('1045', 'pc22'), 1);
+
+        expect(component.sidebarTerm.description).toBe('pc22');
+        expect(component.sidebarTerm.code).toBe('1045');
+        expect((component as any).lastAcceptedDescription).toBe('pc22');
+        expect((component as any).lastAcceptedCode).toBe('1045');
+      });
+
+      it('should keep what the user typed while the record was loading', () => {
+        openOn('S1 {pc22}', '1045');
+        component.sidebarTerm.description = 'typed';
+
+        (component as any).seedSidebarTermFromRecord(record('1045', 'pc22'), 1);
+
+        expect(component.sidebarTerm.description).toBe('typed');
+      });
+
+      it('should keep the restored values on a refresh restore', () => {
+        openOn('restored', '1045');
+        (component as any).pendingSidebarFormValuesReady = true;
+
+        (component as any).seedSidebarTermFromRecord(record('1045', 'pc22'), 1);
+
+        expect(component.sidebarTerm.description).toBe('restored');
+      });
+
+      it('should leave Add Term alone', () => {
+        openOn('', '');
+        component.isNew = true;
+
+        (component as any).seedSidebarTermFromRecord(record('1045', 'pc22'), 1);
+
+        expect(component.sidebarTerm.description).toBe('');
+      });
+
+      it("should keep the row's values when the record's Description is blank", () => {
+        openOn('pc22', '1045');
+
+        (component as any).seedSidebarTermFromRecord(record('', ''), 1);
+
+        expect(component.sidebarTerm.description).toBe('pc22');
+        expect(component.sidebarTerm.code).toBe('1045');
       });
     });
 
@@ -973,10 +1045,44 @@ describe('DictionaryMaintenanceComponent', () => {
         of({
           OID: 1,
           LockID: 5,
-          Fields: [{ Values: [{ Name: '' }] } as any, { Values: [{ Name: '' }] } as any],
+          Fields: [{ Values: [{ Name: 'CODE' }] } as any, { Values: [{ Name: 'Term' }] } as any],
         } as DictMaint)
       );
       dictionaryServiceSpy.saveDictionaryEntry.and.returnValue(of(1));
+    });
+
+    it("should save the record's own Code and Description, not the row's display values", () => {
+      // A synonym row displays `SYNONYM {Description}`; the toggle must not write that back.
+      const row = { OID: 1, termName: 'SYN {Term}', termCode: 'SYN', isActive: false } as any;
+
+      component.onTermStatusToggle(row, new CustomEvent('toggle', { detail: true }));
+
+      const saved = dictionaryServiceSpy.saveDictionaryEntry.calls.mostRecent().args[0] as DictMaint;
+      expect(saved.Fields[0].Values[0].Name).toBe('CODE');
+      expect(saved.Fields[1].Values[0].Name).toBe('Term');
+    });
+
+    it('should not save when the fetched record has a blank Code or Description', (done) => {
+      dictionaryServiceSpy.dictMaintGet.and.returnValue(
+        of({
+          OID: 1,
+          LockID: 5,
+          Fields: [{ Values: [{ Name: '' }] } as any, { Values: [{ Name: 'Term' }] } as any],
+        } as DictMaint)
+      );
+      const row = { OID: 1, termName: 'Term', termCode: 'CODE', isActive: false } as any;
+
+      component.onTermStatusToggle(row, new CustomEvent('toggle', { detail: true }));
+
+      setTimeout(() => {
+        expect(dictionaryServiceSpy.saveDictionaryEntry).not.toHaveBeenCalled();
+        expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
+          'Dictionary Maintenance',
+          'This term could not be read',
+          'error'
+        );
+        done();
+      });
     });
 
     it('should do nothing when there is no row', () => {
@@ -1434,10 +1540,21 @@ describe('DictionaryMaintenanceComponent', () => {
       expect(rows[0].termName).toBe('Inactive Term@');
     });
 
-    it('buildRows should prefer DisplayValue over the Description column', () => {
+    it('buildRows should prefer the Description column over DisplayValue', () => {
       const response = {
         ColumnHeaders: ['Code', 'Description'],
-        Results: { Dict: [{ OID: '3', Code: 'C1', Description: 'Ignored', DisplayValue: 'Shown Value' }] },
+        Results: { Dict: [{ OID: '3', Code: 'C1', Description: 'SYN {Term}', DisplayValue: 'Term' }] },
+      } as any;
+
+      const rows = (component as any).buildRows(response);
+
+      expect(rows[0].termName).toBe('SYN {Term}');
+    });
+
+    it('buildRows should fall back to DisplayValue when there are no column headers', () => {
+      const response = {
+        ColumnHeaders: [],
+        Results: { Dict: [{ OID: '4', Code: 'C1', DisplayValue: 'Shown Value' }] },
       } as any;
 
       const rows = (component as any).buildRows(response);

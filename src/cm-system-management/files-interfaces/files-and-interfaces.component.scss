@@ -96,6 +96,32 @@
       min-height: 0;
       overflow-y: auto;
       max-height: 100%;
+
+      /*
+       * AB#1770867 follow-up: `sympl-tabs` wraps each tab's projected content in a plain, auto-height
+       * `<sympl-segment class="sympl-tab--selected">` plus an unclassed child `<div>` (compiled
+       * `sympl-tab.css` — `display: block`, no flex/height at all). A plain `height: 100%` on a tab's
+       * own content (e.g. File Manager) can't resolve through an auto-height ancestor, so without this
+       * override a tab that fills its own box via CSS alone collapses to its short content instead —
+       * exactly the bug a one-time JS measurement was previously used to paper over. Forcing both
+       * wrapper layers into the same flex/height chain as `.sympl-tabs__content` above lets any tab's
+       * own `height: 100%` resolve correctly, and — because this is plain CSS, not a one-time
+       * measurement — it re-resolves live on every tab switch, not just whichever tab happened to be
+       * active when the page first mounted.
+       */
+      .sympl-tab--selected {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+
+        > div {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          min-height: 0;
+        }
+      }
     }
   }
 }

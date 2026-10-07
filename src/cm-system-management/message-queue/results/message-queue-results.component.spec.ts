@@ -151,9 +151,12 @@ describe('MessageQueueResultsComponent', () => {
       fixture.detectChanges();
     });
 
-    it('should seed sortField to Time and sortOrder to 1 (matches the table default)', () => {
-      expect(component['sortField']()).toBe('Time');
-      expect(component['sortOrder']()).toBe(1);
+    it('starts unsorted (no default sortField/sortOrder) so the server\'s date-grouped row order is preserved', () => {
+      // Regression: a seeded sortField="Time" used to make the table auto-sort by Time alone on
+      // load, ignoring Date — divider rows (blank Time) collated together and detached from their
+      // matching date's messages, breaking the legacy grouping. See message-queue.component.ts.
+      expect(component['sortField']()).toBeNull();
+      expect(component['sortOrder']()).toBe(0);
     });
 
     it('should update sortField and sortOrder from onSort', () => {

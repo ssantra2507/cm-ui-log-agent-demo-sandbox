@@ -1,24 +1,22 @@
 import { CommonModule } from '@angular/common';
 import {
-  AfterViewInit,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
-  HostListener,
   OnInit,
   signal,
   ViewChild,
 } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { MenuItem } from 'primeng/api';
 import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
 import { TableModule } from 'primeng/table';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { Observable, Subject } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { Observable } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FileViewerComponent } from 'src/cm-core/modal/fileviewer/fileviewer.component';
@@ -180,6 +178,9 @@ const FILE_MANAGER_MESSAGES = {
    */
   invalidFileFormatTitle: 'Invalid File Format',
   invalidFileFormat: 'Sorry, .{ext} files are not supported.',
+  /** AB#1770867 Issue 2 — a file with no extension has nothing to substitute for `{ext}`; a
+   * dedicated message avoids falling back to a literal '?' in the dialog. */
+  invalidFileFormatNoExtension: 'Files with no extension are not supported.',
 } as const;
 
 /**
@@ -245,36 +246,15 @@ const FILE_MANAGER_MESSAGES = {
   templateUrl: './file-manager.component.html',
   styleUrls: ['./file-manager.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, TableModule, ContextMenuModule, TooltipModule, AlloyFormsModule, NgxSpinnerModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class FileManagerComponent extends CleanUpComponent implements OnInit, AfterViewInit {
+export class FileManagerComponent extends CleanUpComponent implements OnInit {
   /** Hidden native input. Legacy's `OpenFileDialog1.Multiselect = True` (:1285) is `multiple` here. */
   @ViewChild('fileSelector') private fileSelector: ElementRef<HTMLInputElement>;
 
   /** Context menu for row actions. */
   @ViewChild('rowActionsMenu') private rowActionsMenu: ContextMenu;
-
-  /**
-   * Exact remaining space between this component's own top edge and the bottom of the `sympl-tabs`
-   * shell's scrollable content area (`.sympl-tabs__content`), measured at runtime — see
-   * {@link recalculateMaxHeight}. `null` until the first measurement, so the CSS fallback `height` in
-   * file-manager.component.scss governs the very first paint instead of collapsing to 0.
-   *
-   * Bound as `[style.height.px]`, not `max-height`: a cap alone lets `.file-manager` shrink to short
-   * content (a couple of folders, an empty file grid) instead of filling the space it was given, which
-   * left the panes — and the grid box inside the Files pane — visibly short with blank space beneath
-   * until enough data arrived to fill them.
-   *
-   * That ancestor is a plain, auto-height block (`@symplr-ux/alloy-components`'s compiled
-   * `sympl-tab.css`: `.sympl-tab--selected { display: block; }`, no flex/height at all) — a percentage
-   * height never resolves against it, and a static estimate drifts with window size, zoom, and content
-   * above this tab. Measuring `.sympl-tabs__content` directly and fitting exactly inside it is what
-   * both keeps that ancestor's own scrollbar from ever needing to appear, and makes every pane —
-   * including the file grid's `scrollHeight="flex"` wrapper (`.fm-table-wrapper`) — consistently fill
-   * the tab's actual visible height regardless of how much data each holds.
-   */
-  public maxHeightPx: number | null = null;
 
   /**
    * Tracks the grid's current sort so the header icons (`si-arrow-up`/`-down`/`-up-down`) can be driven
@@ -298,13 +278,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
    * carried across folder switches and applied to the newly selected folder. */
   public lookup: string = '';
 
-  /**
-   * Divergence from legacy: no `btnLookup` here — every keystroke feeds this, debounced, so the list
-   * filters as the user types instead of waiting for Enter or a button click. Still the SAME
-   * server-side call (`runLookup` -> `loadFiles`, :1011's `FolderGet(Folder, txtLookup.Text)`
-   * argument), just triggered automatically rather than only on an explicit submit.
-   */
-  private readonly lookupInput$ = new Subject<void>();
 
   public files: FileManagerFile[] = [];
 
@@ -320,13 +293,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   /** Status strip item 1 — the truncation warning (:1046) or the last action's outcome (:1369,
    * :1481). Legacy clears it at the top of every `LoadFiles` (:1005), and so does this. */
   public noticeMessage: string = '';
-
-  public isLoading: boolean = false;
-
-  /** True from mount until the initial folder tree has loaded (or failed) — separate from
-   * {@link isLoading}, which tracks the file grid for a selected folder. Lets the shell's page-level
-   * spinner (files-and-interfaces.component.ts) know when this tab's own initial load is done. */
-  public foldersLoading: boolean = false;
 
   /** True while an import/delete/rename batch is running, so the actions cannot be re-entered. */
   public isBusy: boolean = false;
@@ -441,8 +407,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     private systemManagerService: SystemManagerService,
     private authenticationService: AuthenticationService,
     private modalService: BsModalService,
-    private hostElementRef: ElementRef<HTMLElement>,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private spinnerService: NgxSpinnerService
   ) {
     super();
   }
@@ -466,42 +432,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
     this.isSmidsUser = this.authenticationService.getUser()?.Code === SMIDS_USER_CODE;
 
-    // 300ms: long enough that a normal typing cadence doesn't fire a request per keystroke, short
-    // enough that filtering still reads as "live" rather than a delay the user notices.
-    this.subSink.sink = this.lookupInput$.pipe(debounceTime(300)).subscribe(() => this.runLookup());
-
     this.loadFolders();
-  }
-
-  ngAfterViewInit(): void {
-    // Runs after the shell has placed this tab (layout has settled), so the measurement below reflects
-    // the real page — title bar, tab header and any other chrome above this component are already
-    // accounted for by their contribution to `hostElementRef`'s own position.
-    this.recalculateMaxHeight();
-  }
-
-  /**
-   * Re-measures on every resize (window resize, zoom, or a sidebar/panel elsewhere on the page changing
-   * size) — a static estimate would drift the moment any of those changes, which is exactly the
-   * failure mode a fixed CSS length can't avoid.
-   */
-  @HostListener('window:resize')
-  public recalculateMaxHeight(): void {
-    const hostElement = this.hostElementRef?.nativeElement;
-    const scrollAncestor = hostElement?.closest('.sympl-tabs__content') as HTMLElement | null;
-
-    if (!hostElement || !scrollAncestor) {
-      // Not hosted inside the expected shell (e.g. a unit test) — leave the CSS fallback max-height in
-      // file-manager.component.scss in charge rather than guessing.
-      return;
-    }
-
-    const hostTop = hostElement.getBoundingClientRect().top;
-    const ancestorBottom = scrollAncestor.getBoundingClientRect().bottom;
-    // A little breathing room at the very bottom, matching the visual gap legacy's own screens leave.
-    const bottomAllowance = 8;
-
-    this.maxHeightPx = Math.max(0, ancestorBottom - hostTop - bottomAllowance);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -509,16 +440,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   // ---------------------------------------------------------------------------------------------
 
   private loadFolders(): void {
-    this.foldersLoading = true;
+    // AB#1770867 (Issue 3): the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getFileManagerFolders().subscribe({
       next: (folders) => {
         this.allNodes = this.buildNodes(folders ?? []);
         this.rebuildVisibleNodes();
-        this.foldersLoading = false;
+        this.spinnerService?.hide();
       },
       error: () => {
         this.showMessage(FILE_MANAGER_MESSAGES.foldersLoadFailed, MessageIcon.error);
-        this.foldersLoading = false;
+        this.spinnerService?.hide();
       },
     });
   }
@@ -644,7 +576,9 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       return;
     }
 
-    this.isLoading = true;
+    // AB#1770867 (Issue 3): the app-wide loading indicator (ngx-spinner / NgxSpinnerService) —
+    // replaces the bare PrimeNG `[loading]` overlay this grid used to render.
+    this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // Legacy blanks the strip at the top of LoadFiles (:1005), so a stale line does not linger over a
     // list it no longer describes.
     this.noticeMessage = '';
@@ -663,7 +597,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         const fileCount = this.files.filter((file) => !file.IsMaxReachedPlaceholder).length;
         this.countMessage = this.formatFileCount(fileCount);
         this.noticeMessage = notice || (list?.MaxReachedMessage ?? '');
-        this.isLoading = false;
+        this.spinnerService?.hide();
 
         // No explicit pruning needed: `selectedFile` is derived by looking `selectedOID` up in the
         // fresh `files` array on every access, so a row the reload dropped simply stops matching —
@@ -672,7 +606,17 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       });
   }
 
-  /** Legacy's `btnLookup_Click` (:1848-1853). Enter also fires it — `AcceptButton` at :568. */
+  /**
+   * Legacy's `btnLookup_Click` (:1848-1853). Enter also fires it — `AcceptButton` at :568.
+   *
+   * Divergence from legacy: no `btnLookup` button here — this is wired to `sympl-search-box`'s own
+   * `(searchMethod)` output, which the component already debounces internally
+   * (`DATA_DEBOUNCE_TIME` = 300ms in `@symplr-ux/alloy-components`) and fires immediately on a clear/
+   * backspace-to-empty. AB#1770867 follow-up: this used to ALSO be driven by a second, redundant
+   * 300ms RxJS `debounceTime` wired to the component's `(symplvalue)` output (fired on every
+   * keystroke) — two independent timers racing to call this method meant typing a search term fired
+   * the API twice. Removed; `(searchMethod)` alone is now the only trigger.
+   */
   public runLookup(): void {
     // CF-021: a reload would replace the row being renamed, so the open editor blocks it.
     if (!this.selectedFolder || this.isBusy || this.blockedByRename()) {
@@ -684,9 +628,10 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     this.loadFiles();
   }
 
+  /** Keeps `lookup` (the `[value]` binding) in sync on every keystroke; `runLookup()` is what
+   * actually re-fetches, debounced by `sympl-search-box` itself — see {@link runLookup}. */
   public onLookupChange(value: string): void {
     this.lookup = value ?? '';
-    this.lookupInput$.next();
   }
 
   /** True for a real file. The `MaxReached` placeholder has no OID and supports no action (:751). */
@@ -876,6 +821,16 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     this.previewUrl = url;
   }
 
+  /**
+   * `dot > 0` (not just `>= 0`) so a dotfile like `.gitignore` — nothing before the dot — also counts
+   * as having no extension, matching the everyday meaning of "extension" rather than a literal
+   * `lastIndexOf` check. `dot < name.length - 1` excludes a trailing-dot name ("notes.") too.
+   */
+  private hasExtension(fileName: string): boolean {
+    const dot = fileName.lastIndexOf('.');
+    return dot > 0 && dot < fileName.length - 1;
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Open / Download
   // ---------------------------------------------------------------------------------------------
@@ -906,11 +861,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         .sort()
         .map((ext) => `.${ext}`)
         .join(', ');
+      const formatMessage = extension
+        ? FILE_MANAGER_MESSAGES.invalidFileFormat.replace('{ext}', extension)
+        : FILE_MANAGER_MESSAGES.invalidFileFormatNoExtension;
       this.showMessage(
-        `${FILE_MANAGER_MESSAGES.invalidFileFormat.replace(
-          '{ext}',
-          extension || '?'
-        )} Supported types: ${supportedTypes}.`,
+        `${formatMessage} Supported types: ${supportedTypes}.`,
         MessageIcon.warning,
         FILE_MANAGER_MESSAGES.invalidFileFormatTitle
       );
@@ -1011,6 +966,27 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       return;
     }
 
+    // AB#1770867 Issue 2 follow-up: same no-extension guard as openRow() — a file with no extension
+    // gets the same warning dialog here, rather than being sent to the server to reject (or not).
+    // Skip-and-continue, matching importFile()'s own "show a message, move to the next file" pattern
+    // (:1085-1086) rather than abandoning the whole batch.
+    //
+    // Waits for the dialog's own `onHide` before continuing — legacy's `MessageBox.Show` blocks the
+    // loop until dismissed, and `finishImportBatch()`'s reload (which shows the full-screen
+    // ngx-spinner) must not fire while this dialog is still up. Chaining straight into `importNext()`
+    // synchronously, the way the error paths above do, would run that reload in the very same tick as
+    // this message — no network round-trip in between to accidentally separate them — so the spinner
+    // and the warning dialog would visibly overlap.
+    if (!this.hasExtension(file.name)) {
+      const ref = this.showMessage(
+        `${FILE_MANAGER_MESSAGES.invalidFileFormatNoExtension} (${file.name})`,
+        MessageIcon.warning,
+        FILE_MANAGER_MESSAGES.invalidFileFormatTitle
+      );
+      this.subSink.sink = ref.onHide.subscribe(() => this.importNext());
+      return;
+    }
+
     // Legacy asks the database before overwriting (:1315). Skipped once Yes to All is set, exactly as
     // legacy skips the dialog (:1319) — the file is replaced without a second question.
     if (this.replaceAll) {
@@ -1036,9 +1012,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
               // Legacy's `Exit Sub` (:1332) — the whole remaining batch is abandoned.
               this.importQueue = [];
               this.finishImportBatch();
-              return;
-            case 'No':
-              this.importNext();
               return;
             case 'YesToAll':
               this.replaceAll = true;
@@ -1092,13 +1065,20 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     this.isBusy = false;
     this.replaceAll = false;
 
-    // Show success toast for imported files
-    if (this.importedCount > 0) {
-      const message = this.importedCount === 1
-        ? 'File imported successfully.'
-        : `${this.importedCount} files imported successfully.`;
-      this.toastService.genericToast(message, '', 'success');
+    if (this.importedCount === 0) {
+      // AB#1770867 follow-up: nothing was actually written to the server — every queued file was
+      // skipped (e.g. all had no extension) or the whole batch was abandoned at a replace prompt.
+      // Legacy still reloads unconditionally here (:1379), but that's a cheap local grid refresh for
+      // it; over HTTP it's a round-trip (and the full-screen spinner it shows) for a list that
+      // provably has not changed, so it's skipped rather than carried forward as-is.
+      return;
     }
+
+    // Show success toast for imported files
+    const message = this.importedCount === 1
+      ? 'File imported successfully.'
+      : `${this.importedCount} files imported successfully.`;
+    this.toastService.genericToast(message, '', 'success');
     this.importedCount = 0;
 
     // Legacy reloads once, after the whole loop (:1379). The last file's status line is carried
@@ -1107,8 +1087,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   }
 
   /**
-   * Legacy's `FileManagerReplace` dialog. Its four buttons and its exact sentences are reproduced;
-   * `Yes` is the accept button and `Cancel` the cancel button there, so `Yes` is primary here.
+   * Legacy's `FileManagerReplace` dialog, minus its `No` button — AB#1770867 (Issue 1): a `Design`-authority
+   * divergence from legacy's own four-button `FileManagerReplace.vb` (`:49-52, 157-188`). Legacy's `No` skips
+   * just the colliding file and continues the batch; removing it here means a collision can now only be
+   * replaced (`Yes`/`Yes to All`) or the whole remaining batch abandoned (`Cancel`) — the per-file skip is
+   * deliberately given up. `Yes` is the accept button and `Cancel` the cancel button, so `Yes` is primary here.
    *
    * `Cancel` is the only button wired to `MessageAction.close`, which leaves `MessageComponent.value`
    * as `''` (message.component.ts) — that also makes dismissing the dialog with Escape or the
@@ -1119,7 +1102,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
     existingName: string,
     existingSize: string,
     existingModified: string
-  ): Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'> {
+  ): Observable<'Yes' | 'YesToAll' | 'Cancel'> {
     // Format new file size
     const newSize = `${Math.round(file.size / 1024)} KB`;
 
@@ -1152,7 +1135,6 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
           {
             text: 'Yes to All',
             value: 'YesToAll',
@@ -1167,14 +1149,12 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
 
     const ref = this.modalService.show(MessageComponent, modalOptions);
 
-    return new Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'>((subscriber) => {
+    return new Observable<'Yes' | 'YesToAll' | 'Cancel'>((subscriber) => {
       const sub = ref.onHide.subscribe(() => {
         sub.unsubscribe();
 
         const value = ref?.content?.value;
-        subscriber.next(
-          value === 'Yes' || value === 'YesToAll' || value === 'No' ? (value as 'Yes' | 'YesToAll' | 'No') : 'Cancel'
-        );
+        subscriber.next(value === 'Yes' || value === 'YesToAll' ? (value as 'Yes' | 'YesToAll') : 'Cancel');
         subscriber.complete();
       });
     });
@@ -1403,7 +1383,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
    * source to match — the Open action's unsupported-extension guard, modelled on
    * `attachfile.component.ts`'s own "Invalid File Format" dialog — passes its own title instead.
    */
-  private showMessage(message: string, icon: MessageIcon, title: string = 'Midas'): void {
+  private showMessage(message: string, icon: MessageIcon, title: string = 'Midas'): BsModalRef<MessageComponent> {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title,
@@ -1416,7 +1396,7 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
       'message-dialog'
     );
 
-    this.modalService.show(MessageComponent, modalOptions);
+    return this.modalService.show(MessageComponent, modalOptions);
   }
 
   /**
@@ -1450,6 +1430,8 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit, Af
   }
 
   override ngOnDestroy(): void {
+    // Guards against a stuck full-screen overlay if the tab is navigated away from mid-load.
+    this.spinnerService?.hide();
     // The preview holds a blob URL; without this the object stays alive for the page's lifetime.
     this.setPreviewUrl(null);
     super.ngOnDestroy();

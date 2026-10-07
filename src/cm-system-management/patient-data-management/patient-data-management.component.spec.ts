@@ -35,6 +35,7 @@ import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
+import { SuspectDuplicateDataService } from 'src/cm-services/system-management/suspect-duplicate.service';
 
 import { PatientDataManagementComponent } from './patient-data-management.component';
 import {
@@ -70,6 +71,7 @@ describe('PatientDataManagementComponent', () => {
   let encMerge: jasmine.SpyObj<EncMergeDataService>;
   let recordDelete: jasmine.SpyObj<RecordDeleteDataService>;
   let patMerge: jasmine.SpyObj<PatMergeDataService>;
+  let suspectDuplicate: jasmine.SpyObj<SuspectDuplicateDataService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
   let functionCode = MidasFunctions.MVENC;
 
@@ -257,6 +259,17 @@ describe('PatientDataManagementComponent', () => {
     patMerge.mergePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
     patMerge.releaseLock.and.returnValue(of(true));
 
+    // Only the shell's own eager `inject(SuspectDuplicateDataService)` field needs this to resolve —
+    // the tab's template is never rendered here (see the class doc above), so no return value is wired.
+    suspectDuplicate = jasmine.createSpyObj('SuspectDuplicateDataService', [
+      'getQueue',
+      'navigate',
+      'resolveOIDs',
+      'processRequests',
+      'releaseLock',
+    ]);
+    suspectDuplicate.releaseLock.and.returnValue(of(true));
+
     toastService = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast', 'genericToast', 'successToast']);
 
     const modalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount', 'hide'], {
@@ -319,6 +332,7 @@ describe('PatientDataManagementComponent', () => {
         { provide: EncMergeDataService, useValue: encMerge },
         { provide: RecordDeleteDataService, useValue: recordDelete },
         { provide: PatMergeDataService, useValue: patMerge },
+        { provide: SuspectDuplicateDataService, useValue: suspectDuplicate },
         { provide: Location, useValue: location },
         { provide: BsModalRef, useValue: { hide: jasmine.createSpy('hide') } },
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
@@ -620,14 +634,22 @@ describe('PatientDataManagementComponent', () => {
   describe('closeShell — cross-tab Unsaved-Changes gate (Cancel and pill "X" share this)', () => {
     let modalService: jasmine.SpyObj<BsModalService>;
 
+    // AB#1770549: the dialog's tab list is now built from the same narrow "pending save" predicates
+    // `computeIsDirty()` uses, not merely "a patient is loaded" — so these fixtures must give each tab a
+    // genuinely pending, unsaved edit (CFAC: a locked encounter *and* a new facility chosen; Move
+    // Encounter: a destination patient picked), not just a `sourcePatientOID`.
     const twoTabsActive = (): void => {
       component.onEncFacilityChangeStateChange({
         ...emptyEncFacilityChangeState(),
         sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
       });
       component.onMoveEncounterStateChange({
         ...emptyMoveEncounterState(),
         sourcePatientOID: 200,
+        destinationPatientOID: 201,
       });
     };
 
@@ -726,7 +748,13 @@ describe('PatientDataManagementComponent', () => {
     });
 
     it('should still show the base single-tab Unsaved-Changes flow (no multi-tab warning) when only one tab is active, naming that tab', () => {
-      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
       const cancelFormSpy = spyOn(component, 'cancelForm');
       modalService.show.calls.reset();
 
@@ -743,7 +771,13 @@ describe('PatientDataManagementComponent', () => {
     });
 
     it('should put the single dirty tab\'s name on its own line, not inline in the sentence', () => {
-      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
       const cancelFormSpy = spyOn(component, 'cancelForm');
 
       component.onCancel();
@@ -775,7 +809,13 @@ describe('PatientDataManagementComponent', () => {
     });
 
     it('should include Record Delete alongside another active tab in the multi-tab warning', () => {
-      component.onEncFacilityChangeStateChange({ ...emptyEncFacilityChangeState(), sourcePatientOID: 100 });
+      component.onEncFacilityChangeStateChange({
+        ...emptyEncFacilityChangeState(),
+        sourcePatientOID: 100,
+        selectedEncounterOID: 10,
+        newFacilityOID: 20,
+        lockId: 1,
+      });
       component.onRecordDeleteStateChange({ ...emptyRecordDeleteState(), patientOID: 300 } as any);
       modalService.show.calls.reset();
 

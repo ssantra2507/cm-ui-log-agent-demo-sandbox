@@ -164,6 +164,12 @@ cm-interface-status {
     width: 80px; // Just wide enough for "AND" or "OR"
   }
 
+  /* Override global padding-right increase on focus/active for search fields to prevent width growth */
+  .d-flex .flex-grow-1 .form-icon-wrapper .form-icon-field:focus,
+  .d-flex .flex-grow-1 .form-icon-wrapper .form-icon-field:active {
+    padding-right: 0.313rem; // Match default padding instead of 1.25rem
+  }
+
   /* ---------------------------------------------------------------------------
      Single card containing search form + results (prototype pattern)
      --------------------------------------------------------------------------- */
@@ -387,7 +393,8 @@ cm-interface-status {
   .interface-tree {
     flex: 1 1 auto;
     min-height: 0;
-    border: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    // Only left border on container - rows provide top, right, and bottom borders so they don't extend over scrollbar
+    border-left: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
     border-radius: 0.375rem;
     /*
      * Only this element scrolls. The page itself has no scrollbar.
@@ -397,6 +404,11 @@ cm-interface-status {
     overflow-y: auto;
     overflow-x: hidden;
     background-color: var(--alloy-alias-color-background-light, #fff);
+
+    // Basic tree mode: increase padding-left on day rows to indent them under interface headers
+    &.interface-tree--basic .interface-tree-row--day {
+      padding-left: 2.5rem;
+    }
   }
 
   .interface-tree-row {
@@ -408,6 +420,12 @@ cm-interface-status {
     font-size: 0.8125rem;
     color: var(--alloy-alias-color-text-subtle, #627388);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+    border-right: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+
+    // First row gets the top border
+    &:first-child {
+      border-top: 1px solid var(--alloy-comp-color-table-border-default, #dee2e6);
+    }
 
     &.interface-tree-row--interface {
       font-size: 0.75rem;
@@ -419,6 +437,10 @@ cm-interface-status {
       background-color: var(--alloy-comp-color-table-background-subtle, #f8f9fa);
       display: flex;
       align-items: center;
+
+      .interface-prefix {
+        text-transform: none; // Keep "Interface" in normal case, not uppercase
+      }
 
       .interface-txn-count {
         margin-left: auto;
@@ -441,6 +463,16 @@ cm-interface-status {
         font-size: 0.8125rem; // 13px
         font-weight: 500;
         color: var(--alloy-alias-color-text-default, #2d4460);
+
+        .day-row-date {
+          // Date stays in default color
+        }
+
+        .day-row-stats {
+          margin-left: 0.75rem; // Space between date and stats
+          color: var(--alloy-alias-color-text-subtle, #627388); // More subtle color
+          font-weight: 400; // Normal weight instead of medium
+        }
       }
 
       .day-row-stats {
@@ -589,6 +621,11 @@ cm-interface-status {
 
     &--blue {
       background-color: #0969da;
+    }
+
+    &--unprocessed {
+      background-color: transparent;
+      border: 1px solid var(--alloy-alias-color-border-default, #dee2e6);
     }
   }
 

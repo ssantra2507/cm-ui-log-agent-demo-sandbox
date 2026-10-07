@@ -187,6 +187,45 @@
                       ></cm-record-delete-tab>
                     </sympl-tab>
                   }
+
+                  <!-- Tab 6 — Suspected Duplicate (SDUP, legacy SystemManager/SuspectDuplicate.vb,
+                       task 18.29). Implemented. Same [restoredState] in / (stateChange) out contract as
+                       Move Encounter, with two differences worth knowing:
+                       * the state it round-trips carries NO demographics (that payload has named SSN
+                         fields for two patients, and session storage is unencrypted), so the tab
+                         re-reads the pair on restore from a stored anchor;
+                       * what it DOES carry is the pending request queue, which exists nowhere but this
+                         client until Process Requests commits it — which is why this tab contributes to
+                         the page's dirty flag.
+                       `(processedSuccessfully)` fires only on the close-after-commit path (the
+                       Unsaved-Changes modal's Save Changes = legacy's Yes); the footer's own Process
+                       Requests keeps the pill open on a reloaded queue. -->
+                  @if (isTabRendered(TabId.SuspectDuplicate)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.SuspectDuplicate)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.SuspectDuplicate)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.SuspectDuplicate"
+                    >
+                      <!--
+                        `isActive` — this tab, like every sibling here, is mounted eagerly at page load
+                        (gated on `isTabRendered` above, which is function-code access, never selection),
+                        so without this the queue GET (and its lock-contention modal) would fire the
+                        moment the page opens regardless of whether the reviewer ever clicks this tab. The
+                        component defers its own first load until this flips true — see its class doc's
+                        "Lazy load on first activation".
+                      -->
+                      <cm-suspect-duplicate-tab
+                        [functionCode]="tabDescriptor(TabId.SuspectDuplicate)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredSuspectDuplicateState"
+                        [accessLogID]="getTabAccessLogId(TabId.SuspectDuplicate)"
+                        [isActive]="isTabActive(TabId.SuspectDuplicate)"
+                        (stateChange)="onSuspectDuplicateStateChange($event)"
+                        (processedSuccessfully)="onSuspectDuplicateProcessed()"
+                      ></cm-suspect-duplicate-tab>
+                    </sympl-tab>
+                  }
                 </sympl-tabs>
                 <sympl-tertiary-button
                   icon="si-help-circle"
@@ -371,6 +410,49 @@
         [showSaveClose]="true"
         [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
         (save)="onSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
+  }
+
+  <!--
+    **Suspected Duplicate (18.29) — the one THREE-action footer on this screen.**
+
+    `Exit review` / `Clear All Requests` / `Process Requests (N)`, which is legacy's own
+    `btnCancel` / `btnClear` / `btnDoReqs` trio and cannot be expressed by the usual Cancel/Save pair.
+    It needs **no change to `cm-form-footer`**, though: that component already renders exactly three
+    slots with exactly the right button weights, so this is a mapping rather than a widening —
+
+      cancel    → tertiary  → `Exit review`
+      save      → secondary → `Clear All Requests`
+      saveClose → primary   → `Process Requests`
+
+    and because every button in that footer is `float-end` in DOM order saveClose → save → cancel, they
+    paint left-to-right as Exit review · Clear All Requests · Process Requests: the project's standard
+    Cancel → Save → Save&Close ordering, arrived at for free. A hand-built button in the `[actionsEnd]`
+    projection slot (the alternative the task file suggested) would have put the page's most consequential
+    action in the one part of the footer no screen in this repo exercises.
+
+    `[disabled]` gates `save` and `saveClose` **together**, which is exactly right here and is why the
+    mapping works: legacy enables and disables Clear and Process Requests on the *same* condition —
+    `If MergeQ Is Nothing AndAlso RemoveQ Is Nothing` (`SetButtonStatus`, `:903-912`) — so one flag drives
+    both. `Exit review` is never disabled; with a non-empty queue it raises legacy's own
+    "There are pending merge/remove requests. Do you wish to do them?" question (see `closeShell`), whose
+    three answers the base modal's Cancel/Discard/Save buttons already provide.
+
+    Rendered as a page-level sibling (like Record Delete's), not nested in the content area: this tab has
+    no docked sidebar narrowing that area, so the band runs the page's full width.
+  -->
+  @if (isTabActive(TabId.SuspectDuplicate)) {
+    <div class="suspect-duplicate-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="true"
+        [showSaveClose]="true"
+        [disabled]="!hasSuspectDuplicateRequests()"
+        [labels]="suspectDuplicateFooterLabels()"
+        (save)="onSuspectDuplicateFooterSave($event)"
         (cancelled)="onCancel()"
         [attr.data-testid]="testIds.footer"
       ></cm-form-footer>

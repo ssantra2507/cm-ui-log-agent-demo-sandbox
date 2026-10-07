@@ -284,6 +284,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-height: 1em;
   }
 
   /* The chevron below is absolutely positioned, deliberately out of this grid's flow (see that rule's
