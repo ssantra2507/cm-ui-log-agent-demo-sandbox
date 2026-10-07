@@ -13,9 +13,13 @@
   Every value goes through `cellText`/`cellTooltip` so a long address truncates without becoming
   unreadable (CF-022), and an empty value still reads as a row.
 
-  The lock bar and the empty-queue bar are mutually exclusive with the cards: legacy refuses the whole
-  load on contention and shows nothing behind the message, and this does the same (CF-024) rather than
-  leaving a stale pair on screen looking actionable.
+  The lock bar is announced ALONGSIDE the normal layout, not instead of it — matching the Merge
+  Encounter sibling's own `refusalMessage` bar ("the bar is always [visible]; the modal is once"): the
+  whole screen stays visible and every actionable control disables itself (`hasPair()` is already false
+  while locked, and the pager/filter controls below check `lockMessage()` directly), rather than CF-024's
+  original "refuse the whole load, render nothing behind it" — the empty-queue bar is the one case that
+  still *is* mutually exclusive with the cards, since it is itself only reachable when NOT locked
+  (`isQueueEmpty()`'s own definition).
 -->
 <div class="suspect-duplicate-content-area" [attr.data-testid]="testIds.tab">
   <!-- ── Toolbar: facility filter + queue pager ──────────────────────────────── -->
@@ -29,7 +33,7 @@
     <div class="suspect-duplicate-label-group">
       <span class="suspect-duplicate-label">Suspected Duplicates</span>
 
-      @if (!lockMessage() && numberOfPatients() > 1) {
+      @if (numberOfPatients() > 1) {
         <div class="queue-pager" [attr.data-testid]="testIds.patientPager">
           <!--
             Plain `<button>`s with literal "←"/"→" text, matching `PatientDataManagementPage.tsx:1132-1144`
@@ -45,8 +49,11 @@
             [attr.data-testid]="testIds.prevPatientBtn"
           >←</button>
 
+          <!-- `canGoPreviousPatient`/`canGoNextPatient` already fold in `!lockMessage()`, so the arrows
+               self-disable while locked; the position text gets the same dash fallback `patientCardTitle`
+               uses, since a locked load never resolves a real `SelectedPatTPOOID`. -->
           <span class="queue-position" [attr.data-testid]="testIds.patientPosition">
-            Patient {{ selectedPatTPOOID() }} of {{ numberOfPatients() }}
+            Patient {{ selectedPatTPOOID() > 0 ? selectedPatTPOOID() : '-' }} of {{ numberOfPatients() }}
           </span>
 
           <button
@@ -89,7 +96,7 @@
       <button
         type="button"
         class="suspect-duplicate-filter-button"
-        [disabled]="isInquiry"
+        [disabled]="isInquiry || !!lockMessage()"
         (click)="toggleFacilityFilterPopup()"
         [attr.data-testid]="testIds.facilityFilterButton"
       >
@@ -148,46 +155,39 @@
     </div>
   </div>
 
-  <!-- ── Queue-lock refusal (CF-024) — announced, never a silent degrade ───────── -->
+  <!--
+    Queue-lock refusal (CF-024 / D-12) — hand-built `.warning-banner`, NOT `sympl-message-bar`, matching
+    Move Encounter / Change Encounter Facility's own sidebar banners exactly: that component renders
+    `header`/`message` as two separate flex children with no single-string "just show this" mode, which
+    is why both shipped siblings abandoned it for this exact use. A one-time modal fires alongside this
+    from `showLockContentionModal` the moment a load/re-filter discovers the lock; this banner is what
+    stays up for as long as the refusal does. Announced, never a silent degrade — the layout below still
+    renders (see that section's own comment), so this is additive, not exclusive.
+  -->
   @if (lockMessage()) {
-    <div class="suspect-duplicate-bar">
-      <sympl-message-bar
-        lang="en"
-        icon-style="standard"
-        message-bar-type="warning"
-        overlay="false"
-        persistent="true"
-        [attr.message]="lockMessage()"
-        [attr.data-testid]="testIds.lockBar"
-      ></sympl-message-bar>
+    <div class="warning-banner mb-3" [attr.data-testid]="testIds.lockBar">
+      <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">{{ lockMessage() }}</p>
     </div>
   }
 
   <!-- ── Nothing to review — legacy's Information box, as an inline bar ────────── -->
   @if (isQueueEmpty()) {
-    <div class="suspect-duplicate-bar">
-      <sympl-message-bar
-        lang="en"
-        icon-style="standard"
-        message-bar-type="information"
-        overlay="false"
-        persistent="true"
-        [attr.message]="emptyQueueMessage"
-        [attr.data-testid]="testIds.emptyQueueBar"
-      ></sympl-message-bar>
+    <div class="info-banner mb-3" [attr.data-testid]="testIds.emptyQueueBar">
+      <sympl-icon name="si-info-square" size="md" color="info" class="warning-banner-icon"></sympl-icon>
+      <p class="warning-banner-text">{{ emptyQueueMessage }}</p>
     </div>
   }
 
   <!--
-    Rendered whenever the queue isn't locked, even with nothing to review or no filter match
-    (`!hasPair()`): the design wants the same two-card shell with labels present and dashed-out values
-    (`cellText`'s own empty-string fallback) rather than the whole section disappearing, which is what
-    `@if (hasPair())` used to do here. The per-pair actions below are still individually gated on
-    `hasPair()` so nothing clickable does something meaningless against an empty pair.
+    Rendered unconditionally now — locked, empty, or no filter match (`!hasPair()`) all show the SAME
+    two-card shell with labels present and dashed-out values (`cellText`'s own empty-string fallback)
+    rather than the whole section disappearing, matching how the lock bar above now coexists with the
+    layout instead of replacing it. The per-pair actions below are still individually gated on
+    `hasPair()` (already false while locked) so nothing clickable does something meaningless.
   -->
-  @if (!lockMessage()) {
-    <!-- ── The standing queued-decision banner — legacy's `lblReqs` ──────────── -->
-    @if (queuedBanner()) {
+  <!-- ── The standing queued-decision banner — legacy's `lblReqs` ──────────── -->
+  @if (queuedBanner()) {
       <div
         class="queued-banner"
         [class.queued-banner--merge]="queuedBannerIsMerge()"
@@ -411,5 +411,4 @@
       }
       <span class="differs-legend" [attr.data-testid]="testIds.differsLegend">{{ differsLegend }}</span>
     </div>
-  }
 </div>

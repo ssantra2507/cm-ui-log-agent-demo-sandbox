@@ -207,11 +207,20 @@
                       [selected]="isTabActive(TabId.SuspectDuplicate)"
                       [attr.data-testid]="testIds.tab + '-' + TabId.SuspectDuplicate"
                     >
+                      <!--
+                        `isActive` — this tab, like every sibling here, is mounted eagerly at page load
+                        (gated on `isTabRendered` above, which is function-code access, never selection),
+                        so without this the queue GET (and its lock-contention modal) would fire the
+                        moment the page opens regardless of whether the reviewer ever clicks this tab. The
+                        component defers its own first load until this flips true — see its class doc's
+                        "Lazy load on first activation".
+                      -->
                       <cm-suspect-duplicate-tab
                         [functionCode]="tabDescriptor(TabId.SuspectDuplicate)?.functionCode"
                         [isInquiry]="isInquiryMode"
                         [restoredState]="restoredSuspectDuplicateState"
                         [accessLogID]="getTabAccessLogId(TabId.SuspectDuplicate)"
+                        [isActive]="isTabActive(TabId.SuspectDuplicate)"
                         (stateChange)="onSuspectDuplicateStateChange($event)"
                         (processedSuccessfully)="onSuspectDuplicateProcessed()"
                       ></cm-suspect-duplicate-tab>
