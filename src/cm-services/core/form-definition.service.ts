@@ -15,6 +15,7 @@ import {
   DictTerm,
   FocusDefnType,
   FocusDefnCriteriaOrigin,
+  UserFormDefnRuleCondition,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -37,6 +38,14 @@ import {
 import { SubSink } from 'subsink';
 import { AuthenticationService } from './authentication.service';
 
+/** Payload for definition update notifications across pills */
+export interface DefinitionUpdatedPayload {
+  oid: number;
+  name: string;
+  draft?: boolean;
+  type?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -52,6 +61,18 @@ export class FormDefinitionService {
   public enableEditInfo: boolean;
   public fieldActiveStatusChanged: boolean = false; // If user check or uncheck any field active checkbox it showud be true
   public customization = new Subject<void>();
+  /** Notifies when a definition is updated in an editor pill */
+  private definitionUpdatedSubject = new Subject<DefinitionUpdatedPayload>();
+  /**
+   * OIDs whose listing rows are known to be out of date because an editor pill saved them.
+   *
+   * This has to live on the service, not on the listing component: a pill switch destroys the
+   * listing (`shouldReuseRoute` is forced to `false`, `modulecomponent.ts:1943`), so at the moment
+   * the editor saves there is no listing instance subscribed to `definitionUpdated$` and the
+   * emission is dropped. The service is `providedIn: 'root'`, so this set outlives every pill and
+   * the rebuilt listing can *read* it instead of having to have been listening.
+   */
+  private readonly staleDefinitionOIDs = new Set<number>();
   private subSink = new SubSink();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -65,6 +86,7 @@ export class FormDefinitionService {
   public validateSaveModal: BsModalRef;
   public cancelSubscription;
   customization$ = this.customization.asObservable();
+  definitionUpdated$ = this.definitionUpdatedSubject.asObservable();
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
@@ -89,10 +111,16 @@ export class FormDefinitionService {
   /**
    * getRdeUserFormData this methode is to get form details based on form id
    * @param focusOID  form id
+   * @param inquiryMode read the definition without taking an edit lock on it. The server's
+   * `UserFormDefnGet` locks the definition for the session whenever this is false ("If true, locking
+   * isn't done"), and the only release is the editor's own save/cancel — so every caller that merely
+   * *reads* another definition (copying its fields into the form being built) must pass `true`, or it
+   * leaves the source definition locked with nothing to unlock it. Defaults to `false` for the editor
+   * opening a definition it intends to edit.
    * @returns  form details
    */
-  public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
-    return this.focusService.getUserFormDefinition(focusOID);
+  public getRdeUserFormData(focusOID: number, inquiryMode: boolean = false): Observable<FocusCriteriaDefn> {
+    return this.focusService.getUserFormDefinition(focusOID, inquiryMode);
   }
 
   public ResponseType(functionCode): Observable<ResponseTypeObjectAPI> {
@@ -185,6 +213,42 @@ export class FormDefinitionService {
     return this.focusService.getSaveddata(body);
   }
 
+  /**
+   * Stages the per-session `FocusDefnConditions` on-the-fly dictionary (legacy `dicCondField`) for the given
+   * definition, mirroring the legacy Criteria->Rules tab switch. Returns the WorkID the dictionary was staged
+   * under; the Rules-tab field-name picker composes its lookup key as `SessionID.WorkID`.
+   * @param body the current form definition object
+   * @returns the WorkID the condition dictionary was staged under
+   */
+  public buildUserFormDefnCondDict(body: FocusCriteriaDefn): Observable<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.focusService.buildUserFormDefnCondDict(body);
+  }
+
+  /**
+   * The definition's underlying-database comparison fields (legacy `UserFormDefnCondDBFieldsGet`,
+   * `UserFormDefinition.vb:11388`) — the `^MIDIC(2044)` Database Appvar fields (e.g. `ENCOUNTER:Accommodation
+   * Type`) the Rules-tab condition picker offers alongside the definition's own criteria. Without this domain
+   * a condition on one of those fields renders — and round-trips — blank, because its name/value can only be
+   * resolved against this list.
+   */
+  public getUserFormDefnCondDBFields(body: FocusCriteriaDefn) {
+    return this.focusService.getUserFormDefnCondDBFields(body?.Name, body?.Origin, body?.Type, body?.StandardFileNumber);
+  }
+
+  /**
+   * The definition's Rule-Action target app-vars (legacy `UserFormDefnActionAppVarsGet`,
+   * `UserFormDefinition.vb:11743`, Focus origin only) — `:COMPLETED`, `:FOCUS ID NUMBER` — merged into the
+   * action field lists.
+   */
+  public getUserFormDefnActionAppVars(body: FocusCriteriaDefn) {
+    return this.focusService.getUserFormDefnActionAppVars(body?.Name);
+  }
+
+  public getUserFormDefnConditionNew(fieldOID: number, workID: number): Observable<UserFormDefnRuleCondition> {
+    return this.focusService.getUserFormDefnConditionNew(fieldOID, workID);
+  }
+
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');
   enableEditBInfo$ = this.enableEditBInfoSubject.asObservable();
 
@@ -214,6 +278,43 @@ export class FormDefinitionService {
   triggerClassToggleFav() {
     this.FavouriteClass.next();
   }
+
+  /**
+   * Notifies subscribers that a definition has been updated in an editor pill.
+   * Used for cross-pill communication to invalidate cached listing data.
+   * @param payload - Contains OID, name, draft status, and type of the updated definition
+   */
+  public notifyDefinitionUpdated(payload: DefinitionUpdatedPayload): void {
+    this.markDefinitionStale(payload.oid);
+    this.definitionUpdatedSubject.next(payload);
+  }
+
+  /**
+   * Records that `oid`'s listing row can no longer be trusted, without broadcasting a payload.
+   *
+   * Separate from `notifyDefinitionUpdated` because **delete** needs the invalidation but has nothing
+   * worth broadcasting — the definition is gone, so there is no name/draft/type to hand a subscriber.
+   * The row is every bit as untrustworthy as an edited one, and the listing only ever reads the set.
+   *
+   * Non-positive OIDs are ignored: a negative `FormOID` is a client-side new-definition pill slot
+   * (`CF-024`) and can never match a row the server listed.
+   */
+  public markDefinitionStale(oid: number): void {
+    if (oid > 0) {
+      this.staleDefinitionOIDs.add(oid);
+    }
+  }
+
+  /** True when `oid` was saved in an editor pill since the last listing refresh. */
+  public isDefinitionStale(oid: number): boolean {
+    return this.staleDefinitionOIDs.has(oid);
+  }
+
+  /** Called by the listing once it has fetched fresh rows from the server. */
+  public clearStaleDefinitions(): void {
+    this.staleDefinitionOIDs.clear();
+  }
+
   /**
    * This method is used to validate the member of selection valid or not.
    * A grouping response type cannot be a member of itself
@@ -227,25 +328,15 @@ export class FormDefinitionService {
       memberList?.unshift('');
     }
     memberList = [...new Set(memberList)];
-    if (selectedRowData?.value?.LocationToStore !== '') {
-      /*For saved fields - If LocationToStore is empty then its a newly added or drafte mode added field,
-      if its not empty then its a saved row*/
-      filteredData = memberList?.filter((data) => {
-        if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
-          /*Return GRID items*/
-          return data === selectedRowData?.value?.MemberOf?.Name;
-        } else {
-          /*Eleminating GRID items*/
-          return data !== selectedRowData?.value?.Criteria;
-        }
-      });
-    } else {
-      /*For newly added fields*/
-      if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
-        filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
-          ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
-          : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
-      }
+    // Saved and new fields get the same list, filtered by response type only — legacy's
+    // `UserFormDefinition.vb` `BeforeColEdit` (`MEMBEROF_COLIDX`) never hides a container because the field
+    // is saved. A saved field picking a container is refused at pick time instead ("A saved Field Name cannot
+    // be added to a ... Response Type.", `FieldsTabV2Component.onMemberOfChange`); hiding GRID here left that
+    // modal unreachable and showed "No results found" (AB#1760409).
+    if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
+      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
+        ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
+        : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
     }
     return filteredData;
   }
@@ -258,7 +349,9 @@ export class FormDefinitionService {
    */
   public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
     let status: boolean = false;
-    for (let i = 0; i <= fieldData?.length; i++) {
+    // `<`, not `<=`: the last iteration read one past the end. Harmless thanks to the optional chaining
+    // below, but it is a wasted pass on every call and this is called once per row per candidate.
+    for (let i = 0; i < (fieldData?.length ?? 0); i++) {
       if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
         break;
@@ -333,7 +426,7 @@ export class FormDefinitionService {
       }
     }
 
-    if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
+    if (functionCode === MidasFunctions.FD) {
       this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
     }
 
@@ -571,7 +664,15 @@ export class FormDefinitionService {
     return this.coreservice.dictionaryLookup(modalStructure);
   }
 
-  public saveFocusDefinition(theData, theForm, rulesTabData) {
+  /**
+   * @param theData - the current server object
+   * @param theForm - the definition form
+   * @param rulesTabData - the Rules-tab payload
+   * @param previewSave - `true` when this save was started by `Preview` (legacy's `Save and Preview`);
+   *   see the `Preview` field below.
+   * @returns the `FocusCriteriaDefn` to send
+   */
+  public saveFocusDefinition(theData, theForm, rulesTabData, previewSave: boolean = false) {
     let formType: FocusDefnType;
     let originType: FocusDefnCriteriaOrigin;
     const UserInfo: DictTerm = {
@@ -618,7 +719,21 @@ export class FormDefinitionService {
       LockID: theData?.LockID,
       LockMessage: theData?.LockMessage,
       DisplayDeactivatedItems: theForm?.getRawValue()?.displayDeactivatedItems,
-      Preview: theForm?.getRawValue()?.preview,
+      /*
+       * `Preview` is NOT the `Display rules in preview` toggle, which is what used to be sent here
+       * (`theForm.getRawValue().preview`).
+       *
+       * In legacy it is `mbPreview` (`Focus/UserFormDefinition.vb:6979`, `:23494`/`:23623`) — a flag set
+       * only for the duration of a `Save and Preview` click and cleared again afterwards, telling the
+       * Cache save "this save is the one that precedes a preview". Legacy never reads it back off the
+       * object it loads, and `^MIDFD` does not keep it; sending the view toggle in its place therefore
+       * both mis-stated the save mode and, because the `Get` returns nothing for it, reset the user's
+       * toggle to `false` on every Save & continue.
+       *
+       * The `Display rules in preview` toggle's legacy counterpart is `chkBlockRules`, which is read
+       * straight into the preview launch's `PreviewBlockRules` parameter and is never persisted at all.
+       */
+      Preview: previewSave,
       PromptColumnWidth: theForm?.getRawValue()?.formTab?.PromptColumnWidth,
       AllowLoadFromLastEntry: theForm?.getRawValue()?.formTab?.AllowLoadFromLastEntry,
       FocusRestriction: theForm?.getRawValue()?.formTab?.FocusRestriction,
@@ -628,7 +743,10 @@ export class FormDefinitionService {
       RDESaveLinkPtName: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkPtName || false,
       RDESaveLinkUrl: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkUrl || '',
       RDESaveText: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveText || '',
-      Rules: rulesTabData || '',
+      // D-10 — `|| ''` sent an empty *string* for a definition with no rules, which the server reads as a
+      // malformed list rather than an empty one. `Rules` is an array on the wire, so an empty array is the
+      // only correct "no rules" payload.
+      Rules: rulesTabData?.length ? rulesTabData : [],
     };
     return SaveObject;
   }

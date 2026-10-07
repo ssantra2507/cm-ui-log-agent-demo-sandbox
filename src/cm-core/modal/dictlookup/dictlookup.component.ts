@@ -106,6 +106,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public dataInput: DictTerm[];
   /** dictionary name of the table */
   public dictName: string;
+  /** Locally-sourced terms merged into the server results (those the server does not already return are
+   * appended), filtered by the same Begins With / Contains search the grid uses. Opt-in and empty by
+   * default. The Rules-tab `Field name` picker forwards its {@link CommonDictionaryComponent.extraLocalTerms}
+   * here so a field added on the Fields tab this session — but not yet saved, and so absent from the
+   * server-staged dictionary — is still selectable from the search modal, not only from the typeahead. */
+  public extraLocalTerms: DictTerm[] = [];
   /** reusable class from utils */
   public setStyleProperty = Utilities.setStyleProperty;
 
@@ -267,6 +273,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
               this.paging = { TotalBatches: 0, TotalCases: 0, WorkID: null, BatchNumber: null, SelectedBatch: null };
               this.currentPageView = 0;
             }
+            // Surface caller-supplied unsaved local terms (see `extraLocalTerms`) that the server didn't
+            // return — filtered by the current search — so a live-added Fields-tab field appears here too.
+            this.rowData = this.mergeExtraLocalTerms(this.rowData);
           }
           this.initializeFields();
           // This is a Special Case for Focus Lookup (Entry/Inquiry) functionality where  the Dictionary FocusCriteriaDefn
@@ -324,6 +333,48 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     }
 
     return filteredResults.toArray();
+  }
+
+  /** mergeExtraLocalTerms - Appends the caller-supplied {@link extraLocalTerms} that the server results
+   * don't already contain, filtered by the same Begins With / Contains search the grid applies to local
+   * data ({@link filterData}) and de-duplicated by OID or Name so a server row always wins. A no-op when
+   * no extra terms are supplied. Mirrors `CommonDictionaryComponent.mergeExtraLocalTerms` so the
+   * search-modal path surfaces the same live-added terms as the typeahead.
+   * @param results - The parsed server results to append onto
+   * @return the server results plus any qualifying local additions
+   */
+  private mergeExtraLocalTerms(results: DictTerm[]): DictTerm[] {
+    const extras = this.extraLocalTerms ?? [];
+    if (!extras.length) {
+      return results ?? [];
+    }
+    // These pickers search by Description (→ `Name`) or Code; filter the local terms on the same field.
+    const searchByCode = this.logicalName(this.dictSearchBy) === 'Code';
+    const beginsWith = this.dictBeginsWith?.trim().toLocaleUpperCase() ?? '';
+    const contains = this.dictContains?.trim().toLocaleUpperCase() ?? '';
+    const serverOids = new Set((results ?? []).map((r) => Number(r?.OID)).filter(Boolean));
+    const serverNames = new Set(
+      (results ?? []).map((r) => (r?.Name ?? '').trim().toLocaleUpperCase()).filter(Boolean)
+    );
+    const additions = extras.filter((term) => {
+      const display = String((searchByCode ? term?.Code : term?.Name) ?? term?.Name ?? '')
+        .trim()
+        .toLocaleUpperCase();
+      if (!display) {
+        return false;
+      }
+      if (beginsWith && !display.startsWith(beginsWith)) {
+        return false;
+      }
+      if (contains && display.indexOf(contains) < 0) {
+        return false;
+      }
+      if (Number(term?.OID) && serverOids.has(Number(term.OID))) {
+        return false;
+      }
+      return !serverNames.has((term?.Name ?? '').trim().toLocaleUpperCase());
+    });
+    return [...(results ?? []), ...additions];
   }
 
   /** parseDictionary - Takes the dictionary response and parses it out into a valid dictionary object.
@@ -417,12 +468,22 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private buildSearchQuery(additionalParameters: any): string {
     let searchQuery = '';
-    if (
-      additionalParameters !== null &&
-      additionalParameters?.Input !== '' &&
-      additionalParameters?.Input !== undefined
-    ) {
-      searchQuery = additionalParameters.Input;
+    const hasExplicitSearch = !!this.dictBeginsWith?.trim() || !!this.dictContains?.trim();
+
+    // The caller's seed `Input` (e.g. the Focus rules-tab staged-dictionary "?" that loads every term on
+    // open, `logic-block.component.html` `dictInput="?"`) is the UNFILTERED-view fallback only. It must NOT
+    // be prepended to a Begins With / Contains query: doing so sent the server "?[abc" instead of "[abc",
+    // which matched nothing, so a Contains search on the field/value dictionaries came back empty. When the
+    // user has typed a filter, the query is built purely from that filter.
+    if (!hasExplicitSearch) {
+      if (
+        additionalParameters !== null &&
+        additionalParameters?.Input !== '' &&
+        additionalParameters?.Input !== undefined
+      ) {
+        searchQuery = additionalParameters.Input;
+      }
+      return searchQuery;
     }
 
     if (this.dictBeginsWith) {

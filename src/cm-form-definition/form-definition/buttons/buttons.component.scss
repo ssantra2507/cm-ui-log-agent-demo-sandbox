@@ -1,9 +1,14 @@
 .button-pad {
   margin-right: 16px;
 }
+/*
+ * Figma measures the action strip as 24px above and 24px below the buttons, with 16px between them
+ * (`.button-pad`). The bottom 24px used to be a `mb-3` (16px) on the container in the template.
+ */
 .pad {
-  padding-right: 4%;
+  padding-right: 5%;
   padding-top: 1.5rem;
+  padding-bottom: 1.5rem;
 
   background: var(--alloy-alias-color-background-default);
 }

@@ -1,0 +1,310 @@
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormControl, Validators } from '@angular/forms';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { SubSink } from 'subsink';
+import { StudyDetailsModalTestIds } from './study-details-modal.testids';
+
+/** What the host receives on Save. `name` is uppercased, trimmed and carries **no** `@` suffix. */
+export interface StudyDetailsResult {
+  name: string;
+  type: string;
+}
+
+/**
+ * "Study details" — the definition's name and type, as a modal.
+ *
+ * Replaces the editor's old inline `Edit` / `Apply` header panel (`id="editBInfo"`): the header is
+ * now read-only chips plus a tools bar, and `Focus study details` opens this.
+ *
+ * Three rules that look like details but are not:
+ * 1. **The name shown here never contains the trailing `@`.** Deactivation is encoded as a `@`
+ *    suffix on the stored name, not a boolean, so the host strips it before handing the value over
+ *    and re-applies it on Save. Leaving it in would show — and let the user edit — the status flag
+ *    as if it were part of the name.
+ * 2. **Type is editable only while the definition is new.** Once saved, legacy will not let the
+ *    type change, which is what the helper line states; for RDE and User Field definitions the type
+ *    is fixed by the function code and is never a dropdown.
+ * 3. The duplicate-name check is the editor's own (`isRdeFormExist`) with the editor's own message —
+ *    no second endpoint and no second wording. A *failed* check leaves Save enabled and lets the
+ *    server refuse at save time rather than silently green-lighting a duplicate.
+ */
+@Component({
+  selector: 'cm-app-study-details-modal',
+  standalone: true,
+  imports: [CommonModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './study-details-modal.component.html',
+  styleUrl: './study-details-modal.component.scss',
+  changeDetection: ChangeDetectionStrategy.Default,
+})
+export class StudyDetailsModalComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = StudyDetailsModalTestIds;
+
+
+  // ---- initialState, set by the host through `Utilities.getModalOptions` ----
+
+  /** Display name — the trailing `@` already stripped by the host. */
+  public studyName = '';
+  /** Current type (`Patient` / `Encounter` / `Process`, or the RDE/ESD fixed type). */
+  public studyType = '';
+  /** True while the pill holds an unsaved definition: Type is a dropdown and Cancel closes the pill. */
+  public isNewDefinition = false;
+  /** Focus Definition (`FD`) — drives the Focus wording and whether Type is offered at all. */
+  public isFocusDefinition = false;
+  /** Selectable types, empty when Type is not editable. */
+  public typeOptions: Array<{ type: string }> = [];
+  /** Name cap: 35 for a definition, 41 for a User Field screen. */
+  public nameMaxLength = 35;
+
+  /** Emitted on Save, after this modal has closed itself. */
+  @Output() public confirmed = new EventEmitter<StudyDetailsResult>();
+  /** Emitted on Cancel / dismiss. The host closes the pill when the definition was new. */
+  @Output() public cancelled = new EventEmitter<void>();
+
+  public readonly nameControl = new FormControl('', [Validators.required]);
+  public readonly typeControl = new FormControl('', [Validators.required]);
+  public isDuplicateName = false;
+  public isCheckingName = false;
+  public duplicateMessage = '';
+  public isIOSDevice = isIOSDevice;
+
+  private readonly subSink = new SubSink();
+  /** The name the last duplicate check was issued for — see `duplicate-focus-study-modal`. */
+  private lastCheckedName: string | null = null;
+  /** A Save click that arrived while a check was in flight, replayed when it settles. */
+  private confirmAfterCheck = false;
+  /** Set once Save or Cancel has been handled, so a backdrop dismiss cannot emit twice. */
+  private settled = false;
+  /**
+   * Set by the first `Apply` click. `Required` is an on-demand message, not a greeting: an untouched
+   * modal shows no error, and `Apply` stays enabled so the click is what asks for the verdict.
+   */
+  private saveAttempted = false;
+
+  constructor(
+    public modalRef: BsModalRef,
+    private formDefinitionService: FormDefinitionService,
+    private customValidators: CMValidators
+  ) {}
+
+  public ngOnInit(): void {
+    // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
+    // not in the field initializer, because `customValidators` is a constructor parameter property.
+    this.nameControl.addValidators(this.customValidators.noInvalidCacheCharacters());
+    // `addValidators` does not re-run validation on its own; explicit so the order here is not load-bearing.
+    this.nameControl.updateValueAndValidity();
+    this.nameControl.setValue((this.studyName ?? '').toUpperCase());
+    this.typeControl.setValue(this.studyType ?? '');
+    if (!this.isTypeEditable) {
+      this.typeControl.clearValidators();
+      this.typeControl.updateValueAndValidity();
+    }
+  }
+
+  /** Type is a choice only while the definition is new **and** the function code offers types. */
+  public get isTypeEditable(): boolean {
+    return this.isNewDefinition && this.isFocusDefinition;
+  }
+
+  /**
+   * `sympl-dropdown`'s `{ key, text }` shape, built from the host's `{ type }` list.
+   *
+   * When the type is locked the list is the current value alone: RDE/ESD types never appear in the
+   * Focus list at all, and a dropdown whose value is absent from its options renders empty — which
+   * is how the locked field ended up looking blank/mis-styled rather than showing the saved type.
+   */
+  public get typeDropdownOptions(): Array<{ key: string; text: string }> {
+    if (!this.isTypeEditable) {
+      return this.studyType ? [{ key: this.studyType, text: this.studyType }] : [];
+    }
+    return (this.typeOptions ?? [])
+      .filter((option) => !!option?.type)
+      .map((option) => ({ key: option.type, text: option.type }));
+  }
+
+  /** Figma `18440:23760` titles this `Focus Study detail` — singular, and it names Focus explicitly. */
+  public get headerText(): string {
+    return this.isFocusDefinition ? 'Focus Study detail' : 'Details';
+  }
+
+  public get nameLabel(): string {
+    return this.isFocusDefinition ? 'Focus Study name' : 'Name';
+  }
+
+  public get typeLabel(): string {
+    return this.isFocusDefinition ? 'Focus Study type' : 'Type';
+  }
+
+  /** The canonical name: trimmed and uppercased, matching the editor's `ValidateFormName`. */
+  public get name(): string {
+    return (this.nameControl.value ?? '').trim().toUpperCase();
+  }
+
+  public get type(): string {
+    return this.typeControl.value ?? '';
+  }
+
+  public get isTooLong(): boolean {
+    return this.name.length > this.nameMaxLength;
+  }
+
+  public get isEmpty(): boolean {
+    return this.name.length === 0;
+  }
+
+  /** The offending delimiters, already formatted by the validator as `^`, `^ or ~`, `^, ~, or \`. */
+  public get invalidCacheCharacters(): string {
+    return (this.nameControl.errors?.invalidCacheCharacters as string) ?? '';
+  }
+
+  /** One message under the field — required, then invalid characters, then length, then duplicate. */
+  public get validationMessage(): string {
+    if (this.isEmpty) {
+      // Withheld until Apply is clicked (rule 2); wording is the app-wide `Required` (rule 3).
+      return this.saveAttempted ? constantRDE.required : '';
+    }
+    // Typing is not blocked: the module surfaces the characters instead (`fields-tab-v2` does the same).
+    if (this.invalidCacheCharacters) {
+      return CMValidators.noInvalidCacheCharactersErrMsg(this.invalidCacheCharacters);
+    }
+    if (this.isTooLong) {
+      return `${this.nameLabel} must be ${this.nameMaxLength} characters or fewer.`;
+    }
+    return this.isDuplicateName ? this.duplicateMessage : '';
+  }
+
+  /**
+   * `Required` under the Type dropdown. Only while Type is a choice at all — a locked Type keeps its
+   * `*` and its "cannot be changed" hint but can never be the thing blocking Apply.
+   */
+  public get typeValidationMessage(): string {
+    return this.isTypeEditable && !this.type && this.saveAttempted ? constantRDE.required : '';
+  }
+
+  /**
+   * The commit gate, **not** the button's `[disabled]` — `Apply` is always clickable so that clicking
+   * it is how an empty name gets told it is required. `save()` reads this and refuses silently.
+   *
+   * Deliberately excludes `isCheckingName`: the blur a Save mousedown causes can start a check, and
+   * refusing on that same tick would eat the click. A mid-check click is queued instead.
+   */
+  public get isSaveDisabled(): boolean {
+    return (
+      this.isEmpty ||
+      !!this.invalidCacheCharacters ||
+      this.isTooLong ||
+      this.isDuplicateName ||
+      (this.isTypeEditable && !this.type)
+    );
+  }
+
+  public onNameBlur(): void {
+    this.nameControl.setValue((this.nameControl.value ?? '').toUpperCase());
+    this.checkForDuplicate();
+  }
+
+  public onNameInput(): void {
+    // A fresh keystroke invalidates the previous verdict; re-checked on blur.
+    this.isDuplicateName = false;
+    this.duplicateMessage = '';
+    this.lastCheckedName = null;
+  }
+
+  /** `sympl-dropdown` emits the selected `key` on `event.detail`, not a PrimeNG `{ value }`. */
+  public onTypeChange(event: { detail?: string }): void {
+    const selected = event?.detail ?? '';
+    if (selected === this.typeControl.value) {
+      return;
+    }
+    this.typeControl.setValue(selected);
+    this.typeControl.markAsDirty();
+  }
+
+  public save(): void {
+    this.saveAttempted = true;
+    if (this.isSaveDisabled) {
+      return;
+    }
+    if (this.isCheckingName) {
+      this.confirmAfterCheck = true;
+      return;
+    }
+    this.settled = true;
+    const result: StudyDetailsResult = { name: this.name, type: this.type };
+    // Close first, then emit: the host may reopen this modal (a duplicate name refused at save
+    // time), and emitting while still shown would stack one modal on top of another.
+    this.hide();
+    this.confirmed.emit(result);
+  }
+
+  public cancel(): void {
+    if (this.settled) {
+      return;
+    }
+    this.settled = true;
+    this.hide();
+    this.cancelled.emit();
+  }
+
+  private hide(): void {
+    this.subSink.unsubscribe();
+    this.modalRef?.hide();
+  }
+
+  /** Reuses the editor's own check and message — no new endpoint, no second wording. */
+  private checkForDuplicate(): void {
+    const candidate = this.name;
+    // A name carrying a delimiter can never be saved — nothing to ask the server.
+    if (
+      !candidate ||
+      this.isTooLong ||
+      !!this.invalidCacheCharacters ||
+      candidate === (this.studyName ?? '').toUpperCase()
+    ) {
+      // The name it already has is not a duplicate of itself.
+      this.isDuplicateName = false;
+      this.lastCheckedName = null;
+      return;
+    }
+    if (candidate === this.lastCheckedName) {
+      return;
+    }
+    this.lastCheckedName = candidate;
+    this.isCheckingName = true;
+    this.subSink.sink = this.formDefinitionService.isRdeFormExist(candidate).subscribe({
+      next: (response) => {
+        this.isCheckingName = false;
+        this.isDuplicateName = !!response?.IsDuplicate;
+        this.duplicateMessage = this.isDuplicateName
+          ? `${candidate} ${
+              this.isFocusDefinition
+                ? constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
+                : constantRDE?.DuplicateMessage
+            }`
+          : '';
+        this.replayQueuedSave();
+      },
+      error: () => {
+        // A failed check must not green-light a duplicate: leave Save enabled and let the server refuse.
+        this.isCheckingName = false;
+        this.isDuplicateName = false;
+        this.lastCheckedName = null;
+        this.replayQueuedSave();
+      },
+    });
+  }
+
+  private replayQueuedSave(): void {
+    if (!this.confirmAfterCheck) {
+      return;
+    }
+    this.confirmAfterCheck = false;
+    this.save();
+  }
+}

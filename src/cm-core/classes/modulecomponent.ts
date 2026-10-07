@@ -653,7 +653,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       forceInquiry = true;
     }
 
-    if (this.functionCode === inquirycode || forceInquiry) {
+    // `isInquiryMode` already being set is a third way in, for forms whose read-only mode is **not** a
+    // function code: a page that restored `readOnly` from its own storage (or took it off the
+    // navigation state) has decided before the data arrived, and this call must honour that rather
+    // than reset it. Defaults `false`, so a form driven by an inquiry code is unaffected.
+    if (this.functionCode === inquirycode || forceInquiry || this.isInquiryMode) {
       this.isInquiryMode = true;
       theForm.disable();
 

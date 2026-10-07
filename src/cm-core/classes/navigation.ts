@@ -3,6 +3,7 @@ import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -29,6 +30,13 @@ export class Navigation {
   navParams = {};
   /** form OID */
   formOID: number;
+  /**
+   * Set once the user answers a lock modal with `Open as Read-Only` on a form that has no inquiry
+   * function code (the definition screens). It survives only until the navigation completes: it makes
+   * the second `renavigate()` pass skip the lock check that just failed — otherwise the same modal
+   * re-opens forever — and is handed to the page as `navParams.readOnly`.
+   */
+  private openReadOnly = false;
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
   /** User selected Definition value */
@@ -94,6 +102,10 @@ export class Navigation {
     this.nonpatientName = nonpatientName ? nonpatientName : '0';
     this.navParams = navParams ? navParams : {};
     this.formOID = formOID ? formOID : 0;
+    // Reset per navigation: callers hold one long-lived `Navigation` instance (the listing builds it
+    // once in its constructor), so a read-only open would otherwise leave the flag set and make the
+    // *next* open skip its lock check.
+    this.openReadOnly = false;
     if (modalRef) {
       this.modalRef = modalRef;
     }
@@ -285,7 +297,19 @@ export class Navigation {
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
-    if (this.functioncode?.substring(this.functioncode?.length - 1) === 'I' || !checkLock) {
+    // Form Definition (globref MIDPFC) uses formOID *as* the lock id. A non-positive value is either
+    // the listing (0) or an unsaved definition's negative pill slot (-1, -2, …) — neither is a record,
+    // so there is nothing to lock. Checking anyway would send 0/-1 to lockCheck (CF-024).
+    const skipLockForUnsavedForm = globref === 'MIDPFC' && !(lockCheckID > 0);
+    // `openReadOnly` is the flag equivalent of the trailing-`I` test on the same line: the user has
+    // already been told the record is locked and chose to view it anyway, so re-checking the lock would
+    // only re-raise the modal. Forms with a real inquiry code still take the `'I'` branch.
+    if (
+      this.functioncode?.substring(this.functioncode?.length - 1) === 'I' ||
+      this.openReadOnly ||
+      !checkLock ||
+      skipLockForUnsavedForm
+    ) {
       this.router.navigate(routeparams, {
         state: { navParams: this.navParams },
       });
@@ -606,14 +630,22 @@ export class Navigation {
         finishedSubscriber.unsubscribe();
         if (this.messageRef.content.value === 'oaro') {
           const inquiryCode = this.cmFunctions.getViewFromEdit(this.functioncode);
-          if (!inquiryCode) {
+          if (inquiryCode) {
+            // The form has a real inquiry function code — swap to it, as before.
+            this.functioncode = inquiryCode;
+          } else if (FormDefinitionCodes.includes(this.functioncode)) {
+            // Definition screens have **no** inquiry code to swap to (`FD`/`ESD`/`RDE*` own only an
+            // entry code; `FDI` is Focus Definition *Import*). Read-only is carried as a flag instead,
+            // so the function code in the route — which `FeatureAccessGuard` gates on and which every
+            // pill/session/IndexedDB key is built from — keeps meaning the screen, not the mode.
+            this.openReadOnly = true;
+            this.navParams = { ...this.navParams, readOnly: true };
+          } else {
             // TODO: Implement other Forms.
             this.toastService.genericToast('Available in desktop application only', '', 'warning');
             return false;
-          } else {
-            this.functioncode = inquiryCode;
-            this.renavigate();
           }
+          this.renavigate();
         }
       }
     });

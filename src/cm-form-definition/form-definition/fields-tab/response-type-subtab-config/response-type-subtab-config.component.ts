@@ -20,7 +20,10 @@ import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { YesNoResponseTypes } from 'src/cm-model/form-definition';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { ResponseTypeSubtabConfigTestIds } from './response-type-subtab-config.testids';
+
 export interface TabConfig {
   tabTitle: string;
   id: number;
@@ -35,10 +38,16 @@ export interface TabConfig {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = ResponseTypeSubtabConfigTestIds;
+
+
   @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
   @Input() index;
   @Input() selectedResponse;
+  /** Whether this row's Member Of container is a GRID. Drives dropping Explorer from the Yes/No family's
+   * tab set — see `YesNoResponseTypes`. */
+  @Input() isMemberOfGrid = false;
   @ViewChild('tabElemnt', { read: ElementRef }) tabElemnt: ElementRef;
   @ViewChild('tabElemnt') private _headingTab: TabsetComponent;
   private functionCode;
@@ -48,7 +57,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   public tabSetConfig = [];
   private responseType;
   private responseTypeTabs;
-  private selectedMessage;
   private selectedTerm;
   private subSink = new SubSink();
 
@@ -91,15 +99,24 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private updateResponseTab() {
     Object.keys(this.responseTypeTabs).forEach((tabKey) => {
       if (tabKey === this.responseType) {
-        const headerData = this.responseTypeTabs[tabKey]?.split('|');
+        let headerData = this.responseTypeTabs[tabKey]?.split('|');
+        if (this.isMemberOfGrid && YesNoResponseTypes.includes(this.responseType)) {
+          headerData = headerData?.filter((tabName) => tabName !== 'Explorer');
+        }
         if (headerData && headerData.length > 0) {
+          // The remembered tab can have been filtered out of this tab set — Explorer disappears once the row
+          // is a member of a GRID. Falling back to the first tab keeps one tab selected; without it every
+          // `active` below is false and the tabset renders with nothing open.
+          const subTabKey = this.defGridRowData?.get('subTabKey');
+          if (subTabKey?.value && !headerData.includes(subTabKey.value)) {
+            subTabKey.setValue(headerData[0], { emitEvent: false });
+          }
+          const activeTab = subTabKey?.value;
           this.tabSetConfig = headerData.map((tabName, index) => {
             return {
               tabTitle: tabName,
               id: index,
-              active: this.defGridRowData?.get('subTabKey')?.value
-                ? tabName === this.defGridRowData?.get('subTabKey')?.value
-                : index === 0,
+              active: activeTab ? tabName === activeTab : index === 0,
             };
           });
         }
@@ -129,6 +146,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         this.updateResponseTab();
       }
       this.checkMandatoryField();
+    } else if (changes?.isMemberOfGrid && !changes?.isMemberOfGrid?.firstChange && this.responseTypeTabs) {
+      this.updateResponseTab();
     }
   }
 
@@ -151,6 +170,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     const tabTitleMappings = {
       Categorical: 'CategoricalFields',
       'Radio Group': 'RadioGroups',
+      Computed: 'ComputedFields',
     };
 
     const updatedTabSetConfig = this.updateTabConfigs(this.tabSetConfig, tabTitleMappings);
@@ -164,6 +184,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     errortabs = this.updateTabConfigs(errortabs, {
       CategoricalFields: 'Categorical',
       RadioGroups: 'RadioGroup',
+      ComputedFields: 'Computed',
     });
 
     if (errortabs?.length > 0) {
@@ -191,7 +212,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
     let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
-    let message = 'No Subcriteria terms have been entered for ' + this.defGridRowData?.get('Criteria')?.value + '.';
+    const message =
+      'No Subcriteria terms have been entered for ' + this.defGridRowData?.get('Criteria')?.value + '.';
     let subCriteria: boolean = false;
     if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -202,18 +224,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       subCriteria =
         this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
-    if (this.selectedElapsed()) {
-      this.fieldTabService?.selectTerm?.next(true);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      subCriteria = this.selectedElapsed();
-      message =
-        'No start/end ' +
-        this.selectedMessage +
-        ' defined for ' +
-        this.defGridRowData?.get('Criteria')?.value +
-        '. Calculation will not be performed.';
-    }
-
+    // Elapsed rows deliberately raise nothing here. The three elapsed tabs state the requirement in place
+    // — see `ELAPSED_RANGE_REQUIRED_MESSAGE` on `ElapsedComponent` — so an incomplete start/end range is
+    // something the designer has already been told about and is free to leave that way. This used to
+    // interrupt with "No start/end … defined for X" in a modal on every response-type change.
     if (subCriteria && this.selectedTerm && this.defGridRowData?.status !== 'INVALID') {
       this.fieldTabService?.selectMultiple?.next(true);
       this.fieldTabService?.selectTerm?.next(false);
@@ -249,26 +263,5 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       }
     }
     return hasvalue;
-  }
-  private selectedElapsed() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED COMBINED DAYS/TIME') {
-      this.selectedMessage = 'combination';
-      return this.checkElaps('StartCombinedDateTimeField') || this.checkElaps('EndCombinedDateTimeField');
-    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED DAYS') {
-      this.selectedMessage = 'date';
-      return this.checkElaps('StartDateField') || this.checkElaps('EndDateField');
-    } else if (this.defGridRowData?.value?.ResponseValidation?.Name === 'ELAPSED TIME') {
-      this.selectedMessage = 'time';
-      return this.checkElaps('StartTimeField') || this.checkElaps('EndTimeField');
-    }
-  }
-  checkElaps(selectedFields) {
-    // eslint-disable-next-line valid-typeof
-    return (typeof this.defGridRowData?.get(selectedFields)?.value === 'object' &&
-      Object.keys(this.defGridRowData?.get(selectedFields)?.value).length === 0) ||
-      this.defGridRowData?.get(selectedFields)?.value?.Name === ''
-      ? true
-      : false;
   }
 }

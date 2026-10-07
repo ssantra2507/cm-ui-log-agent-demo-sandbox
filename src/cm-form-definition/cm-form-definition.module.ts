@@ -19,9 +19,18 @@ import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-c
 import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt-width/default-prompt-width.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 
+import {
+  DxButtonModule,
+  DxCheckBoxModule,
+  DxDataGridModule,
+  DxDropDownButtonModule,
+  DxSelectBoxModule,
+  DxTextBoxModule,
+} from 'devextreme-angular';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
 import { FieldsTabComponent } from './form-definition/fields-tab/fields-tab.component';
+import { FieldsTabV2Component } from './form-definition/fields-tab-v2/fields-tab-v2.component';
 import { InstructionsTabComponent } from './form-definition/fields-tab/instructions-tab/instructions-tab.component';
 import { LayoutTabComponent } from './form-definition/fields-tab/layout-tab/layout-tab.component';
 import { PromptTabComponent } from './form-definition/fields-tab/prompt-tab/prompt-tab.component';
@@ -50,11 +59,27 @@ import { TextTabComponent } from './form-definition/fields-tab/text-tab/text-tab
 import { ElapsedComponent } from './form-definition/fields-tab/elapsed/elapsed.component';
 import { CommentsTabComponent } from './form-definition/fields-tab/comments-tab/comments-tab.component';
 import { CategoricalTabComponent } from './form-definition/fields-tab/categorical-tab/categorical-tab.component';
+import { ComputedTabComponent } from './form-definition/fields-tab/computed-tab/computed-tab.component';
 import { ExplorerTabComponent } from './form-definition/fields-tab/explorer-tab/explorer-tab.component';
 import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/lookup-tab.component';
+import { RuleBuilderComponent } from './form-definition/rules-tab/rule-builder/rule-builder.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
+    // The redesigned Fields tab the shell renders (DevExtreme grid + row drag-and-drop).
+    FieldsTabV2Component,
+    // DELIBERATE FALLBACK, decided 2026-09-03 — not dead code by accident.
+    //
+    // FieldsTabComponent (fields-tab/) is referenced by no template: the shell renders
+    // <cm-app-fields-tab-v2>. It stays declared so reverting the rollout is a one-line template
+    // change, and because its 19 response-type sub-tab components live under the same folder and are
+    // reused by v2 through <cm-app-response-type-subtab-config>.
+    //
+    // Cost of keeping it: it compiles but is never exercised, so it WILL drift from v2 — the two no
+    // longer even share a grid engine (v2 is DevExtreme, this is p-table). Anyone changing the
+    // field-row contract (FieldTabService.populateFieldTable, FocusCriteriaDefnCriteria) must update
+    // both or delete this one. Revisit once v2 has been verified against a real >2,000-field
+    // definition — at that point delete it.
     FieldsTabComponent,
     RulesTabComponent,
     FormsTabComponent,
@@ -87,6 +112,7 @@ import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/look
     ElapsedComponent,
     CommentsTabComponent,
     CategoricalTabComponent,
+    ComputedTabComponent,
     ExplorerTabComponent,
     LookupTabComponent,
   ],
@@ -109,6 +135,18 @@ import { LookupTabComponent } from './form-definition/fields-tab/lookup-tab/look
     MultiSelectModule,
     ContextMenuModule,
     DragDropModule,
+    // The rule builder and its five `cm-fd-logic-*` primitives are standalone, so they are imported
+    // rather than declared. Only the top of that tree needs listing here — it imports its own children.
+    RuleBuilderComponent,
+    // Fields tab (v2) grid, its cell editors and its toolbar. DevExtreme is already a repo
+    // dependency (charts, scheduler, tree-list); this is its first *data grid*, so treat
+    // fields-tab-v2 as the reference implementation for any grid that follows.
+    DxDataGridModule,
+    DxTextBoxModule,
+    DxSelectBoxModule,
+    DxCheckBoxModule,
+    DxDropDownButtonModule,
+    DxButtonModule,
   ],
   providers: [IndexDbService],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

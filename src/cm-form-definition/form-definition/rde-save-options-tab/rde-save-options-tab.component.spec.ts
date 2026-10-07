@@ -60,6 +60,22 @@ describe('RdeSaveOptionsTabComponent', () => {
     });
   });
 
+  describe('classToggleRDE', () => {
+    it('should clear the web-only classes on a tablet device', () => {
+      component.classToggleRDE(true);
+
+      expect(component.checkboxContainer).toBe('');
+      expect(component.customLinkURL).toBe('');
+    });
+
+    it('should apply the web classes on a non-tablet device', () => {
+      component.classToggleRDE(false);
+
+      expect(component.checkboxContainer).toBe('checkbox-text-web');
+      expect(component.customLinkURL).toBe('customLinkWidth-web');
+    });
+  });
+
   it('should close dropdown on Closedropdown', () => {
     component.Closedropdown(mockSelect);
 

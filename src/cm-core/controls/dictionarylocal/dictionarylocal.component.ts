@@ -296,15 +296,23 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   @ViewChild('typeahead') typeahead: ElementRef;
 
   /** value input variable for the typeahead control */
-  // eslint-disable-next-line @angular-eslint/no-input-rename, @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
-  @Input('value') _value: DictTermItem = null;
+  // eslint-disable-next-line @typescript-eslint/naming-convention, no-underscore-dangle, id-blacklist, id-match
+  _value: DictTermItem = null;
 
   /** value getter */
   get value() {
     return this._value;
   }
 
-  /** value setter */
+  /** value setter.
+   *
+   * `@Input()` lives on the setter (not the `_value` field) so a one-way `[value]` template binding runs
+   * this logic — composing `valueName`, the `[(ngModel)]` the visible input shows. When the alias sat on
+   * `_value`, `[value]` wrote the field directly and never populated `valueName`, so a `[value]`-bound
+   * control (the rule-builder's action field-pickers, computed getters rather than form controls) rendered
+   * blank on entering edit mode even though the term was set. `formControlName` was unaffected — it routes
+   * through `writeValue` → this setter — which is why every other dictionary usage worked. */
+  @Input()
   set value(val) {
     if (val === null) {
       val = { OID: 0, Name: '', Code: '' };

@@ -1,0 +1,167 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Measurements mirror the Study details modal so the two Form Definition modals read as one family:
+ * each band carries its own 16px horizontal padding, so the modal itself has none.
+ */
+
+/*
+ * ngx-bootstrap drops this component's element straight into `.modal-body`, which `modal.scss` makes a
+ * flex column of the modal's full `100dvh`. A custom element is blockified as a flex item but does *not*
+ * grow, so without this the host stayed content-height and `height: 100%` on the shell below resolved
+ * against an auto-height parent - i.e. to `auto`. The footer then sat at the bottom of the *content*
+ * rather than the bottom of the modal: dead space beneath it on a tall viewport, and on a short one the
+ * shell grew past the modal and `.modal-content`'s `overflow: hidden` clipped `Cancel` / `Save` off
+ * screen entirely. `.modal-content` must be a flex column for the same reason - see `modal.scss`.
+ */
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.form-preview-modal-shell {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/*
+ * 12px left and 16/17px top/bottom, per the handoff frame (Figma node 17639:126845); 24px on the right
+ * so the close icon clears the modal edge by more than the design's 12px.
+ */
+.form-preview-modal-header {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 1.0625rem 0.75rem;
+  /* Divider under the title band, per the design - full-bleed, unlike the footer's inset
+     `.form-preview-modal-separator` below, but the same token so the two band edges read as a pair. */
+  @include border(--alloy-alias-color-border-midtone, 'bottom');
+}
+
+/*
+ * The back affordance: a bare 24px icon in a 4px box, no button chrome (Figma node 17639:126850). It
+ * dismisses the modal, so it needs no separate handler from `X`.
+ */
+.form-preview-modal-back {
+  background: transparent;
+  border: 0;
+  border-radius: 0.25rem;
+  display: flex;
+  flex-shrink: 0;
+  padding: 0.25rem;
+
+  .si {
+    color: var(--alloy-alias-color-graphic-default);
+    font-size: 1.5rem;
+    line-height: 1.5rem;
+  }
+}
+
+.form-preview-modal-title {
+  /* `bodyxlbold` is the design's `Body/Extra Large - Bold` - 18px/24px Lato Bold, `text/strong`. */
+  @include typography-content('bodyxlbold', --alloy-alias-color-text-strong);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A bare 20x20 icon box, no padding and no button chrome. */
+.form-preview-modal-close {
+  background: transparent;
+  border: 0;
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+
+  .si {
+    color: var(--alloy-alias-color-graphic-default);
+    font-size: 1.25rem;
+    line-height: 1.25rem;
+  }
+}
+
+/*
+ * This band is the modal's one scroll container: everything between the pinned title strip and the
+ * pinned footer scrolls with it - the tools row and the study title / `Date` / `Focus ID` strip
+ * included, per the prototype - so the renderer needs no height of its own when embedded.
+ *
+ * Note for anyone tempted to make the renderer fill this band with `flex: 1`: that was tried and
+ * reverted. Its content sits under several Bootstrap `.row`/`.col` levels, and threading a flex chain
+ * through them collapsed it to zero height - the title row and footer stayed, every previewed field
+ * disappeared. The renderer is content-height here (`flex: 0 0 auto` below) and this band scrolls past it.
+ */
+.form-preview-modal-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  /*
+   * Vertical padding only, as the repo's scroll pattern requires (`.scrollbar` in
+   * `cm-encounter/observation`, `cm-encounter/emergency-room`, `cm-case-management/discharge-planning`):
+   * a scroll container that also carries horizontal padding is where the left/right asymmetry comes
+   * from, because the scrollbar is taken out of that same content box. The 12px sides live on the
+   * renderer's own `.form-divide-embedded` inside this band instead - the `padding-content` half of the
+   * pattern. No bottom pad either: the footer band owns that gap.
+   */
+  padding: 1.5rem 0 0;
+
+  /*
+   * Reserves the scrollbar's strip whether or not the content overflows, so the previewed form does not
+   * shift sideways as soon as a form is long enough to scroll - the same reason the three pages above
+   * set it.
+   */
+  scrollbar-gutter: stable;
+
+  /* `ngx-spinner` at `[fullScreen]="false"` positions itself against the nearest positioned ancestor. */
+  position: relative;
+}
+
+/*
+ * Content-height so the band above scrolls past it: as a flex item it would otherwise be free to shrink
+ * (`flex-shrink` defaults to 1). The horizontal inset is the band's own padding, above.
+ */
+cm-form-preview-form {
+  flex: 0 0 auto;
+}
+
+.form-preview-modal-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 1rem;
+  /* 36px left, 48px right: the extra 12px on the right is the scrollbar gutter the body band above
+     reserves, so the buttons read as inset from the modal edge rather than tucked against it. */
+  padding: 1px 3rem 1.5rem 2.25rem;
+}
+
+.form-preview-modal-separator {
+  background-color: var(--alloy-alias-color-border-midtone, #bfc0c2);
+  height: 1px;
+  width: 100%;
+}
+
+.form-preview-modal-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+
+  /* Vertically centred against the buttons, not top-aligned as a flex item otherwise would be. */
+  .form-preview-modal-completed {
+    align-self: center;
+  }
+
+  ::ng-deep button {
+    min-height: 2.25rem;
+  }
+}

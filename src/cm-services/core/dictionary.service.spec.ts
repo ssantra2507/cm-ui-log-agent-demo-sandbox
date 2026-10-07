@@ -224,6 +224,18 @@ describe('DictionaryService', () => {
       const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
       expect((body as any).PageSize).toBeUndefined();
     });
+
+    it('should page FocusDefnConditions at the config default (not the former hardcoded 500)', () => {
+      service.getDictionary(Dictionary.FocusDefnConditions, {});
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).PageSize).toBe(25);
+    });
+
+    it('should honor a caller-supplied PageSize for FocusDefnConditions', () => {
+      service.getDictionary(Dictionary.FocusDefnConditions, { PageSize: 50 });
+      const [body] = apiCoreMock.dictionaryLookup.calls.mostRecent().args;
+      expect((body as any).PageSize).toBe(50);
+    });
   });
 
   // ─── getDictionaries ─────────────────────────────────────────────────────────

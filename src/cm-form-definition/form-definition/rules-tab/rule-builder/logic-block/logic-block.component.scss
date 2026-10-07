@@ -1,0 +1,157 @@
+@use 'src/cm-app/variables' as *;
+
+/* The card frame (border, drag strip, kebab strip) is owned by the parent `cm-fd-logic-group`; this
+   component renders only the inner content, which fills the frame's centre column. */
+.cm-fd-block-inner {
+  min-width: 0;
+}
+
+.cm-fd-block-edit {
+  min-width: 0;
+}
+
+.cm-fd-block-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  & + .cm-fd-block-row {
+    margin-top: 12px;
+  }
+}
+
+:host ::ng-deep .sympl-radio-group--inline .sympl-radio {
+  border: none !important;
+}
+
+:host ::ng-deep .sympl-radio-group .sympl-radio:hover {
+  background: none !important;
+}
+/* When the builder pane shrinks (100% zoom on a tight viewport), the Field name keeps a usable floor and
+   the Condition column drops onto the next line instead of both being squeezed into slivers. With room
+   (the 588px builder) they stay on one row exactly as before. */
+.cm-fd-block-field,
+.cm-fd-block-values {
+  flex: 1 1 200px;
+  min-width: 160px;
+  position: relative;
+}
+
+.cm-fd-block-condition,
+.cm-fd-block-comparison {
+  flex: 1 1 176px;
+  min-width: 160px;
+  max-width: 176px;
+}
+
+.cm-fd-label {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysmbold-weight);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.req_field::before {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  display: inline;
+  position: relative;
+  padding-right: 0.313rem;
+}
+
+.cm-fd-value-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  & + .cm-fd-value-row {
+    margin-top: 4px;
+  }
+}
+
+/* "Add value" (In List / Not In List) — one Alloy step (8px, `gap-2`) below the last value row, larger
+   than the 4px between rows so the button reads as a separate action rather than another value. */
+.cm-fd-add-value {
+  margin-top: 8px;
+}
+
+.cm-fd-block-summary {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cm-fd-block-operator-text {
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/* Read-only "When" — lives inside the condition card, at the start of the pill row (prototype ViewMode). */
+.cm-fd-when-inline {
+  flex: 0 0 auto;
+  margin-right: 4px;
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.cm-fd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--alloy-alias-color-graphic-strong);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--alloy-alias-color-background-subtle);
+  }
+
+  &:disabled {
+    color: var(--alloy-alias-color-graphic-subtle);
+    cursor: default;
+  }
+}
+
+// COMBINED DATE/TIME value: a Date control above a Time control (mirrors legacy's stacked
+// `Date:` / `Time:` layout, `UserFormDefinition.vb:13938-13952`).
+// ELAPSED TIME / ELAPSED COMBINED DAYS/TIME reuse the same stacked layout for their two boxes
+// (Hours/Minutes or Days/Hours), mirroring legacy's stacked `lblCondHour`/`lblCondMinute` (`:14064-14079`).
+.cm-fd-datetime-value,
+.cm-fd-elapsed-value {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .cm-fd-sublabel {
+    font-family: var(--alloy-alias-type-bodysm-font);
+    font-size: var(--alloy-alias-type-bodysm-size);
+    line-height: var(--alloy-alias-type-bodysm-height);
+    letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+    font-weight: var(--alloy-alias-type-bodysmbold-weight);
+    color: var(--alloy-alias-color-text-subtle);
+    margin: 0;
+  }
+}
+:host ::ng-deep .sympl-radio-group .sympl-radio__label {
+padding-top: 0 !important; ;
+}

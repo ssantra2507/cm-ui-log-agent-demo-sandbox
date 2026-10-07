@@ -1201,6 +1201,11 @@ export class FieldsTabComponent
         this.fieldsTab.push(this.fieldTabService?.populateFieldTable(data));
       }
       this.fieldsTab?.controls[index].patchValue(data);
+      // A dictionary-backed row saved without a dictionary (`Dictionary: 'None'`) would load invalid
+      // against `FieldTabService.dictionaryRequiredForDictionaryTypes` and block the save gate until its
+      // panel had been opened. Healed on load with the same default the panel would have written — see
+      // `FieldsTabV2Component.applyStoredValues`, which does this for the new grid.
+      this.fieldTabService?.applyDefaultDictionary(this.fieldsTab?.controls[index]);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
       this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(data?.isCustomize ? true : false);
       this.fieldsTab?.controls[index]?.get('MemberOfDisabled').setValue(this.isMemberDisabled(data));

@@ -1,0 +1,169 @@
+/* Figma: block gap 16, group card bg #F2F6FA (background-default), border #C0C7CF (border-subtle), radius 2. */
+.cm-fd-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* One draggable unit — the connective/When label above and the card below. */
+.cm-fd-node {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Prototype: the AND/OR segmented control sits above each non-first sibling, left-aligned. */
+.cm-fd-operator-col {
+  display: flex;
+  align-items: center;
+}
+
+/* Prototype's Focus Study "When" label above the first condition. */
+.cm-fd-when-label {
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/* ------------------------------------------------------------------ leaf condition card frame ---- */
+/* Prototype `EditConditionRow`: 32px drag-handle strip | fields | 32px kebab strip. The frame lives
+   here (not in `cm-fd-logic-block`) so CDK's `cdkDragHandle` resolves within this one component. */
+.cm-fd-block {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.cm-fd-drag-strip,
+.cm-fd-menu-strip {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  color: var(--alloy-alias-color-graphic-strong);
+}
+
+.cm-fd-drag-strip {
+  border-right: 1px solid var(--alloy-alias-color-border-subtle);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* Positioned so the condition kebab's `sympl-contextual-menu` (Floating UI, `absolute` strategy) takes its
+   containing block from *inside* the builder's scroll container (`.cm-fd-builder-body`, which is not
+   positioned). Otherwise the menu anchors to an ancestor outside that scroller: it neither scrolls with its
+   condition nor is bounded by the Rule Details panel, so once the panel was scrolled it opened over the
+   builder header instead of beside its kebab (AB#1765473). */
+.cm-fd-menu-strip {
+  position: relative;
+  border-left: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.cm-fd-block-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px;
+}
+
+/* CDK drag affordances. */
+.cm-fd-node.cdk-drag-preview {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.cm-fd-node.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drop-list-dragging .cm-fd-node:not(.cdk-drag-placeholder) {
+  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.cm-fd-group-drag {
+  display: inline-flex;
+  align-items: center;
+  color: var(--alloy-alias-color-graphic-strong);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cm-fd-group-card {
+  padding: 12px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.cm-fd-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cm-fd-group-name {
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The wrapper owns the width, not the content: `cm-text` hides its clear (×) button when the value is
+// empty, and a shrink-to-fit wrapper resized the box every time it appeared or disappeared.
+.cm-fd-group-name-field {
+  flex: 0 1 240px;
+  width: 240px;
+  min-width: 0;
+}
+
+.cm-fd-group-name-input {
+  display: block;
+  width: 100%;
+}
+
+.cm-fd-group-header-spacer {
+  flex: 1 1 auto;
+}
+
+.cm-fd-group-add {
+  display: flex;
+  gap: 8px;
+}
+
+.cm-fd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--alloy-alias-color-graphic-strong);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--alloy-alias-color-background-subtle);
+  }
+
+  &:disabled {
+    color: var(--alloy-alias-color-graphic-subtle);
+    cursor: default;
+  }
+}

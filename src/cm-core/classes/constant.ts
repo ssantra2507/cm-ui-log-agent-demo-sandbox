@@ -8,7 +8,7 @@ export class constantRDE {
   static UserFieldDefinition = 'User Field Definition';
   static FocusDefnRisk = 'FocusDefnRisk';
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';
-  static FocusDefinition = 'Focus Definition';
+  static FocusDefinition = 'Focus Study Definition';
   static FocusDefnPatRelations = 'FocusDefnPatRelations';
   static DuplicateMessage = ' is an existing Remote Data Entry name. Use another name.';
   static Name = 'Name';
@@ -87,7 +87,7 @@ export class constantNumber {
 
 export class constantFocusDefinition {
   static FocusDefinitionToolTip =
-    'To select an existing Focus Definition, click the ellipsis button and select the Focus Definition you want to edit. To add a new Focus Definition, click the Add button and enter a name for the Focus Study. ';
+    'To select an existing Focus Study Definition, click the ellipsis button and select the Focus Study Definition you want to edit. To add a new Focus Study Definition, click the Add button and enter a name for the Focus Study. ';
   static PrimaryLabel = 'Focus';
   static SecondaryLabel = 'Name';
   static missedTypewarningmsg =
@@ -129,6 +129,33 @@ export class constantSubTabs {
   static tab = 'TAB';
 }
 
+/**
+ * The response types whose options come from a dictionary — exactly the three that `FunctionSubTabs` gives
+ * the `Single/Multi-Select` sub-tab. For all three the dictionary is required (`FieldTabService`
+ * .dictionaryRequiredForDictionaryTypes) and pre-filled with a default
+ * (`FieldsTabV2Component.syncDefaultDictionary`), and the panel is opened so the default is visible rather
+ * than silent (`CONFIG_REQUIRED_RESPONSE_TYPES`).
+ */
+export const DICTIONARY_BACKED_RESPONSE_TYPES: ReadonlySet<string> = new Set([
+  constantSubTabs.dropDownSingleSelect,
+  constantSubTabs.selectSingle,
+  constantSubTabs.selectMultiple,
+]);
+
+/**
+ * The dictionary a dictionary-backed row starts from when it has none of its own — written by
+ * `FieldTabService.applyDefaultDictionary`, which is the single place that decides a row needs it.
+ * Lives here rather than in one of its three callers (`FieldsTabV2Component`, the legacy
+ * `FieldsTabComponent`, `ResponseSelectMultipleComponent`) because all three used to hold their own copy
+ * of the literal, and a default that disagrees between the grid and its panel reads as the panel having
+ * changed the user's dictionary.
+ */
+export const DEFAULT_FOCUS_DICTIONARY: Readonly<{ OID: number; Name: string; Code: string }> = {
+  OID: 236,
+  Name: 'FOCUS-SUBCRITERIA',
+  Code: '',
+};
+
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
 }
@@ -152,10 +179,12 @@ export class warningMessages {
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
-  static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
+  static computaionChangeWarning = ' for a new Focus Study Definition. Save the Focus Study Definition first';
   static nonDraftModeWarning =
     'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
+  static savedFieldMemberOfStart = 'A saved Field Name cannot be added to a ';
+  static savedFieldMemberOfEnd = ' Response Type.';
   static selectTermChange = 'If you change the Terms Radio Button value, current Subcriteria data will be deleted.';
   static PatientExplorerWarningMessage =
     'No more than three fields may be saved as Patient Explorer <br/> display fields. Only the following will be saved:';
@@ -207,8 +236,10 @@ export const defTypeArray = {
   RDEDPI: 'Pat Rel Remote Data Entry Definition',
   ESD: 'User Fields Definition',
   ESDI: 'User Fields Definition',
-  FD: 'Focus Definition',
-  FDI: 'Focus Definition',
+  // No `FDI` row: this map is keyed by the **route's** function code (see `setBreadCrumbValues`), and
+  // `FDI` is Focus Definition *Import* — it never routes to a screen. Read-only Focus Definition routes
+  // as `FD` and carries its mode on a flag.
+  FD: 'Focus Study Definition',
 };
 export interface theDataInterface {
   OID?: number;

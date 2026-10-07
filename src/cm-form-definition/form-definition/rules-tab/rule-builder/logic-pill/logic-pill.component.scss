@@ -1,0 +1,41 @@
+/* Figma: pill px-8 py-4, radius 8, gap 8 between pills. */
+.cm-fd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  vertical-align: middle;
+}
+
+.cm-fd-pill-text {
+  /* CF-022 — truncate rather than blow out the 588px pane; the tooltip carries the full value. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-pill-icon {
+  flex: 0 0 auto;
+  font-size: var(--alloy-alias-type-bodysm-size);
+}
+
+/* Field reference — teal. Border matches the pill's own colour. */
+.cm-fd-pill-field {
+  background-color: var(--alloy-alias-color-background-primary-light);
+  color: var(--alloy-alias-color-text-primary-default);
+  border: 0.063rem solid var(--alloy-alias-color-border-primary-default);
+}
+
+/* Literal / dictionary / application-variable value — grey. Border matches the pill's own colour. */
+.cm-fd-pill-value {
+  background-color: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+  border: 0.063rem solid var(--alloy-alias-color-border-default);
+}
