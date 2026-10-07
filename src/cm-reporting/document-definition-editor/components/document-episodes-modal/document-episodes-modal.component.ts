@@ -1,0 +1,88 @@
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, signal, viewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
+import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import {
+  ReportSelectionCriteriaComponent,
+  SelectionCriteriaSnapshot,
+} from '../../../report-selection-criteria/report-selection-criteria.component';
+import { DocumentEpisodesModalTestIds } from './document-episodes-modal.testids';
+
+/** What the episodes modal hands back to D7. */
+export interface DocumentEpisodesChoice {
+  functionCode: string;
+  useRecordSelection: boolean;
+  selectedPatients: ReportChosenPatient[];
+  /** Record-selection mode only: answered prompts + predefined criteria (the shape User Report Processing sends). */
+  selectionCriteria: ReporTrackReportParameter[];
+}
+
+/**
+ * Legacy `SQLReporting/LetterEpisodes` as opened by `ReporTrack.GetLetterParams` (`ReporTrack.vb:7954-8008`): "Use Record
+ * Selection Parameters", the function choice and the episodes to merge. The body is the shared `cm-report-selection-criteria`
+ * in its ReporTrack Document mode, as User Report Processing uses it. Default change detection on purpose: the shared
+ * component keeps its formly model in plain objects.
+ */
+@Component({
+  selector: 'cm-app-dde-document-episodes-modal',
+  imports: [CommonModule, ReportSelectionCriteriaComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './document-episodes-modal.component.html',
+  styleUrl: './document-episodes-modal.component.scss',
+})
+export class DocumentEpisodesModalComponent implements OnDestroy {
+  readonly testIds = DocumentEpisodesModalTestIds;
+
+  // ---- initialState
+  title = 'ReporTrack Document';
+  functionList: ISymplDropdownOption[] = [];
+  parameters: ReporTrackReportParameter[] = [];
+  /** Legacy pre-selects the first function (`LetterEpisodes.vb:183`, `:245`). */
+  initialSnapshot: SelectionCriteriaSnapshot | null = null;
+
+  readonly confirmed = new EventEmitter<DocumentEpisodesChoice>();
+
+  readonly submitted = signal(false);
+  readonly invalid = signal(false);
+  private readonly criteria = viewChild(ReportSelectionCriteriaComponent);
+
+  constructor(public bsModalRef: BsModalRef) {}
+
+  ngOnDestroy(): void {
+    this.confirmed.complete();
+  }
+
+  onValidityChanged(valid: boolean): void {
+    this.invalid.set(!valid);
+  }
+
+  ok(): void {
+    this.submitted.set(true);
+    const criteria = this.criteria();
+    if (!criteria?.isValid()) {
+      this.invalid.set(true);
+      return;
+    }
+    const payload = criteria.buildPayload();
+    const useRecordSelection = !!payload.recordSelection;
+    this.confirmed.emit({
+      functionCode: payload.documentFunction || (this.functionList[0]?.key?.toString() ?? ''),
+      useRecordSelection,
+      selectedPatients: useRecordSelection
+        ? []
+        : (payload.selectedEpisodes ?? []).map((e) => ({
+            PatientOID: e.patientOID,
+            EncounterOID: e.encounterOID ?? 0,
+            EpisodeOID: e.episodeOID ?? 0,
+          })),
+      selectionCriteria: useRecordSelection ? [...payload.parameters, ...payload.predefined] : [],
+    });
+    this.bsModalRef.hide();
+  }
+
+  close(): void {
+    this.bsModalRef.hide();
+  }
+}
