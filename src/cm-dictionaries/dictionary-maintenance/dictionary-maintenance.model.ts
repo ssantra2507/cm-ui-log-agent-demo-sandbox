@@ -3751,6 +3751,9 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
       });
     } else if (/e-?mail/i.test(label)) {
       result.push(validators.emailValidator());
+    } else if (/^url$/i.test(label)) {
+      // Exact label match — Payer's URL field only, not Facility's "Website/URL" or similar.
+      result.push(validators.validateURL());
     }
   }
 
