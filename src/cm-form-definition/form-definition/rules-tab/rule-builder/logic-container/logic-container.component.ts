@@ -13,13 +13,14 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { merge, Observable, Subscription } from 'rxjs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { Dictionary, DictTerm, FocusCriteriaDefnCriteria, RuleAction } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { LogicGroupComponent } from '../logic-group/logic-group.component';
@@ -583,6 +584,14 @@ export class LogicContainerComponent implements OnChanges {
    * `MandatoryActionValues`), so "value is mandatory" sits next to the field rather than only in the
    * builder's top banner. `RulesTabService.checkAction` runs the same test as the Done gate, so a Done that
    * blocks always has an inline cue to go with it. */
+  /** Message for a control's first error (e.g. the action `Value`'s `invalidCacheCharacters`), same as logic-block. */
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
+  }
+
   public get setValueValueMissing(): boolean {
     if (!this.setValueValueRequired) {
       return false;

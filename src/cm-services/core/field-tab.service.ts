@@ -619,7 +619,7 @@ export class FieldTabService {
   ) {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:

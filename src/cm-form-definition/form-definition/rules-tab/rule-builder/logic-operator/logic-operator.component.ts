@@ -8,11 +8,9 @@ import { LogicOperatorTestIds } from './logic-operator.testids';
  * renders as an AND / OR segmented control (`SegmentedControl` in `RuleDetailPanel.tsx`) when interactive,
  * and as static text otherwise.
  *
- * One connective per **sibling set**, not per gap — legacy stores `LogicalOperator` on the *parent*
- * condition, so `A And B Or C` is not representable. Toggling any connective in a set therefore
- * rewrites the whole set, and the second and later connectives render as static text: showing them as
- * independently clickable would promise a mixed-connective model the persistence layer cannot keep
- * (D-16). Mixed logic is expressed by grouping instead.
+ * One connective per **junction** (D-16): every `UserFormDefn_RuleCondition` carries its own
+ * `LogicalOperator`, and the parent group binds each connective to the condition it precedes, so
+ * `A And B Or C` is representable. Static text is used only in read-only mode.
  */
 @Component({
   standalone: true,
@@ -23,13 +21,13 @@ import { LogicOperatorTestIds } from './logic-operator.testids';
   styleUrls: ['./logic-operator.component.scss'],
 })
 export class LogicOperatorComponent {
-  /** Current connective for the sibling set — `'And'` or `'Or'`. */
+  /** Current connective for this junction — `'And'` or `'Or'`. */
   @Input() operator: string = LOGICAL_AND;
-  /** Only the first connective in a set is interactive; see the class comment. */
+  /** Renders the AND / OR segmented control; false renders static text (read-only). */
   @Input() interactive: boolean = false;
   @Input() disabled: boolean = false;
 
-  /** Emits the *new* connective for the whole sibling set. */
+  /** Emits the *new* connective for this junction. */
   @Output() operatorChange = new EventEmitter<string>();
 
   public readonly logicalOr = LOGICAL_OR;
@@ -39,7 +37,7 @@ export class LogicOperatorComponent {
     return this.operator === LOGICAL_OR;
   }
 
-  /** Sets the connective for the whole sibling set; no-op when disabled or already at that value. */
+  /** Sets the connective for this junction; no-op when disabled or already at that value. */
   public set(or: boolean): void {
     if (this.disabled || !this.interactive) {
       return;

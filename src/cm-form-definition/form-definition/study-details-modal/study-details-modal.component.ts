@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  ElementRef,
+  EventEmitter,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -93,12 +102,20 @@ export class StudyDetailsModalComponent implements OnInit {
    * modal shows no error, and `Apply` stays enabled so the click is what asks for the verdict.
    */
   private saveAttempted = false;
+  /** The pending focus hop, cancelled on destroy so it can never run against a detached modal. */
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     public modalRef: BsModalRef,
     private formDefinitionService: FormDefinitionService,
-    private customValidators: CMValidators
-  ) {}
+    private customValidators: CMValidators,
+    private hostRef: ElementRef<HTMLElement>,
+    destroyRef: DestroyRef
+  ) {
+    // A backdrop or Escape dismiss tears the modal down without going through `cancel()`, so the
+    // timer is cleared here rather than in `hide()` — this is the one path every exit takes.
+    destroyRef.onDestroy(() => this.clearFocusTimer());
+  }
 
   public ngOnInit(): void {
     // `^ ~ \` are hard-rejected on this field by legacy (`DictLU/DLUcontrol.vb:864-885`). Attached here,
@@ -247,6 +264,7 @@ export class StudyDetailsModalComponent implements OnInit {
   public save(): void {
     this.saveAttempted = true;
     if (this.isSaveDisabled) {
+      this.focusFirstInvalidField();
       return;
     }
     if (this.isCheckingName) {
@@ -259,6 +277,47 @@ export class StudyDetailsModalComponent implements OnInit {
     // time), and emitting while still shown would stack one modal on top of another.
     this.hide();
     this.confirmed.emit(result);
+  }
+
+  /**
+   * Puts the caret in the first field in error after a refused `Apply`.
+   *
+   * Without this the focus stayed on the `Apply` button: the click surfaces the messages but moves
+   * nothing, so a keyboard user had to walk back up the modal to find the field `Required` was about.
+   * Name is checked first because it is the first field on the modal — that is the field order the
+   * user reads, and the messages are read from the same getters the template renders.
+   *
+   * Each field is matched against **its own** message rather than inferring Type from "not Name":
+   * the two messages do not have to be exhaustive, so a refusal neither of them explains must move
+   * no focus at all instead of sending the caret to a field that is perfectly valid.
+   *
+   * Two details the DOM forces:
+   * - the `setTimeout` waits for the change-detection pass this click schedules, so the field the
+   *   message belongs to has rendered before it is looked for;
+   * - the Type field is an Alloy `sympl-dropdown`, and `focus()` on a custom element is a silent
+   *   no-op — the caret has to go to the `input` the component renders inside it.
+   */
+  private focusFirstInvalidField(): void {
+    this.clearFocusTimer();
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      const selector = this.validationMessage
+        ? '#study-details-name input'
+        : this.typeValidationMessage
+          ? '.study-details-type input'
+          : '';
+      if (!selector) {
+        return;
+      }
+      this.hostRef?.nativeElement?.querySelector<HTMLElement>(selector)?.focus();
+    });
+  }
+
+  private clearFocusTimer(): void {
+    if (this.focusTimer !== null) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = null;
+    }
   }
 
   public cancel(): void {

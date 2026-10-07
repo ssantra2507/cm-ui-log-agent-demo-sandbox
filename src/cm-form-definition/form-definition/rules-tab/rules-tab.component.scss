@@ -1,6 +1,7 @@
 @use 'sass:list';
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
+@use '../dx-grid-scrollbar' as *;
 
 /**
  * Rules tab styling.
@@ -360,6 +361,9 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
   .dx-datagrid-rowsview .dx-data-row.dx-selection:hover > td:last-child {
     @include active-row-edges(inset -0.063rem 0 0 $active-row-outline);
   }
+
+  // Scrollbars matched to the rule builder's — shared with the Fields tab grid.
+  @include dx-grid-scrollbar;
 }
 
 /**
@@ -542,4 +546,19 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 // needs no extra top offset — just keep it inline-block so it sits on its own baseline cleanly.
 .cm-fd-rule-checkbox {
   display: inline-block;
+
+  // Keep the box centred in its column. Two things widen the host and push the visible box off-centre:
+  //  - the app-global `input[type="checkbox"] { position: relative; margin-right: .5rem }` out-specifies
+  //    Alloy's `.sympl-checkbox--hidden { position: absolute }`, so the visually-hidden native input
+  //    (18px + 8px margin) stays in flow on the box's left — the box sat ~13px right of centre;
+  //  - the checkboxes are unlabelled (the column caption labels them), but `sympl-check-box` still
+  //    renders an empty `<label>` with an 8px `margin-left`.
+  ::ng-deep .sympl-checkbox--hidden {
+    position: absolute;
+    margin: 0;
+  }
+
+  ::ng-deep .sympl-checkbox__label:empty {
+    display: none;
+  }
 }

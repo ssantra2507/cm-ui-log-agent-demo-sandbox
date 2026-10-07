@@ -8,7 +8,7 @@
       <!-- `Apply Always` means the rule fires unconditionally, so legacy skips the condition check
            entirely. Saying so is better than showing an empty condition list that looks broken. -->
       <p class="cm-fd-note">
-        This rule always applies, so no conditions are evaluated. Clear <strong>Always Apply</strong> to add
+        This rule always applies, so no conditions are evaluated. Clear <strong>Apply Always</strong> to add
         conditions.
       </p>
     } @else {
@@ -121,9 +121,16 @@
                 [setTooltip]="false"
                 class="inputstyle"
                 [Isdisabled]="readOnly ? true : null"
-                [cmclass]="!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched ? 'form-icon-field-invalid' : ''"
+                [cmclass]="
+                  actionGroup?.get('Message')?.invalid ||
+                  (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched)
+                    ? 'form-icon-field-invalid'
+                    : ''
+                "
               ></cm-text>
-              @if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
+              @if (actionGroup?.get('Message')?.invalid) {
+                <span class="d-block hasTexError text-invalid">{{ validationError(actionGroup?.get('Message')) }}</span>
+              } @else if (!actionGroup?.get('Message')?.value && actionGroup?.get('Message')?.touched) {
                 <span class="d-block hasTexError text-invalid">Required</span>
               }
             </div>
@@ -254,8 +261,15 @@
                   [setTooltip]="false"
                   class="inputstyle"
                   [Isdisabled]="readOnly ? true : null"
-                  [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
+                  [cmclass]="
+                    actionGroup?.get('Value')?.invalid || (setValueValueMissing && actionGroup?.get('Action')?.touched)
+                      ? 'form-icon-field-invalid'
+                      : ''
+                  "
                 ></cm-text>
+                @if (actionGroup?.get('Value')?.invalid) {
+                  <span class="d-block hasTexError text-invalid">{{ validationError(actionGroup?.get('Value')) }}</span>
+                }
               }
               <!-- Inline (beside the control), not the builder's top banner: the mandatory-value message
                    belongs next to the Value field. The builder suppresses it from the banner (see
