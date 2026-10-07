@@ -88,6 +88,10 @@ export const RuleMessages = {
    * Verbatim legacy wording. */
   condFieldChangeDeletesValues:
     'If you change the Field for this Condition, current Condition values will be deleted.',
+  /** Legacy `OKToRemoveActionValues(True, "Apply Rule Entry")` (`UserFormDefinition.vb:13465`, called from
+   * `grdRules_BeforeColUpdate`:20836/20855) — the confirm shown when changing a rule's Apply Rule would
+   * discard an action the new event type no longer offers. Verbatim legacy wording. */
+  applyRuleChangeDeletesActions: 'If you change the Apply Rule Entry, the current Action values will be deleted.',
 };
 
 /** The six ordered comparisons legacy offers as a block. */
@@ -1127,6 +1131,40 @@ export class RulesTabService {
    * (`toConditionDto` otherwise walks them verbatim). */
   public clearRuleConditions(row: FormGroup): void {
     (row?.get('RootCondition.Conditions') as FormArray)?.clear();
+  }
+
+  /** Legacy `ClearActionControls(True)` (`UserFormDefinition.vb`, called from `grdRules_BeforeColUpdate`
+   * once the Apply Rule confirm is accepted): blanks the action type and every action value. Cleared in
+   * place rather than by swapping in a fresh `buildActionGroup()`, because the builder's logic-container
+   * holds the existing controls. The blank `Action` is `required`, so the user must re-pick one — it is
+   * marked touched because the logic-container only flags a missing Action once touched, and a loaded
+   * action never was. Only `Action`: touching the whole row would light up fields the user hasn't reached. */
+  public clearRuleActions(row: FormGroup): void {
+    const actionGroup = (row?.get('Actions') as FormArray)?.at(0) as FormGroup;
+    if (!actionGroup) {
+      return;
+    }
+    actionGroup.patchValue({
+      Action: null,
+      Message: '',
+      Value: '',
+      FieldTerm: null,
+      DictionaryTerm: null,
+      Dictionary: null,
+    });
+    (actionGroup.get('FieldIDs') as FormArray)?.clear();
+    actionGroup.get('Action')?.markAsTouched();
+  }
+
+  /** Legacy: unchecking Apply Always resets the tree to a single empty condition placeholder
+   * (`ResetTvwConditions` → "If: <Add New Condition>", `UserFormDefinition.vb:20949-20950`), so the builder
+   * reopens with an editable condition and the "at least one condition" gate is satisfiable. No-op when
+   * conditions already exist. */
+  public seedEmptyCondition(row: FormGroup): void {
+    const conditions = row?.get('RootCondition.Conditions') as FormArray;
+    if (conditions && conditions.length === 0) {
+      conditions.push(this.buildConditionGroup());
+    }
   }
 
   /** True when the operator needs no value at all (`Has Any Value` / `Has No Value`). */
