@@ -59,7 +59,7 @@
           <cm-staticdropdown
             [Id]="blockId + '-operator'"
             [optionList]="operatorOptions"
-            [value]="condition?.get('Operator')?.value"
+            [value]="operatorValue"
             [Isdisabled]="readOnly ? true : null"
             [showClear]="false"
             [className]="operatorMissing && condition?.get('Operator')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
@@ -92,7 +92,7 @@
           }
 
           <div class="cm-fd-block-values" formArrayName="Values">
-            <label class="cm-fd-label req_field">{{ takesList ? 'Values' : 'Value' }}</label>
+            <label class="cm-fd-label req_field" [attr.data-testid]="testIds.valueLabel">{{ valueLabel }}</label>
             @for (valueGroup of valuesArray?.controls; track valueGroup) {
               <div class="cm-fd-value-row" [formGroupName]="$index">
                 <!-- Polymorphic value editor (legacy `PositionConditionControls`): the field's response
@@ -268,6 +268,11 @@
                           : ''
                       "
                     ></cm-text>
+                    @if (valueGroup?.get('UserEntered')?.invalid) {
+                      <span class="d-block hasTexError text-invalid">{{
+                        validationError(valueGroup?.get('UserEntered'))
+                      }}</span>
+                    }
                   }
                   @case ('integer') {
                     <!-- ELAPSED DAYS: a single integer value box (legacy `txtCondValue`,
@@ -421,22 +426,31 @@
                     </div>
                   }
                   @default {
-                    <cm-text
-                      type="text"
-                      formControlName="UserEntered"
-                      [attr.data-testid]="testIds.textValue + '-' + $index"
-                      [placeholder]="'Value'"
-                      maxlength="240"
-                      [showMaxLengthError]="false"
-                      [setTooltip]="false"
-                      class="inputstyle"
-                      [Isdisabled]="readOnly ? true : null"
-                      [cmclass]="
-                        valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
-                          ? 'form-icon-field-invalid'
-                          : ''
-                      "
-                    ></cm-text>
+                    <!-- Wrapped (like the time/integer editors) so the error stacks under the box rather than
+                         becoming another item in the `.cm-fd-value-row` flex row beside it. -->
+                    <div class="form-icon-wrapper">
+                      <cm-text
+                        type="text"
+                        formControlName="UserEntered"
+                        [attr.data-testid]="testIds.textValue + '-' + $index"
+                        [placeholder]="'Value'"
+                        maxlength="240"
+                        [showMaxLengthError]="false"
+                        [setTooltip]="false"
+                        class="inputstyle"
+                        [Isdisabled]="readOnly ? true : null"
+                        [cmclass]="
+                          valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
+                            ? 'form-icon-field-invalid'
+                            : ''
+                        "
+                      ></cm-text>
+                      @if (valueGroup?.get('UserEntered')?.invalid) {
+                        <span class="d-block hasTexError text-invalid">{{
+                          validationError(valueGroup?.get('UserEntered'))
+                        }}</span>
+                      }
+                    </div>
                   }
                 }
 
@@ -461,7 +475,7 @@
                   size="sm"
                   type="button"
                   text="Add value"
-                  icon="si-plus-circle"
+                  icon="si-plus"
                   [attr.data-testid]="testIds.addValueBtn"
                   (click)="addValue()"
                 ></sympl-secondary-button>

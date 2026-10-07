@@ -3011,6 +3011,80 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
+  // ====== restoreNewPageStatus ======
+  describe('restoreNewPageStatus', () => {
+    let openItemsService: OpenitemsService;
+
+    beforeEach(() => {
+      openItemsService = TestBed.inject(OpenitemsService);
+    });
+
+    it('should take the pill\'s stored newFormStatus over a stale app-wide flag on a pill restore', () => {
+      // Pill A applied, a later Create was cancelled and left the shared flag `true`.
+      openItemsService.newPageStatus = true;
+      component['isPillRestore'] = true;
+      component.formOID = -1;
+      spyOn(component, 'getStoredData').and.returnValue({ newFormStatus: false } as any);
+      component['restoreNewPageStatus']();
+      expect(openItemsService.newPageStatus).toBeFalse();
+    });
+
+    it('should keep newPageStatus true when the restored pill was never named', () => {
+      openItemsService.newPageStatus = false;
+      component['isPillRestore'] = true;
+      component.formOID = -2;
+      spyOn(component, 'getStoredData').and.returnValue({ newFormStatus: true } as any);
+      component['restoreNewPageStatus']();
+      expect(openItemsService.newPageStatus).toBeTrue();
+    });
+
+    it('should leave the flag alone on a first mount', () => {
+      openItemsService.newPageStatus = true;
+      component['isPillRestore'] = false;
+      component.formOID = -1;
+      const getStoredSpy = spyOn(component, 'getStoredData');
+      component['restoreNewPageStatus']();
+      expect(getStoredSpy).not.toHaveBeenCalled();
+      expect(openItemsService.newPageStatus).toBeTrue();
+    });
+
+    it('should leave the flag alone for a saved definition', () => {
+      openItemsService.newPageStatus = true;
+      component['isPillRestore'] = true;
+      component.formOID = 100;
+      const getStoredSpy = spyOn(component, 'getStoredData');
+      component['restoreNewPageStatus']();
+      expect(getStoredSpy).not.toHaveBeenCalled();
+      expect(openItemsService.newPageStatus).toBeTrue();
+    });
+
+    it('should clear a stale flag when the restored pill has no session record', () => {
+      openItemsService.newPageStatus = true;
+      component['isPillRestore'] = true;
+      component.formOID = -1;
+      spyOn(component, 'getStoredData').and.returnValue(null);
+      component['restoreNewPageStatus']();
+      expect(openItemsService.newPageStatus).toBeFalse();
+    });
+
+    it('should not re-prompt Study details on a restored, already-applied pill (ngOnInit -> ngAfterViewInit)', () => {
+      (route.snapshot as any).paramMap = convertToParamMap({
+        FunctionCode: MidasFunctions.FD, FormOID: '-1', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
+      });
+      openItemsService.newPageStatus = true;
+      spyOn(component as any, 'initializePageTracking').and.callFake(() => {
+        component['isPillRestore'] = true;
+      });
+      spyOn(component, 'getStoredData').and.returnValue({ newFormStatus: false } as any);
+      spyOn(component as any, 'setFormNameReference');
+      spyOn(component as any, 'getMenuList');
+      const openSpy = spyOn(component, 'openStudyDetails');
+      component.ngOnInit();
+      component['promptForNewDefinitionDetails']();
+      expect(openSpy).not.toHaveBeenCalled();
+    });
+  });
+
   // ====== validateMandatoryFields ======
   describe('validateMandatoryFields', () => {
     it('should show modal when mandatory fields are missing', () => {
@@ -4119,6 +4193,14 @@ describe('FormDefinitionComponent', () => {
       spyOn(openItemsService, 'closePill');
       component['onStudyDetailsCancelled'](true);
       expect(openItemsService.closePill).toHaveBeenCalledWith(5);
+    });
+
+    it('should clear the app-wide newPageStatus when a new definition is cancelled', () => {
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      spyOn(openItemsService, 'closePill');
+      component['onStudyDetailsCancelled'](true);
+      expect(openItemsService.newPageStatus).toBeFalse();
     });
 
     it('should not close pill when wasNew is false', () => {
