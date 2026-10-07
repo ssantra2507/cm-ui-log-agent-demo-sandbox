@@ -252,4 +252,122 @@ describe('RdeSaveOptionsTabComponent', () => {
       expect(component.saveOptionForm.controls[controlLabel].markAsDirty).toHaveBeenCalled();
     });
   });
+
+  describe('Append Pt. Name / Label enablement (D-10)', () => {
+    const url = () => component.saveOptionForm.get('RDESaveLinkUrl');
+    const ptName = () => component.saveOptionForm.get('RDESaveLinkPtName');
+    const label = () => component.saveOptionForm.get('RDESaveLinkLabel');
+
+    it('starts disabled while the URL is empty', () => {
+      expect(ptName().disabled).toBeTrue();
+      expect(label().disabled).toBeTrue();
+    });
+
+    it('enables both when a URL value arrives and disables them again when it is cleared', () => {
+      url().setValue('https://example.org');
+      expect(ptName().enabled).toBeTrue();
+      expect(label().enabled).toBeTrue();
+
+      url().setValue('   ');
+      expect(ptName().disabled).toBeTrue();
+      expect(label().disabled).toBeTrue();
+    });
+
+    it('treats a null URL as empty', () => {
+      url().setValue('https://example.org');
+      url().setValue(null);
+      expect(ptName().disabled).toBeTrue();
+      expect(label().disabled).toBeTrue();
+    });
+
+    it('keeps both disabled when the URL itself is disabled (read-only form)', () => {
+      url().setValue('https://example.org');
+      expect(ptName().enabled).toBeTrue();
+
+      url().disable();
+      expect(ptName().disabled).toBeTrue();
+      expect(label().disabled).toBeTrue();
+    });
+  });
+
+  describe('onUrlInput', () => {
+    const url = () => component.saveOptionForm.get('RDESaveLinkUrl');
+    const ptName = () => component.saveOptionForm.get('RDESaveLinkPtName');
+
+    it('checks Append Pt. Name, marks it dirty and syncs the checkbox element when the URL is non-empty', () => {
+      const box = { value: false };
+      component.ptNameBox = new ElementRef(box as unknown as HTMLElement);
+      url().setValue('https://example.org', { emitEvent: false });
+
+      component.onUrlInput();
+
+      expect(ptName().value).toBeTrue();
+      expect(ptName().dirty).toBeTrue();
+      expect(ptName().enabled).toBeTrue();
+      expect(box.value).toBeTrue();
+    });
+
+    it('does not re-set or re-dirty Append Pt. Name when it is already checked', () => {
+      url().setValue('https://example.org');
+      ptName().setValue(true);
+      spyOn(ptName(), 'setValue').and.callThrough();
+      spyOn(ptName(), 'markAsDirty').and.callThrough();
+
+      component.onUrlInput();
+
+      expect(ptName().setValue).not.toHaveBeenCalled();
+      expect(ptName().markAsDirty).not.toHaveBeenCalled();
+      expect(ptName().value).toBeTrue();
+    });
+
+    it('leaves Append Pt. Name untouched when the URL is cleared, and disables it', () => {
+      url().setValue('https://example.org');
+      ptName().setValue(false);
+      url().setValue('', { emitEvent: false });
+
+      component.onUrlInput();
+
+      expect(ptName().value).toBeFalse();
+      expect(ptName().dirty).toBeFalse();
+      expect(ptName().disabled).toBeTrue();
+    });
+
+    it('treats a null URL as empty', () => {
+      url().setValue(null, { emitEvent: false });
+
+      component.onUrlInput();
+
+      expect(ptName().value).toBeFalse();
+    });
+  });
+
+  describe('ngOnChanges load of RDESaveLinkPtName', () => {
+    const ptName = () => component.saveOptionForm.get('RDESaveLinkPtName');
+    const load = (model: Record<string, unknown>) => {
+      component.theModel = model;
+      component.ngOnChanges({ theModel: new SimpleChange(undefined, model, false) });
+    };
+
+    it('shows a saved "Y" flag as checked without dirtying the control', () => {
+      load({ RDESaveLinkUrl: 'https://example.org', RDESaveLinkPtName: 'Y' });
+
+      expect(component.checkedCheckbox).toBeTrue();
+      expect(ptName().value).toBeTrue();
+      expect(ptName().dirty).toBeFalse();
+      expect(ptName().enabled).toBeTrue();
+    });
+
+    it('treats a saved "true" string and boolean true as checked', () => {
+      load({ RDESaveLinkPtName: 'true' });
+      expect(component.checkedCheckbox).toBeTrue();
+      load({ RDESaveLinkPtName: true });
+      expect(component.checkedCheckbox).toBeTrue();
+    });
+
+    it('treats any other saved value as unchecked', () => {
+      load({ RDESaveLinkPtName: 'N' });
+      expect(component.checkedCheckbox).toBeFalse();
+      expect(ptName().value).toBeFalse();
+    });
+  });
 });

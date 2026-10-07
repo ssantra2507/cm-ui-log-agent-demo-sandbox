@@ -34,15 +34,36 @@ describe('DictLookupComponent', () => {
     },
   } as unknown as ElementRef;
 
-  const mockTextComponent = {
-    inp: { nativeElement: document.createElement('input') },
-  } as unknown as TextComponent;
+  // Fresh per test: `ngAfterViewInit` subscribes `keyup` on these inputs, and a module-level input
+  // collected a listener from every earlier component, so one test's keyup re-ran every old component's
+  // search (and its `loadDictionaryData` timer) against whatever state that test had left behind.
+  let mockTextComponent: TextComponent;
+  // Fresh per test too: the grid's selection / selectionKeys are mutated by many tests.
+  let mockLookupGrid: Table;
 
-  const mockLookupGrid = {
-    selection: [],
-    selectionKeys: {},
-    value: [],
-  } as unknown as Table;
+  beforeEach(() => {
+    mockTextComponent = {
+      inp: { nativeElement: document.createElement('input') },
+    } as unknown as TextComponent;
+    mockLookupGrid = {
+      selection: [],
+      selectionKeys: {},
+      value: [],
+    } as unknown as Table;
+  });
+
+  // Nothing may run against this component after its test ends. Under the TestBed's automatic change
+  // detection the lifecycle (ngAfterContentInit -> searchDictionary -> setTimeout -> loadDictionaryData,
+  // ngAfterViewInit -> keyup subscriptions) can fire after the test body, on the state the test left.
+  // Leave a state `loadDictionaryData` can always load (the mocked server path), then destroy the fixture
+  // so the keyup subscriptions are torn down (CleanUpComponent.ngOnDestroy unsubscribes the SubSink).
+  afterEach(() => {
+    if (component) {
+      component.localDataSearch = false;
+      component.data = { Title: '', ColumnHeaders: [], ColumnWidths: [], Results: [] } as any;
+    }
+    fixture?.destroy();
+  });
 
   beforeEach(async () => {
     mockDictionaryService = jasmine.createSpyObj('DictionaryService', [
@@ -1115,5 +1136,264 @@ describe('DictLookupComponent', () => {
       component.save();
       expect(component.selectedData.map((r) => r.OID)).toEqual([2, 22] as any);
     }));
+  });
+
+  describe('local paging and preselection - edge cases', () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({ OID: i + 1, Name: 'Field ' + (i + 1) }));
+    const localData = { Title: 'Database Fields', ColumnHeaders: ['Description'], ColumnWidths: [300], Results: rows } as any;
+
+    beforeEach(() => {
+      component.lookupGrid = { selection: [], selectionKeys: {}, value: [] } as unknown as Table;
+      component.localDataSearch = true;
+      component.data = localData;
+      component.selectionMode = 'multiple';
+    });
+
+    it('should page an empty set when the filter returns nothing', () => {
+      component.localPageSize = 10;
+      spyOn(component as any, 'filterData').and.returnValue(null);
+      component.loadDictionaryData();
+      expect(component.rowData).toEqual([]);
+      expect(component.paging.TotalBatches).toBe(0);
+      expect(component.paging.TotalCases).toBe(0);
+      // TotalBatches 0 clamps every request to page 1, the page already shown.
+      component.loadBatch('next', 2);
+      expect(component.rowData).toEqual([]);
+      expect(component.paging.BatchNumber).toBe(1);
+    });
+
+    it('should clamp a local page request to the last page and ignore a request for the current page', () => {
+      component.localPageSize = 10;
+      component.loadDictionaryData();
+      const firstPage = component.rowData;
+
+      component.loadBatch('page', 0);
+      expect(component.rowData).toBe(firstPage);
+      component.loadBatch('page', 'abc' as unknown as number);
+      expect(component.rowData).toBe(firstPage);
+
+      component.loadBatch('next', 99);
+      expect(component.paging.BatchNumber).toBe(3);
+      expect(component.paging.SelectedBatch).toBe(3);
+      expect(component.rowData.map((r) => r.OID)).toEqual([21, 22, 23, 24, 25] as any);
+    });
+
+    it('should keep the selection when paging locally', () => {
+      component.localPageSize = 10;
+      component.loadDictionaryData();
+      component.lookupGrid.selectionKeys['3'] = 1;
+      component.loadBatch('page', 2);
+      expect(component.lookupGrid.selectionKeys['3']).toBe(1);
+    });
+
+    it('should pre-select from the unpaged rows when localPageSize is 0', () => {
+      component.preselectedKeys = [3, 5];
+      component.loadDictionaryData();
+      expect(component.lookupGrid.selectionKeys['3']).toBe(1);
+      expect(component.lookupGrid.selectionKeys['5']).toBe(1);
+      expect((component.lookupGrid.selection as any[]).map((r) => r.OID)).toEqual([3, 5]);
+      expect(component.rowsSelected()).toBe(2);
+    });
+
+    it('should seed a null selection / selectionKeys on the grid', () => {
+      component.lookupGrid = { selection: null, selectionKeys: null, value: [] } as unknown as Table;
+      component.preselectedKeys = ['1'];
+      component.loadDictionaryData();
+      expect(component.lookupGrid.selectionKeys).toEqual({ '1': 1 });
+      expect((component.lookupGrid.selection as any[]).map((r) => r.OID)).toEqual([1]);
+    });
+
+    it('should apply preselectedKeys only once, on the first load', () => {
+      component.preselectedKeys = ['1'];
+      component.loadDictionaryData();
+      delete component.lookupGrid.selectionKeys['1'];
+      component.lookupGrid.selection = [];
+      component.loadDictionaryData();
+      expect(component.lookupGrid.selectionKeys['1']).toBeUndefined();
+      expect(component.lookupGrid.selection).toEqual([]);
+    });
+
+    it('should not pre-select without a grid, and should skip null local rows', () => {
+      component.lookupGrid = undefined;
+      component.preselectedKeys = ['1'];
+      expect(() => component.loadDictionaryData()).not.toThrow();
+
+      component.lookupGrid = { selection: [], selectionKeys: {}, value: [] } as unknown as Table;
+      component.data = { ...localData, Results: [null, { OID: 1, Name: 'Field 1' }] };
+      component.loadDictionaryData();
+      expect((component.lookupGrid.selection as any[]).map((r) => r.OID)).toEqual([1]);
+    });
+
+    it('should save a paged multi-select from parsed Dict results', () => {
+      component.localPageSize = 1;
+      component.data = {
+        Title: 'Dict',
+        ColumnHeaders: ['Description'],
+        ColumnWidths: [300],
+        Results: { Dict: [{ OID: '1', Description: 'ONE' }, { OID: '2', Description: 'TWO' }] },
+      } as any;
+      component.loadDictionaryData();
+      component.lookupGrid.selectionKeys = { 2: 1 } as any;
+      component.save();
+      expect(component.selectedData.map((r) => r.Name)).toEqual(['TWO']);
+      expect(mockDictLookupRef.hide).toHaveBeenCalled();
+    });
+
+    it('should save an empty paged multi-select when the local data is gone', () => {
+      component.localPageSize = 10;
+      component.loadDictionaryData();
+      component.lookupGrid.selectionKeys = { 1: 1 } as any;
+      component.data = null;
+      component.save();
+      expect(component.selectedData).toEqual([]);
+      // Never end a test with `localDataSearch` on and no data: a lifecycle-driven load after the
+      // test would read `data.Title` off null.
+      component.data = localData;
+    });
+  });
+
+  describe('mergeExtraLocalTerms (extraLocalTerms)', () => {
+    const response = {
+      Title: 'Fields',
+      ColumnHeaders: ['Description', 'Code'],
+      ColumnWidths: [200, 100],
+      Results: { Dict: [{ OID: '1', Description: 'ALPHA', Code: 'A1' }] },
+      PageCount: 1,
+      NumResults: 1,
+      WorkID: 1,
+      CurrentPage: 1,
+    };
+
+    beforeEach(() => {
+      mockDictionaryService.getDictionary.and.returnValue(of(response as any));
+      component.localDataSearch = false;
+      component.columnDefs = [];
+    });
+
+    it('should return the server rows unchanged when extraLocalTerms is null', () => {
+      component.extraLocalTerms = null;
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA']);
+    });
+
+    it('should append only local terms the server did not return, de-duplicated by OID and Name', () => {
+      component.extraLocalTerms = [
+        { OID: 1, Name: 'Alpha by OID' },
+        { OID: 0, Name: ' alpha ' },
+        { OID: 7, Name: 'Beta' },
+        { OID: 8 },
+        null,
+      ] as any;
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'Beta']);
+    });
+
+    it('should filter local terms by Begins With and Contains on the Name', () => {
+      component.dictBeginsWith = ' ga ';
+      component.dictContains = 'mm';
+      component.extraLocalTerms = [
+        { OID: 7, Name: 'Gamma' },
+        { OID: 8, Name: 'Delta' },
+        { OID: 9, Name: 'Gaxx' },
+      ] as any;
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'Gamma']);
+    });
+
+    it('should filter on Code when searching by Code, falling back to Name when a term has no Code', () => {
+      component.dictSearchBy = 'Code';
+      component.dictBeginsWith = 'g';
+      component.extraLocalTerms = [
+        { OID: 7, Name: 'Gamma', Code: 'G7' },
+        { OID: 8, Name: 'Delta' },
+        { OID: 9, Name: 'Gold' },
+        { OID: 10, Name: 'Golf', Code: 'X10' },
+      ] as any;
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'Gamma', 'Gold']);
+    });
+
+    it('should tolerate null server results and null server entries', () => {
+      const merge = (results: unknown): unknown[] => (component as any).mergeExtraLocalTerms(results);
+      component.extraLocalTerms = [];
+      expect(merge(null)).toEqual([]);
+
+      component.extraLocalTerms = [{ OID: 7, Name: 'Beta' }] as any;
+      expect(merge(null)).toEqual([{ OID: 7, Name: 'Beta' }]);
+      expect(merge([null, { OID: '1', Name: null }]).length).toBe(3);
+    });
+  });
+
+  describe('loadDictionaryData - CareManagementDocFunctions', () => {
+    it('should strip the Entry/Inquiry suffix for display and save the original name', () => {
+      mockDictionaryService.getDictionary.and.returnValue(
+        of({
+          Title: 'Doc Functions',
+          ColumnHeaders: ['Description', 'Code'],
+          ColumnWidths: [200, 100],
+          Results: {
+            Dict: [
+              { OID: '1', Description: 'Patient Entry', Code: 'PE' },
+              { OID: '2', Description: 'Notes', Code: 'N' },
+            ],
+          },
+          PageCount: 1,
+          NumResults: 2,
+          WorkID: 1,
+          CurrentPage: 1,
+        } as any)
+      );
+      component.localDataSearch = false;
+      component.columnDefs = [];
+      component.dictionary = DictionaryEnum.CareManagementDocFunctions as any;
+      component.loadDictionaryData({});
+
+      expect(component.rowData.map((r) => r.Name)).toEqual(['Patient', 'Notes']);
+      expect((component.rowData[0] as any).OriginalName).toBe('Patient Entry');
+
+      component.selectionMode = 'single';
+      component.lookupGrid = { selection: component.rowData[0], selectionKeys: {}, value: [] } as any;
+      component.onRowSelect({});
+      expect(component.selectedData[0].Name).toBe('Patient Entry');
+    });
+
+    it('should tolerate a row with no Name after the favorites filter', () => {
+      mockDictionaryService.getDictionary.and.returnValue(
+        of({
+          Title: 'Doc Functions',
+          ColumnHeaders: ['Description'],
+          ColumnWidths: [200],
+          Results: { Dict: [{ OID: '1', Description: 'X' }] },
+          PageCount: 1,
+          NumResults: 1,
+          WorkID: 1,
+          CurrentPage: 1,
+        } as any)
+      );
+      mockDictionaryService.updateFavoriteList.and.returnValue([{ OID: '3' }] as any);
+      component.localDataSearch = false;
+      component.columnDefs = [];
+      component.filter = 'ManageFavoritesFunction' as any;
+      component.dictionary = DictionaryEnum.CareManagementDocFunctions as any;
+      component.loadDictionaryData({});
+
+      expect(component.rowData.length).toBe(1);
+      expect(component.rowData[0].Name).toBeUndefined();
+    });
+  });
+
+  describe('parseRowForDisplay - preferDisplayValue', () => {
+    it('should add the DisplayValue, stripped of double quotes', () => {
+      component.localDataSearch = true;
+      component.preferDisplayValue = true;
+      component.data = {
+        Title: 'Local',
+        ColumnHeaders: ['Description'],
+        ColumnWidths: [200],
+        Results: { Dict: [{ OID: '1', Description: 'Item', DisplayValue: 'Item "one"' }] },
+      } as any;
+      component.loadDictionaryData();
+      expect((component.rowData[0] as any).DisplayValue).toBe('Item one');
+    });
   });
 });

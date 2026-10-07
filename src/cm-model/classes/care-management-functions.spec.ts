@@ -173,6 +173,45 @@ describe('CareManagementFunctions', () => {
         MidasFunctions.URSD,
       ]);
     });
+
+    it('lists one combined RDE Definition entry under Form Designer instead of the three per-type entries', () => {
+      const menu = cmFunctions.getMegaMenuSMNavigationMenu();
+      const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
+      const codes = formDesigner.SubMenus.map((sub) => sub.FunctionCode);
+      expect(codes).toContain(MidasFunctions.RDED);
+      expect(codes).not.toContain(MidasFunctions.RDEDR);
+      expect(codes).not.toContain(MidasFunctions.RDEDP);
+      expect(codes).not.toContain(MidasFunctions.RDEEHE);
+      const rded = formDesigner.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.RDED);
+      expect(rded.ClickAction).toBe('openDefaultRouteFunction');
+    });
+  });
+
+  describe('Remote Data Entry Definition function list entries', () => {
+    it('registers the grouped RDED code as a development-gated default-route function', () => {
+      const rded = cmFunctions.getFavoriteListDataForItem(MidasFunctions.RDED);
+      expect(rded?.DisplayName).toBe('Remote Data Entry Definition');
+      expect(rded?.ClickAction).toBe('openDefaultRouteFunction');
+      expect(rded?.AlternateFunctionCodes).toBeUndefined();
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.RDED)).toBe('Development');
+    });
+
+    it('routes the per-type favorites through openRdeDefinition (the combined listing)', () => {
+      for (const code of [MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]) {
+        expect(cmFunctions.getFavoriteListDataForItem(code)?.ClickAction).toBe('openRdeDefinition');
+      }
+    });
+
+    it('declares no inquiry (IDView) code for any RDE Definition module function', () => {
+      for (const code of [MidasFunctions.RDED, MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]) {
+        expect(cmFunctions.editFunctions).toContain(code);
+        expect(cmFunctions.getViewFromEdit(code)).toBe('' as MidasFunctions);
+      }
+      expect(CMFunctionsTree.RdeDefinition.IDView).toBeUndefined();
+      expect(CMFunctionsTree.RdeDefinitionRisk.IDView).toBeUndefined();
+      expect(CMFunctionsTree.RdeDefinitionPat.IDView).toBeUndefined();
+      expect(CMFunctionsTree.RdeDefinitionEmployee.IDView).toBeUndefined();
+    });
   });
 
   // ---- CMFunctionsTree: every module entry's GetPillKey / GetRouteParams ----------------------
@@ -295,6 +334,40 @@ describe('CareManagementFunctions', () => {
         expect(
           CMFunctionsTree.FocusDefinitionDef.GetRouteParams('/formdefinition', MidasFunctions.FD, 111, 222, 333, 444)
         ).toEqual(['/formdefinition/entry', MidasFunctions.FD, 111, 222, 444, 333]);
+      });
+    });
+
+    /**
+     * `RdeDefinition` (grouped `RDED`) forks on `formOID` the same way: 0 is the combined listing
+     * (`/formdefinition/rde/RDED`, one pill per code), anything else the editor under `/entry`.
+     */
+    describe('RdeDefinition formOID fork', () => {
+      it('collapses to one listing pill when formOID is 0, ignoring the OID slots', () => {
+        expect(CMFunctionsTree.RdeDefinition.GetPillKey(MidasFunctions.RDED, 111, 222, 333, 0)).toBe('RDED|');
+      });
+
+      it('keys the entry pill by patient, encounter, form and episode when a formOID is present', () => {
+        expect(CMFunctionsTree.RdeDefinition.GetPillKey(MidasFunctions.RDEDR, 111, 222, 333, 444)).toBe(
+          'RDEDR|111|222|444|333'
+        );
+      });
+
+      it('routes to the combined /rde listing route when formOID is 0', () => {
+        expect(
+          CMFunctionsTree.RdeDefinition.GetRouteParams('/formdefinition', MidasFunctions.RDED, 111, 222, 333, 0)
+        ).toEqual(['/formdefinition/rde', MidasFunctions.RDED]);
+      });
+
+      it('routes to the /entry child route when a formOID is present', () => {
+        expect(
+          CMFunctionsTree.RdeDefinition.GetRouteParams('/formdefinition', MidasFunctions.RDEDP, 111, 222, 333, 444)
+        ).toEqual(['/formdefinition/entry', MidasFunctions.RDEDP, 111, 222, 444, 333]);
+      });
+
+      it('defaults to the /formdefinition base route at episode feature level', () => {
+        expect(CMFunctionsTree.RdeDefinition.DefaultRoute).toBe('/formdefinition');
+        expect(CMFunctionsTree.RdeDefinition.FeatureLevel).toBe(FeatureLevel.Episode);
+        expect(CMFunctionsTree.RdeDefinition.IDEdit).toBe(MidasFunctions.RDED);
       });
     });
 

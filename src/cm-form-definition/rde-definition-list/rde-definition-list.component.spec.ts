@@ -96,4 +96,18 @@ describe('RdeDefinitionListComponent', () => {
     expect(component.config.canCreate()).toBeFalse();
     expect(component.grantedRdeCodes).toEqual([]);
   });
+
+  it('returns undefined for a row with no Origin or a null row', () => {
+    create([MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE]);
+    expect(component.config.rowCode({ OID: 5, Name: 'NO ORIGIN' } as FocusCriteriaDefn)).toBeUndefined();
+    expect(component.config.rowCode(null as unknown as FocusCriteriaDefn)).toBeUndefined();
+    expect(component.config.rowVisible(null as unknown as FocusCriteriaDefn)).toBeFalse();
+  });
+
+  it('labels the Type column blank for an unmapped, missing or null origin', () => {
+    create([MidasFunctions.RDEDR]);
+    expect(component.config.typeLabel(row(FocusDefnCriteriaOrigin.Focus))).toBe('');
+    expect(component.config.typeLabel({ OID: 5, Name: 'NO ORIGIN' } as FocusCriteriaDefn)).toBe('');
+    expect(component.config.typeLabel(null as unknown as FocusCriteriaDefn)).toBe('');
+  });
 });

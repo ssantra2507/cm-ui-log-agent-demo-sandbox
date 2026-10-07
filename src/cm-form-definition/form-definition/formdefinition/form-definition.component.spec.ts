@@ -11,7 +11,7 @@ import {
   UntypedFormBuilder,
 } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { NavigationEnd, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
+import { NavigationEnd, Router, ActivatedRoute, convertToParamMap, DefaultUrlSerializer } from '@angular/router';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -66,6 +66,7 @@ import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/for
 import { FocusService as FS } from 'src/cm-services/core/focus.service';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { Component, forwardRef } from '@angular/core';
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
 
@@ -224,6 +225,7 @@ describe('FormDefinitionComponent', () => {
           useValue: {
             getRDEFormTypeMandatoryFields: () => [],
             getRDEFOrmMandatoryFields: () => of(null),
+            getDatabaseFields: () => of(null),
           },
         },
         {
@@ -379,6 +381,20 @@ describe('FormDefinitionComponent', () => {
 
       expect(component.isDataLoaded).toBe(true);
       expect(component.NotDuplicateFormName).toBe('Loaded');
+    });
+
+    it('releases the overlay and stops when the load returns no definition', () => {
+      component.functionCode = 'FD';
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(null));
+      const loadData = spyOn(component as any, 'loadData');
+      const fieldsLoaded = spyOn(component, 'onFieldsLoaded').and.callThrough();
+
+      component.getFormValue('1234');
+
+      expect(fieldsLoaded).toHaveBeenCalled();
+      expect(loadData).not.toHaveBeenCalled();
+      expect(component['awaitingFieldsLoad']).toBeFalse();
+      expect(component['spinner'].hide).toHaveBeenCalled();
     });
 
     it('surfaces a load failure instead of revealing an empty Fields tab', async () => {
@@ -580,6 +596,12 @@ describe('FormDefinitionComponent', () => {
     expect(component.disabledAddabove).toBeTruthy();
   });
 
+  it('Should call getDefinitionName - RDED (combined listing create)', () => {
+    component.isRDE = false;
+    expect(component.getDefinitionName('RDED')).toEqual('Remote Data Entry Definition');
+    expect(component.formTitle).toEqual('Remote Data Entry Definition');
+    expect(component.isRDE).toBeTrue();
+  });
   it('Should call getDefinitionName - RDEDR', () => {
     component.getDefinitionName('RDEDR');
     expect(component.formTitle).toEqual('Risk Remote Data Entry Definition');
@@ -1002,6 +1024,17 @@ describe('FormDefinitionComponent', () => {
 
       expect(genericToast).not.toHaveBeenCalled();
     });
+
+    // D-26: RDE raises its own "<name> deleted." wording.
+    it('raises the RDE delete toast for an RDE definition', () => {
+      component.functionCode = MidasFunctions.RDEDR;
+      component.isRDE = true;
+
+      component.DeletingFormIfOk();
+
+      expect(genericToast).toHaveBeenCalledWith('ALPHA STUDY deleted.', '', 'success');
+      expect(genericToast).toHaveBeenCalledBefore(closePillSpy);
+    });
   });
 
   it('should test delete', fakeAsync(() => {
@@ -1270,11 +1303,24 @@ describe('FormDefinitionComponent', () => {
         expect(component.showAddRow).toBeFalse();
       });
 
-      it(`should keep RDE "Add formatting" on the ${tab} tab`, () => {
+      // "Add formatting" and "Add Database fields" both add to the Fields grid, so RDE hides them off Fields too.
+      it(`should hide RDE "Add formatting" on the ${tab} tab`, () => {
         component.isRDE = true;
         component.activeIndex = tab;
-        expect(component.showAddRow).toBeTrue();
+        expect(component.showAddRow).toBeFalse();
       });
+    });
+
+    it('should hide Add Row on the RDE Save Options tab', () => {
+      component.isRDE = true;
+      component.activeIndex = 'Save Options';
+      expect(component.showAddRow).toBeFalse();
+    });
+
+    it('should show RDE "Add formatting" on the Fields tab', () => {
+      component.isRDE = true;
+      component.activeIndex = 'Fields';
+      expect(component.showAddRow).toBeTrue();
     });
   });
 
@@ -3561,6 +3607,23 @@ describe('FormDefinitionComponent', () => {
       expect(component.detailsToolLabel).toBe('Details');
     });
 
+    it('detailsToolLabel should return "RDE details" for RDE', () => {
+      component.isFD = false;
+      component.isRDE = true;
+      expect(component.detailsToolLabel).toBe('RDE details');
+    });
+
+    it('usesPreviewModal should be true for FD and RDE, false for ESD', () => {
+      component.isFD = true;
+      component.isRDE = false;
+      expect(component.usesPreviewModal).toBeTrue();
+      component.isFD = false;
+      component.isRDE = true;
+      expect(component.usesPreviewModal).toBeTrue();
+      component.isRDE = false;
+      expect(component.usesPreviewModal).toBeFalse();
+    });
+
     it('activationLabel should return "Activate study" when deactivated and isFD', () => {
       component.isFD = true;
       component.theForm.get('name').setValue('TEST@');
@@ -3848,6 +3911,53 @@ describe('FormDefinitionComponent', () => {
       expect(component['onStudyDetailsCancelled']).toHaveBeenCalledWith(true);
     });
 
+    // Task 11.11, 3.3: a combined-listing create (`RDED`) offers only the RDE types the user is granted.
+    it('should offer only the granted RDE types for a combined-listing create', () => {
+      component.formOID = -3;
+      TestBed.inject(OpenitemsService).newPageStatus = true;
+      component.functionCode = MidasFunctions.RDED;
+      component.isRDE = true;
+      component.isFD = false;
+      component.isEsd = false;
+      component.fdList = [{ FocusDefnType: 'Patient', type: 'Patient' }] as any;
+      spyOn(component, 'getFocusDefinitionType');
+      const granted = spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.callFake(
+        ((code: MidasFunctions) => code !== MidasFunctions.RDEDP) as any
+      );
+      // Keep the mock's synchronous confirmed/cancelled emissions from running the real save / pill-close.
+      spyOn(component as any, 'onStudyDetailsSaved');
+      spyOn(component as any, 'onStudyDetailsCancelled');
+      const mockModalRef = { content: { confirmed: of(null), cancelled: of(null) }, onHidden: of(null) };
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+
+      component.openStudyDetails();
+
+      const state = (showSpy.calls.mostRecent().args[1] as any).initialState;
+      expect(state.isRDE).toBeTrue();
+      expect(state.isRDEListing).toBeTrue();
+      expect(state.typeOptions).toEqual([{ type: 'Risk' }, { type: 'Employee Health' }]);
+      expect(granted).toHaveBeenCalledWith(MidasFunctions.RDEDR, true, false, false);
+    });
+
+    it('should offer the loaded type list when an RDED definition is not new', () => {
+      component.formOID = 100;
+      TestBed.inject(OpenitemsService).newPageStatus = false;
+      component.functionCode = MidasFunctions.RDED;
+      component.fdList = [{ FocusDefnType: 'Risk', type: 'Risk' }] as any;
+      spyOn(component, 'getFocusDefinitionType');
+      // Keep the mock's synchronous confirmed/cancelled emissions from running the real save / pill-close.
+      spyOn(component as any, 'onStudyDetailsSaved');
+      spyOn(component as any, 'onStudyDetailsCancelled');
+      const mockModalRef = { content: { confirmed: of(null), cancelled: of(null) }, onHidden: of(null) };
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+
+      component.openStudyDetails();
+
+      const state = (showSpy.calls.mostRecent().args[1] as any).initialState;
+      expect(state.isRDEListing).toBeFalse();
+      expect(state.typeOptions).toEqual([{ FocusDefnType: 'Risk', type: 'Risk' }]);
+    });
+
     it('should use nameMaxLength 41 for ESD', () => {
       component.formOID = 0;
       const openItemsService = TestBed.inject(OpenitemsService);
@@ -3945,6 +4055,33 @@ describe('FormDefinitionComponent', () => {
       component['onStudyDetailsSaved']({ name: 'New', type: null });
       expect(component.maxcount).toBe(35);
     });
+
+    it("should swap a combined-listing create to the chosen type's entry code", () => {
+      component.functionCode = MidasFunctions.RDED;
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      const applyCode = spyOn(component as any, 'applyRdeEntryCode');
+      component['onStudyDetailsSaved']({ name: 'Test', type: 'Patient Relations' });
+      expect(applyCode).toHaveBeenCalledWith(MidasFunctions.RDEDP);
+    });
+
+    it('should not swap the code when the chosen type is not an RDE type', () => {
+      component.functionCode = MidasFunctions.RDED;
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      const applyCode = spyOn(component as any, 'applyRdeEntryCode');
+      component['onStudyDetailsSaved']({ name: 'Test', type: 'Process' });
+      expect(applyCode).not.toHaveBeenCalled();
+    });
+
+    it('should not swap the code outside a combined-listing create', () => {
+      component.functionCode = MidasFunctions.RDEDR;
+      component.theForm.get('name').setValue('Test');
+      spyOn(component, 'applyChange');
+      const applyCode = spyOn(component as any, 'applyRdeEntryCode');
+      component['onStudyDetailsSaved']({ name: 'Test', type: 'Risk' });
+      expect(applyCode).not.toHaveBeenCalled();
+    });
   });
 
   // ====== onStudyDetailsCancelled ======
@@ -3996,6 +4133,38 @@ describe('FormDefinitionComponent', () => {
     spyOn(helpService, 'loadHelpDocument');
     component.loadHelpDocument();
     expect(helpService.loadHelpDocument).toHaveBeenCalledWith('');
+  });
+
+  describe('loadHelpDocument (RDE topics)', () => {
+    let loadHelp: jasmine.Spy;
+    beforeEach(() => {
+      loadHelp = spyOn(component['helpService'], 'loadHelpDocument');
+      component.isRDE = true;
+    });
+
+    it('opens the Risk RDE topic', () => {
+      component.functionCode = MidasFunctions.RDEDR;
+      component.loadHelpDocument();
+      expect(loadHelp).toHaveBeenCalledWith('RiskRemoteDataEntryDefinition_RdeDefinition');
+    });
+
+    it('opens the Patient Relations RDE topic', () => {
+      component.functionCode = MidasFunctions.RDEDP;
+      component.loadHelpDocument();
+      expect(loadHelp).toHaveBeenCalledWith('PatRelRemoteDataEntryDefinition_RdeDefinition');
+    });
+
+    it('opens no topic for Employee Health', () => {
+      component.functionCode = MidasFunctions.RDEEHE;
+      component.loadHelpDocument();
+      expect(loadHelp).toHaveBeenCalledWith('');
+    });
+
+    it('opens no topic for the combined RDED listing create', () => {
+      component.functionCode = MidasFunctions.RDED;
+      component.loadHelpDocument();
+      expect(loadHelp).toHaveBeenCalledWith('');
+    });
   });
 
   // ====== onPreview ======
@@ -5386,6 +5555,704 @@ describe('FormDefinitionComponent', () => {
       const toast = spyOn(component['toastService'], 'genericToast');
       component['showRecordLockedOnLoadMessage']({ LockMessage: 'locked' } as never);
       expect(toast).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // RDE definition (Task 11.11 / PR #7864)
+  // =========================================================================
+  describe('RDE definition', () => {
+    let rulesTabService: RulesTabService;
+    let fieldTabService: FieldTabService;
+
+    beforeEach(() => {
+      rulesTabService = component.rulesTabService;
+      fieldTabService = component.fieldTabService;
+    });
+
+    describe('onStudyDetailsSaved without a chosen type', () => {
+      it('does not swap the code for an RDED create when no type was picked', () => {
+        component['studyDetailsRef'] = { content: {} } as any;
+        component.functionCode = MidasFunctions.RDED;
+        component.theForm.get('name').setValue('Test');
+        spyOn(component, 'applyChange');
+        const applyCode = spyOn(component as any, 'applyRdeEntryCode');
+        component['onStudyDetailsSaved']({ name: 'Test', type: null });
+        expect(applyCode).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('initNewFocusDefnCondDict for an RDE origin', () => {
+      beforeEach(() => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDR;
+        component.name = 'NEW RDE';
+      });
+
+      it('stages under the RDE origin, pre-loads the required rows and loads the comparison fields', () => {
+        const response = { WorkID: 55, Type: FocusDefnType.Encounter } as FocusCriteriaDefn;
+        spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of(response) as any);
+        spyOn(rulesTabService, 'resetState');
+        spyOn(rulesTabService, 'setCondDictWorkId');
+        const condFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(
+          of({ Dates: [] } as any)
+        );
+        const setComparison = spyOn(rulesTabService, 'setCondComparisonFields');
+        const preload = spyOn(component as any, 'preloadRequiredDbRows');
+        const rebuild = spyOn(component as any, 'rebuildRdeCondDict');
+
+        component['initNewFocusDefnCondDict'](FocusDefnCriteriaOrigin.RiskManagement);
+
+        expect(rulesTabService.resetState).toHaveBeenCalled();
+        expect(focusService.getUserFormDefnNew).toHaveBeenCalledWith(
+          'NEW RDE',
+          FocusDefnCriteriaOrigin.RiskManagement,
+          0
+        );
+        expect(fieldTabService.workId).toBe(55);
+        expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(55);
+        expect(component['newDefnType']).toBe(FocusDefnType.Encounter);
+        expect(preload).toHaveBeenCalledWith(55);
+        expect(condFields).toHaveBeenCalledWith(
+          jasmine.objectContaining({ WorkID: 55, Name: 'NEW RDE', Origin: FocusDefnCriteriaOrigin.RiskManagement })
+        );
+        expect(setComparison).toHaveBeenCalledWith({ Dates: [] } as any);
+        expect(rebuild).toHaveBeenCalled();
+      });
+
+      it('sends an empty name and swallows a comparison-field failure', () => {
+        component.name = undefined as never;
+        spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 56 } as any) as any);
+        const condFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(
+          throwError(() => 'cache busy')
+        );
+        const setComparison = spyOn(rulesTabService, 'setCondComparisonFields');
+        spyOn(component as any, 'preloadRequiredDbRows');
+        spyOn(component as any, 'rebuildRdeCondDict');
+
+        expect(() =>
+          component['initNewFocusDefnCondDict'](FocusDefnCriteriaOrigin.PatientRelations)
+        ).not.toThrow();
+
+        expect(condFields).toHaveBeenCalledWith(
+          jasmine.objectContaining({ Name: '', Origin: FocusDefnCriteriaOrigin.PatientRelations })
+        );
+        expect(setComparison).not.toHaveBeenCalled();
+      });
+
+      it('does not run the RDE follow-ups for a Focus origin', () => {
+        spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 57 } as any) as any);
+        const condFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields');
+        const preload = spyOn(component as any, 'preloadRequiredDbRows');
+
+        component['initNewFocusDefnCondDict'](FocusDefnCriteriaOrigin.Focus);
+
+        expect(preload).not.toHaveBeenCalled();
+        expect(condFields).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('applyRdeType', () => {
+      it('seats the type, form type, mandatory fields and the Rules hooks of the current code', () => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEEHE;
+        spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Employee Health');
+        const mandatory = spyOn(component as any, 'getUserFormRDEMandatoryFields');
+        const seat = spyOn(component as any, 'seatRdeRulesState');
+
+        component['applyRdeType']();
+
+        expect(component.deftype).toBe('Employee Health');
+        expect(component.theForm.get('focusDefnType').value).toBe('Employee Health');
+        expect(fieldTabService.formType).toBe('Employee Health');
+        expect(mandatory).toHaveBeenCalled();
+        expect(seat).toHaveBeenCalled();
+      });
+    });
+
+    describe('applyRdeEntryCode', () => {
+      const serializer = new DefaultUrlSerializer();
+      let routerRef: Router;
+      let go: jasmine.Spy;
+      let footer: jasmine.Spy;
+      let applyRdeFunctionCode: jasmine.Spy;
+
+      beforeEach(() => {
+        routerRef = component['router'];
+        spyOn(routerRef, 'serializeUrl').and.callFake((tree) => serializer.serialize(tree));
+        go = spyOn(component['location'], 'go');
+        footer = spyOn(component as any, 'updateMyFooter');
+        spyOn(component as any, 'setBreadCrumbValues');
+        spyOn(component as any, 'applyRdeType');
+        spyOn(component['coreService'], 'setCommonCodes');
+        applyRdeFunctionCode = jasmine.createSpy('applyRdeFunctionCode');
+        component.fieldsTabComponent = { applyRdeFunctionCode } as any;
+        component.functionCode = MidasFunctions.RDED;
+        component.patientOID = 1;
+        component.encounterOID = 2;
+        component.formOID = -3;
+        component.episodeOID = 4;
+        component.footerItemIndex = 0;
+      });
+
+      it('rewrites the route segment, the pill key and the open item to the chosen code', () => {
+        spyOn(routerRef, 'parseUrl').and.returnValue(serializer.parse('/entry/RDED/1/2/-3/4'));
+        const openItem = { route: '', componentKey: '' };
+        component['openItemsService'].cmItemList = { OpenItems: [openItem] } as any;
+
+        component['applyRdeEntryCode'](MidasFunctions.RDEDR);
+
+        expect(component.functionCode).toBe(MidasFunctions.RDEDR);
+        expect(component['coreService'].setCommonCodes).toHaveBeenCalledWith(MidasFunctions.RDEDR, 4, 1, 2);
+        expect(component.formTitle).toBe('Risk Remote Data Entry Definition');
+        expect(component['applyRdeType']).toHaveBeenCalled();
+        expect(footer).toHaveBeenCalledWith({
+          name: 'Risk Remote Data Entry Definition',
+          componentKey: 'RDEDR|1|2|-3|4',
+        });
+        expect(go).toHaveBeenCalledWith('/entry/RDEDR/1/2/-3/4');
+        expect(openItem).toEqual({ route: '/entry/RDEDR/1/2/-3/4', componentKey: 'RDEDR|1|2|-3|4' });
+        expect(fieldTabService.functionCode).toBe(MidasFunctions.RDEDR);
+        expect(applyRdeFunctionCode).toHaveBeenCalledWith(MidasFunctions.RDEDR);
+      });
+
+      it('leaves a short route and a missing open item untouched', () => {
+        spyOn(routerRef, 'parseUrl').and.returnValue(serializer.parse('/entry'));
+        component['openItemsService'].cmItemList = { OpenItems: [] } as any;
+        component.fieldsTabComponent = undefined as any;
+
+        expect(() => component['applyRdeEntryCode'](MidasFunctions.RDEDP)).not.toThrow();
+
+        expect(go).toHaveBeenCalledWith('/entry');
+        expect(component.functionCode).toBe(MidasFunctions.RDEDP);
+      });
+    });
+
+    describe('getSecureComments', () => {
+      beforeEach(() => spyOn(component.cdRef, 'markForCheck'));
+
+      it('reads the override grant and both comment securities', () => {
+        const grant = spyOn(
+          component['authenticationService'],
+          'hasFunctionOrWorklistFunctionSecurity'
+        ).and.returnValue(true);
+        const secure = spyOn(component['coreService'], 'getSecureComment').and.callFake(((name: string) =>
+          of(name === 'FOCUSCRITERIADEFN.QUALIFYINGCRITERIA' ? { Secured: true } : null)) as any);
+
+        component['getSecureComments']();
+
+        expect(grant).toHaveBeenCalledWith('ESCM' as MidasFunctions, true, false, true, false);
+        expect(component.secureOverride).toBeTrue();
+        expect(secure).toHaveBeenCalledWith('FOCUSCRITERIADEFN.QUALIFYINGCRITERIA');
+        expect(secure).toHaveBeenCalledWith('FOCUSCRITERIADEFN.RDESAVETEXT');
+        expect(component.secureDescription).toBeTrue();
+        expect(component.secureSaveText).toBeFalse();
+        expect(component.cdRef.markForCheck).toHaveBeenCalledTimes(2);
+      });
+
+      it('marks the save text secure when configured', () => {
+        spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+        spyOn(component['coreService'], 'getSecureComment').and.callFake(((name: string) =>
+          of({ Secured: name === 'FOCUSCRITERIADEFN.RDESAVETEXT' })) as any);
+
+        component['getSecureComments']();
+
+        expect(component.secureOverride).toBeFalse();
+        expect(component.secureDescription).toBeFalse();
+        expect(component.secureSaveText).toBeTrue();
+      });
+
+      it('keeps both comments unsecured when the lookups fail', () => {
+        spyOn(component['authenticationService'], 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+        spyOn(component['coreService'], 'getSecureComment').and.returnValue(throwError(() => 'down') as any);
+
+        expect(() => component['getSecureComments']()).not.toThrow();
+
+        expect(component.secureDescription).toBeFalse();
+        expect(component.secureSaveText).toBeFalse();
+        expect(component.cdRef.markForCheck).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('cleanUpSecureCommentBeforeSave', () => {
+      const marked = String.fromCharCode(4);
+      beforeEach(() => {
+        (component.theForm.get('rdeSaveOptions') as FormGroup).setControl(
+          'rdeSaveOptions',
+          new FormGroup({ RDESaveText: new FormControl(`${marked}Saved!`) })
+        );
+        component.theForm.get('qualifyingTab').get('qualifyingCriteria').setValue(`${marked}Describe`);
+      });
+
+      it('strips the secure marker from both RDE comments', () => {
+        component.isRDE = true;
+        component['cleanUpSecureCommentBeforeSave']();
+        expect(component.theForm.get('qualifyingTab').get('qualifyingCriteria').value).toBe('Describe');
+        expect(component.theForm.get('rdeSaveOptions').get('rdeSaveOptions').get('RDESaveText').value).toBe(
+          'Saved!'
+        );
+      });
+
+      it('leaves FD / ESD comments untouched', () => {
+        component.isRDE = false;
+        component['cleanUpSecureCommentBeforeSave']();
+        expect(component.theForm.get('qualifyingTab').get('qualifyingCriteria').value).toBe(`${marked}Describe`);
+      });
+
+      it('tolerates a form without either comment control', () => {
+        component.isRDE = true;
+        component.theForm.removeControl('qualifyingTab');
+        component.theForm.removeControl('rdeSaveOptions');
+        expect(() => component['cleanUpSecureCommentBeforeSave']()).not.toThrow();
+      });
+    });
+
+    describe('rdeOriginForCode', () => {
+      it('maps each per-type entry code to its origin', () => {
+        expect(component['rdeOriginForCode'](MidasFunctions.RDEDR)).toBe(FocusDefnCriteriaOrigin.RiskManagement);
+        expect(component['rdeOriginForCode'](MidasFunctions.RDEDP)).toBe(FocusDefnCriteriaOrigin.PatientRelations);
+        expect(component['rdeOriginForCode'](MidasFunctions.RDEEHE)).toBe(FocusDefnCriteriaOrigin.RiskRdeEmphealth);
+      });
+
+      it('returns undefined for a non-RDE or combined code', () => {
+        expect(component['rdeOriginForCode'](MidasFunctions.FD)).toBeUndefined();
+        expect(component['rdeOriginForCode'](MidasFunctions.RDED)).toBeUndefined();
+      });
+    });
+
+    describe('preloadRequiredDbRows', () => {
+      let preload: jasmine.Spy;
+      beforeEach(() => {
+        preload = jasmine.createSpy('preloadRequiredDbRows');
+        component.fieldsTabComponent = { preloadRequiredDbRows: preload } as any;
+        component.isRDE = true;
+        component.rdeRequiredPreloaded = false;
+      });
+
+      it('hands the WorkID to the rendered Fields tab', () => {
+        component['pendingRdePreloadWorkId'] = 3;
+        component['preloadRequiredDbRows'](9);
+        expect(preload).toHaveBeenCalledWith(9);
+        expect(component['pendingRdePreloadWorkId']).toBeNull();
+      });
+
+      it('holds the WorkID until the Fields tab has rendered', () => {
+        component.fieldsTabComponent = undefined as any;
+        component['preloadRequiredDbRows'](9);
+        expect(component['pendingRdePreloadWorkId']).toBe(9);
+      });
+
+      it('does nothing for FD / ESD', () => {
+        component.isRDE = false;
+        component['preloadRequiredDbRows'](9);
+        expect(preload).not.toHaveBeenCalled();
+      });
+
+      it('does nothing once the required rows were pre-loaded', () => {
+        component.rdeRequiredPreloaded = true;
+        component['preloadRequiredDbRows'](9);
+        expect(preload).not.toHaveBeenCalled();
+      });
+
+      it('does nothing without a WorkID', () => {
+        component['preloadRequiredDbRows'](0);
+        expect(preload).not.toHaveBeenCalled();
+        expect(component['pendingRdePreloadWorkId']).toBeNull();
+      });
+    });
+
+    describe('onFieldsLoaded / hideSpinner', () => {
+      let hide: jasmine.Spy;
+      beforeEach(() => (hide = spyOn(component['spinner'], 'hide')));
+
+      it('runs a held pre-load once the Fields tab reports in', () => {
+        const preload = spyOn(component as any, 'preloadRequiredDbRows');
+        component['pendingRdePreloadWorkId'] = 12;
+        component['awaitingFieldsLoad'] = false;
+        component.onFieldsLoaded();
+        expect(preload).toHaveBeenCalledWith(12);
+        expect(hide).not.toHaveBeenCalled();
+      });
+
+      it('closes the load cycle it opened', () => {
+        const preload = spyOn(component as any, 'preloadRequiredDbRows');
+        component['pendingRdePreloadWorkId'] = null;
+        component['awaitingFieldsLoad'] = true;
+        component.onFieldsLoaded();
+        expect(preload).not.toHaveBeenCalled();
+        expect(component['awaitingFieldsLoad']).toBeFalse();
+        expect(hide).toHaveBeenCalled();
+      });
+
+      it('keeps the overlay while a load still awaits the Fields tab', () => {
+        component['awaitingFieldsLoad'] = true;
+        component['hideSpinner']();
+        expect(hide).not.toHaveBeenCalled();
+      });
+
+      it('drops the overlay when no load is pending', () => {
+        component['awaitingFieldsLoad'] = false;
+        component['hideSpinner']();
+        expect(hide).toHaveBeenCalled();
+      });
+    });
+
+    describe('onDatabaseRowsAdded', () => {
+      let store: jasmine.Spy;
+      let rebuild: jasmine.Spy;
+      beforeEach(() => {
+        store = spyOn(component as any, 'getDataToStore');
+        rebuild = spyOn(component as any, 'rebuildRdeCondDict');
+        component.rdeRequiredPreloaded = false;
+      });
+
+      it('records a pre-load and marks the form dirty', () => {
+        component.onDatabaseRowsAdded({ preloaded: true });
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        expect(component.theForm.dirty).toBeTrue();
+        expect(store).toHaveBeenCalled();
+        expect(rebuild).toHaveBeenCalled();
+      });
+
+      it('does not record a pre-load for a user Select', () => {
+        component.onDatabaseRowsAdded({ preloaded: false });
+        expect(component.rdeRequiredPreloaded).toBeFalse();
+        expect(rebuild).toHaveBeenCalled();
+      });
+
+      it('tolerates a missing event', () => {
+        component.onDatabaseRowsAdded(undefined as never);
+        expect(component.rdeRequiredPreloaded).toBeFalse();
+      });
+    });
+
+    describe('showRdeOrphanedRuleBlock', () => {
+      let message: jasmine.Spy;
+      let show: jasmine.Spy;
+      beforeEach(() => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDR;
+        component.theForm.setControl('rulesTab', new FormArray([new FormGroup({ Name: new FormControl('R1') })]));
+        spyOn(rulesTabService, 'getIntegrityTitles').and.returnValue({ title: 'Risk Title' } as any);
+        spyOn(rulesTabService, 'toRulesPayload').and.returnValue([{ Name: 'R1' }] as any);
+        message = spyOn(rulesTabService, 'getOrphanedRuleMessage').and.returnValue('');
+        spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({ initialState: { message: 'm' } } as any);
+        show = spyOn(modalService, 'show');
+      });
+
+      it('shows the blocking message under the per-origin title', () => {
+        message.and.returnValue('Rule R1 uses a deleted field');
+        component.theForm.get('name').setValue('MY RDE');
+
+        expect(component['showRdeOrphanedRuleBlock']()).toBeTrue();
+
+        expect(rulesTabService.getIntegrityTitles).toHaveBeenCalledWith(FocusDefnCriteriaOrigin.RiskManagement);
+        expect(message).toHaveBeenCalledWith(
+          [{ Name: 'R1' }] as any,
+          jasmine.any(Array),
+          { title: 'Risk Title' } as any,
+          'MY RDE',
+          true
+        );
+        expect(show).toHaveBeenCalledWith(
+          MessageComponent,
+          jasmine.objectContaining({
+            ignoreBackdropClick: true,
+            initialState: jasmine.objectContaining({ message: 'm', title: 'Risk Title' }),
+          })
+        );
+      });
+
+      it('passes when no rule is orphaned, falling back to the component name', () => {
+        component.theForm.get('name').setValue('');
+        component.name = 'FALLBACK';
+        expect(component['showRdeOrphanedRuleBlock']()).toBeFalse();
+        expect(message.calls.mostRecent().args[3]).toBe('FALLBACK');
+        expect(show).not.toHaveBeenCalled();
+      });
+
+      it('sends empty criteria and name when neither is available', () => {
+        component.theForm.get('name').setValue('');
+        component.name = '';
+        component.theForm.removeControl('fieldsTab');
+        component['showRdeOrphanedRuleBlock']();
+        expect(message.calls.mostRecent().args[1]).toEqual([]);
+        expect(message.calls.mostRecent().args[3]).toBe('');
+      });
+
+      it('passes when there are no rules', () => {
+        component.theForm.setControl('rulesTab', new FormArray([]));
+        expect(component['showRdeOrphanedRuleBlock']()).toBeFalse();
+        expect(message).not.toHaveBeenCalled();
+      });
+
+      it('never checks FD / ESD', () => {
+        component.isRDE = false;
+        expect(component['showRdeOrphanedRuleBlock']()).toBeFalse();
+        expect(rulesTabService.getIntegrityTitles).not.toHaveBeenCalled();
+      });
+
+      it('blocks validateRulesTab for an RDE save', () => {
+        message.and.returnValue('orphaned');
+        component.isInquiryMode = false;
+        component.rulesTab = { validateForSave: () => true } as never;
+        spyOn(component as any, 'addInvalidTab');
+        spyOn(component as any, 'selectTab');
+        spyOn(component as any, 'getTabReferences').and.returnValue(undefined);
+        expect(component['validateRulesTab']()).toBeFalse();
+        expect(component['addInvalidTab']).toHaveBeenCalledWith('rulesTab');
+      });
+    });
+
+    describe('seatRdeRulesState', () => {
+      let exclusions: jasmine.Spy;
+      let label: jasmine.Spy;
+      beforeEach(() => {
+        exclusions = spyOn(rulesTabService, 'setRdeActionExclusions');
+        label = spyOn(rulesTabService, 'setActionFieldLabel');
+      });
+
+      it('publishes empty exclusions and the default caption for FD / ESD', () => {
+        component.isRDE = false;
+        component.functionCode = MidasFunctions.FD;
+        component['seatRdeRulesState']();
+        expect(label).toHaveBeenCalledWith('Focus field');
+        expect(exclusions).toHaveBeenCalledWith([]);
+      });
+
+      it('publishes empty exclusions for a combined-listing create with no type yet', () => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDED;
+        const mandatory = spyOn(component.rdeService, 'getRDEFOrmMandatoryFields');
+        component['seatRdeRulesState']();
+        expect(label).toHaveBeenCalledWith('Field');
+        expect(exclusions).toHaveBeenCalledWith([]);
+        expect(mandatory).not.toHaveBeenCalled();
+      });
+
+      it('publishes the DB-mandatory locations of the RDE type', () => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDP;
+        const mandatory = spyOn(component.rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(
+          of({ Fields: [{ LocatationToStore: '36;1' }, { LocatationToStore: null }, {}, null] } as any)
+        );
+        component['seatRdeRulesState']();
+        expect(mandatory).toHaveBeenCalledWith(36);
+        expect(label).toHaveBeenCalledWith('Field');
+        expect(exclusions).toHaveBeenCalledWith(['36;1']);
+      });
+
+      it('publishes no exclusions when the mandatory list is empty', () => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDR;
+        spyOn(component.rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(null));
+        component['seatRdeRulesState']();
+        expect(exclusions).toHaveBeenCalledWith([]);
+      });
+
+      it('retries once and then clears the exclusions when the mandatory list fails', fakeAsync(() => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEEHE;
+        let attempts = 0;
+        spyOn(component.rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(
+          new Observable<any>((s) => {
+            attempts++;
+            s.error('cache busy');
+          })
+        );
+        component['seatRdeRulesState']();
+        expect(exclusions).not.toHaveBeenCalled();
+        tick(1500);
+        flush();
+        expect(attempts).toBe(2);
+        expect(exclusions).toHaveBeenCalledWith([]);
+      }));
+    });
+
+    describe('rebuildRdeCondDict', () => {
+      let build: jasmine.Spy;
+      let setWorkId: jasmine.Spy;
+      beforeEach(() => {
+        build = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(88));
+        setWorkId = spyOn(rulesTabService, 'setCondDictWorkId');
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDR;
+        fieldTabService.workId = 9;
+        component.type = undefined;
+        component['newDefnType'] = undefined;
+      });
+
+      it("rebuilds against the session WorkID with the definition's valid Type", () => {
+        component.type = 'Risk';
+        component['newDefnType'] = FocusDefnType.Patient;
+        component.theForm.get('name').setValue('MY RDE');
+
+        component['rebuildRdeCondDict']();
+
+        expect(build).toHaveBeenCalledWith(
+          jasmine.objectContaining({
+            WorkID: 9,
+            Name: 'MY RDE',
+            Origin: FocusDefnCriteriaOrigin.RiskManagement,
+            Type: FocusDefnType.Patient,
+            Criteria: jasmine.any(Array),
+          })
+        );
+        expect(setWorkId).toHaveBeenCalledWith(88);
+      });
+
+      it('omits an unknown Type, falls back to the component name and the session WorkID', () => {
+        build.and.returnValue(of(0));
+        component.theForm.get('name').setValue('');
+        component.name = 'FALLBACK';
+        component.theForm.removeControl('fieldsTab');
+
+        component['rebuildRdeCondDict']();
+
+        const body = build.calls.mostRecent().args[0] as FocusCriteriaDefn;
+        expect('Type' in body).toBeFalse();
+        expect(body.Name).toBe('FALLBACK');
+        expect(body.Criteria).toEqual([]);
+        expect(setWorkId).toHaveBeenCalledWith(9);
+      });
+
+      it('sends an empty name when none is known', () => {
+        component.theForm.get('name').setValue('');
+        component.name = '';
+        component['rebuildRdeCondDict']();
+        expect((build.calls.mostRecent().args[0] as FocusCriteriaDefn).Name).toBe('');
+      });
+
+      it('does nothing for FD / ESD', () => {
+        component.isRDE = false;
+        component['rebuildRdeCondDict']();
+        expect(build).not.toHaveBeenCalled();
+      });
+
+      it('does nothing without a session WorkID', () => {
+        fieldTabService.workId = undefined;
+        component['rebuildRdeCondDict']();
+        expect(build).not.toHaveBeenCalled();
+      });
+
+      it('rebuilds on entering the Rules tab', () => {
+        component.rulesTab = { repaintGrid: jasmine.createSpy('repaintGrid') } as never;
+        component.tabSelect({ detail: { name: 'Rules' } });
+        expect(build).toHaveBeenCalled();
+      });
+
+      it('keeps the previous dictionary when the rebuild fails after its retry', fakeAsync(() => {
+        let attempts = 0;
+        build.and.returnValue(
+          new Observable<number>((s) => {
+            attempts++;
+            s.error('cache busy');
+          })
+        );
+        component['rebuildRdeCondDict']();
+        tick(1500);
+        flush();
+        expect(attempts).toBe(2);
+        expect(setWorkId).not.toHaveBeenCalled();
+      }));
+    });
+
+    describe('openDatabaseFields', () => {
+      let getDatabaseFields: jasmine.Spy;
+      let getMandatory: jasmine.Spy;
+      let toast: jasmine.Spy;
+      let show: jasmine.Spy;
+      let addDatabaseRows: jasmine.Spy;
+      const k2 = { key: 'K2', Criteria: 'Admit date', Module: 'Risk', LocationToStore: ' 11;2 ' };
+      const k3 = { key: 'K3' };
+
+      beforeEach(() => {
+        component.isRDE = true;
+        component.isInquiryMode = false;
+        component.functionCode = MidasFunctions.RDEDR;
+        fieldTabService.workId = 9;
+        addDatabaseRows = jasmine.createSpy('addDatabaseRows');
+        component.fieldsTabComponent = { existingDbKeys: () => ['K1'], addDatabaseRows } as any;
+        spyOn(fieldTabService, 'rdeDbFieldKey').and.callFake(((data: { key?: string }) => data?.key) as any);
+        getDatabaseFields = spyOn(component.rdeService, 'getDatabaseFields').and.returnValue(
+          of({ Criteria: [{ key: 'K1' }, { key: '' }, k2, { ...k2 }, k3] } as any)
+        );
+        getMandatory = spyOn(component.rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(
+          of({ Fields: [{ LocatationToStore: '11;2' }, { LocatationToStore: null }, null] } as any)
+        );
+        toast = spyOn(component['toastService'], 'genericToast');
+        show = spyOn(modalService, 'show').and.returnValue({
+          content: { selectedData: [{ OID: 1 }, { OID: 99 }, null] },
+          onHide: of(null),
+        } as any);
+      });
+
+      it('lists the unused DB fields with the required ones locked and adds the selection', () => {
+        component.openDatabaseFields();
+
+        expect(getDatabaseFields).toHaveBeenCalledWith(11, 9);
+        expect(getMandatory).toHaveBeenCalledWith(11);
+        const [modal, options] = show.calls.mostRecent().args as [unknown, any];
+        expect(modal).toBe(DictLookupComponent);
+        expect(options.class).toBe('dictionary-lookup-modal');
+        expect(options.animated).toBeFalse();
+        expect(options.initialState.selectionMode).toBe('multiple');
+        expect(options.initialState.data.Results).toEqual([
+          { OID: 1, Name: 'Admit date', Module: 'Risk' },
+          { OID: 2, Name: '', Module: '' },
+        ] as any);
+        expect(options.initialState.preselectedKeys).toEqual(['1']);
+        expect(options.initialState.ignoreList).toEqual([1]);
+        expect(addDatabaseRows).toHaveBeenCalledWith([k2] as any);
+      });
+
+      it('adds nothing when the lookup closes without a selection', () => {
+        getDatabaseFields.and.returnValue(of(null));
+        getMandatory.and.returnValue(of(null));
+        show.and.returnValue({ content: null, onHide: of(null) } as any);
+
+        component.openDatabaseFields();
+
+        const options = show.calls.mostRecent().args[1] as any;
+        expect(options.initialState.data.Results).toEqual([]);
+        expect(options.initialState.preselectedKeys).toEqual([]);
+        expect(addDatabaseRows).not.toHaveBeenCalled();
+      });
+
+      it('warns when the session WorkID is not staged yet', () => {
+        fieldTabService.workId = undefined;
+        component.openDatabaseFields();
+        expect(toast).toHaveBeenCalledWith(
+          'Database fields are not available yet. Please try again.',
+          '',
+          'warning'
+        );
+        expect(getDatabaseFields).not.toHaveBeenCalled();
+      });
+
+      it('reports a load failure, with file number 0 for a code without one', () => {
+        component.functionCode = MidasFunctions.ESD;
+        getDatabaseFields.and.returnValue(throwError(() => 'down'));
+        component.openDatabaseFields();
+        expect(getDatabaseFields).toHaveBeenCalledWith(0, 9);
+        expect(toast).toHaveBeenCalledWith('Database fields could not be loaded.', '', 'error');
+        expect(show).not.toHaveBeenCalled();
+      });
+
+      const guards: Array<[string, () => void]> = [
+        ['FD / ESD', () => (component.isRDE = false)],
+        ['inquiry mode', () => (component.isInquiryMode = true)],
+        ['a combined-listing create', () => (component.functionCode = MidasFunctions.RDED)],
+        ['no rendered Fields tab', () => (component.fieldsTabComponent = undefined as any)],
+      ];
+      guards.forEach(([label, arrange]) => {
+        it(`does nothing for ${label}`, () => {
+          arrange();
+          component.openDatabaseFields();
+          expect(getDatabaseFields).not.toHaveBeenCalled();
+          expect(toast).not.toHaveBeenCalled();
+        });
+      });
     });
   });
 });
