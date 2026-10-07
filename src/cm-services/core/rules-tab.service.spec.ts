@@ -938,6 +938,90 @@ describe('RulesTabService', () => {
     });
   });
 
+  // AB#1769341 — legacy `ClearActionControls(True)` after an Apply Rule change is confirmed.
+  describe('clearRuleActions', () => {
+    // Verifies every action value is blanked in place (Action back to null so `required` forces a re-pick).
+    it('should blank the action type and all of its values', () => {
+      const row = service.buildRuleGroup({
+        Name: 'R',
+        Actions: [
+          {
+            Action: RuleAction.PreventSave,
+            Message: 'Stop',
+            Value: 'X',
+            FieldTerm: { OID: 1, Code: 'F', Name: 'F' },
+            DictionaryTerm: { OID: 2, Code: 'D', Name: 'D' },
+            Dictionary: 'DICT',
+            FieldIDs: [{ OID: 1, Code: '', Name: 'F' }],
+          },
+        ],
+      } as any);
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+
+      service.clearRuleActions(row);
+
+      expect(actionGroup.get('Action')!.value).toBeNull();
+      expect(actionGroup.get('Action')!.hasError('required')).toBeTrue();
+      expect(actionGroup.get('Message')!.value).toBe('');
+      expect(actionGroup.get('Value')!.value).toBe('');
+      expect(actionGroup.get('FieldTerm')!.value).toBeNull();
+      expect(actionGroup.get('DictionaryTerm')!.value).toBeNull();
+      expect(actionGroup.get('Dictionary')!.value).toBeNull();
+      expect((actionGroup.get('FieldIDs') as FormArray).length).toBe(0);
+    });
+
+    // Verifies only the blanked Action is marked touched, so the builder flags it without lighting up the row.
+    it('should mark the cleared Action touched (and only the Action)', () => {
+      const row = service.buildRuleGroup({ Name: 'R', Actions: [{ Action: RuleAction.Enable }] } as any);
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+      expect(actionGroup.get('Action')!.touched).toBeFalse();
+
+      service.clearRuleActions(row);
+
+      expect(actionGroup.get('Action')!.touched).toBeTrue();
+      expect(actionGroup.get('Message')!.touched).toBeFalse();
+      expect(row.get('Name')!.touched).toBeFalse();
+    });
+
+    // Verifies the existing action group instance is kept (the builder holds its controls).
+    it('should clear the existing action group rather than replacing it', () => {
+      const row = service.buildRuleGroup({ Name: 'R', Actions: [{ Action: RuleAction.Enable }] } as any);
+      const before = (row.get('Actions') as FormArray).at(0);
+      service.clearRuleActions(row);
+      expect((row.get('Actions') as FormArray).at(0)).toBe(before);
+    });
+
+    // Verifies the guard for a row with no action group (or no row) is a no-op.
+    it('should not throw when the row has no action group', () => {
+      const row = new FormGroup({ Actions: new FormArray([]) });
+      expect(() => service.clearRuleActions(row)).not.toThrow();
+      expect(() => service.clearRuleActions(undefined as any)).not.toThrow();
+    });
+
+    // Verifies a missing FieldIDs array is tolerated.
+    it('should not throw when the action group has no FieldIDs array', () => {
+      const row = new FormGroup({
+        Actions: new FormArray([new FormGroup({ Action: new FormControl(RuleAction.Warning) })]),
+      });
+      expect(() => service.clearRuleActions(row)).not.toThrow();
+      expect(((row.get('Actions') as FormArray).at(0) as FormGroup).get('Action')!.value).toBeNull();
+    });
+  });
+
+  describe('seedEmptyCondition', () => {
+    it('should push one condition when conditions are empty', () => {
+      const row = service.buildRuleGroup();
+      service.clearRuleConditions(row);
+      service.seedEmptyCondition(row);
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
+    });
+
+    it('should not push when conditions already exist', () => {
+      const row = service.buildNewRuleGroup();
+      service.seedEmptyCondition(row);
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
+    });
+  });
 
   // =========================================================================
   // isRuleReadOnly / touchesSystemField / getReadOnlyReason
@@ -1490,6 +1574,13 @@ describe('RulesTabService', () => {
 
     it('should generate applyAlwaysDeletesConditions message', () => {
       expect(RuleMessages.applyAlwaysDeletesConditions('R1')).toContain('Checking Apply Always will delete');
+    });
+
+    // Verifies the verbatim legacy `OKToRemoveActionValues` text (UserFormDefinition.vb:13445).
+    it('should expose the legacy Apply Rule change warning verbatim', () => {
+      expect(RuleMessages.applyRuleChangeDeletesActions).toBe(
+        'If you change the Apply Rule Entry, the current Action values will be deleted.'
+      );
     });
   });
 

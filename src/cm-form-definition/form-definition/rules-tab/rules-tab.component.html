@@ -189,16 +189,19 @@
               }
             </div>
 
-            <!-- Active. `sympl-check-box` + formControlName rather than a raw <input type="checkbox">: a
-                 raw input bypasses the control's own disabled handling, which is CF-014's second mechanism. -->
-            <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="rules-tab__cell text-center">
+            <!-- Active. `sympl-check-box` rather than a raw <input type="checkbox">: a raw input bypasses the
+                 control's own disabled handling, which is CF-014's second mechanism. Bound with `[value]` +
+                 `(symplvalue)` like Always Apply (not formControlName) so the change can be refused while
+                 another rule is blocked (AB#1769341). -->
+            <div *dxTemplate="let cell of 'activeCell'" class="rules-tab__cell text-center">
               <div class="rules-tab__cell-main justify-content-center">
                 <sympl-check-box
                   class="cm-fd-rule-checkbox"
-                  formControlName="Active"
+                  [value]="!!cell.data?.get('Active')?.value"
                   [attr.data-testid]="testIds.active + '-' + cell.rowIndex"
                   [disabled]="isRowReadOnly(indexOf(cell.data))"
                   aria-label="Active"
+                  (symplvalue)="onActiveChange(indexOf(cell.data), $event.detail)"
                 ></sympl-check-box>
               </div>
             </div>
