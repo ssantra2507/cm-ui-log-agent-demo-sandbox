@@ -175,3 +175,16 @@
     padding-top: 0.75rem;
   }
 }
+
+/*
+  With a single page, sympl-page-selector still paints page "1" with its "current page" highlight
+  (sympl-page-selector.css `.sympl-page-selector__page-btn--current` — a blue background), which reads as
+  an odd standalone highlight when there's nothing to page to. Muting it to the same opacity:0.5 the
+  navigator's own disabled prev/next buttons use (sympl-page-navigator.css `:disabled`) makes the "1"
+  button match its disabled siblings instead of standing out.
+*/
+::ng-deep .role-definition-list__pager--single-page .sympl-page-selector__page-btn--current {
+  background-color: transparent;
+  opacity: 0.5;
+  pointer-events: none;
+}

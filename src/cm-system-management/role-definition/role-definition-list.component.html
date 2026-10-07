@@ -66,6 +66,18 @@
           [attr.data-testid]="testIds.searchButton"
         ></sympl-secondary-button>
 
+        <!--
+          Clears the search box and reloads the default (unfiltered) page-1 list. A `sympl-tertiary-button`,
+          not a `.sympl-link` span — matches the Search button's own font-size/height/padding (same button
+          family, different variant) rather than a plain text link, per the Document List reference
+          (documentlist-utility.component.html's "Clear search" tertiary-button beside its Search button).
+        -->
+        <sympl-tertiary-button
+          text="Clear results"
+          (click)="clearResults()"
+          [attr.data-testid]="testIds.clearButton"
+        ></sympl-tertiary-button>
+
         <sympl-primary-button
           text="Create role"
           icon="si-plus"
@@ -175,23 +187,40 @@
       <!--
         Numbered pager — `<< < 1 2 3 … > >>`, confirmed with RPD as the replacement for the earlier
         Prev/Next pair, matching Focus Study search (focus-search.component.html) and Role Maintenance
-        (role-maintenance.component.html). `[compact]="true"` is what renders the condensed numbered
-        style rather than Alloy's full pager chrome. Jumps straight to the clicked page server-side via
+        (role-maintenance.component.html). Jumps straight to the clicked page server-side via
         the committed search's WorkID — see onPageChange / the class doc.
+
+        Always rendered, even with a single page — matching Focus Study search, which never gates its
+        <sympl-paginator> behind a page-count check. `sympl-page-navigator` disables its own prev/next
+        chrome once pageCount is 1, so a single-page result shows the pager in its natural disabled state
+        instead of the section popping in once a second page of results appears.
+
+        `compact="false"` (the default): `[compact]="true"` does NOT render numbered page buttons — it
+        swaps in `sympl-page-jumper`, an editable "page input + of N" textbox instead of
+        `sympl-page-selector`'s "1 2 3 … N" buttons, which is why no numbers ever appeared even with
+        multiple pages of results.
+
+        `|| 1` on total: with 0 results, sympl-paginator's own `calculateTotalPages` computes
+        `Math.ceil(0 / pageSize) = 0`, but `current` stays 1 — so `sympl-page-navigator`'s
+        `nextDisabled = current === pageCount` (1 === 0) is false, leaving Next/Last wrongly enabled on
+        an empty result set. Flooring total at 1 makes pageCount compute to 1, matching current, so
+        Next/Last correctly disable.
       -->
-      @if (totalPages() > 1) {
-      <div class="role-definition-list__pager d-flex" [attr.data-testid]="testIds.pager">
+      <div
+        class="role-definition-list__pager d-flex"
+        [class.role-definition-list__pager--single-page]="totalPages() <= 1"
+        [attr.data-testid]="testIds.pager"
+      >
         <sympl-paginator
           [current]="paging().BatchNumber"
           [pageSize]="pageSize"
-          [total]="paging().TotalCases"
-          [compact]="true"
+          [total]="paging().TotalCases || 1"
+          [compact]="false"
           [showTotal]="false"
           [showSizeChanger]="false"
           (paginate)="onPageChange($event)"
         ></sympl-paginator>
       </div>
-      }
     </div>
   </div>
 </div>

@@ -977,13 +977,56 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl('Smith,John'))).toBeNull();
     });
 
+    it('should return null for a name with multiple commas', () => {
+      // Legacy allows multiple commas - carried over to Angular (validators.ts comment).
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,John,Jr'))).toBeNull();
+    });
+
     it('should return error for invalid name', () => {
       const validator = cmv.nameValidator();
       expect(validator(new UntypedFormControl('Smith John'))).toEqual({ invalidName: true });
     });
 
+    it('should return error when the name does not start with a letter, even with a comma present', () => {
+      // AB#1771161: ControlFunctions/validate.vb:192 requires `^[A-Za-z].*,[A-Za-z].*$` - a leading
+      // digit/symbol must fail even though a comma is present and non-whitespace follows it.
+      const validator = cmv.nameValidator();
+      expect(
+        validator(new UntypedFormControl('1QBIO 10-4,CCLAIMS VERIFIER 2006_SYSMGR - PASSWORDS QCS'))
+      ).toEqual({ invalidName: true });
+    });
+
+    it('should return error when the character after the comma is not a letter', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,123'))).toEqual({ invalidName: true });
+    });
+
     it('should return null for null/empty/no control', () => {
       const validator = cmv.nameValidator();
+      expect(validator(null)).toBeNull();
+      expect(validator(new UntypedFormControl(null))).toBeNull();
+      expect(validator(new UntypedFormControl(''))).toBeNull();
+    });
+  });
+
+  describe('noCommaValidator', () => {
+    it('should return null for a name with no comma', () => {
+      // AB#1771166: ControlFunctions/validate.vb:208-227 (ValidateField.RoleName()) - Role names
+      // may never contain a comma, unlike User names which require one.
+      const validator = cmv.noCommaValidator();
+      expect(validator(new UntypedFormControl('AKD TEST'))).toBeNull();
+    });
+
+    it('should return commaNotAllowed error when the value contains a comma', () => {
+      const validator = cmv.noCommaValidator();
+      expect(
+        validator(new UntypedFormControl('1Qbio 10-1,1Claims Verifier 2006_Sysmgr - Passwords Qcs'))
+      ).toEqual({ commaNotAllowed: true });
+    });
+
+    it('should return null for null/empty/no control', () => {
+      const validator = cmv.noCommaValidator();
       expect(validator(null)).toBeNull();
       expect(validator(new UntypedFormControl(null))).toBeNull();
       expect(validator(new UntypedFormControl(''))).toBeNull();

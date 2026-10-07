@@ -352,6 +352,9 @@ export class UserDefinitionComponent
     return !this.isInquiryMode && this.userOID > 0;
   });
 
+  /** "Deactivate User" / "Deactivate Role" — the plain "Deactivate" label didn't say which record it acted on. */
+  protected readonly deactivateButtonText = computed(() => `Deactivate ${this.context() === 'U' ? 'user' : 'role'}`);
+
   /**
    * Password is mandatory on create, optional on edit — per the engg-task and legacy's
    * `applyPasswordMandatory` logic (:821). `computed()` so the label's `required` class updates when the
@@ -476,7 +479,7 @@ export class UserDefinitionComponent
         Name: [
           '',
           isRole
-            ? [Validators.required, cv.noInvalidCacheCharacters()]
+            ? [Validators.required, cv.noCommaValidator(), cv.noInvalidCacheCharacters()]
             : [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()],
         ],
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
@@ -1523,6 +1526,9 @@ export class UserDefinitionComponent
     }
     if (field?.hasError('invalidName')) {
       return 'Enter in LastName,FirstName format';
+    }
+    if (field?.hasError('commaNotAllowed')) {
+      return 'Role names cannot contain a comma';
     }
     return super.validationError(field, fieldLabel);
   }
