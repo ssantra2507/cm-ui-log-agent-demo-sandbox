@@ -440,8 +440,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * — the intermittent "data loaded but the grid stays blank until I click" symptom. Deferred a tick so
    * the panel's layout is applied first. Same fix as `RulesTabComponent.repaintGrid`.
    */
+  private repaintTimer: ReturnType<typeof setTimeout> | undefined;
+
   public repaintGrid(): void {
-    setTimeout(() => this.grid?.instance?.updateDimensions());
+    clearTimeout(this.repaintTimer);
+    this.repaintTimer = setTimeout(() => this.grid?.instance?.updateDimensions());
   }
 
   /**
