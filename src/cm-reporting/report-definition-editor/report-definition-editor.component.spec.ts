@@ -870,6 +870,33 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(items.find((i) => i.OID === 3).Font).toBe('Courier New');
       expect(component['theData'].MarginLeft).toBe(1);
     });
+
+    it('recalculates tabular item X positions via adjustTabularDetails when horizontal padding changes', () => {
+      component['theData'] = {
+        ...component['theData'],
+        MarginLeft: 0.25,
+        HorizontalFieldPadding: 1,
+        ReportStyle: 0,
+        ReportItems: [
+          { OID: 10, Type: ReportItemType.Section, SectionName: 'Details', ContainerReportItemOID: 0 },
+          { OID: 11, Type: ReportItemType.Label, ContainerReportItemOID: 10, AssociatedReportItemOID: 12, X: 999, Y: 0, Width: 1, FontSize: 10 },
+          { OID: 12, Type: ReportItemType.SqlDataField, ContainerReportItemOID: 10, X: 999, Y: 0.3, Width: 1, FontSize: 10 },
+        ],
+      };
+      const applied = emitting('applied');
+      component.openLayoutSettings();
+      applied.next({
+        report: { HorizontalFieldPadding: 8 },
+        data: { applyToExisting: false, family: 'Arial', size: 9, style: 0, color: 0 },
+        label: { applyToExisting: false, family: 'Arial', size: 12, style: 1, color: -1 },
+      });
+      // adjustTabularDetails resets the first label's X to MarginLeft (0.25)
+      const label = component['theData'].ReportItems.find((i) => i.OID === 11);
+      expect(label.X).not.toBe(999);
+      expect(label.X).toBeCloseTo(0.25, 5);
+      // HorizontalFieldPadding was persisted
+      expect(component['theData'].HorizontalFieldPadding).toBe(8);
+    });
   });
 
   describe('record selection (dialog paths)', () => {

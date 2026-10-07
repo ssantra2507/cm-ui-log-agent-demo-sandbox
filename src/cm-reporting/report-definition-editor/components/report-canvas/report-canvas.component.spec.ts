@@ -388,6 +388,21 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
         expect(component.pageSizeLabel()).toBe('8.5 × 11 in');
       });
 
+      it('derives inter-column gap in px from HorizontalFieldPadding (1/16th-inch units × 96 px/in)', () => {
+        // undefined falls back to 1 → 1/16 × 96 = 6 px
+        fresh({ ...baseReport(), HorizontalFieldPadding: undefined });
+        expect(component.columnGapPx()).toBe(6);
+        // explicit 1 → 6 px
+        fresh({ ...baseReport(), HorizontalFieldPadding: 1 });
+        expect(component.columnGapPx()).toBe(6);
+        // mid-range 8 → 48 px
+        fresh({ ...baseReport(), HorizontalFieldPadding: 8 });
+        expect(component.columnGapPx()).toBe(48);
+        // maximum 16 → 96 px (1 inch)
+        fresh({ ...baseReport(), HorizontalFieldPadding: 16 });
+        expect(component.columnGapPx()).toBe(96);
+      });
+
       it('the band is at least 160px tall and grows with its lowest item', () => {
         expect(component.bandHeightPx()).toBe(160);
         go(SectionName.GrandTotal);
@@ -446,6 +461,23 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
         expect(plain['text-decoration']).toBe('none');
         expect(plain['white-space']).toBe('nowrap');
         expect(plain['text-align']).toBe('left');
+      });
+
+      it('cardStyle includes font-family and font-size when set on the item, omits them when absent', () => {
+        // When Font and FontSize are set, they override the Alloy canvas-type SCSS fallback
+        const withFont = component.cardStyle({ Font: 'Times New Roman', FontSize: 14 });
+        expect(withFont['font-family']).toBe('Times New Roman');
+        expect(withFont['font-size']).toBe('14pt');
+
+        // When Font/FontSize are absent the keys must not appear (SCSS mixin provides the fallback)
+        const noFont = component.cardStyle({});
+        expect('font-family' in noFont).toBeFalse();
+        expect('font-size' in noFont).toBeFalse();
+
+        // FontSize of 0 is treated as absent (avoids '0pt' overriding the Alloy default)
+        const zeroSize = component.cardStyle({ Font: 'Arial', FontSize: 0 });
+        expect(zeroSize['font-family']).toBe('Arial');
+        expect('font-size' in zeroSize).toBeFalse();
       });
 
       it('cardHeight follows the font size, defaulting to 10pt', () => {

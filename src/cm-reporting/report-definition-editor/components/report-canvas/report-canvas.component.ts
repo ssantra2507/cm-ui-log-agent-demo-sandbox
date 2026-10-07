@@ -46,6 +46,7 @@ import {
   CSS_PX_PER_INCH,
   FontStyleFlag,
   hasFontStyle,
+  horizontalPaddingToInches,
   inchesToPx,
   isGroupSectionName,
   groupSectionFieldName,
@@ -218,6 +219,7 @@ export class ReportCanvasComponent {
   readonly pageWidthPx = computed(() => inchesToPx(pageWidthInches(this.report())));
   readonly marginLeftPx = computed(() => inchesToPx(this.report()?.MarginLeft ?? 0.25));
   readonly marginRightPx = computed(() => this.pageWidthPx() - inchesToPx(this.report()?.MarginRight ?? 0.25));
+  readonly columnGapPx = computed(() => horizontalPaddingToInches(this.report()?.HorizontalFieldPadding ?? 1) * CSS_PX_PER_INCH);
   readonly bandHeightPx = computed(() => {
     const bottom = Math.max(0, ...this.bandItems().map((i) => inchesToPx(i.Y ?? 0) + cardHeightPx(i)));
     return Math.max(160, bottom + 48);
@@ -374,8 +376,8 @@ export class ReportCanvasComponent {
       hasFontStyle(style, FontStyleFlag.Underline) ? 'underline' : '',
       hasFontStyle(style, FontStyleFlag.Strikeout) ? 'line-through' : '',
     ].filter((d) => !!d);
-    // Family and size stay the Alloy type scale on the canvas (see .scss); the item's own Font / FontSize are still
-    // persisted and edited in Field properties — they govern the compiled report, not the design surface.
+    // When item.Font/FontSize are set they override the Alloy canvas-type mixin; absent values fall back to
+    // the SCSS .column-label/.column-data @include canvas-type('bodysm') defaults.
     return {
       'font-weight': hasFontStyle(style, FontStyleFlag.Bold) ? 'bold' : 'normal',
       'font-style': hasFontStyle(style, FontStyleFlag.Italic) ? 'italic' : 'normal',
@@ -383,6 +385,8 @@ export class ReportCanvasComponent {
       'text-align': toAlignment(item.Justification),
       'white-space': item.WordWrap ? 'normal' : 'nowrap',
       color: argbToHex(item.FontColor),
+      ...(item.Font ? { 'font-family': item.Font } : {}),
+      ...(item.FontSize > 0 ? { 'font-size': `${item.FontSize}pt` } : {}),
     };
   }
 

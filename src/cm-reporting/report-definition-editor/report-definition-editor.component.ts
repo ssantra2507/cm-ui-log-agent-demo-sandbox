@@ -105,7 +105,7 @@ import {
 } from './components/record-selection-panel/record-selection-panel.component';
 import { CanvasChange, ReportCanvasComponent } from './components/report-canvas/report-canvas.component';
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
-import { ensureItemIdentity } from './services/canvas-rules';
+import { adjustTabularDetails, ensureItemIdentity } from './services/canvas-rules';
 import {
   FormulaLibraryKind,
   FormulaLibraryPanelComponent,
@@ -746,7 +746,7 @@ export class ReportDefinitionEditorComponent
         secureOverride: this.secureOverride,
         readOnly: this.isInquiryMode,
       },
-      'modal-lg more-report-data-dialog'
+      'modal-lg modal-dialog-centered more-report-data-dialog'
     );
     const modalRef = this.modalService.show(MoreReportDataModalComponent, modalOptions);
     modalRef.content?.applied
@@ -997,7 +997,7 @@ export class ReportDefinitionEditorComponent
         },
         // Back to `modal-lg`: `xl` made the dialog read as oversized next to the design. The three panes
         // fit at lg now that the search box is gone.
-        'modal-lg rde-formula-builder-dialog'
+        'modal-lg modal-dialog-centered rde-formula-builder-dialog'
       )
     );
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
@@ -1103,7 +1103,7 @@ export class ReportDefinitionEditorComponent
           schemaTables: this.reportSchemaTables(),
           reportSqlType,
         },
-        'modal-lg rde-collection-dialog'
+        'modal-lg modal-dialog-centered rde-collection-dialog'
       )
     );
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => this.loadFormulaLibrary());
@@ -1307,7 +1307,7 @@ export class ReportDefinitionEditorComponent
       OrderByModalComponent,
       Utilities.getModalOptions<OrderByModalComponent>(
         { report: this.theData, trees: this.sourceTreeList(), readOnly: this.isInquiryMode, tempOid: this.tempOidFactory },
-        'modal-lg rde-order-by-dialog'
+        'modal-lg modal-dialog-centered rde-order-by-dialog'
       )
     );
     ref.content?.applied
@@ -1327,7 +1327,7 @@ export class ReportDefinitionEditorComponent
       LayoutSettingsModalComponent,
       Utilities.getModalOptions<LayoutSettingsModalComponent>(
         { report: this.theData ?? {}, readOnly: this.isInquiryMode },
-        'modal-lg rde-layout-settings-dialog'
+        'modal-lg modal-dialog-centered rde-layout-settings-dialog'
       )
     );
     ref.content?.applied
@@ -1349,7 +1349,7 @@ export class ReportDefinitionEditorComponent
       }
       return { ...item, Font: font.family, FontSize: font.size, FontStyle: font.style, FontColor: font.color };
     });
-    this.theData = { ...this.theData, ...result.report, ReportItems: items };
+    this.theData = adjustTabularDetails({ ...this.theData, ...result.report, ReportItems: items });
     this.markDefinitionChanged();
   }
 
@@ -1498,7 +1498,7 @@ export class ReportDefinitionEditorComponent
       MessageComponent,
       Utilities.getModalOptions<MessageComponent>(
         { title: 'Midas', message, icon: MessageIcon.warning, responseButtons: buttons },
-        'message-dialog'
+        'modal-dialog-centered message-dialog'
       )
     );
     ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => onClose?.(ref?.content?.value));
@@ -1599,7 +1599,7 @@ export class ReportDefinitionEditorComponent
     }
     const ref = this.modalService.show(
       ExportFileModalComponent,
-      Utilities.getModalOptions<ExportFileModalComponent>({}, 'rde-export-file-dialog')
+      Utilities.getModalOptions<ExportFileModalComponent>({}, 'modal-dialog-centered rde-export-file-dialog')
     );
     ref.content?.confirmed
       ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
@@ -1623,7 +1623,7 @@ export class ReportDefinitionEditorComponent
       RuntimeCriteriaModalComponent,
       Utilities.getModalOptions<RuntimeCriteriaModalComponent>(
         { name: report.FriendlyName || report.Name || '', parameters },
-        'modal-lg rde-runtime-criteria-dialog'
+        'modal-lg modal-dialog-centered rde-runtime-criteria-dialog'
       )
     );
     ref.content?.confirmed
@@ -1645,7 +1645,7 @@ export class ReportDefinitionEditorComponent
       PreviewCountModalComponent,
       Utilities.getModalOptions<PreviewCountModalComponent>(
         { current: this.theData?.PreviewSampleSize ?? 0 },
-        'rde-preview-count-dialog'
+        'modal-dialog-centered rde-preview-count-dialog'
       )
     );
     ref.content?.confirmed?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((count: number) => {
@@ -1935,7 +1935,7 @@ export class ReportDefinitionEditorComponent
     }
     const modalOptions = Utilities.getModalOptions<SaveAsModalComponent>(
       { currentName: this.theData.Name ?? '', reportOid: this.theData.OID ?? 0 },
-      'report-definition-save-as-dialog'
+      'modal-dialog-centered report-definition-save-as-dialog'
     );
     const modalRef = this.modalService.show(SaveAsModalComponent, modalOptions);
     modalRef.content?.named
@@ -1973,7 +1973,7 @@ export class ReportDefinitionEditorComponent
             { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
-        'message-dialog'
+        'modal-dialog-centered message-dialog'
       )
     );
     messageRef.onHidden
@@ -2083,7 +2083,7 @@ export class ReportDefinitionEditorComponent
             { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
-        'message-dialog'
+        'modal-dialog-centered message-dialog'
       )
     );
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
