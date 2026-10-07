@@ -1,5 +1,6 @@
 <!-- Prototype parity: the connective renders as an AND / OR segmented control above each non-first
-     sibling. Each control shows and writes its own junction's `LogicalOperator` (D-16). -->
+     sibling. Every control in a set shows and writes the same parent `LogicalOperator`, so toggling any
+     one of them sets the whole set (D-16 — one connective per sibling set; mixed logic is grouping). -->
 @if (interactive) {
   <div class="cm-fd-seg" role="group" aria-label="Logical operator">
     <button
