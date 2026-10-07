@@ -43,9 +43,6 @@ export class DictionaryDataLoadComponent extends CleanUpComponent implements OnI
   /** Search filter for dictionary name. */
   public searchFilter: string = '';
 
-  /** In-flight flag for p-table's own loading overlay; `LoaderService` is interceptor-only. */
-  public isLoading: boolean = false;
-
   /** Emits when data has been successfully processed. Parent (FilesAndInterfacesComponent) uses this to mark DataSaved=true for access logging. */
   @Output() dataSaved = new EventEmitter<void>();
 
@@ -75,18 +72,15 @@ export class DictionaryDataLoadComponent extends CleanUpComponent implements OnI
   }
 
   private loadDictionaries(): void {
-    this.isLoading = true;
     // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getFileLoadDictionaries().subscribe({
       next: (dictionaries) => {
         this.dictionaries = dictionaries ?? [];
-        this.isLoading = false;
         this.spinnerService?.hide();
       },
       error: () => {
         this.dictionaries = [];
-        this.isLoading = false;
         this.spinnerService?.hide();
       },
     });

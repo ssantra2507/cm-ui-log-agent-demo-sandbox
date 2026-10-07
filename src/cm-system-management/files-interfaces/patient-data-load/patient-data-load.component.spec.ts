@@ -52,9 +52,6 @@ describe('PatientDataLoadComponent', () => {
       expect(component.searchFilter).toBe('');
     });
 
-    it('should initialize with isLoading false', () => {
-      expect(component.isLoading).toBe(false);
-    });
   });
 
   describe('ngOnInit', () => {
@@ -66,14 +63,12 @@ describe('PatientDataLoadComponent', () => {
     it('should set interfaces on successful load', () => {
       fixture.detectChanges();
       expect(component.interfaces).toEqual(mockInterfaces);
-      expect(component.isLoading).toBeFalse();
     });
 
     it('should handle null interfaces response', () => {
       mockSystemManagerService.getPatientDataInterfaces.and.returnValue(of(null));
       fixture.detectChanges();
       expect(component.interfaces).toEqual([]);
-      expect(component.isLoading).toBeFalse();
     });
 
     it('should handle load error', () => {
@@ -82,7 +77,6 @@ describe('PatientDataLoadComponent', () => {
       );
       fixture.detectChanges();
       expect(component.interfaces).toEqual([]);
-      expect(component.isLoading).toBeFalse();
     });
   });
 
