@@ -1119,7 +1119,9 @@ export class RulesTabService {
   /** Legacy `ClearActionControls(True)` (`UserFormDefinition.vb`, called from `grdRules_BeforeColUpdate`
    * once the Apply Rule confirm is accepted): blanks the action type and every action value. Cleared in
    * place rather than by swapping in a fresh `buildActionGroup()`, because the builder's logic-container
-   * holds the existing controls. The blank `Action` is `required`, so the user must re-pick one. */
+   * holds the existing controls. The blank `Action` is `required`, so the user must re-pick one — it is
+   * marked touched because the logic-container only flags a missing Action once touched, and a loaded
+   * action never was. Only `Action`: touching the whole row would light up fields the user hasn't reached. */
   public clearRuleActions(row: FormGroup): void {
     const actionGroup = (row?.get('Actions') as FormArray)?.at(0) as FormGroup;
     if (!actionGroup) {
@@ -1134,6 +1136,7 @@ export class RulesTabService {
       Dictionary: null,
     });
     (actionGroup.get('FieldIDs') as FormArray)?.clear();
+    actionGroup.get('Action')?.markAsTouched();
   }
 
   /** Legacy: unchecking Apply Always resets the tree to a single empty condition placeholder

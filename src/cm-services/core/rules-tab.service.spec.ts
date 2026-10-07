@@ -945,6 +945,19 @@ describe('RulesTabService', () => {
       expect((actionGroup.get('FieldIDs') as FormArray).length).toBe(0);
     });
 
+    // Verifies only the blanked Action is marked touched, so the builder flags it without lighting up the row.
+    it('should mark the cleared Action touched (and only the Action)', () => {
+      const row = service.buildRuleGroup({ Name: 'R', Actions: [{ Action: RuleAction.Enable }] } as any);
+      const actionGroup = (row.get('Actions') as FormArray).at(0) as FormGroup;
+      expect(actionGroup.get('Action')!.touched).toBeFalse();
+
+      service.clearRuleActions(row);
+
+      expect(actionGroup.get('Action')!.touched).toBeTrue();
+      expect(actionGroup.get('Message')!.touched).toBeFalse();
+      expect(row.get('Name')!.touched).toBeFalse();
+    });
+
     // Verifies the existing action group instance is kept (the builder holds its controls).
     it('should clear the existing action group rather than replacing it', () => {
       const row = service.buildRuleGroup({ Name: 'R', Actions: [{ Action: RuleAction.Enable }] } as any);
