@@ -2149,8 +2149,8 @@ export class UserDefinitionComponent
 
           // Close the form after deactivation (same as Save and Close)
           // noAccessLog: the Modify entry was already posted before the call (CF-034).
-          this.afterSuccessfulSave(true, false, false, null);
           this.cd?.detectChanges();
+          this.afterSuccessfulSave(true, false, false, null);
         },
         error: () => {
           this.spinner?.hide();
