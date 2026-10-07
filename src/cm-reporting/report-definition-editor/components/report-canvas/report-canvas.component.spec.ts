@@ -388,6 +388,21 @@ describe('ReportCanvasComponent (Phase 7, legacy ReporTrack.vb design surface)',
         expect(component.pageSizeLabel()).toBe('8.5 × 11 in');
       });
 
+      it('derives inter-column gap in px from HorizontalFieldPadding (1/16th-inch units × 96 px/in)', () => {
+        // undefined falls back to 1 → 1/16 × 96 = 6 px
+        fresh({ ...baseReport(), HorizontalFieldPadding: undefined });
+        expect(component.columnGapPx()).toBe(6);
+        // explicit 1 → 6 px
+        fresh({ ...baseReport(), HorizontalFieldPadding: 1 });
+        expect(component.columnGapPx()).toBe(6);
+        // mid-range 8 → 48 px
+        fresh({ ...baseReport(), HorizontalFieldPadding: 8 });
+        expect(component.columnGapPx()).toBe(48);
+        // maximum 16 → 96 px (1 inch)
+        fresh({ ...baseReport(), HorizontalFieldPadding: 16 });
+        expect(component.columnGapPx()).toBe(96);
+      });
+
       it('the band is at least 160px tall and grows with its lowest item', () => {
         expect(component.bandHeightPx()).toBe(160);
         go(SectionName.GrandTotal);

@@ -105,7 +105,7 @@ import {
 } from './components/record-selection-panel/record-selection-panel.component';
 import { CanvasChange, ReportCanvasComponent } from './components/report-canvas/report-canvas.component';
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
-import { ensureItemIdentity } from './services/canvas-rules';
+import { adjustTabularDetails, ensureItemIdentity } from './services/canvas-rules';
 import {
   FormulaLibraryKind,
   FormulaLibraryPanelComponent,
@@ -1349,7 +1349,7 @@ export class ReportDefinitionEditorComponent
       }
       return { ...item, Font: font.family, FontSize: font.size, FontStyle: font.style, FontColor: font.color };
     });
-    this.theData = { ...this.theData, ...result.report, ReportItems: items };
+    this.theData = adjustTabularDetails({ ...this.theData, ...result.report, ReportItems: items });
     this.markDefinitionChanged();
   }
 
