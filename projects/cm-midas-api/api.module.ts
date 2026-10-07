@@ -40,6 +40,7 @@ import { ReporTrackService } from './api/reporTrack.service';
 import { RiskService } from './api/risk.service';
 import { ScheduleReportingService } from './api/scheduleReporting.service';
 import { StandardReportService } from './api/standardReport.service';
+import { SuspectDuplicateService } from './api/suspectDuplicate.service';
 import { SystemManagerService } from './api/systemManager.service';
 import { SystemSecurityService } from './api/systemSecurity.service';
 import { UserDefinitionService } from './api/userDefinition.service';
@@ -87,6 +88,7 @@ import { WorklistService } from './api/worklist.service';
     RiskService,
     ScheduleReportingService,
     StandardReportService,
+    SuspectDuplicateService,
     SystemManagerService,
     SystemSecurityService,
     UserDefinitionService,

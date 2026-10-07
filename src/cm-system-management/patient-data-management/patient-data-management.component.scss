@@ -269,7 +269,7 @@ cm-patient-data-management {
    * is what actually pushes that boundary in.
    */
   .tabs-with-help sympl-tabs {
-    max-width: 100%;
+    max-width: calc(100% - 89px);
   }
 
   /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
@@ -423,6 +423,21 @@ cm-patient-data-management {
  * the wrapper itself pinned explicitly.
  */
 .patient-data-management-page .merge-patient-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Suspected Duplicate's footer band (18.29) — pinned on exactly the same terms as the Merge Patient one
+ * above, and for the same reason: a *wrapped* footer needs its wrapper explicitly `flex: 0 0 auto` or a
+ * tall tab pushes it below the page's bounded frame. This tab can get tall (two cards of demographic
+ * rows plus the queued banner and the legend), so that is not hypothetical here.
+ *
+ * No colour override, unlike Record Delete's: Process Requests is consequential but it is not a delete,
+ * and the pairs it commits were each individually confirmed when they were queued. Alloy's ordinary
+ * primary treatment is correct.
+ */
+.patient-data-management-page .suspect-duplicate-footer {
   flex: 0 0 auto;
   width: 100%;
 }
