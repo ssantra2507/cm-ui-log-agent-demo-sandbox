@@ -302,7 +302,7 @@ export class FormDefinitionComponent
    * Rules has always been excluded; Qualifying Criteria and Description are the same
    * single-textarea component (`cm-app-qualifying-criteria-tab`) and have no rows either. Form is a
    * plain settings panel (default prompt width, focus restriction, load-from-last-entry). */
-  private static readonly TABS_WITHOUT_ROWS = ['Rules', 'Qualifying Criteria', 'Description', 'Form'];
+  private static readonly TABS_WITHOUT_ROWS = ['Rules', 'Qualifying Criteria', 'Description', 'Form', 'Save Options'];
   private isSaved: boolean = false;
   /** Guards the Rules-tab condition-field seed so it runs only on the *first* Apply that has a valid
    * focus name and type — `initNewFocusDefnCondDict` stages a fresh work-copy and must not re-fire on
@@ -419,11 +419,10 @@ export class FormDefinitionComponent
     this.cd?.detectChanges();
   }
 
-  /** Whether the tab strip's "Add Row" button applies to the active tab. RDE's "Add formatting" stays
-   * on the strip on every tab, alongside "Add Database fields" (user 2026-10-06) - its menu adds to the
-   * Fields grid through the `formDefinitionService` triggers, so it works whichever tab is active. */
+  /** Whether the tab strip's "Add Row" button (RDE: "Add formatting", plus "Add Database fields")
+   * applies to the active tab. Both add to the Fields grid, so they show on the Fields tab only. */
   get showAddRow(): boolean {
-    return this.isRDE || !FormDefinitionComponent.TABS_WITHOUT_ROWS.includes(this.activeIndex);
+    return !FormDefinitionComponent.TABS_WITHOUT_ROWS.includes(this.activeIndex);
   }
 
   tabSelect(event) {

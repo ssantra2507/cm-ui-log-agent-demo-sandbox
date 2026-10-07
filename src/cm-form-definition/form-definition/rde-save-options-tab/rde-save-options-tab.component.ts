@@ -10,8 +10,11 @@ import {
   ChangeDetectorRef,
   DestroyRef,
   inject,
+  ViewChild,
+  AfterViewInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { merge } from 'rxjs';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -26,7 +29,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
+export class RdeSaveOptionsTabComponent implements OnInit, OnChanges, AfterViewInit {
   rDESaveButtonDisplay: string;
   enableCheck: boolean = false;
   PasteEvent: boolean = false;
@@ -50,6 +53,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   checkedCheckbox: boolean;
   urlTooltip: boolean = true;
   labelTooltip: boolean = true;
+  @ViewChild('ptNameBox') ptNameBox: ElementRef;
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdRef = inject(ChangeDetectorRef);
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, private elementRef: ElementRef) {}
@@ -72,34 +76,69 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     ];
     this.rdeSaveOptions?.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
     this.classToggleRDE(this.isIOSDevice());
-    // D-10 (Task 11.11): typing a URL checks and enables Append Pt. Name; clearing it unchecks and disables
-    // it and the Label. A load patches with `emitEvent: false`, so the saved flag wins on open.
-    this.saveOptionForm
-      ?.get('RDESaveLinkUrl')
-      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((url) => {
-        const ptName = this.saveOptionForm?.get('RDESaveLinkPtName');
-        const hasUrl = !!String(url ?? '').trim();
-        // Only on the empty <-> non-empty transition, so a user who unchecked the box keeps it unchecked
-        // while editing the URL.
-        const hadUrl = !!ptName?.enabled;
-        if (hasUrl !== hadUrl) {
-          ptName?.setValue(hasUrl, { emitEvent: false });
-          ptName?.markAsDirty();
-        }
+    const urlControl = this.saveOptionForm?.get('RDESaveLinkUrl');
+    // Enablement follows the URL on every change (user edit or load). `setInquiryMode` enables/disables
+    // the whole of `theForm` after load, which would otherwise undo it (Label/Append editable in
+    // read-only, or enabled with no URL) - hence `statusChanges` too.
+    merge(urlControl?.valueChanges, urlControl?.statusChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
         this.applyLinkEnablement();
         this.cdRef.markForCheck();
       });
     this.applyLinkEnablement();
   }
 
+  ngAfterViewInit(): void {
+    this.syncPtNameBox();
+  }
+
   /**
-   * D-10 (e): Append Pt. Name and Label are enabled only while the URL is non-empty. The URL's own
-   * `validateURL` error does not disable them. The save reads `getRawValue()`, so a disabled box's value
-   * is still persisted (CF-018).
+   * D-10 (Task 11.11), legacy `txtSaveLinkUrl_TextChanged` (`Focus/UserFormDefinition.vb:22109`): every user
+   * edit that leaves the URL non-empty checks Append Pt. Name. Bound to the native `input` event (typing, paste, delete) rather
+   * than `valueChanges`, because `cm-text` also pushes a value change when a load writes the saved URL into
+   * it, and a load must show the saved flag.
+   */
+  onUrlInput(): void {
+    // Clearing the URL entirely leaves the box as it is (it is only disabled).
+    if (String(this.saveOptionForm?.get('RDESaveLinkUrl')?.value ?? '').trim()) {
+      this.setPtName(true, true);
+    }
+    this.applyLinkEnablement();
+  }
+
+  /** Sets Append Pt. Name on the control and on the `sympl-check-box` element itself. */
+  private setPtName(checked: boolean, markDirty: boolean): void {
+    const control = this.saveOptionForm?.get('RDESaveLinkPtName');
+    if (control?.value !== checked) {
+      control?.setValue(checked, { emitEvent: false });
+      if (markDirty) {
+        control?.markAsDirty();
+      }
+    }
+    this.syncPtNameBox();
+    this.cdRef.markForCheck();
+  }
+
+  /**
+   * The `[value]` binding alone does not reliably reach the Stencil element (it skips a re-bind of an
+   * unchanged expression even after the box was clicked), so the element is written directly as well.
+   */
+  private syncPtNameBox(): void {
+    const box = this.ptNameBox?.nativeElement;
+    if (box) {
+      box.value = !!this.saveOptionForm?.get('RDESaveLinkPtName')?.value;
+    }
+  }
+
+  /**
+   * D-10 (e): Append Pt. Name and Label are enabled only while the URL is non-empty and the URL itself is
+   * enabled (a disabled URL means the form is read-only). The URL's own `validateURL` error does not
+   * disable them. The save reads `getRawValue()`, so a disabled box's value is still persisted (CF-018).
    */
   private applyLinkEnablement(): void {
-    const hasUrl = !!String(this.saveOptionForm?.get('RDESaveLinkUrl')?.value ?? '').trim();
+    const urlControl = this.saveOptionForm?.get('RDESaveLinkUrl');
+    const hasUrl = !urlControl?.disabled && !!String(urlControl?.value ?? '').trim();
     ['RDESaveLinkPtName', 'RDESaveLinkLabel'].forEach((name) => {
       const control = this.saveOptionForm?.get(name);
       if (hasUrl && control?.disabled) {
@@ -126,9 +165,11 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
-      // S1: a load / pill restore must not fire the D-10 URL subscription, so the saved flag wins.
       this.saveOptionForm?.patchValue(this.theModel ?? {}, { emitEvent: false });
-      this.checkedCheckbox = this.theModel?.RDESaveLinkPtName;
+      // On load the box shows exactly the saved `RDESaveLinkPtName` (set last, after the URL write).
+      const saved = this.theModel?.RDESaveLinkPtName;
+      this.checkedCheckbox = saved === true || saved === 'true' || saved === 'Y';
+      this.setPtName(this.checkedCheckbox, false);
       this.applyLinkEnablement();
       if (this.theModel === undefined) {
         /*Set Default value*/

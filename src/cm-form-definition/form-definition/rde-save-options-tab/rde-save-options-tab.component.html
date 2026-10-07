@@ -29,6 +29,7 @@
             class="customLinkWidth"
             [cmclass]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true ? 'form-icon-field-invalid' : ''"
             formControlName="RDESaveLinkUrl"
+            (input)="onUrlInput()"
             label="RDESaveLinkUrl"
             placeholder=""
             (onfocus)="showError = false"
@@ -51,6 +52,7 @@
           }
           <div class="rde-save-append">
             <sympl-check-box
+              #ptNameBox
               id="Append-Pt.name"
               label="Append Pt. Name"
               [value]="!!saveOptionForm?.get('RDESaveLinkPtName')?.value"
@@ -107,6 +109,7 @@
             [labelName]="'Buttons'"
             [optionList]="searchSelectors"
             [value]="saveOptionForm?.get('RDESaveButtonDisplay')?.value"
+            [Isdisabled]="saveOptionForm?.get('RDESaveButtonDisplay')?.disabled"
             (dropdownValueChanged)="saveOptionsSelected($event, 'RDESaveButtonDisplay')"
           ></cm-staticdropdown>
         </div>
