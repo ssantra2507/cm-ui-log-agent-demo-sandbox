@@ -50,8 +50,9 @@
             [attr.data-testid]="'dict-maint-grid-display-current-' + renderField.index"></sympl-check-box>
           }
           @if (!isInquiry && !renderField.field?.ReadOnly) {
-               <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
+          <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
             [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+            [disabled]="cannotAddGridRow(renderField)"
             (click)="addGridRow(renderField)"></sympl-tertiary-button>
           }
         </div>
@@ -111,6 +112,7 @@
             [fieldLabelText]="renderField.field?.Label"
             [formControl]="control(renderField)"
             [readonly]="isInquiry || renderField.field?.ReadOnly"
+            [ignoreBackdropClick]="true"
             container="body"
           ></cm-dictionary>
           }
@@ -135,6 +137,7 @@
               [fieldLabelText]="renderField.field?.Label"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
               [loadfromform]="true"
+              [ignoreBackdropClick]="true"
             ></cm-dictionarymultr>
           </div>
           @if (multiRowError(renderField)) {
@@ -329,6 +332,7 @@
             @if (!isInquiry && !renderField.field?.ReadOnly && !renderField.gridExpandable) {
             <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
               [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+              [disabled]="cannotAddGridRow(renderField)"
               (click)="addGridRow(renderField)"></sympl-tertiary-button>
             }
           </div>
@@ -388,6 +392,7 @@
                 [readonly]="isInquiry || renderField.field?.ReadOnly"
                 [cmclass]="gridCellShowsError(row, itemKey.key) ? 'form-icon-field-invalid' : null"
                 [filterParameter]="gridCellFilterParameter(renderField, row, itemKey)"
+                [ignoreBackdropClick]="true"
                 container="body"></cm-dictionary>
               } @else if (itemKey.kind === 'date') {
               <cm-date [id]="renderField.key + '-' + i + '-' + itemKey.key"

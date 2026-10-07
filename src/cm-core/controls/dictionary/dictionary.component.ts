@@ -343,29 +343,32 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
     let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     const searchSelectorsList = ['Code', 'Description'];
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: this.dictionaryList[this.dictionary],
-        lookuptitle: this.lookuptitle,
-        fieldLabelText,
-        seedValue: mySeed,
-        selectionMode,
-        searchSelectors: searchSelectorsList,
-        dictSearchBy: initialSearchBy,
-        ignoreList,
-        addlParams: this.addPayerAndContext(this.elementTODisaplay),
-        filter,
-        filterParameter,
-        functionCode,
-        showDeactivate,
-        /* Mirrors `cm-dictionarylocal`'s same option - without it, `DictLookupComponent` never emits a
-         * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
-         * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
-        preferDisplayValue: this.preferDisplayValue,
-      },
-      'dictionary-lookup-modal',
-      false
-    );
+    const modalOptions = {
+      ...Utilities.getModalOptions<DictLookupComponent>(
+        {
+          dictionary: this.dictionaryList[this.dictionary],
+          lookuptitle: this.lookuptitle,
+          fieldLabelText,
+          seedValue: mySeed,
+          selectionMode,
+          searchSelectors: searchSelectorsList,
+          dictSearchBy: initialSearchBy,
+          ignoreList,
+          addlParams: this.addPayerAndContext(this.elementTODisaplay),
+          filter,
+          filterParameter,
+          functionCode,
+          showDeactivate,
+          /* Mirrors `cm-dictionarylocal`'s same option - without it, `DictLookupComponent` never emits a
+           * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
+           * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
+          preferDisplayValue: this.preferDisplayValue,
+        },
+        'dictionary-lookup-modal',
+        false
+      ),
+      ...(this.ignoreBackdropClick ? { backdrop: 'static' as const, ignoreBackdropClick: true } : {}),
+    };
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
     const openedModalRef = this.bsModalRef;
