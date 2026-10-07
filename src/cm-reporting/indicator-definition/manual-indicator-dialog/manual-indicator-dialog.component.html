@@ -136,7 +136,7 @@
                   [text]="row.IndicatorRestrictions?.Name"
                   [attr.disabled]="readOnly() ? true : null"
                   [attr.data-testid]="'indicator-definition-restriction-chip-' + i"
-                  (dismiss)="restrictionRemoved.emit(row.IndicatorRestrictions?.OID)"
+                  (dismiss)="row.IndicatorRestrictions?.OID != null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
                 ></sympl-chip>
               }
             </div>
