@@ -429,6 +429,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Hydration can finish before the grid exists, in which case both restores above deferred to here.
     this.restoreSelection();
     this.containDropdownWheel();
+    this.repaintGrid();
+  }
+
+  /**
+   * Force DevExtreme to remeasure the grid (AB#1767922). The grid is created the moment the shell flips
+   * `isDataLoaded`, inside a `sympl-tab` panel that lays itself out on its own schedule, and its height
+   * is a `100%` chain through that panel. When DevExtreme measures before the panel has its size it caches
+   * 0px, and with `rowRenderingMode: 'virtual'` it then renders no rows until something makes it remeasure
+   * — the intermittent "data loaded but the grid stays blank until I click" symptom. Deferred a tick so
+   * the panel's layout is applied first. Same fix as `RulesTabComponent.repaintGrid`.
+   */
+  public repaintGrid(): void {
+    setTimeout(() => this.grid?.instance?.updateDimensions());
   }
 
   /**
@@ -691,6 +704,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const finishLoading = (): void => {
       this.isFieldsLoading.set(false);
       this.fieldsLoaded.emit();
+      // The rows (and the `hasNoFields`-driven height) reach the grid only now, after it was first
+      // measured empty — remeasure so it lays them out against its real height. See `repaintGrid`.
+      this.repaintGrid();
     };
     const request = window?.indexedDB?.open(store);
     if (!request) {
