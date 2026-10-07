@@ -343,7 +343,7 @@ export class UserDefinitionService {
           // The "[" prefix tells Cache/IRIS to do "contains" search instead of "starts with"
           // (frmExpandedDLU.vb:1104, dictlookup.component.ts:432-435). So "[TLB" finds "TLB", "TLB_NONSM"
           // (Code contains "TLB") and "Travis L. Baker" (Name contains "TLB").
-          Input: search.trim() ? `[${search}` : '?',
+          Input: search.trim() ? `[${search.trim()}` : '?',
           FunctionCode: MidasFunctions.DP,
           ShowDeactivatedTerms: true,
           MaxToReturn: UserDefinitionService.LEGACY_MAX_TO_RETURN,
