@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
 /**
  * Message Queue routes (engg-task 18.38).
@@ -17,6 +18,7 @@ export const messageQueueRoutes: Routes = [
   {
     path: ':FunctionCode',
     loadComponent: () => import('./message-queue.component').then((m) => m.MessageQueueComponent),
+    canActivate: [FeatureAccessGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];
