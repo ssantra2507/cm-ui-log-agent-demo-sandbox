@@ -436,6 +436,7 @@ export class FormDefinitionComponent
     this.restoreReadOnlyMode();
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    this.restoreNewPageStatus();
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     if (this.openItemsService?.newPageStatus && this.isNewFormSlot) {
       // The `Study details` modal takes over from the old inline editor here, but it is opened from
@@ -482,6 +483,26 @@ export class FormDefinitionComponent
   private restoreReadOnlyMode(): void {
     const fromNavigation = (history?.state?.navParams as { readOnly?: boolean })?.readOnly;
     this.isInquiryMode = fromNavigation ?? this.getStoredData()?.readOnly ?? false;
+  }
+
+  /**
+   * Re-seats the "not yet named" state from **this** pill's own session record on a pill switch.
+   *
+   * `openItemsService.newPageStatus` is a single app-wide flag: every `Create Focus Study` sets it,
+   * and only an `Apply` clears it. A second Create that is cancelled closes its pill with the flag
+   * still `true`, so switching back to an earlier, already-applied unsaved pill read that stale value
+   * and re-opened the `Study details` prompt over it. The IndexedDB restore re-seats the flag from
+   * `newFormStatus` too, but asynchronously — after `ngAfterViewInit` has already prompted. The
+   * session record is synchronous, so read it here, ahead of every `newPageStatus` check.
+   */
+  private restoreNewPageStatus(): void {
+    if (!this.isPillRestore || !this.isNewFormSlot) {
+      return;
+    }
+    const stored = this.getStoredData();
+    if (stored) {
+      this.openItemsService.newPageStatus = !!stored.newFormStatus;
+    }
   }
 
   assignUDFName() {
@@ -1596,6 +1617,8 @@ export class FormDefinitionComponent
   private onStudyDetailsCancelled(wasNew: boolean): void {
     this.studyDetailsRef = null;
     if (wasNew) {
+      // The flag is app-wide; left `true` it would mark the next definition pill mounted as unnamed.
+      this.openItemsService.newPageStatus = false;
       this.openItemsService?.closePill(this.footerItemIndex);
       return;
     }
