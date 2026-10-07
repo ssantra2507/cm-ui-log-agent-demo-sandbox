@@ -173,6 +173,8 @@ describe('MessageQueueComponent', () => {
         Mode: 'messages',
         BackupLogs: [],
         BackupFolder: '',
+        MessageCounts: { error: 1, highPriority: 2, lowPriority: 3, interfaceType: 4, backup: 5 },
+        CurrentVariablesFilter: ['abc', 'DATABASE'],
       });
 
       fixture.detectChanges();
@@ -182,6 +184,30 @@ describe('MessageQueueComponent', () => {
       expect(component.results()?.length).toBe(1);
       expect(component.numberFound()).toBe(1);
       expect(component.hasQueried()).toBeTrue();
+      expect(component.currentVariablesFilter()).toEqual(['abc', 'DATABASE']);
+    });
+
+    it('should restore MessageCounts synchronously so the chips do not flash blank while the end-of-ngOnInit fetchMessageCounts() re-fetch is still in flight', () => {
+      // Uses a Subject (not of(...)) for getMessageQueueCounts here so the unconditional
+      // fetchMessageCounts() call at the end of ngOnInit does not resolve synchronously and
+      // overwrite the restored value before this assertion runs.
+      messageQueueServiceMock.getMessageQueueCounts.and.returnValue(new Subject());
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(3);
+      sessionStorageMock.getItemAsValue.and.returnValue({
+        FormValue: {},
+        Variables: [],
+        Results: null,
+        NumberFound: 0,
+        Mode: 'messages',
+        BackupLogs: [],
+        BackupFolder: '',
+        MessageCounts: { error: 9, highPriority: 8, lowPriority: 7, interfaceType: 6, backup: 5 },
+        CurrentVariablesFilter: [],
+      });
+
+      fixture.detectChanges();
+
+      expect(component.messageCounts()).toEqual({ error: 9, highPriority: 8, lowPriority: 7, interfaceType: 6, backup: 5 });
     });
 
     it('should restore backup-log mode when stored data has no results but has backup logs', () => {
@@ -217,6 +243,7 @@ describe('MessageQueueComponent', () => {
       expect(component.backupLogs()).toEqual([]);
       expect(component.backupFolder()).toBe('');
       expect(component.hasQueried()).toBeFalse();
+      expect(component.currentVariablesFilter()).toEqual([]);
     });
 
     it('should tolerate a found pill with no stored data at all', () => {
@@ -225,6 +252,22 @@ describe('MessageQueueComponent', () => {
 
       expect(() => fixture.detectChanges()).not.toThrow();
       expect(component.hasQueried()).toBeFalse();
+    });
+
+    it('should write the current form/filters/results to session storage on destroy, so Dates and results survive navigating away and back', () => {
+      fixture.detectChanges();
+      component.theForm.get('StartDate').setValue('1/2/2026');
+      component.theForm.get('EndDate').setValue('1/3/2026');
+      component.results.set([{ Code: '1', Message: 'm', Queue: 'E', Date: '1/2/2026', Time: '10:00' }]);
+      component.numberFound.set(1);
+
+      component.ngOnDestroy();
+
+      expect(sessionStorageMock.setItem).toHaveBeenCalled();
+      const stored = sessionStorageMock.setItem.calls.mostRecent().args[1] as unknown as Record<string, unknown>;
+      expect((stored.FormValue as Record<string, unknown>).StartDate).toBe('1/2/2026');
+      expect((stored.FormValue as Record<string, unknown>).EndDate).toBe('1/3/2026');
+      expect((stored.Results as unknown[]).length).toBe(1);
     });
 
     it('should close the form when the pill-close event matches this footer index', () => {
@@ -557,6 +600,17 @@ describe('MessageQueueComponent', () => {
       expect(stored.Results?.length).toBe(1);
       expect(stored.NumberFound).toBe(1);
       expect(stored.Mode).toBe('messages');
+    });
+
+    it('should include the current message counts and variables filter so a pill reopen restores them too', () => {
+      fixture.detectChanges();
+      component.messageCounts.set({ error: 1, highPriority: 2, lowPriority: 3, interfaceType: 4, backup: 5 });
+      component.currentVariablesFilter.set(['DATABASE']);
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.MessageCounts).toEqual({ error: 1, highPriority: 2, lowPriority: 3, interfaceType: 4, backup: 5 });
+      expect(stored.CurrentVariablesFilter).toEqual(['DATABASE']);
     });
   });
 

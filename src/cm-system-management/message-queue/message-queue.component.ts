@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, OnInit, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, signal } from '@angular/core';
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -44,6 +44,15 @@ const HELP_DOCUMENT_KEY_TODO = '';
 /** 500-message cap, legacy MsgQueueExam.vb:810. */
 const MESSAGE_CAP = 500;
 
+/** Shape of the `messageCounts` signal — the filter sidebar's per-queue-type count chips. */
+export interface MessageQueueCountsState {
+  error: number;
+  highPriority: number;
+  lowPriority: number;
+  interfaceType: number;
+  backup: number;
+}
+
 /** Session-storage shape for the Message Queue pill. */
 export interface MessageQueueStorageEntity extends PillEntity {
   FormValue: Record<string, unknown>;
@@ -53,6 +62,11 @@ export interface MessageQueueStorageEntity extends PillEntity {
   Mode: 'messages' | 'backupLogs';
   BackupLogs: MessageQueueBackupLog[];
   BackupFolder: string;
+  /** Sidebar count chips — restored so they don't flash blank while fetchMessageCounts() re-fetches. */
+  MessageCounts: MessageQueueCountsState | null;
+  /** Error-type/variable filters applied to the last Refresh — needed by the Error Detail modal
+   *  (onMessageRowClick) if the user reopens a message from a restored result list. */
+  CurrentVariablesFilter: string[];
 }
 
 /**
@@ -72,7 +86,7 @@ export interface MessageQueueStorageEntity extends PillEntity {
   templateUrl: './message-queue.component.html',
   styleUrls: ['./message-queue.component.scss'],
 })
-export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEntity> implements OnInit {
+export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEntity> implements OnInit, OnDestroy {
   readonly testIds = MessageQueueTestIds;
 
   title = 'Message Queue';
@@ -89,7 +103,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
   readonly backupFolder = signal('');
   readonly isLoading = signal(false);
   readonly hasQueried = signal(false);
-  readonly messageCounts = signal<{error: number; highPriority: number; lowPriority: number; interfaceType: number; backup: number;} | null>(null);
+  readonly messageCounts = signal<MessageQueueCountsState | null>(null);
   readonly currentVariablesFilter = signal<string[]>([]);
 
   readonly overCap = computed(() => this.numberFound() > MESSAGE_CAP);
@@ -185,6 +199,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
         this.backupLogs.set(storedData.BackupLogs ?? []);
         this.backupFolder.set(storedData.BackupFolder ?? '');
         this.hasQueried.set((storedData.Results ?? null) !== null || (storedData.BackupLogs ?? []).length > 0);
+        this.messageCounts.set(storedData.MessageCounts ?? null);
+        this.currentVariablesFilter.set(storedData.CurrentVariablesFilter ?? []);
       }
     }
 
@@ -199,6 +215,15 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
 
     // Fetch message counts for the filter sidebar display (prototype feature)
     this.fetchMessageCounts();
+  }
+
+  /** OpenComponent.ngOnDestroy only unsubscribes — the pill's session-storage write is the derived
+   *  class's job (same convention as files-and-interfaces.component.ts), so the filters/dates and
+   *  results survive navigating away and back. Without this override nothing ever got written, so
+   *  getStoredData() in ngOnInit always found nothing to restore. */
+  override ngOnDestroy(): void {
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -455,6 +480,8 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
       Mode: this.mode(),
       BackupLogs: this.backupLogs(),
       BackupFolder: this.backupFolder(),
+      MessageCounts: this.messageCounts(),
+      CurrentVariablesFilter: this.currentVariablesFilter(),
     };
   }
 
