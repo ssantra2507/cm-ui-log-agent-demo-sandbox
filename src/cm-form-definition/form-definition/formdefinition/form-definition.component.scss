@@ -652,12 +652,16 @@ body .p-dropdown {
  *                  1px `::after` on top of it, which reads as 3px.
  * ------------------------------------------------------------------------- */
 /*
- * The tab strip is not inside a card. `module-form.scss`'s global `.form-area` puts a
- * `border-subtle` box around both the row that holds the strip and the tab-panel column, which
- * enclosed the strip *and* its content. The design has no box here at either level: in the UX
- * prototype the only box on this screen belongs to the Fields grid.
+ * The tab card carries one box, matching the Surgery form card (`.bord` in
+ * `cm-quality-management/surgery/surgery.component.scss`: 1px `border-subtle`, 0.25rem radius) and this
+ * screen's own header card above it. The box goes on the outer `.Fields-container` only; the inner
+ * tab-panel column stays borderless, because `module-form.scss`'s global `.form-area` would otherwise draw
+ * a second box inside the first.
  */
-.Fields-container.form-area,
+.Fields-container.form-area {
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
 #form-def-tabpanel.form-area {
   border: 0;
 }

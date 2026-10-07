@@ -772,7 +772,7 @@ describe('RuleBuilderComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
-    it('should not pass the root logical operator to the new group (per-junction, D-16)', () => {
+    it('should pass undefined logicalOperator when rootCondition LogicalOperator is empty', () => {
       const rule = makeRuleGroup({ conditions: [], LogicalOperator: '' });
       component.rule = rule;
       component.readOnly = false;
@@ -780,7 +780,7 @@ describe('RuleBuilderComponent', () => {
 
       component.onAddGrouping();
 
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, undefined);
     });
 
     it('should count existing groups when determining the group name', () => {
@@ -798,7 +798,7 @@ describe('RuleBuilderComponent', () => {
 
       component.onAddGrouping();
 
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, 'And');
     });
   });
 

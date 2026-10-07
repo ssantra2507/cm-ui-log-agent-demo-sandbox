@@ -3306,10 +3306,39 @@ describe('FieldsTabV2Component', () => {
 
       component.markInvalidRowsAsTouched();
 
-      // `markAsTouched()` marks the row group and its ancestors, not its descendants — the row is what
-      // the grid reads to apply the invalid treatment, so the nested control stays untouched.
+      // The failing control is marked as well as the row, so the row's `touched` survives a re-derive.
+      // The valid name is left alone — the reveal must not splash anything onto it.
       expect(row.touched).toBeTrue();
-      expect(row.get('ResponseValidation')?.get('Name')?.touched).toBeFalse();
+      expect(row.get('ResponseValidation')?.get('Name')?.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
+    });
+
+    it('keeps revealed errors after a child control is re-enabled (pill switch)', () => {
+      const [row] = seedRows({ Criteria: '' });
+      row.get('Criteria')?.setErrors({ required: true });
+      row.get('ResponseValidation')?.get('Name')?.setErrors({ required: true });
+
+      component.markInvalidRowsAsTouched();
+      // What the enablement passes / restored editors do: re-derives the row's `touched` from its children.
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.touched).toBeTrue();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
+    });
+
+    it('marks any invalid descendant, not only Criteria and the response type', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      // Stands in for a field added to the row later, nested so the walk has to recurse.
+      row.addControl('Extra', new FormGroup({ Value: new FormControl('', Validators.required) }));
+
+      component.markInvalidRowsAsTouched();
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.get('Extra')?.get('Value')?.touched).toBeTrue();
+      expect(row.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
     });
   });
 

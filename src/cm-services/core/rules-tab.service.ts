@@ -915,22 +915,10 @@ export class RulesTabService {
       Active: !!row?.Active,
       ApplyAlways: !!row?.ApplyAlways,
       SystemRule: !!row?.SystemRule,
-      RootCondition: this.toRootConditionDto(row?.RootCondition),
+      RootCondition: this.toConditionDto(row?.RootCondition),
       // Exactly one action on the wire, as legacy enforces.
       Actions: [this.toActionDto(row?.Actions?.[0])],
     };
-  }
-
-  /** D-16 — connectives are per junction, so the root's own `LogicalOperator` is derived from the
-   * **first** top-level connective (the operator on the second top-level condition), mirroring legacy's
-   * `bFoundFirstLogicalNode` guard (`UserFormDefinition.vb:15660`); `And` when there is no connective
-   * (`:15643-15645`). */
-  private toRootConditionDto(root): UserFormDefnRuleCondition {
-    const dto = this.toConditionDto(root);
-    if (dto) {
-      dto.LogicalOperator = dto.Conditions?.[1]?.LogicalOperator || LOGICAL_AND;
-    }
-    return dto;
   }
 
   private toConditionDto(condition): UserFormDefnRuleCondition {
@@ -1865,7 +1853,9 @@ export class RulesTabService {
         !!v?.DictionaryTerm?.OID ||
         !!v?.DictionaryTerm?.Code?.toString().trim() ||
         !!v?.DictionaryTerm?.Name?.toString().trim() ||
-        !!v?.FieldTerm?.OID
+        !!v?.FieldTerm?.OID ||
+        // Comparison = Field against a Database Appvar (OID > 49999) is held here, not in `FieldTerm`.
+        !!v?.ApplicationVariable?.OID
     );
   }
 
@@ -1977,8 +1967,7 @@ export class RulesTabService {
   }
 
   /** Builds a new **group** node (`Operator = Group`) for a parent condition, named from how many groups
-   * the parent already has. Its `LogicalOperator` is its own junction's connective (D-16), `And` by
-   * default. Deliberately **unseeded** — callers
+   * the parent already has and inheriting the parent's connective. Deliberately **unseeded** — callers
    * that start a fresh group push an empty condition into it (so it can't be born failing the
    * "a group must have children" check), while `groupChildAt` wraps an existing child instead. Shared by
    * `logic-group` and the builder-level `Add grouping` button so a group is built one way everywhere. */

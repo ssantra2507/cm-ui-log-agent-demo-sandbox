@@ -44,6 +44,14 @@
   max-width: 176px;
 }
 
+/* Level the Alloy "Comparison" label with the "Value" label beside it. `sympl-radio-group` draws its label
+   with `sympl-label` (4px top padding, 16px line), while our `.cm-fd-label.req_field` labels get the global
+   8px top padding and a 20px line — so the Value text sat 6px lower (measured 23px vs 29px). Pushing the
+   comparison column down by that 6px keeps Value in line with the Field name / Condition labels above. */
+.cm-fd-block-comparison {
+  padding-top: 6px;
+}
+
 .cm-fd-label {
   display: block;
   margin-bottom: 4px;

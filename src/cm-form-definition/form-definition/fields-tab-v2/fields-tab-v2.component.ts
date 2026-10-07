@@ -1348,13 +1348,33 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.gridFieldNames.has(row?.get('MemberOf')?.get('Name')?.value);
   }
 
-  /** Mark rows that arrived invalid as touched so their inline errors show without a click. */
+  /**
+   * Mark rows that arrived invalid as touched so their inline errors show without a click.
+   *
+   * The failing controls are marked too, not only the row: a group's `touched` is not sticky. Any
+   * later `enable()`/`disable()` on one of its children (the enablement passes, the editors binding
+   * after a pill switch restores the row) re-derives it via `_updateTouched` as "is any child
+   * touched" — and with only the group marked that answer is `false`, which silently dropped both
+   * `Required` messages after a failed save once the user switched pills and came back.
+   *
+   * Walks the whole row rather than naming the controls, so a control added to the row later is
+   * covered without touching this. Valid controls are left alone, so the reveal never splashes
+   * anything onto them.
+   */
   private revealInvalidRows(): void {
-    this.fieldsTab?.controls?.forEach((row) => {
-      if (row.get('Criteria')?.invalid || row.get('ResponseValidation')?.get('Name')?.invalid) {
-        row.markAsTouched();
-      }
-    });
+    this.fieldsTab?.controls?.forEach((row) => this.markInvalidLeavesTouched(row));
+  }
+
+  /** Marks every invalid leaf under `control` as touched; `markAsTouched` carries it up to the row. */
+  private markInvalidLeavesTouched(control: AbstractControl): void {
+    if (!control?.invalid) {
+      return;
+    }
+    if (control instanceof FormGroup || control instanceof FormArray) {
+      Object.values(control.controls).forEach((child) => this.markInvalidLeavesTouched(child));
+      return;
+    }
+    control.markAsTouched();
   }
 
   /**
