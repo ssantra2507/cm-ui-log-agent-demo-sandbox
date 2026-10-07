@@ -1,5 +1,5 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
@@ -39,6 +39,17 @@ describe('DuplicateFocusStudyModalComponent', () => {
 
   const settle = (isDuplicate = false): void => {
     duplicate$.next({ IsDuplicate: isDuplicate });
+  };
+
+  /**
+   * Stands in for the modal host so the focus assertions can read the selector that was used.
+   * `cm-text` never renders under `NO_ERRORS_SCHEMA`, so a live fixture has no `input` to find — and
+   * the selector is the fix: the caret goes to the `input` inside the control, not to `cm-text` itself.
+   */
+  const stubHost = (target: { focus: jasmine.Spy } | null = { focus: jasmine.createSpy('focus') }) => {
+    const querySelector = jasmine.createSpy('querySelector').and.returnValue(target);
+    component['hostRef'] = { nativeElement: { querySelector } } as never;
+    return { querySelector, target };
   };
 
   // ---- INITIAL STATE ----
@@ -329,6 +340,84 @@ describe('DuplicateFocusStudyModalComponent', () => {
       component['replayQueuedConfirm']();
       expect(emitted).toBe(true);
     });
+  });
+
+  // A refused `Duplicate` must move the caret back to `Name` — the only field that can block the
+  // commit. Without this the focus stayed on the button that just surfaced the message.
+  describe('focus after a refused Duplicate', () => {
+    it('puts the caret back in the name field', fakeAsync(() => {
+      const { querySelector, target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.confirm();
+      tick();
+
+      expect(querySelector).toHaveBeenCalledWith('#duplicate-focus-name input');
+      expect(target.focus).toHaveBeenCalled();
+    }));
+
+    it('moves focus for a duplicate name too, not just an empty one', fakeAsync(() => {
+      const { target } = stubHost();
+      component.nameControl.setValue('COPY OF ALPHA');
+      component.isDuplicateName = true;
+
+      component.confirm();
+      tick();
+
+      expect(target.focus).toHaveBeenCalled();
+    }));
+
+    it('moves no focus when Duplicate is accepted', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('COPY OF ALPHA');
+
+      component.confirm();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('does not throw when the field cannot be found', fakeAsync(() => {
+      stubHost(null);
+      component.nameControl.setValue('');
+
+      component.confirm();
+
+      expect(() => tick()).not.toThrow();
+    }));
+
+    it('does not throw when the host is unavailable', fakeAsync(() => {
+      component['hostRef'] = null as never;
+      component.nameControl.setValue('');
+
+      component.confirm();
+
+      expect(() => tick()).not.toThrow();
+    }));
+
+    // A backdrop or Escape dismiss destroys the modal without going through `close()`, so the
+    // pending hop has to be cancelled on destroy or it runs against a detached DOM.
+    it('cancels the pending focus hop when the modal is destroyed first', fakeAsync(() => {
+      const { querySelector } = stubHost();
+      component.nameControl.setValue('');
+
+      component.confirm();
+      fixture.destroy();
+      tick();
+
+      expect(querySelector).not.toHaveBeenCalled();
+    }));
+
+    it('keeps only one pending hop when Duplicate is clicked twice', fakeAsync(() => {
+      const { target } = stubHost();
+      component.nameControl.setValue('');
+
+      component.confirm();
+      component.confirm();
+      tick();
+
+      expect(target.focus).toHaveBeenCalledTimes(1);
+    }));
   });
 
   describe('close', () => {

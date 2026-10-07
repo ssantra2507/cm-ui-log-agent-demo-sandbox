@@ -13,6 +13,7 @@ import {
   UserFormDefnRuleCondition,
   UserFormDefnRuleConditionValue,
 } from 'projects/cm-midas-api';
+import { Observable, Subject } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 
@@ -87,6 +88,10 @@ export const RuleMessages = {
    * Verbatim legacy wording. */
   condFieldChangeDeletesValues:
     'If you change the Field for this Condition, current Condition values will be deleted.',
+  /** Legacy `OKToRemoveActionValues(True, "Apply Rule Entry")` (`UserFormDefinition.vb:13465`, called from
+   * `grdRules_BeforeColUpdate`:20836/20855) — the confirm shown when changing a rule's Apply Rule would
+   * discard an action the new event type no longer offers. Verbatim legacy wording. */
+  applyRuleChangeDeletesActions: 'If you change the Apply Rule Entry, the current Action values will be deleted.',
 };
 
 /** The six ordered comparisons legacy offers as a block. */
@@ -407,6 +412,12 @@ export class RulesTabService {
    * cascade — a rule referencing any of these is locked. */
   readonly systemFieldIds: Signal<Set<number>> = computed(() => this.buildSystemFieldIdSet(this._criteria()));
 
+  /** Emits after {@link appendCopiedRules} has pushed rows into the Rules FormArray from outside the Rules
+   * tab (the Fields tab's `Copy fields from`). The FormArray isn't reactive, so the Rules tab listens for
+   * this to re-key its grid, re-apply lock states and pick up a selection. */
+  private readonly _rulesAppended = new Subject<void>();
+  readonly rulesAppended$: Observable<void> = this._rulesAppended.asObservable();
+
   // -- Mutators -------
 
   setSelectedIndex(index: number): void {
@@ -522,8 +533,13 @@ export class RulesTabService {
       // No default Action for a new action group — the dropdown shows no default value and `required`
       // forces an explicit pick before save.
       Action: new FormControl(action?.Action ?? null, { validators: [Validators.required] }),
-      Message: new FormControl(action?.Message ?? '', { validators: [Validators.maxLength(240)] }),
-      Value: new FormControl(action?.Value ?? ''),
+      Message: new FormControl(action?.Message ?? '', {
+        validators: [Validators.maxLength(240), this.customValidators.noInvalidCacheCharacters()],
+      }),
+      // `Message` and Set Value's free-text `Value` are typed strings — Cache rejects `~`, `^` and `\`.
+      Value: new FormControl(action?.Value ?? '', {
+        validators: [this.customValidators.noInvalidCacheCharacters()],
+      }),
       FieldTerm: new FormControl(action?.FieldTerm ?? null),
       DictionaryTerm: new FormControl(action?.DictionaryTerm ?? null),
       Dictionary: new FormControl(action?.Dictionary ?? null),
@@ -531,23 +547,23 @@ export class RulesTabService {
     });
   }
 
-  /** A brand-new rule, seeded for the confirmed `Add rule` flow: `Active` on, **`Always Apply` off**, one
-   * empty condition (`Equal`, `Comparison = Value`), and a `Then` card defaulted to `Visible`.
+  /** A brand-new rule for the `Add rule` flow: `Active` on, **`Always Apply` off**, and **no conditions**.
+   * The builder opens on just its `Add grouping` / `Add condition` buttons and renders the logic block once
+   * the user picks one, so the first entry can be a grouping — a pre-seeded leaf made that impossible. The
+   * "At least one Condition is required" gate (`getRowChangeBlockMessage`) still blocks Done on an empty rule.
    *
    * `Always Apply` starts **off** so the `If`/condition card is visible the moment the rule is added
    * (confirmed UX). Turning it on still hides the condition pane (legacy semantics — an always-applied
    * rule evaluates no conditions), and `applyAlwaysConflictsWithAction` still vetoes the `Prevent Save`
    * pairing when either changes. */
-  public buildNewRuleGroup(): FormGroup {
-    const group = this.buildRuleGroup({
+  public buildNewRuleGroup(eventType: string = RULE_EVENT_ON_LOAD_CHANGE): FormGroup {
+    return this.buildRuleGroup({
       Name: '',
-      EventType: RULE_EVENT_ON_LOAD_CHANGE,
+      EventType: eventType,
       Active: true,
       ApplyAlways: false,
       SystemRule: false,
     });
-    (group.get('RootCondition.Conditions') as FormArray).push(this.buildConditionGroup());
-    return group;
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -575,6 +591,83 @@ export class RulesTabService {
     rulesArray.clear();
     (rules ?? []).forEach((rule) => rulesArray.push(this.buildRuleGroup(rule)));
     this.attachDuplicateNameValidators(rulesArray);
+  }
+
+  /**
+   * Appends another definition's rules to this one — the Rules half of the Fields tab's `Copy fields from`.
+   *
+   * The copied fields were given fresh `FieldID`s, so every field reference in a rule is re-pointed through
+   * `newIdBySourceId` (source `FieldID` → new `FieldID`): the condition's field, a `Comparison = Field`
+   * value's field, and an action's `FieldIDs[]`. IDs with no entry (database appvar fields, coded values)
+   * are left alone. A name that collides with a rule already here gets a ` - Copy` suffix so the copy is
+   * valid on arrival, and `SystemRule` is dropped — as with `Copy & paste row`, a copy is user-authored.
+   *
+   * @returns the number of rules appended.
+   */
+  public appendCopiedRules(
+    rulesArray: FormArray,
+    rules: UserFormDefnRule[] = [],
+    newIdBySourceId: Map<number, number> = new Map()
+  ): number {
+    if (!rulesArray || !rules?.length) {
+      return 0;
+    }
+    const remap = (id: number | undefined): number | undefined => newIdBySourceId.get(Number(id)) ?? id;
+    const remapTerm = (term: DictTerm | undefined): DictTerm | undefined =>
+      term?.OID && newIdBySourceId.has(Number(term.OID)) ? { ...term, OID: remap(term.OID) } : term;
+    const remapCondition = (condition?: UserFormDefnRuleCondition): UserFormDefnRuleCondition | undefined =>
+      condition && {
+        ...condition,
+        FieldID: remap(condition.FieldID),
+        // A DB appvar condition carries its id on `ApplicationVariable`; only a criteria field's term moves.
+        FieldTerm: condition.ApplicationVariable?.OID ? condition.FieldTerm : remapTerm(condition.FieldTerm),
+        // Values only hold a field reference under `Comparison = Field`; otherwise `FieldID`/`FieldTerm`
+        // carry a coded option's identifier, which must not be remapped.
+        Values:
+          condition.IsValue === false
+            ? (condition.Values ?? []).map((v) => ({ ...v, FieldID: remap(v.FieldID), FieldTerm: remapTerm(v.FieldTerm) }))
+            : condition.Values,
+        Conditions: (condition.Conditions ?? []).map(remapCondition),
+      };
+
+    const existing = new Set(
+      (rulesArray.controls ?? []).map((c) => (((c as FormGroup).get('Name')?.value as string) ?? '').trim().toUpperCase())
+    );
+    const toAppend = rules.filter((rule) => !!rule);
+    if (!toAppend.length) {
+      return 0;
+    }
+    toAppend.forEach((rule) => {
+      const name = this.uniqueRuleName(rule.Name ?? '', existing);
+      existing.add(name.trim().toUpperCase());
+      const group = this.buildRuleGroup({
+        ...rule,
+        Name: name,
+        SystemRule: false,
+        RootCondition: remapCondition(rule.RootCondition),
+        Actions: (rule.Actions ?? []).map((a) => ({ ...a, FieldIDs: (a?.FieldIDs ?? []).map(remapTerm) })),
+      });
+      rulesArray.push(group);
+      this.addDuplicateNameValidator(group, rulesArray);
+      group.markAsDirty();
+    });
+    rulesArray.markAsDirty();
+    this._rulesAppended.next();
+    return toAppend.length;
+  }
+
+  /** `name`, or `name - Copy` / `name - Copy 2`… when it's already taken (`existing` is upper-cased). */
+  private uniqueRuleName(name: string, existing: Set<string>): string {
+    const taken = (value: string): boolean => existing.has(value.trim().toUpperCase());
+    if (!name.trim() || !taken(name)) {
+      return name;
+    }
+    const base = `${name} - Copy`.trim();
+    let candidate = base;
+    for (let suffix = 2; taken(candidate); suffix++) {
+      candidate = `${base} ${suffix}`;
+    }
+    return candidate.substring(0, 100);
   }
 
   /** Attaches the duplicate-name validator to every rule's `Name` control in the array, and to any
@@ -629,10 +722,22 @@ export class RulesTabService {
       Active: !!row?.Active,
       ApplyAlways: !!row?.ApplyAlways,
       SystemRule: !!row?.SystemRule,
-      RootCondition: this.toConditionDto(row?.RootCondition),
+      RootCondition: this.toRootConditionDto(row?.RootCondition),
       // Exactly one action on the wire, as legacy enforces.
       Actions: [this.toActionDto(row?.Actions?.[0])],
     };
+  }
+
+  /** D-16 — connectives are per junction, so the root's own `LogicalOperator` is derived from the
+   * **first** top-level connective (the operator on the second top-level condition), mirroring legacy's
+   * `bFoundFirstLogicalNode` guard (`UserFormDefinition.vb:15660`); `And` when there is no connective
+   * (`:15643-15645`). */
+  private toRootConditionDto(root): UserFormDefnRuleCondition {
+    const dto = this.toConditionDto(root);
+    if (dto) {
+      dto.LogicalOperator = dto.Conditions?.[1]?.LogicalOperator || LOGICAL_AND;
+    }
+    return dto;
   }
 
   private toConditionDto(condition): UserFormDefnRuleCondition {
@@ -1026,6 +1131,29 @@ export class RulesTabService {
    * (`toConditionDto` otherwise walks them verbatim). */
   public clearRuleConditions(row: FormGroup): void {
     (row?.get('RootCondition.Conditions') as FormArray)?.clear();
+  }
+
+  /** Legacy `ClearActionControls(True)` (`UserFormDefinition.vb`, called from `grdRules_BeforeColUpdate`
+   * once the Apply Rule confirm is accepted): blanks the action type and every action value. Cleared in
+   * place rather than by swapping in a fresh `buildActionGroup()`, because the builder's logic-container
+   * holds the existing controls. The blank `Action` is `required`, so the user must re-pick one — it is
+   * marked touched because the logic-container only flags a missing Action once touched, and a loaded
+   * action never was. Only `Action`: touching the whole row would light up fields the user hasn't reached. */
+  public clearRuleActions(row: FormGroup): void {
+    const actionGroup = (row?.get('Actions') as FormArray)?.at(0) as FormGroup;
+    if (!actionGroup) {
+      return;
+    }
+    actionGroup.patchValue({
+      Action: null,
+      Message: '',
+      Value: '',
+      FieldTerm: null,
+      DictionaryTerm: null,
+      Dictionary: null,
+    });
+    (actionGroup.get('FieldIDs') as FormArray)?.clear();
+    actionGroup.get('Action')?.markAsTouched();
   }
 
   /** Legacy: unchecking Apply Always resets the tree to a single empty condition placeholder
@@ -1591,7 +1719,7 @@ export class RulesTabService {
   public getRowMenuItems(cloneDisabled: boolean, deleteDisabled: boolean): Array<{}> {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled: cloneDisabled,
@@ -1652,7 +1780,8 @@ export class RulesTabService {
   }
 
   /** Builds a new **group** node (`Operator = Group`) for a parent condition, named from how many groups
-   * the parent already has and inheriting the parent's connective. Deliberately **unseeded** — callers
+   * the parent already has. Its `LogicalOperator` is its own junction's connective (D-16), `And` by
+   * default. Deliberately **unseeded** — callers
    * that start a fresh group push an empty condition into it (so it can't be born failing the
    * "a group must have children" check), while `groupChildAt` wraps an existing child instead. Shared by
    * `logic-group` and the builder-level `Add grouping` button so a group is built one way everywhere. */

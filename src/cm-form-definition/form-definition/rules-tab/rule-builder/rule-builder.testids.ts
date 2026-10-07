@@ -6,4 +6,5 @@ export const RuleBuilderTestIds = {
   addGroupingBtn: 'rule-builder-add-grouping-btn',
   addConditionBtn: 'rule-builder-add-condition-btn',
   logicContainer: 'rule-builder-logic-container',
+  noConditionsHint: 'rule-builder-no-conditions-hint',
 } as const;

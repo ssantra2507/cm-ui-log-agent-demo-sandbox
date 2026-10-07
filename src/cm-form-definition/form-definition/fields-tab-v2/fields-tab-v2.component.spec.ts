@@ -1,10 +1,10 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { BehaviorSubject, Observable, Subject, of } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, config as rxjsConfig, of } from 'rxjs';
 
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
@@ -15,6 +15,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
@@ -397,6 +398,35 @@ describe('FieldsTabV2Component', () => {
         component.fieldsTab.at(1).get('FieldID')?.value,
       );
       expect(component.hasNoFields()).toBeFalse();
+    });
+
+    it('copies the chosen definition’s rules into the Rules tab, re-pointed at the copied fields', () => {
+      const rulesTab = new FormArray<FormGroup>([]);
+      component.theForm.addControl('rulesTab', rulesTab);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({
+          Criteria: [{ Criteria: 'Source A', FieldID: 11 }],
+          Rules: [
+            {
+              Name: 'Copied rule',
+              RootCondition: { Conditions: [{ FieldID: 11, FieldTerm: { OID: 11, Name: 'Source A' } }] },
+              Actions: [{ FieldIDs: [{ OID: 11, Name: 'Source A' }] }],
+            },
+          ],
+        }) as never,
+      );
+      lookupReturning([{ OID: 42 }]);
+
+      component.openCopyFieldsLookup();
+      onHide.next();
+
+      const newFieldId = component.fieldsTab.at(0).get('FieldID')?.value;
+      expect(newFieldId).not.toBe(11);
+      expect(rulesTab.length).toBe(1);
+      const rule = rulesTab.at(0).getRawValue();
+      expect(rule.Name).toBe('Copied rule');
+      expect(rule.RootCondition.Conditions[0].FieldID).toBe(newFieldId);
+      expect(rule.Actions[0].FieldIDs[0].OID).toBe(newFieldId);
     });
 
     it('repoints a copied member at its copied container, not at the source FieldID', () => {
@@ -3885,6 +3915,31 @@ describe('FieldsTabV2Component', () => {
 
       expect(spinner.hide).toHaveBeenCalled();
     });
+
+    it('stops the spinner when appending the copied rules throws', fakeAsync(() => {
+      const formDefinitionService = TestBed.inject(FormDefinitionService);
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        of({ Criteria: [{ Criteria: 'Source A', FieldID: 11 }], Rules: [{ Name: 'R' }] }) as never,
+      );
+      spyOn(TestBed.inject(RulesTabService), 'appendCopiedRules').and.throwError('boom');
+      modalService.show.and.returnValue({ content: { selectedData: [{ OID: 42 }] } } as never);
+      const spinner = TestBed.inject(NgxSpinnerService);
+      // RxJS reports a throw from `next` on a later timer tick, reading `config.onUnhandledError` only
+      // then — so capture it and `flush()` before restoring, or it escapes into a later spec.
+      const unhandled = jasmine.createSpy('onUnhandledError');
+      const previous = rxjsConfig.onUnhandledError;
+      rxjsConfig.onUnhandledError = unhandled;
+      try {
+        component.openCopyFieldsLookup();
+        onHide.next();
+        flush();
+      } finally {
+        rxjsConfig.onUnhandledError = previous;
+      }
+
+      expect(spinner.hide).toHaveBeenCalled();
+      expect(unhandled).toHaveBeenCalled();
+    }));
   });
 
   describe('appended copies guard', () => {

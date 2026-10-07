@@ -49,6 +49,10 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { LogicPillComponent } from '../logic-pill/logic-pill.component';
 import { LogicBlockTestIds } from './logic-block.testids';
 
+/** Condition field OIDs above this are Database Appvar fields (`^MIDIC(2044)` LFN + 50000) — legacy's
+ * `If dicCondField.OID > 49999` (`UserFormDefinition.vb:22396`). */
+const CONDITION_APPVAR_MIN_OID = 49999;
+
 /**
  * One **leaf condition** — `<field> <operator> <value>` — in either edit or read-only presentation.
  *
@@ -309,6 +313,10 @@ export class LogicBlockComponent implements OnChanges {
         userEntered.setValidators([this.customValidators.validateTime() as ValidatorFn]);
       } else if (kind === 'integer') {
         userEntered.setValidators([this.customValidators.integer() as ValidatorFn]);
+      } else if (kind === 'text') {
+        // Free-typed literal — Cache rejects `~`, `^` and `\` in a stored string. Only the text editor:
+        // every other kind's `UserEntered` comes from a picker, a date/time control or a numeric box.
+        userEntered.setValidators([this.customValidators.noInvalidCacheCharacters() as ValidatorFn]);
       } else {
         userEntered.clearValidators();
       }
@@ -361,8 +369,11 @@ export class LogicBlockComponent implements OnChanges {
 
   /** Inline validation message for a value control (e.g. the TIME editor's `invalidTime` → "Invalid time"),
    * mirroring the CCM general tab's `validationError` (`general-tab.component.ts:65`). */
-  public validationError(field: AbstractControl | null): string | boolean {
-    return field ? Utilities.validationError(field) : '';
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
   }
 
   /** Maps a condition-field domain to `{ key, text }` picker options (legacy `dicCondField`). */
@@ -525,6 +536,13 @@ export class LogicBlockComponent implements OnChanges {
     return this.condition?.get('IsValue')?.value === false ? 'field' : 'value';
   }
 
+  /** Label over the value slot — follows the Comparison choice (`Field` when comparing against another
+   * field, legacy `rbField`), pluralised for list operators. */
+  public get valueLabel(): string {
+    const word = this.valueKindWord === 'field' ? 'Field' : 'Value';
+    return this.takesList ? `${word}s` : word;
+  }
+
   /** The field name shown in the mandatory-value message. */
   public get valueFieldName(): string {
     return (
@@ -548,6 +566,15 @@ export class LogicBlockComponent implements OnChanges {
    * operator check (`!Operator || Operator === None`) so the Condition dropdown surfaces its own inline
    * error like Field name and Value do — without it a rule with a picked field but no operator lit up
    * neither the dropdown nor an inline message, so Done was blocked with nothing to point at. */
+  /** The Condition dropdown's `[value]`. `null` while no operator is picked — never the `None` sentinel:
+   * `None` is not an option, so `sympl-dropdown`'s `dropdownText` resolves to `undefined` and its
+   * `resetFilter()` (run on blur/close, and on any window scroll — e.g. leaving and returning to the tab)
+   * assigns that straight to the input's `value`, which the browser stringifies to the text "undefined".
+   * `null` takes the dropdown's empty-value path instead (`dropdownText = ''`), so the field stays blank. */
+  public get operatorValue(): string | null {
+    return this.operatorMissing ? null : (this.condition?.get('Operator')?.value as string);
+  }
+
   public get operatorMissing(): boolean {
     const op = this.condition?.get('Operator')?.value as RuleOperator;
     return !op || op === RuleOperator.None;
@@ -684,9 +711,12 @@ export class LogicBlockComponent implements OnChanges {
       // The reload may have returned the field with a blank/idless `FieldTerm` (server carried the DB
       // appvar on `ApplicationVariable`). Backfill the resolved display name/OID onto `FieldTerm` so the
       // picker keeps rendering it AND the next save re-persists it — without running the reset cascade.
-      const heldTerm = this.condition.get('FieldTerm')?.value as DictTerm;
+      // A DB appvar is backfilled onto `ApplicationVariable` instead (see `setConditionField`), so a rule
+      // legacy saved correctly isn't rewritten with the appvar's id on `FieldTerm` merely by re-editing it.
+      const isAppVar = displayOid > CONDITION_APPVAR_MIN_OID;
+      const heldTerm = this.condition.get(isAppVar ? 'ApplicationVariable' : 'FieldTerm')?.value as DictTerm;
       if (term?.Name && displayOid && (!heldTerm?.Name || !heldTerm?.OID)) {
-        this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term.Name });
+        this.setConditionField(fieldId, displayOid, term.Name);
       }
       return;
     }
@@ -806,13 +836,32 @@ export class LogicBlockComponent implements OnChanges {
     this.cdRef.markForCheck();
   }
 
+  /** Writes the picked field onto the condition in the slot legacy persists it in (`dicCondField_Validated`,
+   * `UserFormDefinition.vb:22393-22401`): an OID over 49999 is a Database Appvar field (`^MIDIC(2044)` LFN +
+   * 50000, e.g. `ENCOUNTER:DRG`) and goes on `ApplicationVariable` with `FieldID`/`FieldTerm` left empty;
+   * anything else is a user-defined field — `FieldTerm` for display, `FieldID` stored in Cache.
+   *
+   * AB#1770282: writing an appvar as `FieldID = 50xxx` + `FieldTerm` saved an id the server can't resolve
+   * against the definition's fields, so the Field name came back blank on reopen. The read side
+   * (`effectiveFieldId`, `resolveFieldTerm`, `selectedFieldRow`) already falls back to `ApplicationVariable`. */
+  private setConditionField(fieldId: number, displayOid: number, name: string): void {
+    if (displayOid > CONDITION_APPVAR_MIN_OID) {
+      this.condition.get('FieldID')?.setValue(0);
+      this.condition.get('FieldTerm')?.setValue(null);
+      this.condition.get('ApplicationVariable')?.setValue({ OID: displayOid, Code: '', Name: name });
+      return;
+    }
+    this.condition.get('FieldID')?.setValue(fieldId);
+    this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: name });
+    this.condition.get('ApplicationVariable')?.setValue(null);
+  }
+
   /** Commits a confirmed (or unconfigured) field change: keeps `FieldID`/`FieldTerm` in step, refreshes the
    * field's dictionary/response-type metadata and every dependent picker domain, blanks the operator so the
    * Condition must be re-picked for the new field, clears the now-mismatched values, and fetches the field's
    * authoritative metadata from the server. */
   private applyFieldChange(term: DictTerm, fieldId: number, displayOid: number, wasConfigured: boolean): void {
-    this.condition.get('FieldID')?.setValue(fieldId);
-    this.condition.get('FieldTerm')?.setValue({ OID: displayOid, Code: '', Name: term?.Name ?? '' });
+    this.setConditionField(fieldId, displayOid, term?.Name ?? '');
     // Persist the field's own dictionary onto the condition (legacy `CondObj.Dictionary =
     // RuleCond.Dictionary`) so a dictionary-backed value (Select Single / Drop Down Single Select) round-
     // trips — the value editor and the legacy client both read the condition's `Dictionary` to know which

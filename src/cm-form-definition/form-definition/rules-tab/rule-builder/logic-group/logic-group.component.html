@@ -21,15 +21,15 @@
     @for (child of conditionsOf(node)?.controls; track $index) {
       <div class="cm-fd-node" cdkDrag [cdkDragDisabled]="readOnly">
         @if ($index > 0) {
-          <!-- Connective above each non-first sibling (prototype's AND/OR segmented control). Only the
-               first connective is interactive; the rest re-read the same parent operator (D-16). -->
+          <!-- Connective above each non-first sibling (prototype's AND/OR segmented control). Per-junction
+               (D-16): each connective reads/writes the `LogicalOperator` of the condition it precedes. -->
           <div class="cm-fd-operator-col">
             <cm-fd-logic-operator
               [attr.data-testid]="testIds.operator + '-' + $index"
-              [operator]="logicalOperatorOf(node)"
-              [interactive]="$index === 1 && !readOnly"
+              [operator]="logicalOperatorOf(child)"
+              [interactive]="!readOnly"
               [disabled]="readOnly"
-              (operatorChange)="setLogicalOperator(node, $event)"
+              (operatorChange)="setLogicalOperator(child, $event)"
             ></cm-fd-logic-operator>
           </div>
         } @else if (depth === 0 && !readOnly) {
@@ -93,7 +93,7 @@
                   #condMenu
                   aria-label="Condition actions"
                   [attr.data-testid]="testIds.conditionActions + '-' + $index"
-                  [items]="conditionMenuItems(conditionsOf(node)?.length > 1 || depth > 0)"
+                  [items]="conditionMenuItems(conditionsOf(node)?.length > 1 || depth > 0, canDuplicate(child))"
                   directional-hint="bottom-end"
                   [target]="condMenuBtn"
                   (selected)="onConditionMenu(node, $index, $event.detail)"
@@ -114,7 +114,7 @@
           size="sm"
           type="button"
           text="Add condition"
-          icon="si-plus-circle"
+          icon="si-plus"
           [attr.data-testid]="testIds.addConditionBtn"
           (click)="addCondition(node)"
         ></sympl-secondary-button>
@@ -122,7 +122,7 @@
           size="sm"
           type="button"
           text="Add group"
-          icon="si-plus-circle"
+          icon="si-plus"
           [attr.data-testid]="testIds.addGroupBtn"
           (click)="addGroup(node)"
         ></sympl-secondary-button>

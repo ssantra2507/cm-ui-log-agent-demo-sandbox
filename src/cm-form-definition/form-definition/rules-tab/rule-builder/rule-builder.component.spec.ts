@@ -3,7 +3,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Component, Input } from '@angular/core';
 import { RuleBuilderComponent } from './rule-builder.component';
-import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RuleMessages, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -186,6 +186,33 @@ describe('RuleBuilderComponent', () => {
     it('should return false when rule is null', () => {
       component.rule = null;
       expect(component.applyAlways).toBeFalse();
+    });
+  });
+
+  describe('showLogicBlock getter', () => {
+    it('should hide the logic block in Edit while the rule has no conditions (only the add buttons show)', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [] });
+      expect(component.hasConditions).toBeFalse();
+      expect(component.showLogicBlock).toBeFalse();
+    });
+
+    it('should show the logic block once a condition or grouping exists', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+
+    it('should show the logic block for an Apply Always rule (Then only, no condition pane)', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [], ApplyAlways: true });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+
+    it('should show the logic block in View mode', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup({ conditions: [] });
+      expect(component.showLogicBlock).toBeTrue();
     });
   });
 
@@ -631,6 +658,39 @@ describe('RuleBuilderComponent', () => {
   // onAddCondition
   // =========================================================================
 
+  describe('clearing the "At least one Condition" banner on add', () => {
+    beforeEach(() => {
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ Name: 'R1', conditions: [] });
+      spyOn<any>(component, 'conditionsBlocked').and.returnValue(false);
+    });
+
+    it('should clear it when a condition is added', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should clear it when a grouping is added', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.onAddGrouping();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should still clear it after the rule was renamed since Done set it', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.rule!.get('Name')!.setValue('Renamed');
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should keep the empty-grouping banner message', () => {
+      (component as any).blockMessage = RuleMessages.condFieldMandatoryDelete;
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe(RuleMessages.condFieldMandatoryDelete);
+    });
+  });
+
   describe('onAddCondition', () => {
     it('should do nothing when readOnly is true', () => {
       component.readOnly = true;
@@ -712,7 +772,7 @@ describe('RuleBuilderComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
-    it('should pass undefined logicalOperator when rootCondition LogicalOperator is empty', () => {
+    it('should not pass the root logical operator to the new group (per-junction, D-16)', () => {
       const rule = makeRuleGroup({ conditions: [], LogicalOperator: '' });
       component.rule = rule;
       component.readOnly = false;
@@ -720,7 +780,7 @@ describe('RuleBuilderComponent', () => {
 
       component.onAddGrouping();
 
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, undefined);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
     });
 
     it('should count existing groups when determining the group name', () => {
@@ -738,7 +798,7 @@ describe('RuleBuilderComponent', () => {
 
       component.onAddGrouping();
 
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, 'And');
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1);
     });
   });
 
@@ -1230,9 +1290,34 @@ describe('RuleBuilderComponent', () => {
       expect(container.classList).toContain('cm-fd-logic-container--clickable');
     });
 
+    it('should centre the add buttons under the start message while the rule has no conditions', () => {
+      component.mode = 'edit';
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ conditions: [] });
+      fixture.detectChanges();
+
+      const start = fixture.nativeElement.querySelector('.cm-fd-start');
+      expect(start).toBeTruthy();
+      expect(start.textContent).toContain('Start building your rule.');
+      expect(start.querySelector('[data-testid="' + component.testIds['addGroupingBtn'] + '"]')).toBeTruthy();
+      expect(start.querySelector('[data-testid="' + component.testIds['addConditionBtn'] + '"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-adders')).toBeNull();
+    });
+
+    it('should move the add buttons to the top-right bar once a condition exists', () => {
+      component.mode = 'edit';
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.cm-fd-start')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-adders')).toBeTruthy();
+    });
+
     it('should not add clickable class in edit mode', () => {
       component.mode = 'edit';
-      component.rule = makeRuleGroup();
+      // A condition so the logic block renders in Edit (an empty rule shows only the add buttons).
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
       component.readOnly = false;
       fixture.detectChanges();
 
