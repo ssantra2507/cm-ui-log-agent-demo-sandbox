@@ -401,6 +401,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     cdRef: ChangeDetectorRef,
   ) {
     super(modalService, cdRef);
+    this.destroyRef.onDestroy(() => clearTimeout(this.repaintTimer));
   }
 
   ngOnInit(): void {
@@ -441,8 +442,13 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * the panel's layout is applied first. Same fix as `RulesTabComponent.repaintGrid`.
    */
   public repaintGrid(): void {
-    setTimeout(() => this.grid?.instance?.updateDimensions());
+    // One pending remeasure at a time (view-init and hydration can both ask in the same tick), and never
+    // after the view is gone — the timer would otherwise reach a disposed grid instance.
+    clearTimeout(this.repaintTimer);
+    this.repaintTimer = setTimeout(() => this.grid?.instance?.updateDimensions());
   }
+
+  private repaintTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Keep a wheel over an open Response Type / Member Of dropdown scrolling the *list*, not the grid.
