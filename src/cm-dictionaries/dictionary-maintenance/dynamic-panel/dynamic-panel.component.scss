@@ -343,6 +343,11 @@
   &:hover {
     background-color: var(--alloy-comp-color-table-background-light);
   }
+
+  // A collapsed row with an error in its body — expanding it shows the cell's own message.
+  &--invalid {
+    color: var(--alloy-alias-color-text-danger, #b3261e);
+  }
 }
 
 /* The last row's own divider (whichever of the two elements below currently renders — the header alone

@@ -429,6 +429,10 @@ cm-form-header {
 :host ::ng-deep .dict-status-toggle {
   display: inline-flex;
   align-items: center;
+  /* Alloy fades the Active/Inactive text when the toggle is disabled; keep the status label readable. */
+  .sympl-toggle-text.sympl-toggle-text-disabled {
+    opacity: 1;
+  }
 }
 
 /* Paginator sits at the left edge of the card, under the first column, and stays put while the rows

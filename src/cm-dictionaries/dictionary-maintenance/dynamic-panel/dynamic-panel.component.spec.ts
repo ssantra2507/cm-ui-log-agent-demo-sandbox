@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subject } from 'rxjs';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -14,6 +16,7 @@ describe('DynamicPanelComponent', () => {
   let fixture: ComponentFixture<DynamicPanelComponent>;
   let mockChangeDetectorRef: jasmine.SpyObj<ChangeDetectorRef>;
   let mockNgZone: any;
+  let modalServiceSpy: jasmine.SpyObj<BsModalService>;
 
   const createMockRenderField = (overrides?: Partial<DictMaintRenderField>): DictMaintRenderField => ({
     index: 2,
@@ -57,9 +60,14 @@ describe('DynamicPanelComponent', () => {
       providers: [
         CMValidators,
         { provide: ChangeDetectorRef, useValue: mockChangeDetectorRef },
+        { provide: BsModalService, useValue: (modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show'])) },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    });
+    // `CmCoreModule` registers a real `BsModalService` in the standalone component's own injector, which
+    // would win over the providers entry above.
+    TestBed.overrideProvider(BsModalService, { useValue: modalServiceSpy });
+    await TestBed.compileComponents();
 
     fixture = TestBed.createComponent(DynamicPanelComponent);
     component = fixture.componentInstance;
@@ -1134,6 +1142,262 @@ describe('DynamicPanelComponent', () => {
 
       const result = component.gridSummaryValue(field, row, 'Count');
       expect(result).toBe('42');
+    });
+  });
+
+  describe('grid cell errors', () => {
+    const gridError = { message: 'Date ranges cannot overlap.', rowIndex: 1, column: 'StartDate' };
+    let field: DictMaintRenderField;
+    let array: UntypedFormArray;
+
+    beforeEach(() => {
+      field = createMockRenderField({ key: 'Grid1', kind: 'grid', gridExpandable: true });
+      array = new UntypedFormArray([new UntypedFormGroup({}), new UntypedFormGroup({})]);
+      component.theForm = new UntypedFormGroup({ Grid1: array });
+    });
+
+    it('gridCellShowsError should require the cell to be both invalid and touched', () => {
+      const control = new UntypedFormControl('');
+      control.setErrors({ message: 'bad' });
+      const row = new UntypedFormGroup({ Name: control });
+      expect(component.gridCellShowsError(row, 'Name')).toBe(false);
+      control.markAsTouched();
+      expect(component.gridCellShowsError(row, 'Name')).toBe(true);
+    });
+
+    it('gridErrorRowIndex should be null without a cell-tied grid error', () => {
+      expect(component.gridErrorRowIndex(field)).toBeNull();
+      array.setErrors({ message: 'no row' });
+      expect(component.gridErrorRowIndex(field)).toBeNull();
+    });
+
+    it('gridErrorRowIndex/gridCellGridError should place the error on its own row and column', () => {
+      array.setErrors(gridError);
+      expect(component.gridErrorRowIndex(field)).toBe(1);
+      expect(component.gridCellGridError(field, 1, 'StartDate')).toBe(gridError.message);
+      expect(component.gridCellGridError(field, 1, 'EndDate')).toBeNull();
+      expect(component.gridCellGridError(field, 0, 'StartDate')).toBeNull();
+    });
+
+    it('gridErrorShownOnCell should be true only while that row is expanded', () => {
+      array.setErrors(gridError);
+      expect(component.gridErrorShownOnCell(field)).toBe(false);
+      component.toggleGridRow(field, 1);
+      expect(component.gridErrorShownOnCell(field)).toBe(true);
+    });
+
+    it('gridErrorShownOnCell should always be true for a non-expandable grid with a cell error', () => {
+      const flat = createMockRenderField({ key: 'Grid1', kind: 'grid', gridExpandable: false });
+      array.setErrors(gridError);
+      expect(component.gridErrorShownOnCell(flat)).toBe(true);
+    });
+  });
+
+  describe('gridCellFilterParameter', () => {
+    const versionKey = { key: 'Version', isTerm: true } as any;
+    const row = new UntypedFormGroup({ Dictionary: new UntypedFormControl({ OID: 42, Name: 'DRG' }) });
+
+    it("should send the row's own Dictionary OID for Version Items' Version column", () => {
+      const field = createMockRenderField({ structuredKey: 'VersionItems' });
+      expect(component.gridCellFilterParameter(field, row, versionKey)).toBe('42');
+    });
+
+    it('should be null for any other grid or column', () => {
+      expect(component.gridCellFilterParameter(createMockRenderField({ structuredKey: 'BaseRate' }), row, versionKey)).toBeNull();
+      const field = createMockRenderField({ structuredKey: 'VersionItems' });
+      expect(component.gridCellFilterParameter(field, row, { key: 'StartDate' } as any)).toBeNull();
+    });
+
+    it('should be null when the row has no Dictionary yet', () => {
+      const field = createMockRenderField({ structuredKey: 'VersionItems' });
+      const blank = new UntypedFormGroup({ Dictionary: new UntypedFormControl(null) });
+      expect(component.gridCellFilterParameter(field, blank, versionKey)).toBeNull();
+    });
+  });
+
+  describe('toggleGridRow touched state', () => {
+    it('should mark a row touched when it is collapsed, not when it is expanded', () => {
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid', gridExpandable: true });
+      const cell = new UntypedFormControl('');
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+
+      component.toggleGridRow(field, 0);
+      expect(cell.touched).toBe(false);
+      component.toggleGridRow(field, 0);
+      expect(cell.touched).toBe(true);
+    });
+  });
+
+  describe('addGridRow for Payer Base Rate', () => {
+    let field: DictMaintRenderField;
+    let array: UntypedFormArray;
+    let onHide: Subject<unknown>;
+    let modalRef: { onHide: Subject<unknown>; content: { selectedData?: unknown[] } };
+
+    beforeEach(() => {
+      field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [
+          { key: 'Facility', isTerm: true, lookupDictionary: 'Facility_501' as any },
+          { key: 'BaseRate', isTerm: false, kind: 'numeric' },
+        ],
+      });
+      array = new UntypedFormArray([]);
+      component.theForm = new UntypedFormGroup({ BaseRateGrid: array });
+      fixture.componentRef.setInput('renderFields', [field]);
+      onHide = new Subject();
+      modalRef = { onHide, content: {} };
+      modalServiceSpy.show.and.returnValue(modalRef as any);
+    });
+
+    it('should open the Facility lookup in multi-select mode', () => {
+      component.addGridRow(field);
+      expect(modalServiceSpy.show).toHaveBeenCalled();
+      const options = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      expect(options.initialState.selectionMode).toBe('multiple');
+      expect(array.length).toBe(0);
+    });
+
+    it('should add one row per facility picked', () => {
+      component.addGridRow(field);
+      modalRef.content.selectedData = [
+        { OID: 1, Name: 'Alpha' },
+        { OID: 2, Name: 'Beta' },
+      ];
+      onHide.next(null);
+
+      expect(array.length).toBe(2);
+      expect(array.at(0).get('Facility')?.value).toEqual(jasmine.objectContaining({ OID: 1 }));
+      expect(array.at(1).get('Facility')?.value).toEqual(jasmine.objectContaining({ OID: 2 }));
+      expect(array.dirty).toBe(true);
+    });
+
+    it('should still add one blank row when nothing is picked', () => {
+      component.addGridRow(field);
+      onHide.next(null);
+      expect(array.length).toBe(1);
+    });
+
+    it('should fall back to a plain row when the Facility column has no dictionary', () => {
+      field = { ...field, gridItemKeys: [{ key: 'BaseRate', isTerm: false, kind: 'numeric' }] };
+      component.addGridRow(field);
+      expect(modalServiceSpy.show).not.toHaveBeenCalled();
+      expect(array.length).toBe(1);
+    });
+  });
+
+  describe('Display Current Base Rates', () => {
+    let field: DictMaintRenderField;
+    let array: UntypedFormArray;
+    const rowEnding = (EndDate: string) =>
+      new UntypedFormGroup({ StartDate: new UntypedFormControl(''), EndDate: new UntypedFormControl(EndDate) });
+
+    beforeEach(() => {
+      field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [
+          { key: 'StartDate', isTerm: false, kind: 'date' },
+          { key: 'EndDate', isTerm: false, kind: 'date' },
+        ],
+      });
+      array = new UntypedFormArray([rowEnding('01/01/2000'), rowEnding(''), rowEnding('12/31/2999')]);
+      component.theForm = new UntypedFormGroup({ BaseRateGrid: array });
+    });
+
+    it('should keep its checkbox control off the form and reuse it per field', () => {
+      const control = component.displayCurrentControl(field);
+      expect(control.value).toBe(false);
+      expect(component.displayCurrentControl(field)).toBe(control);
+      expect(Object.keys(component.theForm.controls)).toEqual(['BaseRateGrid']);
+    });
+
+    it('should stop refreshing the view once the component is destroyed', () => {
+      const markForCheck = spyOn((component as any).cdr, 'markForCheck');
+      const control = component.displayCurrentControl(field);
+      control.setValue(true);
+      expect(markForCheck).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      control.setValue(false);
+      expect(markForCheck).toHaveBeenCalledTimes(1);
+    });
+
+    it('should hide nothing while unchecked', () => {
+      expect(array.controls.map((row) => component.isGridRowHidden(field, row))).toEqual([false, false, false]);
+    });
+
+    it('should hide only rows whose End Date has passed while checked', () => {
+      component.displayCurrentControl(field).setValue(true);
+      expect(component.isDisplayCurrent(field)).toBe(true);
+      expect(array.controls.map((row) => component.isGridRowHidden(field, row))).toEqual([true, false, false]);
+    });
+
+    it('should hide nothing while the grid is invalid', () => {
+      component.displayCurrentControl(field).setValue(true);
+      array.setErrors({ message: 'bad' });
+      expect(array.controls.map((row) => component.isGridRowHidden(field, row))).toEqual([false, false, false]);
+    });
+  });
+
+  describe('onGridDateChange', () => {
+    const startKey = { key: 'StartDate', isTerm: false, kind: 'date' } as any;
+    const dictA = { OID: 1, Name: 'A' };
+    const dictB = { OID: 2, Name: 'B' };
+    const versionRow = (Dictionary: unknown, StartDate = '', EndDate = '') =>
+      new UntypedFormGroup({
+        Dictionary: new UntypedFormControl(Dictionary),
+        StartDate: new UntypedFormControl(StartDate),
+        EndDate: new UntypedFormControl(EndDate),
+      });
+    let field: DictMaintRenderField;
+
+    beforeEach(() => {
+      field = createMockRenderField({ key: 'VersionGrid', kind: 'grid', structuredKey: 'VersionItems' });
+    });
+
+    const setUp = (rows: UntypedFormGroup[]): UntypedFormArray => {
+      const array = new UntypedFormArray(rows);
+      component.theForm = new UntypedFormGroup({ VersionGrid: array });
+      return array;
+    };
+
+    const enterStart = (array: UntypedFormArray, index: number, value: string): void => {
+      const start = array.at(index).get('StartDate')!;
+      start.setValue(value);
+      start.markAsDirty();
+      component.onGridDateChange(field, index, startKey);
+    };
+
+    it("should fill the previous same-dictionary version's blank End Date with the day before", () => {
+      const array = setUp([versionRow(dictA), versionRow(dictB), versionRow(dictA)]);
+      enterStart(array, 2, '01/01/2024');
+      expect(array.at(0).get('EndDate')?.value).toBe('12/31/2023');
+      expect(array.at(1).get('EndDate')?.value).toBe('');
+    });
+
+    it('should leave an End Date that is already filled in', () => {
+      const array = setUp([versionRow(dictA, '', '06/30/2023'), versionRow(dictA)]);
+      enterStart(array, 1, '01/01/2024');
+      expect(array.at(0).get('EndDate')?.value).toBe('06/30/2023');
+    });
+
+    it('should ignore a Start Date that was not edited by the user', () => {
+      const array = setUp([versionRow(dictA), versionRow(dictA, '01/01/2024')]);
+      component.onGridDateChange(field, 1, startKey);
+      expect(array.at(0).get('EndDate')?.value).toBe('');
+    });
+
+    it('should ignore other grids and other columns', () => {
+      const array = setUp([versionRow(dictA), versionRow(dictA)]);
+      array.at(1).get('StartDate')!.setValue('01/01/2024');
+      array.at(1).get('StartDate')!.markAsDirty();
+      component.onGridDateChange(createMockRenderField({ key: 'VersionGrid', structuredKey: 'BaseRate' }), 1, startKey);
+      component.onGridDateChange(field, 1, { key: 'EndDate' } as any);
+      expect(array.at(0).get('EndDate')?.value).toBe('');
     });
   });
 });

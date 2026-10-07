@@ -1700,6 +1700,42 @@ describe('DictionaryMaintenanceComponent', () => {
       expect(component.sidebarSaveDisabled).toBe(false);
     });
 
+    describe('sidebarSaveDisabled with an invalid panel form', () => {
+      let invalidForm: UntypedFormGroup;
+
+      beforeEach(() => {
+        component.isVersioned = false;
+        component.sidebarLoading = false;
+        component.sidebarTerm = { oid: 0, description: 'Name', code: 'CODE', isActive: true };
+        (component as any).codeVerificationPending = false;
+        invalidForm = new UntypedFormGroup({ required: new UntypedFormControl('', Validators.required) });
+        component.sidebarFields = { form: invalidForm, renderFields: [] } as any;
+      });
+
+      it('should be true for a non-Payer dictionary', () => {
+        component.dictDefn = createMockDictDefn({ DictNum: 'Agency_513' as any });
+        expect(component.sidebarSaveDisabled).toBe(true);
+      });
+
+      it('should stay enabled for Payer until a save of that form is refused', () => {
+        component.dictDefn = createMockDictDefn({ DictNum: 'Payer_31' as any });
+        expect(component.sidebarSaveDisabled).toBe(false);
+
+        (component as any).sidebarSaveRejectedForm = invalidForm;
+        expect(component.sidebarSaveDisabled).toBe(true);
+      });
+
+      it('should re-enable for Payer once a different (new term) form is loaded', () => {
+        component.dictDefn = createMockDictDefn({ DictNum: 'Payer_31' as any });
+        (component as any).sidebarSaveRejectedForm = invalidForm;
+        component.sidebarFields = {
+          form: new UntypedFormGroup({ required: new UntypedFormControl('', Validators.required) }),
+          renderFields: [],
+        } as any;
+        expect(component.sidebarSaveDisabled).toBe(false);
+      });
+    });
+
     it('hasSidebarMultiRowError should return false without sidebar fields', () => {
       component.sidebarFields = null;
       expect((component as any).hasSidebarMultiRowError()).toBe(false);
@@ -2115,6 +2151,7 @@ describe('DictionaryMaintenanceComponent', () => {
         'error'
       );
       expect(dictionaryServiceSpy.saveDictionaryEntry).not.toHaveBeenCalled();
+      expect((component as any).sidebarSaveRejectedForm).toBe(form);
     });
 
     it('should do nothing when the marked values are blank', () => {
