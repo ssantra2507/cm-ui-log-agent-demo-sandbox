@@ -369,8 +369,11 @@ export class LogicBlockComponent implements OnChanges {
 
   /** Inline validation message for a value control (e.g. the TIME editor's `invalidTime` → "Invalid time"),
    * mirroring the CCM general tab's `validationError` (`general-tab.component.ts:65`). */
-  public validationError(field: AbstractControl | null): string | boolean {
-    return field ? Utilities.validationError(field) : '';
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
   }
 
   /** Maps a condition-field domain to `{ key, text }` picker options (legacy `dicCondField`). */

@@ -122,8 +122,11 @@ export class LogicGroupComponent {
   }
 
   /** Message for a control's first error (e.g. `GroupName`'s `invalidCacheCharacters`), same as logic-block. */
-  public validationError(field: AbstractControl | null): string | boolean {
-    return field ? Utilities.validationError(field) : '';
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
   }
 
   /** Read-only header summary: `n conditions`. */

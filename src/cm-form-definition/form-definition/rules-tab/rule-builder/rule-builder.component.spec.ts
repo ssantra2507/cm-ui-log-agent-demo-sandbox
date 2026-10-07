@@ -1290,6 +1290,30 @@ describe('RuleBuilderComponent', () => {
       expect(container.classList).toContain('cm-fd-logic-container--clickable');
     });
 
+    it('should centre the add buttons under the start message while the rule has no conditions', () => {
+      component.mode = 'edit';
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ conditions: [] });
+      fixture.detectChanges();
+
+      const start = fixture.nativeElement.querySelector('.cm-fd-start');
+      expect(start).toBeTruthy();
+      expect(start.textContent).toContain('Start building your rule.');
+      expect(start.querySelector('[data-testid="' + component.testIds['addGroupingBtn'] + '"]')).toBeTruthy();
+      expect(start.querySelector('[data-testid="' + component.testIds['addConditionBtn'] + '"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-adders')).toBeNull();
+    });
+
+    it('should move the add buttons to the top-right bar once a condition exists', () => {
+      component.mode = 'edit';
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.cm-fd-start')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-adders')).toBeTruthy();
+    });
+
     it('should not add clickable class in edit mode', () => {
       component.mode = 'edit';
       // A condition so the logic block renders in Edit (an empty rule shows only the add buttons).
