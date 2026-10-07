@@ -7,9 +7,11 @@ import {
   EventEmitter,
   inject,
   Input,
+  OnChanges,
   OnInit,
   Output,
   signal,
+  SimpleChanges,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
@@ -43,6 +45,7 @@ import {
   confirmMergeMessage,
   CONFIRM_MERGE_HEADER,
   FIELD_DIFFERS_LEGEND,
+  LOCK_CONTENTION_MODAL_SUFFIX,
   NO_PENDING_REQUESTS_MESSAGE,
   NO_SUSPECTED_DUPLICATES_MESSAGE,
   PROCESS_FAILED_MESSAGE,
@@ -54,6 +57,7 @@ import {
   queuedMergeMessage,
   QUEUED_REMOVE_MESSAGE,
   REQUEST_ALREADY_QUEUED_MESSAGE,
+  SUSPECT_DUPLICATE_LOCKED_TITLE,
   SUSPECT_DUPLICATE_TITLE,
   VIEW_NO_PERMISSION_MESSAGE,
   VIEW_UNRESOLVED_MESSAGE,
@@ -143,17 +147,41 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
  * returns `LockID`/`LockMessage`), the same shape as Move Encounter's record lock and *not* the
  * session-keyed `PatMergeLock` the merge/delete tabs share. Two consequences:
  *
- * - Contention is **announced** (`sympl-message-bar`) and the queue renders nothing behind it, matching
- *   legacy's refuse-the-whole-load behaviour. Never `setInquiryMode` — there is no inquiry code for this
- *   family to fall back to (CF-024).
+ * - Contention is **announced** (`sympl-message-bar`, matching the Merge Encounter sibling's own
+ *   `refusalMessage` bar shape) alongside the normal layout, not instead of it — see D-12 below. Never
+ *   `setInquiryMode` — there is no inquiry code for this family to fall back to.
  * - Unlike `EncMoveSet`, the commit does **not** consume the lock, so it is released on *every* exit
  *   path including a successful commit, plus every re-filter (which replaces the id) and tab-switch-away
  *   and page teardown (both of which the shell handles).
+ *
+ * **D-12, confirmed.** Legacy never lets the reviewer reach this screen at all while another session
+ * holds it — `GetFormInstance` refuses the whole navigation. The web app's shell has already routed the
+ * reviewer *into* the tab by the time the lock response comes back, so there is no equivalent "stay on
+ * the previous screen" to fall back to — instead this tab lands on itself with the lock message
+ * announced and the two-card shell showing dashed/empty placeholders (`hasPair()` is false, so every
+ * per-pair action is disabled) rather than CF-024's original "render nothing behind the message". The
+ * reviewer sees the module they tried to open, just not usable yet.
  *
  * ## Read-only
  *
  * Comes from a single source, never from a second function code (there is no `SDUPI`): the shell's
  * inquiry flag.
+ *
+ * ## Lazy load on first activation
+ *
+ * Every sibling tab in this shell is mounted eagerly at page load (`patient-data-management.component.html`
+ * gates each one on `isTabRendered` — function-code access — never on which tab is actually selected), so
+ * an unconditional `ngOnInit` fetch here was firing the queue GET (and the lock-contention modal with it)
+ * the moment the page opened, regardless of whether the reviewer ever clicked this tab. `isActive` is the
+ * fix: the shell binds it to `isTabActive(TabId.SuspectDuplicate)`, and {@link ensureLoaded} — called from
+ * both `ngOnInit` (covers landing directly on this tab, including a pill restore) and `ngOnChanges` (covers
+ * switching to it later) — runs the real load exactly once per component lifetime, guarded by
+ * {@link hasLoadedOnce}. Because this shell never destroys/recreates the tab on switch (confirmed above),
+ * that one in-memory flag is enough: switching tabs or modules and back never re-fires the GET, and
+ * everything already in the signals (queue, pending requests, filter, lock state) simply stays as it was
+ * — the same "component instance survives, so its state does too" guarantee every sibling relies on,
+ * just without their own extra per-field persistence work since nothing here needs to survive a full page
+ * teardown except what {@link currentState}/{@link applyState} already round-trip.
  */
 @Component({
   selector: 'cm-suspect-duplicate-tab',
@@ -164,7 +192,7 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
   imports: [CommonModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDuplicateState> implements OnInit {
+export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDuplicateState> implements OnInit, OnChanges {
   readonly testIds = SuspectDuplicateTestIds;
   readonly differsLegend = FIELD_DIFFERS_LEGEND;
 
@@ -176,6 +204,12 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
 
   /** The shell's open access-log entry id for this tab, amended by the post-commit Modify entry. */
   @Input() accessLogID = 0;
+
+  /**
+   * Whether this tab is the one currently selected in the shell's `sympl-tabs`. Drives the lazy
+   * first-load — see the class doc's "Lazy load on first activation" section.
+   */
+  @Input() isActive = false;
 
   /** Every state mutation, so the shell can persist it into the pill. */
   @Output() stateChange = new EventEmitter<SuspectDuplicateState>();
@@ -251,6 +285,17 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   /** In-flight flags, so a double-click cannot double-submit an irreversible write. */
   readonly loading = signal(false);
   readonly processing = signal(false);
+
+  /** Guards {@link ensureLoaded} — the tab's one real network load, exactly once per component lifetime. */
+  private hasLoadedOnce = false;
+
+  /**
+   * Guards {@link showLockContentionModal} — the one-time popup, not the persistent banner (which stays
+   * reactive to `lockMessage()` for as long as the refusal does). "Only one time in one active session"
+   * means once per component lifetime, same scope as {@link hasLoadedOnce}: a re-filter attempted while
+   * still locked updates the banner again but does not re-open the popup.
+   */
+  private hasShownLockContentionModal = false;
 
   // ── The request queue ──────────────────────────────────────────────────────────────────────────
 
@@ -471,21 +516,53 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   }
 
   override ngOnInit(): void {
+    // Restoring the non-network part of the pill's state (facility picks, pending queue) is cheap and
+    // synchronous, so it happens unconditionally — only the two network calls below wait on
+    // `isActive`. Without this split, switching to this tab later would restore state that was already
+    // stale by the time the reviewer actually looked at it.
     if (this.restoredState) {
-      // Synchronous: sets `facilityOIDs()` before `loadFacilityOptions`'s async response arrives, so its
-      // own checked-state derivation (below) has something to check against.
       this.applyState(this.restoredState);
-      this.loadFacilityOptions();
       this.emitState();
+    }
+
+    if (this.isActive) {
+      this.ensureLoaded();
+    }
+  }
+
+  /** `isActive` arriving (or changing) after construction — e.g. the reviewer switches to this tab later. */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.isActive && this.isActive) {
+      this.ensureLoaded();
+    }
+  }
+
+  /**
+   * Runs the tab's one real network load — exactly once per component lifetime (the shell never
+   * destroys/recreates this component on tab switch, so one in-memory flag is sufficient; see the class
+   * doc's "Lazy load on first activation"). Safe to call from both `ngOnInit` and `ngOnChanges`, in
+   * whichever order Angular's own input-then-lifecycle sequencing happens to invoke them, since the
+   * second caller is always a no-op once the first has run.
+   */
+  private ensureLoaded(): void {
+    if (this.hasLoadedOnce) {
+      return;
+    }
+    this.hasLoadedOnce = true;
+
+    // The facility list is only useful once the queue itself is actually usable — if the FIRST load
+    // comes back locked, the filter is disabled anyway (see the template), so there is no point
+    // spending a round trip on it. `loadQueue`'s own `next` handler only fires it once it knows the
+    // answer, instead of firing it unconditionally in parallel the way this used to.
+    if (this.restoredState) {
       // The pair itself is never persisted (two patients' SSNs would land in session storage — see
       // `SuspectDuplicateState`), so a restore has to re-read it. This also re-takes the queue lock,
       // which is correct: teardown released the previous one.
-      this.loadQueue(this.restoredState.anchorPatientName, this.restoredState.selectedPatTPOOID);
+      this.loadQueue(this.restoredState.anchorPatientName, this.restoredState.selectedPatTPOOID, true);
       return;
     }
 
-    this.loadFacilityOptions();
-    this.loadQueue();
+    this.loadQueue('', 0, true);
   }
 
   // ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -497,8 +574,11 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
    *
    * @param restoreAnchorName when restoring a pill, the patient to page back to
    * @param restoreAnchorTPOOID that patient's queue position
+   * @param loadFacilityOptionsIfUnlocked true only from {@link ensureLoaded}'s own first call — fetches
+   * the facility checkbox list right after this response, but only when the queue actually came back
+   * usable. A re-filter (`applyFacilityFilter`) never passes this: the list is already loaded by then.
    */
-  private loadQueue(restoreAnchorName = '', restoreAnchorTPOOID = 0): void {
+  private loadQueue(restoreAnchorName = '', restoreAnchorTPOOID = 0, loadFacilityOptionsIfUnlocked = false): void {
     // Every load re-takes the lock and returns a NEW id, so the previous one must go or it is orphaned
     // for the rest of the session — locking out the next reviewer and the legacy WinForms client, which
     // contends over the same globref.
@@ -510,6 +590,10 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       next: (payload) => {
         this.loading.set(false);
         this.applyQueuePayload(payload);
+
+        if (loadFacilityOptionsIfUnlocked && !this.lockMessage()) {
+          this.loadFacilityOptions();
+        }
 
         // Restoring mid-queue: the load always lands on patient 1, so page back to where the reviewer
         // was. Guarded on actually having moved, so a restore at position 1 makes no extra round trip.
@@ -547,10 +631,33 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       // Refused: legacy shows the message and renders no data at all. Clearing the pair is what keeps a
       // previously-loaded queue from sitting behind the contention bar looking actionable.
       this.queue.set(null);
+      // One-time modal + persistent banner, matching Move Encounter / Change Encounter Facility's own
+      // `showLockContentionModal` convention (D-12) — the banner (template, gated on `lockMessage()`)
+      // stays up for as long as the refusal does and updates on every attempt, but the popup itself is
+      // guarded to once per session (`hasShownLockContentionModal`): a re-filter attempted while still
+      // locked refreshes the banner without re-interrupting the reviewer with the same popup again.
+      this.showLockContentionModal(lockMessage);
       return;
     }
 
     this.applyPatient(payload);
+  }
+
+  /**
+   * The one-time "queue is locked" popup. Single `Continue` button (primary, closes) — not the
+   * Cancel/Open-as-Read-Only pair `Navigation.showRecordIsLockedMessage` offers elsewhere, because this
+   * screen has no inquiry code to relaunch under (same reasoning the two sibling tabs' own doc comments
+   * give). `MessageIcon.warning`, not `.error` — this is contention, not a validation failure.
+   */
+  private showLockContentionModal(lockMessage: string): void {
+    if (this.hasShownLockContentionModal) {
+      return;
+    }
+    this.hasShownLockContentionModal = true;
+
+    this.openMessage(SUSPECT_DUPLICATE_LOCKED_TITLE, `${lockMessage} ${LOCK_CONTENTION_MODAL_SUFFIX}`, MessageIcon.warning, [
+      { text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]);
   }
 
   /**

@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
 
 import { AccessLogAction } from 'projects/cm-midas-api';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
@@ -161,6 +162,18 @@ describe('SuspectDuplicateTabComponent', () => {
     mockBsModalService.onHide.next();
   }
 
+  /**
+   * Resets `ensureLoaded`'s one-time guard and re-runs `ngOnInit` — simulates "this component sees a
+   * different server response", which in real usage never happens via a second `ngOnInit` (Angular only
+   * calls it once per instance; a second real load goes through `ngOnChanges`/`isActive`, already
+   * covered by the LAZY LOAD ON ACTIVATION suite). This is purely a test convenience for asserting how a
+   * given response shape is handled, without constructing a brand new fixture per case.
+   */
+  function reload(): void {
+    (component as unknown as { hasLoadedOnce: boolean }).hasLoadedOnce = false;
+    component.ngOnInit();
+  }
+
   beforeEach(async () => {
     mockSuspectDuplicate.getQueue.calls.reset();
     mockSuspectDuplicate.getQueue.and.returnValue(of(basePatient));
@@ -210,6 +223,10 @@ describe('SuspectDuplicateTabComponent', () => {
 
     fixture = TestBed.createComponent(SuspectDuplicateTabComponent);
     component = fixture.componentInstance;
+    // Active by default — every test below is exercising queue/lock/paging/etc. behaviour that
+    // presupposes the tab has already loaded. The "LAZY LOAD ON ACTIVATION" suite below is the one place
+    // that deliberately overrides this back to `false` to test the gating itself.
+    component.isActive = true;
   });
 
   it('should be created', () => {
@@ -272,6 +289,55 @@ describe('SuspectDuplicateTabComponent', () => {
       expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledWith([]);
     });
 
+    it('should NOT call the facility dictionary when the initial load comes back locked', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: 'Locked by SMITHJ.' } as SuspectDuplicate)
+      );
+
+      component.ngOnInit();
+
+      expect(mockSuspectDuplicate.getQueue).toHaveBeenCalled();
+      expect(mockDictionaryService.getDictionary).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call the facility dictionary when the initial load errors', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(throwError(() => new Error('network')));
+
+      component.ngOnInit();
+
+      expect(mockDictionaryService.getDictionary).not.toHaveBeenCalled();
+    });
+
+    it('should still call the facility dictionary on a restored pill whose re-load comes back unlocked', () => {
+      component.restoredState = { ...emptySuspectDuplicateState(), facilityOIDs: [1], facilityNames: ['Memorial Hospital'] };
+
+      component.ngOnInit();
+
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalled();
+    });
+
+    it('should NOT call the facility dictionary on a restored pill whose re-load comes back locked', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: 'Locked by SMITHJ.' } as SuspectDuplicate)
+      );
+      component.restoredState = { ...emptySuspectDuplicateState(), facilityOIDs: [1], facilityNames: ['Memorial Hospital'] };
+
+      component.ngOnInit();
+
+      expect(mockDictionaryService.getDictionary).not.toHaveBeenCalled();
+    });
+
+    it('a re-filter (applyFacilityFilter) should never re-call the facility dictionary, locked or not', () => {
+      component.ngOnInit();
+      mockDictionaryService.getDictionary.calls.reset();
+
+      component.toggleFacilityFilterPopup();
+      component.onFacilityCheckChange(1);
+      component.applyFacilityFilter();
+
+      expect(mockDictionaryService.getDictionary).not.toHaveBeenCalled();
+    });
+
     it('should populate the queue signals from a successful load', () => {
       component.ngOnInit();
 
@@ -301,6 +367,42 @@ describe('SuspectDuplicateTabComponent', () => {
       expect(component.queue()).toBeNull();
       expect(component.lockMessage()).toBe('Locked by SMITHJ.');
       expect(component.hasPair()).toBeFalse();
+    });
+
+    it('should raise a one-time lock-contention modal (D-12), matching Move Encounter/Change Encounter Facility', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ ...basePatient, LockMessage: 'Locked by SMITHJ.', LockID: 0 } as SuspectDuplicate)
+      );
+
+      component.ngOnInit();
+
+      expect(lastMessageArgs().title).toBe('Suspected Duplicate Queue In Use');
+      expect(lastMessageArgs().message).toBe(
+        'Locked by SMITHJ. Every action on this screen is disabled until the queue becomes available.'
+      );
+      expect(lastMessageArgs().icon).toBe(MessageIcon.warning);
+    });
+
+    it('should NOT raise the modal again on a later re-filter while still locked — once per session', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ ...basePatient, LockMessage: 'Locked by SMITHJ.', LockID: 0 } as SuspectDuplicate)
+      );
+      component.ngOnInit();
+      mockBsModalService.show.calls.reset();
+
+      component.toggleFacilityFilterPopup();
+      component.onFacilityCheckChange(1);
+      component.applyFacilityFilter();
+
+      // The banner (lockMessage()) still updates — only the one-time popup is suppressed on repeat.
+      expect(component.lockMessage()).toBe('Locked by SMITHJ.');
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should NOT raise the lock-contention modal on a successful (unlocked) load', () => {
+      component.ngOnInit();
+
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
     });
 
     it('should treat NumberOfPatients 0 as a successful empty queue, not an error', () => {
@@ -418,6 +520,73 @@ describe('SuspectDuplicateTabComponent', () => {
     });
   });
 
+  describe('LAZY LOAD ON ACTIVATION', () => {
+    it('should NOT call the queue or facility-list APIs while isActive is false at construction', () => {
+      component.isActive = false;
+
+      component.ngOnInit();
+
+      expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
+      expect(mockDictionaryService.getDictionary).not.toHaveBeenCalled();
+    });
+
+    it('should still restore the non-network pill state (facility picks, pending queue) while inactive', () => {
+      component.isActive = false;
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        pendingMerge: [{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }],
+      };
+
+      component.ngOnInit();
+
+      expect(component.pendingMerge()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+      expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
+    });
+
+    it('should load exactly once when isActive flips to true via ngOnChanges', () => {
+      component.isActive = false;
+      component.ngOnInit();
+      mockSuspectDuplicate.getQueue.calls.reset();
+      mockDictionaryService.getDictionary.calls.reset();
+
+      component.isActive = true;
+      component.ngOnChanges({ isActive: { currentValue: true, previousValue: false, firstChange: false, isFirstChange: () => false } });
+
+      expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledTimes(1);
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not reload on a second activation — same component instance, once per lifetime', () => {
+      component.isActive = false;
+      component.ngOnInit();
+      component.isActive = true;
+      component.ngOnChanges({ isActive: { currentValue: true, previousValue: false, firstChange: false, isFirstChange: () => false } });
+      mockSuspectDuplicate.getQueue.calls.reset();
+
+      // Switch away and back — ngOnChanges fires again (Angular calls it on every input change,
+      // including a no-op true→true), but `hasLoadedOnce` must still block a second GET.
+      component.ngOnChanges({ isActive: { currentValue: true, previousValue: true, firstChange: false, isFirstChange: () => false } });
+
+      expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
+    });
+
+    it('should load immediately from ngOnInit when isActive is already true at construction (landing directly on this tab)', () => {
+      component.isActive = true;
+
+      component.ngOnInit();
+
+      expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledTimes(1);
+    });
+
+    it('ngOnChanges should ignore an unrelated input change', () => {
+      component.isActive = false;
+
+      component.ngOnChanges({ accessLogID: { currentValue: 5, previousValue: 0, firstChange: false, isFirstChange: () => false } });
+
+      expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
+    });
+  });
+
   describe('FACILITY FILTER PANEL', () => {
     beforeEach(() => component.ngOnInit());
 
@@ -433,7 +602,7 @@ describe('SuspectDuplicateTabComponent', () => {
         of({ Results: { Dict: [{ OID: 9, Name: 'Fallback Facility' }] } })
       );
 
-      component.ngOnInit();
+      reload();
 
       expect(component.facilityOptions()).toEqual([{ OID: 9, Name: 'Fallback Facility', checked: false }]);
     });
@@ -546,7 +715,7 @@ describe('SuspectDuplicateTabComponent', () => {
       mockSuspectDuplicate.getQueue.and.returnValue(
         of({ ...basePatient, SelectedPatTPOOID: 3, NumberOfPatients: 3 } as SuspectDuplicate)
       );
-      component.ngOnInit();
+      reload();
 
       expect(component.canGoNextPatient()).toBeFalse();
     });
@@ -565,7 +734,7 @@ describe('SuspectDuplicateTabComponent', () => {
 
     it('previousPatient should navigate backward when enabled', () => {
       mockSuspectDuplicate.getQueue.and.returnValue(of({ ...basePatient, SelectedPatTPOOID: 2 } as SuspectDuplicate));
-      component.ngOnInit();
+      reload();
 
       component.previousPatient();
 
@@ -709,7 +878,7 @@ describe('SuspectDuplicateTabComponent', () => {
 
     it('should do nothing without a loaded pair', () => {
       mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
-      component.ngOnInit();
+      reload();
       mockBsModalService.show.calls.reset();
 
       component.queueMergeKeepingPatient();
@@ -931,7 +1100,7 @@ describe('SuspectDuplicateTabComponent', () => {
 
     it('should do nothing without a loaded pair', () => {
       mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
-      component.ngOnInit();
+      reload();
 
       component.openPatientInExplorer();
 
@@ -948,6 +1117,7 @@ describe('SuspectDuplicateTabComponent', () => {
       mockAuthenticationService.getSubLevelSecurityLevelForFunction.and.returnValue(-1);
       const freshFixture = TestBed.createComponent(SuspectDuplicateTabComponent);
       const freshComponent = freshFixture.componentInstance;
+      freshComponent.isActive = true;
       freshComponent.ngOnInit();
 
       freshComponent.openPatientInExplorer();
@@ -1155,7 +1325,7 @@ describe('SuspectDuplicateTabComponent', () => {
       expect(component.patientCardTitle()).toBe('Patient #1');
 
       mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
-      component.ngOnInit();
+      reload();
       expect(component.patientCardTitle()).toBe('Patient #-');
     });
 
@@ -1164,7 +1334,7 @@ describe('SuspectDuplicateTabComponent', () => {
       expect(component.duplicateCardTitle()).toBe('Suspected Duplicate 1 of 1');
 
       mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
-      component.ngOnInit();
+      reload();
       expect(component.duplicateCardTitle()).toBe('Suspected Duplicate - of -');
     });
 

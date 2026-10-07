@@ -9,8 +9,16 @@
 /** Modal/message title. The app's own convention, replacing legacy's bare `"Midas"` MessageBox caption. */
 export const SUSPECT_DUPLICATE_TITLE = 'Suspected Duplicate';
 
-/** Title for the queue-lock refusal. */
+/** Title for the queue-lock refusal — the one-time modal AND the persistent banner share this title. */
 export const SUSPECT_DUPLICATE_LOCKED_TITLE = 'Suspected Duplicate Queue In Use';
+
+/**
+ * Suffix appended to the server's own lock message in the one-time modal, matching Move Encounter /
+ * Change Encounter Facility's own `showLockContentionModal` convention exactly (their suffix names the
+ * one escape hatch each of those panels has — "disabled except Cancel"). This screen has no equivalent
+ * panel to back out of; the queue itself is simply unusable until the lock clears.
+ */
+export const LOCK_CONTENTION_MODAL_SUFFIX = 'Every action on this screen is disabled until the queue becomes available.';
 
 /**
  * Verbatim — `SuspectDuplicate.vb:581`, shown with an Information icon when
