@@ -308,47 +308,6 @@
   color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
-/* ── The standing queued-decision banner — legacy's `lblReqs` ─────────────────── */
-
-/*
- * Legacy colours this label red for a queued merge and blue for a queued removal, and the distinction
- * carries real meaning (one destroys a record, the other only drops a pair from the queue), so it is
- * reproduced — but through Alloy status tokens rather than legacy's raw `Color.Red`/`Color.Blue`, and
- * with the text itself still carrying the whole message so the colour is never the only signal.
- */
-.queued-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  flex: 0 0 auto;
-  padding: 0.5rem 0.75rem;
-  margin-bottom: 1rem;
-  border-radius: 0.25rem;
-  border: 1px solid transparent;
-  font-size: 0.8125rem;
-  font-weight: 700;
-
-  &--merge {
-    color: var(--alloy-alias-color-status-critical-strong, #c0392b);
-    background-color: var(--alloy-alias-color-status-critical-subtle, #fdf2f2);
-    border-color: var(--alloy-alias-color-status-critical-default, #d9534f);
-  }
-
-  &--remove {
-    color: var(--alloy-alias-color-status-info-strong, #1f5f8b);
-    background-color: var(--alloy-alias-color-status-info-subtle, #eef5fb);
-    border-color: var(--alloy-alias-color-status-info-default, #4a90c2);
-  }
-}
-
-.queued-banner-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ── The two comparison cards ─────────────────────────────────────────────────── */
 
 /*
@@ -496,6 +455,48 @@
   gap: 1rem;
   margin-top: 0.25rem;
   flex-wrap: wrap;
+}
+
+/*
+ * Replaces the old shared `.queued-banner` above both cards (new per-side "Change" requirement):
+ * each card now carries its own queued-decision badge + reset action, so the status/undo live right
+ * next to the action it reverses instead of in a strip neither card owns.
+ *
+ * Colours and wording follow the MCM-AWS-Proto-2026-06 UX prototype's own two pills exactly (per
+ * explicit confirmation, overriding the richer legacy "from X to Y" wording this screen's banner
+ * used to show): a queued merge is `text-primary`/`background-primary-subtle` (the prototype's own
+ * `#2D7D8E`/`#e6f4f6`, mapped to this codebase's nearest Alloy tokens rather than hard-coded), and a
+ * queued "Mark as Different" is `text-subtle`/`background-subtle` (the prototype's own neutral grey) —
+ * distinct from the destructive-merge colour since marking different only drops the pair from the
+ * queue, it does not merge/delete a record.
+ */
+.card-queued-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.card-queued-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &--merge {
+    color: #2d7d8e;
+    background-color: #e6f4f6;
+    font-size: 0.6875rem;
+  }
+
+  &--remove {
+    color: var(--alloy-alias-color-text-subtle, #627388);
+    background-color: var(--alloy-alias-color-background-subtle, #f2f6fa);
+  }
 }
 
 /* ── Shared legend below both cards (D-10) ────────────────────────────────────── */

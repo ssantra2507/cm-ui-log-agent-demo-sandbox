@@ -391,6 +391,26 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   /** True for the merge banner, so the template can colour it as legacy does. */
   readonly queuedBannerIsMerge = computed(() => !!this.queuedMergeForPatient());
 
+  /**
+   * True when the current patient's queued decision is "Merge keeping this record" on THIS
+   * (selected-patient) card — drives that card's own "Change" button, which replaces its normal
+   * action button and resets the decision via the existing `cancelQueuedRequest()`.
+   */
+  readonly hasPatientSideDecision = computed(
+    () => this.queuedMergeForPatient()?.MergeOption === SUSPECT_DUPLICATE_MERGE_OPTION.Left
+  );
+
+  /**
+   * True when the current patient's queued decision touches the duplicate card — either "Merge
+   * keeping this record" (right) or "Mark as Different", both of which only ever queue on this
+   * card — drives that card's own "Change" button.
+   */
+  readonly hasDuplicateSideDecision = computed(
+    () =>
+      this.queuedMergeForPatient()?.MergeOption === SUSPECT_DUPLICATE_MERGE_OPTION.Right ||
+      !!this.queuedRemoveForPatient()
+  );
+
   /** `SuspectedDupMPIRule`, uppercased per the design (D-10). */
   readonly matchRule = computed(() => (this.currentDuplicate()?.SuspectedDupMPIRule ?? '').toUpperCase());
 
