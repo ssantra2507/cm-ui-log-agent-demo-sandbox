@@ -45,9 +45,6 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
   /** Search filter for interface name. */
   public searchFilter: string = '';
 
-  /** In-flight flag for p-table's own loading overlay; `LoaderService` is interceptor-only. */
-  public isLoading: boolean = false;
-
   /** Emits when data has been successfully processed. Parent (FilesAndInterfacesComponent) uses this to mark DataSaved=true for access logging. */
   @Output() dataSaved = new EventEmitter<void>();
 
@@ -77,18 +74,15 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
   }
 
   private loadInterfaces(): void {
-    this.isLoading = true;
     // AB#1770867: the app-wide loading indicator (ngx-spinner / NgxSpinnerService).
     this.spinnerService?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.subSink.sink = this.systemManagerService.getPatientDataInterfaces().subscribe({
       next: (interfaces) => {
         this.interfaces = interfaces ?? [];
-        this.isLoading = false;
         this.spinnerService?.hide();
       },
       error: () => {
         this.interfaces = [];
-        this.isLoading = false;
         this.spinnerService?.hide();
       },
     });

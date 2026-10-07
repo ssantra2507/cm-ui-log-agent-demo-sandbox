@@ -46,9 +46,6 @@ describe('DictionaryDataLoadComponent', () => {
       expect(component.searchFilter).toBe('');
     });
 
-    it('should initialize with isLoading false', () => {
-      expect(component.isLoading).toBe(false);
-    });
   });
 
   describe('ngOnInit', () => {
@@ -62,7 +59,6 @@ describe('DictionaryDataLoadComponent', () => {
     it('should set dictionaries on successful load', () => {
       fixture.detectChanges();
       expect(component.dictionaries).toEqual(mockDictionaries);
-      expect(component.isLoading).toBeFalse();
     });
 
     /** ngOnInit handles null response */
@@ -70,7 +66,6 @@ describe('DictionaryDataLoadComponent', () => {
       mockSystemManagerService.getFileLoadDictionaries.and.returnValue(of(null));
       fixture.detectChanges();
       expect(component.dictionaries).toEqual([]);
-      expect(component.isLoading).toBeFalse();
     });
 
     /** ngOnInit handles error */
@@ -80,7 +75,6 @@ describe('DictionaryDataLoadComponent', () => {
       );
       fixture.detectChanges();
       expect(component.dictionaries).toEqual([]);
-      expect(component.isLoading).toBeFalse();
     });
   });
 
