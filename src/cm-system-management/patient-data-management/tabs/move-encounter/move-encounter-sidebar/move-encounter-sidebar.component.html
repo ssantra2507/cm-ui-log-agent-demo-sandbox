@@ -58,7 +58,15 @@
       <div class="panel-section-title">Encounter</div>
       @if (sourceSummary) {
       <div class="summary-date">{{ sourceSummary.date }}</div>
-      <div class="summary-line">{{ sourceSummary.typeAndFacility }}</div>
+      <div
+        class="summary-line"
+        [tooltip]="sourceSummary.typeAndFacility"
+        container="body"
+        [adaptivePosition]="false"
+        triggers="mouseenter:mouseleave"
+      >
+        {{ sourceSummary.typeAndFacility }}
+      </div>
       <!--
           A diagnosis the privacy profile hides has no text left to render, so the line is kept on the
           `diagnosisBlocked` flag instead of on the text — otherwise it would fail this `@if` and the lock

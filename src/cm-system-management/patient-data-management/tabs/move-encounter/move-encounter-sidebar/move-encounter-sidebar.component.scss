@@ -120,10 +120,19 @@
   color: var(--alloy-alias-color-text-strong, #2d4460);
 }
 
+// AB#1771383: unbroken facility names (no spaces) ran past the panel's right edge with no
+// containment. Mirrors change-encounter-facility-sidebar.component.scss's `.current-facility`
+// fix for AB#1769493 — same side-panel display pattern, same remedy.
 .summary-line {
   font-size: 0.8125rem;
   color: var(--alloy-alias-color-text-subtle, #627388);
   padding: 0.125rem 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The encounter block is followed by a rule, same as the confirmed design's `border-b` — nothing

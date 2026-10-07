@@ -216,6 +216,20 @@
     white-space: nowrap;
   }
 
+  // AB#1771383: mirrors move-encounter-tab.component.scss's identical fix — the sort icon's
+  // `float-end` had no cap on how far it could separate from its label, leaving a large,
+  // inconsistent gap on wide columns. `display: flex` on `th` was tried and reverted — it broke
+  // the sticky header entirely (anonymous flex items collapsed the header row to single
+  // characters, confirmed live). `float: none` cancels the float in place instead, keeping `th`
+  // as a normal table-cell: the icon becomes a plain inline element sized by `margin-left`,
+  // sitting a fixed small distance after the label regardless of column width.
+  th i.float-end {
+    float: none;
+    display: inline-block;
+    margin-left: 0.375rem;
+    vertical-align: middle;
+  }
+
   /*
    * Fixed header while only the body scrolls. `position: sticky` positions against the nearest
    * scrolling ancestor — `.p-datatable-wrapper` (`overflow-y: auto` above) — without needing PrimeNG's
