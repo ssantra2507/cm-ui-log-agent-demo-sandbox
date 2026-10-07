@@ -494,15 +494,16 @@ export class FormDefinitionComponent
    * and re-opened the `Study details` prompt over it. The IndexedDB restore re-seats the flag from
    * `newFormStatus` too, but asynchronously — after `ngAfterViewInit` has already prompted. The
    * session record is synchronous, so read it here, ahead of every `newPageStatus` check.
+   *
+   * No record defaults to `false`: a restored pill has already been through its first-mount prompt
+   * (a Cancel there closes the pill), so it is never a fresh Create, and the global flag can only be stale.
    */
   private restoreNewPageStatus(): void {
     if (!this.isPillRestore || !this.isNewFormSlot) {
       return;
     }
     const stored = this.getStoredData();
-    if (stored) {
-      this.openItemsService.newPageStatus = !!stored.newFormStatus;
-    }
+    this.openItemsService.newPageStatus = stored ? !!stored.newFormStatus : false;
   }
 
   assignUDFName() {

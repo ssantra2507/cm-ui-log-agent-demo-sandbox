@@ -2815,13 +2815,13 @@ describe('FormDefinitionComponent', () => {
       expect(openItemsService.newPageStatus).toBeTrue();
     });
 
-    it('should leave the flag alone when the pill has no session record', () => {
+    it('should clear a stale flag when the restored pill has no session record', () => {
       openItemsService.newPageStatus = true;
       component['isPillRestore'] = true;
       component.formOID = -1;
       spyOn(component, 'getStoredData').and.returnValue(null);
       component['restoreNewPageStatus']();
-      expect(openItemsService.newPageStatus).toBeTrue();
+      expect(openItemsService.newPageStatus).toBeFalse();
     });
 
     it('should not re-prompt Study details on a restored, already-applied pill (ngOnInit -> ngAfterViewInit)', () => {
