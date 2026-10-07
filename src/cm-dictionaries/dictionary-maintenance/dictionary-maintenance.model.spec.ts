@@ -736,6 +736,26 @@ describe('dictionary-maintenance.model', () => {
         expect(form.get('field1')?.valid).toBe(true);
       });
 
+      it('should reject an invalid URL on a text field labelled URL', () => {
+        const fields: DictMaintRenderField[] = [
+          { index: 2, key: 'field1', label: 'URL:', kind: 'text', field: { Label: 'URL' } as any, hasControl: true, options: [] },
+        ];
+        const form = buildDynamicFieldsForm(fields, validators);
+        form.get('field1')?.setValue('not-a-url');
+        expect(form.get('field1')?.hasError('invalidUrl')).toBe(true);
+        form.get('field1')?.setValue('https://example.com');
+        expect(form.get('field1')?.valid).toBe(true);
+      });
+
+      it('should not apply the URL validator to a differently labelled URL field', () => {
+        const fields: DictMaintRenderField[] = [
+          { index: 2, key: 'field1', label: 'Website/URL:', kind: 'text', field: { Label: 'Website/URL' } as any, hasControl: true, options: [] },
+        ];
+        const form = buildDynamicFieldsForm(fields, validators);
+        form.get('field1')?.setValue('not-a-url');
+        expect(form.get('field1')?.hasError('invalidUrl')).toBe(false);
+      });
+
       it('should build a lookupmulti control seeded from the field\'s existing rows', () => {
         const fields: DictMaintRenderField[] = [
           {
