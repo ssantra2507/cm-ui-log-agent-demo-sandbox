@@ -33,7 +33,6 @@ import {
   RuleBuilderMode,
   RuleMessages,
   RULE_EVENT_ON_LOAD_CHANGE,
-  RULE_EVENT_ON_SAVE,
   RULE_EVENT_OPTIONS,
   RulesTabService,
 } from 'src/cm-services/core/rules-tab.service';
@@ -644,7 +643,9 @@ export class RulesTabComponent
     // Adding a fresh rule is not a blocked situation, so clear the error surface: the new empty row must
     // NOT show its `Rule Name` required error on sight (it renders only after a block or a save attempt).
     this.blockedRowErrors = false;
-    const group = this.rulesTabService.buildNewRuleGroup(this.defaultEventTypeForNewRule());
+    // Always `On Load/Change`, whatever the existing rules use — a new rule never inherits `On Save` from
+    // the rows above it (supersedes the AB#1769602 "all On Save study" inheritance).
+    const group = this.rulesTabService.buildNewRuleGroup(RULE_EVENT_ON_LOAD_CHANGE);
     this.rulesTabService.addDuplicateNameValidator(group, this.rulesArray);
     if (key === 'AddTop') {
       this.rulesArray.insert(0, group);
@@ -670,16 +671,6 @@ export class RulesTabComponent
     this.detectChanges();
     this.syncGridSelection();
     this.scrollSelectedRowIntoView();
-  }
-
-  /** A new rule inherits `On Save` when every existing rule is `On Save` (an On Save study), otherwise the
-   * `On Load/Change` default — so the new rule's action domain matches the study it is added to
-   * (AB#1769602, confirmed decision; legacy itself leaves the cell blank). */
-  private defaultEventTypeForNewRule(): string {
-    const rules = (this.rulesArray?.controls ?? []) as FormGroup[];
-    return rules.length && rules.every((r) => r.get('EventType')?.value === RULE_EVENT_ON_SAVE)
-      ? RULE_EVENT_ON_SAVE
-      : RULE_EVENT_ON_LOAD_CHANGE;
   }
 
   public onRowMenuSelected(key: string | number, row: FormGroup): void {

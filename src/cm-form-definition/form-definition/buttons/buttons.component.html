@@ -1,55 +1,42 @@
-<div class="col d-sm-flex d-xs-none d-md-flex height1"></div>
-<div class="container-fluid pad">
-  <div class="row pt-3">
-    <div class="col-md-12">
-      <div class="float-end">
-        @if (isInquiryMode) {
-        <!--
-          No `button-pad` here: that margin is the gap *between* buttons, and `Close` is the only one in
-          inquiry mode - with it, `Close` stopped 16px short of the card's right edge, where `Save & close`
-          (which carries no `button-pad` either) sits in edit mode.
-        -->
-        <sympl-secondary-button
-          tabindex="97"
-          (click)="onCancel()"
-          size="sm"
-          text="Close"
-          icon=""
-          [attr.data-testid]="testIds.closeBtn"
-        >
-        </sympl-secondary-button>
-        } @else {
-        <sympl-tertiary-button
-          tabindex="97"
-          class="button-pad"
-          (click)="onCancel()"
-          size="sm"
-          text="Cancel"
-          icon=""
-          disabled="false"
-          [attr.data-testid]="testIds.cancelBtn"
-        >
-        </sympl-tertiary-button>
-        <sympl-secondary-button
-          tabindex="98"
-          class="button-pad"
-          (click)="onSaveCont()"
-          size="sm"
-          text="Save"
-          icon=""
-          [attr.data-testid]="testIds.saveBtn"
-        >
-        </sympl-secondary-button>
-        <sympl-primary-button
-          tabindex="99"
-          (click)="onSaveClose()"
-          size="sm"
-          text="Save & close"
-          icon=""
-          [attr.data-testid]="testIds.saveCloseBtn"
-        ></sympl-primary-button>
-        }
-      </div>
+
+<div class="container-fluid form-footer-container lower-button-bar position-absolute global-actions py-2 bottom-buttons">
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="float-end lower-btn-section padding-right">
+      @if (!isInquiryMode) {
+      <sympl-primary-button
+        type="button"
+        tabindex="99"
+        text="Save & close"
+        class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds.saveCloseBtn"
+        (click)="onSaveClose()"
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        tabindex="98"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds.saveBtn"
+        (click)="onSaveCont()"
+      ></sympl-secondary-button>
+      <sympl-tertiary-button
+        type="button"
+        tabindex="97"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds.cancelBtn"
+        (click)="onCancel()"
+      ></sympl-tertiary-button>
+      } @else {
+      <sympl-secondary-button
+        type="button"
+        tabindex="97"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        [attr.data-testid]="testIds.closeBtn"
+        (click)="onCancel()"
+      ></sympl-secondary-button>
+      }
     </div>
   </div>
 </div>

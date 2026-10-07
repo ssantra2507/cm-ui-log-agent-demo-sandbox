@@ -756,15 +756,15 @@ describe('RulesTabComponent', () => {
       expect(component.builderMode).toBe('edit');
     });
 
-    // AB#1769602 — a new rule inherits On Save only when the study is all On Save.
-    describe('new rule Apply Rule default (AB#1769602)', () => {
-      it('should default to On Save when every existing rule is On Save', () => {
+    // A new rule is always On Load/Change — it never inherits On Save from existing rows.
+    describe('new rule Apply Rule default', () => {
+      it('should default to On Load/Change even when every existing rule is On Save', () => {
         component.theForm = makeForm([
           makeRuleGroup({ Name: 'R1', EventType: RULE_EVENT_ON_SAVE }),
           makeRuleGroup({ Name: 'R2', EventType: RULE_EVENT_ON_SAVE }),
         ]);
         component.onAddRuleMenu('AddBottom');
-        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_SAVE);
+        expect(svc.buildNewRuleGroup).toHaveBeenCalledWith(RULE_EVENT_ON_LOAD_CHANGE);
       });
 
       it('should default to On Load/Change when the study mixes event types', () => {

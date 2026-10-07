@@ -57,7 +57,7 @@
               [text]="setValueFieldTerm.Name || ''"
               treatment="field"
             ></cm-fd-logic-pill>
-            <span class="cm-fd-action-operator-text">to</span>
+            <span class="cm-fd-action-operator-text">To</span>
             <cm-fd-logic-pill [attr.data-testid]="testIds.setValuePill" [text]="setValueDisplay" treatment="value"></cm-fd-logic-pill>
           }
           </div>
@@ -115,7 +115,6 @@
                 type="text"
                 formControlName="Message"
                 [attr.data-testid]="testIds.message"
-                [placeholder]="'Message'"
                 maxlength="240"
                 [showMaxLengthError]="false"
                 [setTooltip]="false"
@@ -255,7 +254,6 @@
                   type="text"
                   formControlName="Value"
                   [attr.data-testid]="testIds.value"
-                  [placeholder]="'Value'"
                   maxlength="240"
                   [showMaxLengthError]="false"
                   [setTooltip]="false"
