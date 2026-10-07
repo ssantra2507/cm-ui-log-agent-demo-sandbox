@@ -485,12 +485,7 @@
                         [override]="secureOverride"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
-                        [ngClass]="{
-                          'edit-info': formDefinitionService?.enableEditInfo,
-                          'SaveOption-header-small':
-                            (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
-                        }"
+                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
                         [rdeSaveForm]="theForm"
                         [attr.data-testid]="testIds.cmAppRdeSaveOptionsTab"
                       ></cm-app-rde-save-options-tab>

@@ -10,7 +10,9 @@
     <!-- D-23 / D-24 (Task 11.11, Figma 17796:110130): labels, one URL | Label row under the comment, the
          Append Pt. Name checkbox under the URL, Buttons last. -->
     <div class="pt-2 ControlLabel pb-1 p-3">Save Message Text</div>
-    <div class="pe-2 pe-xl-2 pe-md-3 pe-sm-3 pl-md-3 pl-3 pb-3 pb-md-3">
+    <!-- Symmetric `px-3`, as on the Description tab: `cm-comment`'s inner `.row` pulls 12px out on both sides,
+         so an 8px right pad (`pe-2`) let it overflow the panel and threw the left/right edges out of line. -->
+    <div class="px-3 pb-3">
       <cm-comment
         formControlName="RDESaveText"
         (changed)="checkSpelling()"
