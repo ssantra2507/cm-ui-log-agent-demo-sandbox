@@ -52,11 +52,17 @@ export class MessageQueueResultsComponent {
 
   readonly numberReturned = computed(() => this.results()?.length ?? 0);
 
-  /** Current sort, mirrored from p-table's (onSort) to drive the header arrow icons. Seeded to match
-   *  the table's initial sortField="Time" / [sortOrder]="1". */
-  protected readonly sortField = signal('Time');
+  /** Current sort, mirrored from p-table's (onSort) to drive the header arrow icons. No default sort
+   *  field/order is bound on the table itself — legacy (MsgQueueExam.vb) groups messages by date,
+   *  each date's divider row immediately followed by only that date's messages, and the server
+   *  already returns rows in that order. A default `sortField="Time"` on the table used to make
+   *  PrimeNG re-sort the whole array by Time alone on load, ignoring Date — divider rows carry a
+   *  blank Time, so they all collated to one end while every real row got globally reordered across
+   *  dates, destroying the grouping. Starting unsorted preserves the server's grouped order; a user
+   *  can still click a column header to sort explicitly via pSortableColumn/onSort. */
+  protected readonly sortField = signal<string | null>(null);
 
-  protected readonly sortOrder = signal(1);
+  protected readonly sortOrder = signal(0);
 
   /** Last clicked row, highlighted so it stays identifiable while/after its detail modal is open.
    *  Compared by reference, so a Refresh (new row objects) naturally clears the highlight. */
