@@ -4,7 +4,7 @@
 <div class="document-definition-editor-container" [attr.data-testid]="testIds.page">
   <div class="container-fluid no-padding alloybody form-background editor-container">
     <cm-form-header
-      [title]="confirmed() ? '' : 'New Document Definition'"
+      [title]="confirmed() || loading() ? '' : 'New Document Definition'"
       [showHelp]="true"
       helpDocumentKey="ReporTrack_RPTRK"
       [useTopBarHeight]="false"
@@ -38,7 +38,8 @@
       }
     </cm-form-header>
 
-    @if (!loadFailed() && confirmed() && !fullScreen()) {
+    <!-- loading(): opening an existing definition shows the bar under the spinner; create never sets loading. -->
+    @if (!loadFailed() && (confirmed() || loading()) && !fullScreen()) {
       <div class="action-bar d-flex align-items-center justify-content-end flex-wrap" role="toolbar" aria-label="Document definition actions">
         <sympl-tertiary-button icon="si-pencil" text="Document details" [attr.data-testid]="testIds.actionDocumentDetails" (click)="openDocumentDetails()"></sympl-tertiary-button>
         @if (visibility().displayFields && !readOnly()) {
@@ -151,44 +152,61 @@
             <p class="empty-state-text">{{ loadFailedMessage() }}</p>
           </div>
         </div>
+      } @else if (loading() && !confirmed()) {
+        <!-- Opening an existing definition: blank behind the spinner, not the create name gate. Post-save reloads stay confirmed, so the editor iframe stays mounted. -->
       } @else if (!confirmed()) {
         <!-- S1 — name gate + type; the editor body does not exist until Confirm. -->
-        <div class="form-area editor-body">
-          <form class="name-gate" [formGroup]="theForm" (ngSubmit)="confirmName()" [attr.data-testid]="testIds.nameGate">
-            <label class="pb-1 required field-label" for="documentDefinitionName">Document name</label>
-            <cm-text
-              id="documentDefinitionName"
-              formControlName="Name"
-              placeholder="Enter name"
-              [maxlength]="nameMaxLength"
-              [cmclass]="nameFieldError() ? 'form-icon-field-invalid' : 'form-icon-field'"
-              [attr.data-testid]="testIds.nameInput"
-            ></cm-text>
-            @if (nameFieldError()) {
-              <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError() }}</span>
-            }
-            <span class="name-counter" [class.name-counter-warn]="nameRemaining() <= 5" [attr.data-testid]="testIds.nameCounter"
-              >{{ nameRemaining() }} characters remaining</span
-            >
-            <div class="pt-3">
-              <sympl-radio-group
-                label="Document type"
-                [inline]="true"
-                [options]="typeOptions"
-                [value]="typeValue()"
-                [attr.data-testid]="testIds.typeRadio"
-                (symplvalue)="onTypeChanged($event)"
-              ></sympl-radio-group>
-            </div>
-            <div class="pt-3">
-              <sympl-primary-button
-                text="Confirm"
-                [attr.disabled]="!nameValue().trim() || checkingName() ? '' : null"
-                [attr.data-testid]="testIds.nameConfirm"
-                (click)="confirmName()"
-              ></sympl-primary-button>
-            </div>
-          </form>
+        <div class="name-gate-stack">
+          <div class="form-area editor-body">
+            <form class="name-gate" [formGroup]="theForm" (ngSubmit)="confirmName()" [attr.data-testid]="testIds.nameGate">
+              <!-- Grid, not a flex row of label+control stacks: label/control/helper each own a grid row, so
+                   "Document name" and "Document type" sit on one top-aligned line and the input, radios and
+                   Confirm button all vertically centre on the control row regardless of each one's own height. -->
+              <div class="name-gate-row">
+                <label class="required field-label" for="documentDefinitionName">Document name</label>
+                <span class="field-label" id="documentTypeLabel">Document type</span>
+                <span class="field-label name-gate-label-spacer" aria-hidden="true">&nbsp;</span>
+
+                <cm-text
+                  class="name-gate-name-input"
+                  id="documentDefinitionName"
+                  formControlName="Name"
+                  placeholder="Enter name"
+                  [maxlength]="nameMaxLength"
+                  [cmclass]="nameFieldError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.nameInput"
+                ></cm-text>
+                <sympl-radio-group
+                  [inline]="true"
+                  [options]="typeOptions"
+                  [value]="typeValue()"
+                  [attr.aria-labelledby]="'documentTypeLabel'"
+                  [attr.data-testid]="testIds.typeRadio"
+                  (symplvalue)="onTypeChanged($event)"
+                ></sympl-radio-group>
+                <sympl-primary-button
+                  class="name-gate-confirm"
+                  text="Confirm"
+                  [attr.disabled]="!nameValue().trim() || checkingName() ? '' : null"
+                  [attr.data-testid]="testIds.nameConfirm"
+                  (click)="confirmName()"
+                ></sympl-primary-button>
+
+                <div class="name-gate-helper">
+                  @if (nameFieldError()) {
+                    <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError() }}</span>
+                  }
+                  <span class="name-counter" [class.name-counter-warn]="nameRemaining() <= 5" [attr.data-testid]="testIds.nameCounter"
+                    >{{ nameRemaining() }} characters remaining</span
+                  >
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="name-gate-empty" [attr.data-testid]="testIds.nameGateEmpty">
+            <sympl-icon name="si-file-text" size="lg"></sympl-icon>
+            <p class="empty-state-text">Enter a document name to begin.</p>
+          </div>
         </div>
       } @else {
         <div class="form-area editor-body editor-card" [class.editor-full-screen]="fullScreen()" [attr.data-testid]="testIds.editorCard">

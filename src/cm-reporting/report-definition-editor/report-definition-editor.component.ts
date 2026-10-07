@@ -612,14 +612,27 @@ export class ReportDefinitionEditorComponent
     this.confirmed.set(false);
     this.isInquiryMode = false;
     this.readOnly.set(false);
+    // A brand-new report must never inherit a prior pill's "Confirm was clicked while invalid" state —
+    // the pill component instance is reused (`initializePill`), so the flag and the control's own touched
+    // state need an explicit reset here. `isDirty` too: ModuleComponent.ngAfterViewInit → setFormStatus()
+    // runs AFTER this and calls theForm.markAsTouched() whenever isDirty is true, which would otherwise
+    // silently re-touch the form a moment after this reset.
+    this.submittedInvalid = false;
+    this.isDirty = false;
+    this.theForm.markAsUntouched();
     this.theForm.enable({ emitEvent: false });
     this.refreshDerivedState();
   }
 
   private restoreFromStorage(stored: ReportDefinitionEditorPillState): void {
     this.AccessLogID = stored.accessLogID;
-    this.isDirty = !!stored.isDirty;
-    this.submittedInvalid = !!stored.submittedInvalid;
+    // The "New report" pill is keyed statically (`initializePill`), so reopening it can restore a PRIOR attempt's
+    // state. A still-unconfirmed draft (state 1, the name gate) must come back clean — only a confirmed draft that
+    // was mid-edit keeps its dirty/submitted-invalid state. `isDirty` matters here too: ModuleComponent's
+    // ngAfterViewInit → setFormStatus() runs AFTER this and calls theForm.markAsTouched() whenever isDirty is
+    // true, which would otherwise silently re-touch the form a moment after the markAsUntouched() below.
+    this.isDirty = !!stored.confirmed && !!stored.isDirty;
+    this.submittedInvalid = !!stored.confirmed && !!stored.submittedInvalid;
     this.secureComments = !!stored.secureComments;
     this.secureOverride = !!stored.secureOverride;
     this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
@@ -629,6 +642,9 @@ export class ReportDefinitionEditorComponent
     this.renameFrom = stored.renameFrom ?? '';
     this.confirmed.set(!!stored.confirmed);
     this.theForm.patchValue(stored.formValues ?? {}, { emitEvent: false });
+    if (!stored.confirmed) {
+      this.theForm.markAsUntouched();
+    }
     this.nameValue.set(stored.formValues?.Name ?? '');
     // Re-apply read-only WITHOUT re-announcing: the lock message was already shown on the original open.
     this.isInquiryMode = !!stored.inquiry;
@@ -674,13 +690,18 @@ export class ReportDefinitionEditorComponent
     this.nameGateError.set('');
   }
 
-  /** Name-field error text (CF-001: rendered, not just wired). */
+  /**
+   * Name-field error text (CF-001: rendered, not just wired). Gated on the control's own `touched` state, not the
+   * sticky `submittedInvalid` flag — the "New report" pill is a reused component instance (`initializePill`), so a
+   * boolean field would carry a prior attempt's state forward; `touched` is reset explicitly per draft instead.
+   */
   nameFieldError(): string {
     if (this.nameGateError()) {
       return this.nameGateError();
     }
-    const message = Utilities.validationError(this.theForm.controls.Name, 'Report name', this.submittedInvalid);
-    return typeof message === 'string' ? message : '';
+    const control = this.theForm.controls.Name;
+    const message = Utilities.validationError(control, '', control.touched);
+    return control.touched && typeof message === 'string' ? message : '';
   }
 
   /**

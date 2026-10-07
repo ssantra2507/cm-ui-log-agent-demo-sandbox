@@ -39,7 +39,8 @@
       }
     </cm-form-header>
 
-    @if (!loadFailed() && confirmed()) {
+    <!-- loading(): opening an existing definition shows the bar under the spinner; create never sets loading. -->
+    @if (!loadFailed() && (confirmed() || loading())) {
       <!-- The action bar — its own card above the canvas, right-aligned (prototype ReportDefinitionPage "Header
            bar"). Exactly these 8, in this order, and no Settings ▾ (§3.4 C-2 is open). -->
       <div class="action-bar d-flex align-items-center justify-content-end flex-wrap" role="toolbar" aria-label="Report definition actions">
@@ -144,46 +145,66 @@
     }
 
     <div class="editor-workspace d-flex">
-    <div class="form-area editor-body" [class.editor-body-canvas]="confirmed() && hasSources() && !loadFailed()">
-      @if (loadFailed()) {
-        <!-- A third state, distinct from "empty": a 401 / missing report must not render as a blank editor. -->
-        <div class="empty-state" [attr.data-testid]="testIds.loadFailed">
-          <p class="empty-state-title">The report definition could not be opened.</p>
-          <p class="empty-state-text">{{ loadFailedMessage() }}</p>
+    @if (loading() && !confirmed()) {
+      <!-- Opening an existing definition: blank behind the spinner, not the create name gate. Post-save reloads stay confirmed, so the canvas stays mounted. -->
+    } @else if (!loadFailed() && !confirmed()) {
+      <!-- State 1 — the name gate. The editor body does not exist until Confirm (§6 Phase 2).
+           Two boxes, not one (design): the name card, then a placeholder for the canvas-to-be. -->
+      <div class="name-gate-stack">
+        <div class="form-area editor-body">
+          <form class="name-gate" [formGroup]="theForm" (ngSubmit)="confirmName()" [attr.data-testid]="testIds.nameGate">
+            <!-- Grid, not a flex row of label+control stacks: label/control/helper each own a grid row, so
+                 the Confirm button vertically centres on the input regardless of error/counter text below it. -->
+            <div class="name-gate-row">
+              <label class="required field-label" for="reportDefinitionName">Report name</label>
+              <span class="field-label name-gate-label-spacer" aria-hidden="true">&nbsp;</span>
+
+              <cm-text
+                class="name-gate-name-input"
+                id="reportDefinitionName"
+                formControlName="Name"
+                [maxlength]="nameMaxLength"
+                [cmclass]="nameFieldError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [attr.data-testid]="testIds.nameInput"
+              ></cm-text>
+              <!-- A gate, not a Save: enabled once there is a name to check (captures, §3.4). -->
+              <sympl-primary-button
+                class="name-gate-confirm"
+                text="Confirm"
+                [attr.disabled]="!nameValue().trim() || checkingName() ? '' : null"
+                [attr.data-testid]="testIds.nameConfirm"
+                (click)="confirmName()"
+              ></sympl-primary-button>
+
+              <div class="name-gate-helper">
+                <!-- CF-001 — cm-text does not self-render; the error is placed here. -->
+                @if (nameFieldError()) {
+                  <span class="text-invalid field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError() }}</span>
+                }
+                <span
+                  class="name-counter"
+                  [class.name-counter-warn]="nameRemaining() <= 5"
+                  [attr.data-testid]="testIds.nameCounter"
+                  >{{ nameRemaining() }} characters remaining</span
+                >
+              </div>
+            </div>
+          </form>
         </div>
-      } @else if (!confirmed()) {
-        <!-- State 1 — the name gate. The editor body does not exist until Confirm (§6 Phase 2). -->
-        <form class="name-gate" [formGroup]="theForm" (ngSubmit)="confirmName()" [attr.data-testid]="testIds.nameGate">
-          <label class="pb-1 required field-label" for="reportDefinitionName">Report name</label>
-          <cm-text
-            id="reportDefinitionName"
-            formControlName="Name"
-            [maxlength]="nameMaxLength"
-            [cmclass]="nameFieldError() ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.nameInput"
-          ></cm-text>
-          <span
-            class="name-counter"
-            [class.name-counter-warn]="nameRemaining() <= 5"
-            [attr.data-testid]="testIds.nameCounter"
-            >{{ nameRemaining() }} characters remaining</span
-          >
-          <!-- CF-001 — cm-text does not self-render; the error is placed here. -->
-          @if (nameFieldError()) {
-            <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.nameError">{{ nameFieldError() }}</span>
-          }
-          <div class="pt-3">
-            <!-- A gate, not a Save: enabled once there is a name to check (captures, §3.4). -->
-            <sympl-primary-button
-              text="Confirm"
-              [attr.disabled]="!nameValue().trim() || checkingName() ? '' : null"
-              [attr.data-testid]="testIds.nameConfirm"
-              (click)="confirmName()"
-            ></sympl-primary-button>
+        <div class="name-gate-empty" [attr.data-testid]="testIds.nameGateEmpty">
+          <sympl-icon name="si-file-text" size="lg"></sympl-icon>
+          <p class="empty-state-text">Enter a report name to get started.</p>
+        </div>
+      </div>
+    } @else {
+      <div class="form-area editor-body" [class.editor-body-canvas]="confirmed() && hasSources() && !loadFailed()">
+        @if (loadFailed()) {
+          <!-- A third state, distinct from "empty": a 401 / missing report must not render as a blank editor. -->
+          <div class="empty-state" [attr.data-testid]="testIds.loadFailed">
+            <p class="empty-state-title">The report definition could not be opened.</p>
+            <p class="empty-state-text">{{ loadFailedMessage() }}</p>
           </div>
-        </form>
-      } @else {
-        @if (!hasSources()) {
+        } @else if (!hasSources()) {
           <!-- State 2 — confirmed, no data source yet. -->
           <div class="empty-state" [attr.data-testid]="testIds.noSources">
             <p class="empty-state-title">Add at least one data source to start building your report.</p>
@@ -206,8 +227,8 @@
             (activeSectionChanged)="onActiveSectionChanged($event)"
           ></cm-app-rde-report-canvas>
         }
-      }
-    </div>
+      </div>
+    }
     </div>
 
     <!-- cm-form-footer: Cancel → Save → Save as → Save & close (tertiary / secondary / secondary / primary). "Save as"

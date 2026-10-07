@@ -14,6 +14,7 @@ export const DocumentDefinitionEditorTestIds = {
   nameError: 'document-definition-editor-name-error',
   typeRadio: 'document-definition-editor-type-radio',
   nameConfirm: 'document-definition-editor-name-confirm',
+  nameGateEmpty: 'document-definition-editor-name-gate-empty',
 
   actionDocumentDetails: 'document-definition-editor-action-document-details',
   actionDisplayFields: 'document-definition-editor-action-display-fields',

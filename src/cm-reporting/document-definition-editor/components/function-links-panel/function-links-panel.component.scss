@@ -14,7 +14,7 @@
 
 .rail-panel-header {
   gap: 1rem;
-  padding: 1.5rem 1.25rem 0.5rem;
+  padding: 1.5rem 1.25rem 1rem;
 }
 
 .rail-panel-title {
@@ -72,4 +72,12 @@
 
 .function-focus {
   @include typography-content('bodyxs', --alloy-alias-color-text-subtle);
+}
+
+// cm-core's .form-icon-field:focus/:active resets padding-right to 1.25rem (room for one icon),
+// clobbering .doubleicon's 2.5rem the instant a row with a value gets focus and the clear (x)
+// icon appears — the input's text area resizes ("dances"). Keep doubleicon's padding fixed.
+::ng-deep .form-icon-field.doubleicon:focus,
+::ng-deep .form-icon-field.doubleicon:active {
+  padding-right: 2.5rem !important;
 }
