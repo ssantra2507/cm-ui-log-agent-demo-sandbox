@@ -9,4 +9,5 @@ export const LogicBlockTestIds = {
   textValue: 'logic-block-text-value',
   removeValueBtn: 'logic-block-remove-value-btn',
   addValueBtn: 'logic-block-add-value-btn',
+  valueLabel: 'logic-block-value-label',
 } as const;

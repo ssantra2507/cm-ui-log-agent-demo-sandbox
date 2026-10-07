@@ -115,6 +115,19 @@ export class RuleBuilderComponent implements OnChanges {
 
   /** `Add grouping` / `Add condition` are hidden when the rule applies unconditionally (legacy evaluates
    * no conditions then) — matching the `If` pane, which shows the always-applies note instead. */
+  /** Whether the rule has any root-level condition or grouping. */
+  public get hasConditions(): boolean {
+    return !!this.rootConditions?.length;
+  }
+
+  /** A new rule (and one whose Apply Always was just unchecked) starts with no conditions: in Edit the
+   * builder shows only its `Add grouping` / `Add condition` buttons, and the When/Then logic block renders
+   * once the user picks one — so the first entry can be a grouping. Apply Always rules have no condition
+   * pane and View always renders the block, so both show it as before. */
+  public get showLogicBlock(): boolean {
+    return this.hasConditions || this.applyAlways || this.mode !== 'edit';
+  }
+
   public get applyAlways(): boolean {
     return !!this.rule?.get('ApplyAlways')?.value;
   }
@@ -171,6 +184,7 @@ export class RuleBuilderComponent implements OnChanges {
       return;
     }
     this.rootConditions?.push(this.rulesTabService.buildConditionGroup());
+    this.clearAtLeastOneConditionBanner();
     this.rootCondition?.markAsDirty();
     this.treeChanged.emit();
   }
@@ -187,12 +201,26 @@ export class RuleBuilderComponent implements OnChanges {
     const existingGroups = conditions.controls.filter(
       (c) => (c as FormGroup)?.get('Operator')?.value === RuleOperator.Group
     ).length;
-    const logicalOperator = (this.rootCondition?.get('LogicalOperator')?.value as string) || undefined;
-    const group = this.rulesTabService.buildGroupCondition(existingGroups, logicalOperator);
+    const group = this.rulesTabService.buildGroupCondition(existingGroups);
     (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
     conditions.push(group);
+    this.clearAtLeastOneConditionBanner();
     this.rootCondition?.markAsDirty();
     this.treeChanged.emit();
+  }
+
+  /** A blocked Done on an empty rule leaves "At least one Condition is required" in the banner; adding the
+   * first condition or grouping resolves it, so drop it then rather than leaving it up until the next Done.
+   * The empty-grouping message isn't fixed by an add and stays.
+   *
+   * Not an equality check against `atLeastOneCondition(<current name>)`: that message embeds the rule name
+   * as it was when Done ran, so renaming the rule afterwards would make it never match. `bannerMessageFor`
+   * only ever puts those two messages in the banner, and the empty-grouping one is a fixed string, so
+   * "anything other than it" is the no-conditions message whatever the name is now. */
+  private clearAtLeastOneConditionBanner(): void {
+    if (this.blockMessage && this.blockMessage !== RuleMessages.condFieldMandatoryDelete) {
+      this.blockMessage = '';
+    }
   }
 
   /** Clicking anywhere in the view-mode logic area opens Edit, the same as the header Edit button.

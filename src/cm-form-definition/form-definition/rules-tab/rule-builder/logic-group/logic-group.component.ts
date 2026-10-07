@@ -38,9 +38,9 @@ import { LogicGroupTestIds } from './logic-group.testids';
  * Two invariants it owns, both from legacy:
  *  - **`ExpandNode` is persisted, not view state.** Collapsing a group and saving must round-trip, so the
  *    toggle writes to the form control rather than to a local boolean (D-13).
- *  - **`LogicalOperator` lives on the parent group, not on its children.** One connective governs a whole
- *    sibling set (see `LogicOperatorComponent`), so the toggle rewrites the parent's control and every
- *    rendered connective in that set re-reads it.
+ *  - **`LogicalOperator` is per junction (D-16).** Every condition owns its own `LogicalOperator`; the
+ *    connective rendered above a non-first sibling reads and writes *that* sibling's control, so
+ *    `A And B Or C` is representable. The root's own operator is derived on save (`rules-tab.service`).
  */
 @Component({
   standalone: true,
@@ -122,8 +122,11 @@ export class LogicGroupComponent {
   }
 
   /** Message for a control's first error (e.g. `GroupName`'s `invalidCacheCharacters`), same as logic-block. */
-  public validationError(field: AbstractControl | null): string | boolean {
-    return field ? Utilities.validationError(field) : '';
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
   }
 
   /** Read-only header summary: `n conditions`. */
@@ -150,7 +153,7 @@ export class LogicGroupComponent {
     // rule, and dirtying the form would spring the unsaved-changes gate on them for a no-op.
   }
 
-  /** One connective per sibling set — rewrite the parent's control. */
+  /** Per-junction connective (D-16) — rewrites only the condition the connective precedes. */
   public setLogicalOperator(node: FormGroup, operator: string): void {
     node?.get('LogicalOperator')?.setValue(operator);
     this.touch(node);
@@ -179,10 +182,11 @@ export class LogicGroupComponent {
    * `FormGroup`, and rebuilds a fresh group from it so the copy shares no control references with the
    * original. The clone is inserted directly after its source, matching how the prototype's row menu
    * duplicates in place. `getRawValue()` (not `.value`) so a disabled control's data isn't dropped from
-   * the copy — the CF-018 / CF-027 silent-data-loss guard applies to cloning too. */
+   * the copy — the CF-018 / CF-027 silent-data-loss guard applies to cloning too. A condition with any
+   * validation error is not cloned (see {@link canDuplicate}) — the error is fixed rather than copied. */
   public duplicateAt(node: FormGroup, index: number): void {
     const child = this.conditionsOf(node)?.at(index) as FormGroup;
-    if (!child) {
+    if (!child || !this.canDuplicate(child)) {
       return;
     }
     const clone = this.rulesTabService.buildConditionGroup(
@@ -193,8 +197,8 @@ export class LogicGroupComponent {
   }
 
   /** Prototype-parity drag-reorder within a sibling set. Reorder is pure presentation of evaluation
-   * order — `Conditions` is positional, and the connective is one-per-set (D-16), so moving an item
-   * never changes which connective governs it. Rebuilds the array in the new order because `FormArray`
+   * order — `Conditions` is positional, and each condition carries its own connective (D-16), so a moved
+   * item takes its connective with it. Rebuilds the array in the new order because `FormArray`
    * has no in-place move. */
   public dropCondition(node: FormGroup, event: CdkDragDrop<unknown>): void {
     if (this.readOnly || event.previousIndex === event.currentIndex) {
@@ -209,12 +213,22 @@ export class LogicGroupComponent {
   }
 
   /** The condition kebab menu (prototype parity — Duplicate + Delete). `canDelete` mirrors the template's
-   * last-remaining-condition guard so the menu never offers a delete the tree can't honour. */
-  public conditionMenuItems(canDelete: boolean): Array<{}> {
+   * last-remaining-condition guard so the menu never offers a delete the tree can't honour; `canDuplicate`
+   * is {@link canDuplicate} — off while the condition has any validation error. */
+  public conditionMenuItems(canDelete: boolean, canDuplicate: boolean = true): Array<{}> {
     return [
-      { text: 'Duplicate', icon: 'pi si-copy', key: 'Duplicate' },
+      { text: 'Duplicate', icon: 'pi si-copy', key: 'Duplicate', disabled: !canDuplicate },
       { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: !canDelete },
     ];
+  }
+
+  /** Whether a condition may be duplicated: only when it has no validation error of either kind — an
+   * Angular validator failure (`invalid`, e.g. `invalidCacheCharacters` on a value) **or** a failing
+   * mandatory check (Field name / Condition / Value), which the condition gate enforces rather than a
+   * control validator, so `invalid` alone never reflects it. Copying either would hand the user a second
+   * condition carrying the same error. */
+  public canDuplicate(child: FormGroup): boolean {
+    return !!child && !child.invalid && !this.rulesTabService.getGroupBlockMessage(child);
   }
 
   public onConditionMenu(node: FormGroup, index: number, key: string): void {
@@ -233,7 +247,7 @@ export class LogicGroupComponent {
     const existingGroups = (this.conditionsOf(parent)?.controls ?? []).filter((c) =>
       this.isGroupNode(c as FormGroup)
     ).length;
-    return this.rulesTabService.buildGroupCondition(existingGroups, this.logicalOperatorOf(parent));
+    return this.rulesTabService.buildGroupCondition(existingGroups);
   }
 
   private touch(node: FormGroup): void {
