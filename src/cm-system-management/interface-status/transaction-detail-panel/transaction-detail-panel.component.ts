@@ -389,10 +389,11 @@ export class TransactionDetailPanelComponent {
   /**
    * Get status color for the status badge (prototype pattern).
    * Uses iconColor from the transaction row (green, yellow, red, blue, or '' for unprocessed).
+   * "blank" is treated as unprocessed (interface processor down, not yet processed).
    */
   statusColor(): string {
     const row = this.transactionRowSignal();
-    if (!row || !row.iconColor) return 'unprocessed';
+    if (!row || !row.iconColor || row.iconColor === 'blank') return 'unprocessed';
     return row.iconColor; // 'green', 'yellow', 'red', 'blue'
   }
 

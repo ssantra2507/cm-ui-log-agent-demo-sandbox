@@ -100,7 +100,9 @@
 
                     <!-- Refresh controls on the right (matching Monitor Processor Status styling) -->
                     <div class="interface-refresh-controls d-flex align-items-center gap-2">
-                      <label for="interfaceStatusRefreshInterval" class="interface-refresh-interval-label">Refresh Interval</label>
+                      <label for="interfaceStatusRefreshInterval" class="interface-refresh-interval-label"
+                        >Refresh Interval</label
+                      >
                       <cm-staticdropdown
                         Id="interfaceStatusRefreshInterval"
                         className="refresh-interval-select"
@@ -141,7 +143,7 @@
                     spellcheck="false"
                   >
                     <div class="row g-3 mb-3">
-                      <div class="col-md-4">
+                      <div class="col-md-2">
                         <cm-staticdropdown
                           Id="interfaceStatusInterface"
                           labelName="Interface"
@@ -152,22 +154,29 @@
                         ></cm-staticdropdown>
                       </div>
 
-                      <div class="col-md-4">
+                      <div class="col-md-2">
                         <div class="form-icon-wrapper">
                           <label class="ControlLabel d-block pb-1" for="interfaceStatusStartDate">Start Date</label>
                           <cm-date
                             id="interfaceStatusStartDate"
                             [formControlName]="controls.startDate"
-                            cmclass="form-icon-field"
+                            [currentDateError]="dateRangeError"
+                            [cmclass]="
+                              dateRangeError || errorText(controls.startDate)
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
+                            "
                             [attr.data-testid]="testIds.startDateInput"
                           ></cm-date>
                           @if (errorText(controls.startDate)) {
                           <span class="text-invalid">{{ errorText(controls.startDate) }}</span>
+                          } @else if (dateRangeError) {
+                          <span class="text-invalid">Cannot be after End Date</span>
                           }
                         </div>
                       </div>
 
-                      <div class="col-md-4">
+                      <div class="col-md-2">
                         <div class="form-icon-wrapper">
                           <label class="ControlLabel required d-block pb-1" for="interfaceStatusEndDate"
                             >End Date</label
@@ -187,27 +196,29 @@
                           <span class="text-invalid" [attr.data-testid]="testIds.searchError">
                             An End Date is needed for the search to proceed
                           </span>
-                          } @if (dateRangeError) {
-                          <span class="text-invalid">{{ dateRangeError }}</span>
+                          } @else if (dateRangeError) {
+                          <span class="text-invalid">Cannot be before Start Date</span>
                           }
                         </div>
                       </div>
                     </div>
 
                     <div class="row g-3 mb-3">
-                      <div class="col-md-8">
+                      <div class="col-md-6">
                         <label class="ControlLabel d-block pb-1" [attr.for]="controls.search1">Search for</label>
                         <div class="d-flex align-items-center gap-2">
                           <div class="flex-grow-1">
-                            <cm-text
-                              [formControlName]="controls.search1"
-                              [maxlength]="60"
-                              [cmclass]="fieldClass(controls.search1)"
-                              [attr.data-testid]="testIds.search1Input"
-                            ></cm-text>
-                            @if (errorText(controls.search1)) {
-                            <span class="text-invalid">{{ errorText(controls.search1) }}</span>
-                            }
+                            <div class="form-icon-wrapper">
+                              <cm-text
+                                [formControlName]="controls.search1"
+                                [maxlength]="60"
+                                [cmclass]="fieldClass(controls.search1)"
+                                [attr.data-testid]="testIds.search1Input"
+                              ></cm-text>
+                              @if (errorText(controls.search1)) {
+                              <span class="text-invalid">{{ errorText(controls.search1) }}</span>
+                              }
+                            </div>
                           </div>
                           <div class="search-conditional-wrapper">
                             <cm-staticdropdown
@@ -220,22 +231,24 @@
                             ></cm-staticdropdown>
                           </div>
                           <div class="flex-grow-1">
-                            <cm-text
-                              [formControlName]="controls.search2"
-                              [maxlength]="60"
-                              [cmclass]="fieldClass(controls.search2)"
-                              [attr.data-testid]="testIds.search2Input"
-                            ></cm-text>
-                            @if (errorText(controls.search2)) {
-                            <span class="text-invalid">{{ errorText(controls.search2) }}</span>
-                            }
+                            <div class="form-icon-wrapper">
+                              <cm-text
+                                [formControlName]="controls.search2"
+                                [maxlength]="60"
+                                [cmclass]="fieldClass(controls.search2)"
+                                [attr.data-testid]="testIds.search2Input"
+                              ></cm-text>
+                              @if (errorText(controls.search2)) {
+                              <span class="text-invalid">{{ errorText(controls.search2) }}</span>
+                              }
+                            </div>
                           </div>
                         </div>
                       </div>
 
                       <!-- HL7 Segment dropdown - only visible for HL7 interfaces (legacy cboHL7.Visible) -->
                       @if (selectedInterfaceIsHL7()) {
-                      <div class="col-md-4">
+                      <div class="col-md-2">
                         <cm-staticdropdown
                           Id="interfaceStatusHl7Segment"
                           labelName="HL7 Segment"
@@ -321,20 +334,28 @@
 
                   <!-- Transaction tree (basic tree on initial load, results after search) -->
                   @if (!searchMode() || (searchMode() && !emptyResultMessage())) {
-                  <div class="interface-tree" [attr.data-testid]="testIds.tree">
+                  <div class="interface-tree" [class.interface-tree--basic]="!searchMode()" [attr.data-testid]="testIds.tree">
                     @for (row of filteredTreeRows(); track row.key) {
                     <div
                       class="interface-tree-row interface-tree-row--{{ row.kind }}"
                       [class.selected]="isRowSelected(row)"
-                      [class.clickable]="row.kind === 'txn' || (row.kind === 'day' && searchMode())"
-                      [attr.role]="
-                        row.kind === 'interface' ? null : row.kind === 'day' && !searchMode() ? null : 'button'
+                      [class.clickable]="
+                        row.kind === 'txn' ||
+                        (row.kind === 'day' && searchMode()) ||
+                        (row.kind === 'interface' && !searchMode())
                       "
-                      [attr.tabindex]="row.kind === 'interface' ? null : row.kind === 'day' && !searchMode() ? null : 0"
+                      [attr.role]="
+                        row.kind === 'day' && !searchMode() ? null : 'button'
+                      "
+                      [attr.tabindex]="
+                        row.kind === 'day' && !searchMode() ? null : 0
+                      "
                       (click)="
                         row.kind === 'txn'
                           ? openTransaction(row)
                           : row.kind === 'day' && searchMode()
+                          ? toggleRowExpansion(row)
+                          : row.kind === 'interface' && !searchMode()
                           ? toggleRowExpansion(row)
                           : null
                       "
@@ -343,6 +364,8 @@
                           ? openTransaction(row)
                           : row.kind === 'day' && searchMode()
                           ? toggleRowExpansion(row)
+                          : row.kind === 'interface' && !searchMode()
+                          ? toggleRowExpansion(row)
                           : null
                       "
                       (keydown.space)="
@@ -350,11 +373,23 @@
                           ? openTransaction(row)
                           : row.kind === 'day' && searchMode()
                           ? toggleRowExpansion(row)
+                          : row.kind === 'interface' && !searchMode()
+                          ? toggleRowExpansion(row)
                           : null;
                         $event.preventDefault()
                       "
                       [attr.data-testid]="testIds.treeRow + '-' + row.key"
                     >
+                      <!-- Chevron + folder icon for interface rows in basic tree mode -->
+                      @if (row.kind === 'interface' && !searchMode()) {
+                      <span class="tree-chevron">
+                        <sympl-icon [name]="isRowExpanded(row) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
+                      </span>
+                      <span class="tree-folder">
+                        <sympl-icon [name]="isRowExpanded(row) ? 'si-folder-open' : 'si-folder'"></sympl-icon>
+                      </span>
+                      }
+
                       <!-- Chevron + folder icon for day rows (prototype pattern) - only in search mode -->
                       @if (row.kind === 'day' && searchMode()) {
                       <span class="tree-chevron">
@@ -365,18 +400,18 @@
                       </span>
                       }
 
-                      <!-- Status dot for transaction rows -->
+                      <!-- Status dot for transaction rows (always shown: filled for processed, hollow for unprocessed) -->
                       @if (row.kind === 'txn') {
                       <span class="status-dot-slot">
-                        @if (dotClass(row)) {
                         <span [class]="dotClass(row)" [title]="dotTitle(row)"></span>
-                        }
                       </span>
                       }
 
                       <!-- Interface header text + count (prototype pattern) -->
                       @if (row.kind === 'interface') {
-                      <span class="interface-tree-text">{{ interfaceHeaderText(row) }}</span>
+                      <span class="interface-tree-text">
+                        @if (!searchMode()) {<span class="interface-prefix">Interface </span>}{{ interfaceHeaderText(row) }}
+                      </span>
                       @if (searchMode() && row.txnCount !== undefined) {
                       <span class="interface-txn-count">
                         {{ row.txnCount }} {{ row.txnCount === 1 ? 'transaction' : 'transactions' }}
@@ -385,7 +420,10 @@
 
                       <!-- Day row text (formatted based on mode) -->
                       @if (row.kind === 'day') {
-                      <span class="day-row-label">{{ dayRowText(row) }}</span>
+                      <span class="day-row-label">
+                        <span class="day-row-date">{{ dayRowDate(row) }}</span>
+                        <span class="day-row-stats">{{ dayRowStats(row) }}</span>
+                      </span>
                       }
 
                       <!-- Transaction row: number + rawData + timestamp (prototype format) -->
@@ -397,13 +435,14 @@
                     </div>
                     }
 
-                    <!-- Footer row (prototype pattern) -->
+                    <!-- Footer row (only shown in search mode) -->
+                    @if (searchMode()) {
                     <div class="interface-tree-footer">
                       <p class="interface-tree-footer-text">
-                        @if (searchMode()) { Select a transaction to view its detail. Results limited to 100 per search.
-                        } @else { Use the search form above to find specific transactions. }
+                        Select a transaction to view its detail. Results limited to 100 per search.
                       </p>
                     </div>
+                    }
                   </div>
                   }
                 </div>
