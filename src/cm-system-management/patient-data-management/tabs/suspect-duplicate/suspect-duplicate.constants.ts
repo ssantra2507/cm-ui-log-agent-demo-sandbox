@@ -10,7 +10,7 @@
 export const SUSPECT_DUPLICATE_TITLE = 'Suspected Duplicate';
 
 /** Title for the queue-lock refusal — the one-time modal AND the persistent banner share this title. */
-export const SUSPECT_DUPLICATE_LOCKED_TITLE = 'Suspected Duplicate Queue In Use';
+export const SUSPECT_DUPLICATE_LOCKED_TITLE = 'Suspected Duplicate is locked';
 
 /**
  * Suffix appended to the server's own lock message in the one-time modal, matching Move Encounter /
@@ -18,7 +18,7 @@ export const SUSPECT_DUPLICATE_LOCKED_TITLE = 'Suspected Duplicate Queue In Use'
  * one escape hatch each of those panels has — "disabled except Cancel"). This screen has no equivalent
  * panel to back out of; the queue itself is simply unusable until the lock clears.
  */
-export const LOCK_CONTENTION_MODAL_SUFFIX = 'Every action on this screen is disabled until the queue becomes available.';
+export const LOCK_CONTENTION_MODAL_SUFFIX = 'Every action on this screen is disabled.';
 
 /**
  * Verbatim — `SuspectDuplicate.vb:581`, shown with an Information icon when
@@ -34,8 +34,7 @@ export const NO_SUSPECTED_DUPLICATES_MESSAGE = 'No suspected duplicates found.';
  * Yes → commit the queue, then close · No → close, discarding every queued decision ·
  * Cancel → stay on the screen.
  */
-export const PENDING_REQUESTS_ON_EXIT_MESSAGE =
-  'There are pending merge/remove requests.\n\nDo you wish to do them?';
+export const PENDING_REQUESTS_ON_EXIT_MESSAGE = 'There are pending merge/remove requests.\n\nDo you wish to do them?';
 
 /**
  * Verbatim — `SuspectDuplicate.vb:964-974`, `MessageBoxButtons.YesNo`, raised **before** a merge
@@ -64,8 +63,7 @@ export const CONFIRM_MERGE_HEADER = 'Confirm Merge Request';
  * Verbatim — `SuspectDuplicate.vb:985` / `:830`. The standing banner shown on a pair with a queued
  * merge decision, red in legacy.
  */
-export const queuedMergeMessage = (from: string, to: string): string =>
-  `Merge Requested: ${from} to ${to}`;
+export const queuedMergeMessage = (from: string, to: string): string => `Merge Requested: ${from} to ${to}`;
 
 /**
  * Verbatim — `SuspectDuplicate.vb:1240` / `:838`. The standing banner shown on a pair with a queued
@@ -104,8 +102,7 @@ export const CLEAR_REQUESTS_MESSAGE =
 
 /** Shown when the queue could not be read at all. */
 export const QUEUE_LOAD_FAILED_TITLE = 'Unable to read the queue';
-export const QUEUE_LOAD_FAILED_MESSAGE =
-  'The suspected duplicate queue could not be read. Try the Filter again.';
+export const QUEUE_LOAD_FAILED_MESSAGE = 'The suspected duplicate queue could not be read. Try the Filter again.';
 
 /**
  * Shown when the reviewer clicks View but the pair's real patient records could not be resolved.

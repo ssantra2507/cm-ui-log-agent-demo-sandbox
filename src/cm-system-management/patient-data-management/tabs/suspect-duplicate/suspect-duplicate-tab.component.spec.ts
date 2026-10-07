@@ -16,10 +16,7 @@ import {
 } from 'src/cm-services/system-management/suspect-duplicate.service';
 
 import { SuspectDuplicateState } from '../../models/patient-data-management-tab';
-import {
-  emptySuspectDuplicateState,
-  SuspectDuplicateTabComponent,
-} from './suspect-duplicate-tab.component';
+import { emptySuspectDuplicateState, SuspectDuplicateTabComponent } from './suspect-duplicate-tab.component';
 import {
   CLEAR_REQUESTS_MESSAGE,
   CLEAR_REQUESTS_TITLE,
@@ -114,7 +111,9 @@ describe('SuspectDuplicateTabComponent', () => {
     resolveOIDs: jasmine.createSpy('resolveOIDs').and.returnValue(of({})),
     processRequests: jasmine
       .createSpy('processRequests')
-      .and.returnValue(of({ Succeeded: true, Message: '', ServerMessage: '', MergeRequestsProcessed: 0, RemoveRequestsProcessed: 0 })),
+      .and.returnValue(
+        of({ Succeeded: true, Message: '', ServerMessage: '', MergeRequestsProcessed: 0, RemoveRequestsProcessed: 0 })
+      ),
     releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
   };
 
@@ -309,7 +308,11 @@ describe('SuspectDuplicateTabComponent', () => {
     });
 
     it('should still call the facility dictionary on a restored pill whose re-load comes back unlocked', () => {
-      component.restoredState = { ...emptySuspectDuplicateState(), facilityOIDs: [1], facilityNames: ['Memorial Hospital'] };
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        facilityOIDs: [1],
+        facilityNames: ['Memorial Hospital'],
+      };
 
       component.ngOnInit();
 
@@ -320,7 +323,11 @@ describe('SuspectDuplicateTabComponent', () => {
       mockSuspectDuplicate.getQueue.and.returnValue(
         of({ NumberOfPatients: 0, LockID: 0, LockMessage: 'Locked by SMITHJ.' } as SuspectDuplicate)
       );
-      component.restoredState = { ...emptySuspectDuplicateState(), facilityOIDs: [1], facilityNames: ['Memorial Hospital'] };
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        facilityOIDs: [1],
+        facilityNames: ['Memorial Hospital'],
+      };
 
       component.ngOnInit();
 
@@ -376,10 +383,8 @@ describe('SuspectDuplicateTabComponent', () => {
 
       component.ngOnInit();
 
-      expect(lastMessageArgs().title).toBe('Suspected Duplicate Queue In Use');
-      expect(lastMessageArgs().message).toBe(
-        'Locked by SMITHJ. Every action on this screen is disabled until the queue becomes available.'
-      );
+      expect(lastMessageArgs().title).toBe('Suspected Duplicate is locked');
+      expect(lastMessageArgs().message).toBe('Locked by SMITHJ. Every action on this screen is disabled.');
       expect(lastMessageArgs().icon).toBe(MessageIcon.warning);
     });
 
@@ -550,7 +555,9 @@ describe('SuspectDuplicateTabComponent', () => {
       mockDictionaryService.getDictionary.calls.reset();
 
       component.isActive = true;
-      component.ngOnChanges({ isActive: { currentValue: true, previousValue: false, firstChange: false, isFirstChange: () => false } });
+      component.ngOnChanges({
+        isActive: { currentValue: true, previousValue: false, firstChange: false, isFirstChange: () => false },
+      });
 
       expect(mockSuspectDuplicate.getQueue).toHaveBeenCalledTimes(1);
       expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(1);
@@ -560,12 +567,16 @@ describe('SuspectDuplicateTabComponent', () => {
       component.isActive = false;
       component.ngOnInit();
       component.isActive = true;
-      component.ngOnChanges({ isActive: { currentValue: true, previousValue: false, firstChange: false, isFirstChange: () => false } });
+      component.ngOnChanges({
+        isActive: { currentValue: true, previousValue: false, firstChange: false, isFirstChange: () => false },
+      });
       mockSuspectDuplicate.getQueue.calls.reset();
 
       // Switch away and back — ngOnChanges fires again (Angular calls it on every input change,
       // including a no-op true→true), but `hasLoadedOnce` must still block a second GET.
-      component.ngOnChanges({ isActive: { currentValue: true, previousValue: true, firstChange: false, isFirstChange: () => false } });
+      component.ngOnChanges({
+        isActive: { currentValue: true, previousValue: true, firstChange: false, isFirstChange: () => false },
+      });
 
       expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
     });
@@ -581,7 +592,9 @@ describe('SuspectDuplicateTabComponent', () => {
     it('ngOnChanges should ignore an unrelated input change', () => {
       component.isActive = false;
 
-      component.ngOnChanges({ accessLogID: { currentValue: 5, previousValue: 0, firstChange: false, isFirstChange: () => false } });
+      component.ngOnChanges({
+        accessLogID: { currentValue: 5, previousValue: 0, firstChange: false, isFirstChange: () => false },
+      });
 
       expect(mockSuspectDuplicate.getQueue).not.toHaveBeenCalled();
     });
@@ -877,7 +890,9 @@ describe('SuspectDuplicateTabComponent', () => {
     });
 
     it('should do nothing without a loaded pair', () => {
-      mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
+      );
       reload();
       mockBsModalService.show.calls.reset();
 
@@ -1037,7 +1052,11 @@ describe('SuspectDuplicateTabComponent', () => {
 
       expect(component.pendingMerge()).toEqual([]);
       expect(component.pendingRemove()).toEqual([]);
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(PROCESS_SUCCEEDED_HEADER, jasmine.any(String), 'success');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        PROCESS_SUCCEEDED_HEADER,
+        jasmine.any(String),
+        'success'
+      );
       expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
       expect(mockSuspectDuplicate.getQueue).toHaveBeenCalled();
     });
@@ -1065,7 +1084,9 @@ describe('SuspectDuplicateTabComponent', () => {
     });
 
     it('on a reported failure: should show the server message and leave the queue intact', () => {
-      mockSuspectDuplicate.processRequests.and.returnValue(of({ Succeeded: false, Message: 'Locked by another session.' }));
+      mockSuspectDuplicate.processRequests.and.returnValue(
+        of({ Succeeded: false, Message: 'Locked by another session.' })
+      );
       component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
 
       component.processRequests();
@@ -1099,7 +1120,9 @@ describe('SuspectDuplicateTabComponent', () => {
     beforeEach(() => component.ngOnInit());
 
     it('should do nothing without a loaded pair', () => {
-      mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
+      );
       reload();
 
       component.openPatientInExplorer();
@@ -1324,7 +1347,9 @@ describe('SuspectDuplicateTabComponent', () => {
       component.ngOnInit();
       expect(component.patientCardTitle()).toBe('Patient #1');
 
-      mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
+      );
       reload();
       expect(component.patientCardTitle()).toBe('Patient #-');
     });
@@ -1333,13 +1358,17 @@ describe('SuspectDuplicateTabComponent', () => {
       component.ngOnInit();
       expect(component.duplicateCardTitle()).toBe('Suspected Duplicate 1 of 1');
 
-      mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
+      );
       reload();
       expect(component.duplicateCardTitle()).toBe('Suspected Duplicate - of -');
     });
 
     it('fieldRows should render the full labelled list with blank values when nothing is loaded', () => {
-      mockSuspectDuplicate.getQueue.and.returnValue(of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate));
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
+      );
       component.ngOnInit();
 
       const rows = component.fieldRows();
@@ -1367,7 +1396,12 @@ describe('SuspectDuplicateTabComponent', () => {
 
     it('fieldRows city/state/zip should omit the comma when state is blank', () => {
       mockSuspectDuplicate.getQueue.and.returnValue(
-        of({ ...basePatient, SelectedPatCity: 'Tucson', SelectedPatState: '', SelectedPatHomeZIP: '85747' } as SuspectDuplicate)
+        of({
+          ...basePatient,
+          SelectedPatCity: 'Tucson',
+          SelectedPatState: '',
+          SelectedPatHomeZIP: '85747',
+        } as SuspectDuplicate)
       );
       component.ngOnInit();
 
