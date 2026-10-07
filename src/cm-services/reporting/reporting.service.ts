@@ -37,6 +37,7 @@ import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocume
 import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { ReporTrackDocumentLabel } from 'projects/cm-midas-api/model/reporTrackDocumentLabel';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { WordField } from 'projects/cm-midas-api/model/wordField';
 
 /**
@@ -123,6 +124,10 @@ export interface DocumentGenerateRequest {
   OutputKind: 'View' | 'Word' | 'Pdf';
   UserPrompts: Record<string, string>;
   SelectionCriteria?: ReporTrackReportParameter[];
+  /** Episodes modal (legacy `LetterEpisodes`): the function picked, the episodes to merge, or record selection instead. */
+  FunctionCode?: string;
+  SelectedPatients?: ReportChosenPatient[];
+  UseRecordSelection?: boolean;
 }
 
 /** D7 result. `Message` non-empty means nothing started. */

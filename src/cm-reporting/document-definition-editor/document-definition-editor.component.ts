@@ -138,6 +138,11 @@ import { UserPromptsModalComponent } from './components/user-prompts-modal/user-
 import { PromptsInsertPanelComponent } from './components/prompts-insert-panel/prompts-insert-panel.component';
 import { FormatDateTimeModalComponent } from './components/format-date-time-modal/format-date-time-modal.component';
 import { PasswordEntryModalComponent } from './components/password-entry-modal/password-entry-modal.component';
+import {
+  DocumentEpisodesChoice,
+  DocumentEpisodesModalComponent,
+} from './components/document-episodes-modal/document-episodes-modal.component';
+import { documentNeedsEpisodes } from './services/letter-episodes';
 import { FunctionLinksPanelComponent } from './components/function-links-panel/function-links-panel.component';
 import { LabelOptionsModalComponent } from './components/label-options-modal/label-options-modal.component';
 import { EnvelopeOptionsModalComponent } from './components/envelope-options-modal/envelope-options-modal.component';
@@ -1000,7 +1005,8 @@ export class DocumentDefinitionEditorComponent
       return;
     }
     this.activePanel.set(panel);
-    this.sidebarCommentService.setScheduleSidebarStatus(true);
+    // Fields renders inline in the editor card, so it does not claim the page rail.
+    this.sidebarCommentService.setScheduleSidebarStatus(panel !== 'fields');
     if (panel === 'formulas' || panel === 'fields') {
       this.loadFormulaLibrary();
     }
@@ -1806,6 +1812,10 @@ export class DocumentDefinitionEditorComponent
         return;
       }
     }
+    const episodes = await this.askDocumentEpisodes();
+    if (episodes === null) {
+      return;
+    }
     const answers = await this.collectPromptAnswers();
     if (answers === null) {
       return;
@@ -1824,8 +1834,47 @@ export class DocumentDefinitionEditorComponent
       DefaultFields: this.defaultFields,
       OutputKind: kind,
       UserPrompts: answers,
+      ...(episodes && {
+        FunctionCode: episodes.functionCode,
+        SelectedPatients: episodes.selectedPatients,
+        UseRecordSelection: episodes.useRecordSelection,
+        ...(episodes.selectionCriteria.length > 0 && { SelectionCriteria: episodes.selectionCriteria }),
+      }),
     };
     this.openDocumentViewer(request, kind);
+  }
+
+  /**
+   * `GetLetterParams` (`ReporTrack.vb:7954-8008`, run for every Generate/Print with a function link): the episodes to merge,
+   * or the record selection instead. Resolves `undefined` when legacy asks nothing — no function link, a first function with
+   * no code (`:7956-7957`) or a Seeker letter (`:8098`, `IsSeekerFunction` `:5701-5712`) — the choice on OK, or null on
+   * Close (legacy then abandons the generate). Every linked function is offered, migrated to this client or not.
+   */
+  private askDocumentEpisodes(): Promise<DocumentEpisodesChoice | null | undefined> {
+    if (!documentNeedsEpisodes(this.functions())) {
+      return Promise.resolve(undefined);
+    }
+    const functionList = this.functions()
+      .filter((f) => !!f.FunctionCode)
+      .map((f) => ({ key: f.FunctionCode as string, text: f.FunctionName || (f.FunctionCode as string) }));
+    const name = this.theData?.FriendlyName || this.theData?.Name || this.documentName();
+    return new Promise((resolve) => {
+      let chosen: DocumentEpisodesChoice | null = null;
+      const ref = this.modalService.show(
+        DocumentEpisodesModalComponent,
+        Utilities.getModalOptions<DocumentEpisodesModalComponent>(
+          {
+            title: `ReporTrack Document - ${name}`,
+            functionList,
+            parameters: this.parameters(),
+            initialSnapshot: { documentFunction: functionList[0].key },
+          },
+          'dde-document-episodes-dialog'
+        )
+      );
+      ref.content?.confirmed?.pipe(take(1)).subscribe((value: DocumentEpisodesChoice) => (chosen = value));
+      ref.onHidden?.pipe(take(1)).subscribe(() => resolve(chosen));
+    });
   }
 
   /**

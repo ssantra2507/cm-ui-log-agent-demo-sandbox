@@ -209,8 +209,32 @@
             (protect)="protectDocument()"
             (toggleFullScreen)="toggleFullScreen()"
           ></cm-app-dde-editor-strip>
-          <div class="rich-edit-area">
-            <cm-app-dde-rich-edit-host></cm-app-dde-rich-edit-host>
+          <!-- Fields opens inline beside the body (DDP:942-1065), not in the page rail; still one panel at a time (CF-033). -->
+          <div class="editor-canvas d-flex">
+            <div class="rich-edit-area">
+              <cm-app-dde-rich-edit-host></cm-app-dde-rich-edit-host>
+            </div>
+            @if (activePanel() === 'fields') {
+              @if (!hasSources()) {
+                <section class="fields-inline-empty rail-empty d-flex flex-column">
+                  <header class="d-flex justify-content-between align-items-center">
+                    <h2 class="rail-empty-title">Fields</h2>
+                    <sympl-icon name="si-x" size="md" class="cursor-pointer" aria-label="Close fields" (click)="closePanel()"></sympl-icon>
+                  </header>
+                  <p class="rail-empty-text">Add data sources first to browse fields.</p>
+                </section>
+              } @else {
+                <cm-app-rde-field-navigator
+                  [trees]="sourceTreeList()"
+                  [formulas]="libraryFormulas()"
+                  [formulasLoading]="libraryLoading()"
+                  [allowText]="false"
+                  [specialFields]="[]"
+                  (chosen)="onFieldChosen($event)"
+                  (closed)="closePanel()"
+                ></cm-app-rde-field-navigator>
+              }
+            }
           </div>
         </div>
       }
@@ -239,7 +263,7 @@
     }
   </div>
 
-  @if (activePanel()) {
+  @if (activePanel() && activePanel() !== 'fields') {
     <aside class="editor-rail" aria-label="Document definition panel">
       @switch (activePanel()) {
         @case ('dataSources') {
@@ -296,27 +320,6 @@
             (focusChosen)="onFocusChosen($event)"
             (closed)="closePanel()"
           ></cm-app-dde-function-links-panel>
-        }
-        @case ('fields') {
-          @if (!hasSources()) {
-            <section class="rail-empty d-flex flex-column">
-              <header class="d-flex justify-content-between align-items-center">
-                <h2 class="rail-empty-title">Fields</h2>
-                <sympl-icon name="si-x" size="md" class="cursor-pointer" aria-label="Close fields" (click)="closePanel()"></sympl-icon>
-              </header>
-              <p class="rail-empty-text">Add data sources first to browse fields.</p>
-            </section>
-          } @else {
-            <cm-app-rde-field-navigator
-              [trees]="sourceTreeList()"
-              [formulas]="libraryFormulas()"
-              [formulasLoading]="libraryLoading()"
-              [allowText]="false"
-              [specialFields]="[]"
-              (chosen)="onFieldChosen($event)"
-              (closed)="closePanel()"
-            ></cm-app-rde-field-navigator>
-          }
         }
         @case ('prompts') {
           <cm-app-dde-prompts-insert-panel
