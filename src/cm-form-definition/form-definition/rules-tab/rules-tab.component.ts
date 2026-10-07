@@ -17,7 +17,7 @@ import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { take } from 'rxjs/operators';
-import { FocusCriteriaDefnCriteria, RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, UserFormDefnRule } from 'projects/cm-midas-api';
 import {
   confirmDeleteRow,
   countInlineErrors,
@@ -201,6 +201,9 @@ export class RulesTabComponent
   /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
 
+  /** A "Cannot Save Form" toast is already queued for this tick — see `blockOnInvalidRow`. */
+  private problemsToastQueued = false;
+
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toastService = inject(ToastNotificationService);
 
@@ -362,9 +365,9 @@ export class RulesTabComponent
    * system-field cascade can change (a `SystemField` flag toggled on the Fields tab in the same session),
    * hence the call from `refreshCriteria` as well as every structural change.
    *
-   * `Active` is `formControlName`-bound too (alloy's `BooleanValueAccessor` on `sympl-check-box`), so it
-   * has the same trap and is synced alongside `Name`. `Apply Always`/`Apply Rule` are not
-   * `formControlName`-bound, so their `[disabled]`/`[Isdisabled]` inputs already lock correctly.
+   * `Active`, `Apply Always` and `Apply Rule` are `[value]`-bound (not `formControlName`), so their
+   * `[disabled]`/`[Isdisabled]` inputs already lock correctly; `Active`'s control is still disabled here
+   * alongside `Name` so a locked row's flag can't be written through the model either.
    */
   private syncRowLockStates(): void {
     (this.rulesArray?.controls ?? []).forEach((row, index) => {
@@ -681,6 +684,11 @@ export class RulesTabComponent
 
   public onRowMenuSelected(key: string | number, row: FormGroup): void {
     const index = this.indexOf(row);
+    // Copy/Delete on a *different* row is refused while the selected rule is blocked (AB#1769341). Delete on
+    // the invalid rule itself stays the CF-021 escape hatch, since it is the selected row.
+    if (this.refuseWhileOtherRuleBlocked(index)) {
+      return;
+    }
     switch (key) {
       case 'CloneRow':
         this.duplicateRow(index);
@@ -889,28 +897,95 @@ export class RulesTabComponent
   // Row-level field handlers
   // -------------------------------------------------------------------------------------------
 
-  /** `Apply Rule` — changing the event type can invalidate the rule's action (`Prevent Save` exists only
-   * on `On Save`), so the action is reset to a legal one rather than left pointing at an action the new
-   * event type never offers. */
+  /** AB#1769341 — the row-level counterpart of `onRowClick`'s guard. The per-row controls (Apply Rule,
+   * Active, Always Apply, the `...` menu) mutate their own row without ever going through `onRowClick`, so
+   * each consults this first: while the selected rule is blocked, acting on a *different* row is refused
+   * and the user is returned to the invalid rule with the same treatment a refused row click gets. The
+   * selected rule itself stays editable — that is how its errors get fixed.
+   *
+   * @returns `true` when the action was refused and the caller must not apply it. */
+  private refuseWhileOtherRuleBlocked(index: number): boolean {
+    if (this.selectedIndex < 0 || index === this.selectedIndex || !this.isRuleBlocked(this.selectedIndex)) {
+      return false;
+    }
+    // Interacting with a cell can also move DevExtreme's own highlight; put it back on the invalid rule.
+    this.grid?.instance?.selectRows([this.rowKey(this.selectedRule)], false);
+    this.blockOnInvalidRow(this.selectedIndex, true);
+    return true;
+  }
+
+  /** `Apply Rule` — reproduces legacy `grdRules_BeforeColUpdate`'s `APPLYRULE_COLIDX` branch
+   * (`UserFormDefinition.vb:20826-20875`). Changing the event type can leave the rule's action unavailable
+   * (`Prevent Save` exists only on `On Save`; `On Save` offers only `Prevent Save`/`Warning`). Legacy then
+   * asks `OKToRemoveActionValues` first (default Cancel): OK clears the action and its values
+   * (`ClearActionControls(True)`), Cancel leaves the Apply Rule unchanged. An action both event types offer
+   * (`Warning`), or no action yet, changes silently — exactly legacy's two conditions. */
   public onEventTypeChange(index: number, value: string): void {
     const row = this.rulesArray?.at(index) as FormGroup;
     // Ignore `sympl-dropdown`'s re-bind echo (see logic-block `onOperatorChange`): an empty echo would
     // blank EventType and then cascade into a forced action reset below. `showClear` is off, so a genuine
     // pick is never empty; a no-op re-selection is also skipped.
-    if (!value || value === row?.get('EventType')?.value) {
+    if (!row || !value || value === row.get('EventType')?.value) {
       return;
     }
-    row?.get('EventType')?.setValue(value);
-    const actions = row?.get('Actions') as FormArray;
-    const actionGroup = actions?.at(0) as FormGroup;
-    const legal = this.rulesTabService.getActionsForEventType(value, !!row?.get('ApplyAlways')?.value);
-    // Only correct an action the user actually chose that the new event type no longer offers. A blank
-    // action (no pick yet) is left blank so the dropdown keeps showing no default value.
-    const currentAction = actionGroup?.get('Action')?.value;
-    if (currentAction && !legal.some((o) => o.key === currentAction)) {
-      actionGroup?.get('Action')?.setValue(legal[0]?.key ?? RuleAction.Warning);
+    if (this.refuseWhileOtherRuleBlocked(index)) {
+      this.repaintRuleRow(row);
+      return;
     }
-    row?.markAsDirty();
+    const actionGroup = (row.get('Actions') as FormArray)?.at(0) as FormGroup;
+    const legal = this.rulesTabService.getActionsForEventType(value, !!row.get('ApplyAlways')?.value);
+    const currentAction = actionGroup?.get('Action')?.value;
+    if (!currentAction || legal.some((o) => o.key === currentAction)) {
+      this.commitEventType(row, value, false);
+      return;
+    }
+    this.subSink.sink = this.openMessage(
+      'Apply Rule',
+      RuleMessages.applyRuleChangeDeletesActions,
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
+    )
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.value === 'OK') {
+          this.commitEventType(row, value, true);
+        } else {
+          // The dropdown already shows the new pick, but the model never changed, so `[value]` won't re-push.
+          this.repaintRuleRow(row);
+          this.detectChanges();
+        }
+      });
+  }
+
+  /** Commit an Apply Rule change, optionally clearing the action the new event type no longer offers. */
+  private commitEventType(row: FormGroup, value: string, clearActions: boolean): void {
+    row.get('EventType')?.setValue(value);
+    if (clearActions) {
+      this.rulesTabService.clearRuleActions(row);
+    }
+    row.markAsDirty();
+    this.updateTabValidity();
+    this.detectChanges();
+  }
+
+  /** `Active` — bound by `[value]` rather than `formControlName` so the change can be refused while another
+   * rule is blocked (AB#1769341): a CVA write has already landed by the time we would hear about it, the
+   * same reason `Always Apply` is unbound. Guards the echo the `[value]` re-sync emits. */
+  public onActiveChange(index: number, checked: boolean): void {
+    const row = this.rulesArray?.at(index) as FormGroup;
+    const control = row?.get('Active');
+    if (!control || checked === !!control.value) {
+      return;
+    }
+    if (this.refuseWhileOtherRuleBlocked(index)) {
+      this.repaintRuleRow(row);
+      return;
+    }
+    control.setValue(checked);
+    row.markAsDirty();
     this.updateTabValidity();
     this.detectChanges();
   }
@@ -942,6 +1017,11 @@ export class RulesTabComponent
     // cell re-render): the model already holds `checked`, so there is nothing to do and re-processing it
     // would re-seed / re-clear conditions or loop.
     if (checked === !!row.get('ApplyAlways')?.value) {
+      return;
+    }
+
+    if (this.refuseWhileOtherRuleBlocked(index)) {
+      this.repaintRuleRow(row);
       return;
     }
 
@@ -1016,6 +1096,12 @@ export class RulesTabComponent
   private revertApplyAlways(row: FormGroup): void {
     row.get('ApplyAlways')?.setValue(false);
     this.markRowsChanged();
+    this.repaintRuleRow(row);
+  }
+
+  /** Recreate a row's cells so its `[value]`-bound controls (Apply Rule, Active, Always Apply) re-initialise
+   * from the model after a refused/cancelled change the user's click had already painted. */
+  private repaintRuleRow(row: FormGroup): void {
     // `repaintRows` takes a *rendered*-row index, not a FormArray index — under virtual row rendering the
     // two differ by the grid's row offset (AB#1769602), so resolve it from the row's key.
     const visibleIndex = this.grid?.instance?.getRowIndexByKey?.(this.rowKey(row)) ?? -1;
@@ -1106,8 +1192,16 @@ export class RulesTabComponent
     this.scrollRuleRowIntoView(index);
     this.syncGridSelection();
     this.detectChanges();
-    // Deferred a tick so the builder has rendered the row's inline errors before they are counted.
-    setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.elementRef.nativeElement)));
+    // Deferred a tick so the builder has rendered the row's inline errors before they are counted. One
+    // click on another row's cell control can reach both its own guard and `onRowClick` (AB#1769341), so a
+    // toast already queued this tick is not queued again.
+    if (!this.problemsToastQueued) {
+      this.problemsToastQueued = true;
+      setTimeout(() => {
+        this.problemsToastQueued = false;
+        showProblemsFoundToast(this.toastService, countInlineErrors(this.elementRef.nativeElement));
+      });
+    }
     this.focusFirstInvalidField(index, fromRowClick);
   }
 
