@@ -12,6 +12,7 @@ export const RoleDefinitionTestIds = {
     root: 'role-definition-list',
     search: 'role-definition-list-search',
     searchButton: 'role-definition-list-search-button',
+    clearButton: 'role-definition-list-clear-button',
     create: 'role-definition-list-create',
     table: 'role-definition-list-table',
     resultCount: 'role-definition-list-result-count',

@@ -12,6 +12,7 @@ export const UserDefinitionTestIds = {
     root: 'user-definition-list',
     search: 'user-definition-list-search',
     searchButton: 'user-definition-list-search-button',
+    clearButton: 'user-definition-list-clear-button',
     create: 'user-definition-list-create',
     table: 'user-definition-list-table',
     resultCount: 'user-definition-list-result-count',
