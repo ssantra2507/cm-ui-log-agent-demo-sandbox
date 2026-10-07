@@ -603,6 +603,24 @@ describe('DictLookupComponent', () => {
       expect(component.lookupGrid.selection).toEqual([term, other]);
       expect(Object.keys(component.lookupGrid.selectionKeys)).toEqual(['0', '3']);
     });
+
+    it('should also dedupe a ctrl selection (Ctrl+click / Ctrl+A) without shift', () => {
+      const term = { OID: 5, RowKey: 0 };
+      const synonym = { OID: 5, RowKey: 1 };
+      const ignored = { OID: 7, RowKey: 2 };
+      component.selectionMode = 'multiple';
+      component.ignoreList = [7];
+      component.lookupGrid = {
+        selection: [term, synonym, ignored],
+        selectionKeys: { 0: 1, 1: 1, 2: 1 },
+      } as any;
+
+      component.onRowSelect({ originalEvent: { ctrlKey: true, shiftKey: false, type: 'click' }, data: synonym });
+
+      expect(component.lookupGrid.selection).toEqual([term]);
+      expect(component.selectedRows).toEqual([term]);
+      expect(Object.keys(component.lookupGrid.selectionKeys)).toEqual(['0']);
+    });
   });
 
   describe('updateGridHeight', () => {

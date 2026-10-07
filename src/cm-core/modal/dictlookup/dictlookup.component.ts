@@ -60,7 +60,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   /** column Definitions used for data table */
   public columnDefs: DictionaryColumn[];
   /** row Data used for data Table */
-  public rowData: DictTerm[];
+  public rowData: LookupRow[];
   /** paging used for the paging controls */
   public paging = {} as Paging;
   /** string for list of OIDs present in current multiple array (multiple only) */
@@ -481,10 +481,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           this.deselectAll();
           this.lookupGrid.selection = [event.data];
         }
-        if (event.originalEvent.shiftKey) {
-          // There is a bug in PrimeNG where selecting a group (with shift key) selects entries that are otherwise unselectable. This resolves.
-          this.dropUnselectableRows();
-        }
+        // PrimeNG range selections (shift-click, Ctrl+A) pick up rows `rowDisabled` greys out; enforce it on every selection.
+        this.dropUnselectableRows();
         this.selectedRows = this.lookupGrid.selection;
         // Doubleclick works like a click in single selectMode.
         if (event.originalEvent.type === 'dblclick') {
@@ -504,7 +502,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   }
 
   /** dropUnselectableRows - Removes ignored rows, and all but the first row per OID, from a multiple selection.
-   * Shift-select picks up every row in the range, including ones `rowDisabled` greys out.
+   * Range selections (shift-click, Ctrl+A) pick up every row, including ones `rowDisabled` greys out.
    */
   private dropUnselectableRows(): void {
     const seenOids = new Set<string>();
@@ -564,7 +562,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * @param rows - The rows for the grid.
    * @return the keyed copies.
    */
-  private withRowKeys(rows: DictTerm[]): DictTerm[] {
+  private withRowKeys(rows: DictTerm[]): LookupRow[] {
     return rows.map((row, index): LookupRow => ({ ...row, RowKey: index }));
   }
 
