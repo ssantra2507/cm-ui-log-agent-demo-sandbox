@@ -1780,7 +1780,7 @@ export class UserDefinitionComponent
           }
           if (result.RequiresBlankAccessConfirmation) {
             this.confirmAndRetry(
-              'This user has either blank facilities, payers, or organizations.\nIf the record is saved in this state, the user will be unable to\naccess Patient or Organization data. Save anyway?',
+              'This user has either blank facilities or payers.\nIf the record is saved in this state, the user will be unable to\naccess Patient data. Save anyway?',
               () => this.persist(saveAndClose, confirmedNoSecurities, true)
             );
             return;
@@ -2144,6 +2144,12 @@ export class UserDefinitionComponent
           }
           this.applyPasswordMandatory();
           this.theForm.markAsPristine();
+          this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+          this.updateMyFooter({ description: `${this.headerForm?.get('Name')?.value ?? ''}` });
+
+          // Close the form after deactivation (same as Save and Close)
+          // noAccessLog: the Modify entry was already posted before the call (CF-034).
+          this.afterSuccessfulSave(true, false, false, null);
           this.cd?.detectChanges();
         },
         error: () => {
@@ -2209,9 +2215,8 @@ export class UserDefinitionComponent
   }
 
   /**
-   * A Yes/No confirm whose **default is No**. Legacy's `MessageBoxDefaultButton.Button2` on the two
-   * Save-time warnings is itself a business decision — defaulting to *not* proceeding on a risky save — so
-   * No is the primary-styled button and Yes the secondary one.
+   * A Yes/No confirm whose **default is Yes**. Yes is the primary-styled button on the right,
+   * No is the secondary button on the left.
    */
   private confirmAndRetry(message: string, onYes: () => void, onNo?: () => void): void {
     this.showUserMessage(
@@ -2219,8 +2224,8 @@ export class UserDefinitionComponent
       message,
       MessageIcon.warning,
       [
-        { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
-        { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       (value: string) => {
         if (value === 'yes') {

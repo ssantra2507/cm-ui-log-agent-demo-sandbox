@@ -76,6 +76,7 @@
                     (onblur)="onNameBlur()"
                     [cmclass]="nameHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [attr.data-testid]="testIds.name"
+                    autocomplete="off"
                   ></cm-text>
                   <div class="user-definition__grid-error user-definition__grid-error--name">
                     @if (nameHasError()) {
@@ -98,6 +99,7 @@
                     (onblur)="onUserIdBlur()"
                     [cmclass]="userIdHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [attr.data-testid]="testIds.userId"
+                    autocomplete="new-password"
                   ></cm-text>
                   <div class="user-definition__grid-error user-definition__grid-error--userId">
                     @if (userIdHasError()) {
