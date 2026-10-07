@@ -517,9 +517,6 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
       Namespace: this.environmentService.Config.DBServerNameSpace || 'ALL',
     };
 
-    console.log('[MessageQueue] Fetching message counts with request:', request);
-    console.log('[MessageQueue] messageQueueService has getMessageQueueCounts?', typeof this.messageQueueService.getMessageQueueCounts);
-
     if (typeof this.messageQueueService.getMessageQueueCounts !== 'function') {
       console.error('[MessageQueue] getMessageQueueCounts method not found on service!');
       return;
@@ -527,7 +524,6 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
 
     this.subSink.sink = this.messageQueueService.getMessageQueueCounts(request).subscribe({
       next: (counts: MessageQueueCounts) => {
-        console.log('[MessageQueue] Received counts from API:', counts);
         const mappedCounts = {
           error: counts.Error ?? 0,
           highPriority: counts.HighPriority ?? 0,
@@ -535,9 +531,7 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
           interfaceType: counts.Interface ?? 0,
           backup: counts.Backup ?? 0,
         };
-        console.log('[MessageQueue] Setting counts to signal:', mappedCounts);
         this.messageCounts.set(mappedCounts);
-        console.log('[MessageQueue] Current messageCounts signal value:', this.messageCounts());
       },
       error: (err) => {
         console.error('[MessageQueue] Error fetching message counts:', err);
