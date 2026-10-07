@@ -1237,6 +1237,23 @@ describe('FormDefinitionComponent', () => {
       component.tabSelect(null);
       expect(component.activeIndex).toBe('Fields');
     });
+
+    // AB#1767922: a pill restored onto another tab leaves the Fields grid measured at 0px until it is shown.
+    it('should ask the Fields tab to remeasure its grid when Fields becomes active', () => {
+      const repaintGrid = jasmine.createSpy('repaintGrid');
+      component.fieldsTabComponent = { repaintGrid } as any;
+
+      component.tabSelect({ detail: { name: 'Fields' } });
+
+      expect(component.activeIndex).toBe('Fields');
+      expect(repaintGrid).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not fail selecting Fields before the Fields tab has rendered', () => {
+      component.fieldsTabComponent = undefined as any;
+
+      expect(() => component.tabSelect({ detail: { name: 'Fields' } })).not.toThrow();
+    });
   });
 
   // ====== showAddRow ======

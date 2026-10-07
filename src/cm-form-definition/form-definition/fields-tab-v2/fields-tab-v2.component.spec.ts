@@ -219,6 +219,9 @@ describe('FieldsTabV2Component', () => {
     // ngOnInit hydrates from IndexedDB; every test drives the FormArray directly instead, so the
     // store read is neutralised rather than mocked out per test.
     spyOn(component, 'getFieldsData').and.stub();
+    // The deferred grid remeasure touches the DevExtreme instance, which most suites mock only in part, so
+    // a timer that outlives its test would throw. Its own describe restores the real implementation.
+    spyOn(component, 'repaintGrid').and.stub();
   });
 
   it('should create', () => {
@@ -310,6 +313,56 @@ describe('FieldsTabV2Component', () => {
       expect(component.rows().length).toBe(1);
       expect(component.rows()[0].get('Criteria')?.value).toBe('A');
     });
+  });
+
+  /**
+   * AB#1767922: the grid can measure 0px inside a not-yet-laid-out `sympl-tab` panel and then render no
+   * rows until something forces a remeasure, so the tab asks for one itself.
+   */
+  describe('repaintGrid', () => {
+    beforeEach(() => (component.repaintGrid as jasmine.Spy).and.callThrough());
+
+    it('remeasures the grid on the next tick, not synchronously', fakeAsync(() => {
+      const instance = { updateDimensions: jasmine.createSpy('updateDimensions') };
+      component['grid'] = { instance } as never;
+
+      component.repaintGrid();
+      expect(instance.updateDimensions).not.toHaveBeenCalled();
+
+      tick();
+      expect(instance.updateDimensions).toHaveBeenCalledTimes(1);
+    }));
+
+    it('collapses back-to-back requests into one remeasure', fakeAsync(() => {
+      const instance = { updateDimensions: jasmine.createSpy('updateDimensions') };
+      component['grid'] = { instance } as never;
+
+      component.repaintGrid();
+      component.repaintGrid();
+      tick();
+
+      expect(instance.updateDimensions).toHaveBeenCalledTimes(1);
+    }));
+
+    it('does nothing when the grid is not rendered yet', fakeAsync(() => {
+      component['grid'] = undefined as never;
+
+      expect(() => {
+        component.repaintGrid();
+        tick();
+      }).not.toThrow();
+    }));
+
+    it('never fires after the component is destroyed', fakeAsync(() => {
+      const instance = { updateDimensions: jasmine.createSpy('updateDimensions') };
+      component['grid'] = { instance } as never;
+
+      component.repaintGrid();
+      fixture.destroy();
+      tick();
+
+      expect(instance.updateDimensions).not.toHaveBeenCalled();
+    }));
   });
 
   describe('empty state', () => {

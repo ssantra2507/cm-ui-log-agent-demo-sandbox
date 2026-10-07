@@ -164,7 +164,6 @@ interface DxReorderEvent {
 export class FieldsTabV2Component extends MidasTabPushComponent<unknown> implements OnInit, AfterViewInit {
   readonly testIds: Readonly<Record<string, string>> = FieldsTabV2TestIds;
 
-
   /*
    * `theForm` and `theModel` are **decorator** inputs, not signal inputs, and cannot be converted.
    * `MidasTabComponent` already declares both as `@Input()` plain properties and its own helpers
@@ -238,14 +237,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * changed, and a fresh `.map()` on every call would not — which would reopen/reposition the dropdown's
    * callout on every change-detection pass instead of just when the option list actually changes.
    */
-  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() => this.toDropdownOptions(this.responseTypes()));
+  private readonly responseTypeItems = computed<ISymplDropdownOption[]>(() =>
+    this.toDropdownOptions(this.responseTypes())
+  );
   private readonly rdeResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
-    this.toDropdownOptions(this.rdeResponseTypes()),
+    this.toDropdownOptions(this.rdeResponseTypes())
   );
   private readonly singleResponseTypeItems = computed<ISymplDropdownOption[]>(() =>
-    this.toDropdownOptions(this.singleResponseTypes()),
+    this.toDropdownOptions(this.singleResponseTypes())
   );
-
 
   private readonly rowsRevision = signal(0);
   private readonly isFieldsLoading = signal(false);
@@ -361,8 +361,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
 
-
-
   public rowDragging: Record<string, unknown> = {};
 
   /**
@@ -385,10 +383,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   private suppressRowEvents = 0;
 
-
   private readonly prerenderedRowCount = 10;
   private readonly prerenderedRowChunkSize = 5;
-
 
   constructor(
     private readonly fieldTabService: FieldTabService,
@@ -398,9 +394,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     private readonly spinner: NgxSpinnerService,
     private readonly route: ActivatedRoute,
     modalService: BsModalService,
-    cdRef: ChangeDetectorRef,
+    cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
+    this.destroyRef.onDestroy(() => clearTimeout(this.repaintTimer));
   }
 
   ngOnInit(): void {
@@ -443,6 +440,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private repaintTimer: ReturnType<typeof setTimeout> | undefined;
 
   public repaintGrid(): void {
+    // One pending remeasure at a time (view-init and hydration can both ask in the same tick), and never
+    // after the view is gone — the timer would otherwise reach a disposed grid instance.
     clearTimeout(this.repaintTimer);
     this.repaintTimer = setTimeout(() => this.grid?.instance?.updateDimensions());
   }
@@ -477,12 +476,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.destroyRef.onDestroy(() => el.removeEventListener('wheel', onWheel, { capture: true }));
   }
 
-
   public onGridInitialized(event: { component?: { option?: (name: string, value: unknown) => void } }): void {
     event?.component?.option?.('scrolling.prerenderedRowCount', this.prerenderedRowCount);
     event?.component?.option?.('scrolling.prerenderedRowChunkSize', this.prerenderedRowChunkSize);
   }
-
 
   private initShellActions(): void {
     this.formDefinitionService?.addtopRow$?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.addRow(0));
@@ -533,11 +530,12 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * Whether all fields are inactive (hidden when displayDeactivatedItems is off). True when there are
    * fields in the FormArray but none are visible because they're all deactivated.
    */
-  readonly hasOnlyInactiveFields = computed<boolean>(() =>
-    !this.isFieldsLoading() &&
-    this.rows().length === 0 &&
-    (this.fieldsTab?.length ?? 0) > 0 &&
-    !this.displayDeactivatedItems()
+  readonly hasOnlyInactiveFields = computed<boolean>(
+    () =>
+      !this.isFieldsLoading() &&
+      this.rows().length === 0 &&
+      (this.fieldsTab?.length ?? 0) > 0 &&
+      !this.displayDeactivatedItems()
   );
 
   public get isRdeForm(): boolean {
@@ -562,7 +560,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public set selectedIndex(index: number) {
-    this.selectedRow.set(index >= 0 ? ((this.fieldsTab?.at(index) as FormGroup) ?? null) : null);
+    this.selectedRow.set(index >= 0 ? (this.fieldsTab?.at(index) as FormGroup) ?? null : null);
   }
 
   private markRowsChanged(): void {
@@ -603,7 +601,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const isSingle = !current || current === 'SELECT SINGLE' || current === 'DROP DOWN SINGLE SELECT';
     return !!row?.get('LocationToStore')?.value && isSingle;
   }
-
 
   /**
    * "New" here means *never saved*, not "no rows cached". `fieldsData` is seeded from this pill's
@@ -769,7 +766,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     request.onerror = () => finishLoading();
   }
 
-
   private populateData(newForm: boolean): void {
     const stored = [...this.fieldsData];
     const deactivated = this.deactivatedNamesOf(stored);
@@ -832,7 +828,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.applyMandatoryEnablement(row);
   }
 
-
   private deactivatedNamesOf(stored: Record<string, unknown>[]): Set<string> {
     const names = new Set<string>();
     stored.forEach((data) => {
@@ -854,7 +849,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return names;
   }
 
-
   private applyInquiryLock(): void {
     if (!this.isInquiryMode()) {
       return;
@@ -870,7 +864,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   // ---------------------------------------------------------------------------------------------
   // Pill state
   // ---------------------------------------------------------------------------------------------
-
 
   private queueOpenConfigRestore(): void {
     this.rowToRestore =
@@ -1056,7 +1049,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * pristine, so this is what tells the shell's `Preview` that legacy's Save button would be enabled.
    */
   public hasUnsavedRows(): boolean {
-    return !!this.fieldsTab?.controls?.some((row) => { const ctrl = row.get('Saved'); return ctrl != null && ctrl.value !== true; });
+    return !!this.fieldsTab?.controls?.some((row) => {
+      const ctrl = row.get('Saved');
+      return ctrl != null && ctrl.value !== true;
+    });
   }
 
   /**
@@ -1300,7 +1296,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const options = (this.formDefinitionService?.validateMemberOfList(
       row,
       [...this.memberOfNames],
-      this.fieldsTab?.value,
+      this.fieldsTab?.value
     ) ?? []) as unknown as string[];
     this.memberOfOptionsByFieldId.set(fieldId, options);
     return options;
@@ -1330,7 +1326,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.memberOfItemsByFieldId.set(fieldId, items);
     return items;
   }
-
 
   public isRowActive(row: FormGroup): boolean {
     if (!row || this.isInquiryMode() || this.isConfigOpen(row)) {
@@ -1416,7 +1411,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return this.isInquiryMode() || !!row?.get('SystemField')?.value;
   }
 
-
   public isRowReadOnly(row: FormGroup): boolean {
     return this.isRowLocked(row) || this.isConfigOpen(row);
   }
@@ -1492,10 +1486,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
   };
 
-
   public onReorder = (event: DxReorderEvent): void => {
     const visible = this.grid?.instance?.getVisibleRows?.() ?? [];
-    const moved = visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
+    const moved =
+      visible[event?.fromIndex]?.rowType === 'data' ? (visible[event.fromIndex].data as FormGroup) : undefined;
     const target = visible[event?.toIndex]?.data as FormGroup;
     const from = this.indexOf(moved);
     if (from < 0) {
@@ -1610,7 +1604,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.panelValiditySub.add(
       this.commonProperties?.inlineError
         ?.pipe(skip(1), takeUntilDestroyed(this.destroyRef))
-        .subscribe((invalid) => this.panelInlineError.set(!!invalid && !this.isInquiryMode())),
+        .subscribe((invalid) => this.panelInlineError.set(!!invalid && !this.isInquiryMode()))
     );
   }
 
@@ -1696,7 +1690,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.isRdeForm,
         this.rdeFormMandatoryFields,
         this.fieldsTab,
-        this.isDraft(),
+        this.isDraft()
       ) as ISymplContextualMenuItem[]) ?? [];
     const renamed = items.map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
     this.rowMenuCache.set(row, { signature, items: renamed });
@@ -1737,7 +1731,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         return;
     }
   }
-
 
   public addRow(at: number = this.fieldsTab?.length ?? 0): void {
     if (this.isInquiryMode()) {
@@ -1819,7 +1812,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     return rowRect.top >= viewportRect.top && rowRect.bottom <= viewportRect.bottom;
   }
 
-
   public duplicateRow(index: number): void {
     const source = this.fieldsTab?.at(index);
     if (!source || this.isInquiryMode()) {
@@ -1862,7 +1854,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.markRowsChanged();
   }
 
-
   public openCopyFieldsLookup(): void {
     if (this.isInquiryMode()) {
       return;
@@ -1885,7 +1876,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         showDeactivate: false,
       },
       'dictionary-lookup-modal',
-      false,
+      false
     );
     const modalRef = this.modalService?.show(DictLookupComponent, modalOptions);
 
@@ -1921,30 +1912,27 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // `FORM_DEFINITION_SPINNER`, not the default spinner: this screen's only `<ngx-spinner>` element is
     // the named one, so an unnamed `show()` here would raise no overlay at all.
     this.spinner?.show(FORM_DEFINITION_SPINNER, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    request
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (definition) => {
-          // `finally`, not just the `error` handler: RxJS doesn't route a throw from inside `next` to
-          // `error`, so a failure while appending would otherwise leave the screen behind the overlay.
-          try {
-            const newIdBySourceId = this.appendCopiedFields(
-              (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
-            );
-            // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
-            this.rulesTabService.appendCopiedRules(
-              this.theForm?.get('rulesTab') as FormArray,
-              definition?.Rules ?? [],
-              newIdBySourceId
-            );
-          } finally {
-            this.spinner?.hide(FORM_DEFINITION_SPINNER);
-          }
-        },
-        error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
-      });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (definition) => {
+        // `finally`, not just the `error` handler: RxJS doesn't route a throw from inside `next` to
+        // `error`, so a failure while appending would otherwise leave the screen behind the overlay.
+        try {
+          const newIdBySourceId = this.appendCopiedFields(
+            (definition?.Criteria ?? []) as unknown as Record<string, unknown>[]
+          );
+          // The source's rules come along, re-pointed at the copied fields' new `FieldID`s.
+          this.rulesTabService.appendCopiedRules(
+            this.theForm?.get('rulesTab') as FormArray,
+            definition?.Rules ?? [],
+            newIdBySourceId
+          );
+        } finally {
+          this.spinner?.hide(FORM_DEFINITION_SPINNER);
+        }
+      },
+      error: () => this.spinner?.hide(FORM_DEFINITION_SPINNER),
+    });
   }
-
 
   /** @returns source `FieldID` → the copied row's new `FieldID`, for re-pointing the copied rules. */
   private appendCopiedFields(fields: Record<string, unknown>[]): Map<number, number> {
@@ -2417,7 +2405,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       // A field can never contain itself, so its own name is not a container — it is "no container".
       // `validateMemberOfList` already keeps the row's own name out of the options, so this only ever
       // rejects a value the control was never offered.
-      const picked = newName === ownName ? '' : (newName ?? '');
+      const picked = newName === ownName ? '' : newName ?? '';
       // Echo guard, like `onActiveChange`'s: `sympl-dropdown` emits `symplvalue` from a `@Watch('value')`,
       // so *every* write to the `[value]` binding comes back as a change event — a rename propagating
       // into the cell, or the grid re-rendering the row, not only a pick. Re-entering on those would
@@ -2508,13 +2496,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-
   private static readonly deactivatedPrefix = 'deact - ';
 
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
   private static readonly copySuffix = ' Copy';
   private static readonly nameMaxLength = 80;
-
 
   private copyNameFor(value: unknown): string {
     const name = String(value ?? '').trim();
@@ -2614,7 +2600,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.detectChanges();
     return duplicated;
   }
-
 
   private nextFieldId(): number {
     return this.formDefinitionService?.ReturnMax(this.fieldsTab?.getRawValue());
