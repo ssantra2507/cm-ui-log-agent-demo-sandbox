@@ -64,13 +64,13 @@ const STATIC_BACKDROP = { backdrop: 'static' as const, ignoreBackdropClick: true
  * member — and every other modal — passes straight through to the wrapped service, so its modal stack,
  * backdrop count and body class stay the app's one shared state.
  */
-export function withStaticLookupBackdrop(modalService: BsModalService): BsModalService {
+export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalService => {
   const show: BsModalService['show'] = (content, config) =>
     modalService.show(content, content === DictLookupComponent ? { ...config, ...STATIC_BACKDROP } : config);
   return new Proxy(modalService, {
-    get: (target, prop) => (prop === 'show' ? show : Reflect.get(target, prop)),
+    get: (target, prop): unknown => (prop === 'show' ? show : Reflect.get(target, prop)),
   });
-}
+};
 
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
