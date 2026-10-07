@@ -21,15 +21,15 @@
     @for (child of conditionsOf(node)?.controls; track $index) {
       <div class="cm-fd-node" cdkDrag [cdkDragDisabled]="readOnly">
         @if ($index > 0) {
-          <!-- Connective above each non-first sibling (prototype's AND/OR segmented control). Per-junction
-               (D-16): each connective reads/writes the `LogicalOperator` of the condition it precedes. -->
+          <!-- Connective above each non-first sibling (prototype's AND/OR segmented control). Only the
+               first connective is interactive; the rest re-read the same parent operator (D-16). -->
           <div class="cm-fd-operator-col">
             <cm-fd-logic-operator
               [attr.data-testid]="testIds.operator + '-' + $index"
-              [operator]="logicalOperatorOf(child)"
-              [interactive]="!readOnly"
+              [operator]="logicalOperatorOf(node)"
+              [interactive]="$index === 1 && !readOnly"
               [disabled]="readOnly"
-              (operatorChange)="setLogicalOperator(child, $event)"
+              (operatorChange)="setLogicalOperator(node, $event)"
             ></cm-fd-logic-operator>
           </div>
         } @else if (depth === 0 && !readOnly) {

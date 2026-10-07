@@ -2459,25 +2459,6 @@ describe('RulesTabService', () => {
       expect(service['toConditionDto'](null)).toBeUndefined();
     });
 
-    // --- toRootConditionDto: D-16 per-junction connectives ---
-    it('toRootConditionDto should derive the root operator from the first top-level connective', () => {
-      const dto = service['toRootConditionDto']({
-        LogicalOperator: LOGICAL_AND,
-        Conditions: [{ LogicalOperator: LOGICAL_AND }, { LogicalOperator: LOGICAL_OR }, { LogicalOperator: LOGICAL_AND }],
-      });
-      expect(dto?.LogicalOperator).toBe(LOGICAL_OR);
-      expect(dto?.Conditions?.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_OR, LOGICAL_AND]);
-    });
-
-    it('toRootConditionDto should default the root operator to And when there is no connective', () => {
-      const dto = service['toRootConditionDto']({ LogicalOperator: LOGICAL_OR, Conditions: [{ LogicalOperator: LOGICAL_OR }] });
-      expect(dto?.LogicalOperator).toBe(LOGICAL_AND);
-    });
-
-    it('toRootConditionDto should return undefined for null root', () => {
-      expect(service['toRootConditionDto'](null)).toBeUndefined();
-    });
-
     // --- toConditionValueDto: null UserEntered ---
     it('toConditionValueDto should use empty fallback when UserEntered is undefined', () => {
       const dto = service['toConditionValueDto']({ UserEntered: undefined });

@@ -312,18 +312,6 @@ describe('LogicGroupComponent', () => {
     it('should not throw when node is null', () => {
       expect(() => component.setLogicalOperator(null as any, LOGICAL_OR)).not.toThrow();
     });
-
-    it('should change only the targeted junction, leaving sibling connectives untouched (D-16)', () => {
-      const second = makeLeaf();
-      const third = makeLeaf();
-      second.get('LogicalOperator')!.setValue(LOGICAL_AND);
-      third.get('LogicalOperator')!.setValue(LOGICAL_AND);
-      const parent = makeGroupNode([makeLeaf(), second, third], { LogicalOperator: LOGICAL_AND });
-      component.setLogicalOperator(third, LOGICAL_OR);
-      expect(third.get('LogicalOperator')!.value).toBe(LOGICAL_OR);
-      expect(second.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
-      expect(parent.get('LogicalOperator')!.value).toBe(LOGICAL_AND);
-    });
   });
 
   describe('addCondition', () => {
@@ -356,13 +344,13 @@ describe('LogicGroupComponent', () => {
       const existingGroup = makeGroupNode([], { GroupName: 'Existing' });
       const node = makeGroupNode([existingGroup]);
       component.addGroup(node);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, LOGICAL_AND);
     });
 
-    it('should not inherit the parent logical operator (per-junction, D-16)', () => {
+    it('should pass the parent logical operator to the new group', () => {
       const node = makeGroupNode([], { LogicalOperator: LOGICAL_OR });
       component.addGroup(node);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_OR);
     });
   });
 
@@ -589,17 +577,17 @@ describe('LogicGroupComponent', () => {
   // =========================================================================
 
   describe('newGroup (private, via addGroup)', () => {
-    it('should pass the existing group count only', () => {
+    it('should pass existing group count and parent operator', () => {
       const existingNested = makeGroupNode();
       const parent = makeGroupNode([existingNested, makeLeaf()], { LogicalOperator: LOGICAL_OR });
       component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, LOGICAL_OR);
     });
 
     it('should pass 0 when parent has no existing groups', () => {
       const parent = makeGroupNode([makeLeaf()], { LogicalOperator: LOGICAL_AND });
       component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
     });
 
     it('should handle parent with no Conditions control (nullish coalescing fallback)', () => {
@@ -608,7 +596,7 @@ describe('LogicGroupComponent', () => {
         makeGroupNode([], { GroupName: `New Group Condition ${count + 1}`, LogicalOperator: op ?? LOGICAL_AND })
       );
       component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0);
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
     });
   });
 });
