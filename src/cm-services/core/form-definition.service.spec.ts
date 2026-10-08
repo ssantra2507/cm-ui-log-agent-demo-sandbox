@@ -343,11 +343,16 @@ describe('FormDefinitionService', () => {
       expect(service.getResponseType).not.toHaveBeenCalled();
     });
 
-    it('should return ResponseTypeob observable', () => {
+    it('should return ResponseTypeob observable', async () => {
       spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+      // Spy setItem and let the firstValueFrom().then() run inside the test, so the real
+      // sessionStorage 'responseType' key is never written (it would leak into later specs).
+      spyOn(sessionStorage, 'setItem');
       spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: [] } }) as any);
       const result = service.ResponseType('ANY');
       expect(result).toBeDefined();
+      await Promise.resolve();
+      await Promise.resolve();
     });
   });
 
@@ -941,10 +946,11 @@ describe('FormDefinitionService', () => {
       expect(result.Origin).toBe('PatientRelations');
     });
 
-    it('should default RDESaveButtonDisplay to "CloseRDE" when not provided', () => {
+    // Task 11.11: the legacy default is `MakeAnotherEntry` (Save Options, Buttons).
+    it('should default RDESaveButtonDisplay to "MakeAnotherEntry" when not provided', () => {
       const form = makeForm('Risk');
       const result = service.saveFocusDefinition(mockTheData, form, []);
-      expect(result.RDESaveButtonDisplay).toBe('CloseRDE');
+      expect(result.RDESaveButtonDisplay).toBe('MakeAnotherEntry');
     });
 
     it('should use authenticationService.getUser() for UpdateBy field', () => {
@@ -1082,6 +1088,32 @@ describe('FormDefinitionService', () => {
       expect(service.isDefinitionStale(6)).toBeFalse();
     });
 
+    it('hasStaleDefinitions is false when nothing has been marked', () => {
+      expect(service.hasStaleDefinitions()).toBeFalse();
+    });
+
+    it('hasStaleDefinitions is true once any OID is marked stale', () => {
+      service.markDefinitionStale(5);
+      expect(service.hasStaleDefinitions()).toBeTrue();
+    });
+
+    it('hasStaleDefinitions stays false when only non-positive OIDs were marked', () => {
+      service.markDefinitionStale(-1);
+      service.markDefinitionStale(0);
+      expect(service.hasStaleDefinitions()).toBeFalse();
+    });
+
+    it('hasStaleDefinitions returns to false after clearStaleDefinitions', () => {
+      service.markDefinitionStale(5);
+      service.clearStaleDefinitions();
+      expect(service.hasStaleDefinitions()).toBeFalse();
+    });
+
+    it('hasStaleDefinitions is true after notifyDefinitionUpdated', () => {
+      service.notifyDefinitionUpdated({ oid: 9, name: 'STUDY B', draft: false, type: 'Process' });
+      expect(service.hasStaleDefinitions()).toBeTrue();
+    });
+
     it('notifyDefinitionUpdated both flags the OID and emits the payload', () => {
       const payloads = [];
       service.definitionUpdated$.subscribe((payload) => payloads.push(payload));
@@ -1097,12 +1129,16 @@ describe('FormDefinitionService', () => {
 
   describe('COVERAGE GAPS', () => {
     // Line 122 partial: || {} default when JSON.parse returns null
-    it('ResponseType uses || {} default when cached value is null', () => {
+    it('ResponseType uses || {} default when cached value is null', async () => {
       spyOn(sessionStorage, 'getItem').and.returnValue('null');
+      // Keep the async cache write off the real sessionStorage (see ResponseType describe).
+      spyOn(sessionStorage, 'setItem');
       spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: ['X'] } }) as any);
       service.ResponseType(MidasFunctions.FD);
       // JSON.parse('null') → null, then || {} gives {}, so responseType[FD] is undefined → fetch runs
       expect(service.getResponseType).toHaveBeenCalled();
+      await Promise.resolve();
+      await Promise.resolve();
     });
 
     // Line 292 partial: else branch when LocationToStore populated but isSelectedMemberOfIsGrid false

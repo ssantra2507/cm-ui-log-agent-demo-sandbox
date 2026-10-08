@@ -13,6 +13,7 @@
               icon="si-plus"
               [attr.disabled]="parentDisabled ? true : null"
               (click)="onAddRuleClick()"
+              [attr.data-testid]="testIds.addRuleBtn"
             ></sympl-secondary-button>
             <sympl-contextual-menu
               [items]="addRuleMenuItems"
@@ -180,6 +181,7 @@
                   [showClear]="false"
                   [className]="hasError(cell.data?.get('EventType')) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                   (dropdownValueChanged)="onEventTypeChange(indexOf(cell.data), $event.detail)"
+                  [attr.data-testid]="testIds.cmStaticdropdown"
                 ></cm-staticdropdown>
               </div>
               @if (hasError(cell.data?.get('EventType'))) {
@@ -234,6 +236,7 @@
                 [items]="rowMenuItemsFor(cell.data)"
                 aria-label="Row actions"
                 (selected)="onRowMenuSelected($event.detail, cell.data)"
+                [attr.data-testid]="testIds.rowActions"
               ></sympl-quick-menu>
             </div>
           </dx-data-grid>

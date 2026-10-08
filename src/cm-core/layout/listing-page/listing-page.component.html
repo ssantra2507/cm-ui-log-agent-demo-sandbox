@@ -191,6 +191,10 @@
             <button
               type="button"
               class="listing-link"
+              [tooltip]="cellValue(cell.data, column)"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
               [attr.data-testid]="'listing-link-' + cell.rowIndex"
               (click)="onRowActivate(cell.data)"
             >

@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { ResponseSelectMultipleTestIds } from './response-select-multiple.testids';
 
 @Component({
   standalone: false,
@@ -15,6 +16,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
+  readonly testIds: Readonly<Record<string, string>> = ResponseSelectMultipleTestIds;
+
+
   @Input() responseTypeTitle;
   @Input() definitionGridData;
   displayOrderCollection = [];

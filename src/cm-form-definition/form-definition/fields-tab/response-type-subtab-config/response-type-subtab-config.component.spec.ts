@@ -195,6 +195,107 @@ describe('ResponseTypeSubtabConfigComponent', () => {
 
       expect(component.tabSetConfig.map((t) => t.active)).toEqual([false, true]);
     });
+
+    describe('RDE TEXT row (L-F9)', () => {
+      const textRow = (lfn: string, location = '') =>
+        new FormGroup({
+          subTabKey: new FormControl(''),
+          DDFieldLFN: new FormControl(lfn),
+          LocationToStore: new FormControl(location),
+        });
+
+      beforeEach(() => {
+        component['isRDE'] = true;
+        component['responseTypeTabs'] = { TEXT: 'Text|Instructions|Prompt|Layout' };
+        component['responseType'] = 'TEXT';
+      });
+
+      it('drops the Text tab for a module field', () => {
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
+        expect(component.tabSetConfig[0].active).toBeTrue();
+      });
+
+      it('drops the Text tab for an RDEEHE 3-part sub-field', () => {
+        component['functionCode'] = 'RDEEHE';
+        component.defGridRowData = textRow('46.016.2', '46;16');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).not.toContain('Text');
+      });
+
+      it('keeps the Text tab for a user field', () => {
+        component.defGridRowData = textRow('19001.5');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+      });
+
+      describe('Facility select row', () => {
+        const selectTabs = 'Single/Multi-Select|Instructions|Prompt|Layout';
+        const selectRow = (lfn: string, location: string, dictionary: string) =>
+          new FormGroup({
+            subTabKey: new FormControl(''),
+            DDFieldLFN: new FormControl(lfn),
+            LocationToStore: new FormControl(location),
+            DictionaryNumber: new FormControl(dictionary),
+          });
+
+        beforeEach(() => {
+          component['responseTypeTabs'] = { 'DROP DOWN SINGLE SELECT': selectTabs, 'SELECT SINGLE': selectTabs };
+          component['responseType'] = 'DROP DOWN SINGLE SELECT';
+        });
+
+        it('drops Single/Multi-Select for the Facility module field', () => {
+          component.defGridRowData = selectRow('36.01', '36;1', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
+          expect(component.tabSetConfig[0].active).toBeTrue();
+        });
+
+        it('keeps Single/Multi-Select for a user field on the Facility dictionary', () => {
+          component.defGridRowData = selectRow('19001.5', '', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+
+        it('keeps Single/Multi-Select for a module field on another dictionary', () => {
+          component['responseType'] = 'SELECT SINGLE';
+          component.defGridRowData = selectRow('36.05', '36;5', 'Payer_31');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+
+        it('keeps Single/Multi-Select for Facility on a Focus Definition', () => {
+          component['isRDE'] = false;
+          component.defGridRowData = selectRow('36.01', '36;1', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+      });
+
+      it('keeps the Text tab on a Focus Definition', () => {
+        component['isRDE'] = false;
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Text');
+      });
+    });
   });
 
   describe('checkMandatoryField', () => {
@@ -225,6 +326,22 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       component['checkMandatoryField']();
 
       expect(mockFormGroup.get('Mandatory').disabled).toBe(false);
+    });
+
+    // The Fields tab owns the RDE lock; opening the panel must not unlock a required DB field.
+    it('does not re-enable Mandatory on an RDE', () => {
+      const mockFormGroup = new FormGroup({
+        Mandatory: new FormControl({ value: true, disabled: true }),
+      });
+      component.defGridRowData = mockFormGroup;
+      component['isRDE'] = true;
+
+      spyOn(component, 'isMandatoryFieldDisabled').and.returnValue(false);
+      spyOn(component, 'isReadOnlyDisabled').and.returnValue(false);
+
+      component['checkMandatoryField']();
+
+      expect(mockFormGroup.get('Mandatory').disabled).toBe(true);
     });
   });
 
