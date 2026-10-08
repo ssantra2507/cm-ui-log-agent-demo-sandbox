@@ -214,6 +214,15 @@ modal-container .document-details {
   min-height: auto;
 }
 
+// ReporTrack Views (17.13): content-sized list dialog.
+.reportrack-views-dialog .modal-content {
+  resize: none;
+  border-radius: 10px;
+  opacity: 1;
+  width: min(640px, 95vw);
+  min-height: auto;
+}
+
 // Add data source / Data source links: content-sized; `min-height: auto` drops the 490px floor's dead space (as import/duplicate).
 .rde-data-source-lookup-dialog .modal-content,
 .rde-links-dialog .modal-content {
@@ -559,7 +568,8 @@ cm-core-grid-comment {
 .payer-info-inner-modal, .indicator-support-service-modal,
 .rename-file-dialog,
 .import-report-document-dialog,
-.duplicate-report-document-dialog {
+.duplicate-report-document-dialog,
+.reportrack-views-dialog {
   @extend .modal-dialog-align-center;
 }
 // Formula builder: 860px measured off the design — between Bootstrap's `modal-lg` (800px) and `modal-xl`

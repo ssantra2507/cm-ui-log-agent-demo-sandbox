@@ -116,6 +116,18 @@
                   (click)="openFileStructureExplorer()"
                 ></sympl-tertiary-button>
               }
+              <!-- Legacy `ReporTrackUtilities` Views radio — `SQLVM` (`ReporTrackUtilities.vb:642-646`). -->
+              @if (canMaintainViews()) {
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-database"
+                  icon-position="left"
+                  text="Views"
+                  size="sm"
+                  [attr.data-testid]="testIds.views"
+                  (click)="openViews()"
+                ></sympl-tertiary-button>
+              }
               @if (canImport()) {
                 <sympl-secondary-button
                   type="button"

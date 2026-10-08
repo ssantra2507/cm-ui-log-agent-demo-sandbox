@@ -39,6 +39,7 @@ import {
   DuplicateReportDocumentComponent,
   DuplicateReportDocumentOutcome,
 } from './duplicate-report-document/duplicate-report-document.component';
+import { ReporTrackViewsComponent } from './reportrack-views/reportrack-views.component';
 import {
   ReportDocumentListComponent,
   ReportDocumentRowActionEvent,
@@ -176,6 +177,8 @@ export class ReportDocumentDefinitionComponent
   readonly canImport = signal(false);
   readonly canExport = signal(false);
   readonly canDelete = signal(false);
+  /** `SQLVM` gates both the Views button and view delete — legacy `ReporTrackUtilities.vb:642-646`, `:1015-1032`. */
+  readonly canMaintainViews = signal(false);
   /**
    * Open and Duplicate are gated on `RPTRK` (user decision 2026-09-28: ReporTrack actions use the RTK* or RPTRK family,
    * never `RPD`). Legacy opens a definition under the form's own `RPTRK`, and Duplicate — which has no legacy
@@ -212,6 +215,7 @@ export class ReportDocumentDefinitionComponent
     this.canImport.set(this.hasCode(MidasFunctions.RTKI));
     this.canExport.set(this.hasCode(MidasFunctions.RTKE));
     this.canDelete.set(this.hasCode(MidasFunctions.RTKD));
+    this.canMaintainViews.set(this.hasCode(MidasFunctions.SQLVM));
   }
 
   private hasCode(code: MidasFunctions): boolean {
@@ -340,6 +344,15 @@ export class ReportDocumentDefinitionComponent
       FunctionCode: MidasFunctions.FSE,
       ClickAction: 'openDefaultRouteFunction',
     });
+  }
+
+  /** Views (`SQLVM`) — list + delete dialog; legacy `ReporTrackUtilities` Views radio. */
+  openViews(): void {
+    const modalOptions = Utilities.getModalOptions<ReporTrackViewsComponent>(
+      { canDelete: this.canMaintainViews() },
+      'reportrack-views-dialog'
+    );
+    this.modalService.show(ReporTrackViewsComponent, modalOptions);
   }
 
   /**

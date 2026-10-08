@@ -17,6 +17,7 @@ export const ReportDocumentDefinitionTestIds = {
   filterReport: 'report-document-definition-filter-report',
   filterDocument: 'report-document-definition-filter-document',
   fileStructureExplorer: 'report-document-definition-file-structure-explorer',
+  views: 'report-document-definition-views',
   import: 'report-document-definition-import',
   create: 'report-document-definition-create',
   createMenu: 'report-document-definition-create-menu',
