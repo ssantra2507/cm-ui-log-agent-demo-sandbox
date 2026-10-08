@@ -102,6 +102,36 @@ const setFieldReadOnly = (renderFields: DictMaintRenderField[], dynamicIndex: nu
   }
 };
 
+/**
+ * setFieldReadOnlyWhere is `setFieldReadOnly`'s own predicate-matched counterpart, for a field whose
+ * position cannot be trusted. Screen B's sidebar runs `injectSpecialDictSections` before this cascade,
+ * which inserts a synthetic `Group` heading field ahead of Payer's own "Facility (Primary)" — shifting
+ * it (and everything after it) one index later than Screen C's unsectioned `renderFields`, where dynamic
+ * index 0 really is that field. Matching by a predicate instead keeps both screens' Facility (Primary)
+ * read-only together regardless of where it lands.
+ */
+const setFieldReadOnlyWhere = (
+  renderFields: DictMaintRenderField[],
+  predicate: (renderField: DictMaintRenderField) => boolean
+): void => {
+  const field = renderFields.find(predicate)?.field;
+  if (field) {
+    field.ReadOnly = true;
+  }
+};
+
+/**
+ * isFacilityPrimaryField identifies Payer's own "Facility (Primary)" field two ways, since neither alone
+ * covers both screens: `structuredKey` is the stable identifier `attachMissingFieldMetadata` tags it
+ * with (`DICT_EXISTING_FIELD_STRUCTURED_MAP.Payer_31`), but that only runs in Screen B's sidebar pipeline
+ * (`dictionary-maintenance.component.ts`) — Screen C's term-edit form (`term-edit.component.ts`) builds
+ * `renderFields` straight off `buildRenderFields`, with no `structuredKey` ever attached. The label
+ * pattern — the same one `SPECIAL_DICT_SECTION_PATTERNS.Payer_31` already sections on — is what still
+ * catches it there.
+ */
+const isFacilityPrimaryField = (renderField: DictMaintRenderField): boolean =>
+  renderField.structuredKey === 'FacilityPrimary' || /facility\s*\(primary\)/i.test(renderField.field?.Label ?? '');
+
 /** Facility_501's three chained rules, from legacy `LoadFields`. */
 const applyFacilityCascade = (renderFields: DictMaintRenderField[]): void => {
   if (valueOf(renderFields, 0) === 'Y') {
@@ -160,7 +190,7 @@ export const applyDictionaryCascades = (
       return coreService.getSiteParameter('DE ENTER PAYOR FACILITY?').pipe(
         map((parameter) => {
           if (parameter !== 'Y') {
-            setFieldReadOnly(fields, 0);
+            setFieldReadOnlyWhere(fields, isFacilityPrimaryField);
           }
           return null as void;
         })
