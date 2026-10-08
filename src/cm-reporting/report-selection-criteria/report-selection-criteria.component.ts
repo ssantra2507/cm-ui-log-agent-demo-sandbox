@@ -22,6 +22,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
@@ -126,6 +127,7 @@ interface GroupItemRuntime {
 export class ReportSelectionCriteriaComponent {
   private parameterProcessor = inject(ParameterProcessorService);
   private patientService = inject(PatientService);
+  private coreService = inject(CoreService);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
 
@@ -391,8 +393,34 @@ export class ReportSelectionCriteriaComponent {
     if (this.lookupFieldActive) return;
     const functionCode = (functionCodeStr || 'CMDL') as MidasFunctions;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(functionCode)?.FeatureLevel;
-    const isEpisodeLevel = featureLevel === FeatureLevel.Episode;
-    const isPatientLevel = featureLevel === FeatureLevel.Patient;
+    if (featureLevel || !functionCodeStr) {
+      this.openPatientLookup(functionCode, featureLevel === FeatureLevel.Episode, featureLevel === FeatureLevel.Patient, onResult);
+      return;
+    }
+    // A function the client has not migrated yet: take its level from the server definition, as legacy's
+    // FunctionInfo does (Globals/FunctionInfo.vb:50-55 — episodes when EpisodeLURef is set).
+    this.lookupFieldActive = '__episode__';
+    this.coreService
+      .getFunctionDefn(functionCode)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (defn) => {
+          this.lookupFieldActive = null;
+          this.openPatientLookup(functionCode, !!defn?.EpisodeLURef, defn?.Level === 'Patient', onResult);
+        },
+        error: () => {
+          this.lookupFieldActive = null;
+          this.openPatientLookup(functionCode, false, false, onResult);
+        },
+      });
+  }
+
+  private openPatientLookup(
+    functionCode: MidasFunctions,
+    isEpisodeLevel: boolean,
+    isPatientLevel: boolean,
+    onResult: (entry: SelectionCriteriaEpisode) => void
+  ): void {
     const cmFunction: CMFunction = {
       FunctionCode: functionCode,
       ClickAction: isEpisodeLevel ? 'reportEpisodeLookup' : 'reportEncounterLookup',

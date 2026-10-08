@@ -1,0 +1,2347 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  HostListener,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
+import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin, Observable, of, take } from 'rxjs';
+import { catchError, debounceTime, filter, map } from 'rxjs/operators';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { saveAs } from 'file-saver';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
+import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
+import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
+import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
+import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
+import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
+import { ReporTrackDocumentLabel } from 'projects/cm-midas-api/model/reporTrackDocumentLabel';
+import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
+import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { WordField } from 'projects/cm-midas-api/model/wordField';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FormFooterComponent, FormFooterTestIds } from 'src/cm-core/layout/form-footer/form-footer.component';
+import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { PillEntity } from 'src/cm-model/public-api';
+import { closePillEventData } from 'src/cm-services/app/openitems.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import {
+  DocumentGenerateRequest,
+  DocumentSaveConflict,
+  DocumentSaveRequest,
+  DocumentSaveResult,
+  ReportingService,
+} from 'src/cm-services/reporting/reporting.service';
+import { UserpromptsComponent } from 'src/cm-app/app/userprompts/userprompts.component';
+import {
+  normalizeReportDocumentName,
+  REPORT_DEFINITION_NAME_MAX_LENGTH,
+  stripTrailingUnderscores,
+} from '../report-document-definition/report-document-name';
+import { ScheduleReportComponent } from '../indicator-landing/schedule-report/schedule-report.component';
+import {
+  MoreReportDataModalComponent,
+  MoreReportDataValues,
+} from '../report-definition-editor/components/more-report-data-modal/more-report-data-modal.component';
+import { SaveAsModalComponent } from '../report-definition-editor/components/save-as-modal/save-as-modal.component';
+import { DataSourcesPanelComponent } from '../report-definition-editor/components/data-sources-panel/data-sources-panel.component';
+import {
+  DataSourceLookupModalComponent,
+  DataSourceLookupResult,
+} from '../report-definition-editor/components/data-source-lookup-modal/data-source-lookup-modal.component';
+import {
+  DataSourceLinksModalComponent,
+  DataSourceLinksResult,
+} from '../report-definition-editor/components/data-source-links-modal/data-source-links-modal.component';
+import {
+  ConditionRequest,
+  CriterionMove,
+  RecordSelectionPanelComponent,
+} from '../report-definition-editor/components/record-selection-panel/record-selection-panel.component';
+import {
+  CriterionKind,
+  CriterionModalComponent,
+  CriterionModalResult,
+} from '../report-definition-editor/components/record-selection-panel/components/criterion-modal/criterion-modal.component';
+import { IndicatorCriterionModalComponent } from '../report-definition-editor/components/record-selection-panel/components/indicator-criterion-modal/indicator-criterion-modal.component';
+import { FormulaLibraryPanelComponent } from '../report-definition-editor/components/formula-library-panel/formula-library-panel.component';
+import { FormulaBuilderModalComponent } from '../report-definition-editor/components/formula-library-panel/components/formula-builder-modal/formula-builder-modal.component';
+import {
+  AddFieldChoice,
+  FieldNavigatorComponent,
+} from '../report-definition-editor/components/report-canvas/components/field-navigator/field-navigator.component';
+import { OrderByModalComponent } from '../report-definition-editor/components/report-canvas/components/order-by-modal/order-by-modal.component';
+import {
+  addDataSource,
+  FormulaSourceMap,
+  formulaOidsReferenced,
+  removalBlocker,
+  removeDataSource,
+  schemaTableOf,
+  toggleJoin,
+} from '../report-definition-editor/services/data-source-rules';
+import { findInTrees } from '../report-definition-editor/services/link-rules';
+import { ensureItemIdentity } from '../report-definition-editor/services/canvas-rules';
+import { base64ToBytes, hasSelectionCriteria, NO_CRITERIA_WARNING } from '../report-definition-editor/services/compile-rules';
+import {
+  buildCriteriaTree,
+  flattenCriteriaTree,
+  isIndicator,
+  levelJoin,
+  moveCriterion,
+  newGroup,
+  removeCriterion,
+  removeGroup,
+  setLevelJoin,
+} from '../report-definition-editor/services/criteria-tree';
+import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from '../report-definition-editor/services/formula-rules';
+import {
+  ReportDefinitionEditorService,
+  SurfacedReportFields,
+} from '../report-definition-editor/services/report-definition-editor.service';
+import { RichEditHostComponent } from './components/rich-edit-host/rich-edit-host.component';
+import { EditorStripComponent } from './components/editor-strip/editor-strip.component';
+import { DisplayFieldsModalComponent } from './components/display-fields-modal/display-fields-modal.component';
+import { UserPromptsModalComponent } from './components/user-prompts-modal/user-prompts-modal.component';
+import { PromptsInsertPanelComponent } from './components/prompts-insert-panel/prompts-insert-panel.component';
+import { FormatDateTimeModalComponent } from './components/format-date-time-modal/format-date-time-modal.component';
+import { PasswordEntryModalComponent } from './components/password-entry-modal/password-entry-modal.component';
+import {
+  DocumentEpisodesChoice,
+  DocumentEpisodesModalComponent,
+} from './components/document-episodes-modal/document-episodes-modal.component';
+import { documentNeedsEpisodes } from './services/letter-episodes';
+import { FunctionLinksPanelComponent } from './components/function-links-panel/function-links-panel.component';
+import { LabelOptionsModalComponent } from './components/label-options-modal/label-options-modal.component';
+import { EnvelopeOptionsModalComponent } from './components/envelope-options-modal/envelope-options-modal.component';
+import { DEFAULT_LABEL, envelopeIndicator, envelopePageGeometry, labelIndicator, labelPageGeometry } from './services/document-geometry';
+import { DocumentDefinitionEditorService, DocumentExtras } from './services/document-definition-editor.service';
+import {
+  COLLECTION_LISTING_REFUSAL,
+  COLLECTION_WINFORMS_WARNING,
+  DATA_FIELD_HEADER_REFUSAL,
+  DEFINITION_MODE,
+  DOCUMENT_TYPE_LABEL,
+  DOCUMENT_TYPE_OPTIONS,
+  DocumentStyle,
+  documentTypeVisibility,
+  FIELD_GUARD_NOUN,
+  FORMULA_FIELD_HEADER_REFUSAL,
+  GENERATE_LABELS,
+  isDocumentStyle,
+} from './services/document-type';
+import {
+  addDataField,
+  addFormulaField,
+  addSpecialField,
+  dateTimeItems,
+  DocumentPrompt,
+  DocumentSpecialField,
+  hasAnyDocumentField,
+  hasCollectionItems,
+  isCollectionPick,
+  mergeableItems,
+  newDocumentSkeleton,
+  promptMergeName,
+  promptMergePrefix,
+  promptsOf,
+  setPromptItems,
+} from './services/document-items';
+import { mergeFieldName, mergeItemDisplayName } from './services/merge-field-name';
+import { MergeFieldHit, RichEditBridge, RtdReply } from './services/rich-edit-bridge';
+import { DocumentDefinitionEditorTestIds } from './document-definition-editor.testids';
+
+/** Legacy literal secure-comment id (`SQLReporting/TracerAndComments.vb:151`), as the report editor uses. */
+export const DOCUMENT_COMMENTS_SECURE_ID = 'REPORTRACKREPORT.COMMENTS';
+
+/** No tabset — one pseudo-section for `processInvalidSave`. */
+export enum DocumentDefinitionEditorSections {
+  Definition = 0,
+}
+
+/** One rail occupant at a time (common-layout-pattern §3b, CF-033). */
+export type DocumentRailPanel =
+  | 'dataSources'
+  | 'recordSelection'
+  | 'formulas'
+  | 'schedule'
+  | 'functionLinks'
+  | 'fields'
+  | 'prompts';
+
+/** Pill state (launch path 6). */
+export interface DocumentDefinitionEditorPillState extends PillEntity {
+  report: ReporTrackReport;
+  extras: DocumentExtras;
+  keyFields: WordField[];
+  defaultFields: WordField[];
+  concurrencyToken: string | null;
+  confirmed: boolean;
+  formValues: SurfacedReportFields;
+  documentStyle: number;
+  /** Last body captured from the iframe (debounced after each change). */
+  lastBody: string;
+  collectionWarned: boolean;
+}
+
+/** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
+const UNPROTECT_PROMPT =
+  'This document is protected. Modification is not allowed.\n\nRemove protection?\n\nIf you remove protection, you can reprotect the document using "Protect Document" from Word.';
+const SAVE_PASSWORD_PROMPT = 'This document is password protected.\n\nEnter Password:';
+
+/**
+ * ReporTrack Document Definition editor (17.18) — legacy `SQLReporting/ReporTrack.vb` in Word mode, function `RPTRK`.
+ * `ChangeDetectionStrategy.Default` deliberately (CF-032): rail children publish rows off timers; an OnPush host strands them.
+ * `theData` is the `ReporTrack_Report`; the wrapper's other members ride in `extras` (base-class access log reads `theData.Name`).
+ */
+@Component({
+  selector: 'cm-app-document-definition-editor',
+  changeDetection: ChangeDetectionStrategy.Default,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    NgxSpinnerModule,
+    FormHeaderComponent,
+    FormFooterComponent,
+    DataSourcesPanelComponent,
+    RecordSelectionPanelComponent,
+    FormulaLibraryPanelComponent,
+    FieldNavigatorComponent,
+    ScheduleReportComponent,
+    RichEditHostComponent,
+    EditorStripComponent,
+    PromptsInsertPanelComponent,
+    FunctionLinksPanelComponent,
+  ],
+  providers: [CMValidators, RichEditBridge],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './document-definition-editor.component.html',
+  styleUrl: './document-definition-editor.component.scss',
+})
+export class DocumentDefinitionEditorComponent
+  extends ModuleComponent<ReporTrackReport, DocumentDefinitionEditorPillState>
+  implements OnInit, OnDestroy
+{
+  private editorService = inject(DocumentDefinitionEditorService);
+  private reportEditorService = inject(ReportDefinitionEditorService);
+  private reportingService = inject(ReportingService);
+  private menuService = inject(MenuService);
+  private location = inject(Location);
+  private destroyRef = inject(DestroyRef);
+  readonly bridge = inject(RichEditBridge);
+
+  readonly testIds = DocumentDefinitionEditorTestIds;
+  readonly nameMaxLength = REPORT_DEFINITION_NAME_MAX_LENGTH;
+  readonly typeOptions = DOCUMENT_TYPE_OPTIONS;
+  readonly footerTestIds: FormFooterTestIds = {
+    cancel: DocumentDefinitionEditorTestIds.footerCancel,
+    save: DocumentDefinitionEditorTestIds.footerSave,
+    saveClose: DocumentDefinitionEditorTestIds.footerSaveClose,
+    close: DocumentDefinitionEditorTestIds.footerClose,
+  };
+
+  // ---- State
+  readonly confirmed = signal(false);
+  readonly loading = signal(false);
+  readonly loadFailed = signal(false);
+  readonly loadFailedMessage = signal('');
+  readonly saving = signal(false);
+  readonly readOnly = signal(false);
+  readonly documentName = signal('');
+  readonly titleChip = signal('');
+  readonly tracerChip = signal('');
+  readonly documentStyle = signal<number>(DocumentStyle.WordDocument);
+  readonly fullScreen = signal(false);
+  readonly editorReady = computed(() => this.bridge.ready());
+
+  // ---- Name gate (S1)
+  readonly nameValue = signal('');
+  readonly nameGateError = signal('');
+  readonly checkingName = signal(false);
+  readonly typeValue = signal('2');
+  readonly nameRemaining = computed(() => REPORT_DEFINITION_NAME_MAX_LENGTH - this.nameValue().length);
+
+  // ---- Document wrapper members and side lists
+  readonly functions = signal<ReporTrackDocumentFunction[]>([]);
+  /** Function names currently awaiting `resolveDocumentFunction` — blocks a second in-flight resolve for the same pick. */
+  private readonly resolvingFunctions = new Set<string>();
+  private extras: DocumentExtras = { Functions: [], ChosenLabel: null, EnvelopeSize: '', EnvelopeHeight: 0, EnvelopeWidth: 0 };
+  private keyFields: WordField[] = [];
+  private defaultFields: WordField[] = [];
+  /** `Report.LastUpdate` token from D1 / the last successful D3 (U-5); null for a never-saved document. */
+  private concurrencyToken: string | null = null;
+  /** Body waiting for `rtd:ready`. */
+  private pendingBody = '';
+  /** Last body captured from the page — pill restore and the reopen after a refused load. */
+  private lastBody = '';
+  /** U-7: the first `_COL` insert on an envelope / labels already warned. */
+  private collectionWarned = false;
+
+  // ---- Rail / reused panels
+  readonly activePanel = signal<DocumentRailPanel | null>(null);
+  readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
+  readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
+  readonly sources = signal<ReporTrackDataSource[]>([]);
+  readonly sourceTrees = signal<ReadonlyMap<string, ReporTrackDataSource>>(new Map());
+  readonly sourceTreeList = computed(() => [...this.sourceTrees().values()]);
+  readonly linkCount = signal(0);
+  readonly parameters = signal<ReporTrackReportParameter[]>([]);
+  readonly prompts = signal<DocumentPrompt[]>([]);
+  readonly libraryFormulas = signal<ReporTrackFormula[]>([]);
+  readonly libraryLoading = signal(false);
+  readonly usedFormulaOids = signal<ReadonlySet<number>>(new Set());
+  readonly functionLookupsPrimed = signal(false);
+  readonly functionLinksSubmitted = signal(false);
+  readonly lockedSources = computed<ReadonlySet<string>>(
+    () => new Set(this.functions().map((f) => (f.PrimaryDataSource ?? '').trim()).filter((s) => !!s))
+  );
+  readonly layoutIndicator = signal('');
+  private includeModules = true;
+  private includeDictionaries = false;
+  private tempOid = 0;
+  private formulaSources = new Map<number, readonly string[]>();
+  readonly tempOidFactory = (): number => this.nextTempOid();
+
+  // ---- Permissions (hidden, never disabled — spec §4.1)
+  readonly canOpenFileStructureExplorer = signal(false);
+  readonly canRename = signal(false);
+  readonly canSchedule = signal(false);
+
+  readonly hasSources = computed(() => this.sources().length > 0);
+  readonly visibility = computed(() => documentTypeVisibility(this.documentStyle()));
+  readonly typeLabel = computed(() =>
+    isDocumentStyle(this.documentStyle()) ? DOCUMENT_TYPE_LABEL[this.documentStyle() as DocumentStyle] : ''
+  );
+  readonly outputDisabled = computed(() => !(this.confirmed() && this.hasSources()));
+  readonly functionCount = computed(() => this.functions().length);
+
+  // ---- Export ▾ / Generate ▾
+  readonly exportMenuOpen = signal(false);
+  readonly generateMenuOpen = signal(false);
+  readonly exportMenuItems: ISymplMenuItem[] = [
+    { key: 'word', text: 'To Word', icon: 'si-file-text' },
+    { key: 'pdf', text: 'To PDF', icon: 'si-download' },
+  ];
+  readonly generateMenuItems = computed<ISymplMenuItem[]>(() => {
+    const style = this.documentStyle();
+    const labels = isDocumentStyle(style) ? GENERATE_LABELS[style] : GENERATE_LABELS[DocumentStyle.WordDocument];
+    return [
+      { key: 'generate', text: labels.generate, icon: 'si-play' },
+      { key: 'definition', text: labels.definition, icon: 'si-file-text' },
+    ];
+  });
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    toastService: ToastNotificationService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.ReporTrack,
+      helpService,
+      toastService
+    );
+    // Open the waiting body once the page reports `rtd:ready`.
+    toObservable(this.bridge.ready)
+      .pipe(filter((ready) => ready), takeUntilDestroyed())
+      .subscribe(() => void this.openPendingBody());
+    // Page edits dirty the form and refresh the captured body (pill restore).
+    toObservable(this.bridge.changes)
+      .pipe(
+        filter((n) => n > 0),
+        map(() => {
+          if (!this.readOnly()) {
+            this.markDefinitionChanged();
+          }
+          return true;
+        }),
+        debounceTime(1500),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => void this.captureBody());
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Lifecycle
+  // -------------------------------------------------------------------------------------------------------------
+
+  ngOnInit(): void {
+    this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) || MidasFunctions.RPTRK;
+    const routeName = (this.route.snapshot.paramMap.get('name') ?? '').trim();
+
+    // CF-030 — no patient or non-patient context on a system-level definition.
+    this.patientService.clearPatient();
+    this.patientService.clearNonPatient();
+
+    const has = (code: MidasFunctions): boolean =>
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, false);
+    this.canOpenFileStructureExplorer.set(has(MidasFunctions.FSE));
+    this.canRename.set(has(MidasFunctions.RTKR));
+    // Q-10: schedule-report enforces no RSMAI itself (schedule-report.component.ts), so the button is gated here (`ReporTrack.vb:8542`).
+    this.canSchedule.set(has(MidasFunctions.RSMAI));
+
+    this.theForm.controls.Name.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value: string) => this.onNameChanged(value));
+
+    const fromStorage = this.initializePill(routeName);
+
+    // CF-005 — pill X runs the Cancel path.
+    this.openItemsService.pillCloseEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+
+    // CF-033 part 3 — answer the Favorites star's close request.
+    this.sidebarCommentService.scheduleCloseRequest$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.closePanel());
+
+    const stored = fromStorage ? this.getStoredData() : null;
+    if (stored?.report) {
+      this.restoreFromStorage(stored);
+      return;
+    }
+
+    this.getSecureComments();
+    if (routeName) {
+      this.loadDocument(routeName);
+    } else {
+      this.startNewDocument();
+    }
+  }
+
+  override ngOnDestroy(): void {
+    this.sidebarCommentService.setScheduleSidebarStatus(false);
+    super.ngOnDestroy();
+  }
+
+  /** Escape leaves full screen (spec §9.27). */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.fullScreen()) {
+      this.fullScreen.set(false);
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // ModuleComponent contract
+  // -------------------------------------------------------------------------------------------------------------
+
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({
+      Name: [
+        '',
+        [Validators.required, Validators.maxLength(REPORT_DEFINITION_NAME_MAX_LENGTH), this.customValidators.noInvalidCacheCharacters()],
+      ],
+      FriendlyName: [''],
+      Tracer: [''],
+      Comments: [''],
+    });
+  }
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return {
+      ByField: {
+        Name: DocumentDefinitionEditorSections.Definition,
+        FriendlyName: DocumentDefinitionEditorSections.Definition,
+        Tracer: DocumentDefinitionEditorSections.Definition,
+        Comments: DocumentDefinitionEditorSections.Definition,
+      },
+    };
+  }
+
+  protected cleanUpForm(): void {
+    // Payload is built from `theData` + surfaced controls.
+  }
+
+  protected getDataToStore(): DocumentDefinitionEditorPillState {
+    return {
+      report: this.theData,
+      extras: { ...this.extras, Functions: this.functions() },
+      keyFields: this.keyFields,
+      defaultFields: this.defaultFields,
+      concurrencyToken: this.concurrencyToken,
+      confirmed: this.confirmed(),
+      formValues: this.theForm.getRawValue() as SurfacedReportFields,
+      documentStyle: this.documentStyle(),
+      lastBody: this.lastBody,
+      collectionWarned: this.collectionWarned,
+    };
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Load / new / restore
+  // -------------------------------------------------------------------------------------------------------------
+
+  private initializePill(routeName: string): boolean {
+    const found = this.getOrInitializePill({
+      Name: 'Document Definition',
+      Description: routeName || 'New document',
+      Route: this.router.url,
+      componentKey: routeName ? `${this.functionCode}|DOC|${routeName}` : `${this.functionCode}|DOC|NEW`,
+    });
+    if (found) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, this.router.url);
+    }
+    return found;
+  }
+
+  /** CF-006 — secured flag for the legacy literal id plus the `ESCM` override. */
+  private getSecureComments(): void {
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.ESCM, true, false, true, false);
+    this.coreService
+      .getSecureComment(DOCUMENT_COMMENTS_SECURE_ID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (info) => (this.secureComments = !!info?.Secured),
+        error: () => (this.secureComments = true),
+      });
+  }
+
+  /** D1 + D2 + D6 — no lock on open (U-5); `LastUpdate` becomes the concurrency token. */
+  private loadDocument(name: string, logAccess = true): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.editorService
+      .load(name)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (loaded) => {
+          const report = loaded?.Document?.Report;
+          if (!report) {
+            this.finishLoading();
+            this.failLoad(`${name} could not be found.`);
+            return;
+          }
+          if (!isDocumentStyle(report.ReportStyle ?? -1)) {
+            this.finishLoading();
+            this.failLoad(`${name} is a report definition. Open it from the Report Definition editor.`);
+            return;
+          }
+          forkJoin([
+            this.editorService.body(report.Name, report.ReportStyle),
+            this.editorService.wordFields(report.Name).pipe(catchError(() => of({ KeyFields: [], DefaultFields: [] }))),
+          ])
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: ([body, fields]) => {
+                this.finishLoading();
+                this.keyFields = fields?.KeyFields ?? [];
+                this.defaultFields = fields?.DefaultFields ?? [];
+                this.applyDocument(loaded.Document, loaded.ConcurrencyToken);
+                this.queueBody(body?.DocxBase64 ?? '');
+                if (report.Message) {
+                  this.toastService.genericToast(report.Message, '', 'warning');
+                }
+                if (logAccess && !this.AccessLogID) {
+                  // Entry log on open (`ReporTrack.vb:6086-6098`), once.
+                  this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+                }
+                this.theForm.markAsPristine();
+                this.theForm.markAsUntouched();
+                this.saveDataToSessionStorage();
+              },
+              error: (error: unknown) => {
+                this.finishLoading();
+                this.failLoad(DocumentDefinitionEditorComponent.serverText(error, `Unable to open the body of ${name}.`));
+              },
+            });
+        },
+        error: (error: unknown) => {
+          this.finishLoading();
+          this.failLoad(DocumentDefinitionEditorComponent.serverText(error, `Unable to open ${name}.`));
+        },
+      });
+  }
+
+  private finishLoading(): void {
+    this.loading.set(false);
+    this.spinner.hide();
+  }
+
+  private failLoad(message: string): void {
+    this.loadFailed.set(true);
+    this.loadFailedMessage.set(message);
+    this.confirmed.set(false);
+    this.theForm.disable({ emitEvent: false });
+    this.toastService.ErrorToast('Unable to open the document definition', message);
+  }
+
+  /** Adopt a loaded / re-read wrapper. */
+  private applyDocument(document: ReporTrackDocument, token: string | null): void {
+    const report = document?.Report ?? {};
+    this.theData = ensureItemIdentity({ ...report, LockID: 0, LockMessage: '' }, this.tempOidFactory);
+    this.extras = {
+      Functions: [...(document?.Functions ?? [])],
+      ChosenLabel: document?.ChosenLabel ?? null,
+      EnvelopeSize: document?.EnvelopeSize ?? '',
+      EnvelopeHeight: document?.EnvelopeHeight ?? 0,
+      EnvelopeWidth: document?.EnvelopeWidth ?? 0,
+    };
+    this.functions.set([...(document?.Functions ?? [])]);
+    this.concurrencyToken = token ?? null;
+    this.documentStyle.set(report.ReportStyle ?? DocumentStyle.WordDocument);
+    this.confirmed.set(true);
+    this.theForm.enable({ emitEvent: false });
+    this.theForm.patchValue(
+      {
+        Name: report.Name ?? '',
+        FriendlyName: report.FriendlyName ?? '',
+        Tracer: report.Tracer ?? '',
+        Comments: report.Comments ?? '',
+      },
+      { emitEvent: false }
+    );
+    this.nameValue.set(report.Name ?? '');
+    this.ensureLayoutDefaults();
+    this.refreshDerivedState();
+    this.loadSourceTrees();
+  }
+
+  /** Labels default to 5160 (`ReporTrack.vb:29-42`); envelopes to Size 10 (`EnvelopeOptions.vb:108`). */
+  private ensureLayoutDefaults(): void {
+    const style = this.documentStyle();
+    if (style === DocumentStyle.WordLabels && !this.extras.ChosenLabel?.Name) {
+      this.extras = { ...this.extras, ChosenLabel: { ...DEFAULT_LABEL } };
+    }
+    if (style === DocumentStyle.WordEnvelope && !this.extras.EnvelopeSize) {
+      const geometry = envelopePageGeometry('Size 10', 0, 0);
+      this.extras = { ...this.extras, EnvelopeSize: 'Size 10', EnvelopeHeight: geometry.heightIn, EnvelopeWidth: geometry.widthIn };
+    }
+  }
+
+  private startNewDocument(): void {
+    this.theData = ensureItemIdentity(newDocumentSkeleton('', DocumentStyle.WordDocument), this.tempOidFactory);
+    this.confirmed.set(false);
+    this.isInquiryMode = false;
+    this.readOnly.set(false);
+    // A brand-new document must never inherit a prior pill's "Confirm was clicked while invalid" state —
+    // the pill component instance is reused (`initializePill`), so the flag and the control's own touched
+    // state need an explicit reset here. `isDirty` too: ModuleComponent.ngAfterViewInit → setFormStatus()
+    // runs AFTER this and calls theForm.markAsTouched() whenever isDirty is true, which would otherwise
+    // silently re-touch the form a moment after this reset.
+    this.submittedInvalid = false;
+    this.isDirty = false;
+    this.theForm.markAsUntouched();
+    this.theForm.enable({ emitEvent: false });
+    this.refreshDerivedState();
+  }
+
+  private restoreFromStorage(stored: DocumentDefinitionEditorPillState): void {
+    this.AccessLogID = stored.accessLogID;
+    // The "New document" pill is keyed statically (`initializePill`), so reopening it can restore a PRIOR attempt's
+    // state. A still-unconfirmed draft (state 1, the name gate) must come back clean — only a confirmed draft that
+    // was mid-edit keeps its dirty/submitted-invalid state. `isDirty` matters here too: ModuleComponent's
+    // ngAfterViewInit → setFormStatus() runs AFTER this and calls theForm.markAsTouched() whenever isDirty is
+    // true, which would otherwise silently re-touch the form a moment after the markAsUntouched() below.
+    this.isDirty = !!stored.confirmed && !!stored.isDirty;
+    this.submittedInvalid = !!stored.confirmed && !!stored.submittedInvalid;
+    this.secureComments = !!stored.secureComments;
+    this.secureOverride = !!stored.secureOverride;
+    this.theData = ensureItemIdentity(stored.report, this.tempOidFactory);
+    this.extras = stored.extras ?? this.extras;
+    this.functions.set([...(stored.extras?.Functions ?? [])]);
+    this.keyFields = stored.keyFields ?? [];
+    this.defaultFields = stored.defaultFields ?? [];
+    this.concurrencyToken = stored.concurrencyToken ?? null;
+    this.collectionWarned = !!stored.collectionWarned;
+    this.documentStyle.set(stored.documentStyle ?? DocumentStyle.WordDocument);
+    this.confirmed.set(!!stored.confirmed);
+    this.theForm.patchValue(stored.formValues ?? {}, { emitEvent: false });
+    if (!stored.confirmed) {
+      this.theForm.markAsUntouched();
+    }
+    this.nameValue.set(stored.formValues?.Name ?? '');
+    this.refreshDerivedState();
+    this.loadSourceTrees();
+    if (stored.confirmed) {
+      if (stored.lastBody) {
+        this.queueBody(stored.lastBody);
+      } else {
+        this.editorService
+          .body(this.theData.Name ?? '', this.documentStyle())
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ next: (body) => this.queueBody(body?.DocxBase64 ?? ''), error: () => undefined });
+      }
+    }
+  }
+
+  private refreshDerivedState(): void {
+    const report = this.theData;
+    const values = this.theForm.getRawValue() as SurfacedReportFields;
+    this.documentName.set(report?.Name ?? '');
+    this.titleChip.set(values.FriendlyName ?? '');
+    this.tracerChip.set(values.Tracer ?? '');
+    this.sources.set([...(report?.DataSources ?? [])]);
+    this.linkCount.set((report?.LinkInfo ?? []).length);
+    this.parameters.set([...(report?.Parameters ?? [])]);
+    this.prompts.set(promptsOf(report ?? {}));
+    this.usedFormulaOids.set(new Set(formulaOidsReferenced(report ?? {})));
+    const style = this.documentStyle();
+    if (style === DocumentStyle.WordLabels && this.extras.ChosenLabel) {
+      this.layoutIndicator.set(labelIndicator(this.extras.ChosenLabel));
+    } else if (style === DocumentStyle.WordEnvelope && this.extras.EnvelopeSize) {
+      this.layoutIndicator.set(envelopeIndicator(this.extras.EnvelopeSize));
+    } else {
+      this.layoutIndicator.set('');
+    }
+    if (report?.Name) {
+      this.updateMyFooter({ description: report.Name });
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Iframe body
+  // -------------------------------------------------------------------------------------------------------------
+
+  private queueBody(docxBase64: string): void {
+    this.pendingBody = docxBase64 ?? '';
+    this.lastBody = this.pendingBody;
+    if (this.bridge.ready()) {
+      void this.openPendingBody();
+    }
+  }
+
+  /** `rtd:open` — Page Layout tab removed for envelope / labels by the page (U-10). */
+  private async openPendingBody(): Promise<void> {
+    if (!this.pendingBody || !this.bridge.ready()) {
+      return;
+    }
+    const docxBase64 = this.pendingBody;
+    this.pendingBody = '';
+    try {
+      await this.bridge.request('rtd:open', { docxBase64, documentType: this.documentStyle(), readOnly: this.readOnly() }, 30000);
+      await this.applyPageGeometry();
+    } catch (error) {
+      this.toastService.ErrorToast('Unable to open the document body', DocumentDefinitionEditorComponent.errorText(error));
+    }
+  }
+
+  private async captureBody(): Promise<void> {
+    if (!this.bridge.ready()) {
+      return;
+    }
+    try {
+      const reply = await this.bridge.request('rtd:getBody');
+      this.lastBody = reply.docxBase64 ?? this.lastBody;
+      this.saveDataToSessionStorage();
+    } catch {
+      // A failed capture keeps the previous body; the next change retries.
+    }
+  }
+
+  /** The body for a save / generate — never resolves without one (spec §2.3). */
+  private async currentBody(): Promise<string> {
+    const reply = await this.bridge.request('rtd:getBody', {}, 30000);
+    if (!reply.docxBase64) {
+      throw new Error('The document editor returned no body.');
+    }
+    this.lastBody = reply.docxBase64;
+    return reply.docxBase64;
+  }
+
+  /** Label cell / envelope page — the only geometry source for these two types (U-10). */
+  private async applyPageGeometry(): Promise<void> {
+    const style = this.documentStyle();
+    if (style === DocumentStyle.WordLabels && this.extras.ChosenLabel) {
+      await this.bridge.request('rtd:setPage', labelPageGeometry(this.extras.ChosenLabel));
+    } else if (style === DocumentStyle.WordEnvelope && this.extras.EnvelopeSize) {
+      await this.bridge.request(
+        'rtd:setPage',
+        envelopePageGeometry(this.extras.EnvelopeSize, this.extras.EnvelopeHeight ?? 0, this.extras.EnvelopeWidth ?? 0)
+      );
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // S1 — name gate + type (legacy `ReportName`, Mode = AddNewWordDocument)
+  // -------------------------------------------------------------------------------------------------------------
+
+  private onNameChanged(value: string): void {
+    const normalized = normalizeReportDocumentName(value ?? '', REPORT_DEFINITION_NAME_MAX_LENGTH);
+    if (normalized !== value) {
+      this.theForm.controls.Name.setValue(normalized, { emitEvent: false });
+    }
+    this.nameValue.set(normalized);
+    this.nameGateError.set('');
+  }
+
+  onTypeChanged(event: Event): void {
+    this.typeValue.set(String((event as CustomEvent<string>).detail ?? '2'));
+  }
+
+  /**
+   * CF-001 — rendered under the field, after interaction only. Gated on the control's own `touched` state, not
+   * the sticky `submittedInvalid` flag — the "New document" pill is a reused component instance
+   * (`initializePill`), so a boolean field would carry a prior attempt's state forward; `touched` is reset
+   * explicitly per draft instead.
+   */
+  nameFieldError(): string {
+    if (this.nameGateError()) {
+      return this.nameGateError();
+    }
+    const control = this.theForm.controls.Name;
+    const message = Utilities.validationError(control, '', control.touched);
+    return control.touched && typeof message === 'string' ? message : '';
+  }
+
+  /** Uniqueness before the empty check (`ReportName.vb:337`, `:346-349`); reports and documents share one namespace. */
+  confirmName(): void {
+    if (this.checkingName() || this.confirmed()) {
+      return;
+    }
+    const name = stripTrailingUnderscores(this.nameValue());
+    this.theForm.controls.Name.setValue(name, { emitEvent: false });
+    this.nameValue.set(name);
+    if (!name) {
+      this.submittedInvalid = true;
+      this.nameGateError.set('You must make an entry in the Document Name field.');
+      return;
+    }
+    this.checkingName.set(true);
+    this.editorService
+      .isNameUnique(name, 0, 'New ReporTrack Document')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (isUnique) => {
+          this.checkingName.set(false);
+          if (!isUnique) {
+            this.nameGateError.set(`${name} already exists.  Enter a different name.`);
+            return;
+          }
+          const style = Number(this.typeValue()) as DocumentStyle;
+          this.documentStyle.set(style);
+          this.theData = ensureItemIdentity(newDocumentSkeleton(name, style), this.tempOidFactory);
+          this.ensureLayoutDefaults();
+          this.confirmed.set(true);
+          this.submittedInvalid = false;
+          this.theForm.markAsDirty();
+          this.refreshDerivedState();
+          if (!this.AccessLogID) {
+            this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+          }
+          this.editorService
+            .body(name, style)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: (body) => this.queueBody(body?.DocxBase64 ?? ''),
+              error: (error: unknown) =>
+                this.toastService.ErrorToast('Unable to create the document body', DocumentDefinitionEditorComponent.serverText(error, '')),
+            });
+          this.saveDataToSessionStorage();
+        },
+        error: () => {
+          this.checkingName.set(false);
+          this.nameGateError.set('Unable to verify the document name. Please try again.');
+        },
+      });
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Action bar
+  // -------------------------------------------------------------------------------------------------------------
+
+  /** Document details (legacy "More Report Data", `TracerAndComments.vb`) — rename runs through D9 (spec §9.23). */
+  openDocumentDetails(): void {
+    const values = this.theForm.getRawValue() as SurfacedReportFields;
+    const saved = (this.theData?.OID ?? 0) > 0;
+    const ref = this.modalService.show(
+      MoreReportDataModalComponent,
+      Utilities.getModalOptions<MoreReportDataModalComponent>(
+        {
+          title: 'Document details',
+          entityLabel: 'Document',
+          renameCaption: 'New Document',
+          reportName: this.theData?.Name ?? '',
+          canRename: !saved || (this.canRename() && !this.readOnly()),
+          reportOid: this.theData?.OID ?? 0,
+          friendlyName: values.FriendlyName ?? '',
+          tracer: values.Tracer ?? '',
+          comments: values.Comments ?? '',
+          secureComments: this.secureComments,
+          secureOverride: this.secureOverride,
+          readOnly: this.readOnly(),
+        },
+        'modal-lg more-report-data-dialog'
+      )
+    );
+    ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((applied: MoreReportDataValues) => {
+      const newName = applied.Name || this.theData?.Name || '';
+      if (newName !== this.theData?.Name && saved) {
+        if (this.theForm.dirty) {
+          // New wording (Q-17): a dirty in-memory Name would undo the rename on the next save.
+          this.showEditorMessage('Save your changes before renaming.', [this.okButton()]);
+          return;
+        }
+        this.renameDocument(this.theData.Name ?? '', newName, applied);
+        return;
+      }
+      this.applyDetails(applied);
+    });
+  }
+
+  private applyDetails(applied: MoreReportDataValues): void {
+    const { FriendlyName, Tracer, Comments } = this.theForm.controls;
+    FriendlyName.setValue(applied.FriendlyName);
+    Tracer.setValue(applied.Tracer);
+    Comments.setValue(applied.Comments);
+    this.markDefinitionChanged();
+  }
+
+  /** D9 — rename moves the body and field lists (`ReporTrackUtilities.vb:541-606`), then reloads with a fresh token. */
+  private renameDocument(oldName: string, newName: string, applied: MoreReportDataValues): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.reportingService
+      .renameDocumentDefinition(this.theData.OID ?? 0, oldName, newName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.spinner.hide();
+          if (!result?.Renamed) {
+            this.showEditorMessage(result?.Message || `${oldName} has NOT been changed to ${newName}.`, [this.okButton()]);
+            return;
+          }
+          this.updateIdentity(newName);
+          const pendingDetails =
+            applied.FriendlyName !== (this.theForm.controls.FriendlyName.value ?? '') ||
+            applied.Tracer !== (this.theForm.controls.Tracer.value ?? '') ||
+            applied.Comments !== (this.theForm.controls.Comments.value ?? '');
+          this.loadDocument(newName, false);
+          if (pendingDetails) {
+            toObservable(this.loading)
+              .pipe(filter((l) => !l), take(1))
+              .subscribe(() => !this.loadFailed() && this.applyDetails(applied));
+          }
+        },
+        error: (error: unknown) => {
+          this.spinner.hide();
+          this.showEditorMessage(
+            DocumentDefinitionEditorComponent.serverText(error, `${oldName} has NOT been changed to ${newName}.`),
+            [this.okButton()]
+          );
+        },
+      });
+  }
+
+  /** Display fields (legacy Key Field Setup, `DocumentKeyFields.vb`) — Word Document only. */
+  openDisplayFields(): void {
+    const candidates = mergeableItems(this.theData).map((c) => ({ mergeName: c.mergeName, displayName: c.item.DisplayName ?? '' }));
+    if (!candidates.length) {
+      this.showEditorMessage('No fields are defined to the report.', [this.okButton()]);
+      return;
+    }
+    const ref = this.modalService.show(
+      DisplayFieldsModalComponent,
+      Utilities.getModalOptions<DisplayFieldsModalComponent>(
+        { documentName: this.theData?.Name ?? '', candidates, keyFields: this.keyFields, readOnly: this.readOnly() },
+        'modal-lg dde-display-fields-dialog'
+      )
+    );
+    ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((fields: WordField[]) => {
+      this.keyFields = fields ?? [];
+      this.markDefinitionChanged();
+    });
+  }
+
+  openFileStructureExplorer(): void {
+    this.markTraversal();
+    this.menuService.openDefaultRouteFunction({
+      DisplayName: 'File Structure Explorer',
+      FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Right rail
+  // -------------------------------------------------------------------------------------------------------------
+
+  togglePanel(panel: DocumentRailPanel): void {
+    if (this.activePanel() === panel) {
+      this.closePanel();
+      return;
+    }
+    this.activePanel.set(panel);
+    // Fields renders inline in the editor card, so it does not claim the page rail.
+    this.sidebarCommentService.setScheduleSidebarStatus(panel !== 'fields');
+    if (panel === 'formulas' || panel === 'fields') {
+      this.loadFormulaLibrary();
+    }
+    if (panel === 'functionLinks' && !this.functionLookupsPrimed()) {
+      this.reportingService
+        .primeDocumentFunctionLookup()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => this.functionLookupsPrimed.set(true),
+          error: (error: unknown) =>
+            this.toastService.ErrorToast('Unable to load the function list', DocumentDefinitionEditorComponent.serverText(error, '')),
+        });
+    }
+  }
+
+  closePanel(): void {
+    if (this.activePanel() !== null) {
+      this.activePanel.set(null);
+    }
+    this.scheduleDefinition.set(null);
+    this.sidebarCommentService.setScheduleSidebarStatus(false);
+  }
+
+  openSchedule(): void {
+    if (this.activePanel() === 'schedule') {
+      this.closePanel();
+      return;
+    }
+    if (this.outputDisabled()) {
+      return;
+    }
+    const report = this.reportPayload();
+    this.scheduleDefinition.set(report);
+    this.scheduleDocuments.set([DocumentDefinitionEditorService.buildDocument(report, this.currentExtras())]);
+    this.togglePanel('schedule');
+  }
+
+  /** Schedule's document function choices, as user-report-processing builds them. */
+  readonly scheduleFunctionList = computed(() =>
+    this.functions().map((f) => ({ key: f.FunctionCode?.toString() || f.FunctionName, text: f.FunctionName }))
+  );
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Data sources / record selection (reused RDE panels, document rules)
+  // -------------------------------------------------------------------------------------------------------------
+
+  private loadSourceTrees(): void {
+    const sources = this.theData?.DataSources ?? [];
+    const missing = sources.filter((ds) => !this.sourceTrees().has(schemaTableOf(ds)));
+    if (!missing.length) {
+      return;
+    }
+    forkJoin(missing.map((ds) => this.reportingService.getDataSourceTree(ds.SQLSchema, ds.SQLTableName).pipe(catchError(() => of(null)))))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((trees) => {
+        const next = new Map(this.sourceTrees());
+        trees.forEach((tree, i) => {
+          if (tree?.SQLTableName) {
+            next.set(schemaTableOf(missing[i]), tree);
+          }
+        });
+        this.sourceTrees.set(next);
+      });
+  }
+
+  openDataSourceLookup(): void {
+    if (this.readOnly()) {
+      return;
+    }
+    const ref = this.modalService.show(
+      DataSourceLookupModalComponent,
+      Utilities.getModalOptions<DataSourceLookupModalComponent>(
+        { includeModules: this.includeModules, includeDictionaries: this.includeDictionaries },
+        'modal-lg modal-dialog-centered rde-data-source-lookup-dialog'
+      )
+    );
+    ref.content?.added?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((result: DataSourceLookupResult) => {
+      this.includeModules = result.includeModules;
+      this.includeDictionaries = result.includeDictionaries;
+      this.addSources([result.dataSource]);
+    });
+  }
+
+  private addSources(list: ReporTrackDataSource[]): void {
+    let sources = this.theData.DataSources ?? [];
+    const trees = new Map(this.sourceTrees());
+    list.filter((ds) => !!ds?.SQLTableName).forEach((ds) => {
+      sources = addDataSource(sources, ds);
+      if (ds.Fields?.length) {
+        trees.set(schemaTableOf(ds), ds);
+      }
+    });
+    this.sourceTrees.set(trees);
+    if (sources === this.theData.DataSources) {
+      return;
+    }
+    this.theData = { ...this.theData, DataSources: sources };
+    this.markDefinitionChanged();
+    this.loadSourceTrees();
+  }
+
+  onJoinToggled(index: number): void {
+    if (!this.readOnly()) {
+      this.theData = { ...this.theData, DataSources: toggleJoin(this.theData.DataSources ?? [], index) };
+      this.markDefinitionChanged();
+    }
+  }
+
+  /** Remove — RDE's legacy blockers, plus function-linked tables stay (`ReporTrack.vb:8730-8740`). */
+  onRemoveDataSource(index: number): void {
+    const ds = (this.theData?.DataSources ?? [])[index];
+    if (!ds || this.readOnly() || this.lockedSources().has(schemaTableOf(ds))) {
+      return;
+    }
+    this.resolveFormulaSources().subscribe((formulas) => {
+      const tree = findInTrees(this.sourceTreeList(), ds.SQLSchema, ds.SQLTableName);
+      const blocker = removalBlocker(this.theData, ds, tree?.ChildDataSources ?? [], formulas);
+      if (blocker) {
+        this.showEditorMessage(blocker, [this.okButton()]);
+        return;
+      }
+      this.theData = removeDataSource(this.theData, ds);
+      this.markDefinitionChanged();
+    });
+  }
+
+  private resolveFormulaSources(): Observable<FormulaSourceMap> {
+    const missing = formulaOidsReferenced(this.theData).filter((oid) => !this.formulaSources.has(oid));
+    if (!missing.length) {
+      return of(this.formulaSources);
+    }
+    return forkJoin(
+      missing.map((oid) =>
+        this.reportingService.getFormula(oid).pipe(
+          map((formula) => formula?.DataSources ?? []),
+          catchError(() => of([] as string[]))
+        )
+      )
+    ).pipe(
+      map((lists) => {
+        lists.forEach((list, i) => this.formulaSources.set(missing[i], list));
+        return this.formulaSources;
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    );
+  }
+
+  openLinks(): void {
+    if ((this.theData?.DataSources ?? []).length < 2) {
+      return;
+    }
+    const ref = this.modalService.show(
+      DataSourceLinksModalComponent,
+      Utilities.getModalOptions<DataSourceLinksModalComponent>(
+        {
+          sources: this.theData.DataSources ?? [],
+          trees: this.sourceTreeList(),
+          initialLinks: this.theData.LinkInfo ?? [],
+          initialPreserve: !!this.theData.PreserveManualLinking,
+          readOnly: this.readOnly(),
+        },
+        'modal-lg modal-dialog-centered rde-links-dialog'
+      )
+    );
+    ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((result: DataSourceLinksResult) => {
+      this.theData = { ...this.theData, LinkInfo: result.links, PreserveManualLinking: result.preserveManualLinking };
+      this.markDefinitionChanged();
+    });
+  }
+
+  private setParameters(list: ReporTrackReportParameter[]): void {
+    this.theData = { ...this.theData, Parameters: list };
+    this.markDefinitionChanged();
+  }
+
+  onAddCondition(request: ConditionRequest): void {
+    this.openCriterion(null, request.containerOid, request.kind);
+  }
+
+  openCriterion(parameter: ReporTrackReportParameter | null, containerOid = 0, kind: CriterionKind | null = null): void {
+    const sources = (this.theData?.DataSources ?? []).map(schemaTableOf);
+    const formulas$ = sources.length
+      ? this.reportingService.getAvailableFormulas(sources, true).pipe(catchError(() => of([] as ReporTrackFormula[])))
+      : of([] as ReporTrackFormula[]);
+    formulas$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((formulas) => {
+      const ref = this.modalService.show(
+        CriterionModalComponent,
+        Utilities.getModalOptions<CriterionModalComponent>(
+          {
+            trees: this.sourceTreeList(),
+            formulas,
+            parameter,
+            tempOid: this.nextTempOid(),
+            logicalJoin: levelJoin(this.theData?.Parameters ?? [], containerOid),
+            containerOid,
+            readOnly: this.readOnly(),
+            kind,
+          },
+          'modal-lg modal-dialog-centered rde-criterion-dialog'
+        )
+      );
+      ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((result: CriterionModalResult) => {
+        let all = this.theData.DataSources ?? [];
+        (result.sourcePath ?? []).forEach((ds) => (all = addDataSource(all, ds)));
+        this.theData = { ...this.theData, DataSources: all };
+        this.upsertParameter(parameter, result.parameter);
+      });
+    });
+  }
+
+  private upsertParameter(original: ReporTrackReportParameter | null, updated: ReporTrackReportParameter): void {
+    const list = this.theData?.Parameters ?? [];
+    const next = original ? list.map((p) => (p === original ? updated : p)) : [...list, updated];
+    this.setParameters(flattenCriteriaTree(buildCriteriaTree(next)));
+  }
+
+  openIndicator(parameter: ReporTrackReportParameter | null = null): void {
+    const ref = this.modalService.show(
+      IndicatorCriterionModalComponent,
+      Utilities.getModalOptions<IndicatorCriterionModalComponent>(
+        {
+          parameter,
+          tempOid: this.nextTempOid(),
+          logicalJoin: levelJoin(this.theData?.Parameters ?? [], 0),
+          containerOid: 0,
+          readOnly: this.readOnly(),
+        },
+        'modal-lg modal-dialog-centered rde-indicator-criterion-dialog'
+      )
+    );
+    ref.content?.saved
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((updated: ReporTrackReportParameter) => this.upsertParameter(parameter, updated));
+  }
+
+  onEditCriterion(parameter: ReporTrackReportParameter): void {
+    if (isIndicator(parameter)) {
+      this.openIndicator(parameter);
+    } else {
+      this.openCriterion(parameter, parameter.ContainerParameterOID ?? 0);
+    }
+  }
+
+  onAddGroup(containerOid: number): void {
+    const list = this.theData?.Parameters ?? [];
+    this.setParameters(flattenCriteriaTree(buildCriteriaTree([...list, newGroup(list, containerOid, this.nextTempOid())])));
+  }
+
+  onLevelJoinChanged(change: { containerOid: number; join: 'AND' | 'OR' }): void {
+    this.setParameters(setLevelJoin(this.theData?.Parameters ?? [], change.containerOid, change.join));
+  }
+
+  onRemoveCriterion(parameter: ReporTrackReportParameter): void {
+    this.setParameters(removeCriterion(this.theData?.Parameters ?? [], parameter));
+  }
+
+  onUngroup(group: ReporTrackReportParameter): void {
+    this.setParameters(removeGroup(this.theData?.Parameters ?? [], group));
+  }
+
+  onMoveCriterion(move: CriterionMove): void {
+    this.setParameters(moveCriterion(this.theData?.Parameters ?? [], move.parameter, move.containerOid, move.before));
+  }
+
+  onRenameGroup(change: { group: ReporTrackReportParameter; name: string }): void {
+    this.setParameters((this.theData?.Parameters ?? []).map((p) => (p === change.group ? { ...p, DisplayName: change.name } : p)));
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Formulas (Detail mode fixed — documents have no group bands)
+  // -------------------------------------------------------------------------------------------------------------
+
+  loadFormulaLibrary(): void {
+    const sources = (this.theData?.DataSources ?? []).map(schemaTableOf);
+    if (!sources.length) {
+      this.libraryFormulas.set([]);
+      return;
+    }
+    this.libraryLoading.set(true);
+    this.reportingService
+      .getAvailableFormulas(sources, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (formulas) => {
+          this.libraryLoading.set(false);
+          this.libraryFormulas.set(formulas ?? []);
+        },
+        error: (error: unknown) => {
+          this.libraryLoading.set(false);
+          this.libraryFormulas.set([]);
+          this.toastService.ErrorToast('Unable to load formulas', DocumentDefinitionEditorComponent.serverText(error, ''));
+        },
+      });
+  }
+
+  openFormulaBuilder(formula: ReporTrackFormula | null): void {
+    if (this.readOnly()) {
+      return;
+    }
+    const sqlType$ = this.reportingService.getReportSqlType(this.theData?.Name ?? '');
+    const show = (locked: ReporTrackFormula | null, type: string): void => {
+      const ref = this.modalService.show(
+        FormulaBuilderModalComponent,
+        Utilities.getModalOptions<FormulaBuilderModalComponent>(
+          {
+            formula: locked,
+            grouped: false,
+            reportSqlType: type ?? '',
+            trees: this.sourceTreeList(),
+            reportHasSources: (this.theData?.DataSources ?? []).length > 0,
+          },
+          'modal-lg rde-formula-builder-dialog'
+        )
+      );
+      ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
+        this.formulaSources.delete(oid);
+        this.loadFormulaLibrary();
+      });
+    };
+    if (!formula) {
+      sqlType$.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe((type) => show(null, type));
+      return;
+    }
+    forkJoin([this.reportingService.getFormulaForEdit(formula.OID ?? 0), sqlType$])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([locked, type]) => {
+          if (!locked || (locked.LockID ?? 0) <= 1) {
+            const detail = locked?.LockMessage ? `\n${locked.LockMessage}` : '';
+            this.showEditorMessage(`${FORMULA_LOCKED_MESSAGE}${detail}`, [this.okButton()]);
+            return;
+          }
+          show(locked, type);
+        },
+        error: (error: unknown) =>
+          this.toastService.ErrorToast('Unable to open the formula', DocumentDefinitionEditorComponent.serverText(error, '')),
+      });
+  }
+
+  onDeleteFormula(formula: ReporTrackFormula): void {
+    if (this.readOnly() || !formula?.OID) {
+      return;
+    }
+    this.showEditorMessage(`${formula.DisplayName ?? ''} will be deleted.`, [this.cancelButton(), this.okButton()], (value) => {
+      if (value !== 'OK') {
+        return;
+      }
+      this.reportingService
+        .deleteFormula(formula.OID)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (deleted) => {
+            if (!deleted) {
+              this.showEditorMessage(FORMULA_DELETE_FAILED_MESSAGE, [this.okButton()]);
+              return;
+            }
+            this.formulaSources.delete(formula.OID);
+            this.loadFormulaLibrary();
+          },
+          error: () => this.showEditorMessage(FORMULA_DELETE_FAILED_MESSAGE, [this.okButton()]),
+        });
+    });
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Function links (legacy Edit Function Links, `ReportName.vb` EditDocumentLinks)
+  // -------------------------------------------------------------------------------------------------------------
+
+  /** D5 then the primary/child tables join the sources (`ReporTrack.vb:7689-7718`). */
+  onFunctionAdded(event: { functionName: string; termOid: number }): void {
+    if (
+      this.readOnly() ||
+      this.functions().some((f) => f.FunctionName === event.functionName) ||
+      this.resolvingFunctions.has(event.functionName)
+    ) {
+      return;
+    }
+    this.resolvingFunctions.add(event.functionName);
+    this.reportingService
+      .resolveDocumentFunction(event.functionName, event.termOid, this.theData?.Name ?? '')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.resolvingFunctions.delete(event.functionName);
+          if (result?.Message) {
+            this.showEditorMessage(result.Message, [this.okButton()]);
+          }
+          if (!result?.Function) {
+            this.functions.set([...this.functions()]);
+            return;
+          }
+          this.functions.set([...this.functions(), { ...result.Function, ReportName: this.theData?.Name ?? '' }]);
+          this.addSources([result.PrimarySource, result.ChildSource].filter((ds) => !!ds));
+          this.markDefinitionChanged();
+        },
+        error: (error: unknown) => {
+          this.resolvingFunctions.delete(event.functionName);
+          this.functions.set([...this.functions()]);
+          this.toastService.ErrorToast('Unable to link the function', DocumentDefinitionEditorComponent.serverText(error, ''));
+        },
+      });
+  }
+
+  onFunctionRemoved(fn: ReporTrackDocumentFunction): void {
+    if (this.readOnly()) {
+      return;
+    }
+    this.functions.set(this.functions().filter((f) => f !== fn && f.FunctionName !== fn.FunctionName));
+    this.markDefinitionChanged();
+  }
+
+  onFocusChosen(event: { fn: ReporTrackDocumentFunction; focusOid: number; focusName: string }): void {
+    this.reportingService
+      .resolveDocumentFunction(event.fn.FunctionName ?? '', 0, this.theData?.Name ?? '', event.focusOid, event.focusName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result?.Message) {
+            this.showEditorMessage(result.Message, [this.okButton()]);
+          }
+          const resolved = {
+            ...event.fn,
+            ...(result?.Function ?? {}),
+            FocusOID: event.focusOid,
+            FocusName: event.focusName,
+            ReportName: this.theData?.Name ?? '',
+          };
+          // Focus entry functions resolve only once a focus is chosen (`ReportName.vb:560-583`) — add or replace.
+          const exists = this.functions().some((f) => f.FunctionName === event.fn.FunctionName);
+          this.functions.set(
+            exists
+              ? this.functions().map((f) => (f.FunctionName === event.fn.FunctionName ? resolved : f))
+              : [...this.functions(), resolved]
+          );
+          this.addSources([result?.PrimarySource, result?.ChildSource].filter((ds) => !!ds));
+          this.markDefinitionChanged();
+        },
+        error: (error: unknown) => {
+          this.functions.set([...this.functions()]);
+          this.toastService.ErrorToast('Unable to link the focus', DocumentDefinitionEditorComponent.serverText(error, ''));
+        },
+      });
+  }
+
+  /** "A focus must be chosen for <function>." (`ReportName.vb:891`). */
+  private focusGuard(): string {
+    const missing = this.functions().find((f) => (f.FunctionName ?? '').startsWith('Focus') && !f.FocusOID);
+    return missing ? `A focus must be chosen for ${missing.FunctionName}.` : '';
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Editor strip
+  // -------------------------------------------------------------------------------------------------------------
+
+  /** Order by — RDE's dialog, sort-only (spec §9.13). */
+  openOrderBy(): void {
+    const ref = this.modalService.show(
+      OrderByModalComponent,
+      Utilities.getModalOptions<OrderByModalComponent>(
+        { report: this.theData, trees: this.sourceTreeList(), readOnly: this.readOnly(), tempOid: this.tempOidFactory, sortOnly: true },
+        'modal-lg rde-order-by-dialog'
+      )
+    );
+    ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((report: ReporTrackReport) => {
+      this.theData = report;
+      this.markDefinitionChanged();
+      this.loadSourceTrees();
+    });
+  }
+
+  async openHeaderFooter(): Promise<void> {
+    if (!(await this.ensureEditable())) {
+      return;
+    }
+    await this.bridgeCall('rtd:command', { command: 'headerFooter' });
+  }
+
+  /** Prompts — none defined opens the dialog, otherwise the insert panel (prototype flow). */
+  onPromptsClicked(): void {
+    if (!this.prompts().length) {
+      void this.openUserPrompts();
+      return;
+    }
+    this.togglePanel('prompts');
+  }
+
+  async openUserPrompts(): Promise<void> {
+    if (!(await this.ensureEditable())) {
+      return;
+    }
+    const ref = this.modalService.show(
+      UserPromptsModalComponent,
+      Utilities.getModalOptions<UserPromptsModalComponent>(
+        {
+          prompts: this.prompts(),
+          readOnly: this.readOnly(),
+          findUsage: (n: number) => this.findMergeFields(promptMergePrefix(n)),
+          goTo: (hit: MergeFieldHit) => void this.bridgeCall('rtd:selectField', { name: '', subDocument: hit.subDocument, index: hit.index }),
+        },
+        'dde-user-prompts-dialog'
+      )
+    );
+    ref.content?.saved
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((result: { prompts: DocumentPrompt[]; renames: { oldName: string; newName: string }[] }) =>
+        void this.applyPrompts(result.prompts, result.renames)
+      );
+  }
+
+  private async applyPrompts(prompts: DocumentPrompt[], renames: { oldName: string; newName: string }[]): Promise<void> {
+    try {
+      for (const r of renames) {
+        await this.bridge.request('rtd:renameMergeField', { oldName: r.oldName, newName: r.newName });
+      }
+    } catch (error) {
+      this.toastService.ErrorToast('Unable to rename the prompt fields', DocumentDefinitionEditorComponent.errorText(error));
+    }
+    this.theData = setPromptItems(this.theData, prompts, this.tempOidFactory);
+    this.markDefinitionChanged();
+  }
+
+  /** "+ Add" a prompt — `MERGEFIELD Prompt_<n>_<text>`; prompts are allowed in every header/footer (U-6). */
+  async insertPrompt(prompt: DocumentPrompt): Promise<void> {
+    if (await this.ensureEditable()) {
+      await this.insertMergeField(promptMergeName(prompt), false);
+    }
+  }
+
+  private async findMergeFields(prefix: string): Promise<MergeFieldHit[]> {
+    const reply = await this.bridge.request('rtd:findMergeFields', { prefix });
+    return reply.hits ?? [];
+  }
+
+  /** Special field — allowed in letter and listing headers/footers (U-6, X-30). */
+  async onSpecialField(field: DocumentSpecialField): Promise<void> {
+    if (this.readOnly() || !(await this.ensureEditable())) {
+      return;
+    }
+    const added = addSpecialField(this.theData, field, this.tempOidFactory);
+    if (await this.insertMergeField(added.mergeName, false)) {
+      this.theData = added.report;
+      this.markDefinitionChanged();
+    }
+  }
+
+  /** Fields panel pick — data pair or formula pair, U-6 / U-7 rules first. */
+  async onFieldChosen(choice: AddFieldChoice): Promise<void> {
+    if (this.readOnly() || (choice.kind !== 'field' && choice.kind !== 'formula')) {
+      return;
+    }
+    const visibility = this.visibility();
+    if (choice.kind === 'field' && isCollectionPick({ displayName: choice.lastField?.DisplayName ?? choice.displayName })) {
+      if (visibility.refuseCollections) {
+        this.showEditorMessage(COLLECTION_LISTING_REFUSAL, [this.okButton()]);
+        return;
+      }
+      if (visibility.warnCollections && !this.collectionWarned && !(await this.confirmCollectionWarning())) {
+        return;
+      }
+      this.collectionWarned = true;
+    }
+    if (!(await this.ensureEditable())) {
+      return;
+    }
+    if (choice.kind === 'formula') {
+      const added = addFormulaField(this.theData, choice.formula, this.tempOidFactory);
+      if (await this.insertMergeField(added.mergeName, visibility.rejectDataInHeaderFooter, FORMULA_FIELD_HEADER_REFUSAL)) {
+        this.theData = added.report;
+        this.markDefinitionChanged();
+      }
+      return;
+    }
+    const pick = {
+      displayName: choice.displayName,
+      rootDataSource: choice.sourcePath?.[0]?.DisplayName ?? '',
+      sourceData: choice.sourceData,
+      lastField: choice.lastField,
+      hasMethod: choice.hasMethod,
+    };
+    const mergeName = mergeFieldName(mergeItemDisplayName(pick));
+    if (await this.insertMergeField(mergeName, visibility.rejectDataInHeaderFooter, DATA_FIELD_HEADER_REFUSAL)) {
+      const added = addDataField(this.theData, pick, this.tempOidFactory);
+      let sources = added.report.DataSources ?? [];
+      (choice.sourcePath ?? []).forEach((ds) => (sources = addDataSource(sources, ds)));
+      this.theData = { ...added.report, DataSources: sources };
+      this.markDefinitionChanged();
+    }
+  }
+
+  /** `rtd:insertMergeField`; a header/footer refusal shows the legacy text. Resolves true when inserted. */
+  private async insertMergeField(name: string, rejectInHeaderFooter: boolean, refusal = ''): Promise<boolean> {
+    try {
+      const reply: RtdReply = await this.bridge.request('rtd:insertMergeField', { name, rejectInHeaderFooter });
+      if (reply.type === 'rtd:rejected') {
+        this.showEditorMessage(refusal || DATA_FIELD_HEADER_REFUSAL, [this.okButton()]);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      this.toastService.ErrorToast('Unable to insert the field', DocumentDefinitionEditorComponent.errorText(error));
+      return false;
+    }
+  }
+
+  private confirmCollectionWarning(): Promise<boolean> {
+    return new Promise((resolve) =>
+      this.showEditorMessage(COLLECTION_WINFORMS_WARNING, [this.cancelButton(), this.okButton()], (value) => resolve(value === 'OK'))
+    );
+  }
+
+  /** Format date/time (`DateTimeFormat.vb`); the `\@` switches are written server-side by D3. */
+  openFormatDateTime(): void {
+    const fields = dateTimeItems(this.theData).map((i) => ({
+      mergeName: mergeFieldName(i.DisplayName ?? ''),
+      displayName: i.DisplayName ?? '',
+      dataType: i.DataType ?? 0,
+    }));
+    if (!fields.length) {
+      this.showEditorMessage('No date or time fields are defined to this report.', [this.okButton()]);
+      return;
+    }
+    const ref = this.modalService.show(
+      FormatDateTimeModalComponent,
+      Utilities.getModalOptions<FormatDateTimeModalComponent>(
+        { fields, defaultFields: this.defaultFields, documentName: this.theData?.Name ?? '', readOnly: this.readOnly() },
+        'modal-lg dde-format-date-time-dialog'
+      )
+    );
+    ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((list: WordField[]) => {
+      this.defaultFields = list ?? [];
+      this.markDefinitionChanged();
+    });
+  }
+
+  async openLabelOptions(): Promise<void> {
+    if (!(await this.ensureEditable())) {
+      return;
+    }
+    const ref = this.modalService.show(
+      LabelOptionsModalComponent,
+      Utilities.getModalOptions<LabelOptionsModalComponent>(
+        { chosenLabel: this.extras.ChosenLabel ?? null, readOnly: this.readOnly() },
+        'modal-lg dde-label-options-dialog'
+      )
+    );
+    ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((label: ReporTrackDocumentLabel) => {
+      this.extras = { ...this.extras, ChosenLabel: label };
+      this.markDefinitionChanged();
+      void this.applyPageGeometry().catch((e: unknown) =>
+        this.toastService.ErrorToast('Unable to apply the label size', DocumentDefinitionEditorComponent.errorText(e))
+      );
+    });
+  }
+
+  async openEnvelopeOptions(): Promise<void> {
+    if (!(await this.ensureEditable())) {
+      return;
+    }
+    const ref = this.modalService.show(
+      EnvelopeOptionsModalComponent,
+      Utilities.getModalOptions<EnvelopeOptionsModalComponent>(
+        {
+          envelopeSize: this.extras.EnvelopeSize ?? '',
+          height: this.extras.EnvelopeHeight ?? 0,
+          width: this.extras.EnvelopeWidth ?? 0,
+          readOnly: this.readOnly(),
+        },
+        'modal-lg dde-envelope-options-dialog'
+      )
+    );
+    ref.content?.applied
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((env: { envelopeSize: string; height: number; width: number }) => {
+        this.extras = { ...this.extras, EnvelopeSize: env.envelopeSize, EnvelopeHeight: env.height, EnvelopeWidth: env.width };
+        this.markDefinitionChanged();
+        void this.applyPageGeometry().catch((e: unknown) =>
+          this.toastService.ErrorToast('Unable to apply the envelope size', DocumentDefinitionEditorComponent.errorText(e))
+        );
+      });
+  }
+
+  /** Protect (Q-4) — `rtd:protect` with a password; the stored password follows at save (§9.22). */
+  async protectDocument(): Promise<void> {
+    const password = await this.askPassword('Protect Document', 'Enter a password to protect the document:');
+    if (password === null) {
+      return;
+    }
+    await this.bridgeCall('rtd:protect', { password });
+    this.markDefinitionChanged();
+  }
+
+  toggleFullScreen(): void {
+    this.fullScreen.set(!this.fullScreen());
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Protection (U-4, legacy HandleProtection / SaveProtection)
+  // -------------------------------------------------------------------------------------------------------------
+
+  /** `HandleProtection` (`ReporTrack.vb:7458-7485`): confirm, try the stored password silently, then prompt. */
+  private async ensureEditable(): Promise<boolean> {
+    if (this.readOnly()) {
+      return false;
+    }
+    if (!this.bridge.isProtected()) {
+      return true;
+    }
+    const yes = await new Promise<boolean>((resolve) =>
+      this.showEditorMessage(UNPROTECT_PROMPT, [this.noButton(), this.yesButton()], (value) => resolve(value === 'Yes'))
+    );
+    if (!yes) {
+      return false;
+    }
+    if (this.theData?.ProtectPassword && (await this.tryUnprotect(this.theData.ProtectPassword))) {
+      return true;
+    }
+    let errorText = '';
+    for (;;) {
+      const password = await this.askPassword('Password Entry', 'Enter Password:', errorText);
+      if (password === null) {
+        return false;
+      }
+      if (await this.tryUnprotect(password)) {
+        return true;
+      }
+      errorText = 'Password is not correct.';
+    }
+  }
+
+  private async tryUnprotect(password: string): Promise<boolean> {
+    try {
+      const reply = await this.bridge.request('rtd:unprotect', { password });
+      const unprotected = reply.isProtected === false;
+      if (unprotected) {
+        this.markDefinitionChanged();
+      }
+      return unprotected;
+    } catch {
+      return false;
+    }
+  }
+
+  private askPassword(title: string, prompt: string, errorText = ''): Promise<string | null> {
+    return new Promise((resolve) => {
+      let entered: string | null = null;
+      const ref = this.modalService.show(
+        PasswordEntryModalComponent,
+        Utilities.getModalOptions<PasswordEntryModalComponent>({ title, prompt, errorText }, 'dde-password-dialog')
+      );
+      ref.content?.entered?.pipe(take(1)).subscribe((value: string) => (entered = value));
+      ref.onHidden?.pipe(take(1)).subscribe(() => resolve(entered));
+    });
+  }
+
+  /** `SaveProtection` (`ReporTrack.vb:7435-7457`): protected → password onto the definition, else both cleared. */
+  private async resolveProtection(report: ReporTrackReport): Promise<ReporTrackReport | null> {
+    if (!this.bridge.isProtected()) {
+      return { ...report, IsProtected: false, ProtectPassword: '' };
+    }
+    const password = await this.askPassword('Password Entry', SAVE_PASSWORD_PROMPT);
+    return password === null ? null : { ...report, IsProtected: true, ProtectPassword: password };
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Export ▾ / Generate ▾ (D7 / D8)
+  // -------------------------------------------------------------------------------------------------------------
+
+  onExportSelected(event: Event): void {
+    const key = (event as CustomEvent<string>).detail;
+    this.exportMenuOpen.set(false);
+    void this.requestGenerate(key === 'pdf' ? 'Pdf' : 'Word');
+  }
+
+  onGenerateSelected(event: Event): void {
+    const key = (event as CustomEvent<string>).detail;
+    this.generateMenuOpen.set(false);
+    if (key === 'definition') {
+      this.printDefinition();
+    } else {
+      void this.requestGenerate('View');
+    }
+  }
+
+  /** Field guard → no-criteria warning → prompts (U-8) → D7 in the document viewer. */
+  async requestGenerate(kind: 'View' | 'Word' | 'Pdf'): Promise<void> {
+    if (this.outputDisabled()) {
+      return;
+    }
+    if (!hasAnyDocumentField(this.theData)) {
+      const noun = FIELD_GUARD_NOUN[this.documentStyle() as DocumentStyle] ?? 'document';
+      this.showEditorMessage(`The ${noun} must contain at least one field.  Operation aborted.`, [this.okButton()]);
+      return;
+    }
+    if (!hasSelectionCriteria(this.theData)) {
+      const proceed = await new Promise<string>((resolve) =>
+        this.showEditorMessage(
+          NO_CRITERIA_WARNING,
+          [
+            this.cancelButton(),
+            { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Generate anyway', value: 'Go', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+          (value) => resolve(value)
+        )
+      );
+      if (proceed === 'Criteria' && this.activePanel() !== 'recordSelection') {
+        this.togglePanel('recordSelection');
+      }
+      if (proceed !== 'Go') {
+        return;
+      }
+    }
+    const episodes = await this.askDocumentEpisodes();
+    if (episodes === null) {
+      return;
+    }
+    const answers = await this.collectPromptAnswers();
+    if (answers === null) {
+      return;
+    }
+    let body: string;
+    try {
+      body = await this.currentBody();
+    } catch (error) {
+      this.toastService.ErrorToast('Unable to read the document body', DocumentDefinitionEditorComponent.errorText(error));
+      return;
+    }
+    const report = this.reportPayload();
+    const request: DocumentGenerateRequest = {
+      Document: DocumentDefinitionEditorService.buildDocument(report, this.currentExtras()),
+      BodyDocxBase64: body,
+      DefaultFields: this.defaultFields,
+      OutputKind: kind,
+      UserPrompts: answers,
+      ...(episodes && {
+        FunctionCode: episodes.functionCode,
+        SelectedPatients: episodes.selectedPatients,
+        UseRecordSelection: episodes.useRecordSelection,
+        ...(episodes.selectionCriteria.length > 0 && { SelectionCriteria: episodes.selectionCriteria }),
+      }),
+    };
+    this.openDocumentViewer(request, kind);
+  }
+
+  /**
+   * `GetLetterParams` (`ReporTrack.vb:7954-8008`, run for every Generate/Print with a function link): the episodes to merge,
+   * or the record selection instead. Resolves `undefined` when legacy asks nothing — no function link, a first function with
+   * no code (`:7956-7957`) or a Seeker letter (`:8098`, `IsSeekerFunction` `:5701-5712`) — the choice on OK, or null on
+   * Close (legacy then abandons the generate). Every linked function is offered, migrated to this client or not.
+   */
+  private askDocumentEpisodes(): Promise<DocumentEpisodesChoice | null | undefined> {
+    if (!documentNeedsEpisodes(this.functions())) {
+      return Promise.resolve(undefined);
+    }
+    const functionList = this.functions()
+      .filter((f) => !!f.FunctionCode)
+      .map((f) => ({ key: f.FunctionCode as string, text: f.FunctionName || (f.FunctionCode as string) }));
+    const name = this.theData?.FriendlyName || this.theData?.Name || this.documentName();
+    return new Promise((resolve) => {
+      let chosen: DocumentEpisodesChoice | null = null;
+      const ref = this.modalService.show(
+        DocumentEpisodesModalComponent,
+        Utilities.getModalOptions<DocumentEpisodesModalComponent>(
+          {
+            title: `ReporTrack Document - ${name}`,
+            functionList,
+            parameters: this.parameters(),
+            initialSnapshot: { documentFunction: functionList[0].key },
+          },
+          'dde-document-episodes-dialog'
+        )
+      );
+      ref.content?.confirmed?.pipe(take(1)).subscribe((value: DocumentEpisodesChoice) => (chosen = value));
+      ref.onHidden?.pipe(take(1)).subscribe(() => resolve(chosen));
+    });
+  }
+
+  /**
+   * Generate-time prompts: legacy "Insert Text" (`UserPrompts.vb:76-117`) through the shared `cm-userprompts`, then the U-8
+   * unanswered confirmation. Resolves the answers, or null when the user stays in the editor.
+   */
+  private async collectPromptAnswers(): Promise<Record<string, string> | null> {
+    const prompts = this.prompts();
+    if (!prompts.length) {
+      const hits = await this.findMergeFields('Prompt_').catch(() => [] as MergeFieldHit[]);
+      if (hits.length) {
+        await new Promise<void>((resolve) => this.showEditorMessage('No Prompt Data Is Set.', [this.okButton()], () => resolve()));
+      }
+      return {};
+    }
+    let answers: Record<string, string> = {};
+    for (;;) {
+      const result = await this.askPromptAnswers(prompts.map((p) => p.text), answers);
+      answers = result ?? answers;
+      const blank = prompts.filter((p) => !(answers[p.text] ?? '').trim()).map((p) => p.text);
+      if (result && !blank.length) {
+        return answers;
+      }
+      const unanswered = result ? blank : prompts.map((p) => p.text);
+      // New wording (Q-17).
+      const choice = await new Promise<string>((resolve) =>
+        this.showEditorMessage(
+          `The following prompts have no answer and will be left blank:\n${unanswered.join('\n')}\n\nContinue?`,
+          [
+            { text: 'Back', value: 'Back', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Continue', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+          (value) => resolve(value)
+        )
+      );
+      if (choice === 'Continue') {
+        return result ? answers : {};
+      }
+      if (choice !== 'Back') {
+        return null;
+      }
+    }
+  }
+
+  private askPromptAnswers(labels: string[], current: Record<string, string>): Promise<Record<string, string> | null> {
+    return new Promise((resolve) => {
+      let saved: Record<string, string> | null = null;
+      const ref = this.modalService.show(
+        UserpromptsComponent,
+        Utilities.getModalOptions<UserpromptsComponent>(
+          { title: 'Insert Text', prompts: labels, functionCode: this.functionCode, answers: current },
+          'change-password-modal'
+        )
+      );
+      ref.content?.save?.pipe(take(1)).subscribe((value: Record<string, string>) => (saved = value ?? {}));
+      ref.onHidden?.pipe(take(1)).subscribe(() => resolve(saved));
+    });
+  }
+
+  /** The shared document viewer, `kind=definition` (the report-compile-viewer precedent): it posts D7 and follows the job. */
+  private openDocumentViewer(request: DocumentGenerateRequest, kind: 'View' | 'Word' | 'Pdf'): void {
+    const user = this.authenticationService.getUser();
+    const name = request.Document?.Report?.Name ?? '';
+    const storageKey = `document-definition-generate-${name}-${Date.now()}`;
+    localStorage.setItem(storageKey, JSON.stringify({ documentName: name, request, reportStyle: this.documentStyle() }));
+    const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
+    const params = new URLSearchParams({
+      name,
+      kind: 'definition',
+      functionCode: this.functionCode,
+      userId: user?.OID?.toString() ?? '',
+      sessionID: user?.SessionID?.toString() ?? '',
+      type: 'ReporTrack Document',
+      outputOption: kind === 'Pdf' ? 'pdf' : kind === 'Word' ? 'word' : '',
+      storageKey,
+    });
+    window.open(`${baseHref}#/document-viewer?${params.toString()}`, '_blank');
+  }
+
+  /** D8 — Document / Label / Envelope / Listing definition (`Report_ReporTrack.vb:2393-2453`), downloaded. */
+  printDefinition(): void {
+    if (!this.confirmed()) {
+      return;
+    }
+    const style = this.documentStyle() as DocumentStyle;
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.reportingService
+      .getDocumentDefinitionPrint(DocumentDefinitionEditorService.buildDocument(this.reportPayload(), this.currentExtras()), DEFINITION_MODE[style])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.spinner.hide();
+          if (!result?.Content) {
+            this.showEditorMessage(result?.Message || 'No Data', [this.okButton()]);
+            return;
+          }
+          const blob = new Blob([base64ToBytes(result.Content)], { type: 'application/octet-stream' });
+          saveAs(blob, result.FileName || `${this.theData?.Name ?? 'Document'} Definition.docx`);
+        },
+        error: (error: unknown) => {
+          this.spinner.hide();
+          this.toastService.ErrorToast('Unable to produce the definition', DocumentDefinitionEditorComponent.serverText(error, ''));
+        },
+      });
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Save / Save as / Save & close / Cancel (spec §9.21, §5.2)
+  // -------------------------------------------------------------------------------------------------------------
+
+  onFooterSave(saveAndClose: boolean | null): void {
+    if (saveAndClose !== null) {
+      void this.saveForm(saveAndClose);
+    }
+  }
+
+  onCancel(): void {
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+
+  public async saveForm(saveAndClose: boolean = false): Promise<void> {
+    if (this.readOnly() || this.saving() || !this.theData) {
+      return;
+    }
+    this.closeEvent = 'Save';
+    if (!(await this.guardSavable())) {
+      return;
+    }
+    await this.persist(this.reportPayload(), saveAndClose, false);
+  }
+
+  async saveAs(): Promise<void> {
+    if (this.readOnly() || this.saving() || !this.theData) {
+      return;
+    }
+    this.closeEvent = 'Save';
+    if (!(await this.guardSavable())) {
+      return;
+    }
+    const ref = this.modalService.show(
+      SaveAsModalComponent,
+      Utilities.getModalOptions<SaveAsModalComponent>(
+        {
+          currentName: this.theData.Name ?? '',
+          reportOid: this.theData.OID ?? 0,
+          caption: 'Save Document As',
+          title: 'Save Document As',
+          nameLabel: 'Document Name',
+        },
+        'report-definition-save-as-dialog'
+      )
+    );
+    ref.content?.named?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((newName: string) => {
+      const surfaced = this.surfacedValues();
+      const oldName = this.theData.Name ?? '';
+      const payload = DocumentDefinitionEditorService.buildSaveAsReport(this.reportPayload(), newName);
+      const warning = ReportDefinitionEditorService.saveAsCarryOverMessage(
+        oldName,
+        newName,
+        surfaced.FriendlyName,
+        surfaced.Tracer,
+        surfaced.Comments
+      );
+      if (!warning) {
+        void this.persist(payload, false, true);
+        return;
+      }
+      this.showEditorMessage(warning, [this.okButton()], () => void this.persist(payload, false, true));
+    });
+  }
+
+  /** Name confirmed, controls valid, focus links complete, `_COL` warning acknowledged (U-7). */
+  private async guardSavable(): Promise<boolean> {
+    if (!this.confirmed()) {
+      this.submittedInvalid = true;
+      this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'You must make an entry in the Document Name field.');
+      this.toastService.genericToast('Cannot Save Form', 'Confirm the document name first.', 'error');
+      return false;
+    }
+    this.invalidTabAndFields.clear();
+    updateFormValidity(this.theForm);
+    if (this.theForm.invalid) {
+      this.processInvalidSave(DocumentDefinitionEditorSections);
+      return false;
+    }
+    const focus = this.focusGuard();
+    if (focus) {
+      this.functionLinksSubmitted.set(true);
+      this.showEditorMessage(focus, [this.okButton()]);
+      return false;
+    }
+    if (this.visibility().warnCollections && hasCollectionItems(this.theData) && !(await this.confirmCollectionWarning())) {
+      return false;
+    }
+    if (!this.bridge.ready()) {
+      this.toastService.ErrorToast('Cannot Save Form', 'The document editor is still loading.');
+      return false;
+    }
+    this.submittedInvalid = false;
+    return true;
+  }
+
+  /** Access log BEFORE the request (CF-034); a Save as logs Create as its own entry. */
+  private async persist(report: ReporTrackReport, saveAndClose: boolean, isSaveAs: boolean): Promise<void> {
+    const protectedReport = await this.resolveProtection(report);
+    if (!protectedReport) {
+      return;
+    }
+    let body: string;
+    try {
+      body = await this.currentBody();
+    } catch (error) {
+      this.toastService.ErrorToast('Unable to save the document', DocumentDefinitionEditorComponent.errorText(error));
+      return;
+    }
+    let action: AccessLogAction;
+    if (isSaveAs) {
+      this.formState = undefined;
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, protectedReport, undefined, true);
+      action = AccessLogAction.Create;
+    } else {
+      action = this.logAccessOnSave(protectedReport);
+    }
+    const request: DocumentSaveRequest = {
+      Document: DocumentDefinitionEditorService.buildDocument(protectedReport, this.currentExtras()),
+      BodyDocxBase64: body,
+      KeyFields: isSaveAs ? this.keyFields.map((f) => ({ ...f, ReportName: `${protectedReport.Name}_KEYFIELDS` })) : this.keyFields,
+      DefaultFields: isSaveAs
+        ? this.defaultFields.map((f) => ({ ...f, ReportName: `${protectedReport.Name}_DEFAULTFIELDS` }))
+        : this.defaultFields,
+      OldOid: isSaveAs ? 0 : (this.theData.OID ?? 0),
+      ConfirmedWarnings: false,
+      ConcurrencyToken: isSaveAs ? null : this.concurrencyToken,
+      ConflictResolution: 'None',
+      SaveAsFromOid: isSaveAs ? (this.theData.OID ?? 0) : 0,
+    };
+    this.saving.set(true);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.submitSave(request, saveAndClose, isSaveAs, action);
+  }
+
+  private submitSave(request: DocumentSaveRequest, saveAndClose: boolean, isSaveAs: boolean, action: AccessLogAction): void {
+    this.editorService
+      .save(request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (result?.Conflict) {
+            this.stopSaving();
+            this.showConflict(result.Conflict, request, saveAndClose, action);
+            return;
+          }
+          if (result?.ConfirmationMessage) {
+            this.spinner.hide();
+            this.showEditorMessage(result.ConfirmationMessage, [this.noButton(), this.yesButton()], (value) => {
+              if (value === 'Yes') {
+                this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+                this.submitSave({ ...request, ConfirmedWarnings: true }, saveAndClose, isSaveAs, action);
+                return;
+              }
+              this.saving.set(false);
+            });
+            return;
+          }
+          if (!result?.Saved) {
+            this.stopSaving();
+            this.toastService.ErrorToast(
+              'Unable to save the document',
+              result?.Message || `${request.Document?.Report?.Name ?? ''} has NOT been saved.`
+            );
+            return;
+          }
+          this.completeSave(request, result, saveAndClose, isSaveAs, action);
+        },
+        error: (error: unknown) => {
+          this.stopSaving();
+          this.toastService.ErrorToast(
+            'Unable to save the document',
+            DocumentDefinitionEditorComponent.serverText(error, `${request.Document?.Report?.Name ?? ''} has NOT been saved.`)
+          );
+        },
+      });
+  }
+
+  private stopSaving(): void {
+    this.saving.set(false);
+    this.spinner.hide();
+  }
+
+  /** §5.2 — Save as new · Overwrite (only when `CanOverwrite`) · Keep editing. New wording (Q-17). */
+  private showConflict(conflict: DocumentSaveConflict, request: DocumentSaveRequest, saveAndClose: boolean, action: AccessLogAction): void {
+    const name = request.Document?.Report?.Name ?? '';
+    let message: string;
+    if (conflict.Kind === 'Locked') {
+      message = `${conflict.HeldBy || 'Record currently being processed by another user.'}\n\n${name} cannot be overwritten while it is open in another session.`;
+    } else if (conflict.Kind === 'Missing') {
+      message = `${name} no longer exists. It was deleted or renamed by another user.`;
+    } else {
+      message = `${name} was changed by ${conflict.ChangedBy || 'another user'} at ${conflict.ChangedAt || 'an unknown time'} after you opened it.`;
+    }
+    const buttons = [
+      { text: 'Keep editing', value: 'Keep', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Save as new', value: 'SaveAs', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ];
+    if (conflict.CanOverwrite) {
+      buttons.push({ text: 'Overwrite', value: 'Overwrite', buttonType: MessageButtonType.primary, action: MessageAction.save });
+    }
+    this.showEditorMessage(message, buttons, (value) => {
+      if (value === 'Overwrite' && conflict.CanOverwrite) {
+        this.saving.set(true);
+        this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+        this.submitSave({ ...request, ConflictResolution: 'Overwrite' }, saveAndClose, false, action);
+      } else if (value === 'SaveAs') {
+        void this.saveAs();
+      }
+    });
+  }
+
+  private completeSave(
+    request: DocumentSaveRequest,
+    result: DocumentSaveResult,
+    saveAndClose: boolean,
+    isSaveAs: boolean,
+    action: AccessLogAction
+  ): void {
+    this.afterAccessLoggedSave(action);
+    const name = request.Document?.Report?.Name ?? '';
+    if (result.Document?.Report) {
+      this.applyDocument(result.Document, result.ConcurrencyToken);
+    } else {
+      this.theData = { ...request.Document.Report, OID: result.OID, LastUpdate: result.LastUpdate, LockID: 0 };
+      this.concurrencyToken = result.ConcurrencyToken ?? null;
+      this.refreshDerivedState();
+    }
+    this.keyFields = request.KeyFields;
+    this.defaultFields = request.DefaultFields;
+    this.theForm.markAsPristine();
+    this.isDirty = false;
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    this.updateIdentity(name);
+    this.stopSaving();
+    // CF-004 — 4th arg null for the toast; the entry was posted before the request (CF-034).
+    this.afterSuccessfulSave(true, !saveAndClose, false, null);
+    if (!saveAndClose) {
+      this.saveDataToSessionStorage();
+    }
+    if (isSaveAs) {
+      this.theForm.patchValue({ FriendlyName: '', Tracer: '', Comments: '' }, { emitEvent: false });
+      this.refreshDerivedState();
+    }
+  }
+
+  private updateIdentity(name: string): void {
+    const route = `/reporting/document-definition-editor/${this.functionCode}/${encodeURIComponent(name)}`;
+    this.updateMyFooter({ description: name, route, componentKey: `${this.functionCode}|DOC|${name}` });
+    this.location.replaceState(route);
+  }
+
+  // -------------------------------------------------------------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------------------------------------------------------------
+
+  private surfacedValues(): SurfacedReportFields {
+    const raw = this.theForm.getRawValue() as SurfacedReportFields;
+    return {
+      Name: this.theData?.Name ?? raw.Name ?? '',
+      FriendlyName: raw.FriendlyName ?? '',
+      Tracer: raw.Tracer ?? '',
+      Comments: this.prepCommentForSave(raw.Comments ?? '') ?? '',
+    };
+  }
+
+  private reportPayload(): ReporTrackReport {
+    return DocumentDefinitionEditorService.buildReportPayload(this.theData, this.surfacedValues());
+  }
+
+  private currentExtras(): DocumentExtras {
+    return { ...this.extras, Functions: this.functions() };
+  }
+
+  markDefinitionChanged(): void {
+    this.theForm.markAsDirty();
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    this.refreshDerivedState();
+    this.saveDataToSessionStorage();
+  }
+
+  nextTempOid(): number {
+    this.tempOid -= 1;
+    return this.tempOid;
+  }
+
+  private async bridgeCall(type: string, payload: object): Promise<RtdReply | null> {
+    try {
+      return await this.bridge.request(type, payload);
+    } catch (error) {
+      this.toastService.ErrorToast('The document editor did not respond', DocumentDefinitionEditorComponent.errorText(error));
+      return null;
+    }
+  }
+
+  showEditorMessage(
+    message: string,
+    buttons: { text: string; value: string; buttonType: MessageButtonType; action: MessageAction }[],
+    onClose?: (value: string) => void
+  ): void {
+    const ref = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>({ title: 'Midas', message, icon: MessageIcon.warning, responseButtons: buttons }, 'message-dialog')
+    );
+    // CF-008 — `value` is unset on a dismiss; callers act only on their affirmative value.
+    ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => onClose?.(ref?.content?.value));
+  }
+
+  private okButton() {
+    return { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save };
+  }
+
+  private cancelButton() {
+    return { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close };
+  }
+
+  private yesButton() {
+    return { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save };
+  }
+
+  private noButton() {
+    return { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close };
+  }
+
+  private static serverText(error: unknown, fallback: string): string {
+    const body = (error as HttpErrorResponse)?.error;
+    return typeof body === 'string' && body.trim() ? body : fallback;
+  }
+
+  private static errorText(error: unknown): string {
+    return error instanceof Error ? error.message : String(error ?? '');
+  }
+}

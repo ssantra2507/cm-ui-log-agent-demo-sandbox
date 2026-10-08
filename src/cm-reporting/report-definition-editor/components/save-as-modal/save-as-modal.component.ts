@@ -20,6 +20,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { ReportDefinitionNameCaption } from 'src/cm-services/reporting/reporting.service';
 import {
   normalizeReportDocumentName,
   REPORT_DEFINITION_NAME_MAX_LENGTH,
@@ -29,7 +30,7 @@ import { ReportDefinitionEditorService } from '../../services/report-definition-
 import { SaveAsModalTestIds } from './save-as-modal.testids';
 
 /** Legacy's own caption for a report Save As — also the `NewOrSaveAs` argument (`ReportName.vb:656`). */
-const SAVE_AS_CAPTION = 'Save Report As';
+const SAVE_AS_CAPTION: ReportDefinitionNameCaption = 'Save Report As';
 
 /** Above this length legacy warns that no SQL view can be created for the report (`ReportName.vb:379-392`). */
 const VIEW_NAME_MAX_LENGTH = 20;
@@ -79,6 +80,12 @@ export class SaveAsModalComponent implements OnDestroy {
   currentName = '';
   /** The OID of the report being edited (0 when never saved) — legacy's `Report.OID` argument. */
   reportOid = 0;
+  /** `NewOrSaveAs` caption (`ReportName.vb:652-660`); the document editor passes 'Save Document As'. */
+  caption: ReportDefinitionNameCaption = SAVE_AS_CAPTION;
+  /** Dialog title. */
+  title = 'Save report as';
+  /** Field label (`lblReportName`, `ReportName.vb:659`). */
+  nameLabel = 'New report name';
 
   /** Emits the validated new name once. Never on cancel/close. */
   readonly named = new EventEmitter<string>();
@@ -127,7 +134,7 @@ export class SaveAsModalComponent implements OnDestroy {
       return of(`${name} already exists.  Enter a different name.`);
     }
     return this.editorService
-      .isNameUnique(name, this.reportOid ?? 0, SAVE_AS_CAPTION)
+      .isNameUnique(name, this.reportOid ?? 0, this.caption)
       .pipe(map((isUnique) => (isUnique ? '' : `${name} already exists.  Enter a different name.`)));
   }
 

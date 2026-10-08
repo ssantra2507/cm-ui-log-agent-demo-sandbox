@@ -24,6 +24,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { ReportDefinitionNameCaption } from 'src/cm-services/reporting/reporting.service';
 import {
   normalizeReportDocumentName,
   REPORT_DEFINITION_NAME_MAX_LENGTH,
@@ -108,6 +109,14 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
   secureOverride = false;
   /** Lock-forced or inquiry read-only: every field disabled, Apply hidden. */
   readOnly = false;
+  /** Dialog title; the document editor passes 'Document details' (spec §9.3). */
+  title = 'Report details';
+  /** Name label noun; 'Document' from the document editor. */
+  entityLabel = 'Report';
+  /** `NewOrSaveAs` caption for the rename uniqueness check (`ReportName.vb:652-702`). */
+  renameCaption: ReportDefinitionNameCaption = 'New Report';
+  /** The >20-character view warning applies to reports only (`ReportName.vb:379-393`). */
+  viewNameWarning = true;
 
   /** Emits once on a validated Apply. Never on cancel/close. */
   readonly applied = new EventEmitter<MoreReportDataValues>();
@@ -229,13 +238,13 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
 
     this.checking.set(true);
     forkJoin({
-      nameUnique: nameChanged ? this.editorService.isNameUnique(name, 0, 'New Report') : of(true),
+      nameUnique: nameChanged ? this.editorService.isNameUnique(name, 0, this.renameCaption) : of(true),
       titleUnique: titleChanged ? this.editorService.isTitleUnique(title, this.reportOid) : of(true),
       tracerUnique: tracerChanged ? this.editorService.isTracerUnique(tracer, this.reportOid) : of(true),
     })
       .pipe(
         catchError(() => {
-          this.errorMessage.set('Unable to verify the Report name, Title and Tracer. Please try again.');
+          this.errorMessage.set(`Unable to verify the ${this.entityLabel} name, Title and Tracer. Please try again.`);
           return of(null);
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -252,7 +261,7 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
           return;
         }
         const applied: MoreReportDataValues = { Name: name, FriendlyName: title, Tracer: tracer, Comments: values.Comments };
-        if (nameChanged && name.length > VIEW_NAME_MAX_LENGTH) {
+        if (this.viewNameWarning && nameChanged && name.length > VIEW_NAME_MAX_LENGTH) {
           this.confirmLongName(applied);
           return;
         }

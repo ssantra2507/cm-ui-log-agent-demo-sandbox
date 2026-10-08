@@ -25,6 +25,7 @@ import { UserpromptsComponent } from '../../userprompts/userprompts.component';
 import { DocumentViewerComponent } from './document-viewer.component';
 import * as fileSaver from 'file-saver';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
+import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 
 describe('DocumentViewerComponent', () => {
   let component: DocumentViewerComponent;
@@ -70,6 +71,7 @@ describe('DocumentViewerComponent', () => {
 
   const routeMock = {
     queryParamMap: of(defaultParamMap),
+    snapshot: { queryParamMap: defaultParamMap },
   };
 
   const docViewerServiceMock: any = {
@@ -112,6 +114,7 @@ describe('DocumentViewerComponent', () => {
 
   let modalServiceMock: any;
   let scheduleReportingServiceMock: any;
+  let reportingServiceMock: any;
 
   function createDefaultModalRef() {
     return {
@@ -132,6 +135,10 @@ describe('DocumentViewerComponent', () => {
       show: jasmine.createSpy('show').and.returnValue(modalRef),
       onHide: new Subject<void>(),
       onHidden: of(undefined),
+    };
+
+    reportingServiceMock = {
+      startDocumentDefinitionGenerate: jasmine.createSpy('startDocumentDefinitionGenerate').and.returnValue(of(null)),
     };
 
     scheduleReportingServiceMock = {
@@ -199,6 +206,7 @@ describe('DocumentViewerComponent', () => {
         { provide: AuthenticationService, useValue: authServiceMock },
         { provide: SignalRNotificationService, useValue: signalRServiceMock },
         { provide: ScheduleReportingService, useValue: scheduleReportingServiceMock },
+        { provide: ReportingService, useValue: reportingServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -2417,7 +2425,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2456,7 +2464,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2494,7 +2502,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2535,7 +2543,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2592,7 +2600,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2647,7 +2655,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2737,7 +2745,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
 
       const doc = {
         Report: {
@@ -2795,7 +2803,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
       component.outputOption = 'pdf';
 
       const submitSubject = new Subject<number[]>();
@@ -2841,7 +2849,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(pdfParamMap) } as any;
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
       component.outputOption = 'pdf';
 
       const submitSubject = new Subject<number[]>();
@@ -3074,7 +3082,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] || null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
       spyOn(localStorage, 'getItem').and.callFake((key: string) => {
         if (key === storageKey) return compileStorageData;
         return null;
@@ -3138,31 +3146,31 @@ describe('DocumentViewerComponent', () => {
     }
 
     it('should call schedReportPreview with the schedOid from params', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       expect(scheduleReportingServiceMock.schedReportPreview).toHaveBeenCalledWith('sched-oid-123');
     });
 
     it('should set isDocTypeWordDocument to true for scheduled reports', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       expect(component.isDocTypeWordDocument).toBeTrue();
     });
 
     it('should NOT call getDocument for scheduled reports', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       expect(docViewerServiceMock.getDocument).not.toHaveBeenCalled();
     });
 
     it('should NOT start SignalR for scheduled reports', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       expect(signalRServiceMock.startConnection).not.toHaveBeenCalled();
     });
 
     it('should call schedReportPreviewAsyncDocuments after preview', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       expect(scheduleReportingServiceMock.schedReportPreviewAsyncDocuments).toHaveBeenCalled();
     });
@@ -3170,49 +3178,49 @@ describe('DocumentViewerComponent', () => {
     it('should pass SchedReportResults to schedReportPreviewAsyncDocuments', () => {
       const previewResult = { ReporTrackDocumentItems: [] };
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(of(previewResult));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
       expect(callArgs.SchedReportResults).toEqual(previewResult);
     });
 
     it('should include ItemIndex when the index query param is present', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '2' })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '2' })), snapshot: { queryParamMap: makeScheduledParamMap({ index: '2' }) } } as any;
       component.ngOnInit();
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
       expect(callArgs.ItemIndex).toBe(2);
     });
 
     it('should include ItemIndex=0 when the index query param is "0" (falsy-but-valid)', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '0' })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '0' })), snapshot: { queryParamMap: makeScheduledParamMap({ index: '0' }) } } as any;
       component.ngOnInit();
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
       expect(callArgs.ItemIndex).toBe(0);
     });
 
     it('should omit ItemIndex when no index query param is present', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
       expect('ItemIndex' in callArgs).toBeFalse();
     });
 
     it('should omit ItemIndex when the index query param is an empty string', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '' })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '' })), snapshot: { queryParamMap: makeScheduledParamMap({ index: '' }) } } as any;
       component.ngOnInit();
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
       expect('ItemIndex' in callArgs).toBeFalse();
     });
 
     it('should omit ItemIndex when the index query param is non-numeric', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: 'abc' })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: 'abc' })), snapshot: { queryParamMap: makeScheduledParamMap({ index: 'abc' }) } } as any;
       component.ngOnInit();
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
       expect('ItemIndex' in callArgs).toBeFalse();
     });
 
     it('should send the ItemIndex captured at request-start even if schedItemIndex is mutated later', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '1' })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '1' })), snapshot: { queryParamMap: makeScheduledParamMap({ index: '1' }) } } as any;
       component.ngOnInit();
       // Simulate a later route re-emission mutating the instance field. The in-flight
       // request must still carry the ItemIndex captured when the call began.
@@ -3225,7 +3233,7 @@ describe('DocumentViewerComponent', () => {
       scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
         DocumentFiles: [{ FilePath: 'sched1.docx' }, { FilePath: 'sched2.docx' }],
       }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.files).toEqual(['sched1.docx', 'sched2.docx']);
@@ -3239,7 +3247,7 @@ describe('DocumentViewerComponent', () => {
       scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
         DocumentFiles: [{ FilePath: 'sched1.docx' }],
       }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.frameSource).toBeTruthy();
@@ -3250,7 +3258,7 @@ describe('DocumentViewerComponent', () => {
       scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({
         DocumentFiles: [{ FilePath: 'file1.docx' }, { FilePath: null }, { FilePath: 'file3.docx' }],
       }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.files).toEqual(['file1.docx', 'file3.docx']);
@@ -3260,7 +3268,7 @@ describe('DocumentViewerComponent', () => {
     it('should call showScheduledError when DocumentFiles is empty', () => {
       spyOn(component as any, 'showScheduledError');
       scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({ DocumentFiles: [] }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
@@ -3272,7 +3280,7 @@ describe('DocumentViewerComponent', () => {
     it('should call showScheduledError when DocumentFiles is null', () => {
       spyOn(component as any, 'showScheduledError');
       scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.and.returnValue(of({ DocumentFiles: null }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
@@ -3285,7 +3293,7 @@ describe('DocumentViewerComponent', () => {
       spyOn(component as any, 'showScheduledError');
       spyOn(console, 'error');
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(throwError(() => new Error('fail')));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect((component as any).showScheduledError)
@@ -3296,7 +3304,7 @@ describe('DocumentViewerComponent', () => {
     it('should set loading=false and error=true on API error', () => {
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(throwError(() => new Error('fail')));
       spyOn(component, 'openMessage');
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.loading).toBeFalse();
@@ -3305,14 +3313,14 @@ describe('DocumentViewerComponent', () => {
     });
 
     it('should NOT enter scheduled path when schedOid is null', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ schedOid: null })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ schedOid: null })), snapshot: { queryParamMap: makeScheduledParamMap({ schedOid: null }) } } as any;
       component.ngOnInit();
       expect(docViewerServiceMock.getDocument).toHaveBeenCalled();
       expect(scheduleReportingServiceMock.schedReportPreview).not.toHaveBeenCalled();
     });
 
     it('should NOT enter scheduled path when type is not "scheduled"', () => {
-      component['route'] = { queryParamMap: of(makeScheduledParamMap({ type: 'other', schedOid: 'oid123' })) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ type: 'other', schedOid: 'oid123' })), snapshot: { queryParamMap: makeScheduledParamMap({ type: 'other', schedOid: 'oid123' }) } } as any;
       component.ngOnInit();
       expect(scheduleReportingServiceMock.schedReportPreview).not.toHaveBeenCalled();
       expect(docViewerServiceMock.getDocument).toHaveBeenCalled();
@@ -3320,7 +3328,7 @@ describe('DocumentViewerComponent', () => {
 
     it('should hide spinner and set loading=false when EMPTY completes', () => {
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(EMPTY);
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(spinnerMock.show).toHaveBeenCalled();
@@ -3342,7 +3350,7 @@ describe('DocumentViewerComponent', () => {
         }],
       }));
       spyOn(component, 'openPrompt$').and.returnValue(of({ 'Enter Name': 'John' }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.openPrompt$).toHaveBeenCalledWith(['Enter Name', 'Enter Date']);
@@ -3358,7 +3366,7 @@ describe('DocumentViewerComponent', () => {
       };
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(of(previewResult));
       spyOn(component, 'openPrompt$').and.returnValue(of({ 'Enter Name': 'John' }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
@@ -3374,7 +3382,7 @@ describe('DocumentViewerComponent', () => {
         }],
       }));
       spyOn(component, 'openPrompt$').and.returnValue(of(null));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       const callArgs = scheduleReportingServiceMock.schedReportPreviewAsyncDocuments.calls.mostRecent().args[0];
@@ -3390,7 +3398,7 @@ describe('DocumentViewerComponent', () => {
         }],
       }));
       spyOn(component, 'openPrompt$').and.callThrough();
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.openPrompt$).not.toHaveBeenCalled();
@@ -3399,7 +3407,7 @@ describe('DocumentViewerComponent', () => {
     it('should NOT call openPrompt$ when ReporTrackDocumentItems is empty', () => {
       scheduleReportingServiceMock.schedReportPreview.and.returnValue(of({ ReporTrackDocumentItems: [] }));
       spyOn(component, 'openPrompt$').and.callThrough();
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.openPrompt$).not.toHaveBeenCalled();
@@ -3414,7 +3422,7 @@ describe('DocumentViewerComponent', () => {
         }],
       }));
       spyOn(component, 'openPrompt$').and.returnValue(of({}));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.openPrompt$).toHaveBeenCalledWith([null]);
@@ -3429,7 +3437,7 @@ describe('DocumentViewerComponent', () => {
         }],
       }));
       spyOn(component, 'openPrompt$').and.returnValue(of({}));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
       component.ngOnInit();
 
       expect(component.openPrompt$).toHaveBeenCalledWith([null]);
@@ -3446,7 +3454,7 @@ describe('DocumentViewerComponent', () => {
         }],
       }));
       spyOn(component, 'openPrompt$').and.returnValue(of({ Name: 'Alice' }));
-      component['route'] = { queryParamMap: of(makeScheduledParamMap()) } as any;
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
 
       expect(() => component.ngOnInit()).not.toThrow();
       expect(component.openPrompt$).toHaveBeenCalledWith(['Name']);
@@ -3687,7 +3695,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] ?? null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
       spyOn(localStorage, 'getItem').and.callFake((key: string) =>
         key === storageKey ? JSON.stringify(compileData) : null
       );
@@ -3721,7 +3729,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] ?? null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
       spyOn(localStorage, 'getItem').and.callFake((key: string) =>
         key === storageKey ? JSON.stringify(compileData) : null
       );
@@ -3753,7 +3761,7 @@ describe('DocumentViewerComponent', () => {
           return map[key] ?? null;
         },
       };
-      component['route'] = { queryParamMap: of(customParamMap) } as any;
+      component['route'] = { queryParamMap: of(customParamMap), snapshot: { queryParamMap: customParamMap } } as any;
       spyOn(localStorage, 'getItem').and.callFake((key: string) =>
         key === storageKey ? JSON.stringify(compileData) : null
       );

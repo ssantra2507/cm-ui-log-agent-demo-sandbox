@@ -114,6 +114,21 @@ export const REPORTS_ROUTES: Routes = [
       ),
   },
   {
+    // Document Definition editor (17.18) — RPTRK sub-page reached from the landing; `:name` opens an existing document.
+    path: 'document-definition-editor/:FunctionCode/:name',
+    loadComponent: () =>
+      import('./document-definition-editor/document-definition-editor.component').then(
+        (c) => c.DocumentDefinitionEditorComponent
+      ),
+  },
+  {
+    path: 'document-definition-editor/:FunctionCode',
+    loadComponent: () =>
+      import('./document-definition-editor/document-definition-editor.component').then(
+        (c) => c.DocumentDefinitionEditorComponent
+      ),
+  },
+  {
     path: 'datavision-navigator/:FunctionCode',
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),

@@ -1,0 +1,41 @@
+/** `data-testid` constants for the Document Definition editor host (17.18). */
+export const DocumentDefinitionEditorTestIds = {
+  page: 'document-definition-editor-page',
+  fileStructureExplorer: 'document-definition-editor-file-structure-explorer',
+  documentName: 'document-definition-editor-document-name',
+  typeTag: 'document-definition-editor-type-tag',
+  layoutTag: 'document-definition-editor-layout-tag',
+  titleChip: 'document-definition-editor-title-chip',
+  tracerChip: 'document-definition-editor-tracer-chip',
+
+  nameGate: 'document-definition-editor-name-gate',
+  nameInput: 'document-definition-editor-name-input',
+  nameCounter: 'document-definition-editor-name-counter',
+  nameError: 'document-definition-editor-name-error',
+  typeRadio: 'document-definition-editor-type-radio',
+  nameConfirm: 'document-definition-editor-name-confirm',
+  nameGateEmpty: 'document-definition-editor-name-gate-empty',
+
+  actionDocumentDetails: 'document-definition-editor-action-document-details',
+  actionDisplayFields: 'document-definition-editor-action-display-fields',
+  actionFormulas: 'document-definition-editor-action-formulas',
+  actionFunctionLinks: 'document-definition-editor-action-function-links',
+  actionFunctionLinksCount: 'document-definition-editor-action-function-links-count',
+  actionDataSources: 'document-definition-editor-action-data-sources',
+  actionRecordSelection: 'document-definition-editor-action-record-selection',
+  actionSchedule: 'document-definition-editor-action-schedule',
+  actionExport: 'document-definition-editor-action-export',
+  actionExportMenu: 'document-definition-editor-action-export-menu',
+  actionGenerate: 'document-definition-editor-action-generate',
+  actionGenerateMenu: 'document-definition-editor-action-generate-menu',
+
+  editorCard: 'document-definition-editor-card',
+  loadFailed: 'document-definition-editor-load-failed',
+  schedulePanel: 'document-definition-editor-schedule-panel',
+
+  footerCancel: 'document-definition-editor-cancel',
+  footerSave: 'document-definition-editor-save',
+  footerSaveAs: 'document-definition-editor-save-as',
+  footerSaveClose: 'document-definition-editor-save-close',
+  footerClose: 'document-definition-editor-close',
+} as const;

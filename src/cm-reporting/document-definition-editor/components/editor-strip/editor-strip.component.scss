@@ -1,0 +1,12 @@
+// Strip row above the DevExpress ribbon (capture 08-document-definition-ui-01): right-aligned tertiary actions.
+.editor-strip {
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-light, #fff);
+}
+
+.editor-strip sympl-tertiary-button.action-active {
+  background: var(--alloy-alias-color-background-default);
+  border-radius: 4px;
+}

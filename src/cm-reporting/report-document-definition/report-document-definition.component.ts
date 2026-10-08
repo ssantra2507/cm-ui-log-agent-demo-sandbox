@@ -604,14 +604,12 @@ export class ReportDocumentDefinitionComponent
    * routes to this landing. The record lock is taken by the editor's own load (`Get^mmReporTrack`), so no
    * pre-navigation lock check is skipped.
    *
-   * **Document** keeps the stub: the Document designer is out of scope (§1, plan 17.18).
+   * **Document** rows and Create ▾ → Document definition open the Document Definition editor (plan 17.18).
    */
   private openDefinitionEditor(type: 'Report' | 'Document', row?: ReportDocumentRow): void {
-    if (type === 'Document') {
-      this.notAvailable(row ? `Opening "${row.name}"` : 'Create document definition');
-      return;
-    }
-    const base = `/reporting/report-definition-editor/${this.functionCode()}`;
+    // Document rows / Create ▾ → Document definition open the Document Definition editor (17.18), same mechanism.
+    const editor = type === 'Document' ? 'document-definition-editor' : 'report-definition-editor';
+    const base = `/reporting/${editor}/${this.functionCode()}`;
     const route = row?.name ? `${base}/${encodeURIComponent(row.name)}` : base;
     this.saveDataToSessionStorage();
     this.markTraversal();
@@ -623,21 +621,6 @@ export class ReportDocumentDefinitionComponent
     this.listSortField = state.sortField;
     this.listSortOrder = state.sortOrder;
     this.saveDataToSessionStorage();
-  }
-
-  /**
-   * The stub notice for every mutating action in this slice.
-   *
-   * `genericToast(..., 'warning')`, not an "info" toast: `ToastNotificationService` exposes only
-   * `success` / `error` / `warning` (`toast-notification.service.ts:4`), and `ErrorToast` would read as a
-   * failure when nothing failed.
-   */
-  private notAvailable(action: string): void {
-    this.toastService.genericToast(
-      `${action} is not available in this release.`,
-      'This action will be enabled in a later release.',
-      'warning'
-    );
   }
 
   loadHelpDocument(): void {

@@ -28,7 +28,7 @@
 
   <div class="rail-body">
     @if (!sources()?.length) {
-      <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">Add at least one data source to start building your report.</p>
+      <p class="rail-panel-empty" [attr.data-testid]="testIds.empty">{{ emptyText() }}</p>
     } @else {
       <ul class="source-list d-flex flex-column" role="list">
         @for (ds of sources(); track ds.SQLSchema + '.' + ds.SQLTableName; let i = $index) {
@@ -53,12 +53,13 @@
                   type="button"
                   size="xs"
                   class="action-delete"
-                  tooltip="Remove"
+                  [tooltip]="isLocked(ds) ? 'Required by a function link' : 'Remove'"
                   container="body"
                   triggers="mouseenter:mouseleave"
+                  [attr.disabled]="isLocked(ds) ? '' : null"
                   [attr.aria-label]="'Remove ' + ds.DisplayName"
                   [attr.data-testid]="testIds.remove + '-' + i"
-                  (click)="removeRequested.emit(i)"
+                  (click)="!isLocked(ds) && removeRequested.emit(i)"
                 >
                   <!-- Slotted: the icon input is fixed at size "sm" (sympl-tertiary-button.js:50). -->
                   <sympl-icon name="si-x" size="xs"></sympl-icon>

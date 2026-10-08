@@ -1460,7 +1460,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     });
 
     it('shows the form validation message when no gate error is set', () => {
-      component['submittedInvalid'] = true;
+      component['theForm'].controls.Name.markAsTouched();
       component['theForm'].controls.Name.setValue('');
       expect(component.nameFieldError()).not.toBe('');
     });
