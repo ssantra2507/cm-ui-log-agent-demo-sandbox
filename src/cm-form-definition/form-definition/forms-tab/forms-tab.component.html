@@ -26,6 +26,7 @@
               [setTooltip]="false"
               class="number-input d-block"
               [cmclass]="theForm?.get('PromptColumnWidth')?.invalid ? 'form-icon-field-invalid' : ''"
+              [attr.data-testid]="testIds.promptColumnWidth"
             ></cm-text>
             <div class="row ps-0">
               <div class="col-lg-13 col-md-13 ms-auto">
@@ -51,6 +52,7 @@
           (SelectedData)="updateSelectedData($event)"
           [focusRestrictionDropdown]="focusRestrictionDropdown"
           [disabled]="theForm?.disabled"
+          [attr.data-testid]="testIds.cmAppFocusRestrictionField"
         ></cm-app-focus-restriction-field>
       </div>
     </div>
@@ -67,6 +69,7 @@
               name="AllowLoadFromLastEntry"
               value="AllowLoadFromLastEntry"
               formControlName="AllowLoadFromLastEntry"
+              [attr.data-testid]="testIds.allowLoadFromLastEntry"
             />
             <label class="lbl-check ps-2">Allow load of values from last entry</label>
           </div>

@@ -4,6 +4,7 @@ import { FormGroup } from '@angular/forms';
 import { ELAPSED_RANGE_REQUIRED_MESSAGE } from 'src/cm-model/form-definition';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { ElapsedTestIds } from './elapsed.testids';
 
 @Component({
   standalone: false,
@@ -12,6 +13,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   styleUrls: ['./elapsed.component.scss'],
 })
 export class ElapsedComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = ElapsedTestIds;
+
+
   @Input() definitionGridData: FormGroup;
   @Input() tabName: string;
   @Input() formType;

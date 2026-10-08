@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { TextTabTestIds } from './text-tab.testids';
 
 @Component({
   standalone: false,
@@ -10,6 +11,9 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
   styleUrls: ['./text-tab.component.scss'],
 })
 export class TextTabComponent {
+  readonly testIds: Readonly<Record<string, string>> = TextTabTestIds;
+
+
   @Input() definitionGridData;
 
   constructor(private fieldTabService: FieldTabService) {}

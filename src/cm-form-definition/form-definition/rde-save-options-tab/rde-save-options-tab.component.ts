@@ -20,6 +20,7 @@ import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { RdeSaveOptionsTabTestIds } from './rde-save-options-tab.testids';
 
 @Component({
   standalone: false,
@@ -30,6 +31,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RdeSaveOptionsTabComponent implements OnInit, OnChanges, AfterViewInit {
+  readonly testIds: Readonly<Record<string, string>> = RdeSaveOptionsTabTestIds;
+
   rDESaveButtonDisplay: string;
   enableCheck: boolean = false;
   PasteEvent: boolean = false;

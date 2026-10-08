@@ -21,6 +21,7 @@
         [showCounter]="true"
         [secure]="secure"
         [override]="override"
+        [attr.data-testid]="testIds.rdeSaveText"
       ></cm-comment>
     </div>
     <div class="col-lg-6 col-md-12 pl-3 pe-2 pb-3">
@@ -46,6 +47,7 @@
             [adaptivePosition]="false"
             placement="top"
             [isDisabled]="this.urlTooltip"
+            [attr.data-testid]="testIds.rdeSaveLinkUrl"
           ></cm-text>
           @if (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true) {
           <span class="text-invalid d-flex">
@@ -94,6 +96,7 @@
             [adaptivePosition]="false"
             placement="top"
             [container]="'.customLinkLabel'"
+            [attr.data-testid]="testIds.rdeSaveLinkLabel"
           ></cm-text>
           @if (validationError(saveOptionForm?.get('RDESaveLinkLabel'))) {
           <span class="text-invalid d-flex">
@@ -113,6 +116,7 @@
             [value]="saveOptionForm?.get('RDESaveButtonDisplay')?.value"
             [Isdisabled]="saveOptionForm?.get('RDESaveButtonDisplay')?.disabled"
             (dropdownValueChanged)="saveOptionsSelected($event, 'RDESaveButtonDisplay')"
+            [attr.data-testid]="testIds.cmStaticdropdown"
           ></cm-staticdropdown>
         </div>
         <div class="rde-save-link-col"></div>

@@ -418,7 +418,7 @@
                       ></cm-app-fields-tab-v2>
                       }
                     </sympl-tab>
-                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules">
+                    <sympl-tab [selected]="activeIndex === 'Rules'" name="Rules" [attr.data-testid]="testIds.rules2">
                       @if (isDataLoaded) {
                       <cm-app-rules-tab
                         #rulesTab
@@ -441,6 +441,7 @@
                             !formDefinitionService?.enableEditInfo &&
                             !isEsd
                         }"
+                        [attr.data-testid]="testIds.rulesTab"
                       ></cm-app-rules-tab>
                       }
                     </sympl-tab>

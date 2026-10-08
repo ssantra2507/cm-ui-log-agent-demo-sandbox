@@ -12,6 +12,7 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
+import { QualifyingCriteriaTabTestIds } from './qualifying-criteria-tab.testids';
 @Component({
   standalone: false,
   selector: 'cm-app-qualifying-criteria-tab',
@@ -20,6 +21,9 @@ import { CommentComponent } from 'src/cm-core/controls/comment/comment.component
   encapsulation: ViewEncapsulation.None,
 })
 export class QualifyingCriteriaTabComponent implements OnInit, AfterViewInit, OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = QualifyingCriteriaTabTestIds;
+
+
   @Input() description: string;
   private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;

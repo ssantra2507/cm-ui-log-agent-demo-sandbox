@@ -12,6 +12,7 @@
         [cmclass]="definitionGridData?.get('ImageFile')?.invalid ? 'form-icon-field-invalid' : ''"
         [setTooltip]="false"
         (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+        [attr.data-testid]="testIds.imageFile"
       ></cm-text>
     </div>
   </div>
