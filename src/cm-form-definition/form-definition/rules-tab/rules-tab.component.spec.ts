@@ -79,6 +79,7 @@ describe('RulesTabComponent', () => {
       'ruleHasRealConditions',
       'clearRuleConditions',
       'clearRuleActions',
+      'buildConditionGroup',
       'getActionsForEventType',
       'addDuplicateNameValidator',
       'getConditionsBlockMessage',
@@ -1428,12 +1429,32 @@ describe('RulesTabComponent', () => {
       expect(svc.applyAlwaysConflictsWithAction).not.toHaveBeenCalled();
     });
 
-    it('should update without seeding a condition when unchecking (the add buttons are the placeholder)', () => {
+    it('should re-seed one empty condition when unchecking so the logic block stays open', () => {
       const row = makeRuleGroup({ ApplyAlways: true });
+      row.addControl('RootCondition', new FormGroup({ Conditions: new FormArray([]) }));
+      const placeholder = new FormGroup({ FieldID: new FormControl(null) });
+      svc.buildConditionGroup.and.returnValue(placeholder);
       component.theForm = makeForm([row]);
+
       component.onApplyAlwaysChange(0, false);
+
       expect(row.get('ApplyAlways')!.value).toBeFalse();
       expect(row.dirty).toBeTrue();
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      expect(conditions.length).toBe(1);
+      expect(conditions.at(0)).toBe(placeholder);
+    });
+
+    it('should not seed a placeholder when unchecking a rule that still has conditions', () => {
+      const row = makeRuleGroup({ ApplyAlways: true });
+      const existing = new FormGroup({ FieldID: new FormControl(7) });
+      row.addControl('RootCondition', new FormGroup({ Conditions: new FormArray([existing]) }));
+      component.theForm = makeForm([row]);
+
+      component.onApplyAlwaysChange(0, false);
+
+      expect(svc.buildConditionGroup).not.toHaveBeenCalled();
+      expect((row.get('RootCondition.Conditions') as FormArray).length).toBe(1);
     });
 
     it('should select the row and open Edit mode when unchecking (needs a condition authored)', () => {

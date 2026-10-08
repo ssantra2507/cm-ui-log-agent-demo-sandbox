@@ -1018,12 +1018,18 @@ export class RulesTabComponent
 
     if (!checked) {
       row.get('ApplyAlways')?.setValue(false);
+      // Re-seed one empty condition (legacy `ResetTvwConditions`'s "<Add New Condition>" placeholder) so
+      // the builder reopens on the When/Then logic block rather than collapsing to the new-rule start
+      // state, which would also hide the rule's existing Then action. An untouched placeholder is not a
+      // "real" condition, so re-checking Apply Always clears it silently.
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      if (conditions && !conditions.length) {
+        conditions.push(this.rulesTabService.buildConditionGroup());
+      }
       row.markAsDirty();
       this.markRowsChanged();
-      // Unchecking leaves the rule with no conditions — it now needs one authored, so open the builder in
-      // Edit (selecting the row first, mirroring `blockOnInvalidRow`), where the `Add grouping` /
-      // `Add condition` buttons stand in for legacy's "<Add New Condition>" placeholder (no pre-seeded
-      // leaf, so the first entry can be a grouping — same as `buildNewRuleGroup`).
+      // The rule now needs a condition authored, so open the builder in Edit (selecting the row first,
+      // mirroring `blockOnInvalidRow`).
       this.selectedIndex = index;
       if (!this.isRowReadOnly(index)) {
         this.builderMode = 'edit';
