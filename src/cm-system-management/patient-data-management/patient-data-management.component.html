@@ -436,10 +436,17 @@
     projection slot (the alternative the task file suggested) would have put the page's most consequential
     action in the one part of the footer no screen in this repo exercises.
 
-    `[disabled]` gates `save` and `saveClose` **together**, which is exactly right here and is why the
-    mapping works: legacy enables and disables Clear and Process Requests on the *same* condition —
-    `If MergeQ Is Nothing AndAlso RemoveQ Is Nothing` (`SetButtonStatus`, `:903-912`) — so one flag drives
-    both. `Exit review` is never disabled; with a non-empty queue it raises legacy's own
+    AB#1771383: both buttons are now ALWAYS enabled while the tab is editable (gated only by `mode`,
+    which `cm-form-footer` already disables both for under `'inquiry'`) — a deliberate reversal of
+    legacy's own `SetButtonStatus` disable-when-empty behaviour (`If MergeQ Is Nothing AndAlso RemoveQ
+    Is Nothing`, `:903-912`), which this mapping used to mirror via a now-removed
+    `[disabled]="!hasSuspectDuplicateRequests()"` binding (the computed signal itself was removed too,
+    having no other caller). Clicking either with nothing queued now surfaces an explicit message
+    instead of being unreachable:
+    `clearAllRequests()`/`processRequests()` (`suspect-duplicate-tab.component.ts`) already guard on
+    `hasPendingRequests()` and show `NO_PENDING_REQUESTS_MESSAGE` via the same `openMessage(...)` the
+    lock-contention modal uses — that guard existed in code but was unreachable while the button itself
+    was disabled. `Exit review` is never disabled; with a non-empty queue it raises legacy's own
     "There are pending merge/remove requests. Do you wish to do them?" question (see `closeShell`), whose
     three answers the base modal's Cancel/Discard/Save buttons already provide.
 
@@ -452,7 +459,6 @@
         [mode]="isInquiryMode ? 'inquiry' : 'edit'"
         [showSave]="true"
         [showSaveClose]="true"
-        [disabled]="!hasSuspectDuplicateRequests()"
         [labels]="suspectDuplicateFooterLabels()"
         (save)="onSuspectDuplicateFooterSave($event)"
         (cancelled)="onCancel()"
