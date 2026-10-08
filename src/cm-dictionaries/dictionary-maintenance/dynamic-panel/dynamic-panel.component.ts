@@ -55,23 +55,6 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   return map.has(id) ? map : map.set(id, key);
 }, new Map<string, string>());
 
-/** Tinted backdrop that ignores clicks — `Utilities.getModalOptions(…, false)` turns the backdrop off. */
-const STATIC_BACKDROP = { backdrop: 'static' as const, ignoreBackdropClick: true };
-
-/**
- * withStaticLookupBackdrop wraps a `BsModalService` so every dictionary lookup (`DictLookupComponent`)
- * shown through it gets `STATIC_BACKDROP` and only closes through its own Done / Cancel / X. Every other
- * member — and every other modal — passes straight through to the wrapped service, so its modal stack,
- * backdrop count and body class stay the app's one shared state.
- */
-export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalService => {
-  const show: BsModalService['show'] = (content, config) =>
-    modalService.show(content, content === DictLookupComponent ? { ...config, ...STATIC_BACKDROP } : config);
-  return new Proxy(modalService, {
-    get: (target, prop): unknown => (prop === 'show' ? show : Reflect.get(target, prop)),
-  });
-};
-
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
  * 640x394 scrollable panel built at runtime from the server's BaseField array.
@@ -93,15 +76,6 @@ export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalS
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The `cm-dictionary` / `cm-dictionarymultr` lookups rendered here resolve `BsModalService` from this
-  // element injector, so their magnifier modals get the static backdrop without touching the shared
-  // controls (every other screen keeps dismiss-on-click).
-  providers: [
-    {
-      provide: BsModalService,
-      useFactory: () => withStaticLookupBackdrop(inject(BsModalService, { skipSelf: true })),
-    },
-  ],
 })
 export class DynamicPanelComponent {
   private readonly validators = inject(CMValidators);
@@ -599,7 +573,7 @@ export class DynamicPanelComponent {
   /**
    * addBaseRateRows opens the Facility lookup in multi-select mode — same modal and options
    * `cm-dictionarymultr` opens from its own add row — and appends one row per facility picked. Closing
-   * it without picking (Cancel, the X, Esc) adds nothing, and a click outside it doesn't close it.
+   * it without picking (Cancel, the X, Esc) adds nothing.
    * Duplicates are allowed: one facility can carry several date ranges.
    */
   private addBaseRateRows(renderField: DictMaintRenderField): void {
@@ -609,22 +583,19 @@ export class DynamicPanelComponent {
       this.appendGridRow(renderField);
       return;
     }
-    const modalOptions = {
-      ...Utilities.getModalOptions<DictLookupComponent>(
-        {
-          dictionary: DictionaryEnum[dictionaryKey],
-          selectionMode: 'multiple',
-          ignoreList: [],
-          searchSelectors: ['Code', 'Description'],
-          dictSearchBy: 'Description',
-          addlParams: {},
-          fieldLabelText: 'Facility',
-        },
-        'dictionary-lookup-modal',
-        false
-      ),
-      ...STATIC_BACKDROP,
-    };
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum[dictionaryKey],
+        selectionMode: 'multiple',
+        ignoreList: [],
+        searchSelectors: ['Code', 'Description'],
+        dictSearchBy: 'Description',
+        addlParams: {},
+        fieldLabelText: 'Facility',
+      },
+      'dictionary-lookup-modal',
+      false
+    );
     const modalRef = this.modalService.show(DictLookupComponent, modalOptions);
     modalRef.onHide.pipe(take(1)).subscribe(() => {
       // `selectedData` is only filled by the modal's own Done, so empty means it was dismissed.
@@ -642,6 +613,7 @@ export class DynamicPanelComponent {
     // Pass validators so newly added grid rows get the same date range and field validation as initial rows
     const array = this.arrayFor(renderField);
     addGridRow(array, renderField, this.validators);
+    array.markAsDirty();
     if (values) {
       array.at(array.length - 1)?.patchValue(values);
     }
@@ -679,7 +651,9 @@ export class DynamicPanelComponent {
   }
 
   removeGridRow(renderField: DictMaintRenderField, index: number): void {
-    this.arrayFor(renderField).removeAt(index);
+    const array = this.arrayFor(renderField);
+    array.removeAt(index);
+    array.markAsDirty();
     if (renderField.gridExpandable) {
       this.expandedGridRows.set(
         renderField.key,

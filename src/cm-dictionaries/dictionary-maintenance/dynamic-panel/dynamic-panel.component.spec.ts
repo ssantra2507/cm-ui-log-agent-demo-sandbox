@@ -8,42 +8,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { DynamicPanelComponent, withStaticLookupBackdrop } from './dynamic-panel.component';
+import { DynamicPanelComponent } from './dynamic-panel.component';
 import { DictMaintRenderField, buildPanelSections } from '../dictionary-maintenance.model';
-
-describe('withStaticLookupBackdrop', () => {
-  let inner: jasmine.SpyObj<BsModalService>;
-  let wrapped: BsModalService;
-
-  beforeEach(() => {
-    inner = jasmine.createSpyObj('BsModalService', ['show', 'hide', 'getModalsCount']);
-    wrapped = withStaticLookupBackdrop(inner);
-  });
-
-  it('should give a dictionary lookup a static backdrop that ignores outside clicks', () => {
-    wrapped.show(DictLookupComponent, { class: 'dictionary-lookup-modal', backdrop: false, ignoreBackdropClick: false });
-    expect(inner.show).toHaveBeenCalledWith(DictLookupComponent, {
-      class: 'dictionary-lookup-modal',
-      backdrop: 'static',
-      ignoreBackdropClick: true,
-    });
-  });
-
-  it('should leave any other modal as configured', () => {
-    class OtherModal {}
-    const config = { backdrop: false, ignoreBackdropClick: false };
-    wrapped.show(OtherModal, config);
-    expect(inner.show).toHaveBeenCalledWith(OtherModal, config);
-  });
-
-  it('should pass every other member straight through to the wrapped service', () => {
-    wrapped.hide(3);
-    wrapped.getModalsCount();
-    expect(inner.hide).toHaveBeenCalledWith(3);
-    expect(inner.getModalsCount).toHaveBeenCalled();
-  });
-});
 
 describe('DynamicPanelComponent', () => {
   let component: DynamicPanelComponent;
@@ -1431,13 +1397,6 @@ describe('DynamicPanelComponent', () => {
       component.addGridRow(field);
       onHide.next(null);
       expect(array.length).toBe(0);
-    });
-
-    it('should keep the Facility lookup open on an outside click, with a tinted backdrop', () => {
-      component.addGridRow(field);
-      const options = modalServiceSpy.show.calls.mostRecent().args[1] as any;
-      expect(options.ignoreBackdropClick).toBe(true);
-      expect(options.backdrop).toBe('static');
     });
 
     it('should not open the lookup while a row has no Facility', () => {
