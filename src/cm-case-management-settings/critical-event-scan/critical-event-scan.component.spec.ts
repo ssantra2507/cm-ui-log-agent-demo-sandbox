@@ -114,7 +114,21 @@ describe('CriticalEventScanComponent', () => {
       expect(component.hasError(component.theForm.get('StartDate'))).toBeFalse();
     });
 
-    it('should set scanResultMessage from the response ScanMessage', () => {
+    // Current source (AB#1748880) shows the API's "Scan complete - check e-mail" verbatim and rewords
+    // every other answer into the "No critical events found." message.
+    it('should show "Scan complete - check e-mail" as the API worded it', () => {
+      const response = { ScanMessage: '  Scan Complete - Check E-mail ' } as HCMCriticalEventScan;
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of(response) as never);
+      setValidCriteria();
+
+      component.runScan();
+
+      expect(component.scanResultMessage).toBe(response.ScanMessage);
+      expect(component.scanResultHeading).toBe('');
+      expect(component.scanResultDetail).toBe(response.ScanMessage);
+    });
+
+    it('should reword any other ScanMessage into the no critical events message', () => {
       const response = {
         ScanMessage: 'Critical events found. Results have been sent to the configured System Manager email group.',
       } as HCMCriticalEventScan;
@@ -123,16 +137,57 @@ describe('CriticalEventScanComponent', () => {
 
       component.runScan();
 
-      expect(component.scanResultMessage).toBe(response.ScanMessage);
+      expect(component.scanResultMessage).toBe(
+        'No critical events found. Nothing found for the selected date range.'
+      );
+      expect(component.scanResultHeading).toBe('No critical events found.');
+      expect(component.scanResultDetail).toBe('Nothing found for the selected date range.');
     });
 
-    it('should default scanResultMessage to empty string when ScanMessage is missing', () => {
+    it('should show the no critical events message when ScanMessage is missing', () => {
       hcmService.hCMCriticalEventScanSet.and.returnValue(of({} as HCMCriticalEventScan) as never);
       setValidCriteria();
 
       component.runScan();
 
-      expect(component.scanResultMessage).toBe('');
+      expect(component.scanResultMessage).toBe(
+        'No critical events found. Nothing found for the selected date range.'
+      );
+    });
+
+    it('should show the no critical events message when the response is null', () => {
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of(null) as never);
+      setValidCriteria();
+
+      component.runScan();
+
+      expect(component.scanResultHeading).toBe('No critical events found.');
+    });
+
+    it('should send an empty LastScanDate when there is no current date time', () => {
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of({} as HCMCriticalEventScan) as never);
+      setValidCriteria();
+      component.currentDateTime = null;
+
+      component.runScan();
+
+      expect(hcmService.hCMCriticalEventScanSet.calls.mostRecent().args[0].LastScanDate).toBe('');
+    });
+
+    it('should send null for criteria values that are missing', () => {
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of({} as HCMCriticalEventScan) as never);
+      component.theForm = {
+        markAllAsTouched: jasmine.createSpy('markAllAsTouched'),
+        markAsPristine: jasmine.createSpy('markAsPristine'),
+        invalid: false,
+        value: {},
+      } as never;
+
+      component.runScan();
+
+      expect(hcmService.hCMCriticalEventScanSet.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ StartDate: null, StartTime: null, EndDate: null, EndTime: null })
+      );
     });
 
     it('should not set scanResultMessage before the scan completes', () => {
@@ -201,12 +256,75 @@ describe('CriticalEventScanComponent', () => {
       expect(component.scanResultMessage).toBe('Restored message');
     });
 
+    it('should default missing stored values via assignDataFromStorage', () => {
+      setValidCriteria();
+      component.scanResultMessage = 'old';
+
+      component.assignDataFromStorage({} as never);
+
+      expect(component.theForm.value).toEqual({ StartDate: '', StartTime: null, EndDate: '', EndTime: null });
+      expect(component.scanResultMessage).toBe('');
+    });
+
+    it('should snapshot null values when the form is empty', () => {
+      expect(component.getDataToStore()).toEqual({
+        StartDate: '',
+        StartTime: null,
+        EndDate: '',
+        EndTime: null,
+        scanResultMessage: '',
+      });
+    });
+
+    it('should snapshot nulls when there is no form yet', () => {
+      component.theForm = undefined;
+
+      expect(component.getDataToStore()).toEqual({
+        StartDate: null,
+        StartTime: null,
+        EndDate: null,
+        EndTime: null,
+        scanResultMessage: '',
+      });
+    });
+
     it('should do nothing when assignDataFromStorage is called with no state', () => {
       setValidCriteria();
 
       component.assignDataFromStorage(null);
 
       expect(component.theForm.get('StartDate').value).toBe('01/01/2026');
+    });
+  });
+
+  describe('revalidateDateTimeRange', () => {
+    it('should re-run validation on every date/time control', () => {
+      const spies = ['StartDate', 'StartTime', 'EndDate', 'EndTime'].map((name) =>
+        spyOn(component.theForm.get(name), 'updateValueAndValidity').and.callThrough()
+      );
+
+      component.revalidateDateTimeRange();
+
+      spies.forEach((spy) => expect(spy).toHaveBeenCalledWith({ onlySelf: true }));
+    });
+
+    it('should skip controls that do not exist', () => {
+      component.theForm.removeControl('EndTime');
+
+      expect(() => component.revalidateDateTimeRange()).not.toThrow();
+    });
+  });
+
+  describe('validation helpers', () => {
+    it('should report no error for an untouched field before submit', () => {
+      expect(component.hasError(component.theForm.get('StartDate'))).toBeFalsy();
+    });
+
+    it('should return a validation message using the default label', () => {
+      component.submittedInvalid = true;
+      component.theForm.get('StartDate').markAsTouched();
+
+      expect(component.validationError(component.theForm.get('StartDate'))).toBe('Required');
     });
   });
 });
