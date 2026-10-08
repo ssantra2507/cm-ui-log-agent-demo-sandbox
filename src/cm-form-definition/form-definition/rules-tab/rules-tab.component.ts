@@ -17,7 +17,7 @@ import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { take } from 'rxjs/operators';
-import { FocusCriteriaDefnCriteria, UserFormDefnRule } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import {
   confirmDeleteRow,
   countInlineErrors,
@@ -199,6 +199,10 @@ export class RulesTabComponent
 
   /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
+
+  /** Per rule: whether the condition tree that checking Apply Always cleared was a grouping (`true`) or
+   * plain conditions (`false`), so unchecking re-seeds the same kind of empty block. */
+  private readonly clearedTreeWasGroup = new WeakMap<FormGroup, boolean>();
 
   /** A "Cannot Save Form" toast is already queued for this tick — see `blockOnInvalidRow`. */
   private problemsToastQueued = false;
@@ -1018,14 +1022,12 @@ export class RulesTabComponent
 
     if (!checked) {
       row.get('ApplyAlways')?.setValue(false);
-      // Re-seed one empty condition (legacy `ResetTvwConditions`'s "<Add New Condition>" placeholder) so
-      // the builder reopens on the When/Then logic block rather than collapsing to the new-rule start
-      // state, which would also hide the rule's existing Then action. An untouched placeholder is not a
-      // "real" condition, so re-checking Apply Always clears it silently.
-      const conditions = row.get('RootCondition.Conditions') as FormArray;
-      if (conditions && !conditions.length) {
-        conditions.push(this.rulesTabService.buildConditionGroup());
-      }
+      // Re-seed an empty placeholder (legacy `ResetTvwConditions`'s "<Add New Condition>") so the builder
+      // reopens on the When/Then logic block rather than collapsing to the new-rule start state, which
+      // would also hide the rule's existing Then action. The placeholder takes the shape of the tree
+      // Apply Always cleared — an empty grouping if it was grouped, else a single empty condition. It
+      // carries no picked field, so re-checking Apply Always clears it silently.
+      this.seedEmptyConditions(row);
       row.markAsDirty();
       this.markRowsChanged();
       // The rule now needs a condition authored, so open the builder in Edit (selecting the row first,
@@ -1079,11 +1081,36 @@ export class RulesTabComponent
    * ride along on save. */
   private commitApplyAlwaysOn(row: FormGroup): void {
     row.get('ApplyAlways')?.setValue(true);
+    const conditions = row.get('RootCondition.Conditions') as FormArray;
+    if (conditions?.length) {
+      this.clearedTreeWasGroup.set(
+        row,
+        conditions.controls.some((c) => c.get('Operator')?.value === RuleOperator.Group)
+      );
+    }
     this.rulesTabService.clearRuleConditions(row);
     row.markAsDirty();
     this.markRowsChanged();
     this.updateTabValidity();
     this.detectChanges();
+  }
+
+  /** Unchecking Apply Always: give an empty root one placeholder matching the cleared tree's kind — a
+   * group seeded with one empty condition (as `Add grouping` builds it), or a single empty condition. */
+  private seedEmptyConditions(row: FormGroup): void {
+    const root = row.get('RootCondition') as FormGroup;
+    const conditions = root?.get('Conditions') as FormArray;
+    if (!conditions || conditions.length) {
+      return;
+    }
+    if (this.clearedTreeWasGroup.get(row)) {
+      const logicalOperator = (root.get('LogicalOperator')?.value as string) || undefined;
+      const group = this.rulesTabService.buildGroupCondition(0, logicalOperator);
+      (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
+      conditions.push(group);
+    } else {
+      conditions.push(this.rulesTabService.buildConditionGroup());
+    }
   }
 
   /** Force the checkbox back to unchecked after a veto or a cancelled delete-conditions confirm. The box

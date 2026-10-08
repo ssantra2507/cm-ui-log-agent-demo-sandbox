@@ -11,7 +11,7 @@ import {
   RULE_EVENT_ON_SAVE,
   RuleMessages,
 } from 'src/cm-services/core/rules-tab.service';
-import { RuleAction, UserFormDefnRule } from 'projects/cm-midas-api';
+import { RuleAction, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 // ---------------------------------------------------------------------------
@@ -80,6 +80,7 @@ describe('RulesTabComponent', () => {
       'clearRuleConditions',
       'clearRuleActions',
       'buildConditionGroup',
+      'buildGroupCondition',
       'getActionsForEventType',
       'addDuplicateNameValidator',
       'getConditionsBlockMessage',
@@ -1443,6 +1444,52 @@ describe('RulesTabComponent', () => {
       const conditions = row.get('RootCondition.Conditions') as FormArray;
       expect(conditions.length).toBe(1);
       expect(conditions.at(0)).toBe(placeholder);
+    });
+
+    it('should re-seed an empty grouping when the tree Apply Always cleared was grouped', () => {
+      const row = makeRuleGroup({ ApplyAlways: false });
+      const existingGroup = new FormGroup({ Operator: new FormControl(RuleOperator.Group) });
+      row.addControl(
+        'RootCondition',
+        new FormGroup({ LogicalOperator: new FormControl('OR'), Conditions: new FormArray([existingGroup]) })
+      );
+      svc.applyAlwaysConflictsWithAction.and.returnValue(false);
+      svc.ruleHasRealConditions.and.returnValue(false);
+      svc.clearRuleConditions.and.callFake((r: FormGroup) => (r.get('RootCondition.Conditions') as FormArray).clear());
+      const seededGroup = new FormGroup({ Conditions: new FormArray([]) });
+      const leaf = new FormGroup({ FieldID: new FormControl(null) });
+      svc.buildGroupCondition.and.returnValue(seededGroup);
+      svc.buildConditionGroup.and.returnValue(leaf);
+      component.theForm = makeForm([row]);
+
+      component.onApplyAlwaysChange(0, true);
+      component.onApplyAlwaysChange(0, false);
+
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, 'OR');
+      expect(conditions.length).toBe(1);
+      expect(conditions.at(0)).toBe(seededGroup);
+      expect((seededGroup.get('Conditions') as FormArray).at(0)).toBe(leaf);
+    });
+
+    it('should re-seed a single empty condition when the tree Apply Always cleared was ungrouped', () => {
+      const row = makeRuleGroup({ ApplyAlways: false });
+      const existingLeaf = new FormGroup({ Operator: new FormControl(RuleOperator.Equal) });
+      row.addControl('RootCondition', new FormGroup({ Conditions: new FormArray([existingLeaf]) }));
+      svc.applyAlwaysConflictsWithAction.and.returnValue(false);
+      svc.ruleHasRealConditions.and.returnValue(false);
+      svc.clearRuleConditions.and.callFake((r: FormGroup) => (r.get('RootCondition.Conditions') as FormArray).clear());
+      const leaf = new FormGroup({ FieldID: new FormControl(null) });
+      svc.buildConditionGroup.and.returnValue(leaf);
+      component.theForm = makeForm([row]);
+
+      component.onApplyAlwaysChange(0, true);
+      component.onApplyAlwaysChange(0, false);
+
+      const conditions = row.get('RootCondition.Conditions') as FormArray;
+      expect(svc.buildGroupCondition).not.toHaveBeenCalled();
+      expect(conditions.length).toBe(1);
+      expect(conditions.at(0)).toBe(leaf);
     });
 
     it('should not seed a placeholder when unchecking a rule that still has conditions', () => {
