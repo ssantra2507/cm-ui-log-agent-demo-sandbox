@@ -476,16 +476,25 @@ export class UserDefinitionComponent
         // - User context: requires "Last,First" format per validate.vb:181-206 ValidateField.Name()
         // - Role context: no comma allowed (legacy: "no commas allowed in role names to distinguish
         //   them from user names, which must have commas" - UserDefinition.vb around dicDesc validation)
+        // AB#1772523 — Name has no ported max length; legacy's Name control is the dicDesc
+        // DictionaryLookup bound to Dictionary.UserDefn_2006, whose 80-char cap lives in Caché/IRIS
+        // dictionary metadata (not visible as a .vb MaxLength), same for both User and Role context.
         Name: [
           '',
           isRole
-            ? [Validators.required, cv.noCommaValidator(), cv.noInvalidCacheCharacters()]
-            : [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters()],
+            ? [Validators.required, cv.noCommaValidator(), cv.noInvalidCacheCharacters(), Validators.maxLength(80)]
+            : [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters(), Validators.maxLength(80)],
         ],
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
         // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
         // than via modal on save.
-        UserID: ['', [Validators.required, cv.noInvalidCacheCharacters()], [this.createUserIdUniqueValidator()]],
+        // AB#1772523 — maxLength(25) matches legacy's shared ID control: UserDefinition.vb:221
+        // `Me.txtCode.MaxLength = 25`, used for both UserID and RoleID.
+        UserID: [
+          '',
+          [Validators.required, cv.noInvalidCacheCharacters(), Validators.maxLength(25)],
+          [this.createUserIdUniqueValidator()],
+        ],
         // Legacy's password rule is SetInvalidCharacters(txtPassword, "~\^") — which is EXACTLY the set
         // noInvalidCacheCharacters() blocks (^ ~ \). So the shared validator is the legacy rule here, not
         // a codebase-standard addition on top of it. Requiredness is applied dynamically in
@@ -1244,12 +1253,8 @@ export class UserDefinitionComponent
     this.selectedDashboardOIDs.set(oids(user.Dashboards, (row) => row.Dashboard));
 
     // Sort checkbox lists if reference data is already loaded (otherwise sort will happen when ref data loads)
-    console.log('[patchForm] About to sort - referenceDataLoaded:', this.referenceDataLoaded());
     if (this.referenceDataLoaded()) {
-      console.log('[patchForm] Reference data loaded - sorting now');
       this.sortCheckboxListsBySelection(user);
-    } else {
-      console.log('[patchForm] Reference data not loaded yet - will sort when it arrives');
     }
 
     // Increment revision to trigger child tabs (Facilities, Payers) to refresh their computed selections
@@ -1296,14 +1301,8 @@ export class UserDefinitionComponent
     // User tab: context-aware
     // User context: Roles and Dashboards
     const roleOIDs = oids(user.Roles, (row) => row.Role);
-    console.log('[Sort] Roles - selected OIDs:', roleOIDs);
-    console.log('[Sort] Roles - current list length:', this.roles().length);
     if (roleOIDs.length > 0) {
       const sorted = sortBySelection(this.roles(), roleOIDs);
-      console.log(
-        '[Sort] Roles - first 5 items after sort:',
-        sorted.slice(0, 5).map((r) => ({ OID: r.OID, Name: r.Name }))
-      );
       this.roles.set(sorted);
     }
 
