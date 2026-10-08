@@ -1,0 +1,268 @@
+import { CommonModule } from '@angular/common';
+import { CUSTOM_ELEMENTS_SCHEMA, Directive, forwardRef } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  ControlValueAccessor,
+  FormControl,
+  FormGroup,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { BehaviorSubject } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  IndicatorDefinitionSidebarDetails,
+  IndicatorSettingsSidebarDetails,
+} from 'src/cm-model/indicator-definition';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { IndicatorDefinitionSidebarComponent } from './indicator-definition-sidebar.component';
+
+@Directive({
+  selector: 'cm-dictionary[formControlName], cm-text[formControlName]',
+  standalone: true,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessorDirective), multi: true }],
+})
+class StubValueAccessorDirective implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+describe('IndicatorDefinitionSidebarComponent', () => {
+  let fixture: ComponentFixture<IndicatorDefinitionSidebarComponent>;
+  let component: IndicatorDefinitionSidebarComponent;
+  let details$: BehaviorSubject<IndicatorDefinitionSidebarDetails | null>;
+  let sidebarService: jasmine.SpyObj<SidebarCommentsService>;
+
+  const buildForm = (): FormGroup =>
+    new FormGroup({
+      DefaultFunction: new FormControl(null),
+      ReferenceDateVar: new FormControl(null, Validators.required),
+      CrosstabulateVariable: new FormControl(null),
+      ReferenceProviderVar: new FormControl(null),
+      DisplaySymbol: new FormControl('', Validators.pattern(/^\d*$/)),
+    });
+
+  const buildSettings = (overrides: Partial<IndicatorSettingsSidebarDetails> = {}): IndicatorSettingsSidebarDetails => ({
+    form: buildForm(),
+    functionCode: 'STDF',
+    readOnly: false,
+    showErrors: false,
+    showAccessFunction: true,
+    showReferenceDate: true,
+    showCrosstab: true,
+    showProvider: true,
+    showDisplay: true,
+    defaultFunctionFilter: 'filter',
+    referenceDateRequired: true,
+    referenceDateReadOnly: false,
+    referenceDateRequiredMessage: 'Pick a reference date',
+    displayWhereOptions: [{ label: 'Before', value: 'B' } as any],
+    displayWhere: 'B',
+    restrictions: ['Unit A'],
+    canEditRestrictions: true,
+    ...overrides,
+  });
+
+  const settingsDetails = (overrides: Partial<IndicatorSettingsSidebarDetails> = {}): IndicatorDefinitionSidebarDetails => ({
+    view: 'settings',
+    title: 'Settings',
+    settings: buildSettings(overrides),
+  });
+
+  const summaryDetails: IndicatorDefinitionSidebarDetails = {
+    view: 'summary',
+    title: 'Summary',
+    sections: [
+      { heading: 'Numerator', lines: ['Line 1'], emptyText: 'None' },
+      { heading: '', lines: [], emptyText: 'No denominator' },
+    ],
+    dividedAfter: 0,
+  };
+
+  const query = (testId: string): HTMLElement | null =>
+    fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+
+  const render = (): void => {
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    details$ = new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
+    sidebarService = jasmine.createSpyObj<SidebarCommentsService>('SidebarCommentsService', [
+      'getIndicatorDefinitionDetails',
+      'requestIndicatorDefinitionAction',
+    ]);
+    sidebarService.getIndicatorDefinitionDetails.and.returnValue(details$.asObservable());
+
+    await TestBed.configureTestingModule({
+      imports: [IndicatorDefinitionSidebarComponent],
+      providers: [{ provide: SidebarCommentsService, useValue: sidebarService }],
+    })
+      .overrideComponent(IndicatorDefinitionSidebarComponent, {
+        set: {
+          imports: [CommonModule, ReactiveFormsModule, StubValueAccessorDirective],
+          schemas: [CUSTOM_ELEMENTS_SCHEMA],
+        },
+      })
+      .compileComponents();
+
+    fixture = TestBed.createComponent(IndicatorDefinitionSidebarComponent);
+    component = fixture.componentInstance;
+    render();
+  });
+
+  it('renders nothing until details arrive', () => {
+    expect(component.details).toBeNull();
+    expect(component.settings).toBeNull();
+    expect(component.sections).toEqual([]);
+    expect(component.dividedAfter).toBe(-1);
+    expect(query('indicator-definition-sidebar')).toBeNull();
+  });
+
+  it('exposes the settings view', () => {
+    const details = settingsDetails();
+    details$.next(details);
+    render();
+
+    expect(component.settings).toBe((details as any).settings);
+    expect(component.sections).toEqual([]);
+    expect(component.dividedAfter).toBe(-1);
+    expect(query('indicator-definition-sidebar-title').textContent.trim()).toBe('Settings');
+    expect(query('indicator-definition-settings')).not.toBeNull();
+    expect(query('indicator-definition-settings-apply')).not.toBeNull();
+    expect(query('indicator-definition-restriction-list').textContent).toContain('Unit A');
+  });
+
+  it('hides optional settings sections and Apply when read-only', () => {
+    details$.next(
+      settingsDetails({
+        readOnly: true,
+        showAccessFunction: false,
+        showReferenceDate: false,
+        showCrosstab: false,
+        showProvider: false,
+        showDisplay: false,
+        restrictions: [],
+        canEditRestrictions: false,
+      })
+    );
+    render();
+
+    expect(query('indicator-definition-access-function')).toBeNull();
+    expect(query('indicator-definition-reference-date')).toBeNull();
+    expect(query('indicator-definition-crosstab')).toBeNull();
+    expect(query('indicator-definition-display-symbol')).toBeNull();
+    expect(query('indicator-definition-settings-apply')).toBeNull();
+    expect(query('indicator-definition-restriction-list')).toBeNull();
+  });
+
+  it('exposes the summary view', () => {
+    details$.next(summaryDetails);
+    render();
+
+    expect(component.settings).toBeNull();
+    expect(component.sections).toBe((summaryDetails as any).sections);
+    expect(component.dividedAfter).toBe(0);
+    expect(query('indicator-definition-summary').textContent).toContain('Line 1');
+    expect(query('indicator-definition-summary').textContent).toContain('No denominator');
+    expect(fixture.nativeElement.querySelector('.idsb-divided')).not.toBeNull();
+  });
+
+  it('forwards actions to the service', () => {
+    details$.next(settingsDetails());
+    render();
+
+    query('indicator-definition-sidebar-close').click();
+    query('indicator-definition-settings-cancel').click();
+    query('indicator-definition-settings-apply').click();
+    query('indicator-definition-restrictions').click();
+
+    expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
+      [{ type: 'close' }],
+      [{ type: 'cancel' }],
+      [{ type: 'apply' }],
+      [{ type: 'restrictions' }],
+    ]);
+  });
+
+  it('forwards the display-where choice', () => {
+    component.onDisplayWhereChange(new CustomEvent('symplvalue', { detail: 'A' }));
+    component.onDisplayWhereChange(undefined);
+
+    expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
+      [{ type: 'displayWhere', value: 'A' }],
+      [{ type: 'displayWhere', value: '' }],
+    ]);
+  });
+
+  describe('fieldError', () => {
+    it('returns empty without settings or for an unknown control', () => {
+      expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
+
+      details$.next(settingsDetails());
+      expect(component.fieldError('Missing', 'Missing')).toBe('');
+    });
+
+    it('returns empty when the control is valid or disabled', () => {
+      const details = settingsDetails({ showErrors: true });
+      details$.next(details);
+      const form = (details as any).settings.form as FormGroup;
+
+      expect(component.fieldError('DefaultFunction', 'Access function')).toBe('');
+
+      form.get('ReferenceDateVar').disable();
+      expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
+    });
+
+    it('returns empty for an untouched invalid control while errors are hidden', () => {
+      details$.next(settingsDetails());
+      expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
+    });
+
+    it('uses the reference-date message once errors are shown', () => {
+      details$.next(settingsDetails({ showErrors: true }));
+      render();
+
+      expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('Pick a reference date');
+      expect(query('indicator-definition-reference-date-error').textContent.trim()).toBe('Pick a reference date');
+    });
+
+    it('falls back to the generic message for a touched reference date', () => {
+      const details = settingsDetails();
+      details$.next(details);
+      (details as any).settings.form.get('ReferenceDateVar').markAsTouched();
+
+      expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('Reference date is required');
+    });
+
+    it('reports other control errors', () => {
+      const details = settingsDetails();
+      details$.next(details);
+      const symbol = (details as any).settings.form.get('DisplaySymbol');
+      symbol.setValue('days');
+      symbol.markAsTouched();
+
+      expect(component.fieldError('DisplaySymbol', 'Display symbol')).toBe('Enter a number');
+    });
+
+    it('returns empty when the validator gives no message', () => {
+      const details = settingsDetails();
+      details$.next(details);
+      (details as any).settings.form.get('DisplaySymbol').markAsTouched();
+      (details as any).settings.form.get('DisplaySymbol').setErrors({ custom: true });
+      spyOn(Utilities, 'validationError').and.returnValue(false);
+
+      expect(component.fieldError('DisplaySymbol', 'Display symbol')).toBe('');
+    });
+  });
+
+  it('stops listening on destroy', () => {
+    fixture.destroy();
+    details$.next(summaryDetails);
+
+    expect(component.details).toBeNull();
+  });
+});

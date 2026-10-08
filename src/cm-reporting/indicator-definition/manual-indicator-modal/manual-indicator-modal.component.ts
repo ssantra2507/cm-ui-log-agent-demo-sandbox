@@ -50,7 +50,7 @@ import {
   MANUAL_NOTES_MAX,
   ManualIndicatorDraft,
   ManualIndicatorErrors,
-} from '../indicator-definition.model';
+} from 'src/cm-model/indicator-definition';
 import { IndicatorHeaderChecks, patternValidator } from '../indicator-header-checks';
 import { ManualIndicatorDialogComponent } from '../manual-indicator-dialog/manual-indicator-dialog.component';
 

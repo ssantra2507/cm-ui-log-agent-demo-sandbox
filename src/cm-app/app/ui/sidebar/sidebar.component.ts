@@ -305,6 +305,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
+  public showIndicatorDefinition: boolean = false;
   lookupID: number;
 
   get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
@@ -410,6 +411,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
     this.registerSidebarRescheduleReview();
+    this.registerSidebarIndicatorDefinition();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -878,6 +880,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // SRF force-opened the sidebar container when a facility row was clicked.
         // Collapse it on close so the Favorites section doesn't appear underneath.
         this.authenticationService?.setSideBarState(false, false);
+      }
+      if (this.showIndicatorDefinition) {
+        this.sidebarCommentStatus?.requestIndicatorDefinitionAction({ type: 'close' });
       }
     }
   }
@@ -2230,6 +2235,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.authenticationService?.setSideBarState(false, false);
       }
       this.showCommentTemplate = status;
+      this.toggleSidebarVisibility(status);
+    });
+  }
+
+  public registerSidebarIndicatorDefinition(): void {
+    this.subSink.sink = this.sidebarCommentStatus.getIndicatorDefinitionSidebarStatus().subscribe((status: boolean) => {
+      if (!status && this.showIndicatorDefinition) {
+        this.authenticationService?.setSideBarState(false, false);
+      }
+      this.showIndicatorDefinition = status;
       this.toggleSidebarVisibility(status);
     });
   }

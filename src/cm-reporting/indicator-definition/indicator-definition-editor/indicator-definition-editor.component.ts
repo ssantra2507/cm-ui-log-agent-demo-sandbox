@@ -58,10 +58,23 @@ import {
   SmarTrackConditionSource,
 } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-source';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
-import { FormFooterComponent, SidePanelComponent } from 'src/cm-core/layout/public_api';
+import { FormFooterComponent } from 'src/cm-core/layout/public_api';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import {
+  INDICATOR_CREATE_TYPES,
+  IndicatorDefinitionSidebarAction,
+  IndicatorDefinitionSidebarDetails,
+  IndicatorDefinitionStorageEntity,
+  IndicatorGridRow,
+  IndicatorSaveChange,
+  IndicatorSettingsDraft,
+  IndicatorSettingsSidebarDetails,
+  IndicatorStoredFormValue,
+  indicatorTypeLabel,
+  NEW_INDICATOR_SEGMENT,
+} from 'src/cm-model/indicator-definition';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -75,12 +88,6 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import {
-  INDICATOR_CREATE_TYPES,
-  IndicatorDefinitionStorageEntity,
-  indicatorTypeLabel,
-  NEW_INDICATOR_SEGMENT,
-} from '../indicator-definition.model';
 import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
@@ -149,14 +156,6 @@ const SETTINGS_CONTROLS = [
   'DisplaySymbolWhere',
 ];
 
-interface SettingsDraft {
-  values: Record<string, unknown>;
-  pristine: string[];
-  displayWhere: SmarTrackDisplayWhere;
-
-  restrictions: SmarTrackRulesIndicatorRestrictions[];
-}
-
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
   'TargetValue', 'Factor', 'DecimalPlc', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
@@ -221,7 +220,6 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
     NgxSpinnerModule,
     CmCoreModule,
     FormFooterComponent,
-    SidePanelComponent,
     SelectFirstInvalidDirective,
     SmartrackConditionBuilderComponent,
   ],
@@ -302,7 +300,8 @@ export class IndicatorDefinitionEditorComponent
   protected headerSubmitted = false;
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
-  private settingsDraft: SettingsDraft | null = null;
+  private settingsDraft: IndicatorSettingsDraft | null = null;
+  private sidebarShown = false;
 
   private oid = 0;
   private isNewRecord = true;
@@ -535,6 +534,10 @@ export class IndicatorDefinitionEditorComponent
       void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
       return;
     }
+    this.subSink.sink = this.sidebarCommentService.indicatorDefinitionAction$.subscribe((action) =>
+      this.onSidebarAction(action)
+    );
+    this.subSink.sink = this.theForm.valueChanges.subscribe(() => this.refreshSidebar());
 
     const restored = this.initializePageTracking();
     if (restored) {
@@ -608,6 +611,7 @@ export class IndicatorDefinitionEditorComponent
     if (!this.pageCleanup && !this.authenticationService.isUserLoggedIn()) {
       this.releaseAutoCode();
     }
+    this.hideSidebar();
     super.ngOnDestroy();
   }
 
@@ -697,6 +701,7 @@ export class IndicatorDefinitionEditorComponent
 
   private afterHeaderCheck(): void {
     this.headerRevision.update((v) => v + 1);
+    this.refreshSidebar();
     this.cd?.detectChanges();
   }
 
@@ -852,13 +857,15 @@ export class IndicatorDefinitionEditorComponent
   }
 
   protected onDisplayWhereChange(event: Event): void {
-    this.setDisplayWhere(((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After);
+    this.setDisplayWhere((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere);
   }
 
-  protected setDisplayWhere(value: SmarTrackDisplayWhere): void {
+  private setDisplayWhere(next: SmarTrackDisplayWhere): void {
+    const value = next || SmarTrackDisplayWhere.After;
     this.displayWhere.set(value);
     this.body('DisplaySymbolWhere').setValue(value);
     this.body('DisplaySymbolWhere').markAsDirty();
+    this.refreshSidebar();
   }
 
   /** Module change: Default/EH/WC filter, no clearing (legacy `dicModule_Changed`). */
@@ -867,6 +874,7 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     this.defaultFunctionFilter.set(this.functionFilterFor(term));
+    this.refreshSidebar();
   }
 
   /** Sum Field change: Default/EH/WC filter, clearing an incompatible Access Function. */
@@ -916,6 +924,7 @@ export class IndicatorDefinitionEditorComponent
       if (hasTerm(this.body('DefaultFunction').value)) {
         this.body('DefaultFunction').setValue(null);
       }
+      this.refreshSidebar();
     }
   }
 
@@ -1003,6 +1012,7 @@ export class IndicatorDefinitionEditorComponent
       }
       this.defaultFunctionFilter.set(this.initialFunctionFilter(record));
       this.applyType();
+      this.refreshSidebar();
     } finally {
       this.patching = false;
     }
@@ -1023,7 +1033,7 @@ export class IndicatorDefinitionEditorComponent
     }
   }
 
-  private rebuildGrid(array: UntypedFormArray, rows: { op?: string; term?: DictTerm }[]): void {
+  private rebuildGrid(array: UntypedFormArray, rows: Partial<IndicatorGridRow>[]): void {
     array.clear({ emitEvent: false });
     rows.forEach((row) => array.push(this.newGridRow(row.op, toTerm(row.term)), { emitEvent: false }));
   }
@@ -1092,6 +1102,7 @@ export class IndicatorDefinitionEditorComponent
   protected onConditionsChange(rows: SmarTrackRulesQualifyingConditions[]): void {
     this.conditions.set(rows ?? []);
     this.conditionsControlSync();
+    this.refreshSidebar();
   }
 
   protected onConditionsValidity(valid: boolean): void {
@@ -1140,6 +1151,7 @@ export class IndicatorDefinitionEditorComponent
       if (value) {
         this.restrictions.set(value);
         this.theForm.markAsDirty();
+        this.refreshSidebar();
         this.cd?.detectChanges();
       }
     });
@@ -1186,17 +1198,6 @@ export class IndicatorDefinitionEditorComponent
     });
   }
 
-  protected get referenceDateError(): string {
-    const control = this.body('ReferenceDateVar');
-    if (!control || control.disabled || control.valid) {
-      return '';
-    }
-    if (control.hasError('required') && (this.settingsApplyTried() || this.submittedInvalid)) {
-      return MSG.referenceDateRequired;
-    }
-    return this.bodyError('ReferenceDateVar', 'Reference date');
-  }
-
   protected toggleSettings(): void {
     if (this.settingsOpen()) {
       this.closeSettingsPanel();
@@ -1218,12 +1219,14 @@ export class IndicatorDefinitionEditorComponent
     };
     this.settingsApplyTried.set(false);
     this.settingsOpen.set(true);
+    this.showSidebar();
   }
 
   protected applySettings(): void {
     this.settingsApplyTried.set(true);
     SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
     if (this.settingsInvalid) {
+      this.refreshSidebar();
       return;
     }
     this.settingsDraft = null;
@@ -1243,7 +1246,6 @@ export class IndicatorDefinitionEditorComponent
           control.markAsPristine();
           control.markAsUntouched();
         }
-
       });
       this.displayWhere.set(draft.displayWhere);
       this.restrictions.set(draft.restrictions);
@@ -1264,11 +1266,21 @@ export class IndicatorDefinitionEditorComponent
     if (this.settingsOpen()) {
       return;
     }
-    this.summaryOpen.update((open) => !open);
+    if (this.summaryOpen()) {
+      this.closeSummary();
+      return;
+    }
+    this.summaryOpen.set(true);
+    this.showSidebar();
   }
 
-  protected rateSummary(array: UntypedFormArray): string[] {
-    return (array?.getRawValue() as { op: string; term: DictTerm }[])
+  private closeSummary(): void {
+    this.summaryOpen.set(false);
+    this.hideSidebar();
+  }
+
+  private rateSummary(array: UntypedFormArray): string[] {
+    return (array?.getRawValue() as IndicatorGridRow[])
       .filter((row) => hasTerm(row.term))
       .map((row, index) => `${index === 0 ? '' : `${row.op || '+'} `}${row.term.Name ?? ''}`);
   }
@@ -1276,6 +1288,7 @@ export class IndicatorDefinitionEditorComponent
   private hideSettings(): void {
     this.settingsApplyTried.set(false);
     this.settingsOpen.set(false);
+    this.hideSidebar();
   }
 
   private revealSettingsIfInvalid(): void {
@@ -1283,7 +1296,109 @@ export class IndicatorDefinitionEditorComponent
       this.openSettings();
       this.settingsApplyTried.set(true);
     }
+    this.refreshSidebar();
   }
+
+  private onSidebarAction(action: IndicatorDefinitionSidebarAction): void {
+    if (!this.sidebarShown) {
+      return;
+    }
+    switch (action.type) {
+      case 'apply':
+        this.applySettings();
+        break;
+      case 'cancel':
+        this.cancelSettings();
+        break;
+      case 'close':
+        if (this.settingsOpen()) {
+          this.closeSettingsPanel();
+        } else {
+          this.closeSummary();
+        }
+        break;
+      case 'restrictions':
+        this.openRestrictions();
+        break;
+      case 'displayWhere':
+        this.setDisplayWhere(action.value as SmarTrackDisplayWhere);
+        break;
+    }
+  }
+
+  private showSidebar(): void {
+    if (!this.authenticationService.getSideBarState()) {
+      this.authenticationService.setSideBarState(true, false);
+    }
+    this.sidebarShown = true;
+    this.refreshSidebar();
+    this.sidebarCommentService.setIndicatorDefinitionSidebarStatus(true);
+  }
+
+  private hideSidebar(): void {
+    if (!this.sidebarShown) {
+      return;
+    }
+    this.sidebarShown = false;
+    this.sidebarCommentService.setIndicatorDefinitionDetails(null);
+    this.sidebarCommentService.setIndicatorDefinitionSidebarStatus(false);
+  }
+
+  private refreshSidebar(): void {
+    if (!this.sidebarShown) {
+      return;
+    }
+    this.sidebarCommentService.setIndicatorDefinitionDetails(
+      this.settingsOpen() ? this.settingsDetails() : this.summaryDetails()
+    );
+  }
+
+  private settingsDetails(): IndicatorDefinitionSidebarDetails {
+    const daysAtRisk = this.ruleType() === SmarTrackRuleType.DaysAtRisk;
+    const settings: IndicatorSettingsSidebarDetails = {
+      form: this.bodyForm,
+      functionCode: this.functionCode,
+      readOnly: this.isInquiryMode,
+      showErrors: this.settingsApplyTried() || this.submittedInvalid,
+      showAccessFunction: this.shows('DefaultFunction'),
+      showReferenceDate: this.shows('ReferenceDateVar'),
+      showCrosstab: this.shows('CrosstabulateVariable'),
+      showProvider: this.shows('ReferenceProviderVar'),
+      showDisplay: this.settingsHasDisplay(),
+      defaultFunctionFilter: this.defaultFunctionFilter(),
+      referenceDateRequired: !daysAtRisk,
+      referenceDateReadOnly: daysAtRisk,
+      referenceDateRequiredMessage: MSG.referenceDateRequired,
+      displayWhereOptions: this.displayWhereOptions,
+      displayWhere: this.displayWhere(),
+      restrictions: this.restrictions().map((r) => `${r?.IndicatorRestrictions?.Name ?? ''}`),
+      canEditRestrictions: this.canEditRestrictions,
+    };
+    return { view: 'settings', title: 'Settings', settings };
+  }
+
+  private summaryDetails(): IndicatorDefinitionSidebarDetails {
+    if (this.ruleType() !== SmarTrackRuleType.Rate) {
+      return {
+        view: 'summary',
+        title: 'Rule summary',
+        dividedAfter: -1,
+        sections: [{ heading: '', lines: this.conditionSummary(), emptyText: 'No conditions yet.' }],
+      };
+    }
+    const benchmark = `${this.body('TargetValue')?.value || '—'} per ${this.body('Factor')?.value || '—'} cases`;
+    return {
+      view: 'summary',
+      title: 'Rate summary',
+      dividedAfter: 0,
+      sections: [
+        { heading: 'Numerator', lines: this.rateSummary(this.numeratorRows), emptyText: 'No numerator selected.' },
+        { heading: 'Denominator', lines: this.rateSummary(this.denominatorRows), emptyText: 'No denominator selected.' },
+        { heading: 'Benchmark', lines: [benchmark], emptyText: '' },
+      ],
+    };
+  }
+
 
   // ---------------------------------------------------------------------------
   // Save
@@ -1430,9 +1545,9 @@ export class IndicatorDefinitionEditorComponent
   }
 
   /** Which kind of edit this save carries. A new record, or any body field besides Active, is significant. */
-  private saveChange = { significant: true, activeChanged: false };
+  private saveChange: IndicatorSaveChange = { significant: true, activeChanged: false };
 
-  private readSaveChange(): { significant: boolean; activeChanged: boolean } {
+  private readSaveChange(): IndicatorSaveChange {
     const controls = this.bodyForm.controls;
     const activeChanged = !!controls.Active?.dirty;
     const significant =
@@ -1526,8 +1641,8 @@ export class IndicatorDefinitionEditorComponent
     }
 
     if (type === SmarTrackRuleType.Rate) {
-      const rows = (array: UntypedFormArray): { op: string; term: DictTerm }[] =>
-        (array.getRawValue() as { op: string; term: DictTerm }[])
+      const rows = (array: UntypedFormArray): IndicatorGridRow[] =>
+        (array.getRawValue() as IndicatorGridRow[])
           .filter((r) => hasTerm(r.term))
           .map((r) => ({ op: `${r.op ?? ''}`.trim() || '+', term: toTerm(r.term) }));
       const numerator = rows(this.numeratorRows);
@@ -1684,15 +1799,15 @@ export class IndicatorDefinitionEditorComponent
       this.savedName.set(stored.baseRecord?.Name ?? '');
     }
 
-    const value = (stored.formValue ?? {}) as { Header?: Record<string, unknown>; Body?: Record<string, unknown> };
+    const value = (stored.formValue ?? {}) as IndicatorStoredFormValue;
     const body = (value.Body ?? {}) as Record<string, unknown>;
     this.patching = true;
     try {
       this.baseRecord = { ...(stored.baseRecord ?? {}) };
       this.monitor.set((body.MonitorType as SmarTrackMonitorType) ?? null);
       this.displayWhere.set((body.DisplaySymbolWhere as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After);
-      this.rebuildGrid(this.numeratorRows, (body.Numerator as { op: string; term: DictTerm }[]) ?? []);
-      this.rebuildGrid(this.denominatorRows, (body.Denominator as { op: string; term: DictTerm }[]) ?? []);
+      this.rebuildGrid(this.numeratorRows, (body.Numerator as IndicatorGridRow[]) ?? []);
+      this.rebuildGrid(this.denominatorRows, (body.Denominator as IndicatorGridRow[]) ?? []);
       this.headerForm.patchValue(value.Header ?? {}, { emitEvent: false });
       const rest = { ...body };
       delete rest.Numerator;

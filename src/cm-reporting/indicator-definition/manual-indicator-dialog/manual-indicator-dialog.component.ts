@@ -24,7 +24,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
-import { MANUAL_NOTES_MAX, ManualIndicatorErrors } from '../indicator-definition.model';
+import { MANUAL_NOTES_MAX, ManualIndicatorErrors } from 'src/cm-model/indicator-definition';
 
 /**
  * Indicator Definition (STDF) — the Manual Entry dialog: a centred dialog over a dimmed backdrop, rendered

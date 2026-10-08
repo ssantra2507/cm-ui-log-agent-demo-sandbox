@@ -13,14 +13,14 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions, SmarTrackRuleType } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
-import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
-import { PatientService } from 'src/cm-services/core/patient.service';
-import { OpenitemsService } from 'src/cm-services/public-api';
 import {
   INDICATOR_CREATE_TYPES,
   IndicatorDefinitionLandingStorageEntity,
   ManualIndicatorDraft,
-} from '../indicator-definition.model';
+} from 'src/cm-model/indicator-definition';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
 import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-indicator-modal.component';
 
 /**

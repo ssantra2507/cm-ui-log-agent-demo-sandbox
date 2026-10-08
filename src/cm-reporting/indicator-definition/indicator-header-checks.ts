@@ -11,6 +11,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { Dictionary, IndicatorDefinitionService } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { IndicatorHeaderState } from 'src/cm-model/indicator-definition';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 
 /** Legacy header messages, verbatim (D-8). */
@@ -30,16 +31,6 @@ export const patternValidator =
     const value = `${control.value ?? ''}`;
     return value === '' || pattern.test(value) ? null : { customPattern: message };
   };
-
-/** What the landing's Manual Entry draft stores to resume the checks where they left off. */
-export interface IndicatorHeaderState {
-  pendingAutoCode?: string;
-  lastName?: string;
-  lastCode?: string;
-  lastTitle?: string;
-  codeServerError?: string;
-  titleServerError?: string;
-}
 
 export interface IndicatorHeaderDeps {
   /** The `Header` group (Name / Code / Title) built by {@link IndicatorHeaderChecks.buildHeader}. */

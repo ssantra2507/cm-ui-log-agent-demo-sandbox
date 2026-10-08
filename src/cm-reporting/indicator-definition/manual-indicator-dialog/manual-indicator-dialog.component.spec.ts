@@ -12,7 +12,7 @@ import {
 import { By } from '@angular/platform-browser';
 
 import { DictTerm, SmarTrackDisplayWhere, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
-import { MANUAL_NOTES_MAX } from '../indicator-definition.model';
+import { MANUAL_NOTES_MAX } from 'src/cm-model/indicator-definition';
 import { ManualIndicatorDialogComponent } from './manual-indicator-dialog.component';
 
 /** Stands in for `cm-text`: a value accessor with no outputs, so `(onblur)` binds as a DOM event. */

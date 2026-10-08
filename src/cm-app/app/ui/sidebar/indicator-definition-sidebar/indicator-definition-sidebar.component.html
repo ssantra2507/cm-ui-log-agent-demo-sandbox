@@ -1,0 +1,196 @@
+@if (details) {
+  <div class="indicator-definition-sidebar" data-testid="indicator-definition-sidebar">
+    <div class="idsb-heading">
+      <span class="idsb-title" data-testid="indicator-definition-sidebar-title">{{ details.title }}</span>
+      <sympl-tertiary-button
+        type="button"
+        icon="si-x"
+        aria-label="Close"
+        data-testid="indicator-definition-sidebar-close"
+        (click)="act({ type: 'close' })"
+      ></sympl-tertiary-button>
+    </div>
+
+    @if (settings; as s) {
+      <div class="idsb-body" [formGroup]="s.form" data-testid="indicator-definition-settings">
+        @if (s.showAccessFunction) {
+          <div class="idsb-section">
+            <span class="idsb-section-heading">Access function</span>
+            <p class="idsb-help">
+              Defines which module a worklist item navigates to when clicked (e.g. selecting Risk takes users to the
+              Risk area).
+            </p>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                formControlName="DefaultFunction"
+                dictionary="SysMgrFunctions"
+                [filter]="s.defaultFunctionFilter"
+                [functionCode]="s.functionCode"
+                [readonly]="s.readOnly"
+                fieldLabelText="Access function"
+                lookuptitle="Access function"
+                data-testid="indicator-definition-access-function"
+              ></cm-dictionary>
+            </div>
+          </div>
+        }
+
+        @if (s.showReferenceDate) {
+          <div class="idsb-section">
+            <span class="idsb-section-heading" [class.required]="s.referenceDateRequired">Reference</span>
+            <label class="idsb-label">Reference date</label>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                formControlName="ReferenceDateVar"
+                dictionary="SmarTrackDateVariables"
+                filter="SmarTrackDefnIndicatorDictionaries"
+                filterParameter="2045"
+                [functionCode]="s.functionCode"
+                [readonly]="s.readOnly || s.referenceDateReadOnly"
+                fieldLabelText="Reference date"
+                lookuptitle="Reference date"
+                data-testid="indicator-definition-reference-date"
+              ></cm-dictionary>
+            </div>
+            @if (fieldError('ReferenceDateVar', 'Reference date'); as err) {
+              <div class="d-block hasTexError text-invalid" data-testid="indicator-definition-reference-date-error">
+                {{ err }}
+              </div>
+            }
+          </div>
+        }
+
+        @if (s.showCrosstab || s.showProvider) {
+          <div class="idsb-section">
+            <span class="idsb-section-heading">Crosstab &amp; Provider</span>
+            <p class="idsb-help">Defines which field the graph can be split by when re-graphing.</p>
+            @if (s.showCrosstab) {
+              <label class="idsb-label">Crosstab</label>
+              <div class="form-icon-wrapper mb-3">
+                <cm-dictionary
+                  formControlName="CrosstabulateVariable"
+                  dictionary="SmarTrackCrosstabVars"
+                  filter="SmarTrackDefnIndicatorDictionaries"
+                  filterParameter="2048"
+                  [functionCode]="s.functionCode"
+                  [readonly]="s.readOnly"
+                  fieldLabelText="Crosstab"
+                  lookuptitle="Crosstab"
+                  data-testid="indicator-definition-crosstab"
+                ></cm-dictionary>
+              </div>
+            }
+            @if (s.showProvider) {
+              <label class="idsb-label">Provider</label>
+              <div class="form-icon-wrapper">
+                <cm-dictionary
+                  formControlName="ReferenceProviderVar"
+                  dictionary="SmarTrackProvVars"
+                  filter="SmarTrackDefnIndicatorDictionaries"
+                  filterParameter="2049"
+                  [functionCode]="s.functionCode"
+                  [readonly]="s.readOnly"
+                  fieldLabelText="Provider"
+                  lookuptitle="Provider"
+                  data-testid="indicator-definition-reference-provider"
+                ></cm-dictionary>
+              </div>
+            }
+          </div>
+        }
+
+        @if (s.showDisplay) {
+          <div class="idsb-section">
+            <span class="idsb-section-heading">Display symbol</span>
+            <div class="idsb-display">
+              <div class="idsb-symbol">
+                <label for="idsbDisplaySymbol" class="idsb-label">Symbol</label>
+                <cm-text
+                  formControlName="DisplaySymbol"
+                  id="idsbDisplaySymbol"
+                  placeholder="e.g. days"
+                  [maxlength]="5"
+                  [readonly]="s.readOnly"
+                  data-testid="indicator-definition-display-symbol"
+                ></cm-text>
+                @if (fieldError('DisplaySymbol', 'Display symbol'); as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+              </div>
+              <div>
+                <span class="idsb-label d-block">Display order</span>
+                <sympl-radio-group
+                  inline="true"
+                  [options]="s.displayWhereOptions"
+                  [value]="s.displayWhere"
+                  [attr.disabled]="s.readOnly ? true : null"
+                  data-testid="indicator-definition-display-where"
+                  (symplvalue)="onDisplayWhereChange($event)"
+                ></sympl-radio-group>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="idsb-section">
+          <span class="idsb-section-heading">Restriction</span>
+          @if (s.restrictions.length) {
+            <div class="idsb-tags" data-testid="indicator-definition-restriction-list">
+              @for (name of s.restrictions; track $index) {
+                <span class="idsb-tag">{{ name }}</span>
+              }
+            </div>
+          } @else {
+            <p class="idsb-help">No restrictions.</p>
+          }
+          <sympl-secondary-button
+            size="sm"
+            type="button"
+            [text]="s.readOnly ? 'View restrictions' : 'Edit restrictions'"
+            [attr.disabled]="s.canEditRestrictions ? null : true"
+            data-testid="indicator-definition-restrictions"
+            (click)="act({ type: 'restrictions' })"
+          ></sympl-secondary-button>
+        </div>
+      </div>
+
+      <div class="idsb-footer">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          data-testid="indicator-definition-settings-cancel"
+          (click)="act({ type: 'cancel' })"
+        ></sympl-tertiary-button>
+        @if (!s.readOnly) {
+          <sympl-primary-button
+            type="button"
+            text="Apply"
+            data-testid="indicator-definition-settings-apply"
+            (click)="act({ type: 'apply' })"
+          ></sympl-primary-button>
+        }
+      </div>
+    } @else {
+      <div class="idsb-body" data-testid="indicator-definition-summary">
+        @for (section of sections; track $index; let i = $index) {
+          <div class="idsb-section">
+            @if (section.heading) {
+              <span class="idsb-section-heading">{{ section.heading }}</span>
+            }
+            @for (line of section.lines; track $index) {
+              <div class="idsb-summary-line">{{ line }}</div>
+            } @empty {
+              <p class="idsb-help">{{ section.emptyText }}</p>
+            }
+          </div>
+          @if (i === dividedAfter) {
+            <div class="idsb-divided" aria-hidden="true">
+              <span class="idsb-divided-symbol">÷</span>
+              <span class="idsb-divided-label">divided by</span>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+}

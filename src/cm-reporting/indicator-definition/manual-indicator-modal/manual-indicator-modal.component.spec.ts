@@ -22,7 +22,7 @@ import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { ManualIndicatorDraft } from '../indicator-definition.model';
+import { ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
 import { HEADER_MSG } from '../indicator-header-checks';
 import { ManualIndicatorModalComponent } from './manual-indicator-modal.component';
 
