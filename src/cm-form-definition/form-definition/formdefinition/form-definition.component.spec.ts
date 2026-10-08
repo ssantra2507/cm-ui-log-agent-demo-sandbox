@@ -1254,6 +1254,33 @@ describe('FormDefinitionComponent', () => {
 
       expect(() => component.tabSelect({ detail: { name: 'Fields' } })).not.toThrow();
     });
+
+    // Legacy re-stages the condition dictionary on every Criteria->Rules switch; a new definition (and one
+    // that just ran `Copy fields from`) otherwise lacks its type's Database Appvar fields in `Field name`.
+    it('should re-stage the condition-field domain with the current type when Rules becomes active', () => {
+      component.fieldTabService.workId = 55;
+      component.theForm.get('focusDefnType').setValue('Process');
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(55));
+      const dbFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}) as any);
+      spyOn(component.rulesTabService, 'setCondDictWorkId');
+      spyOn(component.rulesTabService, 'setCondComparisonFields');
+
+      component.tabSelect({ detail: { name: 'Rules' } });
+
+      expect(stage).toHaveBeenCalledWith(jasmine.objectContaining({ WorkID: 55, Type: 'Process', Origin: 'Focus' }));
+      expect(dbFields).toHaveBeenCalledWith(jasmine.objectContaining({ Type: 'Process' }));
+      expect(component.rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(55);
+      expect(component.rulesTabService.setCondComparisonFields).toHaveBeenCalled();
+    });
+
+    it('should not stage the condition-field domain before the work-copy WorkID is known', () => {
+      component.fieldTabService.workId = 0;
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(0));
+
+      component.tabSelect({ detail: { name: 'Rules' } });
+
+      expect(stage).not.toHaveBeenCalled();
+    });
   });
 
   // ====== showAddRow ======
@@ -4923,6 +4950,18 @@ describe('FormDefinitionComponent', () => {
       expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(77);
       expect(fieldTabService.workId).toBe(77);
       expect(component['newFocusDefnCondDictSeeded']).toBeTrue();
+    });
+
+    it('should stage the new definition condition dictionary and DB fields once its WorkID arrives', () => {
+      spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 77 } as FocusCriteriaDefn) as any);
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(77));
+      const dbFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}) as any);
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}) as any);
+
+      component.applyChange();
+
+      expect(stage).toHaveBeenCalledWith(jasmine.objectContaining({ WorkID: 77, Type: 'Patient' }));
+      expect(dbFields).toHaveBeenCalledWith(jasmine.objectContaining({ Type: 'Patient' }));
     });
 
     it('should not throw when getUserFormDefnNew errors', () => {
