@@ -57,6 +57,8 @@ export class ManualIndicatorDialogComponent {
   readonly displayWhere = input<SmarTrackDisplayWhere>(SmarTrackDisplayWhere.After);
   readonly saving = input(false);
   readonly errors = input<ManualIndicatorErrors>({});
+  /** Delete is only offered for a saved indicator; a new one shows it disabled, as the other types do. */
+  readonly canDelete = input(false);
   /** Focus trigger for `[(appSelectFirstInvalid)]`. */
   readonly focusInvalid = model(false);
 
@@ -68,6 +70,8 @@ export class ManualIndicatorDialogComponent {
   readonly restrictionRemoved = output<number>();
   readonly cancelled = output<void>();
   readonly saved = output<void>();
+  readonly help = output<void>();
+  readonly deleted = output<void>();
 
   /** Before first, as the UX prototype lists them. */
   protected readonly displayWhereOptions: ISymplRadioGroupOption[] = [
@@ -111,6 +115,13 @@ export class ManualIndicatorDialogComponent {
     this.restrictionAdded.emit(term);
     // Deferred: the lookup is still inside its own value setter while it emits `changed`.
     queueMicrotask(() => this.restrictionPicker.setValue(null));
+  }
+
+  /** A disabled Alloy button can still raise `click`; Delete only reports intent when it is offered. */
+  protected onDelete(): void {
+    if (this.canDelete() && !this.readOnly()) {
+      this.deleted.emit();
+    }
   }
 
   protected onBackdropMouseDown(event: MouseEvent): void {

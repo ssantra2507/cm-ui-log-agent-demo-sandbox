@@ -73,6 +73,21 @@
     }
   }
 
+  // Help | Delete — same divider and critical colour as the editor's header tools (`.idd-tool-divider`).
+  .manual-indicator-tools {
+    gap: 0.25rem;
+  }
+
+  .manual-indicator-tool-divider {
+    width: 0.063rem;
+    height: 1.25rem;
+    background-color: var(--alloy-alias-color-border-subtle);
+  }
+
+  .manual-indicator-tool--critical:not([disabled]) {
+    color: var(--alloy-alias-color-status-critical-default);
+  }
+
   .manual-indicator-body {
     overflow-y: auto;
   }

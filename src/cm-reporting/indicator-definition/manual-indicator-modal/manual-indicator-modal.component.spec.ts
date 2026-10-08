@@ -17,6 +17,7 @@ import {
   SmarTrackRuleType,
   SPCGoodDirection,
 } from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -55,6 +56,7 @@ describe('ManualIndicatorModalComponent', () => {
   let toastService: { successToast: jasmine.Spy; genericToast: jasmine.Spy };
   let accessLogService: { setAccessLogAction: jasmine.Spy; addAuditLog: jasmine.Spy };
   let authenticationService: { isUserLoggedIn: jasmine.Spy };
+  let helpService: { loadHelpDocument: jasmine.Spy };
 
   const call = <T = unknown>(name: string, ...args: unknown[]): T =>
     (component as unknown as Record<string, (...a: unknown[]) => T>)[name](...args);
@@ -128,6 +130,7 @@ describe('ManualIndicatorModalComponent', () => {
       addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
     };
     authenticationService = { isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true) };
+    helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
 
     await TestBed.configureTestingModule({
       imports: [ManualIndicatorModalComponent],
@@ -138,6 +141,7 @@ describe('ManualIndicatorModalComponent', () => {
         { provide: ToastNotificationService, useValue: toastService },
         { provide: AccessLogService, useValue: accessLogService },
         { provide: AuthenticationService, useValue: authenticationService },
+        { provide: HelpService, useValue: helpService },
       ],
     })
       // The dialog is covered by its own spec; here it is an unknown element.
@@ -175,6 +179,20 @@ describe('ManualIndicatorModalComponent', () => {
       expect(component['focusInvalid']()).toBeFalse();
       expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.After);
       expect(component['form'].dirty).toBeFalse();
+    });
+
+    it('should offer Delete disabled, as a new indicator cannot be deleted', () => {
+      expect(component['canDelete']).toBeFalse();
+    });
+
+    it('should open the Indicator Definition help topic', () => {
+      call('onHelp');
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('SmarTrackReporting_IndicatorRuleDefn');
+    });
+
+    it('should open help when the dialog asks for it', () => {
+      fixture.nativeElement.querySelector('cm-manual-indicator-dialog').dispatchEvent(new CustomEvent('help'));
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('SmarTrackReporting_IndicatorRuleDefn');
     });
 
     it('should render the dialog element', () => {

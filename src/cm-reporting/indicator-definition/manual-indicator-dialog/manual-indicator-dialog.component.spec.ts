@@ -105,6 +105,7 @@ describe('ManualIndicatorDialogComponent', () => {
       expect(component.saving()).toBeFalse();
       expect(component.errors()).toEqual({});
       expect(component.focusInvalid()).toBeFalse();
+      expect(component.canDelete()).toBeFalse();
     });
 
     it('should list Before then After as display-order options', () => {
@@ -362,6 +363,46 @@ describe('ManualIndicatorDialogComponent', () => {
       component.saved.subscribe(() => saved++);
       el('indicator-definition-manual-save').dispatchEvent(new Event('click'));
       expect(saved).toBe(1);
+    });
+
+    describe('Help and Delete', () => {
+      it('should emit help from the Help button', () => {
+        fixture.detectChanges();
+        let help = 0;
+        component.help.subscribe(() => help++);
+        el('indicator-definition-manual-help').dispatchEvent(new Event('click'));
+        expect(help).toBe(1);
+      });
+
+      it('should show Delete disabled on create, and not emit', () => {
+        fixture.detectChanges();
+        let deleted = 0;
+        component.deleted.subscribe(() => deleted++);
+        expect(el('indicator-definition-manual-delete').hasAttribute('disabled')).toBeTrue();
+        el('indicator-definition-manual-delete').dispatchEvent(new Event('click'));
+        expect(deleted).toBe(0);
+      });
+
+      it('should enable Delete and emit when it is offered', () => {
+        fixture.componentRef.setInput('canDelete', true);
+        fixture.detectChanges();
+        let deleted = 0;
+        component.deleted.subscribe(() => deleted++);
+        expect(el('indicator-definition-manual-delete').hasAttribute('disabled')).toBeFalse();
+        el('indicator-definition-manual-delete').dispatchEvent(new Event('click'));
+        expect(deleted).toBe(1);
+      });
+
+      it('should keep Delete disabled when read-only, even if offered', () => {
+        fixture.componentRef.setInput('canDelete', true);
+        fixture.componentRef.setInput('readOnly', true);
+        fixture.detectChanges();
+        let deleted = 0;
+        component.deleted.subscribe(() => deleted++);
+        expect(el('indicator-definition-manual-delete').hasAttribute('disabled')).toBeTrue();
+        el('indicator-definition-manual-delete').dispatchEvent(new Event('click'));
+        expect(deleted).toBe(0);
+      });
     });
 
     it('should hide Save when read-only', () => {

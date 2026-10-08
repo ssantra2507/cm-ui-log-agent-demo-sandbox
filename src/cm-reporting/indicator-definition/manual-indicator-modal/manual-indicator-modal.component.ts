@@ -37,6 +37,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
@@ -83,6 +84,10 @@ export class ManualIndicatorModalComponent implements OnInit {
 
   protected readonly title = `New ${indicatorTypeLabel(SmarTrackRuleType.ManualIndicator)} Indicator`;
   protected readonly typeLabel = indicatorTypeLabel(SmarTrackRuleType.ManualIndicator);
+  /** The Indicator Definition help topic, as the other indicator types open it. */
+  protected readonly helpKey = 'SmarTrackReporting_IndicatorRuleDefn';
+  /** This modal only creates (OID 0), so Delete is shown disabled — as the other types do on create. */
+  protected readonly canDelete = false;
   protected readonly restrictions = signal<SmarTrackRulesIndicatorRestrictions[]>([]);
   protected readonly displayWhere = signal<SmarTrackDisplayWhere>(SmarTrackDisplayWhere.After);
   protected readonly saving = signal(false);
@@ -98,6 +103,7 @@ export class ManualIndicatorModalComponent implements OnInit {
   private readonly authenticationService = inject(AuthenticationService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly helpService = inject(HelpService);
 
   protected readonly checks = new IndicatorHeaderChecks({
     header: () => this.headerForm,
@@ -204,6 +210,10 @@ export class ManualIndicatorModalComponent implements OnInit {
 
   private runCheck(check: Observable<boolean>): void {
     check.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cd.markForCheck());
+  }
+
+  protected onHelp(): void {
+    this.helpService.loadHelpDocument(this.helpKey);
   }
 
   protected onDisplayWhereChange(value: SmarTrackDisplayWhere): void {

@@ -24,6 +24,27 @@
       ></sympl-icon>
     </div>
 
+    <!-- Help | Delete, as the other indicator types show them -->
+    <div class="manual-indicator-tools d-flex align-items-center justify-content-end px-4 pt-2">
+      <sympl-tertiary-button
+        type="button"
+        text="Help"
+        icon="si-help-circle"
+        data-testid="indicator-definition-manual-help"
+        (click)="help.emit()"
+      ></sympl-tertiary-button>
+      <span class="manual-indicator-tool-divider"></span>
+      <sympl-tertiary-button
+        type="button"
+        text="Delete"
+        icon="si-trash"
+        class="manual-indicator-tool--critical"
+        [attr.disabled]="canDelete() && !readOnly() ? null : true"
+        data-testid="indicator-definition-manual-delete"
+        (click)="onDelete()"
+      ></sympl-tertiary-button>
+    </div>
+
     <div class="manual-indicator-body flex-grow-1 px-4 py-3 d-flex flex-column gap-3">
       <!-- Indicator name + Type, then Code + Indicator title -->
       <div class="row g-3" formGroupName="Header">
@@ -136,7 +157,7 @@
                   [text]="row.IndicatorRestrictions?.Name"
                   [attr.disabled]="readOnly() ? true : null"
                   [attr.data-testid]="'indicator-definition-restriction-chip-' + i"
-                  (dismiss)="row.IndicatorRestrictions?.OID != null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
+                  (dismiss)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
                 ></sympl-chip>
               }
             </div>
