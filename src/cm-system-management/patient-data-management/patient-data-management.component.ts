@@ -345,9 +345,6 @@ export class PatientDataManagementComponent
    */
   readonly suspectDuplicatePendingCount = signal(0);
 
-  /** True when Clear All Requests / Process Requests have anything to act on. */
-  readonly hasSuspectDuplicateRequests = computed(() => this.suspectDuplicatePendingCount() > 0);
-
   /**
    * The Suspected Duplicate footer's three labels — legacy's `btnCancel` / `btnClear` / `btnDoReqs`.
    *
