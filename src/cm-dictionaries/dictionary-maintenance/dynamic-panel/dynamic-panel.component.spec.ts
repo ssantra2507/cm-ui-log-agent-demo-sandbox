@@ -907,6 +907,111 @@ describe('DynamicPanelComponent', () => {
     });
   });
 
+  describe('onMultiLookupChanged', () => {
+    const versionedDictField = createMockRenderField({
+      key: 'VersionedDictionaries',
+      structuredKey: 'VersionedDictionaries',
+      kind: 'lookupmulti',
+    });
+    const versionField = createMockRenderField({
+      key: 'VersionItems',
+      kind: 'grid',
+      structuredKey: 'VersionItems',
+      gridExpandable: true,
+      gridItemKeys: [{ key: 'Version', isTerm: true } as any, { key: 'Dictionary', isTerm: true } as any],
+    });
+    const versionRow = (dictionary: unknown, version: string) =>
+      new UntypedFormGroup({
+        Version: new UntypedFormControl({ OID: version, Name: version }),
+        Dictionary: new UntypedFormControl(dictionary),
+      });
+    let dictArray: UntypedFormArray;
+    let itemsArray: UntypedFormArray;
+
+    const setUp = (dictionaries: unknown[], rows: UntypedFormGroup[], fields = [versionField, versionedDictField]) => {
+      dictArray = new UntypedFormArray(
+        dictionaries.map((value) => new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(value) }))
+      );
+      itemsArray = new UntypedFormArray(rows);
+      component.theForm = new UntypedFormGroup({ VersionItems: itemsArray, VersionedDictionaries: dictArray });
+      fixture.componentRef.setInput('renderFields', fields);
+    };
+    const versionNames = (): string[] => itemsArray.controls.map((row) => row.get('Version')?.value?.Name);
+
+    it('should remove the Version Items of a dictionary no longer in the Versioned Dictionary list', () => {
+      setUp(
+        [{ OID: 1, Name: 'DRG' }, { OID: 2, Name: 'APC' }],
+        [versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 2 }, 'a1'), versionRow({ OID: 1 }, 'v2')]
+      );
+      dictArray.removeAt(0);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['a1']);
+      expect(itemsArray.dirty).toBe(true);
+    });
+
+    it('should remove every Version Item when the only dictionary is cleared', () => {
+      setUp([{ OID: 1, Name: 'DRG' }], [versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 1 }, 'v2')]);
+      dictArray.at(0).get('VersionedDictionaries')?.setValue('');
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(itemsArray.length).toBe(0);
+    });
+
+    it('should match a freshly picked string OID against a loaded numeric one', () => {
+      setUp([{ OID: '1', Name: 'DRG' }], [versionRow({ OID: 1 }, 'v1')]);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['v1']);
+      expect(itemsArray.dirty).toBe(false);
+    });
+
+    it('should leave rows with no Dictionary alone', () => {
+      setUp([], [versionRow(null, 'v1'), versionRow({ OID: '' }, 'v2')]);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['v1', 'v2']);
+    });
+
+    it('should keep expanded row indices in step with the removed rows', () => {
+      setUp([{ OID: 2, Name: 'APC' }], [versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 2 }, 'a1')]);
+      component.toggleGridRow(versionField, 1);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(component.expandedGridIndices(versionField)).toEqual([0]);
+    });
+
+    it('should ignore changes from any other lookupmulti field', () => {
+      setUp([], [versionRow({ OID: 1 }, 'v1')]);
+
+      component.onMultiLookupChanged(createMockRenderField({ key: 'Region', kind: 'lookupmulti', structuredKey: 'Region' }));
+
+      expect(itemsArray.length).toBe(1);
+    });
+
+    it('should keep every Version Item when the Versioned Dictionary FormArray is missing', () => {
+      itemsArray = new UntypedFormArray([versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 2 }, 'a1')]);
+      component.theForm = new UntypedFormGroup({ VersionItems: itemsArray });
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['v1', 'a1']);
+    });
+
+    it('should do nothing when the screen has no Version Items grid', () => {
+      setUp([], [versionRow({ OID: 1 }, 'v1')], [versionedDictField]);
+
+      expect(() => component.onMultiLookupChanged(versionedDictField)).not.toThrow();
+      expect(itemsArray.length).toBe(1);
+    });
+  });
+
   describe('rowErrors', () => {
     it('should return error message for dateRangeInvalid', () => {
       const row = new UntypedFormGroup({});

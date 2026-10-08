@@ -136,6 +136,7 @@
               [fieldLabelText]="renderField.field?.Label"
               [disabled]="isInquiry || renderField.field?.ReadOnly"
               [loadfromform]="true"
+              (changed)="onMultiLookupChanged(renderField)"
             ></cm-dictionarymultr>
           </div>
           @if (multiRowError(renderField)) {

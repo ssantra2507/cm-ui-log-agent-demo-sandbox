@@ -665,6 +665,47 @@ export class DynamicPanelComponent {
   }
 
   /**
+   * onMultiLookupChanged — Payer's Version Items are children of their Versioned Dictionary (the hidden
+   * `Dictionary` cell on each row), so once a dictionary is no longer in the Versioned Dictionary list
+   * (removed, cut, cleared, or swapped for another) its version rows are removed too rather than left
+   * orphaned and saved again. Read from both **live** FormArrays; OIDs compared as strings because a
+   * freshly picked term carries a string OID and a loaded one a number (see `normalizeTermRef`).
+   */
+  onMultiLookupChanged(renderField: DictMaintRenderField): void {
+    if (renderField.structuredKey !== 'VersionedDictionaries') {
+      return;
+    }
+    const itemsField = this.renderFields().find((rf) => rf.structuredKey === 'VersionItems');
+    const itemsArray = itemsField ? this.arrayFor(itemsField) : null;
+    // No live Versioned Dictionary array means nothing to compare against — not "every dictionary was
+    // removed" — so bail rather than let an empty `liveOids` wipe every version item.
+    const versionedArray = this.arrayFor(renderField);
+    if (!itemsField || !itemsArray || !versionedArray) {
+      return;
+    }
+    const hasOid = (oid: unknown): boolean => oid != null && oid !== '';
+    // Rows are keyed by the field's own control key — `prepareMultiValue`'s `valueKey` is
+    // `renderField.key`, and `cm-dictionarymultr` reads its key from that same template.
+    const liveOids = new Set(
+      ((versionedArray.value as Record<string, unknown>[] | undefined) ?? [])
+        .map((row) => (row?.[renderField.key] as { OID?: unknown } | null)?.OID)
+        .filter(hasOid)
+        .map(String)
+    );
+    let removed = false;
+    for (let i = itemsArray.length - 1; i >= 0; i--) {
+      const oid = (this.gridCellControl(itemsArray.at(i), 'Dictionary')?.value as { OID?: unknown } | null)?.OID;
+      if (hasOid(oid) && !liveOids.has(String(oid))) {
+        this.removeGridRow(itemsField, i);
+        removed = true;
+      }
+    }
+    if (removed) {
+      this.cdr.markForCheck();
+    }
+  }
+
+  /**
    * Which of a `gridExpandable` field's own rows are currently open — presentation-only state, not part
    * of the form: `sympl-accordion`'s `expandedIndex` is the one thing the row-level markup below can't
    * derive from the form value itself.
