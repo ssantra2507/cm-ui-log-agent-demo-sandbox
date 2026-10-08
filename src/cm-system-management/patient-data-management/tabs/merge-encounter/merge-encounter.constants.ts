@@ -75,15 +75,29 @@ export const PATIENT_FORMS_OPEN_MESSAGE =
 /**
  * D-12 — the Patient-Explorer-open gate.
  *
- * Legacy asks *"Navigator is open for this patient.  Would you like to close it and proceed with the
- * merge?"* and closes the form on the user's behalf (`NavigatorOpenForPatient`, ~:1604-1633). The target
- * **refuses without auto-closing**: a web pill can hold unsaved edits that an automatic close would
- * discard, and this tab has no way to know. So the user is told which pill to close and asked to do it.
+ * Legacy asks *"You cannot merge encounters while the Patient Explorer window for Patient: `<name>` is
+ * open.\nWould you like to close it and proceed with the merge?"* as a **Yes/No**, and on Yes closes the
+ * form on the user's behalf (`SystemManager/PatEncMerge.vb` `NavigatorOpenForPatient`, :1616-1618). This
+ * string reproduces that prompt verbatim, and `MergeEncounterTabComponent.checkExplorerOpen` reproduces
+ * the Yes/No close-and-proceed behaviour.
  *
- * `{pill}` is substituted with the offending pill's title at render time.
+ * **Kept character-for-character in step with Merge Patient's `EXPLORER_OPEN_MESSAGE`**
+ * (`../merge-patient/merge-patient.constants.ts`), which differs only in the noun legacy itself varies —
+ * "merge patients" there, "merge encounters" here (`PatEncMerge.vb:1616` vs. the patient-side prompt).
+ * The two tabs are the two halves of one legacy form and a user moves straight between them, so a
+ * divergence in wording or in button set reads as a bug. If one changes, change both.
+ *
+ * ⚠ This previously refused without offering to close, on the reasoning that a web pill can hold unsaved
+ * edits an auto-close would discard. That diverged from both legacy and Merge Patient on three axes at
+ * once — wording, substitution (pill title vs. patient name) and button set (Close vs. Yes/No) — and was
+ * corrected to match. The unsaved-edits concern is real but is the *pill's* to own: `removeItem` is the
+ * same soft-close the footer's own "×" performs, so it goes through whatever guard that path already has.
+ *
+ * `{name}` is substituted with the patient's name at render time — **not** the pill title.
  */
 export const EXPLORER_OPEN_MESSAGE =
-  'Patient Explorer is open for this patient ({pill}). Close it before merging, then try again.';
+  'You cannot merge encounters while the Patient Explorer window for Patient: {name} is open. Would you ' +
+  'like to close it and proceed with the merge?';
 
 /**
  * D-13 — the post-merge reconciliation notice (product Scenario 5).
