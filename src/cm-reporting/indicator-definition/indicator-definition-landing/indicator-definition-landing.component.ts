@@ -6,10 +6,10 @@ import { MidasFunctions, SmarTrackRuleType } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
 import { PillEntity } from 'src/cm-model/core';
+import { INDICATOR_CREATE_TYPES } from 'src/cm-model/indicator-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
-import { INDICATOR_CREATE_TYPES } from '../indicator-definition.model';
 
 /**
  * Indicator Definition (STDF) landing — 15.10a.

@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
-import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
+import { IndicatorDefinitionSidebarAction, IndicatorDefinitionSidebarDetails } from 'src/cm-model/indicator-definition';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 import { AssignmentFieldOption } from 'src/cm-model/staff-assign-method';
 
@@ -246,43 +246,6 @@ export interface RescheduleReviewSaveRequest {
   reschReason: DictTerm | null;
   comments: string;
 }
-
-export interface IndicatorSettingsSidebarDetails {
-  form: UntypedFormGroup;
-  functionCode: string;
-  readOnly: boolean;
-  showErrors: boolean;
-  showAccessFunction: boolean;
-  showReferenceDate: boolean;
-  showCrosstab: boolean;
-  showProvider: boolean;
-  showDisplay: boolean;
-  defaultFunctionFilter: string;
-  referenceDateRequired: boolean;
-  referenceDateReadOnly: boolean;
-  referenceDateRequiredMessage: string;
-  displayWhereOptions: ISymplRadioGroupOption[];
-  displayWhere: string;
-  restrictions: string[];
-  canEditRestrictions: boolean;
-}
-
-export interface IndicatorSummarySection {
-  heading: string;
-  lines: string[];
-  emptyText: string;
-}
-
-export type IndicatorDefinitionSidebarDetails =
-  | { view: 'settings'; title: string; settings: IndicatorSettingsSidebarDetails }
-  | { view: 'summary'; title: string; sections: IndicatorSummarySection[]; dividedAfter: number };
-
-export type IndicatorDefinitionSidebarAction =
-  | { type: 'apply' }
-  | { type: 'cancel' }
-  | { type: 'close' }
-  | { type: 'restrictions' }
-  | { type: 'displayWhere'; value: string };
 
 /** Selected item from sidebar (crosstab or provider) */
 export interface SelectedSidebarItem {

@@ -63,10 +63,18 @@ import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
+  INDICATOR_CREATE_TYPES,
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
+  IndicatorDefinitionStorageEntity,
+  IndicatorGridRow,
+  IndicatorSaveChange,
+  IndicatorSettingsDraft,
   IndicatorSettingsSidebarDetails,
-} from 'src/cm-services/app/sidebar-comments.service';
+  IndicatorStoredFormValue,
+  indicatorTypeLabel,
+  NEW_INDICATOR_SEGMENT,
+} from 'src/cm-model/indicator-definition';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -80,12 +88,6 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import {
-  INDICATOR_CREATE_TYPES,
-  IndicatorDefinitionStorageEntity,
-  indicatorTypeLabel,
-  NEW_INDICATOR_SEGMENT,
-} from '../indicator-definition.model';
 import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
@@ -154,13 +156,6 @@ const SETTINGS_CONTROLS = [
   'DefaultFunction', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable', 'DisplaySymbol',
   'DisplaySymbolWhere',
 ];
-
-interface SettingsDraft {
-  values: Record<string, unknown>;
-  pristine: string[];
-  displayWhere: SmarTrackDisplayWhere;
-  restrictions: SmarTrackRulesIndicatorRestrictions[];
-}
 
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
@@ -305,7 +300,7 @@ export class IndicatorDefinitionEditorComponent
   protected headerSubmitted = false;
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
-  private settingsDraft: SettingsDraft | null = null;
+  private settingsDraft: IndicatorSettingsDraft | null = null;
   private sidebarShown = false;
 
   private oid = 0;
@@ -1033,7 +1028,7 @@ export class IndicatorDefinitionEditorComponent
     }
   }
 
-  private rebuildGrid(array: UntypedFormArray, rows: { op?: string; term?: DictTerm }[]): void {
+  private rebuildGrid(array: UntypedFormArray, rows: Partial<IndicatorGridRow>[]): void {
     array.clear({ emitEvent: false });
     rows.forEach((row) => array.push(this.newGridRow(row.op, toTerm(row.term)), { emitEvent: false }));
   }
@@ -1280,7 +1275,7 @@ export class IndicatorDefinitionEditorComponent
   }
 
   private rateSummary(array: UntypedFormArray): string[] {
-    return (array?.getRawValue() as { op: string; term: DictTerm }[])
+    return (array?.getRawValue() as IndicatorGridRow[])
       .filter((row) => hasTerm(row.term))
       .map((row, index) => `${index === 0 ? '' : `${row.op || '+'} `}${row.term.Name ?? ''}`);
   }
@@ -1545,9 +1540,9 @@ export class IndicatorDefinitionEditorComponent
   }
 
   /** Which kind of edit this save carries. A new record, or any body field besides Active, is significant. */
-  private saveChange = { significant: true, activeChanged: false };
+  private saveChange: IndicatorSaveChange = { significant: true, activeChanged: false };
 
-  private readSaveChange(): { significant: boolean; activeChanged: boolean } {
+  private readSaveChange(): IndicatorSaveChange {
     const controls = this.bodyForm.controls;
     const activeChanged = !!controls.Active?.dirty;
     const significant =
@@ -1641,8 +1636,8 @@ export class IndicatorDefinitionEditorComponent
     }
 
     if (type === SmarTrackRuleType.Rate) {
-      const rows = (array: UntypedFormArray): { op: string; term: DictTerm }[] =>
-        (array.getRawValue() as { op: string; term: DictTerm }[])
+      const rows = (array: UntypedFormArray): IndicatorGridRow[] =>
+        (array.getRawValue() as IndicatorGridRow[])
           .filter((r) => hasTerm(r.term))
           .map((r) => ({ op: `${r.op ?? ''}`.trim() || '+', term: toTerm(r.term) }));
       const numerator = rows(this.numeratorRows);
@@ -1799,15 +1794,15 @@ export class IndicatorDefinitionEditorComponent
       this.savedName.set(stored.baseRecord?.Name ?? '');
     }
 
-    const value = (stored.formValue ?? {}) as { Header?: Record<string, unknown>; Body?: Record<string, unknown> };
+    const value = (stored.formValue ?? {}) as IndicatorStoredFormValue;
     const body = (value.Body ?? {}) as Record<string, unknown>;
     this.patching = true;
     try {
       this.baseRecord = { ...(stored.baseRecord ?? {}) };
       this.monitor.set((body.MonitorType as SmarTrackMonitorType) ?? null);
       this.displayWhere.set((body.DisplaySymbolWhere as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After);
-      this.rebuildGrid(this.numeratorRows, (body.Numerator as { op: string; term: DictTerm }[]) ?? []);
-      this.rebuildGrid(this.denominatorRows, (body.Denominator as { op: string; term: DictTerm }[]) ?? []);
+      this.rebuildGrid(this.numeratorRows, (body.Numerator as IndicatorGridRow[]) ?? []);
+      this.rebuildGrid(this.denominatorRows, (body.Denominator as IndicatorGridRow[]) ?? []);
       this.headerForm.patchValue(value.Header ?? {}, { emitEvent: false });
       const rest = { ...body };
       delete rest.Numerator;

@@ -8,8 +8,8 @@ import {
   IndicatorDefinitionSidebarDetails,
   IndicatorSettingsSidebarDetails,
   IndicatorSummarySection,
-  SidebarCommentsService,
-} from 'src/cm-services/app/sidebar-comments.service';
+} from 'src/cm-model/indicator-definition';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { SubSink } from 'subsink';
 
 @Component({
