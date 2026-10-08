@@ -130,8 +130,8 @@ const applyFacilityCascade = (renderFields: DictMaintRenderField[]): void => {
  *
  * It **mutates** the BaseFields behind `renderFields` (Mandatory / ReadOnly / Values) and the render
  * descriptors' option lists, so it has to complete before the form is built — a validator added after
- * the control exists is not in the control's initial validity state. Two branches read a site
- * parameter, which is why this returns an Observable even though most of them are synchronous.
+ * the control exists is not in the control's initial validity state. Several branches read a site
+ * parameter, which is why this returns an Observable even though some of them are synchronous.
  *
  * Not carried over, deliberately:
  *  - `CredCommitteeDept_66`'s group box around dynamic fields 2..5 — presentation only, and the
@@ -154,7 +154,20 @@ export const applyDictionaryCascades = (
   switch (dictionary) {
     case Dictionary.Facility501:
       applyFacilityCascade(fields);
-      return of(null);
+      // Legacy FacilityMaintenance.vb: `If SiteParameterGet("SSO - BASE URL").Trim = String.Empty Then
+      // chkMidasLive.Visible = False` — the Midas Live checkbox (a synthesized, structuredKey-only
+      // field; see DICT_MISSING_FIELD_MAP.Facility_501) only appears once SSO is actually configured.
+      return coreService.getSiteParameter('SSO - BASE URL').pipe(
+        map((parameter) => {
+          if (!parameter?.trim()) {
+            const midasLive = fields.find((f) => f.structuredKey === 'MidasLive');
+            if (midasLive) {
+              midasLive.hidden = true;
+            }
+          }
+          return null as void;
+        })
+      );
 
     case Dictionary.Payer31:
       return coreService.getSiteParameter('DE ENTER PAYOR FACILITY?').pipe(
