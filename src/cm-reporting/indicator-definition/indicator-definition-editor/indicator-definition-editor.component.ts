@@ -126,7 +126,6 @@ const TYPE_FIELDS: Record<string, readonly string[]> = {
     'CopyFrom', 'Numerator', 'Denominator', 'TargetValue', 'Factor', 'DecimalPlc', 'DefaultFunction',
     'DisplaySymbol', 'DisplaySymbolWhere',
   ],
-  [SmarTrackRuleType.ManualIndicator]: ['DisplaySymbol', 'DisplaySymbolWhere'],
 };
 
 /** Copy From's `SmarTrackDefnFilter` parameter per rule type (legacy `dicCopyFrom.FilterParameter`). */
@@ -182,8 +181,9 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
   hasTerm(term) ? { OID: term.OID, Name: term.Name ?? '', Code: term.Code ?? '' } : null;
 
 /**
- * SmarTrack → Indicator Definition (`STDF`) — the **create** editor for Count / Sum / Rate / Days At Risk /
- * Manual Entry indicators. Legacy: `SmarTrackReporting/IndicatorRuleDefn.vb`.
+ * SmarTrack → Indicator Definition (`STDF`) — the **create** editor for Count / Sum / Rate / Days At Risk
+ * indicators. Legacy: `SmarTrackReporting/IndicatorRuleDefn.vb`. Manual Entry is not edited here: it is a
+ * modal over the landing pill (`ManualIndicatorModalComponent`).
  *
  * ### Shape
  * One reactive form: a `Header` group (Name / Code / Title — legacy's top strip) and a `Body` group holding
@@ -303,7 +303,6 @@ export class IndicatorDefinitionEditorComponent
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
   private settingsDraft: SettingsDraft | null = null;
-
 
   private oid = 0;
   private isNewRecord = true;
@@ -531,6 +530,11 @@ export class IndicatorDefinitionEditorComponent
     this.theData = { OID: this.oid };
     this.theForm = this.getReactiveForm();
     this.bodyForm.disable({ emitEvent: false });
+    if (requestedType === SmarTrackRuleType.ManualIndicator) {
+      // Manual Entry is a modal over the landing pill, not an editor pill.
+      void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+      return;
+    }
 
     const restored = this.initializePageTracking();
     if (restored) {
@@ -848,7 +852,10 @@ export class IndicatorDefinitionEditorComponent
   }
 
   protected onDisplayWhereChange(event: Event): void {
-    const value = ((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After;
+    this.setDisplayWhere(((event as CustomEvent<string>)?.detail as SmarTrackDisplayWhere) ?? SmarTrackDisplayWhere.After);
+  }
+
+  protected setDisplayWhere(value: SmarTrackDisplayWhere): void {
     this.displayWhere.set(value);
     this.body('DisplaySymbolWhere').setValue(value);
     this.body('DisplaySymbolWhere').markAsDirty();
