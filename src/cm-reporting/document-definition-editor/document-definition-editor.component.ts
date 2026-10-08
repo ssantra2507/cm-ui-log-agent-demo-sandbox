@@ -131,6 +131,7 @@ import {
   ReportDefinitionEditorService,
   SurfacedReportFields,
 } from '../report-definition-editor/services/report-definition-editor.service';
+import { RuntimeCriteriaModalComponent } from '../report-definition-editor/components/runtime-criteria-modal/runtime-criteria-modal.component';
 import { RichEditHostComponent } from './components/rich-edit-host/rich-edit-host.component';
 import { EditorStripComponent } from './components/editor-strip/editor-strip.component';
 import { DisplayFieldsModalComponent } from './components/display-fields-modal/display-fields-modal.component';
@@ -1880,10 +1881,12 @@ export class DocumentDefinitionEditorComponent
    * or the record selection instead. Resolves `undefined` when legacy asks nothing — no function link, a first function with
    * no code (`:7956-7957`) or a Seeker letter (`:8098`, `IsSeekerFunction` `:5701-5712`) — the choice on OK, or null on
    * Close (legacy then abandons the generate). Every linked function is offered, migrated to this client or not.
+   * With no episodes dialog the document still runs on its record selection, so its "Ask when running" criteria are
+   * prompted instead (`askRuntimeCriteria`).
    */
   private askDocumentEpisodes(): Promise<DocumentEpisodesChoice | null | undefined> {
     if (!documentNeedsEpisodes(this.functions())) {
-      return Promise.resolve(undefined);
+      return this.askRuntimeCriteria();
     }
     const functionList = this.functions()
       .filter((f) => !!f.FunctionCode)
@@ -1904,6 +1907,36 @@ export class DocumentDefinitionEditorComponent
         )
       );
       ref.content?.confirmed?.pipe(take(1)).subscribe((value: DocumentEpisodesChoice) => (chosen = value));
+      ref.onHidden?.pipe(take(1)).subscribe(() => resolve(chosen));
+    });
+  }
+
+  /**
+   * Legacy `Report_ReporTrack.CheckReport()` (`Report_ReporTrack.vb:2318-2375`), which `ReportRun.Compile` (`ReporTrack.vb:8171`)
+   * runs for every document output: the "Selection Criteria - <name>" prompt for the "Ask when running" criteria, through
+   * the Report Definition editor's run-time prompt. Only reached without an episodes dialog — chosen episodes replace the
+   * criteria (`:8168-8169`), and a ticked "Use Record Selection Parameters" prompts inside that dialog. Resolves `undefined`
+   * when nothing is asked, the answers as a record-selection choice on Run, or null on Cancel (the generate is abandoned).
+   */
+  private askRuntimeCriteria(): Promise<DocumentEpisodesChoice | null | undefined> {
+    const parameters = this.parameters();
+    if (!parameters.some((p) => p?.PromptForValues)) {
+      return Promise.resolve(undefined);
+    }
+    const name = this.theData?.FriendlyName || this.theData?.Name || this.documentName();
+    return new Promise((resolve) => {
+      let chosen: DocumentEpisodesChoice | null = null;
+      const ref = this.modalService.show(
+        RuntimeCriteriaModalComponent,
+        Utilities.getModalOptions<RuntimeCriteriaModalComponent>(
+          { name, parameters },
+          'modal-lg modal-dialog-centered dde-runtime-criteria-dialog'
+        )
+      );
+      ref.content?.confirmed?.pipe(take(1)).subscribe(
+        (answers: ReporTrackReportParameter[]) =>
+          (chosen = { functionCode: '', useRecordSelection: true, selectedPatients: [], selectionCriteria: answers })
+      );
       ref.onHidden?.pipe(take(1)).subscribe(() => resolve(chosen));
     });
   }
