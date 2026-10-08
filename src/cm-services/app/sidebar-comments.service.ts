@@ -341,9 +341,9 @@ export class SidebarCommentsService {
   readonly #rescheduleReviewDraft = new Subject<RescheduleReviewSaveRequest>();
   readonly rescheduleReviewDraft$ = this.#rescheduleReviewDraft.asObservable();
 
-  showIndicatorDefinitionSidebar = new BehaviorSubject<boolean>(false);
+  readonly #showIndicatorDefinitionSidebar = new BehaviorSubject<boolean>(false);
 
-  indicatorDefinitionDetails = new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
+  readonly #indicatorDefinitionDetails = new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
 
   readonly #indicatorDefinitionAction = new Subject<IndicatorDefinitionSidebarAction>();
   readonly indicatorDefinitionAction$ = this.#indicatorDefinitionAction.asObservable();
@@ -680,19 +680,19 @@ export class SidebarCommentsService {
   }
 
   getIndicatorDefinitionSidebarStatus(): Observable<boolean> {
-    return this.showIndicatorDefinitionSidebar.asObservable();
+    return this.#showIndicatorDefinitionSidebar.asObservable();
   }
 
   setIndicatorDefinitionSidebarStatus(state: boolean): void {
-    this.showIndicatorDefinitionSidebar.next(state);
+    this.#showIndicatorDefinitionSidebar.next(state);
   }
 
   getIndicatorDefinitionDetails(): Observable<IndicatorDefinitionSidebarDetails | null> {
-    return this.indicatorDefinitionDetails.asObservable();
+    return this.#indicatorDefinitionDetails.asObservable();
   }
 
   setIndicatorDefinitionDetails(details: IndicatorDefinitionSidebarDetails | null): void {
-    this.indicatorDefinitionDetails.next(details);
+    this.#indicatorDefinitionDetails.next(details);
   }
 
   requestIndicatorDefinitionAction(action: IndicatorDefinitionSidebarAction): void {
