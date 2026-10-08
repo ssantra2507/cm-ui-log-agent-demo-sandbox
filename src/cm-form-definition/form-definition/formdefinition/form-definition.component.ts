@@ -96,7 +96,7 @@ import {
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
 import { FormPreviewModalComponent } from '../form-preview-modal/form-preview-modal.component';
-import { RDE_ORIGIN_TO_CODE } from '../../rde-definition-list/rde-definition-list.component';
+import { RDE_ORIGIN_TO_CODE, RDE_TYPE_LABEL } from '../../rde-definition-list/rde-definition-list.component';
 import { IndexDbService } from './service/index-db.service';
 import { FormDefinitionTestIds } from './form-definition.testids';
 /** 3.9 (Q9): the help topic per RDE origin. Employee Health has none. */
@@ -3241,8 +3241,11 @@ export class FormDefinitionComponent
         if (this.functionCode === MidasFunctions.FD) {
           this.toastService?.genericToast(`Focus study ${this.name} deleted`, '', 'success');
         } else if (this.isRDE) {
-          // D-26 (confirmed 2026-09-30).
-          this.toastService?.genericToast(`${this.name} deleted.`, '', 'success');
+          // D-26: "<Type> RDE <name> deleted." — Type is the listing's `Type` column label (D-13).
+          const origin = this.rdeOriginForCode(this.functionCode);
+          const typeLabel = origin ? RDE_TYPE_LABEL[origin] : undefined;
+          const prefix = typeLabel ? `${typeLabel} RDE ` : '';
+          this.toastService?.genericToast(`${prefix}${this.name} deleted.`, '', 'success');
         }
         // `closeDirty`: the record no longer exists, so an edited-but-unsaved form must close the same way
         // a saved one does — without `cancelForm`'s "Unsaved Changes / Save Changes?" prompt, which would
