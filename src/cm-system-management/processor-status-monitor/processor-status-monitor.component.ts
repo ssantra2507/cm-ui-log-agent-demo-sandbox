@@ -3,7 +3,9 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, inject } from '@a
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { Subscription, interval } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { MidasFunctions, ProcStatusDatabase, ProcStatusDrive, ProcStatusProcessor } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -98,13 +100,22 @@ const HELP_DOCUMENT_KEY_TODO = '';
   styleUrls: ['./processor-status-monitor.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, AlloyFormsModule, CmCoreModule, ProcessorsTabComponent, DisksTabComponent, DatabasesTabComponent],
+  imports: [
+    CommonModule,
+    AlloyFormsModule,
+    CmCoreModule,
+    NgxSpinnerModule,
+    ProcessorsTabComponent,
+    DisksTabComponent,
+    DatabasesTabComponent,
+  ],
 })
 export class ProcessorStatusMonitorComponent
   extends OpenComponent<ProcessorStatusMonitorStorageEntity>
   implements OnInit, OnDestroy
 {
   private processorStatusService = inject(ProcessorStatusDataService);
+  private spinner = inject(NgxSpinnerService);
   private authenticationService = inject(AuthenticationService);
 
   title = 'Monitor Processor Status';
@@ -129,6 +140,13 @@ export class ProcessorStatusMonitorComponent
   /** Databases sort state, mirrored to the server on each column click (1-based column, toggling order). */
   private dbSortColumn = 1;
   private dbSortOrder = 0;
+
+  /**
+   * Tracks whether component initialization is complete. Used to suppress the refresh-interval toast
+   * during initialization (when the dropdown emits its change event on programmatic value binding) so
+   * the toast only appears on genuine user interaction.
+   */
+  private isInitialized = false;
 
   /**
    * Held explicitly (not via `subSink`) because the poll must be torn down and rebuilt when the
@@ -231,6 +249,9 @@ export class ProcessorStatusMonitorComponent
         this.cancelForm();
       }
     });
+
+    // Mark initialization complete — suppresses the refresh-interval toast on dropdown initialization
+    this.isInitialized = true;
   }
 
   /** `sympl-tabs` selected-tab handler. Switches the active tab and loads it if not already current. */
@@ -240,7 +261,8 @@ export class ProcessorStatusMonitorComponent
     }
     this.activeTab = tabName;
     this.updateMyFooter({ description: this.activeTab });
-    this.loadActiveTab();
+    // Manual tab switch shows spinner to indicate slow API calls (AB#1766938)
+    this.loadActiveTabInternal(true);
     // Not required for correctness — the poll tick already re-checks activeTab each time — but restarts
     // the phase so a switch back onto Processors gets a fresh full interval rather than an already-aged one.
     this.startPolling();
@@ -252,7 +274,8 @@ export class ProcessorStatusMonitorComponent
 
   /** Page-level Refresh (D-10): reloads whichever tab is currently active, from any tab. */
   onRefresh(): void {
-    this.loadActiveTab();
+    // Manual refresh shows spinner to indicate slow API calls (AB#1766938)
+    this.loadActiveTabInternal(true);
   }
 
   /** Processors-tab Refresh Interval selector change (D-4). Restarts the poll on the new interval. */
@@ -262,14 +285,18 @@ export class ProcessorStatusMonitorComponent
     if (value === null || value === undefined) {
       return;
     }
+
+    const previousValue = this.refreshIntervalSeconds;
     this.refreshIntervalSeconds = value;
     this.startPolling();
 
-    // Toast feedback matching prototype (MonitorProcessorStatusPage.tsx:118-119)
-    const message = value === 0
-      ? 'Auto-refresh disabled.'
-      : `Auto-refresh interval set to ${value}s.`;
-    this.toastService.genericToast(message, '', 'success');
+    // Toast feedback matching prototype (MonitorProcessorStatusPage.tsx:118-119) — only show on user
+    // interaction after initialization, not during component load when the dropdown emits its change
+    // event on programmatic value binding (CF-031).
+    if (this.isInitialized && previousValue !== value) {
+      const message = value === 0 ? 'Auto-refresh disabled.' : `Auto-refresh interval set to ${value}s.`;
+      this.toastService.genericToast(message, '', 'success');
+    }
   }
 
   /** Databases column-click: server-side re-sort (fresh round-trip), mirroring legacy exactly. */
@@ -310,27 +337,60 @@ export class ProcessorStatusMonitorComponent
   }
 
   private loadActiveTab(): void {
+    // Auto-refresh calls this without spinner to avoid disruptive overlay on every poll tick
+    this.loadActiveTabInternal(false);
+  }
+
+  /**
+   * Loads the active tab's data, optionally showing a full-screen spinner.
+   * @param showSpinner - True for manual Refresh button clicks; false for auto-refresh polls.
+   *   Only Disks tab shows spinner (high latency due to IRIS OS call for free space).
+   *   Processors and Databases have quick payloads so no spinner is shown.
+   */
+  private loadActiveTabInternal(showSpinner: boolean): void {
     switch (this.activeTab) {
       case 'Processors':
-        this.dataLoadSub?.unsubscribe();
-        this.dataLoadSub = this.processorStatusService.getProcessors().subscribe((r) => {
-          this.processors = r.Processors ?? [];
-        });
+        this.loadProcessors(showSpinner);
         break;
       case 'Disks':
-        this.dataLoadSub?.unsubscribe();
-        this.dataLoadSub = this.processorStatusService.getDisks().subscribe((r) => {
-          this.disks = r.Drives ?? [];
-        });
+        this.loadDisks(showSpinner);
         break;
       case 'Databases':
-        this.loadDatabases();
+        this.loadDatabases(showSpinner);
         break;
     }
   }
 
-  private loadDatabases(): void {
+  private loadProcessors(showSpinner = false): void {
     this.dataLoadSub?.unsubscribe();
+    // No spinner for Processors — payload is quick
+    this.dataLoadSub = this.processorStatusService.getProcessors().subscribe((r) => {
+      this.processors = r.Processors ?? [];
+    });
+  }
+
+  private loadDisks(showSpinner = false): void {
+    this.dataLoadSub?.unsubscribe();
+    if (showSpinner) {
+      this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' }); // AB#1766938
+    }
+    this.dataLoadSub = this.processorStatusService
+      .getDisks()
+      .pipe(
+        finalize(() => {
+          if (showSpinner) {
+            this.spinner?.hide(); // AB#1766938 - finalize ensures hide() runs on unsubscribe/error/complete
+          }
+        })
+      )
+      .subscribe((r) => {
+        this.disks = r.Drives ?? [];
+      });
+  }
+
+  private loadDatabases(showSpinner = false): void {
+    this.dataLoadSub?.unsubscribe();
+    // No spinner for Databases — payload is quick
     this.dataLoadSub = this.processorStatusService.getDatabases(this.dbSortColumn, this.dbSortOrder).subscribe((r) => {
       this.databases = r.Databases ?? [];
     });
@@ -377,6 +437,8 @@ export class ProcessorStatusMonitorComponent
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.pollSub?.unsubscribe();
     this.dataLoadSub?.unsubscribe();
+    // AB#1766938: Hide spinner if component is destroyed mid-request
+    this.spinner?.hide();
 
     // OpenComponent.ngOnDestroy only unsubscribes subSink — persisting the pill's session-storage
     // state (active tab + interval) is the derived class's job, so it survives navigate-away + reopen.
