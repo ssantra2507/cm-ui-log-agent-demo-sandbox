@@ -215,6 +215,8 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
   /** Last body captured from the iframe (debounced after each change). */
   lastBody: string;
   collectionWarned: boolean;
+  /** Which right-rail panel was open - per-pill state */
+  activePanel?: DocumentRailPanel | null;
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -434,7 +436,6 @@ export class DocumentDefinitionEditorComponent
 
   ngOnInit(): void {
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) || MidasFunctions.RPTRK;
-    const routeName = (this.route.snapshot.paramMap.get('name') ?? '').trim();
 
     // CF-030 — no patient or non-patient context on a system-level definition.
     this.patientService.clearPatient();
@@ -451,8 +452,6 @@ export class DocumentDefinitionEditorComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value: string) => this.onNameChanged(value));
 
-    const fromStorage = this.initializePill(routeName);
-
     // CF-005 — pill X runs the Cancel path.
     this.openItemsService.pillCloseEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
@@ -463,10 +462,48 @@ export class DocumentDefinitionEditorComponent
     // CF-033 part 3 — answer the Favorites star's close request.
     this.sidebarCommentService.scheduleCloseRequest$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.closePanel());
 
+    // Subscribe to route changes to detect pill switches between different documents
+    // Defensive check - route.paramMap may be undefined in test environments
+    if (this.route?.paramMap) {
+      this.route.paramMap
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((params) => {
+          const routeName = (params.get('name') ?? '').trim();
+          this.loadDocumentFromRoute(routeName);
+        });
+    } else {
+      // Fallback for test environment - use snapshot
+      const routeName = (this.route?.snapshot?.paramMap?.get('name') ?? '').trim();
+      this.loadDocumentFromRoute(routeName);
+    }
+  }
+
+  /** Load document based on route - handles both initial load and pill switches */
+  private loadDocumentFromRoute(routeName: string): void {
+    const fromStorage = this.initializePill(routeName);
     const stored = fromStorage ? this.getStoredData() : null;
+    const currentDocumentName = this.theData?.Name ?? '';
+    const storedDocumentName = stored?.report?.Name ?? '';
+    const isDifferentPill = currentDocumentName && storedDocumentName && currentDocumentName !== storedDocumentName;
+
+    // Only close panel if switching to a DIFFERENT pill AND target pill has no saved panel
+    // This prevents flickering when returning to a pill with saved panel state
+    const targetHasPanel = !!stored?.activePanel;
+    if (isDifferentPill && !targetHasPanel) {
+      this.closePanel();
+    }
+
     if (stored?.report) {
-      this.restoreFromStorage(stored);
-      return;
+      // Verify the stored data matches current route to prevent pill state bleed
+      const storedName = stored.report.Name || '';
+      if (storedName.toUpperCase() === routeName.toUpperCase() || (!routeName && !storedName)) {
+        this.restoreFromStorage(stored);
+        return;
+      }
+      // Stored data mismatch - clear panel and load fresh
+      this.closePanel();
+    } else if (!targetHasPanel) {
+      this.closePanel();
     }
 
     this.getSecureComments();
@@ -533,6 +570,7 @@ export class DocumentDefinitionEditorComponent
       documentStyle: this.documentStyle(),
       lastBody: this.lastBody,
       collectionWarned: this.collectionWarned,
+      activePanel: this.activePanel(),
     };
   }
 
@@ -721,7 +759,13 @@ export class DocumentDefinitionEditorComponent
     }
     this.nameValue.set(stored.formValues?.Name ?? '');
     this.refreshDerivedState();
+
+    // Clear data source and formula cache for per-pill isolation
+    this.sourceTrees.set(new Map());
     this.loadSourceTrees();
+    this.formulaLibraryCacheKey = '';
+    this.libraryFormulas.set([]);
+
     if (stored.confirmed) {
       if (stored.lastBody) {
         this.queueBody(stored.lastBody);
@@ -732,6 +776,45 @@ export class DocumentDefinitionEditorComponent
           .subscribe({ next: (body) => this.queueBody(body?.DocxBase64 ?? ''), error: () => undefined });
       }
     }
+
+    // Restore the rail panel for this specific pill - set DIRECTLY to prevent flicker
+    const targetPanel = stored.activePanel ?? null;
+    if (targetPanel) {
+      this.restorePanelDirectly(targetPanel);
+    } else {
+      // No panel should be open
+      this.activePanel.set(null);
+      this.scheduleDefinition.set(null);
+      this.sidebarCommentService.setScheduleSidebarStatus(false);
+    }
+  }
+
+  /** Restore panel state directly without flicker - no null intermediate state */
+  private restorePanelDirectly(panel: DocumentRailPanel): void {
+    // Set state immediately to prevent flicker
+    this.activePanel.set(panel);
+    this.sidebarCommentService.setScheduleSidebarStatus(panel !== 'fields');
+    if (panel === 'formulas' || panel === 'fields') {
+      this.loadFormulaLibrary();
+    }
+    if (panel === 'functionLinks' && !this.functionLookupsPrimed()) {
+      this.reportingService
+        .primeDocumentFunctionLookup()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => this.functionLookupsPrimed.set(true),
+          error: (error: unknown) =>
+            this.toastService.ErrorToast('Unable to load the function list', DocumentDefinitionEditorComponent.serverText(error, '')),
+        });
+    }
+
+    // Verify after cross-component navigation settles (handles RD <-> DD race condition)
+    setTimeout(() => {
+      if (this.activePanel() !== panel) {
+        this.activePanel.set(panel);
+        this.sidebarCommentService.setScheduleSidebarStatus(panel !== 'fields');
+      }
+    }, 100);
   }
 
   private refreshDerivedState(): void {
@@ -1045,11 +1128,15 @@ export class DocumentDefinitionEditorComponent
             this.toastService.ErrorToast('Unable to load the function list', DocumentDefinitionEditorComponent.serverText(error, '')),
         });
     }
+    // Save panel state immediately for per-pill persistence
+    this.saveDataToSessionStorage();
   }
 
   closePanel(): void {
     if (this.activePanel() !== null) {
       this.activePanel.set(null);
+      // Save panel state immediately for per-pill persistence
+      this.saveDataToSessionStorage();
     }
     this.scheduleDefinition.set(null);
     this.sidebarCommentService.setScheduleSidebarStatus(false);
@@ -1304,12 +1391,25 @@ export class DocumentDefinitionEditorComponent
   // Formulas (Detail mode fixed — documents have no group bands)
   // -------------------------------------------------------------------------------------------------------------
 
-  loadFormulaLibrary(): void {
+  /** Cache key for formula library data to prevent redundant API calls on panel re-open */
+  private formulaLibraryCacheKey = '';
+
+  loadFormulaLibrary(forceRefresh = false): void {
     const sources = (this.theData?.DataSources ?? []).map(schemaTableOf);
     if (!sources.length) {
       this.libraryFormulas.set([]);
+      this.formulaLibraryCacheKey = '';
       return;
     }
+
+    // Build cache key from sources to detect data changes
+    const cacheKey = sources.sort().join(',');
+
+    // Skip loading if cache is still valid
+    if (!forceRefresh && this.formulaLibraryCacheKey === cacheKey && this.libraryFormulas().length > 0) {
+      return;
+    }
+
     this.libraryLoading.set(true);
     this.reportingService
       .getAvailableFormulas(sources, true)
@@ -1318,10 +1418,12 @@ export class DocumentDefinitionEditorComponent
         next: (formulas) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set(formulas ?? []);
+          this.formulaLibraryCacheKey = cacheKey;
         },
         error: (error: unknown) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set([]);
+          this.formulaLibraryCacheKey = '';
           this.toastService.ErrorToast('Unable to load formulas', DocumentDefinitionEditorComponent.serverText(error, ''));
         },
       });
@@ -1348,7 +1450,7 @@ export class DocumentDefinitionEditorComponent
       );
       ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
         this.formulaSources.delete(oid);
-        this.loadFormulaLibrary();
+        this.loadFormulaLibrary(true); // Force refresh after mutation
       });
     };
     if (!formula) {
@@ -1389,7 +1491,7 @@ export class DocumentDefinitionEditorComponent
               return;
             }
             this.formulaSources.delete(formula.OID);
-            this.loadFormulaLibrary();
+            this.loadFormulaLibrary(true); // Force refresh after mutation
           },
           error: () => this.showEditorMessage(FORMULA_DELETE_FAILED_MESSAGE, [this.okButton()]),
         });

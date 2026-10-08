@@ -62,6 +62,7 @@ export interface ReportDocumentDefinitionPillState extends PillEntity {
   pageNumber: number;
   sortField: string;
   sortOrder: number;
+  cachedRows?: ReportDocumentRow[];
 }
 
 /**
@@ -206,7 +207,11 @@ export class ReportDocumentDefinitionComponent
 
     this.resolvePermissions();
     this.initializePill();
-    this.loadList();
+
+    // Only load list if no cached data was restored
+    if (this.rows().length === 0) {
+      this.loadList();
+    }
   }
 
   private resolvePermissions(): void {
@@ -241,6 +246,12 @@ export class ReportDocumentDefinitionComponent
         this.restoredPage.set(this.listPage);
         this.restoredSortField.set(this.listSortField);
         this.restoredSortOrder.set(this.listSortOrder);
+
+        // Restore cached rows if available
+        if (storedData.cachedRows && storedData.cachedRows.length > 0) {
+          this.rows.set(storedData.cachedRows);
+          this.loading.set(false);
+        }
       }
     }
 
@@ -267,8 +278,14 @@ export class ReportDocumentDefinitionComponent
   /**
    * Load the list. The prime lands before either lookup and a failed prime surfaces as an error, so a
    * user without `RPTRK` sees the "unable to load" copy rather than an empty grid.
+   * @param forceFresh If true, bypasses cache and forces a fresh API call
    */
-  loadList(): void {
+  loadList(forceFresh = false): void {
+    // If not forcing a fresh load and we have cached data, use it
+    if (!forceFresh && this.rows().length > 0) {
+      return;
+    }
+
     this.loading.set(true);
     this.loadFailed.set(false);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -395,7 +412,7 @@ export class ReportDocumentDefinitionComponent
     } else {
       this.toastService.genericToast(`${outcome.importedAs} has been imported.`, '', 'success');
     }
-    this.loadList();
+    this.loadList(true); // Force fresh load after import
   }
 
   /**
@@ -430,7 +447,7 @@ export class ReportDocumentDefinitionComponent
         'success'
       );
     }
-    this.loadList();
+    this.loadList(true); // Force fresh load after duplicate
   }
 
   // ---- Create menu
@@ -551,7 +568,7 @@ export class ReportDocumentDefinitionComponent
               '',
               'success'
             );
-            this.loadList();
+            this.loadList(true); // Force fresh load after delete
           } else {
             this.spinner.hide();
             this.toastService.ErrorToast(result.Message || `${row.name} has NOT been deleted.`);
@@ -652,6 +669,7 @@ export class ReportDocumentDefinitionComponent
       pageNumber: this.listPage,
       sortField: this.listSortField,
       sortOrder: this.listSortOrder,
+      cachedRows: this.rows(),
     };
   }
 }

@@ -111,6 +111,10 @@ export const ReportCanvasTestIds = {
   orderByField: 'rde-canvas-order-by-field',
   remove: 'rde-canvas-remove',
   empty: 'rde-canvas-empty',
+  totalType: 'rde-canvas-total-type',
+  totalTypeMenu: 'rde-canvas-total-type-menu',
+  excelDataType: 'rde-canvas-excel-data-type',
+  excelDataTypeMenu: 'rde-canvas-excel-data-type-menu',
 } as const;
 
 /** Drag state — native mouse events (the §0 decision), never HTML5 drag-and-drop. */
@@ -154,6 +158,7 @@ const DRAG_THRESHOLD_PX = 5;
   host: {
     '(document:mousemove)': 'onMouseMove($event)',
     '(document:mouseup)': 'onMouseUp($event)',
+    '(document:click)': 'onDocumentClick($event)',
   },
 })
 export class ReportCanvasComponent {
@@ -167,6 +172,8 @@ export class ReportCanvasComponent {
 
   readonly changed = output<CanvasChange>();
   readonly orderByRequested = output<void>();
+  /** Emitted when the "Add field" drawer open state changes - enables parent to persist per pill */
+  readonly addFieldOpenChanged = output<boolean>();
   /**
    * The band the user is working in. The formula library needs it: legacy opens that library in detail mode
    * for the Details band and group mode for every other band (`ReporTrack.vb:8781-8786`) rather than asking
@@ -290,6 +297,19 @@ export class ReportCanvasComponent {
     });
   }
 
+  /** Public method called by parent to set drawer state on pill restore - avoids signal race conditions */
+  setAddFieldOpen(open: boolean): void {
+    if (open === this.pickerOpen()) {
+      return;
+    }
+    this.pickerOpen.set(open);
+    if (open) {
+      this.loadPickerFormulas();
+    } else {
+      this.formulaLoad?.unsubscribe();
+    }
+  }
+
   // ---- Navigation
 
   /** Field count per band: Details counts columns (labels), the rest count items. */
@@ -348,9 +368,31 @@ export class ReportCanvasComponent {
   }
 
   onEscape(): void {
+    if (this.totalTypeMenu()) {
+      this.totalTypeMenu.set(false);
+      return;
+    }
+    if (this.excelDataTypeMenu()) {
+      this.excelDataTypeMenu.set(false);
+      return;
+    }
     if (this.fullscreen()) {
       this.fullscreen.set(false);
     }
+  }
+
+  /** Close toolbar dropdowns on outside click */
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.totalTypeMenu() && !this.excelDataTypeMenu()) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    // Keep menu open if clicking inside a dropdown wrapper
+    if (target.closest('.toolbar-menu-wrapper')) {
+      return;
+    }
+    this.totalTypeMenu.set(false);
+    this.excelDataTypeMenu.set(false);
   }
 
   // ---- Rendering helpers
@@ -609,6 +651,117 @@ export class ReportCanvasComponent {
     this.emit(createGroupSection(this.report(), item, this.tempOid()));
   }
 
+  // ---- Total Type (Grand Total / Group bands) — legacy `cmnuReportItem_TotalType`
+  //
+  // Legacy allows setting a total aggregation on data/formula fields in Grand Total or Group bands.
+  // Values map to `ReporTrack_GroupTotalType` enum: None=0, Average=1, Count=2, DistinctCount=3,
+  // Max=4, Min=5, Sum=6. See `ServerClasses.vb:13398`.
+  readonly totalTypeOptions: ReadonlyArray<{ key: number; label: string }> = [
+    { key: 0, label: 'None' },
+    { key: 1, label: 'Average' },
+    { key: 2, label: 'Count' },
+    { key: 3, label: 'Distinct Count' },
+    { key: 4, label: 'Max' },
+    { key: 5, label: 'Min' },
+    { key: 6, label: 'Sum' },
+  ];
+
+  /** Total Type is offered on data/formula fields in Grand Total or Group bands (legacy only shows menu here). */
+  readonly canSetTotalType = computed(() => {
+    const item = this.selected();
+    const sectionName = this.activeSection()?.name ?? '';
+    return (
+      !!item &&
+      (sectionName === SectionName.GrandTotal || isGroupSectionName(sectionName)) &&
+      (item.Type === ReportItemType.SqlDataField || item.Type === ReportItemType.FormulaField)
+    );
+  });
+
+  readonly totalTypeMenu = signal(false);
+
+  currentTotalTypeLabel(): string {
+    const value = this.selected()?.GroupTotalType ?? 0;
+    return this.totalTypeOptions.find((o) => o.key === value)?.label ?? 'None';
+  }
+
+  isTotalType(value: number): boolean {
+    return (this.selected()?.GroupTotalType ?? 0) === value;
+  }
+
+  setTotalType(value: number): void {
+    const item = this.selected();
+    this.totalTypeMenu.set(false);
+    if (!item || this.readOnly()) {
+      return;
+    }
+    if ((item.GroupTotalType ?? 0) === value) {
+      return;
+    }
+    this.emit(updateItem(this.report(), item.OID, { GroupTotalType: value }));
+  }
+
+  toggleTotalTypeMenu(event: Event): void {
+    event.stopPropagation();
+    if (!this.canSetTotalType() || this.readOnly()) {
+      return;
+    }
+    this.totalTypeMenu.update((open) => !open);
+  }
+
+  // ---- Excel Data Type (Details band) — legacy `cmnuReportItem_ExcelType`
+  //
+  // Legacy allows setting Excel export data type on data/formula fields in Details band.
+  // Values map to `ReporTrack_ExcelDataType` enum: General=0, Text=1, ExcelDate=2, Time=3, Numeric=4.
+  // See `ServerClasses.vb:13390`.
+  readonly excelDataTypeOptions: ReadonlyArray<{ key: number; label: string }> = [
+    { key: 0, label: 'General' },
+    { key: 1, label: 'Text' },
+    { key: 2, label: 'Date' },
+    { key: 3, label: 'Time' },
+    { key: 4, label: 'Numeric' },
+  ];
+
+  /** Excel Data Type is offered on data/formula fields in Details band (legacy right-click Excel Data Type). */
+  readonly canSetExcelDataType = computed(() => {
+    const item = this.selected();
+    return (
+      !!item &&
+      this.activeSection()?.name === SectionName.Details &&
+      (item.Type === ReportItemType.SqlDataField || item.Type === ReportItemType.FormulaField)
+    );
+  });
+
+  readonly excelDataTypeMenu = signal(false);
+
+  currentExcelDataTypeLabel(): string {
+    const value = this.selected()?.ExcelDataType ?? 0;
+    return this.excelDataTypeOptions.find((o) => o.key === value)?.label ?? 'General';
+  }
+
+  isExcelDataType(value: number): boolean {
+    return (this.selected()?.ExcelDataType ?? 0) === value;
+  }
+
+  setExcelDataType(value: number): void {
+    const item = this.selected();
+    this.excelDataTypeMenu.set(false);
+    if (!item || this.readOnly()) {
+      return;
+    }
+    if ((item.ExcelDataType ?? 0) === value) {
+      return;
+    }
+    this.emit(updateItem(this.report(), item.OID, { ExcelDataType: value }));
+  }
+
+  toggleExcelDataTypeMenu(event: Event): void {
+    event.stopPropagation();
+    if (!this.canSetExcelDataType() || this.readOnly()) {
+      return;
+    }
+    this.excelDataTypeMenu.update((open) => !open);
+  }
+
   removeSelected(): void {
     const item = this.selected();
     const section = this.activeSection();
@@ -672,11 +825,13 @@ export class ReportCanvasComponent {
       return;
     }
     this.pickerOpen.set(true);
+    this.addFieldOpenChanged.emit(true);
     this.loadPickerFormulas();
   }
 
   closeAddField(): void {
     this.pickerOpen.set(false);
+    this.addFieldOpenChanged.emit(false);
     this.formulaLoad?.unsubscribe();
   }
 

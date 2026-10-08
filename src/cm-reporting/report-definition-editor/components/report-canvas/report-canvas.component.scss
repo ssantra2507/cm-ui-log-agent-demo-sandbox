@@ -188,6 +188,61 @@
   background: var(--alloy-alias-color-border-subtle);
 }
 
+// Dropdown menu for Total Type / Excel Data Type toolbar buttons
+.toolbar-menu-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.toolbar-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 160px;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--alloy-alias-color-background-elevated, #fff);
+  border: 1px solid var(--alloy-alias-color-border-subtle, #ddd);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  z-index: 1000;
+
+  li {
+    display: block;
+  }
+}
+
+.toolbar-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-size: var(--alloy-alias-type-bodysm-size);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus {
+    background: var(--alloy-alias-color-background-interactive-hover, rgba(0, 0, 0, 0.04));
+    outline: none;
+  }
+
+  &.selected {
+    font-weight: 600;
+  }
+
+  .dropdown-item-spacer {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+  }
+}
+
 // While the field navigator is open, Add field reads as pressed (prototype: tinted fill, brand border).
 .band-header sympl-secondary-button.add-field-active {
   border-radius: 4px;
@@ -469,4 +524,5 @@
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
   padding: 1rem;
   margin: 0;
+  text-align: center;
 }

@@ -1,5 +1,11 @@
 @import 'src/cm-app/commonmixins.scss';
 
+// Increase modal width to prevent text wrapping
+::ng-deep .rde-order-by-dialog .modal-dialog {
+  max-width: 1100px;
+  width: 1100px;
+}
+
 #rdeOrderByScreen {
   display: flex;
   flex-direction: column;
@@ -34,9 +40,118 @@
   .ordered-row {
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+
+    // Ensure radio group and checkbox are baseline-aligned
+    > div:last-child {
+      align-items: baseline !important;
+      flex-wrap: nowrap !important;
+    }
   }
 
   .ordered-name {
     @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  }
+
+  // sympl-radio-group's --inline mode relies on inline-flex text-flow (no row container, no gap), so the
+  // Ascending/Descending options wrap unevenly and misalign on their baseline. Force a real flex row so both
+  // options sit on one line, aligned on a common baseline (same fix as document-definition-editor's order-by).
+  sympl-radio-group {
+    display: block;
+    flex-shrink: 0;
+
+    ::ng-deep [role='radiogroup'] {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 0.25rem 1.5rem;
+    }
+
+    ::ng-deep .sympl-radio {
+      display: inline-flex !important;
+      align-items: center !important;
+      width: max-content;
+    }
+
+    ::ng-deep .sympl-radio-group-button {
+      margin: 0 !important;
+      vertical-align: middle;
+      flex: 0 0 auto;
+    }
+
+    ::ng-deep .sympl-radio__label {
+      display: inline-flex !important;
+      align-items: center !important;
+      padding-top: 0 !important;
+      max-width: none;
+      word-break: normal;
+      white-space: nowrap;
+    }
+  }
+
+  // Align checkbox with radio group - match baseline alignment
+  sympl-check-box {
+    flex-shrink: 0;
+
+    ::ng-deep .sympl-checkbox-wrapper {
+      display: inline-flex;
+      align-items: center;
+      margin: 0;
+      padding: 0;
+      white-space: nowrap;
+    }
+
+    ::ng-deep .sympl-checkbox {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0.5rem;
+      white-space: nowrap;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::ng-deep .sympl-checkbox__label {
+      display: inline-flex !important;
+      align-items: center !important;
+      padding: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    ::ng-deep .sympl-check__label {
+      display: inline-flex !important;
+      align-items: center !important;
+      padding: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    ::ng-deep label {
+      padding: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+    }
+
+    ::ng-deep input[type='checkbox'],
+    ::ng-deep .sympl-checkbox__input {
+      margin: 0 !important;
+      padding: 0 !important;
+      flex-shrink: 0;
+    }
+
+    ::ng-deep .sympl-checkbox__label-text {
+      white-space: nowrap;
+      padding: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+      line-height: 1;
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -117,6 +118,7 @@ import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from './service
 import { ExportFileModalComponent } from './components/export-file-modal/export-file-modal.component';
 import { PreviewCountModalComponent } from './components/preview-count-modal/preview-count-modal.component';
 import { RuntimeCriteriaModalComponent } from './components/runtime-criteria-modal/runtime-criteria-modal.component';
+import { FacilityEnforcementService } from './services/facility-enforcement.service';
 import {
   autoViewBlockReason,
   autoViewMessage,
@@ -175,6 +177,16 @@ export interface ReportDefinitionEditorPillState extends PillEntity {
   criteriaEdited?: boolean;
   /** The saved name a pending Report-details rename replaces; run by the next Save. */
   renameFrom?: string;
+  /**
+   * Which right-rail panel (if any) was open — the same per-pill sidebar-state convention other
+   * ModuleComponent forms use for `commentSidebarState` (e.g. `certification.component.ts`,
+   * `encounter.component.ts`), applied to this form's own rail panels since it doesn't use the global
+   * comment sidebar. Without this, reopening a pill always lands with the rail closed even if the user
+   * left Data Sources/Record Selection/Formulas/Schedule open.
+   */
+  activePanel?: EditorRailPanel | null;
+  /** Per-pill persistence of the canvas "Add field" drawer open state */
+  addFieldOpen?: boolean;
 }
 
 /**
@@ -229,6 +241,16 @@ export class ReportDefinitionEditorComponent
   private menuService = inject(MenuService);
   private location = inject(Location);
   private destroyRef = inject(DestroyRef);
+  private facilityEnforcementService = inject(FacilityEnforcementService);
+
+  /**
+   * Sentinel prefix for an unsaved "New Report" draft's URL/pill-key segment. Real report names are always
+   * uppercase+underscore (the title-formatting rule in `onNameChanged`), so a lowercase, hyphenated prefix can
+   * never collide with one. Fixes the bug where every "New Report" launch shared one hardcoded URL and
+   * componentKey (`RPTRK|NEW`), so a second "New Report" always resolved to the already-open draft pill
+   * (`getOrInitializePill` matches on Route before componentKey — both must be unique per draft).
+   */
+  private static readonly NEW_REPORT_DRAFT_PREFIX = 'draft-';
 
   readonly testIds = ReportDefinitionEditorTestIds;
   readonly nameMaxLength = REPORT_DEFINITION_NAME_MAX_LENGTH;
@@ -263,6 +285,10 @@ export class ReportDefinitionEditorComponent
 
   // ---- Right rail (§3b / CF-033) and data sources (Phase 3/4)
   readonly activePanel = signal<EditorRailPanel | null>(null);
+  /** Canvas "Add field" drawer open state - persisted per-pill for independent state across pills */
+  readonly addFieldOpen = signal(false);
+  /** Reference to canvas component for direct state control (avoids signal race conditions) */
+  private readonly reportCanvas = viewChild<ReportCanvasComponent>('reportCanvas');
   /** The definition the schedule drawer schedules — the in-memory payload, captured when the drawer opens. */
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   /** `Report.DataSources` as a signal for the panel; `theData.DataSources` stays the payload's truth. */
@@ -382,7 +408,6 @@ export class ReportDefinitionEditorComponent
 
   ngOnInit(): void {
     this.functionCode = (this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions) || MidasFunctions.RPTRK;
-    const routeName = (this.route.snapshot.paramMap.get('name') ?? '').trim();
 
     // CF-030 — BOTH clears: a system-level definition has no patient or non-patient context.
     this.patientService.clearPatient();
@@ -399,8 +424,6 @@ export class ReportDefinitionEditorComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value: string) => this.onNameChanged(value));
 
-    const fromStorage = this.initializePill(routeName);
-
     // CF-005 — the footer only EMITS pill-close; this runs the same close path as Cancel (lock release included).
     this.openItemsService.pillCloseEvent
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -415,13 +438,87 @@ export class ReportDefinitionEditorComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.closePanel());
 
-    const stored = fromStorage ? this.getStoredData() : null;
-    if (stored?.report) {
-      // Launch path 6 — restore from the pill, REUSING the held lock id. A re-fetch here would take a second
-      // lock on a record this session already holds.
-      this.restoreFromStorage(stored);
+    // Subscribe to route param changes to handle switching between different reports
+    // Defensive check - route.paramMap may be undefined in test environments
+    if (this.route?.paramMap) {
+      this.route.paramMap
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((params) => {
+          const routeParam = (params.get('name') ?? '').trim();
+          this.loadReportFromRoute(routeParam);
+        });
+    } else {
+      // Fallback for test environment - use snapshot
+      const routeParam = (this.route?.snapshot?.paramMap?.get('name') ?? '').trim();
+      this.loadReportFromRoute(routeParam);
+    }
+  }
+
+  /** Loads a report based on route parameter - handles both initial load and route changes */
+  private loadReportFromRoute(routeParam: string): void {
+    if (!routeParam) {
+      // A fresh "New Report" launch with no draft marker yet — redirect once to a unique draft URL so this
+      // draft's pill never collides with another already-open draft. See NEW_REPORT_DRAFT_PREFIX above.
+      this.router.navigate(
+        [
+          '/reporting/report-definition-editor',
+          this.functionCode,
+          `${ReportDefinitionEditorComponent.NEW_REPORT_DRAFT_PREFIX}${crypto.randomUUID()}`,
+        ],
+        { replaceUrl: true }
+      );
       return;
     }
+
+    const isNewReportDraft = routeParam.startsWith(ReportDefinitionEditorComponent.NEW_REPORT_DRAFT_PREFIX);
+    const routeName = isNewReportDraft ? '' : routeParam;
+
+    const fromStorage = this.initializePill(routeParam, isNewReportDraft ? 'New report' : routeName);
+
+    // Check if we're switching pills based on stored vs current report
+    const stored = fromStorage ? this.getStoredData() : null;
+    const currentReportName = this.theData?.Name ?? '';
+    const storedReportName = stored?.report?.Name ?? '';
+    const isDifferentPill = currentReportName && storedReportName && currentReportName !== storedReportName;
+
+    // Only close panel if switching to a DIFFERENT pill AND target pill has no saved panel
+    // This prevents flickering when returning to a pill with a saved panel state
+    const targetHasPanel = !!stored?.activePanel;
+    if (isDifferentPill && !targetHasPanel) {
+      this.closePanel();
+    }
+
+    // Load report data - canvas stays mounted, child components update via signal inputs
+    this.loadReportDataFromRoute(stored, routeName);
+  }
+
+  /** Helper method to load report data after cleanup is complete */
+  private loadReportDataFromRoute(
+    stored: ReportDefinitionEditorPillState | null,
+    routeName: string
+  ): void {
+    if (stored?.report) {
+      // Verify that stored data matches current route to prevent pill state bleed
+      const storedName = stored.report.Name || '';
+      const currentRouteName = routeName.toUpperCase();
+      const storedRouteName = storedName.toUpperCase();
+
+      if (storedRouteName === currentRouteName || (!routeName && !storedName)) {
+        // Launch path 6 — restore from the pill, REUSING the held lock id. A re-fetch here would take a second
+        // lock on a record this session already holds.
+        this.restoreFromStorage(stored);
+        return;
+      }
+      // Stored data doesn't match current route - treat as new load
+      this.closePanel();
+    } else {
+      // No stored data found - ensure panel is explicitly closed for new/first-time pills
+      this.closePanel();
+    }
+
+    // For fresh loads (no stored state), ensure "Add field" drawer starts closed
+    this.addFieldOpen.set(false);
+    this.applyAddFieldStateToCanvas(false);
 
     this.getSecureComments();
     if (routeName) {
@@ -485,19 +582,27 @@ export class ReportDefinitionEditorComponent
       includeDictionaries: this.includeDictionaries,
       criteriaEdited: this.criteriaEdited,
       renameFrom: this.renameFrom,
+      activePanel: this.activePanel(),
+      addFieldOpen: this.addFieldOpen(),
     };
+  }
+
+  /** Called when canvas emits add field drawer state change - persist to pill state */
+  onAddFieldOpenChanged(open: boolean): void {
+    this.addFieldOpen.set(open);
+    this.saveDataToSessionStorage();
   }
 
   // ---------------------------------------------------------------------------------------------------------------
   // Load / new / restore
   // ---------------------------------------------------------------------------------------------------------------
 
-  private initializePill(routeName: string): boolean {
+  private initializePill(pillKeySuffix: string, description: string): boolean {
     const found = this.getOrInitializePill({
       Name: 'Report Definition',
-      Description: routeName || 'New report',
+      Description: description,
       Route: this.router.url,
-      componentKey: routeName ? `${this.functionCode}|${routeName}` : `${this.functionCode}|NEW`,
+      componentKey: `${this.functionCode}|${pillKeySuffix}`,
     });
     if (found) {
       this.openItemsService.setItemRoute(this.footerItemIndex, this.router.url);
@@ -575,6 +680,15 @@ export class ReportDefinitionEditorComponent
   private applyLoadedDefinition(reacquire: boolean): void {
     const report = this.theData;
     this.confirmed.set(true);
+
+    // Explicitly clear form first, then apply loaded values to prevent data bleed
+    this.theForm.reset({
+      Name: '',
+      FriendlyName: '',
+      Tracer: '',
+      Comments: '',
+    }, { emitEvent: false });
+
     this.theForm.patchValue(
       {
         Name: report.Name ?? '',
@@ -585,7 +699,15 @@ export class ReportDefinitionEditorComponent
       { emitEvent: false }
     );
     this.refreshDerivedState();
+
+    // Clear data source tree cache to force reload for this report
+    this.sourceTrees.set(new Map());
     this.loadSourceTrees();
+
+    // Clear formula library cache so it reloads for this report's data sources
+    this.formulaLibraryCacheKey = '';
+    this.libraryFormulas.set([]);
+    this.libraryCollections.set([]);
     if (report.Message) {
       // `WellBabyCheck^mmReporTrack` messages (e.g. a data source that no longer exists) — shown verbatim.
       this.toastService.genericToast(report.Message, '', 'warning');
@@ -620,6 +742,16 @@ export class ReportDefinitionEditorComponent
     // silently re-touch the form a moment after this reset.
     this.submittedInvalid = false;
     this.isDirty = false;
+    // Explicitly reset form values to prevent data bleed from previous reports
+    this.theForm.patchValue(
+      {
+        Name: '',
+        FriendlyName: '',
+        Tracer: '',
+        Comments: '',
+      },
+      { emitEvent: false }
+    );
     this.theForm.markAsUntouched();
     this.theForm.enable({ emitEvent: false });
     this.refreshDerivedState();
@@ -642,6 +774,15 @@ export class ReportDefinitionEditorComponent
     this.criteriaEdited = !!stored.criteriaEdited;
     this.renameFrom = stored.renameFrom ?? '';
     this.confirmed.set(!!stored.confirmed);
+
+    // Explicitly clear form first, then apply stored values to prevent data bleed
+    this.theForm.reset({
+      Name: '',
+      FriendlyName: '',
+      Tracer: '',
+      Comments: '',
+    }, { emitEvent: false });
+
     this.theForm.patchValue(stored.formValues ?? {}, { emitEvent: false });
     if (!stored.confirmed) {
       this.theForm.markAsUntouched();
@@ -652,9 +793,80 @@ export class ReportDefinitionEditorComponent
     this.readOnly.set(this.isInquiryMode);
     if (this.isInquiryMode) {
       this.theForm.disable({ emitEvent: false });
+    } else {
+      this.theForm.enable({ emitEvent: false });
     }
     this.refreshDerivedState();
+
+    // Clear data source tree cache to force reload for this pill
+    // This ensures each pill shows its own data sources, not cached data from another pill
+    this.sourceTrees.set(new Map());
     this.loadSourceTrees();
+
+    // Clear formula library cache so it reloads for this pill's data sources
+    this.formulaLibraryCacheKey = '';
+    this.libraryFormulas.set([]);
+    this.libraryCollections.set([]);
+
+    // Restore the rail panel for this specific pill - set DIRECTLY to prevent flicker
+    // Only reset if the target state is different from current state
+    const targetPanel = stored.activePanel ?? null;
+    if (targetPanel) {
+      // Set target panel directly without null intermediate state (prevents flicker)
+      this.restorePanelDirectly(targetPanel);
+    } else {
+      // No panel should be open - close any currently open panel
+      this.activePanel.set(null);
+      this.scheduleDefinition.set(null);
+      this.sidebarCommentService.setScheduleSidebarStatus(false);
+    }
+
+    // Restore the per-pill "Add field" drawer state via direct canvas method call
+    const shouldOpenAddField = !!stored.addFieldOpen;
+    this.addFieldOpen.set(shouldOpenAddField);
+    this.applyAddFieldStateToCanvas(shouldOpenAddField);
+  }
+
+  /** Restore panel state directly without flicker - no null intermediate state */
+  private restorePanelDirectly(panel: EditorRailPanel): void {
+    // Set state immediately to prevent flicker
+    if (panel === 'schedule') {
+      if (!this.scheduleDisabled()) {
+        this.scheduleDefinition.set(this.compilePayload());
+        this.activePanel.set('schedule');
+        this.sidebarCommentService.setScheduleSidebarStatus(true);
+      }
+    } else {
+      this.activePanel.set(panel);
+      this.sidebarCommentService.setScheduleSidebarStatus(true);
+      if (panel === 'formulas') {
+        this.loadFormulaLibrary();
+      }
+    }
+
+    // Verify after cross-component navigation settles (handles RD <-> DD race condition)
+    setTimeout(() => {
+      if (this.activePanel() !== panel) {
+        if (panel === 'schedule' && !this.scheduleDisabled()) {
+          this.scheduleDefinition.set(this.compilePayload());
+          this.activePanel.set('schedule');
+          this.sidebarCommentService.setScheduleSidebarStatus(true);
+        } else if (panel !== 'schedule') {
+          this.activePanel.set(panel);
+          this.sidebarCommentService.setScheduleSidebarStatus(true);
+        }
+      }
+    }, 100);
+  }
+
+  /** Apply the desired "Add field" state to the canvas with retry logic for mount timing */
+  private applyAddFieldStateToCanvas(shouldOpen: boolean, retries = 10): void {
+    const canvas = this.reportCanvas();
+    if (canvas) {
+      canvas.setAddFieldOpen(shouldOpen);
+    } else if (retries > 0) {
+      setTimeout(() => this.applyAddFieldStateToCanvas(shouldOpen, retries - 1), 50);
+    }
   }
 
   /** Keeps the signal-driven header/body in step with `theData` + the surfaced controls. */
@@ -827,12 +1039,16 @@ export class ReportDefinitionEditorComponent
     if (panel === 'formulas') {
       this.loadFormulaLibrary();
     }
+    // Save panel state immediately so it persists across pill switches
+    this.saveDataToSessionStorage();
   }
 
   /** Part 2 — release on every close path (own Close, close request, destroy). A redundant `false` is a no-op. */
   closePanel(): void {
     if (this.activePanel() !== null) {
       this.activePanel.set(null);
+      // Save panel state immediately so it persists across pill switches
+      this.saveDataToSessionStorage();
     }
     this.scheduleDefinition.set(null);
     this.sidebarCommentService.setScheduleSidebarStatus(false);
@@ -853,9 +1069,14 @@ export class ReportDefinitionEditorComponent
     }
     this.scheduleDefinition.set(this.compilePayload());
     this.togglePanel('schedule');
+    // Note: togglePanel already calls saveDataToSessionStorage, so no need to call it again here
   }
 
   override ngOnDestroy(): void {
+    // IMPORTANT: Do NOT clear activePanel before super.ngOnDestroy() - the base class
+    // calls saveDataToSessionStorage() which reads getDataToStore() including activePanel.
+    // Setting it to null here would save null state, breaking pill restoration.
+    // Just notify the shared sidebar service that this component is leaving.
     this.sidebarCommentService.setScheduleSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -883,13 +1104,26 @@ export class ReportDefinitionEditorComponent
    * modes, exactly as legacy's unconditional second call does. Legacy refuses the library without sources
    * (`:873`); the Formulas button is already disabled then.
    */
-  loadFormulaLibrary(): void {
+  /** Cache key for formula library data to prevent redundant API calls on panel re-open */
+  private formulaLibraryCacheKey = '';
+
+  loadFormulaLibrary(forceRefresh = false): void {
     const sources = this.reportSchemaTables();
     if (!sources.length) {
       this.libraryFormulas.set([]);
       this.libraryCollections.set([]);
+      this.formulaLibraryCacheKey = '';
       return;
     }
+
+    // Build cache key from sources + formula kind to detect data changes
+    const cacheKey = `${sources.sort().join(',')}:${this.formulaKind()}`;
+
+    // Skip loading if cache is still valid for this report + kind
+    if (!forceRefresh && this.formulaLibraryCacheKey === cacheKey && this.libraryFormulas().length > 0) {
+      return;
+    }
+
     this.libraryLoading.set(true);
     forkJoin([
       this.reportingService.getAvailableFormulas(sources, this.formulaKind() === 'Detail'),
@@ -902,11 +1136,13 @@ export class ReportDefinitionEditorComponent
           this.libraryLoading.set(false);
           this.libraryFormulas.set(formulas ?? []);
           this.libraryCollections.set(collections ?? []);
+          this.formulaLibraryCacheKey = cacheKey;
         },
         error: (error: unknown) => {
           this.libraryLoading.set(false);
           this.libraryFormulas.set([]);
           this.libraryCollections.set([]);
+          this.formulaLibraryCacheKey = '';
           this.toastService.ErrorToast('Unable to load formulas', ReportDefinitionEditorComponent.serverText(error, ''));
         },
       });
@@ -945,7 +1181,7 @@ export class ReportDefinitionEditorComponent
                 ]);
                 return;
               }
-              this.loadFormulaLibrary();
+              this.loadFormulaLibrary(true); // Force refresh after mutation
             },
             error: (error: unknown) =>
               this.toastService.ErrorToast(
@@ -1024,7 +1260,7 @@ export class ReportDefinitionEditorComponent
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
       // Its sources may have changed — the remove check must re-read them.
       this.formulaSources.delete(oid);
-      this.loadFormulaLibrary();
+      this.loadFormulaLibrary(true); // Force refresh after mutation
     });
   }
 
@@ -1056,7 +1292,7 @@ export class ReportDefinitionEditorComponent
                 return;
               }
               this.formulaSources.delete(formula.OID);
-              this.loadFormulaLibrary();
+              this.loadFormulaLibrary(true); // Force refresh after mutation
             },
             error: () =>
               this.showEditorMessage(FORMULA_DELETE_FAILED_MESSAGE, [
@@ -1127,7 +1363,7 @@ export class ReportDefinitionEditorComponent
         'modal-lg modal-dialog-centered rde-collection-dialog'
       )
     );
-    ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => this.loadFormulaLibrary());
+    ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => this.loadFormulaLibrary(true));
   }
 
   /** A fresh, unique, non-zero temporary identity (negative, so it can never collide with a saved OID). */
@@ -1582,6 +1818,42 @@ export class ReportDefinitionEditorComponent
   }
 
   /**
+   * Validates facility enforcement before compilation
+   * Based on RPTRK-ENFORCE FACILITY RESTRICTION site parameter
+   */
+  private validateFacilityEnforcement(proceed: () => void): void {
+    // Get site parameter value - TODO: Replace with actual site parameter retrieval
+    const enforceFacilityRestriction = this.getSiteParameterValue('RPTRK-ENFORCE FACILITY RESTRICTION') === 'Y';
+
+    const validationResult = this.facilityEnforcementService.validateFacilityEnforcement(
+      this.theData,
+      enforceFacilityRestriction
+    );
+
+    if (!validationResult.isValid) {
+      this.showEditorMessage(
+        validationResult.errorMessage || 'Facility enforcement validation failed',
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      return;
+    }
+
+    // If validation passes, proceed to next step
+    proceed();
+  }
+
+  /**
+   * Gets site parameter value - stub implementation
+   * TODO: Implement actual site parameter retrieval from CoreService or SiteParameterService
+   */
+  private getSiteParameterValue(parameterName: string): string {
+    // Stub - always return 'N' (disabled) for now
+    // In production, this should call: this.coreService.getSiteParameter(parameterName) or similar
+    void parameterName;
+    return 'N';
+  }
+
+  /**
    * R-10 — no criteria is a WARNING, never a block: compile anyway, open Record selection, or cancel. `proceed`
    * runs only on the affirmative answer (CF-008).
    */
@@ -1615,7 +1887,10 @@ export class ReportDefinitionEditorComponent
       return;
     }
     if (output !== 'text') {
-      this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), output));
+      // Add facility enforcement validation before confirming criteria
+      this.validateFacilityEnforcement(() =>
+        this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), output))
+      );
       return;
     }
     const ref = this.modalService.show(
@@ -1625,7 +1900,10 @@ export class ReportDefinitionEditorComponent
     ref.content?.confirmed
       ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
       ?.subscribe((delimiter: string) =>
-        this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), 'text', delimiter))
+        // Add facility enforcement validation before confirming criteria
+        this.validateFacilityEnforcement(() =>
+          this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), 'text', delimiter))
+        )
       );
   }
 
@@ -1675,7 +1953,10 @@ export class ReportDefinitionEditorComponent
         this.markDefinitionChanged();
       }
       const payload = { ...this.compilePayload(), PreviewSampleSize: count };
-      this.confirmCriteria(() => this.askRuntimeCriteria(payload, 'gen'));
+      // Add facility enforcement validation before confirming criteria
+      this.validateFacilityEnforcement(() =>
+        this.confirmCriteria(() => this.askRuntimeCriteria(payload, 'gen'))
+      );
     });
   }
 

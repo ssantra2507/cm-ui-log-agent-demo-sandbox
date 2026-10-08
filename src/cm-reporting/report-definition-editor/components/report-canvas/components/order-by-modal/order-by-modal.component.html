@@ -23,13 +23,13 @@
               <span class="ordered-name">{{ i + 1 }}. {{ fieldName(section) }} @if (!sortOnly) {<span class="field-hint">({{ itemCount(section) }} field(s) in its section)</span>}</span>
               @if (!readOnly) {
                 <span class="d-flex gap-1">
-                  <sympl-icon-button icon="si-arrow-up" size="sm" aria-label="Move up" [attr.disabled]="i === 0 ? '' : null" [attr.data-testid]="testIds.up + '-' + i" (click)="move(i, -1)"></sympl-icon-button>
-                  <sympl-icon-button icon="si-arrow-down" size="sm" aria-label="Move down" [attr.disabled]="last ? '' : null" [attr.data-testid]="testIds.down + '-' + i" (click)="move(i, 1)"></sympl-icon-button>
-                  <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove ' + fieldName(section)" [attr.data-testid]="testIds.remove + '-' + i" (click)="remove(section)"></sympl-icon-button>
+                  <sympl-tertiary-button type="button" size="xs" aria-label="Move up" [attr.disabled]="i === 0 ? '' : null" [attr.data-testid]="testIds.up + '-' + i" (click)="move(i, -1)"><sympl-icon name="si-arrow-up" size="xs"></sympl-icon></sympl-tertiary-button>
+                  <sympl-tertiary-button type="button" size="xs" aria-label="Move down" [attr.disabled]="last ? '' : null" [attr.data-testid]="testIds.down + '-' + i" (click)="move(i, 1)"><sympl-icon name="si-arrow-down" size="xs"></sympl-icon></sympl-tertiary-button>
+                  <sympl-tertiary-button type="button" size="xs" class="action-delete" [attr.aria-label]="'Remove ' + fieldName(section)" [attr.data-testid]="testIds.remove + '-' + i" (click)="remove(section)"><sympl-icon name="si-trash" size="xs"></sympl-icon></sympl-tertiary-button>
                 </span>
               }
             </div>
-            <div class="d-flex align-items-center gap-3 pt-1">
+            <div class="d-flex align-items-center  pt-1">
               <sympl-radio-group
                 [inline]="true"
                 [options]="directionOptions"
