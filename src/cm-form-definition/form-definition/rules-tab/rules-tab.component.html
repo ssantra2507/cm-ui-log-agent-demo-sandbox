@@ -132,7 +132,9 @@
               {{ info.column.caption }}
             </div>
 
-            <!-- Rule Name -->
+            <!-- Rule Name. `(focusout)`, not `(blur)`: `cm-text` re-emits blur only as `onblur`, and a native
+                 blur on its inner input doesn't bubble to the host, so `(blur)` never fired and the
+                 sibling row of a duplicate pair was never revalidated (same binding as the Fields tab). -->
             <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="rules-tab__cell rules-tab__cell--name">
               <div class="rule-name-cell rules-tab__cell-main">
                 <cm-text
@@ -147,7 +149,7 @@
                   [setTooltip]="false"
                   class="inputstyle"
                   [cmclass]="hasError(cell.data?.get('Name')) ? 'form-icon-field-invalid' : ''"
-                  (blur)="onNameBlur(indexOf(cell.data))"
+                  (focusout)="onNameBlur(indexOf(cell.data))"
                 ></cm-text>
 
                 @if (isRowReadOnly(indexOf(cell.data))) {
