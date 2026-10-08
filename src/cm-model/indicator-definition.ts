@@ -25,6 +25,22 @@ export const INDICATOR_CREATE_TYPES: ReadonlyArray<IndicatorCreateType> = [
   { key: SmarTrackRuleType.ManualIndicator, text: 'Manual Entry', icon: 'si-clipboard-list' },
 ];
 
+/** Manual Entry's Display Symbol: letters, then an optional $ and %. Legacy message, verbatim (D-8). */
+export const DISPLAY_SYMBOL_PATTERN = /^[A-Za-z]{0,}\${0,1}%{0,1}$/;
+export const DISPLAY_SYMBOL_MSG = 'Display Symbol can have letters, a $ or a %.';
+
+/** Manual Entry notes limit (UX prototype). */
+export const MANUAL_NOTES_MAX = 1000;
+
+/** Validation messages the Manual Entry modal resolves for its dialog; blank means no error shown. */
+export interface ManualIndicatorErrors {
+  name?: string;
+  code?: string;
+  title?: string;
+  displaySymbol?: string;
+  notes?: string;
+}
+
 /** Display name of a rule type, as legacy words it in titles and the ProcessNow prompt. */
 export const indicatorTypeLabel = (type: SmarTrackRuleType): string =>
   INDICATOR_CREATE_TYPES.find((t) => t.key === type)?.text ?? `${type ?? ''}`;
@@ -115,3 +131,27 @@ export type IndicatorDefinitionSidebarAction =
   | { type: 'close' }
   | { type: 'restrictions' }
   | { type: 'displayWhere'; value: string };
+
+/** What the landing's Manual Entry draft stores to resume the checks where they left off. */
+export interface IndicatorHeaderState {
+  pendingAutoCode?: string;
+  lastName?: string;
+  lastCode?: string;
+  lastTitle?: string;
+  codeServerError?: string;
+  titleServerError?: string;
+}
+
+/** A Manual Entry modal left open when its landing pill was switched away from — reopened on return. */
+export interface ManualIndicatorDraft extends IndicatorHeaderState {
+  formValue?: Record<string, unknown>;
+  restrictions?: SmarTrackRulesIndicatorRestrictions[];
+  displayWhere?: SmarTrackDisplayWhere;
+  submitted?: boolean;
+  dirty?: boolean;
+}
+
+/** Pill state for the landing. */
+export interface IndicatorDefinitionLandingStorageEntity extends PillEntity {
+  manualDraft?: ManualIndicatorDraft | null;
+}

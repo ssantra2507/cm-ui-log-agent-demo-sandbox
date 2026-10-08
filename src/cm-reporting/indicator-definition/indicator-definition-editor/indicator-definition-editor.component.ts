@@ -133,7 +133,6 @@ const TYPE_FIELDS: Record<string, readonly string[]> = {
     'CopyFrom', 'Numerator', 'Denominator', 'TargetValue', 'Factor', 'DecimalPlc', 'DefaultFunction',
     'DisplaySymbol', 'DisplaySymbolWhere',
   ],
-  [SmarTrackRuleType.ManualIndicator]: ['DisplaySymbol', 'DisplaySymbolWhere'],
 };
 
 /** Copy From's `SmarTrackDefnFilter` parameter per rule type (legacy `dicCopyFrom.FilterParameter`). */
@@ -181,8 +180,9 @@ const toTerm = (term: DictTerm | null | undefined): DictTerm | null =>
   hasTerm(term) ? { OID: term.OID, Name: term.Name ?? '', Code: term.Code ?? '' } : null;
 
 /**
- * SmarTrack → Indicator Definition (`STDF`) — the **create** editor for Count / Sum / Rate / Days At Risk /
- * Manual Entry indicators. Legacy: `SmarTrackReporting/IndicatorRuleDefn.vb`.
+ * SmarTrack → Indicator Definition (`STDF`) — the **create** editor for Count / Sum / Rate / Days At Risk
+ * indicators. Legacy: `SmarTrackReporting/IndicatorRuleDefn.vb`. Manual Entry is not edited here: it is a
+ * modal over the landing pill (`ManualIndicatorModalComponent`).
  *
  * ### Shape
  * One reactive form: a `Header` group (Name / Code / Title — legacy's top strip) and a `Body` group holding
@@ -529,6 +529,11 @@ export class IndicatorDefinitionEditorComponent
     this.theData = { OID: this.oid };
     this.theForm = this.getReactiveForm();
     this.bodyForm.disable({ emitEvent: false });
+    if (requestedType === SmarTrackRuleType.ManualIndicator) {
+      // Manual Entry is a modal over the landing pill, not an editor pill.
+      void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+      return;
+    }
     this.subSink.sink = this.sidebarCommentService.indicatorDefinitionAction$.subscribe((action) =>
       this.onSidebarAction(action)
     );

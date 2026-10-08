@@ -1,0 +1,948 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Observable, of, Subject, throwError } from 'rxjs';
+
+import {
+  AccessLog,
+  AccessLogAction,
+  AccessLogApplication,
+  DictTerm,
+  Dictionary,
+  IndicatorDefinitionService,
+  MidasFunctions,
+  SmarTrackDisplayWhere,
+  SmarTrackRules,
+  SmarTrackRulesSaveResponse,
+  SmarTrackRuleType,
+  SPCGoodDirection,
+} from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
+import { HEADER_MSG } from '../indicator-header-checks';
+import { ManualIndicatorModalComponent } from './manual-indicator-modal.component';
+
+interface FakeModalRef {
+  content: { value?: string };
+  onHidden: Observable<unknown>;
+  hide: jasmine.Spy;
+}
+
+describe('ManualIndicatorModalComponent', () => {
+  let component: ManualIndicatorModalComponent;
+  let fixture: ComponentFixture<ManualIndicatorModalComponent>;
+
+  /** Button values the next message boxes answer with, in order. */
+  let answers: string[];
+  /** When true, the next message box stays open (its onHidden never fires). */
+  let keepNextOpen: boolean;
+  /** When true, the next message box closes with no content at all. */
+  let nullNextContent: boolean;
+  let shownRefs: FakeModalRef[];
+  let closed: boolean[];
+
+  let indicatorService: {
+    indicatorDefnNameCheck: jasmine.Spy;
+    indicatorDefnCodeCheck: jasmine.Spy;
+    indicatorDefnTitleCheck: jasmine.Spy;
+    indicatorDefnSet: jasmine.Spy;
+  };
+  let dictionaryService: { getAutoAssignCode: jasmine.Spy; cancelAutoAssignCode: jasmine.Spy };
+  let modalService: { show: jasmine.Spy };
+  let toastService: { successToast: jasmine.Spy; genericToast: jasmine.Spy };
+  let accessLogService: { setAccessLogAction: jasmine.Spy; addAuditLog: jasmine.Spy };
+  let authenticationService: { isUserLoggedIn: jasmine.Spy };
+  let helpService: { loadHelpDocument: jasmine.Spy };
+
+  const call = <T = unknown>(name: string, ...args: unknown[]): T =>
+    (component as unknown as Record<string, (...a: unknown[]) => T>)[name](...args);
+  const control = (path: string) => component['form'].get(path);
+
+  /** Fills a valid header (the auto code is already in place) and returns the component. */
+  const fillValid = (name = 'Falls rate'): void => {
+    control('Header.Name').setValue(name);
+  };
+
+  const create = (draft: ManualIndicatorDraft | null = null): void => {
+    fixture = TestBed.createComponent(ManualIndicatorModalComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('functionCode', MidasFunctions.STDF);
+    fixture.componentRef.setInput('draft', draft);
+    closed = [];
+    component.closed.subscribe((saved) => closed.push(saved));
+    fixture.detectChanges();
+  };
+
+  const lastShown = (): { title: string; message: string; ignoreBackdropClick: boolean; buttons: string[] } => {
+    const options = modalService.show.calls.mostRecent().args[1] as {
+      initialState: { title: string; message: string; responseButtons: { value: string }[] };
+      ignoreBackdropClick: boolean;
+    };
+    return {
+      title: options.initialState.title,
+      message: options.initialState.message,
+      ignoreBackdropClick: options.ignoreBackdropClick,
+      buttons: options.initialState.responseButtons.map((b) => b.value),
+    };
+  };
+
+  beforeEach(async () => {
+    answers = [];
+    keepNextOpen = false;
+    nullNextContent = false;
+    shownRefs = [];
+
+    indicatorService = {
+      indicatorDefnNameCheck: jasmine.createSpy('indicatorDefnNameCheck').and.returnValue(of('')),
+      indicatorDefnCodeCheck: jasmine.createSpy('indicatorDefnCodeCheck').and.returnValue(of('')),
+      indicatorDefnTitleCheck: jasmine.createSpy('indicatorDefnTitleCheck').and.returnValue(of(false)),
+      indicatorDefnSet: jasmine.createSpy('indicatorDefnSet').and.returnValue(of({ OID: 42 })),
+    };
+    dictionaryService = {
+      getAutoAssignCode: jasmine.createSpy('getAutoAssignCode').and.returnValue(of('IND-001')),
+      cancelAutoAssignCode: jasmine.createSpy('cancelAutoAssignCode').and.returnValue(of(null)),
+    };
+    modalService = {
+      show: jasmine.createSpy('show').and.callFake(() => {
+        const ref: FakeModalRef = {
+          content: nullNextContent ? null : { value: answers.shift() ?? '' },
+          onHidden: keepNextOpen ? new Subject<unknown>() : of(undefined),
+          hide: jasmine.createSpy('hide'),
+        };
+        keepNextOpen = false;
+        nullNextContent = false;
+        shownRefs.push(ref);
+        return ref;
+      }),
+    };
+    toastService = {
+      successToast: jasmine.createSpy('successToast'),
+      genericToast: jasmine.createSpy('genericToast'),
+    };
+    accessLogService = {
+      setAccessLogAction: jasmine
+        .createSpy('setAccessLogAction')
+        .and.callFake((action: AccessLogAction, _oid: number, log: AccessLog) => ({ ...log, Action: action })),
+      addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+    };
+    authenticationService = { isUserLoggedIn: jasmine.createSpy('isUserLoggedIn').and.returnValue(true) };
+    helpService = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
+
+    await TestBed.configureTestingModule({
+      imports: [ManualIndicatorModalComponent],
+      providers: [
+        { provide: IndicatorDefinitionService, useValue: indicatorService },
+        { provide: DictionaryService, useValue: dictionaryService },
+        { provide: BsModalService, useValue: modalService },
+        { provide: ToastNotificationService, useValue: toastService },
+        { provide: AccessLogService, useValue: accessLogService },
+        { provide: AuthenticationService, useValue: authenticationService },
+        { provide: HelpService, useValue: helpService },
+      ],
+    })
+      // The dialog is covered by its own spec; here it is an unknown element.
+      .overrideComponent(ManualIndicatorModalComponent, { set: { imports: [], schemas: [NO_ERRORS_SCHEMA] } })
+      .compileComponents();
+  });
+
+  // ---------------------------------------------------------------------------
+  // INITIAL STATE
+  // ---------------------------------------------------------------------------
+
+  describe('fresh open', () => {
+    beforeEach(() => create());
+
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    it('should title the dialog for a new Manual Entry indicator', () => {
+      expect(component['title']).toBe('New Manual Entry Indicator');
+      expect(component['typeLabel']).toBe('Manual Entry');
+    });
+
+    it('should allocate a code and fill it in, pristine', () => {
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136);
+      expect(control('Header.Code').value).toBe('IND-001');
+      expect(control('Header.Code').pristine).toBeTrue();
+      expect(component['checks'].pendingAutoCode).toBe('IND-001');
+    });
+
+    it('should start with defaults', () => {
+      expect(component['restrictions']()).toEqual([]);
+      expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.After);
+      expect(component['saving']()).toBeFalse();
+      expect(component['focusInvalid']()).toBeFalse();
+      expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.After);
+      expect(component['form'].dirty).toBeFalse();
+    });
+
+    it('should offer Delete disabled, as a new indicator cannot be deleted', () => {
+      expect(component['canDelete']).toBeFalse();
+    });
+
+    it('should open the Indicator Definition help topic', () => {
+      call('onHelp');
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('SmarTrackReporting_IndicatorRuleDefn');
+    });
+
+    it('should open help when the dialog asks for it', () => {
+      fixture.nativeElement.querySelector('cm-manual-indicator-dialog').dispatchEvent(new CustomEvent('help'));
+      expect(helpService.loadHelpDocument).toHaveBeenCalledWith('SmarTrackReporting_IndicatorRuleDefn');
+    });
+
+    it('should render the dialog element', () => {
+      expect(fixture.nativeElement.querySelector('cm-manual-indicator-dialog')).not.toBeNull();
+    });
+  });
+
+  it('should leave Code blank when no code could be allocated', () => {
+    dictionaryService.getAutoAssignCode.and.returnValue(of(''));
+    create();
+    expect(control('Header.Code').value).toBe('');
+    expect(component['checks'].pendingAutoCode).toBe('');
+  });
+
+  it('should leave Code blank when the allocation fails', () => {
+    dictionaryService.getAutoAssignCode.and.returnValue(throwError(() => new Error('x')));
+    create();
+    expect(control('Header.Code').value).toBe('');
+  });
+
+  // ---------------------------------------------------------------------------
+  // DRAFT RESTORE / SNAPSHOT
+  // ---------------------------------------------------------------------------
+
+  describe('draft restore', () => {
+    const draft = (overrides: Partial<ManualIndicatorDraft> = {}): ManualIndicatorDraft => ({
+      formValue: {
+        Header: { Name: 'Falls', Code: 'IND-007', Title: 'Falls title' },
+        Body: { DisplaySymbol: 'days', DisplaySymbolWhere: SmarTrackDisplayWhere.Before, Notes: 'note' },
+      },
+      restrictions: [{ IndicatorRestrictions: { OID: 9, Name: 'Nine' } }],
+      displayWhere: SmarTrackDisplayWhere.Before,
+      submitted: true,
+      dirty: true,
+      pendingAutoCode: 'IND-007',
+      lastName: 'Falls',
+      lastCode: 'IND-007',
+      lastTitle: 'Falls title',
+      ...overrides,
+    });
+
+    it('should restore the values, restrictions and checks without allocating a new code', () => {
+      create(draft());
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+      expect(control('Header.Name').value).toBe('Falls');
+      expect(control('Header.Code').value).toBe('IND-007');
+      expect(control('Body.Notes').value).toBe('note');
+      expect(component['restrictions']()).toEqual([{ IndicatorRestrictions: { OID: 9, Name: 'Nine' } }]);
+      expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.Before);
+      expect(component['checks'].pendingAutoCode).toBe('IND-007');
+      expect(component['checks'].lastName).toBe('Falls');
+      expect(component['submitted']).toBeTrue();
+      expect(component['form'].dirty).toBeTrue();
+    });
+
+    it('should stay pristine for a draft that was not dirty', () => {
+      create(draft({ dirty: false }));
+      expect(component['form'].dirty).toBeFalse();
+    });
+
+    it('should not count as submitted unless the draft says so', () => {
+      create(draft({ submitted: undefined }));
+      expect(component['submitted']).toBeFalse();
+    });
+
+    it('should fall back to defaults for missing draft members', () => {
+      create({ formValue: { Header: { Name: 'A', Code: 'C-1', Title: '' } } });
+      expect(component['restrictions']()).toEqual([]);
+      expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.After);
+      expect(component['checks'].pendingAutoCode).toBe('');
+    });
+
+    it('should tolerate a draft without a form value', () => {
+      create({});
+      expect(control('Header.Name').value).toBe('');
+    });
+
+    it('should allocate a code when the draft has none and none is pending', () => {
+      create(draft({ formValue: { Header: { Name: 'Falls', Code: '', Title: '' } }, pendingAutoCode: '' }));
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+      expect(control('Header.Code').value).toBe('IND-001');
+    });
+
+    it('should not allocate when Code is blank but a code is still pending', () => {
+      create(draft({ formValue: { Header: { Name: 'Falls', Code: '', Title: '' } }, pendingAutoCode: 'IND-007' }));
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('should allocate when the draft Code is null', () => {
+      create(draft({ formValue: { Header: { Name: 'Falls', Code: null, Title: '' } }, pendingAutoCode: '' }));
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+    });
+
+    it('should allocate when the draft Code holds only whitespace', () => {
+      create(draft({ formValue: { Header: { Name: 'Falls', Code: '   ', Title: '' } }, pendingAutoCode: '' }));
+      expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+    });
+  });
+
+  describe('snapshot', () => {
+    beforeEach(() => create());
+
+    it('should capture everything needed to restore the modal', () => {
+      fillValid('Falls');
+      call('onRestrictionAdded', { OID: 3, Name: 'Three' } as DictTerm);
+      call('onDisplayWhereChange', SmarTrackDisplayWhere.Before);
+      component['submitted'] = true;
+
+      const snap = component.snapshot();
+
+      expect(snap.formValue).toEqual(component['form'].getRawValue());
+      expect(snap.restrictions).toEqual([{ IndicatorRestrictions: { OID: 3, Name: 'Three' } }]);
+      expect(snap.displayWhere).toBe(SmarTrackDisplayWhere.Before);
+      expect(snap.submitted).toBeTrue();
+      expect(snap.dirty).toBeTrue();
+      expect(snap.pendingAutoCode).toBe('IND-001');
+    });
+
+    it('should round-trip through a new modal', () => {
+      fillValid('Falls');
+      call('onRestrictionAdded', { OID: 3, Name: 'Three' } as DictTerm);
+      const snap = component.snapshot();
+
+      dictionaryService.getAutoAssignCode.calls.reset();
+      create(snap);
+
+      expect(control('Header.Name').value).toBe('Falls');
+      expect(control('Header.Code').value).toBe('IND-001');
+      expect(component['restrictions']().length).toBe(1);
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // DISCARD / CANCEL
+  // ---------------------------------------------------------------------------
+
+  describe('discard', () => {
+    beforeEach(() => create());
+
+    it('should release the allocated code and report an abandon', () => {
+      component.discard();
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-001');
+      expect(closed).toEqual([false]);
+      expect(component['finished']).toBeTrue();
+    });
+
+    it('should not release anything when no code is pending', () => {
+      component['checks'].pendingAutoCode = '';
+      component.discard();
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+      expect(closed).toEqual([false]);
+    });
+  });
+
+  describe('confirmClose', () => {
+    beforeEach(() => create());
+
+    it('should do nothing while a save is in flight', () => {
+      component['saving'].set(true);
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+      expect(closed).toEqual([]);
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should discard straight away when nothing changed', () => {
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeTrue();
+      expect(closed).toEqual([false]);
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should ask about unsaved changes, ignoring backdrop clicks', () => {
+      component['form'].markAsDirty();
+      answers = ['Cancel'];
+      component.confirmClose().subscribe();
+      const shown = lastShown();
+      expect(shown.title).toBe('Unsaved Changes');
+      expect(shown.ignoreBackdropClick).toBeTrue();
+      expect(shown.buttons).toEqual(['Cancel', 'Discard', 'Save']);
+    });
+
+    it('should discard on Discard Changes', () => {
+      component['form'].markAsDirty();
+      answers = ['Discard'];
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeTrue();
+      expect(closed).toEqual([false]);
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalled();
+    });
+
+    it('should stay open on Cancel', () => {
+      component['form'].markAsDirty();
+      answers = ['Cancel'];
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+      expect(closed).toEqual([]);
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('should stay open when the prompt closes with no content', () => {
+      component['form'].markAsDirty();
+      nullNextContent = true;
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+      expect(closed).toEqual([]);
+    });
+
+    it('should stay open when the prompt is dismissed without a choice', () => {
+      component['form'].markAsDirty();
+      answers = [''];
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+      expect(closed).toEqual([]);
+    });
+
+    it('should save on Save Changes and report false (the save closes it)', () => {
+      fillValid();
+      component['form'].markAsDirty();
+      answers = ['Save'];
+      let result: boolean;
+      component.confirmClose().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+      expect(indicatorService.indicatorDefnSet).toHaveBeenCalled();
+      expect(closed).toEqual([true]);
+    });
+  });
+
+  it('onCancel should run the close flow', () => {
+    create();
+    call('onCancel');
+    expect(closed).toEqual([false]);
+  });
+
+  // ---------------------------------------------------------------------------
+  // HEADER CHECKS (blur)
+  // ---------------------------------------------------------------------------
+
+  describe('header blur checks', () => {
+    beforeEach(() => create());
+
+    it('should check the name and repaint', () => {
+      const spy = spyOn(component['cd'], 'markForCheck');
+      control('Header.Name').setValue('Falls');
+      call('onNameBlur');
+      expect(indicatorService.indicatorDefnNameCheck).toHaveBeenCalledWith('Falls', 0);
+      expect(component['checks'].lastName).toBe('Falls');
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should accept a duplicate name on Yes', () => {
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Falls'));
+      answers = ['yes'];
+      control('Header.Name').setValue('Falls');
+      call('onNameBlur');
+      expect(lastShown().title).toBe('Midas');
+      expect(component['checks'].lastName).toBe('Falls');
+      expect(control('Header.Name').value).toBe('Falls');
+    });
+
+    it('should revert a duplicate name on No', () => {
+      indicatorService.indicatorDefnNameCheck.and.returnValue(of('Falls'));
+      answers = ['no'];
+      control('Header.Name').setValue('Falls');
+      call('onNameBlur');
+      expect(component['checks'].lastName).toBe('');
+      expect(control('Header.Name').value).toBe('');
+    });
+
+    it('should show a duplicate code under Code', () => {
+      indicatorService.indicatorDefnCodeCheck.and.returnValue(of('Other indicator'));
+      control('Header.Code').setValue('DUP-1');
+      call('onCodeBlur');
+      expect(call<{ code: string }>('errors').code).toBe(HEADER_MSG.codeDuplicate('Other indicator'));
+    });
+
+    it('should release the auto code when the user replaces it', () => {
+      control('Header.Code').setValue('MINE-1');
+      call('onCodeBlur');
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-001');
+      expect(component['checks'].pendingAutoCode).toBe('');
+    });
+
+    it('should show a duplicate title under Title', () => {
+      indicatorService.indicatorDefnTitleCheck.and.returnValue(of(true));
+      control('Header.Title').setValue('Dup title');
+      call('onTitleBlur');
+      expect(call<{ title: string }>('errors').title).toBe(HEADER_MSG.titleDuplicate);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // DIALOG EVENTS
+  // ---------------------------------------------------------------------------
+
+  describe('display order', () => {
+    beforeEach(() => create());
+
+    it('should store the order and mark the form dirty', () => {
+      call('onDisplayWhereChange', SmarTrackDisplayWhere.Before);
+      expect(component['displayWhere']()).toBe(SmarTrackDisplayWhere.Before);
+      expect(control('Body.DisplaySymbolWhere').value).toBe(SmarTrackDisplayWhere.Before);
+      expect(component['form'].dirty).toBeTrue();
+    });
+  });
+
+  describe('restrictions', () => {
+    beforeEach(() => create());
+
+    it('should add a picked restriction and mark the form dirty', () => {
+      call('onRestrictionAdded', { OID: 3, Name: 'Three' } as DictTerm);
+      expect(component['restrictions']()).toEqual([{ IndicatorRestrictions: { OID: 3, Name: 'Three' } }]);
+      expect(component['form'].dirty).toBeTrue();
+    });
+
+    it('should default a missing restriction name to blank', () => {
+      call('onRestrictionAdded', { OID: 3 } as DictTerm);
+      expect(component['restrictions']()[0].IndicatorRestrictions.Name).toBe('');
+    });
+
+    it('should ignore a restriction that is already listed', () => {
+      call('onRestrictionAdded', { OID: 3, Name: 'Three' } as DictTerm);
+      call('onRestrictionAdded', { OID: 3, Name: 'Three again' } as DictTerm);
+      expect(component['restrictions']().length).toBe(1);
+    });
+
+    it('should ignore a blank term', () => {
+      call('onRestrictionAdded', { OID: 0 } as DictTerm);
+      expect(component['restrictions']()).toEqual([]);
+      expect(component['form'].dirty).toBeFalse();
+    });
+
+    it('should ignore a missing term', () => {
+      call('onRestrictionAdded', null);
+      expect(component['restrictions']()).toEqual([]);
+    });
+
+    it('should remove a restriction by OID and mark the form dirty', () => {
+      call('onRestrictionAdded', { OID: 3, Name: 'Three' } as DictTerm);
+      call('onRestrictionAdded', { OID: 4, Name: 'Four' } as DictTerm);
+      component['form'].markAsPristine();
+      call('onRestrictionRemoved', 3);
+      expect(component['restrictions']()).toEqual([{ IndicatorRestrictions: { OID: 4, Name: 'Four' } }]);
+      expect(component['form'].dirty).toBeTrue();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // ERRORS
+  // ---------------------------------------------------------------------------
+
+  describe('errors', () => {
+    beforeEach(() => create());
+
+    it('should show nothing for untouched fields before a save', () => {
+      expect(call('errors')).toEqual({ name: '', code: '', title: '', displaySymbol: '', notes: '' });
+    });
+
+    it('should show a required error once the field is touched', () => {
+      control('Header.Name').markAsTouched();
+      expect(call<{ name: string }>('errors').name).toBe('Indicator name is required');
+    });
+
+    it('should show required errors after a save attempt even when untouched', () => {
+      control('Header.Code').setValue('');
+      component['submitted'] = true;
+      const errors = call<{ name: string; code: string }>('errors');
+      expect(errors.name).toBe('Indicator name is required');
+      expect(errors.code).toBe('Code is required');
+    });
+
+    it('should show a Display Symbol pattern error once touched', () => {
+      control('Body.DisplaySymbol').setValue('12');
+      control('Body.DisplaySymbol').markAsTouched();
+      expect(call<{ displaySymbol: string }>('errors').displaySymbol).not.toBe('');
+    });
+
+    it('should show nothing for a valid field', () => {
+      control('Header.Name').setValue('Falls');
+      control('Header.Name').markAsTouched();
+      expect(call<{ name: string }>('errors').name).toBe('');
+    });
+
+    it('should show nothing for a disabled field', () => {
+      control('Header.Name').markAsTouched();
+      control('Header.Name').disable();
+      expect(call<{ name: string }>('errors').name).toBe('');
+    });
+
+    it('should show nothing for an error type it has no message for', () => {
+      control('Header.Title').setErrors({ notAKnownError: true });
+      control('Header.Title').markAsTouched();
+      expect(call<{ title: string }>('errors').title).toBe('');
+    });
+
+    it('should return the same object while nothing changed', () => {
+      const first = call('errors');
+      expect(call('errors')).toBe(first);
+    });
+
+    it('should return a new object when a message changes', () => {
+      const first = call('errors');
+      control('Header.Name').markAsTouched();
+      const second = call('errors');
+      expect(second).not.toBe(first);
+      expect(call('errors')).toBe(second);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // SAVE
+  // ---------------------------------------------------------------------------
+
+  describe('save', () => {
+    beforeEach(() => create());
+
+    it('should ignore a second Save while one is in flight', () => {
+      component['saving'].set(true);
+      call('onSave');
+      expect(indicatorService.indicatorDefnNameCheck).not.toHaveBeenCalled();
+      expect(indicatorService.indicatorDefnSet).not.toHaveBeenCalled();
+    });
+
+    it('should not save with a blank name, and show the inline errors instead of a message', () => {
+      call('onSave');
+      expect(indicatorService.indicatorDefnSet).not.toHaveBeenCalled();
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(component['saving']()).toBeFalse();
+      expect(component['focusInvalid']()).toBeTrue();
+      expect(component['submitted']).toBeTrue();
+      expect(call<{ name: string }>('errors').name).toBe('Indicator name is required');
+    });
+
+    it('should not save with a blank code', () => {
+      fillValid();
+      control('Header.Code').setValue('');
+      call('onSave');
+      expect(indicatorService.indicatorDefnSet).not.toHaveBeenCalled();
+      expect(call<{ code: string }>('errors').code).toBe('Code is required');
+    });
+
+    it('should not save when the header is fine but the body is invalid', () => {
+      fillValid();
+      control('Body.DisplaySymbol').setValue('12');
+      call('onSave');
+      expect(indicatorService.indicatorDefnSet).not.toHaveBeenCalled();
+      expect(component['focusInvalid']()).toBeTrue();
+      expect(component['saving']()).toBeFalse();
+    });
+
+    it('should save a valid indicator, commit the code, audit, toast and close', () => {
+      fillValid();
+      call('onSave');
+
+      expect(indicatorService.indicatorDefnSet).toHaveBeenCalledWith(jasmine.any(Object), false);
+      expect(toastService.successToast).toHaveBeenCalled();
+      expect(closed).toEqual([true]);
+      expect(component['saving']()).toBeFalse();
+      expect(component['checks'].pendingAutoCode).toBe('');
+      expect(component['finished']).toBeTrue();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should keep Save disabled while the request is in flight', () => {
+      const pending = new Subject<SmarTrackRulesSaveResponse>();
+      indicatorService.indicatorDefnSet.and.returnValue(pending);
+      fillValid();
+      call('onSave');
+      expect(component['saving']()).toBeTrue();
+      pending.next({ OID: 42 });
+      expect(component['saving']()).toBeFalse();
+    });
+
+    it('should post the CREATE audit entry as its own row', () => {
+      fillValid('Falls');
+      call('onSave');
+      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Create, 0, jasmine.any(Object));
+      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+      expect(log.Action).toBe(AccessLogAction.Create);
+      expect(log.EntryLog).toBeTrue();
+      expect(log.DataSaved).toBeTrue();
+      expect(log.OID).toBe(42);
+      expect(log.EncounterOID).toBe(42);
+      expect(log.PatientOID).toBe(0);
+      expect(log.FunctionCode).toBe(MidasFunctions.STDF);
+      expect(log.FocusName).toBe('Falls');
+      expect(log.Application).toBe(AccessLogApplication.Web);
+    });
+
+    it('should log, not throw, when the audit post fails', () => {
+      accessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit')));
+      const consoleSpy = spyOn(console, 'error');
+      fillValid();
+      call('onSave');
+      expect(consoleSpy).toHaveBeenCalledWith('Error adding audit log', jasmine.any(Error));
+      expect(closed).toEqual([true]);
+    });
+
+    describe('payload', () => {
+      const payload = (): SmarTrackRules => indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules;
+
+      it('should describe a new Manual Indicator with trimmed name and code', () => {
+        control('Header.Name').setValue('  Falls  ');
+        control('Header.Code').setValue(' IND-001 ');
+        control('Header.Title').setValue('Falls title');
+        call('onSave');
+        const p = payload();
+        expect(p.OID).toBe(0);
+        expect(p.LockID).toBe(0);
+        expect(p.TypeOfRule).toBe(SmarTrackRuleType.ManualIndicator);
+        expect(p.Name).toBe('Falls');
+        expect(p.Code).toBe('IND-001');
+        expect(p.IndicatorIdentifier).toBe('Falls title');
+      });
+
+      it('should send the untouched SPC values and no data-source fields', () => {
+        fillValid();
+        call('onSave');
+        const p = payload();
+        expect(p.ChartType).toBeNull();
+        expect(p.TargetDirection).toBe(SPCGoodDirection.Neutral);
+        expect(p.SumVariable).toBeNull();
+        expect(p.DaysAtRiskVariable).toBeNull();
+        expect(p.ReferenceDateVar).toBeNull();
+        expect(p.ReferenceProviderVar).toBeNull();
+        expect(p.CrosstabulateVariable).toBeNull();
+        expect(p.DefaultFunction).toBeNull();
+        expect(p.QualifyingConditions).toEqual([]);
+        expect('Active' in p).toBeFalse();
+      });
+
+      it('should send the restrictions, skipping rows without an OID', () => {
+        fillValid();
+        component['restrictions'].set([
+          { IndicatorRestrictions: { OID: 3, Name: 'Three', Code: 'R3' } },
+          { IndicatorRestrictions: { OID: 4 } },
+          { IndicatorRestrictions: { OID: 0, Name: 'blank' } },
+          { IndicatorRestrictions: null },
+          null,
+        ]);
+        call('onSave');
+        expect(payload().IndicatorRestrictions).toEqual([
+          { IndicatorRestrictions: { OID: 3, Name: 'Three', Code: 'R3' } },
+          { IndicatorRestrictions: { OID: 4, Name: '', Code: '' } },
+        ]);
+      });
+
+      it('should send the display order with a symbol', () => {
+        fillValid();
+        control('Body.DisplaySymbol').setValue('days');
+        call('onDisplayWhereChange', SmarTrackDisplayWhere.Before);
+        call('onSave');
+        expect(payload().DisplaySymbol).toBe('days');
+        expect(payload().DisplaySymbolWhere).toBe(SmarTrackDisplayWhere.Before);
+      });
+
+      it('should omit the display order without a symbol', () => {
+        fillValid();
+        call('onDisplayWhereChange', SmarTrackDisplayWhere.Before);
+        call('onSave');
+        expect(payload().DisplaySymbol).toBe('');
+        expect('DisplaySymbolWhere' in payload()).toBeFalse();
+      });
+
+      it('should send blanks for null header and symbol values', () => {
+        control('Header.Name').setValue(null);
+        control('Header.Code').setValue(null);
+        control('Header.Title').setValue(null);
+        control('Body.DisplaySymbol').setValue(null);
+        const p = call<SmarTrackRules>('buildPayload');
+        expect(p.Name).toBe('');
+        expect(p.Code).toBe('');
+        expect(p.IndicatorIdentifier).toBe('');
+        expect(p.DisplaySymbol).toBe('');
+        expect('DisplaySymbolWhere' in p).toBeFalse();
+      });
+
+      it('should not send Notes (no server member yet)', () => {
+        fillValid();
+        control('Body.Notes').setValue('a note');
+        call('onSave');
+        expect(JSON.stringify(payload())).not.toContain('a note');
+      });
+    });
+
+    describe('server handshake', () => {
+      beforeEach(() => fillValid());
+
+      it('should stop and show the message when the indicator cannot be processed', () => {
+        indicatorService.indicatorDefnSet.and.returnValue(of({ CannotBeProcessed: true, ConfirmationMessage: 'No.' }));
+        call('onSave');
+        expect(lastShown().title).toBe('Indicator Definition');
+        expect(lastShown().message).toContain('No.');
+        expect(closed).toEqual([]);
+        expect(component['saving']()).toBeFalse();
+      });
+
+      it('should stop silently when it cannot be processed and there is no message', () => {
+        indicatorService.indicatorDefnSet.and.returnValue(of({ CannotBeProcessed: true }));
+        call('onSave');
+        expect(modalService.show).not.toHaveBeenCalled();
+        expect(closed).toEqual([]);
+      });
+
+      it('should re-post confirmed straight away when confirmation has no message', () => {
+        indicatorService.indicatorDefnSet.and.returnValues(of({ NeedsConfirmation: true }), of({ OID: 7 }));
+        call('onSave');
+        expect(indicatorService.indicatorDefnSet.calls.count()).toBe(2);
+        expect(indicatorService.indicatorDefnSet.calls.argsFor(1)[1]).toBeTrue();
+        expect(closed).toEqual([true]);
+      });
+
+      it('should re-post confirmed when the user presses OK', () => {
+        indicatorService.indicatorDefnSet.and.returnValues(
+          of({ NeedsConfirmation: true, ConfirmationMessage: 'Sure?' }),
+          of({ OID: 7 })
+        );
+        answers = ['ok'];
+        call('onSave');
+        expect(lastShown().buttons).toEqual(['cancel', 'ok']);
+        expect(indicatorService.indicatorDefnSet.calls.argsFor(1)[1]).toBeTrue();
+        expect(closed).toEqual([true]);
+      });
+
+      it('should not re-post when the user presses Cancel', () => {
+        indicatorService.indicatorDefnSet.and.returnValue(of({ NeedsConfirmation: true, ConfirmationMessage: 'Sure?' }));
+        answers = ['cancel'];
+        call('onSave');
+        expect(indicatorService.indicatorDefnSet.calls.count()).toBe(1);
+        expect(closed).toEqual([]);
+        expect(component['saving']()).toBeFalse();
+      });
+
+      it('should report a refused save when no OID comes back', () => {
+        indicatorService.indicatorDefnSet.and.returnValue(of({ OID: 0 }));
+        call('onSave');
+        expect(toastService.genericToast).toHaveBeenCalledWith(
+          'Changes could not be saved',
+          jasmine.stringContaining('refused'),
+          'error'
+        );
+        expect(closed).toEqual([]);
+        expect(component['checks'].pendingAutoCode).toBe('IND-001');
+      });
+
+      it('should report a refused save for an empty response', () => {
+        indicatorService.indicatorDefnSet.and.returnValue(of(null));
+        call('onSave');
+        expect(toastService.genericToast).toHaveBeenCalledWith(
+          'Changes could not be saved',
+          jasmine.stringContaining('refused'),
+          'error'
+        );
+        expect(closed).toEqual([]);
+      });
+
+      it('should report a failed request and keep the form', () => {
+        indicatorService.indicatorDefnSet.and.returnValue(throwError(() => new Error('500')));
+        call('onSave');
+        expect(toastService.genericToast).toHaveBeenCalledWith(
+          'Changes could not be saved',
+          'Your changes are still on the form — try again.',
+          'error'
+        );
+        expect(component['saving']()).toBeFalse();
+        expect(closed).toEqual([]);
+        expect(control('Header.Name').value).toBe('Falls rate');
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // TEARDOWN
+  // ---------------------------------------------------------------------------
+
+  describe('teardown', () => {
+    it('should keep the code when its pill is merely switched away from', () => {
+      create();
+      fixture.destroy();
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('should release the code when torn down by a logout', () => {
+      create();
+      authenticationService.isUserLoggedIn.and.returnValue(false);
+      fixture.destroy();
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.SmarTrackRules136, 'IND-001');
+    });
+
+    it('should not release a code a second time after a discard', () => {
+      create();
+      component.discard();
+      authenticationService.isUserLoggedIn.and.returnValue(false);
+      fixture.destroy();
+      expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not release a saved code on logout', () => {
+      create();
+      fillValid();
+      call('onSave');
+      authenticationService.isUserLoggedIn.and.returnValue(false);
+      fixture.destroy();
+      expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('should close a message box that is still open', () => {
+      create();
+      component['form'].markAsDirty();
+      keepNextOpen = true;
+      component.confirmClose().subscribe();
+      const ref = shownRefs[0];
+      fixture.destroy();
+      expect(ref.hide).toHaveBeenCalled();
+    });
+
+    it('should not touch a message box that has already closed', () => {
+      create();
+      component['form'].markAsDirty();
+      answers = ['Cancel'];
+      component.confirmClose().subscribe();
+      const ref = shownRefs[0];
+      fixture.destroy();
+      expect(ref.hide).not.toHaveBeenCalled();
+    });
+
+    it('should keep tracking the newest message box', () => {
+      create();
+      component['form'].markAsDirty();
+      keepNextOpen = true;
+      component.confirmClose().subscribe();
+      keepNextOpen = true;
+      component.confirmClose().subscribe();
+      fixture.destroy();
+      expect(shownRefs[1].hide).toHaveBeenCalled();
+    });
+
+    it('should cancel an in-flight allocation', () => {
+      const allocation = new Subject<string>();
+      dictionaryService.getAutoAssignCode.and.returnValue(allocation);
+      create();
+      fixture.destroy();
+      expect(allocation.observed).toBeFalse();
+    });
+  });
+});

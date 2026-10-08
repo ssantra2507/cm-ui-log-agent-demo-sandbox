@@ -506,7 +506,9 @@
               <div class="d-block hasTexError text-invalid">{{ err }}</div>
             }
           </div>
-          @if (!isInquiryMode && i > 0) {
+          <!-- Only the Numerator keeps its first row: an empty Denominator is valid for a Rate (legacy
+               FormDataSave requires only a numerator), so every Denominator row can be removed. -->
+          @if (!isInquiryMode && (i > 0 || !required)) {
             <sympl-icon-button
               icon="si-x"
               size="sm"

@@ -28,3 +28,11 @@
     <!-- 15.10b: the indicator listing (legacy "Indicator to Edit:" lookup) and Delete Ind. land here. -->
   </div>
 </div>
+
+@if (manualOpen()) {
+  <cm-manual-indicator-modal
+    [functionCode]="functionCode"
+    [draft]="manualDraft()"
+    (closed)="onManualClosed()"
+  ></cm-manual-indicator-modal>
+}
