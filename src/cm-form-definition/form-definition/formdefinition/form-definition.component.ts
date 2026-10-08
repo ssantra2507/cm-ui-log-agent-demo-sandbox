@@ -3332,6 +3332,12 @@ export class FormDefinitionComponent
     this.fieldsTabComponent.formOID = OID;
     this.formOID = OID;
     this.isEdit = true;
+    // `entry/:FunctionCode/:PatientOID/:EncounterOID/:FormOID/:EpisodeOID`. The function code is rewritten
+    // too, not just the OID: a combined-listing create (`RDED`) was rekeyed to its type's code by
+    // `applyRdeEntryCode` through `location.go`, which the router never sees — so `router.url` still
+    // carries `RDED`, and keeping its segment saved the pill under `RDED/…/<OID>` while its fields were
+    // cached under `<type>|<index>`. Restoring that pill then read the empty `RDED|<index>` store.
+    segments[segments.length - 5].path = this.functionCode;
     segments[segments.length - 2].path = OID;
     let componentKey =
       this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;

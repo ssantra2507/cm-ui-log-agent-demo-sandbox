@@ -46,7 +46,7 @@ describe('RdeDefinitionListComponent', () => {
     expect(fixture.nativeElement.querySelector('cm-app-focus-study-definition-list')).not.toBeNull();
     expect(component.config.origin).toBe(FocusDefnCriteriaOrigin.RemoteDataEntry);
     expect(component.config.componentKey).toBe('RDED|');
-    expect(component.config.pageTitle).toBe('Remote Data Entry definition');
+    expect(component.config.pageTitle).toBe('Remote Data Entry Definition');
     expect(component.config.createCode).toBe(MidasFunctions.RDED);
     expect(component.config.showImport).toBeFalse();
     expect(component.config.showExport).toBeFalse();

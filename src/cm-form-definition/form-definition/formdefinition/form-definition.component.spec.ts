@@ -3364,6 +3364,34 @@ describe('FormDefinitionComponent', () => {
     expect(openItemsService.cmItemList.OpenItems[0].route).toBe('/formdefinition/entry/FD/50/1');
   });
 
+  /**
+   * A combined-listing create opens under `RDED` and `applyRdeEntryCode` rekeys it to the type's code via
+   * `location.go`, which leaves `router.url` on `RDED`. The first save must not carry that stale code into
+   * the pill's route: the pill would restore as `RDED` and read the empty `RDED|<index>` store, so the
+   * saved definition came back blank on a pill switch.
+   */
+  it('rewriteURL writes the rekeyed RDE function code, not the stale RDED one, into the route', () => {
+    const router = TestBed.inject(Router);
+    const openItemsService = TestBed.inject(OpenitemsService);
+    component.fieldsTabComponent = { formOID: 0 } as any;
+    component.functionCode = MidasFunctions.RDEDR;
+    component.patientOID = 0;
+    component.encounterOID = 0;
+    component.episodeOID = 0;
+    component.footerItemIndex = 0;
+    const segments = ['formdefinition', 'entry', 'RDED', '0', '0', '-1', '0'].map((path) => ({ path }));
+    spyOn(router, 'parseUrl').and.returnValue({ root: { children: { primary: { segments } } } } as any);
+    spyOn(router, 'serializeUrl').and.callFake(() => '/' + segments.map((s) => s.path).join('/'));
+    spyOn(component as any, 'updateMyFooter');
+    spyOn(component['location'], 'go');
+    openItemsService.cmItemList = { OpenItems: [{ route: '', componentKey: '' }] } as any;
+
+    component['rewriteURL'](3059);
+
+    expect(openItemsService.cmItemList.OpenItems[0].route).toBe('/formdefinition/entry/RDEDR/0/0/3059/0');
+    expect(openItemsService.cmItemList.OpenItems[0].componentKey).toBe('RDEDR|0|0|3059|0');
+  });
+
   // ====== updateFromStorage ======
   describe('updateFromStorage', () => {
     beforeEach(() => {

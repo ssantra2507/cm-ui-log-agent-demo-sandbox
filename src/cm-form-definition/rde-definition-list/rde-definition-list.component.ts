@@ -64,8 +64,8 @@ export class RdeDefinitionListComponent implements OnInit {
   public readonly config: DefinitionListConfig = {
     ...FD_LIST_CONFIG,
     origin: FocusDefnCriteriaOrigin.RemoteDataEntry,
-    pageTitle: 'Remote Data Entry definition',
-    pillName: 'Remote Data Entry definition',
+    pageTitle: 'Remote Data Entry Definition',
+    pillName: 'Remote Data Entry Definition',
     componentKey: 'RDED|',
     createLabel: 'Create RDE',
     // → entry/RDED/0/0/<negative slot>/0; the editor opens the RDE details modal and swaps to the
