@@ -3,7 +3,7 @@
   class="sidenav-section py-0 pe-0 mb-2"
   id="sideBarSection"
   [ngClass]="!showDocument ? 'sidenav-section' : 'sidenav-section-Document'"
-  [class.sidenav-section-full-height]="showCommentTemplate"
+  [class.sidenav-section-full-height]="showCommentTemplate || showIndicatorDefinition"
 >
   <!-- Favorites and Reminder Notes sections-->
   <div
@@ -21,7 +21,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showIndicatorDefinition
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -60,7 +61,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showIndicatorDefinition
     "
     id="collapseFavorites"
     class="collapse show"
@@ -112,7 +114,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showIndicatorDefinition
     "
     class="sidebar-item"
     id="notesHeader"
@@ -196,7 +199,8 @@
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
-      showRescheduleReview
+      showRescheduleReview ||
+      showIndicatorDefinition
     "
     id="collapseNotes"
     class="collapse show"
@@ -244,7 +248,7 @@
 
   <!-- Notifications section-->
   @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument &&
-  !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
+  !showInterQual && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview && !showIndicatorDefinition) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -279,7 +283,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showInterQual && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview && !showIndicatorDefinition) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -1088,6 +1092,11 @@
     (popOutRequested)="popOutCommentSection()"
     (closed)="closeCommentTemplate()"
   ></cm-app-comment-template-defn>
+  }
+
+  <!-- Indicator Definition section-->
+  @if (showIndicatorDefinition) {
+  <cm-app-indicator-definition-sidebar></cm-app-indicator-definition-sidebar>
   }
 
   <!-- Reschedule Details section-->

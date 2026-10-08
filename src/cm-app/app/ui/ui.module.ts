@@ -24,6 +24,7 @@ import { FooterComponent } from './footer/footer.component';
 import { DocumentListComponent } from './document-list/document-list.component';
 import { SystemRuleDefinitionSideBarComponent } from './system-rule-definition/system-rule-definition';
 import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/comment-template-defn.component';
+import { IndicatorDefinitionSidebarComponent } from './sidebar/indicator-definition-sidebar/indicator-definition-sidebar.component';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -56,6 +57,8 @@ import { CommentTemplateDefnComponent } from './sidebar/comment-template-defn/co
     DocumentListComponent,
     SystemRuleDefinitionSideBarComponent,
     CommentTemplateDefnComponent,
+    IndicatorDefinitionSidebarComponent,
+
   ],
   exports: [LayoutComponent],
 })

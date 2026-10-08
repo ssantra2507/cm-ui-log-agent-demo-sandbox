@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
+import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj, InterQualObj } from 'src/cm-model/sidebarComments';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
@@ -246,6 +247,43 @@ export interface RescheduleReviewSaveRequest {
   comments: string;
 }
 
+export interface IndicatorSettingsSidebarDetails {
+  form: UntypedFormGroup;
+  functionCode: string;
+  readOnly: boolean;
+  showErrors: boolean;
+  showAccessFunction: boolean;
+  showReferenceDate: boolean;
+  showCrosstab: boolean;
+  showProvider: boolean;
+  showDisplay: boolean;
+  defaultFunctionFilter: string;
+  referenceDateRequired: boolean;
+  referenceDateReadOnly: boolean;
+  referenceDateRequiredMessage: string;
+  displayWhereOptions: ISymplRadioGroupOption[];
+  displayWhere: string;
+  restrictions: string[];
+  canEditRestrictions: boolean;
+}
+
+export interface IndicatorSummarySection {
+  heading: string;
+  lines: string[];
+  emptyText: string;
+}
+
+export type IndicatorDefinitionSidebarDetails =
+  | { view: 'settings'; title: string; settings: IndicatorSettingsSidebarDetails }
+  | { view: 'summary'; title: string; sections: IndicatorSummarySection[]; dividedAfter: number };
+
+export type IndicatorDefinitionSidebarAction =
+  | { type: 'apply' }
+  | { type: 'cancel' }
+  | { type: 'close' }
+  | { type: 'restrictions' }
+  | { type: 'displayWhere'; value: string };
+
 /** Selected item from sidebar (crosstab or provider) */
 export interface SelectedSidebarItem {
   Value: string;
@@ -339,6 +377,13 @@ export class SidebarCommentsService {
 
   readonly #rescheduleReviewDraft = new Subject<RescheduleReviewSaveRequest>();
   readonly rescheduleReviewDraft$ = this.#rescheduleReviewDraft.asObservable();
+
+  showIndicatorDefinitionSidebar = new BehaviorSubject<boolean>(false);
+
+  indicatorDefinitionDetails = new BehaviorSubject<IndicatorDefinitionSidebarDetails | null>(null);
+
+  readonly #indicatorDefinitionAction = new Subject<IndicatorDefinitionSidebarAction>();
+  readonly indicatorDefinitionAction$ = this.#indicatorDefinitionAction.asObservable();
 
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
@@ -670,6 +715,27 @@ export class SidebarCommentsService {
   updateRescheduleReviewDraft(draft: RescheduleReviewSaveRequest): void {
     this.#rescheduleReviewDraft.next(draft);
   }
+
+  getIndicatorDefinitionSidebarStatus(): Observable<boolean> {
+    return this.showIndicatorDefinitionSidebar.asObservable();
+  }
+
+  setIndicatorDefinitionSidebarStatus(state: boolean): void {
+    this.showIndicatorDefinitionSidebar.next(state);
+  }
+
+  getIndicatorDefinitionDetails(): Observable<IndicatorDefinitionSidebarDetails | null> {
+    return this.indicatorDefinitionDetails.asObservable();
+  }
+
+  setIndicatorDefinitionDetails(details: IndicatorDefinitionSidebarDetails | null): void {
+    this.indicatorDefinitionDetails.next(details);
+  }
+
+  requestIndicatorDefinitionAction(action: IndicatorDefinitionSidebarAction): void {
+    this.#indicatorDefinitionAction.next(action);
+  }
+
 
   getCrossTabSidebarStatus(): Observable<boolean> {
     return this.showCrossTabSidebar.asObservable();
