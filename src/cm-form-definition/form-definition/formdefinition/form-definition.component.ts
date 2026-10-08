@@ -3200,7 +3200,10 @@ export class FormDefinitionComponent
           // D-26 (confirmed 2026-09-30).
           this.toastService?.genericToast(`${this.name} deleted.`, '', 'success');
         }
-        this.openItemsService?.closePill(this.footerItemIndex);
+        // `closeDirty`: the record no longer exists, so an edited-but-unsaved form must close the same way
+        // a saved one does — without `cancelForm`'s "Unsaved Changes / Save Changes?" prompt, which would
+        // otherwise start a save of the definition that was just deleted.
+        this.openItemsService?.closePill(this.footerItemIndex, true);
         this.deleteDataFromStorage();
       });
   }

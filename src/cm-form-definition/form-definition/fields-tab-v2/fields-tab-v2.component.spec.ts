@@ -4737,11 +4737,34 @@ describe('FieldsTabV2Component', () => {
       expect(row.get('Active')?.disabled).toBeTrue();
     });
 
-    it('disables Active when row is inactive, has memberOf, but criteria is not a container', () => {
-      const [row] = seedRows({ Criteria: 'Child', FieldID: 1, Active: false, MemberOf: 'Parent' });
-      component['memberOfNameSet'].clear();
-      component['applyActiveEnablement'](row, new Set());
+    it('keeps Active editable on an inactive member whose container is still active', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: true, ResponseType: 'GRID' },
+        { Criteria: 'Quantity', FieldID: 2, Active: false, MemberOf: 'Parent', ResponseType: 'NUMERIC' },
+      );
+      component['applyActiveEnablement'](row, new Set(['Quantity']));
+      expect(row.get('Active')?.disabled).toBeFalse();
+    });
+
+    it('disables Active on a non-container member whose container is deactivated', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: false, ResponseType: 'GRID' },
+        { Criteria: 'Child', FieldID: 2, Active: false, MemberOf: 'Parent' },
+      );
+      component['applyActiveEnablement'](row, new Set(['Parent', 'Child']));
       expect(row.get('Active')?.disabled).toBeTrue();
+    });
+
+    it('keeps Active editable after the user unticks a member and shows inactive items', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: true, ResponseType: 'GRID' },
+        { Criteria: 'Quantity', FieldID: 2, Active: true, MemberOf: 'Parent', ResponseType: 'NUMERIC' },
+      );
+      component.onActiveChange(row, false);
+      fixture.componentRef.setInput('displayDeactivatedItems', true);
+      fixture.detectChanges();
+      expect(row.get('Active')?.value).toBeFalse();
+      expect(row.get('Active')?.disabled).toBeFalse();
     });
 
     it('disables Active when row is a container and its parent is deactivated', () => {
@@ -5890,6 +5913,22 @@ describe('FieldsTabV2Component', () => {
 
       it('leaves an ordinary RDE field name editable', () => {
         expect(component.isFieldNameLocked(realRow())).toBeFalse();
+      });
+
+      it('keeps Active editable on a non-required DB row unticked under an active grid', () => {
+        const [grid, row] = seedRows(
+          { Criteria: 'Types', FieldID: 1, ResponseType: 'GRID' },
+          { Criteria: 'Quantity', FieldID: 2, ResponseType: 'NUMERIC', MemberOf: 'Types' },
+        );
+        asDbRow(grid, { LocationToStore: '36.50' });
+        asDbRow(row, { LocationToStore: '36.51' });
+
+        component.onActiveChange(row, false);
+        fixture.componentRef.setInput('displayDeactivatedItems', true);
+        fixture.detectChanges();
+
+        expect(row.get('Active')?.value).toBeFalse();
+        expect(row.get('Active')?.disabled).toBeFalse();
       });
 
       it('ignores a Member Of change on a DB row (D-31)', () => {

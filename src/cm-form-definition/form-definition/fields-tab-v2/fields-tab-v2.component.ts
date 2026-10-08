@@ -1239,15 +1239,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    */
   private applyActiveEnablement(row: FormGroup, deactivatedNames: Set<string>): void {
     const active = row.get('Active');
-    const criteria = row.get('Criteria')?.value;
-    const memberOfName = row.get('MemberOf')?.get('Name')?.value;
 
+    // A member is locked only while its container is switched off — never merely because it is itself
+    // inactive. Keying off the row's own `Active` locked a member the user had just unticked (e.g. a
+    // non-required DB field under its grid), so it came back greyed out under "Display inactive items".
     if (
       this.fieldTabService?.fieldDisableCheck(row, this.isInquiryMode(), this.isRdeForm) ||
       this.fieldTabService?.checkRDEDBFormFields(row, this.isRdeForm, this.rdeFormMandatoryFields) ||
-      (!active?.value && memberOfName !== '' && !this.memberOfNameSet.has(criteria)) ||
-      (this.memberOfNameSet.has(criteria) &&
-        this.fieldTabService?.isParentDeactivated(row, this.fieldsTab, deactivatedNames))
+      this.fieldTabService?.isParentDeactivated(row, this.fieldsTab, deactivatedNames)
     ) {
       active?.disable({ emitEvent: false });
     } else {
