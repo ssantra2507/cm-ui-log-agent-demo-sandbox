@@ -10,7 +10,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, AccessLogApplication, Dictionary, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
@@ -1199,6 +1199,78 @@ describe('PatientDataManagementComponent', () => {
 
       // Back on the tab the page originally opened on and already logged Access for — no second entry.
       expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    describe('Suspected Duplicate — pinned legacy-matching shape (AB#1771383)', () => {
+      // The exact 18 keys confirmed live to produce exactly one legacy-matching Access row — see
+      // `logTabAccessLog`'s own `satisfies Pick<AccessLog, ...>` literal. Asserted as a whole object
+      // (not key-by-key) so a future accidental field addition/removal shows up as a single failing
+      // assertion instead of silently passing because nobody added a matching new `expect`.
+      const expectedShape = {
+        Action: AccessLogAction.Access,
+        DataSaved: false,
+        DictionaryNumber: Dictionary.None,
+        DictionaryOID: 0,
+        EmployeeOID: 0,
+        EmerAccessActivateorEnd: false,
+        EncounterOID: 0,
+        EntryLog: true,
+        FunctionCode: MidasFunctions.SDUP,
+        NonPatientName: '',
+        OID: 0,
+        PatientOID: 0,
+        UserDefinitionOID: 0,
+        IncorrectFacilityOID: 0,
+        IncorrectPatientOID: 0,
+        IncorrectEncounterOID: 0,
+        DataDeletedUsingFunction: false,
+        Application: AccessLogApplication.Web,
+      };
+
+      it('should log exactly the pinned shape when the page opens directly on Suspected Duplicate', () => {
+        create(MidasFunctions.SDUP);
+        component.ngOnInit();
+
+        const logged = accessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logged).toEqual(expectedShape);
+      });
+
+      it('should log exactly the pinned shape when switching to Suspected Duplicate from another tab', () => {
+        create(MidasFunctions.CFAC); // opens on Change Encounter Facility, then switches
+        component.ngOnInit();
+        accessLogService.addAuditLog.calls.reset();
+
+        component.onTabSelect({
+          detail: { name: component.tabLabel(PatientDataManagementTabId.SuspectDuplicate), index: 5 },
+        });
+
+        const logged = accessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logged).toEqual(expectedShape);
+      });
+
+      it('should NOT carry GenericID or FocusName — the two fields legacy sends neither of', () => {
+        create(MidasFunctions.SDUP);
+        component.ngOnInit();
+
+        const logged = accessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logged.GenericID).toBeUndefined();
+        expect(logged.FocusName).toBeUndefined();
+      });
+
+      it('should NOT go through setAccessLogAction/GetDefaultAccessLog — the shared builder every other tab uses', () => {
+        create(MidasFunctions.SDUP);
+        component.ngOnInit();
+
+        expect(accessLogService.setAccessLogAction).not.toHaveBeenCalled();
+      });
+
+      it('should still log GenericID for a non-Suspected-Duplicate tab (regression anchor)', () => {
+        create(MidasFunctions.MVENC);
+        component.ngOnInit();
+
+        const logged = accessLogService.addAuditLog.calls.mostRecent().args[0];
+        expect(logged.GenericID).toBe(MidasFunctions.MVENC);
+      });
     });
   });
 

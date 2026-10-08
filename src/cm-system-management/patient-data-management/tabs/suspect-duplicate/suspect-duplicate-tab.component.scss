@@ -35,6 +35,8 @@
   flex-wrap: wrap;
   flex: 0 0 auto;
   margin-bottom: 1rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  padding: 10px;
 }
 
 /* `gap-3` (12px) between the static label and the pager, matching the prototype's left-hand group. */
@@ -378,6 +380,22 @@
 .duplicate-pager {
   display: inline-flex;
   align-items: center;
+
+  /*
+   * AB#1771383: the UX prototype's pager chevrons are a near-square ~24px bordered box
+   * (`px-2.5 py-1` + 12px text). `sympl-tertiary-button--xs`'s own inner `<button>` (confirmed via
+   * its Stencil source — a light-DOM element, not shadow DOM, so this selector reaches it) has
+   * `padding: 0.25rem 0.75rem` with no fixed width, which renders a wide pill around the icon rather
+   * than a square box. Pinned to an explicit square here instead of guessing at padding numbers,
+   * since the icon's own rendered size (not just the button's padding) was the other variable.
+   */
+  ::ng-deep sympl-tertiary-button button.sympl-tertiary-button--xs {
+    width: 1.5rem;
+    height: 1.5rem;
+    min-height: 1.5rem;
+    padding: 0;
+    justify-content: center;
+  }
 }
 
 .card-body {
@@ -442,7 +460,7 @@
  * `status-warning` would say something the design does not mean.
  */
 .field-differs {
-  background-color: #fff8dd;
+  background-color: var(--alloy-alias-color-status-warning-midtone, #fbecc8);
 }
 
 .differs-marker {
@@ -502,11 +520,17 @@
 
 /* ── Shared legend below both cards (D-10) ────────────────────────────────────── */
 
+/*
+ * AB#1771383: `justify-content: space-between` pushed `.differs-legend` to the row's far-right edge,
+ * separating it from `.match-rule` instead of grouping the two together the way the UX prototype's
+ * own match-reason row does (`PatientDataManagementPage.tsx` — `flex items-center gap-2`, both
+ * left-aligned). The "*Item is different" text is explaining the asterisk on the label right next to
+ * it, so it needs to read as one group, not as two unrelated pieces of row chrome.
+ */
 .match-rule-legend {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
   flex: 0 0 auto;
   margin-top: 1rem;
@@ -526,6 +550,12 @@
   font-size: 0.6875rem;
   color: var(--alloy-alias-color-text-subtle);
   white-space: nowrap;
+}
+
+/* The prototype's own `·` between the match-reason label and the asterisk legend. */
+.match-rule-separator {
+  font-size: 0.6875rem;
+  color: var(--alloy-alias-color-text-subtle);
 }
 
 /* Matches the Merge Patient sibling's own flattening of xs tertiary buttons used as inline links. */
