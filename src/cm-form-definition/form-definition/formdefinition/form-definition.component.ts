@@ -2681,6 +2681,7 @@ export class FormDefinitionComponent
       {
         fieldLabelText: 'Add Database fields',
         lookuptitle: 'Database Fields',
+        hideSubtitle: true,
         selectionMode: 'multiple',
         searchSelectors: ['Description', 'Module'],
         dictSearchBy: 'Description',

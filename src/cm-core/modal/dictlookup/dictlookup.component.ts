@@ -50,6 +50,8 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public title: string;
   /** lookup title */
   public lookuptitle: string;
+  /** Hides the "<title> Dictionary" subtitle under the modal title, for lookups that aren't a dictionary. */
+  public hideSubtitle = false;
   /** Field Label text of the dictionary */
   public fieldLabelText: string;
   /** search Selectors */
