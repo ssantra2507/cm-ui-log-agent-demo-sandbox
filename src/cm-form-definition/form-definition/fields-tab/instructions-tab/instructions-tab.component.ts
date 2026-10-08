@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { SubSink } from 'subsink';
+import { InstructionsTabTestIds } from './instructions-tab.testids';
 
 @Component({
   standalone: false,
@@ -14,6 +15,9 @@ import { SubSink } from 'subsink';
   styleUrls: ['./instructions-tab.component.scss'],
 })
 export class InstructionsTabComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = InstructionsTabTestIds;
+
+
   private maxlen: number = 32500;
   private subSink = new SubSink();
   public charCounter: string = `0/${this.maxlen} characters`;

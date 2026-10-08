@@ -4,6 +4,7 @@ import { FocusCriteriaDefnCriteriaRadioGroups } from 'projects/cm-midas-api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { ResponseRadiogroupTestIds } from './response-radiogroup.testids';
 
 @Component({
   standalone: false,
@@ -14,6 +15,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseRadiogroupComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = ResponseRadiogroupTestIds;
+
+
   @Input() definitionGridData;
   @Input() isInquiryMode: boolean;
 

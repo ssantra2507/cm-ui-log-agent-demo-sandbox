@@ -37,10 +37,6 @@
   height: calc(100vh - 30.1rem) !important;
 }
 
-.SaveOption-header-small {
-  height: calc(100vh - 26.5rem);
-}
-
 @media only screen and (max-device-width: 1024px) {
   .edit-info {
     height: calc(100vh - 32.6rem) !important;
@@ -849,6 +845,17 @@ body .p-dropdown {
  * to keep the panel's normal clipping in place at every other moment.
  */
 :host ::ng-deep sympl-tab[name='Fields'] sympl-segment.sympl-tab--selected:has(cm-staticdropdown [aria-expanded='true']) {
+  overflow: visible;
+}
+
+/*
+ * Save Options' Buttons dropdown is the last control on the tab, so the panel's `overflow: auto` left
+ * too little room under it and Alloy's
+ * `flip()` opened the list upward over the URL row. Same open-callout-only lift as the Fields tab above,
+ * so the list opens down; the page wrapper is already lifted by the rule below.
+ */
+:host ::ng-deep sympl-tab[name='Save Options'] sympl-segment.sympl-tab--selected:has(cm-staticdropdown [aria-expanded='true']),
+:host ::ng-deep .rde-save-options:has(cm-staticdropdown [aria-expanded='true']) {
   overflow: visible;
 }
 

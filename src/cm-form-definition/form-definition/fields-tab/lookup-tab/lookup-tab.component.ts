@@ -8,6 +8,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { SubSink } from 'subsink';
+import { LookupTabTestIds } from './lookup-tab.testids';
 
 @Component({
   standalone: false,
@@ -16,6 +17,9 @@ import { SubSink } from 'subsink';
   styleUrls: ['./lookup-tab.component.scss'],
 })
 export class LookupTabComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = LookupTabTestIds;
+
+
   fieldsToShow = {
     ProcessFocusLkupColHeader: true,
   };

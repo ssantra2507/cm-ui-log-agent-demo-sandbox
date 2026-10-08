@@ -20,6 +20,7 @@ import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { switchMap } from 'rxjs';
 import { FormDefinitionComponent } from '../../formdefinition/form-definition.component';
+import { FocusRestrictionFieldTestIds } from './focus-restriction-field.testids';
 
 @Component({
   standalone: false,
@@ -29,6 +30,9 @@ import { FormDefinitionComponent } from '../../formdefinition/form-definition.co
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = FocusRestrictionFieldTestIds;
+
+
   @Input() focusRestrictionValue: string = '';
   @Input() focusRestrictionDropdown: boolean;
   /** Read-only definition. `focusModal` is local, so `theForm.disable()` never reaches it. */

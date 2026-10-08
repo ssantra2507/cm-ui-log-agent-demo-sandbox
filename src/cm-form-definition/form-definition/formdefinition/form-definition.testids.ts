@@ -39,4 +39,6 @@ export const FormDefinitionTestIds = {
   fieldsBtn2: 'form-definition-fields-btn-2',
   cmAppPreviewScreen: 'form-definition-cm-app-preview-screen',
   cmAppButtons: 'form-definition-cm-app-buttons',
+  rules2: 'form-definition-rules-2',
+  rulesTab: 'form-definition-rules-tab',
 } as const;

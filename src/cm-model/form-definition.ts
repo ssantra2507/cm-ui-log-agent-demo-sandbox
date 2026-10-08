@@ -56,6 +56,10 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * `navParams.readOnly` and every later restore reads it from here.
    */
   readOnly?: boolean;
+  /** RDE (Task 11.11, S3): the required DB rows were pre-loaded, so a restore never re-adds them. */
+  rdeRequiredPreloaded?: boolean;
+  /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
+  rdeFieldIdByLfn?: Record<string, number>;
 }
 
 export enum UFDTabs {
@@ -409,6 +413,16 @@ export const RDEResponseTypes = [
 export const ELAPSED_RANGE_REQUIRED_MESSAGE =
   'Calculation cannot be performed until the Start and End range is defined';
 
+/**
+ * Layout defaults a row takes when its response type changes to one of these types (legacy
+ * `mhtLayoutDefaults`, applied in `grdFocus_AfterEdit`). Only the boxes the type's Layout tab shows: TAB has
+ * Field Height only (legacy `msExcludeFieldWidth`), SPACE has both.
+ */
+export const ResponseTypeLayoutDefaults: Record<string, { FieldWidth?: string; FieldHeight?: string }> = {
+  TAB: { FieldHeight: '150' },
+  SPACE: { FieldWidth: '50', FieldHeight: '25' },
+};
+
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
 /** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
@@ -455,6 +469,17 @@ export const ExcludeList = {
     'DROP DOWN SINGLE SELECT',
   ],
   ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINED DAYS/TIME', 'ELAPSED TIME'],
+};
+
+/**
+ * RDE type (the `focusDefnType` value `FormDefinitionService.getFormDefinitionType` gives each code) → the
+ * per-type entry code. The combined listing creates under `RDED`; the type picked in the create modal is
+ * mapped back through this to the code the editor then runs under (Task 11.11, 3.3).
+ */
+export const RDEEntryCodeByType: Readonly<Record<string, MidasFunctions>> = {
+  Risk: MidasFunctions.RDEDR,
+  'Patient Relations': MidasFunctions.RDEDP,
+  'Employee Health': MidasFunctions.RDEEHE,
 };
 
 export const RDEFormTypeWithMandatory = {
