@@ -105,7 +105,7 @@ import {
 } from './components/record-selection-panel/record-selection-panel.component';
 import { CanvasChange, ReportCanvasComponent } from './components/report-canvas/report-canvas.component';
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
-import { ensureItemIdentity } from './services/canvas-rules';
+import { adjustTabularDetails, ensureItemIdentity } from './services/canvas-rules';
 import {
   FormulaLibraryKind,
   FormulaLibraryPanelComponent,
@@ -116,6 +116,7 @@ import { collectionDeleteMessage } from './services/collection-rules';
 import { FORMULA_DELETE_FAILED_MESSAGE, FORMULA_LOCKED_MESSAGE } from './services/formula-rules';
 import { ExportFileModalComponent } from './components/export-file-modal/export-file-modal.component';
 import { PreviewCountModalComponent } from './components/preview-count-modal/preview-count-modal.component';
+import { RuntimeCriteriaModalComponent } from './components/runtime-criteria-modal/runtime-criteria-modal.component';
 import {
   autoViewBlockReason,
   autoViewMessage,
@@ -766,7 +767,7 @@ export class ReportDefinitionEditorComponent
         secureOverride: this.secureOverride,
         readOnly: this.isInquiryMode,
       },
-      'modal-lg more-report-data-dialog'
+      'modal-lg modal-dialog-centered more-report-data-dialog'
     );
     const modalRef = this.modalService.show(MoreReportDataModalComponent, modalOptions);
     modalRef.content?.applied
@@ -1017,7 +1018,7 @@ export class ReportDefinitionEditorComponent
         },
         // Back to `modal-lg`: `xl` made the dialog read as oversized next to the design. The three panes
         // fit at lg now that the search box is gone.
-        'modal-lg rde-formula-builder-dialog'
+        'modal-lg modal-dialog-centered rde-formula-builder-dialog'
       )
     );
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
@@ -1123,7 +1124,7 @@ export class ReportDefinitionEditorComponent
           schemaTables: this.reportSchemaTables(),
           reportSqlType,
         },
-        'modal-lg rde-collection-dialog'
+        'modal-lg modal-dialog-centered rde-collection-dialog'
       )
     );
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe(() => this.loadFormulaLibrary());
@@ -1327,7 +1328,7 @@ export class ReportDefinitionEditorComponent
       OrderByModalComponent,
       Utilities.getModalOptions<OrderByModalComponent>(
         { report: this.theData, trees: this.sourceTreeList(), readOnly: this.isInquiryMode, tempOid: this.tempOidFactory },
-        'modal-lg rde-order-by-dialog'
+        'modal-lg modal-dialog-centered rde-order-by-dialog'
       )
     );
     ref.content?.applied
@@ -1347,7 +1348,7 @@ export class ReportDefinitionEditorComponent
       LayoutSettingsModalComponent,
       Utilities.getModalOptions<LayoutSettingsModalComponent>(
         { report: this.theData ?? {}, readOnly: this.isInquiryMode },
-        'modal-lg rde-layout-settings-dialog'
+        'modal-lg modal-dialog-centered rde-layout-settings-dialog'
       )
     );
     ref.content?.applied
@@ -1369,7 +1370,7 @@ export class ReportDefinitionEditorComponent
       }
       return { ...item, Font: font.family, FontSize: font.size, FontStyle: font.style, FontColor: font.color };
     });
-    this.theData = { ...this.theData, ...result.report, ReportItems: items };
+    this.theData = adjustTabularDetails({ ...this.theData, ...result.report, ReportItems: items });
     this.markDefinitionChanged();
   }
 
@@ -1518,7 +1519,7 @@ export class ReportDefinitionEditorComponent
       MessageComponent,
       Utilities.getModalOptions<MessageComponent>(
         { title: 'Midas', message, icon: MessageIcon.warning, responseButtons: buttons },
-        'message-dialog'
+        'modal-dialog-centered message-dialog'
       )
     );
     ref.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => onClose?.(ref?.content?.value));
@@ -1614,17 +1615,42 @@ export class ReportDefinitionEditorComponent
       return;
     }
     if (output !== 'text') {
-      this.confirmCriteria(() => this.openCompileViewer(output, this.compilePayload()));
+      this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), output));
       return;
     }
     const ref = this.modalService.show(
       ExportFileModalComponent,
-      Utilities.getModalOptions<ExportFileModalComponent>({}, 'rde-export-file-dialog')
+      Utilities.getModalOptions<ExportFileModalComponent>({}, 'modal-dialog-centered rde-export-file-dialog')
     );
     ref.content?.confirmed
       ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
       ?.subscribe((delimiter: string) =>
-        this.confirmCriteria(() => this.openCompileViewer('text', this.compilePayload(), delimiter))
+        this.confirmCriteria(() => this.askRuntimeCriteria(this.compilePayload(), 'text', delimiter))
+      );
+  }
+
+  /**
+   * Legacy `Report_ReporTrack.CheckReport()` (`Report_ReporTrack.vb:2318-2375`): a definition with "Ask when running"
+   * criteria prompts for them before every compile, and Cancel abandons it. The answers travel as `SelectionCriteria`
+   * for the server's `ApplyUserPrompts`, which also drops any optional prompt left blank, as legacy does.
+   */
+  private askRuntimeCriteria(report: ReporTrackReport, output: CompileOutput, delimiter?: string): void {
+    const parameters = report?.Parameters ?? [];
+    if (!parameters.some((p) => p?.PromptForValues)) {
+      this.openCompileViewer(output, report, delimiter);
+      return;
+    }
+    const ref = this.modalService.show(
+      RuntimeCriteriaModalComponent,
+      Utilities.getModalOptions<RuntimeCriteriaModalComponent>(
+        { name: report.FriendlyName || report.Name || '', parameters },
+        'modal-lg modal-dialog-centered rde-runtime-criteria-dialog'
+      )
+    );
+    ref.content?.confirmed
+      ?.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      ?.subscribe((answers: ReporTrackReportParameter[]) =>
+        this.openCompileViewer(output, report, delimiter, { Parameters: answers })
       );
   }
 
@@ -1640,7 +1666,7 @@ export class ReportDefinitionEditorComponent
       PreviewCountModalComponent,
       Utilities.getModalOptions<PreviewCountModalComponent>(
         { current: this.theData?.PreviewSampleSize ?? 0 },
-        'rde-preview-count-dialog'
+        'modal-dialog-centered rde-preview-count-dialog'
       )
     );
     ref.content?.confirmed?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((count: number) => {
@@ -1649,7 +1675,7 @@ export class ReportDefinitionEditorComponent
         this.markDefinitionChanged();
       }
       const payload = { ...this.compilePayload(), PreviewSampleSize: count };
-      this.confirmCriteria(() => this.openCompileViewer('gen', payload));
+      this.confirmCriteria(() => this.askRuntimeCriteria(payload, 'gen'));
     });
   }
 
@@ -1657,12 +1683,18 @@ export class ReportDefinitionEditorComponent
    * Hand the in-memory definition to the shared `report-compile-viewer` (`kind=definition` → E9), which shows the
    * progress, follows the SignalR job and renders the output — no parallel preview surface.
    */
-  private openCompileViewer(output: CompileOutput, report: ReporTrackReport, delimiter?: string): void {
+  private openCompileViewer(
+    output: CompileOutput,
+    report: ReporTrackReport,
+    delimiter?: string,
+    selectionCriteria?: ReportDefinitionCompileRequest['SelectionCriteria']
+  ): void {
     const user = this.authenticationService.getUser();
     const request: ReportDefinitionCompileRequest = {
       Report: report,
       OutputDevice: COMPILE_OUTPUT_DEVICE[output],
       ...(output === 'text' ? { Delimiter: delimiter ?? '\t' } : {}),
+      ...(selectionCriteria?.Parameters?.length ? { SelectionCriteria: selectionCriteria } : {}),
     };
     const storageKey = `report-compile-data-${report.Name}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(request));
@@ -1924,7 +1956,7 @@ export class ReportDefinitionEditorComponent
     }
     const modalOptions = Utilities.getModalOptions<SaveAsModalComponent>(
       { currentName: this.theData.Name ?? '', reportOid: this.theData.OID ?? 0 },
-      'report-definition-save-as-dialog'
+      'modal-dialog-centered report-definition-save-as-dialog'
     );
     const modalRef = this.modalService.show(SaveAsModalComponent, modalOptions);
     modalRef.content?.named
@@ -1962,7 +1994,7 @@ export class ReportDefinitionEditorComponent
             { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
-        'message-dialog'
+        'modal-dialog-centered message-dialog'
       )
     );
     messageRef.onHidden
@@ -2072,7 +2104,7 @@ export class ReportDefinitionEditorComponent
             { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
-        'message-dialog'
+        'modal-dialog-centered message-dialog'
       )
     );
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
