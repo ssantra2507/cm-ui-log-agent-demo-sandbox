@@ -996,13 +996,10 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     if (!this.patientFormsGatePasses()) {
       return;
     }
-    // D-12 — Patient Explorer open for this patient (legacy `NavigatorOpenForPatient`).
-    if (!this.explorerGatePasses()) {
-      return;
-    }
-
-    // Final confirm before the irreversible write — mirrors Merge Patient's `confirmAndMerge`.
-    this.confirmAndMerge(closeOnSuccess);
+    // D-12 — Patient Explorer open for this patient (legacy `NavigatorOpenForPatient`). Unlike the gates
+    // above, this one is a Yes/No prompt, so it owns what happens next: on "Yes" it closes the pill and
+    // continues to `confirmAndMerge`, on "No" it stops. Nothing may run after it here.
+    this.checkExplorerOpen(closeOnSuccess);
   }
 
   /**
@@ -1106,24 +1103,78 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
   }
 
   /**
-   * D-12 — refuse while Patient Explorer is open on this patient, **client-side, before any request**.
+   * D-12 — Patient Explorer open on this patient, **client-side, before any request**.
    *
-   * Legacy asks whether to close its Navigator and closes it for the user
-   * (`NavigatorOpenForPatient` ~`:1604-1633`). The target refuses instead: a web pill can hold unsaved
-   * edits this tab knows nothing about, so auto-closing it could discard work. The user is told which
-   * pill to close.
+   * Legacy asks *"You cannot merge encounters while the Patient Explorer window for Patient: `<name>` is
+   * open. Would you like to close it and proceed with the merge?"* as a **Yes/No** and, on Yes, closes the
+   * form for the user (`NavigatorOpenForPatient`, `PatEncMerge.vb:1616-1622`). This reproduces that, and is
+   * deliberately the same shape as Merge Patient's `checkExplorerOpen`
+   * (`../merge-patient/merge-patient-tab.component.ts`) — the two tabs are the two halves of one legacy
+   * form, so the prompt and the button set must not diverge.
+   *
+   * **Async by necessity, which is why this is not a `…GatePasses()` boolean** like the gates above it: the
+   * answer arrives from a modal, so the merge continues from inside the subscription rather than from a
+   * return value. `No` simply stops — nothing further runs.
+   *
+   * On `Yes` the pill is soft-closed and the gate **re-runs** rather than assuming the way is now clear;
+   * see {@link mergeAfterClosingExplorerPill}.
    */
-  private explorerGatePasses(): boolean {
+  private checkExplorerOpen(closeOnSuccess: boolean): void {
     const pill = findOpenPatientExplorerPill(this.openItemsService.cmItemList?.OpenItems, this.patientOID());
     if (!pill) {
-      return true;
+      this.confirmAndMerge(closeOnSuccess);
+      return;
     }
-    const message = EXPLORER_OPEN_MESSAGE.replace('{pill}', pill.description || pill.name || 'Patient Explorer');
-    this.refusalMessage.set(message);
-    this.emitState();
-    this.openMessage(MERGE_ENCOUNTER_TITLE, message, MessageIcon.warning);
+
+    const patientOID = this.patientOID();
+    // The patient's NAME, not the pill title: legacy interpolates `sName` (`PatEncMerge.vb:1616`), and the
+    // pill title is a display string that is localisable, truncated and rewritten whenever the Explorer's
+    // header copy changes. `patientName()` prefers the server-composed `encounterPatient().PatientName`.
+    const message = EXPLORER_OPEN_MESSAGE.replace('{name}', this.patientName() || 'this patient');
+
+    this.subSink.sink = this.openMessage(MERGE_ENCOUNTER_TITLE, message, MessageIcon.warning, [
+      { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'Yes') {
+          this.closeExplorerPill(patientOID);
+          this.mergeAfterClosingExplorerPill(closeOnSuccess);
+        }
+      });
     this.cd?.detectChanges();
-    return false;
+  }
+
+  /**
+   * Hides the Patient Explorer pill for this patient — the same soft-close the footer's own "×" uses, and
+   * the same call Merge Patient's `closeExplorerPill` makes.
+   */
+  private closeExplorerPill(patientOID: number): void {
+    const index = this.openItemsService.getItemIndexByProp('componentKey', `${MidasFunctions.NAV}|${patientOID}`);
+    if (index >= 0) {
+      this.openItemsService.removeItem(index);
+    }
+  }
+
+  /**
+   * After the user agrees to close the Explorer pill, **re-checks** rather than assuming it is gone — the
+   * close is a service call that can no-op if the pill was already removed, and re-reading the open-items
+   * list is cheaper than reasoning about it.
+   *
+   * Once nothing blocks, this goes **straight to {@link performMerge}**, skipping the
+   * `confirmAndMerge` confirmation entirely — matching Merge Patient's own
+   * `mergeAfterClosingExplorerPill` (`:699-711`). The user already said "yes, proceed with the merge"
+   * when they answered Yes to the Explorer prompt; showing the confirmation again is redundant and was
+   * exactly the second popup reported as a bug.
+   */
+  private mergeAfterClosingExplorerPill(closeOnSuccess: boolean): void {
+    const stillOpen = findOpenPatientExplorerPill(this.openItemsService.cmItemList?.OpenItems, this.patientOID());
+    if (stillOpen) {
+      this.checkExplorerOpen(closeOnSuccess);
+      return;
+    }
+    this.performMerge(closeOnSuccess);
   }
 
   /**

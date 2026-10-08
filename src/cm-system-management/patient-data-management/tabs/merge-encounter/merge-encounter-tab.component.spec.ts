@@ -17,6 +17,7 @@ import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.s
 import { MergeEncounterState } from '../../models/patient-data-management-tab';
 import { emptyMergeEncounterState, MergeEncounterTabComponent } from './merge-encounter-tab.component';
 import {
+  CONFIRM_MERGE_ENC_HEADER,
   DIFFERENT_PATIENT_MESSAGE,
   MERGE_ENCOUNTER_TITLE,
   MERGE_SUCCEEDED_HEADER,
@@ -120,7 +121,23 @@ describe('MergeEncounterTabComponent', () => {
     onHidden: new Subject<void>(),
   };
 
-  const mockOpenItemsService = { cmItemList: { OpenItems: [] as unknown[] } };
+  /**
+   * `removeItem` / `getItemIndexByProp` are spies because the D-12 Explorer gate's "Yes" branch
+   * soft-closes the offending pill through them — the same pair Merge Patient's spec mocks.
+   * `getItemIndexByProp` resolves against the live `OpenItems` array, so a test only sets up the pills
+   * and the index follows, rather than hardcoding one per test.
+   */
+  const mockOpenItemsService = {
+    cmItemList: { OpenItems: [] as unknown[] },
+    removeItem: jasmine.createSpy('removeItem'),
+    getItemIndexByProp: jasmine
+      .createSpy('getItemIndexByProp')
+      .and.callFake((property: string, value: string) =>
+        (mockOpenItemsService.cmItemList?.OpenItems ?? []).findIndex(
+          (item) => (item as Record<string, unknown>)?.[property] === value
+        )
+      ),
+  };
 
   /**
    * The `initialState` of the most recent `modalService.show(...)` — how a raised message is asserted.
@@ -152,6 +169,12 @@ describe('MergeEncounterTabComponent', () => {
   beforeEach(async () => {
     patientLookupDetails = new BehaviorSubject<PatientLookupDetails | null>(null);
     mockOpenItemsService.cmItemList = { OpenItems: [] };
+    mockOpenItemsService.removeItem.calls.reset();
+    // `.and.stub()` as well as `calls.reset()`: one D-12 test installs a `callFake` that empties
+    // `OpenItems`, and a spy *strategy* outlives `calls.reset()` on a module-level spy — leaving it in
+    // place made the following test's pill vanish on its own and silently pass for the wrong reason.
+    mockOpenItemsService.removeItem.and.stub();
+    mockOpenItemsService.getItemIndexByProp.calls.reset();
 
     Object.values(mockEncMerge).forEach((spy) => (spy as jasmine.Spy).calls.reset());
     mockEncMerge.getEncounterMergeInfo.and.returnValue(of(duplicateInfo));
@@ -778,16 +801,144 @@ describe('MergeEncounterTabComponent', () => {
       expect(lastMessageArgs().message).toContain('before attempting this procedure');
     });
 
-    it('should refuse before POSTing when Patient Explorer is open on this patient (D-12)', () => {
+    /**
+     * D-12 — the Patient-Explorer-open gate is a **Yes/No offer to close the pill**, not a bare refusal.
+     *
+     * These assertions are deliberately the mirror of Merge Patient's own
+     * *"Gate 1: Yes/No when a Patient Explorer pill is open, auto-close on Yes"* suite
+     * (`../merge-patient/merge-patient-tab.component.spec.ts`), down to the exact message text: the two
+     * tabs are the two halves of one legacy form (`SystemManager/PatEncMerge.vb`), so a divergence in
+     * wording or button set is a bug. The message is asserted **in full**, not with `toContain`, because
+     * the previous implementation passed a `toContain('Patient Explorer')` check while saying something
+     * else entirely and offering only a Close button.
+     */
+    it('should ask Yes/No, naming the patient, when Patient Explorer is open on this patient (D-12)', () => {
+      // This suite sets the OIDs directly, so no name has been resolved yet; the prompt interpolates the
+      // patient NAME (legacy's `sName`), so set one here. The fallback is covered separately below.
+      component.pickedPatientName.set('Richards,Irving');
       mockOpenItemsService.cmItemList = {
         OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
       };
 
       component.mergeEncounter();
 
-      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
-      expect(component.refusalMessage()).toContain('Patient Explorer');
       expect(lastMessageArgs().title).toBe(MERGE_ENCOUNTER_TITLE);
+      expect(lastMessageArgs().message).toBe(
+        'You cannot merge encounters while the Patient Explorer window for Patient: Richards,Irving is ' +
+          'open. Would you like to close it and proceed with the merge?'
+      );
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+    });
+
+    it('should fall back to "this patient" in the D-12 prompt when no name has resolved yet', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+
+      // Never the raw `{name}` placeholder, and never the pill title.
+      expect(lastMessageArgs().message).toContain('Patient: this patient is open');
+      expect(lastMessageArgs().message).not.toContain('{name}');
+    });
+
+    it('should offer exactly No and Yes — never a lone Close — on the D-12 prompt', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+
+      // `responseButtons`, not `buttons` — `openMessage` re-keys its `responsebuttons` parameter when it
+      // builds the modal options (`tab-component.ts:183`). Asserting `buttons` reads `undefined`.
+      const buttons = mockBsModalService.show.calls.mostRecent().args[1].initialState
+        .responseButtons as { text: string }[];
+      expect(buttons.map((b) => b.text)).toEqual(['No', 'Yes']);
+    });
+
+    it('should NOT leave a standing refusal banner for the D-12 prompt — it is a question, not a refusal', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+
+      expect(component.refusalMessage()).toBe('');
+    });
+
+    it('should NOT ask about an Explorer pill open on an unrelated patient', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|999', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_ENC_HEADER);
+    });
+
+    it('should NOT ask about an Explorer pill the user has already closed (isHidden true)', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: true }],
+      };
+
+      component.mergeEncounter();
+
+      expect(lastMessageArgs().title).toBe(CONFIRM_MERGE_ENC_HEADER);
+    });
+
+    it('should do nothing when the user answers No to the D-12 prompt', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+      answerExplorerPromptWith(false, 'No');
+
+      expect(mockOpenItemsService.removeItem).not.toHaveBeenCalled();
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when the D-12 prompt is dismissed without a value (Escape / backdrop)', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+      answerExplorerPromptWith(false, undefined);
+
+      expect(mockOpenItemsService.removeItem).not.toHaveBeenCalled();
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
+    });
+
+    it('should close the offending pill and call the merge API directly on Yes — skipping the confirm', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+      // Yes closes the pill; the pill must be gone before the gate re-checks, or it would loop.
+      mockOpenItemsService.removeItem.and.callFake(() => (mockOpenItemsService.cmItemList.OpenItems = []));
+      answerExplorerPromptWith(true, 'Yes');
+
+      expect(mockOpenItemsService.removeItem).toHaveBeenCalledWith(0);
+      // Matches Merge Patient: agreeing to close the Explorer pill IS agreeing to proceed with the merge,
+      // so the ordinary "Merge these encounters?" confirmation is skipped entirely (`:699-711` in Merge
+      // Patient). Showing it was the second-popup bug reported in the screenshot.
+      expect(mockEncMerge.mergeEncounter).toHaveBeenCalled();
+    });
+
+    it('should re-ask rather than proceed if the pill is somehow still open after Yes', () => {
+      mockOpenItemsService.cmItemList = {
+        OpenItems: [{ componentKey: 'NAV|100', description: 'Patient Explorer', isHidden: false }],
+      };
+
+      component.mergeEncounter();
+      // removeItem is a no-op here — the pill survives, so the gate must not fall through to the merge.
+      answerExplorerPromptWith(true, 'Yes');
+
+      expect(lastMessageArgs().title).toBe(MERGE_ENCOUNTER_TITLE);
+      expect(lastMessageArgs().message).toContain('Would you like to close it');
+      expect(mockEncMerge.mergeEncounter).not.toHaveBeenCalled();
     });
 
     it('should refuse with the keeper message when no keeper is selected', () => {
@@ -1014,6 +1165,18 @@ describe('MergeEncounterTabComponent', () => {
    * identical helper on the CFAC sibling spec for why `content` is set on the object `show` returned.
    */
   function answerClearConfirmWith(formsaved: boolean, value?: string): void {
+    const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
+      content: { formsaved?: boolean; value?: string };
+    };
+    ref.content = { formsaved, value };
+    mockBsModalService.onHide.next();
+  }
+
+  /**
+   * Answers the D-12 "…Would you like to close it and proceed with the merge?" Yes/No — same pattern as
+   * `answerClearConfirmWith`. Pass `(false, undefined)` to simulate an Escape / backdrop dismissal.
+   */
+  function answerExplorerPromptWith(formsaved: boolean, value?: string): void {
     const ref = mockBsModalService.show.calls.mostRecent().returnValue as {
       content: { formsaved?: boolean; value?: string };
     };
