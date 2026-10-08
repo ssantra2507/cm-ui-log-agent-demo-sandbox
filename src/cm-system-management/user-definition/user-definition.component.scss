@@ -482,16 +482,16 @@ cm-user-definition {
   }
 
   /*
-   * Override grid heights for User Definition tabs. Each tab has different content layout above the grid,
-   * so they need different calculations. The grids should fill the available viewport space (accounting
-   * for header, pills, tab chrome, and footer) so there's no page-level scroll - only the grid's internal
-   * scroll.
+   * Override grid heights per tab (different content above each grid needs a different calc()).
+   * max-height must be overridden too, not just height — the grid's own default max-height (18rem/20rem)
+   * otherwise caps it regardless of how much space height's calc() reserves. AB#1772716/AB#1772723.
    */
 
   /* User tab - has Privacy Profile row above the grids */
   cm-user-definition-user-tab {
     cm-access-grid .access-grid__body {
       height: calc(100vh - 35.5rem);
+      max-height: calc(100vh - 35.5rem);
     }
   }
 
@@ -500,6 +500,7 @@ cm-user-definition {
     cm-user-definition-user-tab {
       cm-access-grid .access-grid__body {
         height: calc(100vh - 30.5rem);
+        max-height: calc(100vh - 30.5rem);
       }
     }
   }
@@ -509,14 +510,18 @@ cm-user-definition {
   cm-user-definition-payers-tab {
     .permission-grid__body {
       height: calc(100vh - 29rem);
+      max-height: calc(100vh - 29rem);
     }
   }
 
-  /* Indicators and E-mail Groups tabs - both use access-grids with same layout */
+  /* Indicators, Worklist, E-mail Groups — same tab-chrome, same calc. Worklist was missing from this
+     group entirely, stuck at the 18rem default. AB#1772716/AB#1772723. */
   cm-user-definition-indicators-tab,
+  cm-user-definition-worklist-tab,
   cm-user-definition-email-groups-tab {
     cm-access-grid .access-grid__body {
       height: calc(100vh - 30.5rem);
+      max-height: calc(100vh - 30.5rem);
     }
   }
 

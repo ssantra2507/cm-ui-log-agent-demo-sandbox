@@ -17,21 +17,20 @@
   </div>
 
   <!--
-    The wrapper is load-bearing, not cosmetic. `scrollHeight` on a virtual-scroll p-table only works in
-    this repo in ONE configuration, the one file-manager.component.html uses: `scrollHeight="flex"` inside
-    a wrapper with a DEFINITE height, with `virtualScrollGrid()` @include-d into that wrapper (see the
-    .scss). Without the mixin the forced flex/height chain never reaches PrimeNG's own wrapper, the scroll
-    viewport measures zero, and the table renders NOTHING — not the header row and not the emptymessage —
-    from a perfectly good `rows()`. A bare `scrollHeight="20rem"` looked definite and was not enough; that
-    is exactly how this grid shipped blank inside the Facilities and Payers tabs.
+    [virtualScroll] re-enabled (AB#1772716/AB#1772723 follow-up) — all 7 tabs mount at once, so an
+    un-virtualized grid rendered every row on page load, slowing it down. itemSize=44 matches the real
+    row height (was wrongly 36). Needs &__body to have a definite height (never `auto`), same as this
+    grid's original blank-render issue inside Facilities/Payers.
+    dataKey="OID" stops scroll flicker — keys rows by identity instead of position.
   -->
   <div class="permission-grid__body">
     <p-table
       [value]="rows()"
+      dataKey="OID"
       [scrollable]="true"
-      [virtualScroll]="true"
-      [virtualScrollItemSize]="36"
       scrollHeight="flex"
+      [virtualScroll]="true"
+      [virtualScrollItemSize]="44"
       styleClass="p-datatable-sm permission-grid__table"
       [attr.data-testid]="testId ? testId + '-table' : null"
     >
@@ -57,7 +56,7 @@
       </ng-template>
 
       <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-        <tr [style.height.px]="36">
+        <tr [style.height.px]="44">
           <td [title]="row.Name" class="text-truncate">{{ row.Name }}</td>
           @for (column of columns; track column.key) {
             <td class="permission-grid__check-col">
