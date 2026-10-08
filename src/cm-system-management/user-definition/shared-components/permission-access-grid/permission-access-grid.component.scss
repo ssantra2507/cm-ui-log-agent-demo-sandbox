@@ -49,17 +49,10 @@
   }
 
   /*
-    The table's scroll region, and the reason the grid renders at all.
-
-    `height` is a fixed value ON PURPOSE and is NOT the forbidden viewport arithmetic: PrimeNG's
-    `scrollHeight="flex"` measures this element, so the bound has to be DEFINITE, and this component is a
-    tab-body fragment with no definite-height ancestor to inherit one from (the page's own bound stops at
-    `sympl-tabs`). `flex: 1 1 auto` alone resolves to zero here — that is the collapse that made the
-    Facilities and Payers grids render nothing at all, not even a header row.
-
-    ~20rem is the design's own window: it shows roughly four facility rows and scrolls, which is also why
-    the grid must scroll internally rather than grow — a site's facility and payer lists are unbounded
-    (CF-036).
+    Fixed height, not auto — CDK virtual scroll needs a definite pixel height or it renders zero rows
+    (facility/payer lists are unbounded, CF-036). Page-level override in user-definition.component.scss
+    replaces this with calc(100vh - Nrem) per tab; this 20rem is just the fallback.
+    ~20rem is the design's own window: roughly four facility rows before scrolling.
   */
   &__body {
     height: 20rem;
@@ -68,16 +61,7 @@
     flex-direction: column;
     overflow: hidden;
 
-    /*
-      The other half of the contract. `virtualScrollGrid()` forces the flex/height chain down into
-      PrimeNG's own `.p-datatable` / `.p-datatable-wrapper` — which this component's own styles cannot
-      reach without it — adds the `width: 100%` fix for `table-layout: auto`'s blank strip, and swaps the
-      row border for an inset box-shadow so CDK's `translateY(n * 36px)` math stays in step with
-      `[virtualScrollItemSize]="36"`. Keep that number and this one identical.
-
-      Scoped to the table's own `styleClass`, so it touches no other grid on the page.
-    */
-    @include virtualScrollGrid('permission-grid__table', 36px);
+    @include virtualScrollGrid('permission-grid__table', 44px);
   }
 
   // Fixed-width permission columns so the item-name column takes the remaining space; otherwise long

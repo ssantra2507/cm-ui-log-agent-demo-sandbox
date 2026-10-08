@@ -51,13 +51,9 @@
   }
 
   /*
-    Definite-height scroll region. See permission-access-grid.component.scss for the full reasoning: a
-    virtual-scroll p-table with `scrollHeight="flex"` measures THIS element, and a tab-body fragment has no
-    definite-height ancestor to borrow one from, so without a fixed bound here plus the mixin below the
-    table collapses to zero and renders nothing.
-
-    18rem rather than 20rem — this grid is one column narrower and several of these (Roles, Dashboards,
-    Restrictions) share a tab, so each gets a slightly shorter window.
+    Fixed height, not auto — CDK virtual scroll needs a definite pixel height or it renders zero rows.
+    Page-level override in user-definition.component.scss replaces this with calc(100vh - Nrem) per tab;
+    this 18rem is just the fallback. (18rem not 20rem: narrower grid, shares a tab with others.)
   */
   &__body {
     height: 18rem;
@@ -66,8 +62,7 @@
     flex-direction: column;
     overflow: hidden;
 
-    // Row height here must stay equal to [virtualScrollItemSize]="36" in the template.
-    @include virtualScrollGrid('access-grid__table', 36px);
+    @include virtualScrollGrid('access-grid__table', 44px);
   }
 
   // The checkbox column is sized to the control so long item names get the remaining width; without
