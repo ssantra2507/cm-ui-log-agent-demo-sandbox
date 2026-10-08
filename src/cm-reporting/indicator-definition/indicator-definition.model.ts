@@ -1,10 +1,12 @@
 import {
+  SmarTrackDisplayWhere,
   SmarTrackRules,
   SmarTrackRulesIndicatorRestrictions,
   SmarTrackRulesQualifyingConditions,
   SmarTrackRuleType,
 } from 'projects/cm-midas-api';
 import { PillEntity } from 'src/cm-model/core';
+import { IndicatorHeaderState } from './indicator-header-checks';
 
 /** The five rule types Indicator Definition (STDF) creates, in the legacy New Ind. menu order. */
 export const INDICATOR_CREATE_TYPES: ReadonlyArray<{ key: SmarTrackRuleType; text: string; icon: string }> = [
@@ -15,10 +17,14 @@ export const INDICATOR_CREATE_TYPES: ReadonlyArray<{ key: SmarTrackRuleType; tex
   { key: SmarTrackRuleType.ManualIndicator, text: 'Manual Entry', icon: 'si-clipboard-list' },
 ];
 
+/** Manual Entry's Display Symbol: letters, then an optional $ and %. Legacy message, verbatim (D-8). */
+export const DISPLAY_SYMBOL_PATTERN = /^[A-Za-z]{0,}\${0,1}%{0,1}$/;
+export const DISPLAY_SYMBOL_MSG = 'Display Symbol can have letters, a $ or a %.';
+
 /** Manual Entry notes limit (UX prototype). */
 export const MANUAL_NOTES_MAX = 1000;
 
-/** Validation messages the editor resolves for the Manual Entry dialog; blank means no error shown. */
+/** Validation messages the Manual Entry modal resolves for its dialog; blank means no error shown. */
 export interface ManualIndicatorErrors {
   name?: string;
   code?: string;
@@ -57,4 +63,18 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   lastTitle?: string;
   codeServerError?: string;
   titleServerError?: string;
+}
+
+/** A Manual Entry modal left open when its landing pill was switched away from — reopened on return. */
+export interface ManualIndicatorDraft extends IndicatorHeaderState {
+  formValue?: Record<string, unknown>;
+  restrictions?: SmarTrackRulesIndicatorRestrictions[];
+  displayWhere?: SmarTrackDisplayWhere;
+  submitted?: boolean;
+  dirty?: boolean;
+}
+
+/** Pill state for the landing. */
+export interface IndicatorDefinitionLandingStorageEntity extends PillEntity {
+  manualDraft?: ManualIndicatorDraft | null;
 }

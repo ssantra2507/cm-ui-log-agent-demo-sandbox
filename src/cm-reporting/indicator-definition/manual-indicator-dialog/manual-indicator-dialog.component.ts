@@ -28,10 +28,11 @@ import { MANUAL_NOTES_MAX, ManualIndicatorErrors } from '../indicator-definition
 
 /**
  * Indicator Definition (STDF) — the Manual Entry dialog: a centred dialog over a dimmed backdrop, rendered
- * inside the editor's pill (UX prototype).
+ * over the landing pill (UX prototype).
  *
- * Presentational only. It binds to the editor's form (`Header` / `Body` groups) and reports user intent;
- * the editor keeps the header checks, the restriction list, validation messages and the save handshake.
+ * Presentational only. It binds to its host's form (`Header` / `Body` groups) and reports user intent;
+ * `ManualIndicatorModalComponent` keeps the header checks, the restriction list, validation messages and
+ * the save handshake.
  */
 @Component({
   selector: 'cm-manual-indicator-dialog',
@@ -45,7 +46,7 @@ import { MANUAL_NOTES_MAX, ManualIndicatorErrors } from '../indicator-definition
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ManualIndicatorDialogComponent {
-  /** The editor's form: `Header` (Name / Code / Title) and `Body` (DisplaySymbol / Notes). */
+  /** The host's form: `Header` (Name / Code / Title) and `Body` (DisplaySymbol / Notes). */
   readonly form = input.required<UntypedFormGroup>();
   readonly title = input('');
   readonly typeLabel = input('');
@@ -85,7 +86,7 @@ export class ManualIndicatorDialogComponent {
 
   constructor() {
     effect(() => this.typeDisplay.setValue(this.typeLabel()));
-    // The editor patches its controls programmatically (auto-assigned code, pill restore): repaint on those.
+    // The host patches its controls programmatically (auto-assigned code, pill restore): repaint on those.
     toObservable(this.form)
       .pipe(
         switchMap((form) => merge(form.valueChanges, form.statusChanges)),
@@ -116,7 +117,7 @@ export class ManualIndicatorDialogComponent {
     this.backdropPressed = event.target === event.currentTarget;
   }
 
-  /** A click on the dimmed backdrop is Cancel (the editor still asks about unsaved changes). */
+  /** A click on the dimmed backdrop is Cancel (the host still asks about unsaved changes). */
   protected onBackdropClick(event: MouseEvent): void {
     const pressed = this.backdropPressed;
     this.backdropPressed = false;
