@@ -16,13 +16,24 @@
   The lock bar is announced ALONGSIDE the normal layout, not instead of it — matching the Merge
   Encounter sibling's own `refusalMessage` bar ("the bar is always [visible]; the modal is once"): the
   whole screen stays visible and every actionable control disables itself (`hasPair()` is already false
-  while locked, and the pager/filter controls below check `lockMessage()` directly), rather than CF-024's
-  original "refuse the whole load, render nothing behind it" — the empty-queue bar is the one case that
-  still *is* mutually exclusive with the cards, since it is itself only reachable when NOT locked
-  (`isQueueEmpty()`'s own definition).
+  while locked), rather than CF-024's original "refuse the whole load, render nothing behind it" — the
+  empty-queue bar is the one case that still *is* mutually exclusive with the cards, since it is itself
+  only reachable when NOT locked (`isQueueEmpty()`'s own definition).
+
+  ONE deliberate exception (AB#1771383): the top toolbar (facility filter + "Patient N of M" pager)
+  hides entirely while `lockMessage()` is set, rather than rendering disabled — see that block's own
+  comment. Everything else still follows the "disable, don't hide" rule above.
 -->
 <div class="suspect-duplicate-content-area" [attr.data-testid]="testIds.tab">
-  <!-- ── Toolbar: facility filter + queue pager ──────────────────────────────── -->
+  <!--
+    ── Toolbar: facility filter + queue pager ────────────────────────────────
+    AB#1771383: hidden entirely while the queue is lock-refused — the pager/filter controls inside
+    have nothing meaningful to page or filter (no patient is loaded behind the lock bar below), so
+    showing the whole band disabled read as more clutter than information. This is a deliberate,
+    scoped exception to this screen's own "announce the lock ALONGSIDE the normal layout" rule (see
+    the lock-bar comment lower down) — only this toolbar hides; the cards/lock bar still render.
+  -->
+  @if (!lockMessage()) {
   <div class="suspect-duplicate-toolbar">
     <!--
       Matches `PatientDataManagementPage.tsx:1127-1191` (the UX prototype's own top bar) exactly: a
@@ -154,6 +165,7 @@
       }
     </div>
   </div>
+  }
 
   <!--
     Queue-lock refusal (CF-024 / D-12) — hand-built `.warning-banner`, NOT `sympl-message-bar`, matching
@@ -426,6 +438,7 @@
     <div class="match-rule-legend">
       @if (matchRule()) {
         <span class="match-rule" [attr.data-testid]="testIds.matchRule">{{ matchRule() }}</span>
+        <span class="match-rule-separator" aria-hidden="true">&middot;</span>
       }
       <span class="differs-legend" [attr.data-testid]="testIds.differsLegend">{{ differsLegend }}</span>
     </div>
