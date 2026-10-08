@@ -350,18 +350,18 @@ export class ProcessorStatusMonitorComponent
   private loadActiveTabInternal(showSpinner: boolean): void {
     switch (this.activeTab) {
       case 'Processors':
-        this.loadProcessors(showSpinner);
+        this.loadProcessors();
         break;
       case 'Disks':
         this.loadDisks(showSpinner);
         break;
       case 'Databases':
-        this.loadDatabases(showSpinner);
+        this.loadDatabases();
         break;
     }
   }
 
-  private loadProcessors(showSpinner = false): void {
+  private loadProcessors(): void {
     this.dataLoadSub?.unsubscribe();
     // No spinner for Processors — payload is quick
     this.dataLoadSub = this.processorStatusService.getProcessors().subscribe((r) => {
@@ -388,7 +388,7 @@ export class ProcessorStatusMonitorComponent
       });
   }
 
-  private loadDatabases(showSpinner = false): void {
+  private loadDatabases(): void {
     this.dataLoadSub?.unsubscribe();
     // No spinner for Databases — payload is quick
     this.dataLoadSub = this.processorStatusService.getDatabases(this.dbSortColumn, this.dbSortOrder).subscribe((r) => {
