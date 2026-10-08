@@ -320,7 +320,33 @@ describe('RdeSaveOptionsTabComponent', () => {
       expect(ptName().value).toBeTrue();
     });
 
-    it('leaves Append Pt. Name untouched when the URL is cleared, and disables it', () => {
+    it('unchecks Append Pt. Name, marks it dirty, syncs the checkbox element and disables it when the URL is cleared', () => {
+      const box = { value: true };
+      component.ptNameBox = new ElementRef(box as unknown as HTMLElement);
+      url().setValue('https://example.org');
+      ptName().setValue(true);
+      url().setValue('', { emitEvent: false });
+
+      component.onUrlInput();
+
+      expect(ptName().value).toBeFalse();
+      expect(ptName().dirty).toBeTrue();
+      expect(ptName().disabled).toBeTrue();
+      expect(box.value).toBeFalse();
+    });
+
+    it('unchecks Append Pt. Name when the URL is left with only whitespace', () => {
+      url().setValue('https://example.org');
+      ptName().setValue(true);
+      url().setValue('   ', { emitEvent: false });
+
+      component.onUrlInput();
+
+      expect(ptName().value).toBeFalse();
+      expect(ptName().disabled).toBeTrue();
+    });
+
+    it('does not re-dirty Append Pt. Name when the URL is cleared and it is already unchecked', () => {
       url().setValue('https://example.org');
       ptName().setValue(false);
       url().setValue('', { emitEvent: false });

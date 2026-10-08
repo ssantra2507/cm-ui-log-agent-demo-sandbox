@@ -95,15 +95,13 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges, AfterViewI
 
   /**
    * D-10 (Task 11.11), legacy `txtSaveLinkUrl_TextChanged` (`Focus/UserFormDefinition.vb:22109`): every user
-   * edit that leaves the URL non-empty checks Append Pt. Name. Bound to the native `input` event (typing, paste, delete) rather
+   * edit that leaves the URL non-empty checks Append Pt. Name; clearing the URL entirely unchecks it (AC:
+   * "Remove URL after it has been entered"). Bound to the native `input` event (typing, paste, delete) rather
    * than `valueChanges`, because `cm-text` also pushes a value change when a load writes the saved URL into
    * it, and a load must show the saved flag.
    */
   onUrlInput(): void {
-    // Clearing the URL entirely leaves the box as it is (it is only disabled).
-    if (String(this.saveOptionForm?.get('RDESaveLinkUrl')?.value ?? '').trim()) {
-      this.setPtName(true, true);
-    }
+    this.setPtName(!!String(this.saveOptionForm?.get('RDESaveLinkUrl')?.value ?? '').trim(), true);
     this.applyLinkEnablement();
   }
 
