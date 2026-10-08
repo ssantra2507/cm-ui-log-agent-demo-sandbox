@@ -49,10 +49,10 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { GeneratedDocumentFile } from 'projects/cm-midas-api/model/generatedDocumentFile';
+import { DocumentGenerateRequest, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
-import { DocumentGenerateRequest, ReportingService } from 'src/cm-services/reporting/reporting.service';
 
 @Component({
   selector: 'cm-app-document-viewer',

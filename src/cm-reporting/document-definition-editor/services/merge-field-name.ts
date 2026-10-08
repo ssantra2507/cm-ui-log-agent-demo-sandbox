@@ -1,5 +1,5 @@
 /** `$TR` source set (`ReporTrack.vb:4342`); only index 0 (space) maps to `_`, the rest are deleted (`GlobalUtilities.vb:320-344`). */
-export const TR_FROM = " ^-.,/\\+!@#$%&*()=<>?{}[]|:;'~`";
+export const TR_FROM = ' ^-.,/\\+!@#$%&*()=<>?{}[]|:;\'~`';
 
 /** Port of `GlobalUtilities.TR(s, TR_FROM, "_")`. */
 export const legacyTR = (value: string): string => {

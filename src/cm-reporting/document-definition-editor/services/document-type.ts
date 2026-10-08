@@ -79,6 +79,6 @@ export const documentTypeVisibility = (style: number): DocumentTypeVisibility =>
 /** Legacy refusal texts (`ReporTrack.vb:4234-4239`, `:3957-3960`) and the narrowed U-7 listing text (Q-17). */
 export const DATA_FIELD_HEADER_REFUSAL = 'Data fields cannot be placed in headers or footers of listing documents.';
 export const FORMULA_FIELD_HEADER_REFUSAL = 'Formula fields cannot be placed in headers or footers of listing documents.';
-export const COLLECTION_LISTING_REFUSAL = "Collection or comment fields can't be placed on listings.";
+export const COLLECTION_LISTING_REFUSAL = 'Collection or comment fields can\'t be placed on listings.';
 export const COLLECTION_WINFORMS_WARNING =
   'This document contains collection or comment fields. It will generate correctly here, but the MIDAS+ desktop client cannot generate it correctly.';

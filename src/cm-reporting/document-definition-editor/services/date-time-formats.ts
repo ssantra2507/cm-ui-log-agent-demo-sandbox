@@ -86,7 +86,7 @@ export const formatDotNet = (date: Date, format: string): string => {
       case 'tt':
         return date.getHours() < 12 ? 'AM' : 'PM';
       default:
-        if (token.startsWith("'")) {
+        if (token.startsWith('\'')) {
           return token.slice(1, -1);
         }
         return token.startsWith('\\') ? token.slice(1) : token;

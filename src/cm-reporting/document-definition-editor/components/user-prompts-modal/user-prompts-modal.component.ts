@@ -51,7 +51,7 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   // ---- initialState
   prompts: DocumentPrompt[] = [];
   readOnly = false;
-  findUsage: (promptNumber: number) => Promise<MergeFieldHit[]> = () => Promise.resolve([]);
+  findUsage: (promptNumber: number) => Promise<MergeFieldHit[]> = () => Promise.resolve<MergeFieldHit[]>([]);
   goTo: (hit: MergeFieldHit) => void = () => undefined;
 
   readonly saved = new EventEmitter<UserPromptsSaved>();
@@ -65,8 +65,8 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     const texts = ['', '', '', ''];
     (this.prompts ?? []).forEach((p) => {
-      if (p.number >= 1 && p.number <= 4) {
-        texts[p.number - 1] = p.text ?? '';
+      if (p.promptNumber >= 1 && p.promptNumber <= 4) {
+        texts[p.promptNumber - 1] = p.text ?? '';
       }
     });
     this.texts.set(texts);
@@ -92,14 +92,14 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
       this.showMessage('At least one prompt must be defined.', () => this.focusPrompt(1));
       return;
     }
-    const cleared = (this.prompts ?? []).filter((p) => !texts[p.number - 1]).sort((a, b) => a.number - b.number);
+    const cleared = (this.prompts ?? []).filter((p) => !texts[p.promptNumber - 1]).sort((a, b) => a.promptNumber - b.promptNumber);
     this.checking.set(true);
     try {
       for (const prompt of cleared) {
-        const hits = await this.findUsage(prompt.number);
+        const hits = await this.findUsage(prompt.promptNumber);
         if (hits?.length) {
           this.checking.set(false);
-          this.showUsage(`Prompt ${prompt.number}`, hits);
+          this.showUsage(`Prompt ${prompt.promptNumber}`, hits);
           return;
         }
       }
@@ -119,7 +119,7 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     const renames: { oldName: string; newName: string }[] = [];
     const survivingSlots = texts.map((t, i) => (t ? i + 1 : 0)).filter((n) => n > 0);
     (this.prompts ?? []).forEach((old) => {
-      const position = survivingSlots.indexOf(old.number);
+      const position = survivingSlots.indexOf(old.promptNumber);
       if (position < 0) {
         return;
       }
@@ -137,9 +137,9 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
     this.bsModalRef.hide();
   }
 
-  private focusPrompt(number: number): void {
+  private focusPrompt(promptNumber: number): void {
     const field = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>(
-      `[data-testid="${this.testIds.prompt}-${number}"]`
+      `[data-testid="${this.testIds.prompt}-${promptNumber}"]`
     );
     field?.focus();
   }

@@ -218,18 +218,18 @@ export const addSpecialField = (report: ReporTrackReport, field: DocumentSpecial
 
 /** One defined prompt — number 1-4 and its label text (`UserPrompts.designer.vb:46-195`). */
 export interface DocumentPrompt {
-  number: number;
+  promptNumber: number;
   text: string;
 }
 
 /** Stored prompt DisplayName `"Prompt <n> <text>"` (`ReporTrack.vb:6719-6738`). */
-export const promptDisplayName = (prompt: DocumentPrompt): string => `Prompt ${prompt.number} ${(prompt.text ?? '').trim()}`;
+export const promptDisplayName = (prompt: DocumentPrompt): string => `Prompt ${prompt.promptNumber} ${(prompt.text ?? '').trim()}`;
 
 /** `MERGEFIELD` name of a prompt, e.g. `Prompt_1_Enter_your_name` (`ReporTrack.vb:6631`). */
 export const promptMergeName = (prompt: DocumentPrompt): string => mergeFieldName(promptDisplayName(prompt));
 
 /** Merge-name prefix legacy matches a prompt's fields by (`ReporTrack.vb:6582`). */
-export const promptMergePrefix = (number: number): string => `Prompt_${number}_`;
+export const promptMergePrefix = (promptNumber: number): string => `Prompt_${promptNumber}_`;
 
 /** The defined prompts read back from Details (`UserPromptsGet` + `Substring(9)`, `ReporTrack.vb:6538-6560`, `:6692-6706`). */
 export const promptsOf = (report: ReporTrackReport): DocumentPrompt[] =>
@@ -237,10 +237,10 @@ export const promptsOf = (report: ReporTrackReport): DocumentPrompt[] =>
     .filter((i) => i.Type === ReportItemType.SpecialFieldUserPrompt)
     .map((i) => {
       const match = /^Prompt\s+(\d)\s?(.*)$/i.exec(i.DisplayName ?? '');
-      return match ? { number: Number(match[1]), text: (match[2] ?? '').trim() } : null;
+      return match ? { promptNumber: Number(match[1]), text: (match[2] ?? '').trim() } : null;
     })
-    .filter((p): p is DocumentPrompt => !!p && p.number >= 1 && p.number <= 4)
-    .sort((a, b) => a.number - b.number);
+    .filter((p): p is DocumentPrompt => !!p && p.promptNumber >= 1 && p.promptNumber <= 4)
+    .sort((a, b) => a.promptNumber - b.promptNumber);
 
 /** Compact 1..n as legacy does (`ReporTrack.vb:6709-6735`): blank prompts dropped, the rest renumbered in order. */
 export const compactPrompts = (texts: readonly string[]): DocumentPrompt[] =>
@@ -248,7 +248,7 @@ export const compactPrompts = (texts: readonly string[]): DocumentPrompt[] =>
     .map((t) => (t ?? '').trim())
     .filter((t) => !!t)
     .slice(0, 4)
-    .map((text, i) => ({ number: i + 1, text }));
+    .map((text, i) => ({ promptNumber: i + 1, text }));
 
 /** Rebuild the prompt items (`AddPrompt` / `DeletePrompt`, `ReporTrack.vb:6563-6657`): existing items keep their identity by number. */
 export const setPromptItems = (report: ReporTrackReport, prompts: readonly DocumentPrompt[], nextTempOid: () => number): ReporTrackReport => {
@@ -266,7 +266,7 @@ export const setPromptItems = (report: ReporTrackReport, prompts: readonly Docum
   });
   const kept = items.filter((i) => !isPrompt(i));
   const rebuilt = prompts.map((p) => {
-    const current = existing.get(p.number);
+    const current = existing.get(p.promptNumber);
     if (current) {
       return { ...current, DisplayName: promptDisplayName(p) };
     }

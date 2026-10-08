@@ -20,12 +20,12 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { ReportDefinitionNameCaption } from 'src/cm-services/reporting/reporting.service';
 import {
   normalizeReportDocumentName,
   REPORT_DEFINITION_NAME_MAX_LENGTH,
   stripTrailingUnderscores,
 } from '../../../report-document-definition/report-document-name';
-import { ReportDefinitionNameCaption } from 'src/cm-services/reporting/reporting.service';
 import { ReportDefinitionEditorService } from '../../services/report-definition-editor.service';
 import { SaveAsModalTestIds } from './save-as-modal.testids';
 
