@@ -17,7 +17,7 @@ import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { take } from 'rxjs/operators';
-import { FocusCriteriaDefnCriteria, UserFormDefnRule } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import {
   confirmDeleteRow,
   countInlineErrors,
@@ -37,6 +37,7 @@ import {
   RulesTabService,
 } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RuleBuilderComponent } from './rule-builder/rule-builder.component';
 import { RulesTabTestIds } from './rules-tab.testids';
 
 /**
@@ -119,6 +120,7 @@ export class RulesTabComponent
   @Input() fieldsCriteria: FocusCriteriaDefnCriteria[] = [];
 
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
+  @ViewChild(RuleBuilderComponent) private ruleBuilder: RuleBuilderComponent;
 
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
@@ -199,6 +201,10 @@ export class RulesTabComponent
 
   /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
+
+  /** Per rule: whether the condition tree that checking Apply Always cleared was a grouping (`true`) or
+   * plain conditions (`false`), so unchecking re-seeds the same kind of empty block. */
+  private readonly clearedTreeWasGroup = new WeakMap<FormGroup, boolean>();
 
   /** A "Cannot Save Form" toast is already queued for this tick — see `blockOnInvalidRow`. */
   private problemsToastQueued = false;
@@ -528,8 +534,9 @@ export class RulesTabComponent
    * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
    *
    * When the currently selected rule has validation errors (rule-builder fields, Rule Name, Apply Rule),
-   * the switch is blocked and the "Cannot Save Form" error toast surfaces the offending row — matching the
-   * guard already applied to Add / Copy paths. The user must resolve the errors before navigating away.
+   * the switch is blocked: the highlight stays on the offending row and its inline errors are surfaced, with
+   * no "Cannot Save Form" toast (that is for Save / Add / Copy — nothing is being saved here). The user must
+   * resolve the errors before navigating away.
    */
   public onRowClick(event: DxRowEvent): void {
     if (event?.rowType !== 'data') {
@@ -1018,12 +1025,16 @@ export class RulesTabComponent
 
     if (!checked) {
       row.get('ApplyAlways')?.setValue(false);
+      // Re-seed an empty placeholder (legacy `ResetTvwConditions`'s "<Add New Condition>") so the builder
+      // reopens on the When/Then logic block rather than collapsing to the new-rule start state, which
+      // would also hide the rule's existing Then action. The placeholder takes the shape of the tree
+      // Apply Always cleared — an empty grouping if it was grouped, else a single empty condition. It
+      // carries no picked field, so re-checking Apply Always clears it silently.
+      this.seedEmptyConditions(row);
       row.markAsDirty();
       this.markRowsChanged();
-      // Unchecking leaves the rule with no conditions — it now needs one authored, so open the builder in
-      // Edit (selecting the row first, mirroring `blockOnInvalidRow`), where the `Add grouping` /
-      // `Add condition` buttons stand in for legacy's "<Add New Condition>" placeholder (no pre-seeded
-      // leaf, so the first entry can be a grouping — same as `buildNewRuleGroup`).
+      // The rule now needs a condition authored, so open the builder in Edit (selecting the row first,
+      // mirroring `blockOnInvalidRow`).
       this.selectedIndex = index;
       if (!this.isRowReadOnly(index)) {
         this.builderMode = 'edit';
@@ -1073,11 +1084,36 @@ export class RulesTabComponent
    * ride along on save. */
   private commitApplyAlwaysOn(row: FormGroup): void {
     row.get('ApplyAlways')?.setValue(true);
+    const conditions = row.get('RootCondition.Conditions') as FormArray;
+    if (conditions?.length) {
+      this.clearedTreeWasGroup.set(
+        row,
+        conditions.controls.some((c) => c.get('Operator')?.value === RuleOperator.Group)
+      );
+    }
     this.rulesTabService.clearRuleConditions(row);
     row.markAsDirty();
     this.markRowsChanged();
     this.updateTabValidity();
     this.detectChanges();
+  }
+
+  /** Unchecking Apply Always: give an empty root one placeholder matching the cleared tree's kind — a
+   * group seeded with one empty condition (as `Add grouping` builds it), or a single empty condition. */
+  private seedEmptyConditions(row: FormGroup): void {
+    const root = row.get('RootCondition') as FormGroup;
+    const conditions = root?.get('Conditions') as FormArray;
+    if (!conditions || conditions.length) {
+      return;
+    }
+    if (this.clearedTreeWasGroup.get(row)) {
+      const logicalOperator = (root.get('LogicalOperator')?.value as string) || undefined;
+      const group = this.rulesTabService.buildGroupCondition(0, logicalOperator);
+      (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
+      conditions.push(group);
+    } else {
+      conditions.push(this.rulesTabService.buildConditionGroup());
+    }
   }
 
   /** Force the checkbox back to unchecked after a veto or a cancelled delete-conditions confirm. The box
@@ -1170,9 +1206,10 @@ export class RulesTabComponent
    * problems found" by the number of inline errors shown.
    *
    * @param fromRowClick The refused grid row-click path: the builder keeps its current mode (a refused swap
-   *   only holds the selection, it doesn't open the rule in Edit), and focus tries the row's own error cell
-   *   before the builder's. Either way the other surface is the focus fallback, so a rule whose only error
-   *   is on the grid row still gets focus. */
+   *   only holds the selection, it doesn't open the rule in Edit), focus tries the row's own error cell
+   *   before the builder's, and no "Cannot Save Form" toast is raised — nothing is being saved, and the held
+   *   highlight plus the inline errors already show why the click was refused. Either way the other surface
+   *   is the focus fallback, so a rule whose only error is on the grid row still gets focus. */
   private blockOnInvalidRow(index: number, fromRowClick: boolean = false): void {
     this.blockedRowErrors = true;
     this.rulesArray?.at(index)?.markAllAsTouched();
@@ -1183,10 +1220,13 @@ export class RulesTabComponent
     this.scrollRuleRowIntoView(index);
     this.syncGridSelection();
     this.detectChanges();
-    // Deferred a tick so the builder has rendered the row's inline errors before they are counted. One
-    // click on another row's cell control can reach both its own guard and `onRowClick` (AB#1769341), so a
-    // toast already queued this tick is not queued again.
-    if (!this.problemsToastQueued) {
+    // After detectChanges: the builder clears its banner when its `rule` input changes.
+    if (!fromRowClick) {
+      this.ruleBuilder?.showGateBanner();
+    }
+    // Save / Add / Copy only. Deferred a tick so the builder has rendered the row's inline errors before
+    // they are counted; a toast already queued this tick is not queued again.
+    if (!fromRowClick && !this.problemsToastQueued) {
       this.problemsToastQueued = true;
       setTimeout(() => {
         this.problemsToastQueued = false;

@@ -433,6 +433,7 @@ export class FormDefinitionComponent
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
       if (this.activeIndex === 'Rules') {
         this.rulesTab?.repaintGrid();
+        this.stageRulesConditionFields();
         // R-4(b): RDE rebuilds the condition dictionary from the live Fields grid on entering Rules.
         this.rebuildRdeCondDict();
       } else if (this.activeIndex === 'Fields') {
@@ -580,6 +581,17 @@ export class FormDefinitionComponent
           // condition-field picker (`condDictWorkId`), matching what `loadData` seats for an existing form.
           this.fieldTabService.workId = response?.WorkID;
           this.rulesTabService.setCondDictWorkId(response?.WorkID);
+          // `UserFormDefnNew` only creates the work-copy; the condition dictionary (and with it the
+          // type's Database Appvar fields, e.g. `ENCOUNTER:Accommodation Type`) still has to be staged.
+          this.stageRulesConditionFields();
+          this.subSink.sink = this.formDefinitionService
+            .getUserFormDefnActionAppVars({ Name: this.name } as FocusCriteriaDefn)
+            .subscribe(
+              (appVars) => this.rulesTabService.setActionAppVarFields(appVars),
+              () => {
+                /* No action app-vars degrades to the criteria-only action picker. */
+              }
+            );
           this.newDefnType = response?.Type;
           if (origin !== FocusDefnCriteriaOrigin.Focus) {
             this.preloadRequiredDbRows(response?.WorkID);
@@ -597,6 +609,38 @@ export class FormDefinitionComponent
           /* Staging failure degrades to an empty condition-field picker; do not block the new form. */
         }
       );
+  }
+
+  /**
+   * (Re)stages the Rules-tab condition-field domain from the definition **as it is now** — legacy
+   * `CreateConditionObj` → `Server.UserFormDefnBuildCondDict`, which runs on every Criteria→Rules tab
+   * switch. `loadData` stages it once from the GET, but a new definition never goes through `loadData`,
+   * and fields added since (e.g. `Copy fields from`) are missing from a load-time staging. Without this a
+   * new definition's `Field name` picker lacks its type's Database Appvar fields (`ENCOUNTER:…`,
+   * `PROCESS:…`, `PATIENT:…`) until a saved definition happens to have been opened in the same session.
+   * No-op until the work-copy's WorkID is known.
+   */
+  private stageRulesConditionFields(): void {
+    const workId = this.fieldTabService?.workId;
+    if (!workId || !this.theForm) {
+      return;
+    }
+    const definition: FocusCriteriaDefn = {
+      ...this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, []),
+      WorkID: workId,
+    };
+    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(definition).subscribe(
+      (stagedWorkId) => this.rulesTabService.setCondDictWorkId(stagedWorkId),
+      () => {
+        /* Staging failure keeps the previous condition-field domain; do not block the tab. */
+      }
+    );
+    this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(definition).subscribe(
+      (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
+      () => {
+        /* No comparison fields degrades to the criteria-only picker. */
+      }
+    );
   }
 
   /** AfterViewInit - Potentially cancel the existing form */

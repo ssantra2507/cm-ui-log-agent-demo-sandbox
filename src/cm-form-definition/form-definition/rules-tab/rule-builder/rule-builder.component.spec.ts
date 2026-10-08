@@ -1123,6 +1123,93 @@ describe('RuleBuilderComponent', () => {
   });
 
   // =========================================================================
+  // showGateBanner — the parent's Save / Add / Copy block surfaces Done's banner
+  // =========================================================================
+
+  describe('showGateBanner', () => {
+    it('should show the "At least one Condition" banner for an empty rule, as Done does', () => {
+      component.rule = makeRuleGroup();
+      component.criteria = [{ FieldID: 1 } as any];
+      const responseTypes = new Map<number, string>([[1, 'TEXT']]);
+      svc.buildResponseTypeMap.and.returnValue(responseTypes);
+      const gate = RuleMessages.atLeastOneCondition('Rule A');
+      svc.getRowChangeBlockMessage.and.returnValue(gate);
+
+      component.showGateBanner();
+
+      expect(svc.buildResponseTypeMap).toHaveBeenCalledWith(component.criteria);
+      expect(svc.getRowChangeBlockMessage).toHaveBeenCalledWith(component.rule, responseTypes);
+      expect(component.blockMessage).toBe(gate);
+    });
+
+    it('should show the empty-grouping banner', () => {
+      component.rule = makeRuleGroup();
+      svc.getRowChangeBlockMessage.and.returnValue(RuleMessages.condFieldMandatoryDelete);
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe(RuleMessages.condFieldMandatoryDelete);
+    });
+
+    it('should leave the banner empty for a per-field message that renders inline', () => {
+      component.rule = makeRuleGroup();
+      component.blockMessage = 'stale';
+      svc.getRowChangeBlockMessage.and.returnValue('A Field entry is mandatory for a Condition.');
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe('');
+    });
+
+    it('should clear the banner when the gate passes', () => {
+      component.rule = makeRuleGroup();
+      component.blockMessage = RuleMessages.atLeastOneCondition('Rule A');
+      svc.getRowChangeBlockMessage.and.returnValue('');
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe('');
+    });
+
+    it('should embed an empty name when the rule has no Name', () => {
+      component.rule = makeRuleGroup({ Name: '' });
+      const gate = RuleMessages.atLeastOneCondition('');
+      svc.getRowChangeBlockMessage.and.returnValue(gate);
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe(gate);
+    });
+
+    it('should not change mode or emit done/blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue(RuleMessages.atLeastOneCondition('Rule A'));
+      const doneSpy = spyOn(component.done, 'emit');
+      const blockedSpy = spyOn(component.blocked, 'emit');
+
+      component.showGateBanner();
+
+      expect(component.mode).toBe('edit');
+      expect(doneSpy).not.toHaveBeenCalled();
+      expect(blockedSpy).not.toHaveBeenCalled();
+    });
+
+    it('should render the banner in edit mode', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      fixture.detectChanges();
+      svc.getRowChangeBlockMessage.and.returnValue(RuleMessages.atLeastOneCondition('Rule A'));
+
+      component.showGateBanner();
+      fixture.detectChanges();
+
+      const alert: HTMLElement = fixture.nativeElement.querySelector('.cm-fd-builder-error');
+      expect(alert?.textContent).toContain('At least one Condition is required for Rule Rule A.');
+    });
+  });
+
+  // =========================================================================
   // onDone edge: rule is null
   // =========================================================================
 
