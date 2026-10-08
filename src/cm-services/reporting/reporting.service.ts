@@ -37,7 +37,6 @@ import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { ReporTrackDocumentFunction } from 'projects/cm-midas-api/model/reporTrackDocumentFunction';
 import { ReporTrackDocumentLabel } from 'projects/cm-midas-api/model/reporTrackDocumentLabel';
-import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { ReportChosenPatient } from 'projects/cm-midas-api/model/reportChosenPatient';
 import { WordField } from 'projects/cm-midas-api/model/wordField';
 
