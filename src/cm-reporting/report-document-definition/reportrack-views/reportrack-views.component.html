@@ -1,0 +1,102 @@
+<section id="reporTrackViewsScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <ngx-spinner [name]="spinnerName" [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Views</p>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      aria-label="Close"
+      class="cursor-pointer"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+    ></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <div class="dialog-toolbar">
+      <sympl-search-box
+        class="search-box-full"
+        label="Search by name"
+        placeholder="Search views"
+        [value]="searchTerm()"
+        [attr.data-testid]="testIds.search"
+        (symplvalue)="onSearchChange($event)"
+        (search)="onSearch()"
+        (clear)="onSearchCleared()"
+      ></sympl-search-box>
+    </div>
+
+    <div class="grid-scroll">
+      <div class="common-grid">
+        <p-table class="color-table" [value]="pagedRows()" [rows]="pageSize()" [paginator]="false">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>View Name</th>
+              @if (canDelete) {
+                <th class="actions-col">Actions</th>
+              }
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [attr.data-testid]="testIds.row">
+              <td>
+                <div
+                  class="text-ellipsis"
+                  [tooltip]="row.name"
+                  container="body"
+                  [adaptivePosition]="false"
+                  triggers="mouseenter:mouseleave"
+                >{{ row.name }}</div>
+              </td>
+              @if (canDelete) {
+                <td class="actions-col">
+                  <sympl-tertiary-button
+                    type="button"
+                    icon="si-trash"
+                    size="sm"
+                    aria-label="Delete"
+                    tooltip="Delete"
+                    container="body"
+                    triggers="mouseenter:mouseleave"
+                    [attr.disabled]="isBusy() ? '' : null"
+                    [attr.data-testid]="testIds.rowDelete"
+                    (click)="onDelete(row)"
+                  ></sympl-tertiary-button>
+                </td>
+              }
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td [attr.colspan]="canDelete ? 2 : 1" class="text-center">{{ emptyMessage() }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <!-- `@if`, not `[hidden]`: sympl-paginator reads current/total only on creation (crystal-file-maintenance.component.html). -->
+    @if (pageCount() > 1) {
+      <div class="dialog-paging">
+        <sympl-paginator
+          [current]="currentPage()"
+          [pageSize]="pageSize()"
+          [total]="totalCount()"
+          [compact]="true"
+          [showTotal]="true"
+          [attr.data-testid]="testIds.paginator"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
+      </div>
+    }
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button
+      text="Close"
+      size="sm"
+      [attr.data-testid]="testIds.done"
+      (click)="close()"
+    ></sympl-secondary-button>
+  </footer>
+</section>

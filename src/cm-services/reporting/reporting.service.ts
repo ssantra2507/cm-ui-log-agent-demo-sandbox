@@ -302,6 +302,12 @@ export interface ReportDocumentRow {
   lastModified: string;
 }
 
+/** One `SQLViewsAndReports` row for the Views dialog; `name` keeps the `(SQLV)`/`(RPTRK)` suffix. */
+export interface ReporTrackViewRow {
+  oid: number;
+  name: string;
+}
+
 /**
  * Outcome of an import attempt — mirrors the server enum
  * `ReporTrackController.ReportDocumentImportStatus` (`ReporTrackController.cs:1323-1345`), which is
@@ -1202,6 +1208,46 @@ export class ReportingService {
         IsDocument: row?.reportType === 'ReporTrack Document',
         NewName: (newName ?? '').trim(),
       }
+    );
+  }
+
+  /** Views dialog feed — prime (`ReporTrackViewsLookupPrime`, `SQLVM`) then read `SQLViewsAndReports`; legacy `ReporTrackUtilities.vb:1295-1296`. */
+  public loadReporTrackViews(): Observable<ReporTrackViewRow[]> {
+    return this.httpClient
+      .post<boolean>(`${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackViewsLookupPrime`, {})
+      .pipe(
+        switchMap(() =>
+          this.coreService.dictionaryLookup({
+            DictNum: Dictionary.SQLViewsAndReports,
+            Input: '',
+            DisplayFields: DictDisplayFields.Name,
+            SortColumn: 0,
+            SortColumnDirection: SortColumnDirection.Ascending,
+            MaxToReturn: 9999,
+          })
+        ),
+        map((results: DictLookupResults) => {
+          const payload: unknown = results?.Results;
+          const rows: unknown[] =
+            (payload as { Dict?: unknown[] })?.Dict ?? (Array.isArray(payload) ? payload : []);
+          return rows
+            .map((row) => {
+              const record = row as { OID?: unknown; Name?: unknown; Description?: unknown; DisplayValue?: unknown };
+              return {
+                oid: Number(record.OID ?? 0),
+                name: ((record.Name ?? record.Description ?? record.DisplayValue ?? '') as string).trim(),
+              };
+            })
+            .filter((row) => !!row.name);
+        })
+      );
+  }
+
+  /** Drops one view by its full lookup name incl. `(SQLV)`/`(RPTRK)` suffix — legacy `ReporTrackUtilities.vb:1376`. */
+  public dropReporTrackView(name: string): Observable<boolean> {
+    return this.httpClient.delete<boolean>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackViewDrop`,
+      { params: new HttpParams().set('name', name ?? '') }
     );
   }
 
