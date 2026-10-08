@@ -210,6 +210,13 @@ export class RoleDefinitionListComponent
     this.runSearch();
   }
 
+  /** "Clear results" — empties the search box and re-runs the default (unfiltered) page-1 load. */
+  protected clearResults(): void {
+    this.searchInput.set('');
+    this.search.set('');
+    this.runSearch();
+  }
+
   /** Re-runs the committed search server-side with the new sort — see the class doc. */
   protected onSort(field: 'Name' | 'Code'): void {
     if (this.sortField() === field) {

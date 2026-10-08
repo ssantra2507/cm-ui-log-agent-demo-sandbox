@@ -1,19 +1,56 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
-import { ReactiveFormsModule, UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormGroup, UntypedFormArray, UntypedFormControl, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subject } from 'rxjs';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DynamicPanelComponent } from './dynamic-panel.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DynamicPanelComponent, withStaticLookupBackdrop } from './dynamic-panel.component';
 import { DictMaintRenderField, buildPanelSections } from '../dictionary-maintenance.model';
+
+describe('withStaticLookupBackdrop', () => {
+  let inner: jasmine.SpyObj<BsModalService>;
+  let wrapped: BsModalService;
+
+  beforeEach(() => {
+    inner = jasmine.createSpyObj('BsModalService', ['show', 'hide', 'getModalsCount']);
+    wrapped = withStaticLookupBackdrop(inner);
+  });
+
+  it('should give a dictionary lookup a static backdrop that ignores outside clicks', () => {
+    wrapped.show(DictLookupComponent, { class: 'dictionary-lookup-modal', backdrop: false, ignoreBackdropClick: false });
+    expect(inner.show).toHaveBeenCalledWith(DictLookupComponent, {
+      class: 'dictionary-lookup-modal',
+      backdrop: 'static',
+      ignoreBackdropClick: true,
+    });
+  });
+
+  it('should leave any other modal as configured', () => {
+    class OtherModal {}
+    const config = { backdrop: false, ignoreBackdropClick: false };
+    wrapped.show(OtherModal, config);
+    expect(inner.show).toHaveBeenCalledWith(OtherModal, config);
+  });
+
+  it('should pass every other member straight through to the wrapped service', () => {
+    wrapped.hide(3);
+    wrapped.getModalsCount();
+    expect(inner.hide).toHaveBeenCalledWith(3);
+    expect(inner.getModalsCount).toHaveBeenCalled();
+  });
+});
 
 describe('DynamicPanelComponent', () => {
   let component: DynamicPanelComponent;
   let fixture: ComponentFixture<DynamicPanelComponent>;
   let mockChangeDetectorRef: jasmine.SpyObj<ChangeDetectorRef>;
   let mockNgZone: any;
+  let modalServiceSpy: jasmine.SpyObj<BsModalService>;
 
   const createMockRenderField = (overrides?: Partial<DictMaintRenderField>): DictMaintRenderField => ({
     index: 2,
@@ -57,9 +94,14 @@ describe('DynamicPanelComponent', () => {
       providers: [
         CMValidators,
         { provide: ChangeDetectorRef, useValue: mockChangeDetectorRef },
+        { provide: BsModalService, useValue: (modalServiceSpy = jasmine.createSpyObj('BsModalService', ['show'])) },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    });
+    // `CmCoreModule` registers a real `BsModalService` in the standalone component's own injector, which
+    // would win over the providers entry above.
+    TestBed.overrideProvider(BsModalService, { useValue: modalServiceSpy });
+    await TestBed.compileComponents();
 
     fixture = TestBed.createComponent(DynamicPanelComponent);
     component = fixture.componentInstance;
@@ -620,7 +662,7 @@ describe('DynamicPanelComponent', () => {
       expect(newRow.get('Dictionary')?.value).toEqual(dictEntry1);
     });
 
-    it('should handle missing VersionedDictionaries field gracefully', () => {
+    it('should still add a Version Items row when the screen has no VersionedDictionaries field', () => {
       const versionField = createMockRenderField({
         key: 'VersionItems',
         kind: 'grid',
@@ -637,12 +679,9 @@ describe('DynamicPanelComponent', () => {
       component.addGridRow(versionField);
 
       expect(versionItemsArray.length).toBe(1);
-      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
-      // Dictionary should not be set if VersionedDictionaries field is not found
-      expect(newRow.get('Dictionary')).toBeNull();
     });
 
-    it('should handle empty VersionedDictionaries rows gracefully', () => {
+    it('should not add a Version Items row while Versioned Dictionary is empty', () => {
       const versionField = createMockRenderField({
         key: 'VersionItems',
         kind: 'grid',
@@ -669,9 +708,7 @@ describe('DynamicPanelComponent', () => {
 
       component.addGridRow(versionField);
 
-      expect(versionItemsArray.length).toBe(1);
-      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
-      expect(newRow.get('Dictionary')).toBeNull();
+      expect(versionItemsArray.length).toBe(0);
     });
 
     it('should patch Dictionary value correctly', () => {
@@ -712,7 +749,7 @@ describe('DynamicPanelComponent', () => {
       expect(newRow.get('Dictionary')?.value).toEqual(dictEntry);
     });
 
-    it('should only patch Dictionary if both firstDictEntry and newRow exist', () => {
+    it('should not add a Version Items row while the only Versioned Dictionary row has no term', () => {
       const versionField = createMockRenderField({
         key: 'VersionItems',
         kind: 'grid',
@@ -741,9 +778,133 @@ describe('DynamicPanelComponent', () => {
 
       component.addGridRow(versionField);
 
-      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
-      // Dictionary should not be patched when firstDictEntry is null
-      expect(newRow.get('Dictionary')).toBeNull();
+      expect(versionItemsArray.length).toBe(0);
+    });
+  });
+
+  describe('cannotAddGridRow', () => {
+    const versionedDictField = createMockRenderField({
+      key: 'VersionedDictionaries',
+      structuredKey: 'VersionedDictionaries',
+      kind: 'lookupmulti',
+    });
+    const versionField = createMockRenderField({
+      key: 'VersionItems',
+      kind: 'grid',
+      structuredKey: 'VersionItems',
+      gridItemKeys: [{ key: 'Version', isTerm: true } as any, { key: 'Dictionary', isTerm: true } as any],
+    });
+    const versionRow = (Version: unknown) =>
+      new UntypedFormGroup({ Version: new UntypedFormControl(Version), Dictionary: new UntypedFormControl({ OID: 1 }) });
+
+    const setUpVersionItems = (dictionaries: unknown[], rows: UntypedFormGroup[]) => {
+      component.theForm = new UntypedFormGroup({
+        VersionItems: new UntypedFormArray(rows),
+        VersionedDictionaries: new UntypedFormArray(
+          dictionaries.map((value) => new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(value) }))
+        ),
+      });
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+    };
+
+    it('should block Add when the grid has no FormArray', () => {
+      component.theForm = new UntypedFormGroup({});
+      expect(component.cannotAddGridRow(createMockRenderField({ key: 'Missing', kind: 'grid' }))).toBe(true);
+    });
+
+    it('should block Add on any grid while a row is invalid', () => {
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+      const cell = new UntypedFormControl('', Validators.required);
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+      expect(component.cannotAddGridRow(field)).toBe(true);
+
+      cell.setValue('filled');
+      expect(component.cannotAddGridRow(field)).toBe(false);
+    });
+
+    it('should block Add on any grid while the grid has its own cross-row error', () => {
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+      const array = new UntypedFormArray([], () => ({ gridError: true }));
+      component.theForm = new UntypedFormGroup({ Grid1: array });
+      expect(component.cannotAddGridRow(field)).toBe(true);
+    });
+
+    it('should block Version Items Add while no Versioned Dictionary is picked', () => {
+      setUpVersionItems([], []);
+      expect(component.cannotAddGridRow(versionField)).toBe(true);
+
+      setUpVersionItems([null], []);
+      expect(component.cannotAddGridRow(versionField)).toBe(true);
+    });
+
+    it('should allow Version Items Add once a Versioned Dictionary is picked and every row has a Version', () => {
+      setUpVersionItems([{ OID: 1, Name: 'DRG' }], [versionRow({ OID: 10, Name: 'v1' })]);
+      expect(component.cannotAddGridRow(versionField)).toBe(false);
+    });
+
+    it('should block Version Items Add while a row has an empty Version', () => {
+      setUpVersionItems([{ OID: 1, Name: 'DRG' }], [versionRow({ OID: 10, Name: 'v1' }), versionRow(null)]);
+      expect(component.cannotAddGridRow(versionField)).toBe(true);
+    });
+
+    it('should block Base Rate Add while a row has an empty Facility', () => {
+      const field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [{ key: 'Facility', isTerm: true } as any, { key: 'BaseRate', isTerm: false, kind: 'numeric' } as any],
+      });
+      const facility = new UntypedFormControl('');
+      component.theForm = new UntypedFormGroup({
+        BaseRateGrid: new UntypedFormArray([new UntypedFormGroup({ Facility: facility, BaseRate: new UntypedFormControl('2') })]),
+      });
+      expect(component.cannotAddGridRow(field)).toBe(true);
+
+      facility.setValue({ OID: 5, Name: 'Gladden Hospital' });
+      expect(component.cannotAddGridRow(field)).toBe(false);
+    });
+
+    it('should not treat a column the grid does not carry as missing', () => {
+      const field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [{ key: 'BaseRate', isTerm: false, kind: 'numeric' } as any],
+      });
+      component.theForm = new UntypedFormGroup({
+        BaseRateGrid: new UntypedFormArray([new UntypedFormGroup({ BaseRate: new UntypedFormControl('2') })]),
+      });
+      expect(component.cannotAddGridRow(field)).toBe(false);
+    });
+
+    it('should allow Version Items Add when the screen has no VersionedDictionaries field', () => {
+      component.theForm = new UntypedFormGroup({ VersionItems: new UntypedFormArray([]) });
+      fixture.componentRef.setInput('renderFields', [versionField]);
+      expect(component.cannotAddGridRow(versionField)).toBe(false);
+    });
+  });
+
+  describe('blockedGridAdds', () => {
+    const gridField = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+
+    it('should re-evaluate when a value is written to the form from outside the panel', () => {
+      const cell = new UntypedFormControl('', Validators.required);
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+      fixture.componentRef.setInput('renderFields', [gridField]);
+      expect(component.blockedGridAdds().has('Grid1')).toBe(true);
+
+      cell.setValue('picked in a modal');
+      expect(component.blockedGridAdds().has('Grid1')).toBe(false);
+    });
+
+    it('should not hand back a new result when nothing blocked changed', () => {
+      const cell = new UntypedFormControl('a');
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+      fixture.componentRef.setInput('renderFields', [gridField]);
+      const first = component.blockedGridAdds();
+
+      cell.setValue('b');
+      expect(component.blockedGridAdds()).toBe(first);
     });
   });
 
@@ -1134,6 +1295,276 @@ describe('DynamicPanelComponent', () => {
 
       const result = component.gridSummaryValue(field, row, 'Count');
       expect(result).toBe('42');
+    });
+  });
+
+  describe('grid cell errors', () => {
+    const gridError = { message: 'Date ranges cannot overlap.', rowIndex: 1, column: 'StartDate' };
+    let field: DictMaintRenderField;
+    let array: UntypedFormArray;
+
+    beforeEach(() => {
+      field = createMockRenderField({ key: 'Grid1', kind: 'grid', gridExpandable: true });
+      array = new UntypedFormArray([new UntypedFormGroup({}), new UntypedFormGroup({})]);
+      component.theForm = new UntypedFormGroup({ Grid1: array });
+    });
+
+    it('gridCellShowsError should require the cell to be both invalid and touched', () => {
+      const control = new UntypedFormControl('');
+      control.setErrors({ message: 'bad' });
+      const row = new UntypedFormGroup({ Name: control });
+      expect(component.gridCellShowsError(row, 'Name')).toBe(false);
+      control.markAsTouched();
+      expect(component.gridCellShowsError(row, 'Name')).toBe(true);
+    });
+
+    it('gridErrorRowIndex should be null without a cell-tied grid error', () => {
+      expect(component.gridErrorRowIndex(field)).toBeNull();
+      array.setErrors({ message: 'no row' });
+      expect(component.gridErrorRowIndex(field)).toBeNull();
+    });
+
+    it('gridErrorRowIndex/gridCellGridError should place the error on its own row and column', () => {
+      array.setErrors(gridError);
+      expect(component.gridErrorRowIndex(field)).toBe(1);
+      expect(component.gridCellGridError(field, 1, 'StartDate')).toBe(gridError.message);
+      expect(component.gridCellGridError(field, 1, 'EndDate')).toBeNull();
+      expect(component.gridCellGridError(field, 0, 'StartDate')).toBeNull();
+    });
+
+    it('gridErrorShownOnCell should be true only while that row is expanded', () => {
+      array.setErrors(gridError);
+      expect(component.gridErrorShownOnCell(field)).toBe(false);
+      component.toggleGridRow(field, 1);
+      expect(component.gridErrorShownOnCell(field)).toBe(true);
+    });
+
+    it('gridErrorShownOnCell should always be true for a non-expandable grid with a cell error', () => {
+      const flat = createMockRenderField({ key: 'Grid1', kind: 'grid', gridExpandable: false });
+      array.setErrors(gridError);
+      expect(component.gridErrorShownOnCell(flat)).toBe(true);
+    });
+  });
+
+  describe('gridCellFilterParameter', () => {
+    const versionKey = { key: 'Version', isTerm: true } as any;
+    const row = new UntypedFormGroup({ Dictionary: new UntypedFormControl({ OID: 42, Name: 'DRG' }) });
+
+    it("should send the row's own Dictionary OID for Version Items' Version column", () => {
+      const field = createMockRenderField({ structuredKey: 'VersionItems' });
+      expect(component.gridCellFilterParameter(field, row, versionKey)).toBe('42');
+    });
+
+    it('should be null for any other grid or column', () => {
+      expect(component.gridCellFilterParameter(createMockRenderField({ structuredKey: 'BaseRate' }), row, versionKey)).toBeNull();
+      const field = createMockRenderField({ structuredKey: 'VersionItems' });
+      expect(component.gridCellFilterParameter(field, row, { key: 'StartDate' } as any)).toBeNull();
+    });
+
+    it('should be null when the row has no Dictionary yet', () => {
+      const field = createMockRenderField({ structuredKey: 'VersionItems' });
+      const blank = new UntypedFormGroup({ Dictionary: new UntypedFormControl(null) });
+      expect(component.gridCellFilterParameter(field, blank, versionKey)).toBeNull();
+    });
+  });
+
+  describe('toggleGridRow touched state', () => {
+    it('should mark a row touched when it is collapsed, not when it is expanded', () => {
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid', gridExpandable: true });
+      const cell = new UntypedFormControl('');
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+
+      component.toggleGridRow(field, 0);
+      expect(cell.touched).toBe(false);
+      component.toggleGridRow(field, 0);
+      expect(cell.touched).toBe(true);
+    });
+  });
+
+  describe('addGridRow for Payer Base Rate', () => {
+    let field: DictMaintRenderField;
+    let array: UntypedFormArray;
+    let onHide: Subject<unknown>;
+    let modalRef: { onHide: Subject<unknown>; content: { selectedData?: unknown[] } };
+
+    beforeEach(() => {
+      field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [
+          { key: 'Facility', isTerm: true, lookupDictionary: 'Facility_501' as any },
+          { key: 'BaseRate', isTerm: false, kind: 'numeric' },
+        ],
+      });
+      array = new UntypedFormArray([]);
+      component.theForm = new UntypedFormGroup({ BaseRateGrid: array });
+      fixture.componentRef.setInput('renderFields', [field]);
+      onHide = new Subject();
+      modalRef = { onHide, content: {} };
+      modalServiceSpy.show.and.returnValue(modalRef as any);
+    });
+
+    it('should open the Facility lookup in multi-select mode', () => {
+      component.addGridRow(field);
+      expect(modalServiceSpy.show).toHaveBeenCalled();
+      const options = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      expect(options.initialState.selectionMode).toBe('multiple');
+      expect(array.length).toBe(0);
+    });
+
+    it('should add one row per facility picked', () => {
+      component.addGridRow(field);
+      modalRef.content.selectedData = [
+        { OID: 1, Name: 'Alpha' },
+        { OID: 2, Name: 'Beta' },
+      ];
+      onHide.next(null);
+
+      expect(array.length).toBe(2);
+      expect(array.at(0).get('Facility')?.value).toEqual(jasmine.objectContaining({ OID: 1 }));
+      expect(array.at(1).get('Facility')?.value).toEqual(jasmine.objectContaining({ OID: 2 }));
+      expect(array.dirty).toBe(true);
+    });
+
+    it('should not add a row when the lookup is dismissed without a pick', () => {
+      component.addGridRow(field);
+      onHide.next(null);
+      expect(array.length).toBe(0);
+    });
+
+    it('should keep the Facility lookup open on an outside click, with a tinted backdrop', () => {
+      component.addGridRow(field);
+      const options = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      expect(options.ignoreBackdropClick).toBe(true);
+      expect(options.backdrop).toBe('static');
+    });
+
+    it('should not open the lookup while a row has no Facility', () => {
+      array.push(new UntypedFormGroup({ Facility: new UntypedFormControl(null), BaseRate: new UntypedFormControl('2') }));
+      component.addGridRow(field);
+      expect(modalServiceSpy.show).not.toHaveBeenCalled();
+      expect(array.length).toBe(1);
+    });
+
+    it('should fall back to a plain row when the Facility column has no dictionary', () => {
+      field = { ...field, gridItemKeys: [{ key: 'BaseRate', isTerm: false, kind: 'numeric' }] };
+      component.addGridRow(field);
+      expect(modalServiceSpy.show).not.toHaveBeenCalled();
+      expect(array.length).toBe(1);
+    });
+  });
+
+  describe('Display Current Base Rates', () => {
+    let field: DictMaintRenderField;
+    let array: UntypedFormArray;
+    const rowEnding = (EndDate: string) =>
+      new UntypedFormGroup({ StartDate: new UntypedFormControl(''), EndDate: new UntypedFormControl(EndDate) });
+
+    beforeEach(() => {
+      field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [
+          { key: 'StartDate', isTerm: false, kind: 'date' },
+          { key: 'EndDate', isTerm: false, kind: 'date' },
+        ],
+      });
+      array = new UntypedFormArray([rowEnding('01/01/2000'), rowEnding(''), rowEnding('12/31/2999')]);
+      component.theForm = new UntypedFormGroup({ BaseRateGrid: array });
+    });
+
+    it('should keep its checkbox control off the form and reuse it per field', () => {
+      const control = component.displayCurrentControl(field);
+      expect(control.value).toBe(false);
+      expect(component.displayCurrentControl(field)).toBe(control);
+      expect(Object.keys(component.theForm.controls)).toEqual(['BaseRateGrid']);
+    });
+
+    it('should stop refreshing the view once the component is destroyed', () => {
+      const markForCheck = spyOn((component as any).cdr, 'markForCheck');
+      const control = component.displayCurrentControl(field);
+      control.setValue(true);
+      expect(markForCheck).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      control.setValue(false);
+      expect(markForCheck).toHaveBeenCalledTimes(1);
+    });
+
+    it('should hide nothing while unchecked', () => {
+      expect(array.controls.map((row) => component.isGridRowHidden(field, row))).toEqual([false, false, false]);
+    });
+
+    it('should hide only rows whose End Date has passed while checked', () => {
+      component.displayCurrentControl(field).setValue(true);
+      expect(component.isDisplayCurrent(field)).toBe(true);
+      expect(array.controls.map((row) => component.isGridRowHidden(field, row))).toEqual([true, false, false]);
+    });
+
+    it('should hide nothing while the grid is invalid', () => {
+      component.displayCurrentControl(field).setValue(true);
+      array.setErrors({ message: 'bad' });
+      expect(array.controls.map((row) => component.isGridRowHidden(field, row))).toEqual([false, false, false]);
+    });
+  });
+
+  describe('onGridDateChange', () => {
+    const startKey = { key: 'StartDate', isTerm: false, kind: 'date' } as any;
+    const dictA = { OID: 1, Name: 'A' };
+    const dictB = { OID: 2, Name: 'B' };
+    const versionRow = (Dictionary: unknown, StartDate = '', EndDate = '') =>
+      new UntypedFormGroup({
+        Dictionary: new UntypedFormControl(Dictionary),
+        StartDate: new UntypedFormControl(StartDate),
+        EndDate: new UntypedFormControl(EndDate),
+      });
+    let field: DictMaintRenderField;
+
+    beforeEach(() => {
+      field = createMockRenderField({ key: 'VersionGrid', kind: 'grid', structuredKey: 'VersionItems' });
+    });
+
+    const setUp = (rows: UntypedFormGroup[]): UntypedFormArray => {
+      const array = new UntypedFormArray(rows);
+      component.theForm = new UntypedFormGroup({ VersionGrid: array });
+      return array;
+    };
+
+    const enterStart = (array: UntypedFormArray, index: number, value: string): void => {
+      const start = array.at(index).get('StartDate')!;
+      start.setValue(value);
+      start.markAsDirty();
+      component.onGridDateChange(field, index, startKey);
+    };
+
+    it("should fill the previous same-dictionary version's blank End Date with the day before", () => {
+      const array = setUp([versionRow(dictA), versionRow(dictB), versionRow(dictA)]);
+      enterStart(array, 2, '01/01/2024');
+      expect(array.at(0).get('EndDate')?.value).toBe('12/31/2023');
+      expect(array.at(1).get('EndDate')?.value).toBe('');
+    });
+
+    it('should leave an End Date that is already filled in', () => {
+      const array = setUp([versionRow(dictA, '', '06/30/2023'), versionRow(dictA)]);
+      enterStart(array, 1, '01/01/2024');
+      expect(array.at(0).get('EndDate')?.value).toBe('06/30/2023');
+    });
+
+    it('should ignore a Start Date that was not edited by the user', () => {
+      const array = setUp([versionRow(dictA), versionRow(dictA, '01/01/2024')]);
+      component.onGridDateChange(field, 1, startKey);
+      expect(array.at(0).get('EndDate')?.value).toBe('');
+    });
+
+    it('should ignore other grids and other columns', () => {
+      const array = setUp([versionRow(dictA), versionRow(dictA)]);
+      array.at(1).get('StartDate')!.setValue('01/01/2024');
+      array.at(1).get('StartDate')!.markAsDirty();
+      component.onGridDateChange(createMockRenderField({ key: 'VersionGrid', structuredKey: 'BaseRate' }), 1, startKey);
+      component.onGridDateChange(field, 1, { key: 'EndDate' } as any);
+      expect(array.at(0).get('EndDate')?.value).toBe('');
     });
   });
 });

@@ -248,28 +248,23 @@ cm-patient-data-management {
     padding: 0.5rem 0px;
   }
 
-  /* Help button pinned to the top-right of the tab strip — mirrors indicator-landing's pattern. */
+  /*
+   * AB#1771383: Help used to be pinned `position: absolute; top:0; right:0` OVER the tab strip's own
+   * row, which only worked by also capping the whole `sympl-tabs` element's `max-width` to reserve
+   * its 89px footprint — a cap that starved the tab strip's own available width on every render (not
+   * just where Help visually sat), forcing the scroll chevrons on even in cases that would otherwise
+   * have fit, most visible once the docked Favorites sidebar also narrowed the row. Help now sits in
+   * its own row, right-aligned, ABOVE the tab strip (a plain flex-column with two rows) instead of
+   * sharing the tab strip's row/width at all — no `max-width` reservation needed, and the tab strip
+   * gets the row's full available width back.
+   */
   .tabs-with-help {
-    position: relative;
+    display: flex;
+    flex-direction: column;
   }
 
   .help-action {
-    position: absolute;
-    top: 0;
-    right: 0;
-  }
-
-  /*
-   * `max-width` on the custom element itself — NOT `padding-right` on the header container one level
-   * down — reserves the Help button's own footprint (measured live: 89px wide, pinned `position:
-   * absolute; right: 0` in `.help-action` above). `sympl-tabs`'s internal header clips/scrolls its own
-   * tabs to whatever width IT was given; padding inside that header only added empty trailing space
-   * without narrowing the header's own visible/scroll boundary, so the last tab still rendered under
-   * the Help button once the docked sidebar took this row's slack width. Narrowing the whole element
-   * is what actually pushes that boundary in.
-   */
-  .tabs-with-help sympl-tabs {
-    max-width: 100%;
+    align-self: flex-end;
   }
 
   /* Tab chrome — Alloy's own tokens, matching System Security exactly so the two System Management
@@ -423,6 +418,21 @@ cm-patient-data-management {
  * the wrapper itself pinned explicitly.
  */
 .patient-data-management-page .merge-patient-footer {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/*
+ * Suspected Duplicate's footer band (18.29) — pinned on exactly the same terms as the Merge Patient one
+ * above, and for the same reason: a *wrapped* footer needs its wrapper explicitly `flex: 0 0 auto` or a
+ * tall tab pushes it below the page's bounded frame. This tab can get tall (two cards of demographic
+ * rows plus the queued banner and the legend), so that is not hypothetical here.
+ *
+ * No colour override, unlike Record Delete's: Process Requests is consequential but it is not a delete,
+ * and the pairs it commits were each individually confirmed when they were queued. Alloy's ordinary
+ * primary treatment is correct.
+ */
+.patient-data-management-page .suspect-duplicate-footer {
   flex: 0 0 auto;
   width: 100%;
 }

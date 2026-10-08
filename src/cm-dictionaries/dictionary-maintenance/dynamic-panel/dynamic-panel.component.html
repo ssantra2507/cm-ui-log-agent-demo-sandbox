@@ -43,9 +43,16 @@
         @if (renderField.gridExpandable) {
         <div class="dict-maint-grid-header">
           <span class="ControlLabel">{{ gridHeaderTitle(renderField) }}</span>
+          <!-- Legacy `chkDisplayCurrent` (DictMaintPayer.vb). Display-only, so it shows in Inquiry too. -->
+          @if (renderField.structuredKey === 'BaseRate') {
+          <sympl-check-box label="Display Current Base Rates"
+            [formControl]="displayCurrentControl(renderField)"
+            [attr.data-testid]="'dict-maint-grid-display-current-' + renderField.index"></sympl-check-box>
+          }
           @if (!isInquiry && !renderField.field?.ReadOnly) {
-               <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
+          <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
             [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+            [disabled]="blockedGridAdds().has(renderField.key)"
             (click)="addGridRow(renderField)"></sympl-tertiary-button>
           }
         </div>
@@ -278,8 +285,11 @@
                  `slot="header"` div rendered `hidden` in the live DOM), so it can never show a real
                  two-column summary aligned with `.dict-maint-grid-summary-header`'s own columns above. -->
             @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
+            @if (!isGridRowHidden(renderField, row)) {
             <div class="dict-maint-accordion-item">
+              <!-- A row's own errors live in its body, so a collapsed invalid row is marked on its header. -->
               <button type="button" class="dict-maint-accordion-item-header"
+                [class.dict-maint-accordion-item-header--invalid]="(row.invalid || gridErrorRowIndex(renderField) === i) && !expandedGridIndices(renderField).includes(i)"
                 [attr.aria-expanded]="expandedGridIndices(renderField).includes(i)"
                 (click)="toggleGridRow(renderField, i)">
                 <div class="dict-maint-accordion-header">
@@ -302,8 +312,10 @@
               }
             </div>
             }
+            }
             } @else {
             @for (row of arrayFor(renderField).controls; track $index; let i = $index) {
+            @if (!isGridRowHidden(renderField, row)) {
             <div [formGroupName]="i" class="dict-maint-grid-row">
               <ng-container *ngTemplateOutlet="gridCells; context: { renderField, row, i }"></ng-container>
               @if (!isInquiry && !renderField.field?.ReadOnly) {
@@ -314,9 +326,11 @@
             </div>
             }
             }
+            }
             @if (!isInquiry && !renderField.field?.ReadOnly && !renderField.gridExpandable) {
             <sympl-tertiary-button text="Add" icon="si-plus" size="sm"
               [attr.data-testid]="'dict-maint-grid-add-' + renderField.index"
+              [disabled]="blockedGridAdds().has(renderField.key)"
               (click)="addGridRow(renderField)"></sympl-tertiary-button>
             }
           </div>
@@ -374,11 +388,15 @@
                 [dictionary]="gridColumnDictionaryName(itemKey)"
                 [formControl]="gridCellControl(row, itemKey.key)"
                 [readonly]="isInquiry || renderField.field?.ReadOnly"
+                [cmclass]="gridCellShowsError(row, itemKey.key) ? 'form-icon-field-invalid' : null"
+                [filterParameter]="gridCellFilterParameter(renderField, row, itemKey)"
                 container="body"></cm-dictionary>
               } @else if (itemKey.kind === 'date') {
               <cm-date [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"
-                [readonly]="isInquiry || renderField.field?.ReadOnly" cmclass="form-icon-field"
+                [readonly]="isInquiry || renderField.field?.ReadOnly"
+                [cmclass]="gridCellGridError(renderField, i, itemKey.key) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (changed)="onGridDateChange(renderField, i, itemKey)"
                 class="w-100"></cm-date>
               } @else if (itemKey.kind === 'checkbox') {
               <sympl-check-box [id]="renderField.key + '-' + i + '-' + itemKey.key"
@@ -396,10 +414,10 @@
               } @else {
               <cm-text [id]="renderField.key + '-' + i + '-' + itemKey.key"
                 [formControl]="gridCellControl(row, itemKey.key)"
-                [readonly]="isInquiry || renderField.field?.ReadOnly" [cmclass]="gridCellControl(row, itemKey.key)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [readonly]="isInquiry || renderField.field?.ReadOnly" [cmclass]="gridCellShowsError(row, itemKey.key) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 class="w-100"></cm-text>
               }
-              @if (gridCellControl(row, itemKey.key)?.invalid && gridCellControl(row, itemKey.key)?.touched) {
+              @if (gridCellShowsError(row, itemKey.key)) {
               <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{
                 validationError(gridCellControl(row, itemKey.key), gridCellLabel(renderField, itemKey))
               }}</span>
@@ -410,12 +428,19 @@
               @if (isEndDateKey(itemKey) && rowErrors(row)) {
               <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{ rowErrors(row) }}</span>
               }
+              <!-- The grid's own cross-row date rule (Payer), placed on a date of one of the rows it compared. -->
+              @if (gridCellGridError(renderField, i, itemKey.key); as gridError) {
+              <span class="d-block hasTexError text-invalid" style="font-size: 12px; margin-top: 4px;">{{ gridError }}</span>
+              }
             </div>
             }
             }
           </ng-template>
 
-          @if (renderField.hasControl && control(renderField)?.invalid) {
+          <!-- For a `'grid'` this is the FormArray's own error (`GridFieldSpec.gridValidators`); a grid that is
+               only invalid through one of its rows has no message of its own here, so no empty span. A message
+               tied to a cell shows there instead, while that cell is on screen. -->
+          @if (renderField.hasControl && control(renderField)?.invalid && !gridErrorShownOnCell(renderField) && validationError(control(renderField), renderField.field?.Label)) {
           <span class="d-block hasTexError text-invalid">{{
             validationError(control(renderField), renderField.field?.Label)
           }}</span>

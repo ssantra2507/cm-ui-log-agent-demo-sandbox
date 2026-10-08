@@ -119,6 +119,12 @@
   ::ng-deep input:focus {
     width: 100% !important;
   }
+
+  /* Drop the invalid-state glow — the `overflow: hidden` clip above turns it into red smudges at the corners. */
+  ::ng-deep .form-icon-field-invalid:focus,
+  ::ng-deep .form-icon-field-invalid:active {
+    box-shadow: none !important;
+  }
 }
 
 /*
@@ -336,6 +342,11 @@
 
   &:hover {
     background-color: var(--alloy-comp-color-table-background-light);
+  }
+
+  // A collapsed row with an error in its body — expanding it shows the cell's own message.
+  &--invalid {
+    color: var(--alloy-alias-color-text-danger, #b3261e);
   }
 }
 

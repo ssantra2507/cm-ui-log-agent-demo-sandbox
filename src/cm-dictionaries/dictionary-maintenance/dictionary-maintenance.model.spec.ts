@@ -60,6 +60,11 @@ import {
   STRUCTURED_DICT_HANDLERS,
   injectSpecialDictSections,
 } from './dictionary-maintenance.model';
+import {
+  PAYER_BASE_RATE_FORMAT_MESSAGE,
+  PAYER_BASE_RATE_REQUIRED_MESSAGE,
+  PAYER_FACILITY_REQUIRED_MESSAGE,
+} from './payer-grid.validators';
 
 describe('dictionary-maintenance.model', () => {
   let validators: CMValidators;
@@ -736,6 +741,26 @@ describe('dictionary-maintenance.model', () => {
         expect(form.get('field1')?.valid).toBe(true);
       });
 
+      it('should reject an invalid URL on a text field labelled URL', () => {
+        const fields: DictMaintRenderField[] = [
+          { index: 2, key: 'field1', label: 'URL:', kind: 'text', field: { Label: 'URL' } as any, hasControl: true, options: [] },
+        ];
+        const form = buildDynamicFieldsForm(fields, validators);
+        form.get('field1')?.setValue('not-a-url');
+        expect(form.get('field1')?.hasError('invalidUrl')).toBe(true);
+        form.get('field1')?.setValue('https://example.com');
+        expect(form.get('field1')?.valid).toBe(true);
+      });
+
+      it('should not apply the URL validator to a differently labelled URL field', () => {
+        const fields: DictMaintRenderField[] = [
+          { index: 2, key: 'field1', label: 'Website/URL:', kind: 'text', field: { Label: 'Website/URL' } as any, hasControl: true, options: [] },
+        ];
+        const form = buildDynamicFieldsForm(fields, validators);
+        form.get('field1')?.setValue('not-a-url');
+        expect(form.get('field1')?.hasError('invalidUrl')).toBe(false);
+      });
+
       it('should build a lookupmulti control seeded from the field\'s existing rows', () => {
         const fields: DictMaintRenderField[] = [
           {
@@ -1128,6 +1153,55 @@ describe('dictionary-maintenance.model', () => {
         const [result] = injectStructuredGrids('Payer_31' as any, [field], { VersionItems: rows } as any);
         const dictionaryKey = result.gridItemKeys?.find((k) => k.key === 'Dictionary');
         expect(dictionaryKey?.hidden).toBe(true);
+      });
+
+      it('should point Payer Version Items at DictionaryVersions/VersionedDictionaries lookups', () => {
+        const field = unsupportedGridField('Version Items');
+        const [result] = injectStructuredGrids('Payer_31' as any, [field], { VersionItems: [] } as any);
+        expect(result.gridItemKeys?.find((k) => k.key === 'Version')?.lookupDictionary).toBe('DictionaryVersions' as any);
+        expect(result.gridValidators).toEqual(jasmine.any(Function));
+      });
+
+      describe('Payer Base Rate', () => {
+        const baseRateRows = [{ Facility: { OID: 1, Name: 'Alpha' }, BaseRate: '10', StartDate: '', EndDate: '' }];
+        const injectBaseRate = (rows: Record<string, unknown>[] = baseRateRows) =>
+          injectStructuredGrids('Payer_31' as any, [unsupportedGridField('Base Rate')], { BaseRate: rows } as any)[0];
+
+        it('should mark BaseRate numeric and give Facility/BaseRate their required messages', () => {
+          const result = injectBaseRate();
+          const baseRate = result.gridItemKeys?.find((k) => k.key === 'BaseRate');
+          const facility = result.gridItemKeys?.find((k) => k.key === 'Facility');
+          expect(baseRate?.kind).toBe('numeric');
+          expect(baseRate?.requiredMessage).toBe(PAYER_BASE_RATE_REQUIRED_MESSAGE);
+          expect(facility?.requiredMessage).toBe(PAYER_FACILITY_REQUIRED_MESSAGE);
+          expect(result.gridValidators).toEqual(jasmine.any(Function));
+        });
+
+        it('should apply the numeric and required checks per cell', () => {
+          const result = injectBaseRate();
+          const form = buildDynamicFieldsForm([result], validators);
+          const row = (form.get(result.key) as UntypedFormArray).at(0) as UntypedFormGroup;
+
+          expect(row.get('BaseRate')?.valid).toBe(true);
+          row.get('BaseRate')?.setValue('abc');
+          expect(row.get('BaseRate')?.errors).toEqual({ message: PAYER_BASE_RATE_FORMAT_MESSAGE });
+          row.get('BaseRate')?.setValue('');
+          expect(row.get('BaseRate')?.errors).toEqual({ message: PAYER_BASE_RATE_REQUIRED_MESSAGE });
+
+          expect(row.get('Facility')?.valid).toBe(true);
+          row.get('Facility')?.setValue(null);
+          expect(row.get('Facility')?.errors).toEqual({ message: PAYER_FACILITY_REQUIRED_MESSAGE });
+        });
+
+        it('should set the grid-level validator on the FormArray itself', () => {
+          const result = injectBaseRate([
+            { Facility: { OID: 1, Name: 'Alpha' }, BaseRate: '10', StartDate: '01/01/2024', EndDate: '' },
+          ]);
+          const form = buildDynamicFieldsForm([result], validators);
+          expect(form.get(result.key)?.errors).toEqual(
+            jasmine.objectContaining({ message: 'Start Date in first facility row must be blank.', rowIndex: 0 })
+          );
+        });
       });
 
       it('should render a single term-typed column as a real lookupmulti field', () => {

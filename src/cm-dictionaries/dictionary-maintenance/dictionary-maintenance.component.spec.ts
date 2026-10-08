@@ -1408,6 +1408,30 @@ describe('DictionaryMaintenanceComponent', () => {
       expect(openItemsServiceSpy.setItemIsDirty).toHaveBeenCalledWith(0, true);
     });
 
+    it('should mark clean for a read-only term even after an edit was recorded', () => {
+      component.sidebarFields = { form: new UntypedFormGroup({}), inquiry: true } as any;
+      component.sidebarTerm = { oid: 1, description: 'Changed', code: '', isActive: true };
+      (component as any).lastAcceptedDescription = 'Original';
+      (component as any).sidebarHasUnsavedEdits = true;
+
+      component.updatePillDirtyFlag();
+
+      expect(openItemsServiceSpy.setItemIsDirty).toHaveBeenCalledWith(0, false);
+    });
+
+    it('should close a read-only drawer without the Unsaved Changes prompt', () => {
+      component.sidebarFields = { form: new UntypedFormGroup({}), inquiry: true } as any;
+      component.sidebarTerm = { oid: 1, description: 'Changed', code: '', isActive: true };
+      (component as any).sidebarHasUnsavedEdits = true;
+      const close = spyOn(component, 'closeEditSidebar');
+      const confirm = spyOn(component as any, 'confirmDiscardSidebarChanges');
+
+      component.onSidebarCancelClick();
+
+      expect(close).toHaveBeenCalled();
+      expect(confirm).not.toHaveBeenCalled();
+    });
+
     it('should mark clean when nothing has changed and the form is pristine', () => {
       const form = new UntypedFormGroup({});
       component.sidebarFields = { form } as any;
@@ -1698,6 +1722,42 @@ describe('DictionaryMaintenanceComponent', () => {
       component.sidebarTerm = { oid: 0, description: 'Name', code: 'CODE', isActive: true };
       (component as any).codeVerificationPending = false;
       expect(component.sidebarSaveDisabled).toBe(false);
+    });
+
+    describe('sidebarSaveDisabled with an invalid panel form', () => {
+      let invalidForm: UntypedFormGroup;
+
+      beforeEach(() => {
+        component.isVersioned = false;
+        component.sidebarLoading = false;
+        component.sidebarTerm = { oid: 0, description: 'Name', code: 'CODE', isActive: true };
+        (component as any).codeVerificationPending = false;
+        invalidForm = new UntypedFormGroup({ required: new UntypedFormControl('', Validators.required) });
+        component.sidebarFields = { form: invalidForm, renderFields: [] } as any;
+      });
+
+      it('should be true for a non-Payer dictionary', () => {
+        component.dictDefn = createMockDictDefn({ DictNum: 'Agency_513' as any });
+        expect(component.sidebarSaveDisabled).toBe(true);
+      });
+
+      it('should stay enabled for Payer until a save of that form is refused', () => {
+        component.dictDefn = createMockDictDefn({ DictNum: 'Payer_31' as any });
+        expect(component.sidebarSaveDisabled).toBe(false);
+
+        (component as any).sidebarSaveRejectedForm = invalidForm;
+        expect(component.sidebarSaveDisabled).toBe(true);
+      });
+
+      it('should re-enable for Payer once a different (new term) form is loaded', () => {
+        component.dictDefn = createMockDictDefn({ DictNum: 'Payer_31' as any });
+        (component as any).sidebarSaveRejectedForm = invalidForm;
+        component.sidebarFields = {
+          form: new UntypedFormGroup({ required: new UntypedFormControl('', Validators.required) }),
+          renderFields: [],
+        } as any;
+        expect(component.sidebarSaveDisabled).toBe(false);
+      });
     });
 
     it('hasSidebarMultiRowError should return false without sidebar fields', () => {
@@ -2115,6 +2175,7 @@ describe('DictionaryMaintenanceComponent', () => {
         'error'
       );
       expect(dictionaryServiceSpy.saveDictionaryEntry).not.toHaveBeenCalled();
+      expect((component as any).sidebarSaveRejectedForm).toBe(form);
     });
 
     it('should do nothing when the marked values are blank', () => {

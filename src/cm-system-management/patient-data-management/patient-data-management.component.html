@@ -66,9 +66,19 @@
         <div class="container-fluid no-padding alloybody form-background p-0">
           <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
             <div class="tabs-container">
-              <!-- Help sits to the right of the tab strip, topic-switching per active tab — the same
-                   tabs-with-help layout System Security and indicator-landing use. -->
+              <!-- AB#1771383: Help now sits on its own row above the tab strip (not sharing the tabs'
+                   row/width via an absolute-position + max-width reservation, which starved the tab
+                   strip's own available width — most visible once Favorites also narrowed the row,
+                   forcing the scroll chevrons on). -->
               <div class="tabs-with-help">
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="help-action pe-2"
+                  aria-label="Open Help Document"
+                  (click)="onHelpRequested()"
+                  [attr.data-testid]="testIds.help"
+                ></sympl-tertiary-button>
                 <sympl-tabs
                   has-separator="false"
                   has-extended-separator="false"
@@ -187,15 +197,46 @@
                       ></cm-record-delete-tab>
                     </sympl-tab>
                   }
+
+                  <!-- Tab 6 — Suspected Duplicate (SDUP, legacy SystemManager/SuspectDuplicate.vb,
+                       task 18.29). Implemented. Same [restoredState] in / (stateChange) out contract as
+                       Move Encounter, with two differences worth knowing:
+                       * the state it round-trips carries NO demographics (that payload has named SSN
+                         fields for two patients, and session storage is unencrypted), so the tab
+                         re-reads the pair on restore from a stored anchor;
+                       * what it DOES carry is the pending request queue, which exists nowhere but this
+                         client until Process Requests commits it — which is why this tab contributes to
+                         the page's dirty flag.
+                       `(processedSuccessfully)` fires only on the close-after-commit path (the
+                       Unsaved-Changes modal's Save Changes = legacy's Yes); the footer's own Process
+                       Requests keeps the pill open on a reloaded queue. -->
+                  @if (isTabRendered(TabId.SuspectDuplicate)) {
+                    <sympl-tab
+                      [name]="tabLabel(TabId.SuspectDuplicate)"
+                      disabled="false"
+                      [selected]="isTabActive(TabId.SuspectDuplicate)"
+                      [attr.data-testid]="testIds.tab + '-' + TabId.SuspectDuplicate"
+                    >
+                      <!--
+                        `isActive` — this tab, like every sibling here, is mounted eagerly at page load
+                        (gated on `isTabRendered` above, which is function-code access, never selection),
+                        so without this the queue GET (and its lock-contention modal) would fire the
+                        moment the page opens regardless of whether the reviewer ever clicks this tab. The
+                        component defers its own first load until this flips true — see its class doc's
+                        "Lazy load on first activation".
+                      -->
+                      <cm-suspect-duplicate-tab
+                        [functionCode]="tabDescriptor(TabId.SuspectDuplicate)?.functionCode"
+                        [isInquiry]="isInquiryMode"
+                        [restoredState]="restoredSuspectDuplicateState"
+                        [accessLogID]="getTabAccessLogId(TabId.SuspectDuplicate)"
+                        [isActive]="isTabActive(TabId.SuspectDuplicate)"
+                        (stateChange)="onSuspectDuplicateStateChange($event)"
+                        (processedSuccessfully)="onSuspectDuplicateProcessed()"
+                      ></cm-suspect-duplicate-tab>
+                    </sympl-tab>
+                  }
                 </sympl-tabs>
-                <sympl-tertiary-button
-                  icon="si-help-circle"
-                  text="Help"
-                  class="help-action pe-2"
-                  aria-label="Open Help Document"
-                  (click)="onHelpRequested()"
-                  [attr.data-testid]="testIds.help"
-                ></sympl-tertiary-button>
               </div>
             </div>
           </div>
@@ -371,6 +412,55 @@
         [showSaveClose]="true"
         [labels]="{ cancel: 'Cancel', save: 'Save', saveClose: 'Merge patient', close: 'Close' }"
         (save)="onSave($event)"
+        (cancelled)="onCancel()"
+        [attr.data-testid]="testIds.footer"
+      ></cm-form-footer>
+    </div>
+  }
+
+  <!--
+    **Suspected Duplicate (18.29) — the one THREE-action footer on this screen.**
+
+    `Exit review` / `Clear All Requests` / `Process Requests (N)`, which is legacy's own
+    `btnCancel` / `btnClear` / `btnDoReqs` trio and cannot be expressed by the usual Cancel/Save pair.
+    It needs **no change to `cm-form-footer`**, though: that component already renders exactly three
+    slots with exactly the right button weights, so this is a mapping rather than a widening —
+
+      cancel    → tertiary  → `Exit review`
+      save      → secondary → `Clear All Requests`
+      saveClose → primary   → `Process Requests`
+
+    and because every button in that footer is `float-end` in DOM order saveClose → save → cancel, they
+    paint left-to-right as Exit review · Clear All Requests · Process Requests: the project's standard
+    Cancel → Save → Save&Close ordering, arrived at for free. A hand-built button in the `[actionsEnd]`
+    projection slot (the alternative the task file suggested) would have put the page's most consequential
+    action in the one part of the footer no screen in this repo exercises.
+
+    AB#1771383: both buttons are now ALWAYS enabled while the tab is editable (gated only by `mode`,
+    which `cm-form-footer` already disables both for under `'inquiry'`) — a deliberate reversal of
+    legacy's own `SetButtonStatus` disable-when-empty behaviour (`If MergeQ Is Nothing AndAlso RemoveQ
+    Is Nothing`, `:903-912`), which this mapping used to mirror via a now-removed
+    `[disabled]="!hasSuspectDuplicateRequests()"` binding (the computed signal itself was removed too,
+    having no other caller). Clicking either with nothing queued now surfaces an explicit message
+    instead of being unreachable:
+    `clearAllRequests()`/`processRequests()` (`suspect-duplicate-tab.component.ts`) already guard on
+    `hasPendingRequests()` and show `NO_PENDING_REQUESTS_MESSAGE` via the same `openMessage(...)` the
+    lock-contention modal uses — that guard existed in code but was unreachable while the button itself
+    was disabled. `Exit review` is never disabled; with a non-empty queue it raises legacy's own
+    "There are pending merge/remove requests. Do you wish to do them?" question (see `closeShell`), whose
+    three answers the base modal's Cancel/Discard/Save buttons already provide.
+
+    Rendered as a page-level sibling (like Record Delete's), not nested in the content area: this tab has
+    no docked sidebar narrowing that area, so the band runs the page's full width.
+  -->
+  @if (isTabActive(TabId.SuspectDuplicate)) {
+    <div class="suspect-duplicate-footer">
+      <cm-form-footer
+        [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+        [showSave]="true"
+        [showSaveClose]="true"
+        [labels]="suspectDuplicateFooterLabels()"
+        (save)="onSuspectDuplicateFooterSave($event)"
         (cancelled)="onCancel()"
         [attr.data-testid]="testIds.footer"
       ></cm-form-footer>

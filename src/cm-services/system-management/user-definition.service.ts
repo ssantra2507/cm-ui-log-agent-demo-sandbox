@@ -340,7 +340,10 @@ export class UserDefinitionService {
           // Legacy's own search box defaults to the literal text "?" and treats it as equivalent to
           // empty everywhere it actually filters (frmExpandedDLU.vb:1103, 1323) — but that unresolved
           // "?" is still what rides the very first request, before the user types anything.
-          Input: search.trim() ? search : '?',
+          // The "[" prefix tells Cache/IRIS to do "contains" search instead of "starts with"
+          // (frmExpandedDLU.vb:1104, dictlookup.component.ts:432-435). So "[TLB" finds "TLB", "TLB_NONSM"
+          // (Code contains "TLB") and "Travis L. Baker" (Name contains "TLB").
+          Input: search.trim() ? `[${search.trim()}` : '?',
           FunctionCode: MidasFunctions.DP,
           ShowDeactivatedTerms: true,
           MaxToReturn: UserDefinitionService.LEGACY_MAX_TO_RETURN,
@@ -350,6 +353,11 @@ export class UserDefinitionService {
           Fetch: DictFetch.DefaultValue,
           SortColumn: UserDefinitionService.SORT_COLUMN_INDEX[sortField],
           SortColumnDirection: sortOrder === 1 ? SortColumnDirection.Ascending : SortColumnDirection.Descending,
+          // SearchColumn: "Both" tells Cache/IRIS to search BOTH the "C" index (Code) and "B" index (Description/Name)
+          // (M2ALU.MAC:299-312). Normally Cache stops after finding matches in the first index; "Both" overrides
+          // that and searches all indices. Combined with "[" contains prefix, it finds matches in both Code AND Name.
+          // The WebAPI (CoreController.cs:114-126) then re-sorts to put exact matches first.
+          SearchColumn: 'Both',
         },
         true
       )

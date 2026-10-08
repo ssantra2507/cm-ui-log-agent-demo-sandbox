@@ -7,38 +7,42 @@
   `scrollHeight="flex"`), not the tab body — the outer scrollbar the tab body would otherwise show is
   what this section prevents.
 
-  That can't be done with a percentage height chain (`:host { height: 100% }` and so on): the
+  A percentage height chain (`:host { height: 100% }` and so on) used to be impossible here: the
   `sympl-tabs` web component (`@symplr-ux/alloy-components`) wraps this component's projected content in
   a plain, auto-height `<sympl-segment class="sympl-tab--selected">` and an unclassed `<div>` (see its
   compiled `sympl-tab.css` — `.sympl-tab--selected { display: block; ... }`, no height/flex at all). A
   percentage height only resolves against an ancestor with a DEFINITE height, and an auto-sized block
-  is not one — so `height: 100%` here computes to `auto` and never bounds anything. `.sympl-tabs__content`
-  two levels further up (files-and-interfaces.component.scss) DOES have a real bound
-  (`max-height: 100%; overflow-y: auto`), but that ancestor is unreachable without touching the shared
-  shell that all five Files-and-Interfaces tabs sit in.
+  wasn't one.
 
-  So instead `.file-manager` bounds ITSELF — self-contained to this component, no shell change, no risk
-  to the sibling tabs. `FileManagerComponent.recalculateMaxHeight` (file-manager.component.ts) measures
-  the exact space between this element's own top edge and `.sympl-tabs__content`'s bottom edge at
-  runtime and writes it as an inline `[style.height.px]`, which always wins over the CSS rule below —
-  so the `calc()` here is only the FIRST-PAINT fallback, before that measurement has run once. A firm
-  `height`, not `max-height`: a cap alone lets `.file-manager` shrink to short content (few folders, an
-  empty file grid) instead of filling the available space, which leaves the panes — and the grid box
-  inside the Files pane — visibly shorter than the tab with blank space beneath, only reaching full size
-  once enough data arrives. Fitting exactly inside the real ancestor (rather than guessing a static
-  viewport offset, and rather than merely capping) is what keeps that ancestor's `overflow-y: auto` from
-  ever needing to activate, keeps every pane a consistent size regardless of how much data it holds, and
-  — combined with the internal flex distribution below — ends the file grid flush with the tab's actual
-  visible bottom rather than an estimate of it. `.fm-status-row` is pinned to its own height so the file
+  AB#1770867 follow-up: `files-and-interfaces.component.scss` now overrides that wrapper
+  (`.sympl-tab--selected` + its child `<div>`) to join the same flex/height chain as
+  `.sympl-tabs__content` two levels up, scoped to `.files-interfaces-page` only (the other four tabs on
+  this screen share the override too; no other page using `sympl-tabs` is touched). That closes the gap
+  the earlier JS-measurement approach (`FileManagerComponent.recalculateMaxHeight`, now removed) existed
+  to work around, and fixes the bug a one-time runtime measurement had — the tab's height depended on
+  whether File Manager happened to be the active tab when the component first mounted. CSS recalculates
+  live on every tab switch, not once.
+
+  `.file-manager` fits itself to the now-definite ancestor height with plain `height: 100%` (not
+  `max-height`: a cap alone lets it shrink to short content — a couple of folders, an empty file grid —
+  instead of filling the available space, leaving the panes and the grid box visibly short with blank
+  space beneath until enough data arrives). `.fm-status-row` is pinned to its own height so the file
   count is never pushed out of view, and `.fm-main-row` (via `.fm-table-wrapper` further down) takes the
   rest, ending at the p-table's own `scrollHeight="flex"` scrollbar.
 */
 
 @use 'src/cm-app/commonmixins' as *;
 
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
 .file-manager {
-  /* First-paint-only fallback — see the runtime override this file's header comment describes. */
-  height: calc(100vh - 321px);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;

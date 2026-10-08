@@ -1,8 +1,36 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject, Input, input, NgZone } from '@angular/core';
-import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  inject,
+  Input,
+  input,
+  NgZone,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  ReactiveFormsModule,
+  StatusChangeEvent,
+  TouchedChangeEvent,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+  ValueChangeEvent,
+} from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import type { ISymplTree } from '@symplr-ux/alloy-components';
+import moment from 'moment';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { BehaviorSubject, EMPTY } from 'rxjs';
+import { filter, startWith, switchMap, take } from 'rxjs/operators';
+import { DictTerm } from 'projects/cm-midas-api';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -14,6 +42,7 @@ import {
   isFullRowField,
   StructuredItemKey,
 } from '../dictionary-maintenance.model';
+import type { PayerGridCellError } from '../payer-grid.validators';
 
 /**
  * `DictionaryEnum` id -> key, built once.
@@ -25,6 +54,23 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   const id = String(DictionaryEnum[key]);
   return map.has(id) ? map : map.set(id, key);
 }, new Map<string, string>());
+
+/** Tinted backdrop that ignores clicks — `Utilities.getModalOptions(…, false)` turns the backdrop off. */
+const STATIC_BACKDROP = { backdrop: 'static' as const, ignoreBackdropClick: true };
+
+/**
+ * withStaticLookupBackdrop wraps a `BsModalService` so every dictionary lookup (`DictLookupComponent`)
+ * shown through it gets `STATIC_BACKDROP` and only closes through its own Done / Cancel / X. Every other
+ * member — and every other modal — passes straight through to the wrapped service, so its modal stack,
+ * backdrop count and body class stay the app's one shared state.
+ */
+export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalService => {
+  const show: BsModalService['show'] = (content, config) =>
+    modalService.show(content, content === DictLookupComponent ? { ...config, ...STATIC_BACKDROP } : config);
+  return new Proxy(modalService, {
+    get: (target, prop): unknown => (prop === 'show' ? show : Reflect.get(target, prop)),
+  });
+};
 
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
@@ -47,14 +93,60 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The `cm-dictionary` / `cm-dictionarymultr` lookups rendered here resolve `BsModalService` from this
+  // element injector, so their magnifier modals get the static backdrop without touching the shared
+  // controls (every other screen keeps dismiss-on-click).
+  providers: [
+    {
+      provide: BsModalService,
+      useFactory: () => withStaticLookupBackdrop(inject(BsModalService, { skipSelf: true })),
+    },
+  ],
 })
 export class DynamicPanelComponent {
   private readonly validators = inject(CMValidators);
+  private readonly modalService = inject(BsModalService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {}
+  private readonly theForm$ = new BehaviorSubject<UntypedFormGroup | null>(null);
+
+  /** Bumped on every value/status change of the form (and when the form itself is swapped). */
+  private readonly formRevision = signal(0);
+
+  constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {
+    // `OnPush`: the parent's own Save calls `markAllAsTouched()` on this form, which changes nothing this
+    // component's inputs see — so touched-gated cell errors would stay hidden until some other check.
+    this.theForm$
+      .pipe(
+        switchMap((form) => form?.events ?? EMPTY),
+        filter((event) => event instanceof TouchedChangeEvent),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => this.cdr.markForCheck());
+    // A lookup modal writes its pick outside this component's own DOM events, and the grids' Add buttons
+    // have to re-evaluate when it does — via `formRevision` -> `blockedGridAdds`, so the view is only
+    // dirtied when an Add actually flips, not on every keystroke.
+    this.theForm$
+      .pipe(
+        switchMap((form) =>
+          (form?.events ?? EMPTY).pipe(
+            filter((event) => event instanceof ValueChangeEvent || event instanceof StatusChangeEvent),
+            startWith(null)
+          )
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => this.formRevision.update((n) => n + 1));
+  }
 
   /** The Screen C form group, keyed by absolute Fields index (CF-017). */
-  @Input() theForm: UntypedFormGroup;
+  @Input()
+  set theForm(form: UntypedFormGroup) {
+    this.theForm$.next(form ?? null);
+  }
+  get theForm(): UntypedFormGroup {
+    return this.theForm$.value;
+  }
 
   /**
    * The dynamic slice of DictMaint.Fields, already described.
@@ -74,6 +166,23 @@ export class DynamicPanelComponent {
    * unsupported field the day the WebAPI starts sending them.
    */
   readonly sections = computed(() => buildPanelSections(this.renderFields()));
+
+  /**
+   * Keys of the `'grid'` fields whose Add is blocked (`cannotAddGridRow`), for the template's `[disabled]`.
+   * Memoised on `formRevision` + `renderFields` so the form walk runs once per form change rather than
+   * once per grid per change-detection pass; `equal` keeps an unchanged result from re-rendering the view.
+   */
+  readonly blockedGridAdds = computed(
+    () => {
+      this.formRevision();
+      return new Set(
+        this.renderFields()
+          .filter((rf) => rf.kind === 'grid' && this.cannotAddGridRow(rf))
+          .map((rf) => rf.key)
+      );
+    },
+    { equal: (a, b) => a.size === b.size && [...a].every((key) => b.has(key)) }
+  );
 
   /** Read-only mode, from the payload's ReadOnly/LockID rather than from a second function code. */
   @Input() isInquiry: boolean = false;
@@ -287,6 +396,44 @@ export class DynamicPanelComponent {
     return row?.get(key) as UntypedFormControl;
   }
 
+  /** gridCellShowsError gates a grid cell's red border on the same condition as its error message —
+   * invalid **and** touched — so a freshly added row starts clean. */
+  gridCellShowsError(row: AbstractControl, key: string): boolean {
+    const control = this.gridCellControl(row, key);
+    return !!control?.invalid && !!control.touched;
+  }
+
+  /** gridErrorRowIndex — the row a grid's own cross-row error (`PayerGridCellError`) lands on; `null` when
+   * the grid has none, or its error isn't tied to a cell. */
+  gridErrorRowIndex(renderField: DictMaintRenderField): number | null {
+    const rowIndex = (this.control(renderField)?.errors as Partial<PayerGridCellError> | null)?.rowIndex;
+    return typeof rowIndex === 'number' ? rowIndex : null;
+  }
+
+  /** gridCellGridError — that cross-row error's message, only on the cell it lands on. */
+  gridCellGridError(renderField: DictMaintRenderField, rowIndex: number, key: string): string | null {
+    const error = this.control(renderField)?.errors as Partial<PayerGridCellError> | null;
+    return this.gridErrorRowIndex(renderField) === rowIndex && error?.column === key ? (error.message ?? null) : null;
+  }
+
+  /** gridErrorShownOnCell — true while that cell is on screen (its row expanded), so the copy below the grid
+   * steps aside; a collapsed row keeps it there, with its header marked. */
+  gridErrorShownOnCell(renderField: DictMaintRenderField): boolean {
+    const rowIndex = this.gridErrorRowIndex(renderField);
+    return rowIndex !== null && (!renderField.gridExpandable || this.expandedGridIndices(renderField).includes(rowIndex));
+  }
+
+  /** gridCellFilterParameter — Payer Version Items' own `Version` lookup (`DictionaryVersions`) lists the
+   * versions of whichever dictionary the server was last told (legacy `DictionaryVersionsDLUSet`), so it
+   * sends its row's own hidden `Dictionary` OID for the Web API to set that first. `null` everywhere else. */
+  gridCellFilterParameter(renderField: DictMaintRenderField, row: AbstractControl, itemKey: StructuredItemKey): string | null {
+    if (renderField.structuredKey !== 'VersionItems' || itemKey.key !== 'Version') {
+      return null;
+    }
+    const oid = (this.gridCellControl(row, 'Dictionary')?.value as { OID?: number | string } | null)?.OID;
+    return oid ? String(oid) : null;
+  }
+
   /** visibleGridItemKeys is `gridItemKeys` minus any `hidden` column (`StructuredItemKey.hidden`) —
    * used for the single-column label-suppression check, so a hidden column doesn't itself count toward
    * "more than one column, so each cell needs its own label". */
@@ -400,9 +547,104 @@ export class DynamicPanelComponent {
     control?.markAsDirty();
   }
 
+  /**
+   * cannotAddGridRow gates a `'grid'` field's own Add button: no new row while an existing one (or the
+   * grid's own cross-row rule) still has an error, so the user finishes the row in front of them first.
+   * Payer adds two rules on top — Version Items needs a Versioned Dictionary to belong to (when the
+   * screen has that field at all) and every row to have a Version; Base Rate needs every row to have a
+   * Facility. A column the grid doesn't carry is never "missing", or one row would lock Add for good.
+   *
+   * Read from the **live** FormArrays (`arrayFor`), not `gridRows`: that is the server's original
+   * snapshot and never reflects a row the user has added, removed or picked into since the term loaded.
+   */
+  cannotAddGridRow(renderField: DictMaintRenderField): boolean {
+    const array = this.arrayFor(renderField);
+    if (!array || array.invalid) {
+      return true;
+    }
+    const hasTerm = (value: unknown): boolean => !!(value as { OID?: unknown } | null)?.OID;
+    const anyRowMissing = (key: string): boolean =>
+      !!renderField.gridItemKeys?.some((k) => k.key === key) &&
+      array.controls.some((row) => !hasTerm(this.gridCellControl(row, key)?.value));
+
+    if (renderField.structuredKey === 'VersionItems') {
+      const versionedDictField = this.renderFields().find((rf) => rf.structuredKey === 'VersionedDictionaries');
+      if (versionedDictField) {
+        const versionedDictRows = (this.arrayFor(versionedDictField)?.value as Record<string, unknown>[] | undefined) ?? [];
+        if (!versionedDictRows.some((row) => hasTerm(row?.[versionedDictField.key]))) {
+          return true;
+        }
+      }
+      return anyRowMissing('Version');
+    }
+    if (renderField.structuredKey === 'BaseRate') {
+      return anyRowMissing('Facility');
+    }
+    return false;
+  }
+
   addGridRow(renderField: DictMaintRenderField): void {
+    if (this.cannotAddGridRow(renderField)) {
+      return;
+    }
+    // Payer's own Base Rate: legacy's Facility lookup allows multi-select on the add row
+    // (`AllowMultipleSelectInLookup`) and adds one row per facility picked.
+    if (renderField.structuredKey === 'BaseRate') {
+      this.addBaseRateRows(renderField);
+      return;
+    }
+    this.appendGridRow(renderField);
+  }
+
+  /**
+   * addBaseRateRows opens the Facility lookup in multi-select mode — same modal and options
+   * `cm-dictionarymultr` opens from its own add row — and appends one row per facility picked. Closing
+   * it without picking (Cancel, the X, Esc) adds nothing, and a click outside it doesn't close it.
+   * Duplicates are allowed: one facility can carry several date ranges.
+   */
+  private addBaseRateRows(renderField: DictMaintRenderField): void {
+    const facilityKey = renderField.gridItemKeys?.find((k) => k.key === 'Facility');
+    const dictionaryKey = facilityKey ? this.gridColumnDictionaryName(facilityKey) : '';
+    if (!dictionaryKey) {
+      this.appendGridRow(renderField);
+      return;
+    }
+    const modalOptions = {
+      ...Utilities.getModalOptions<DictLookupComponent>(
+        {
+          dictionary: DictionaryEnum[dictionaryKey],
+          selectionMode: 'multiple',
+          ignoreList: [],
+          searchSelectors: ['Code', 'Description'],
+          dictSearchBy: 'Description',
+          addlParams: {},
+          fieldLabelText: 'Facility',
+        },
+        'dictionary-lookup-modal',
+        false
+      ),
+      ...STATIC_BACKDROP,
+    };
+    const modalRef = this.modalService.show(DictLookupComponent, modalOptions);
+    modalRef.onHide.pipe(take(1)).subscribe(() => {
+      // `selectedData` is only filled by the modal's own Done, so empty means it was dismissed.
+      const picked = (modalRef.content?.selectedData ?? []) as DictTerm[];
+      if (!picked.length) {
+        return;
+      }
+      picked.forEach((facility) => this.appendGridRow(renderField, { Facility: facility }));
+      this.arrayFor(renderField).markAsDirty();
+      this.cdr.markForCheck();
+    });
+  }
+
+  private appendGridRow(renderField: DictMaintRenderField, values?: Record<string, unknown>): void {
     // Pass validators so newly added grid rows get the same date range and field validation as initial rows
-    addGridRow(this.arrayFor(renderField), renderField, this.validators);
+    const array = this.arrayFor(renderField);
+    addGridRow(array, renderField, this.validators);
+    if (values) {
+      array.at(array.length - 1)?.patchValue(values);
+    }
 
     // Payer Version Items rows need to be assigned to a Versioned Dictionary. Default to the first one —
     // read from `VersionedDictionaries`' own **live** FormArray (`arrayFor`), not `gridRows` (see
@@ -468,6 +710,11 @@ export class DynamicPanelComponent {
    */
   toggleGridRow(renderField: DictMaintRenderField, index: number): void {
     const indices = this.expandedGridIndices(renderField);
+    // Collapsing a row means the user has left it — mark its cells touched so any error it still has
+    // shows (under the cell) the next time the row is opened.
+    if (indices.includes(index)) {
+      this.arrayFor(renderField)?.at(index)?.markAllAsTouched();
+    }
     this.expandedGridRows.set(
       renderField.key,
       indices.includes(index) ? indices.filter((i) => i !== index) : [...indices, index]
@@ -501,5 +748,85 @@ export class DynamicPanelComponent {
    * next to the two fields it's actually about, rather than detached at the row's bottom. */
   isEndDateKey(itemKey: StructuredItemKey): boolean {
     return /end\s*date/i.test(itemKey.key);
+  }
+
+  /**
+   * Legacy `chkDisplayCurrent` ("Display Current Base Rates", DictMaintPayer.vb): presentation-only, like
+   * `expandedGridRows` — never part of the form or the save, and unchecked whenever the panel is built.
+   */
+  private readonly displayCurrentControls = new Map<string, UntypedFormControl>();
+
+  /** displayCurrentControl is the checkbox's own standalone control — deliberately not added to `theForm`. */
+  displayCurrentControl(renderField: DictMaintRenderField): UntypedFormControl {
+    let control = this.displayCurrentControls.get(renderField.key);
+    if (!control) {
+      control = new UntypedFormControl(false);
+      // Created lazily from the template, outside an injection context — hence the captured `DestroyRef`.
+      control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
+      this.displayCurrentControls.set(renderField.key, control);
+    }
+    return control;
+  }
+
+  isDisplayCurrent(renderField: DictMaintRenderField): boolean {
+    return !!this.displayCurrentControls.get(renderField.key)?.value;
+  }
+
+  /**
+   * isGridRowHidden — with Display Current on, a row whose End Date has already passed is hidden (legacy:
+   * `EndDate < Now`). The row stays in the FormArray, so it is still validated and saved. Legacy unchecks
+   * the box before every save so a bad row is never hidden behind it; here the filter is simply ignored
+   * while the grid is invalid, so whichever row an error is about is always on screen.
+   */
+  isGridRowHidden(renderField: DictMaintRenderField, row: AbstractControl): boolean {
+    if (!this.isDisplayCurrent(renderField) || this.arrayFor(renderField)?.invalid) {
+      return false;
+    }
+    const endKey = renderField.gridItemKeys?.find((k) => /end\s*date/i.test(k.key))?.key;
+    const end = endKey ? String(this.gridCellControl(row, endKey)?.value ?? '').trim() : '';
+    if (!end) {
+      return false;
+    }
+    const endDate = moment(end, ['MM/DD/YYYY', 'M/D/YYYY', 'YYYY-MM-DD', moment.ISO_8601], true);
+    return endDate.isValid() && endDate.isBefore(moment());
+  }
+
+  /**
+   * onGridDateChange — legacy `grdVersionData_AfterColUpdate` (DictMaintPayer.vb): entering a Start Date
+   * on a version that isn't the first fills the previous version's blank End Date with the day before. The
+   * "previous version" is the previous row of the same hidden `Dictionary` — legacy shows one versioned
+   * dictionary at a time; here they share one grid. Only user edits count (`dirty`), so loading a term
+   * never rewrites its data.
+   */
+  onGridDateChange(renderField: DictMaintRenderField, index: number, itemKey: StructuredItemKey): void {
+    if (renderField.structuredKey !== 'VersionItems' || !/start\s*date/i.test(itemKey.key)) {
+      return;
+    }
+    const array = this.arrayFor(renderField);
+    const row = array?.at(index);
+    const startControl = row ? this.gridCellControl(row, itemKey.key) : null;
+    if (!startControl?.dirty) {
+      return;
+    }
+    const start = moment(String(startControl.value ?? '').trim(), ['MM/DD/YYYY', 'M/D/YYYY'], true);
+    if (!start.isValid()) {
+      return;
+    }
+    const dictionaryOf = (control: AbstractControl): unknown =>
+      (this.gridCellControl(control, 'Dictionary')?.value as { OID?: unknown } | null)?.OID;
+    const dictionary = dictionaryOf(row);
+    for (let i = index - 1; i >= 0; i--) {
+      const previous = array.at(i);
+      if (dictionaryOf(previous) !== dictionary) {
+        continue;
+      }
+      const endControl = this.gridCellControl(previous, 'EndDate');
+      if (endControl && !String(endControl.value ?? '').trim()) {
+        endControl.setValue(start.clone().subtract(1, 'day').format('MM/DD/YYYY'));
+        endControl.markAsDirty();
+        this.cdr.markForCheck();
+      }
+      return;
+    }
   }
 }

@@ -21,6 +21,14 @@ import {
 import type { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { PillEntity } from 'src/cm-model/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import {
+  PAYER_BASE_RATE_FORMAT_MESSAGE,
+  PAYER_BASE_RATE_PATTERN,
+  PAYER_BASE_RATE_REQUIRED_MESSAGE,
+  PAYER_FACILITY_REQUIRED_MESSAGE,
+  payerBaseRateGridValidator,
+  payerVersionItemsGridValidator,
+} from './payer-grid.validators';
 
 /**
  * Dictionary Maintenance (legacy DictMaintenance.vb, function DE) — shared types and the pure
@@ -395,6 +403,8 @@ export interface DictMaintRenderField {
   /** `'grid'` only: human-readable label for a column outside `gridSummaryKeys` — see
    * `GridFieldSpec.columnLabels`'s own doc comment. */
   gridColumnLabels?: Partial<Record<string, string>>;
+  /** `'grid'` only: the whole-grid (`FormArray`-level) validators — see `GridFieldSpec.gridValidators`. */
+  gridValidators?: (validators: CMValidators) => ValidatorFn[];
   /** `'grid'`/`'checklist'`: the raw rows read from the structured GET, in the order the server sent them
    * — a `'checklist'` save reconstructs each row around whatever its own checkbox becomes. */
   gridRows?: Record<string, unknown>[];
@@ -805,6 +815,22 @@ interface GridFieldSpec {
    * `DictTerm`, so this has to be named explicitly for *both* Add Term and Edit, unlike `checkboxKeys`.
    */
   dropdownColumns?: Partial<Record<string, { key: string; text: string }[]>>;
+  /**
+   * Columns that hold a number — no type signal tells a numeric string apart from free text, so these are
+   * named explicitly. The cell gets `kind: 'numeric'` and its own format check (`buildGridRowGroup`).
+   */
+  numericColumns?: string[];
+  /**
+   * Columns that must not be blank, keyed to their own message — checked per cell (`buildGridRowGroup`)
+   * so the error shows under the row's own field rather than once for the whole grid.
+   */
+  requiredColumns?: Partial<Record<string, string>>;
+  /**
+   * Whole-grid validators, set on the grid's own `FormArray` (`buildGridControl`) — for rules that span
+   * rows (overlaps, gaps, first/last row), which no single row's own `FormGroup` can see. A violation shows
+   * once below the grid, in the field's own error slot.
+   */
+  gridValidators?: (validators: CMValidators) => ValidatorFn[];
 }
 
 /**
@@ -1054,7 +1080,12 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       // a control in the expanded row via `emptyRowKeys` below.
       summaryKeys: ['Facility', 'BaseRate'],
       summaryHeaders: ['Facility', 'Base Rate'],
-      emptyRowKeys: ['StartDate', 'EndDate', 'Facility', 'BaseRate']
+      emptyRowKeys: ['StartDate', 'EndDate', 'Facility', 'BaseRate'],
+      // Legacy `ValidateFacilityBaseRateGrid` (DictMaintPayer.vb): numeric Base Rate and Facility required
+      // are per cell; per-facility date ranges with no gap/overlap — see `payerBaseRateGridValidator`.
+      numericColumns: ['BaseRate'],
+      requiredColumns: { Facility: PAYER_FACILITY_REQUIRED_MESSAGE, BaseRate: PAYER_BASE_RATE_REQUIRED_MESSAGE },
+      gridValidators: () => [payerBaseRateGridValidator]
     },
     // These two are `mergePayerVersionRows`' own flattened rows, spliced onto the `maintPayerGet`
     // response before it reaches this pipeline — not from `maintPayerGet` itself. Editable: confirmed
@@ -1076,8 +1107,9 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
     // mapping name/code, e.g. "AARP-DRG"/"1-20"), a different concept entirely from which master
     // dictionary a version belongs to. Searching it here handed the picker payer-mapping entries instead
     // of master dictionaries, and whichever one the user picked landed in `Dictionary` on save — not
-    // `VersionMap`, which stayed blank. Corrected to the real enum below.
-    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'PayerVersionMap_512' as Dictionary, lookupItemKey: 'Dictionary' },
+    // `VersionMap`, which stayed blank. Corrected to the real enum below — legacy `DictMaintPayer.resx` binds this column to
+    // `VersionedDictionaries` and the Version column to `DictionaryVersions`.
+    { label: 'Versioned Dictionary', labelPattern: /versioned\s*dictionar(y|ies)/i, structuredKey: 'VersionedDictionaries', lookupDictionary: 'VersionedDictionaries' as Dictionary, lookupItemKey: 'Dictionary' },
     {
       label: 'Version Items',
       labelPattern: /version\s*items?/i,
@@ -1103,7 +1135,7 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       // `Version`'s own column was likewise `Versions_514` (version *releases* generically, confirmed wrong —
       // see `VersionedDictionaries`' own doc comment above), not `DictionaryVersions` (this exact column,
       // confirmed live).
-      columnDictionaries: { Version: 'Versions_514' as Dictionary, Dictionary: 'VersionedDictionaries' as Dictionary },
+      columnDictionaries: { Version: 'DictionaryVersions' as Dictionary, Dictionary: 'VersionedDictionaries' as Dictionary },
       columnLabels: { EndDate: 'End Date' },
       excludeKeys: ['Dictionary'],
       expandable: true,
@@ -1111,7 +1143,9 @@ const DICT_GRID_FIELD_MAP: Partial<Record<Dictionary, GridFieldSpec[]>> = {
       // Start/End Date still get a control in the expanded row via `emptyRowKeys` below.
       summaryKeys: ['Version', 'StartDate'],
       summaryHeaders: ['Version', 'Start Date'],
-      emptyRowKeys: ['Version', 'StartDate', 'EndDate', 'Dictionary']
+      emptyRowKeys: ['Version', 'StartDate', 'EndDate', 'Dictionary'],
+      // Legacy `DatesOK` (DictMaintPayer.vb) — see `payerVersionItemsGridValidator`.
+      gridValidators: () => [payerVersionItemsGridValidator]
     },
   ],
   // Confirmed from a real `maintPrivacyProfileGet` response: dictMaintGet supplies nothing at all for
@@ -2441,6 +2475,8 @@ export interface StructuredItemKey {
    * save-side rebuild (`buildSpecialtyCategories`), just not a column this accordion shows.
    */
   hidden?: boolean;
+  /** `GridFieldSpec.requiredColumns`: the cell's own blank-value message, shown under the cell itself. */
+  requiredMessage?: string;
 }
 
 const isDateFieldName = (key: string): boolean =>
@@ -2475,7 +2511,7 @@ const describeItemKeys = (
 /** buildGridRowGroup builds one grid row's FormGroup — a lookup column with no configured dictionary
  * edits only `.Name`; one with a dictionary holds the whole term, for `cm-dictionary` to bind to. */
 const buildGridRowGroup = (itemKeys: StructuredItemKey[], values?: Record<string, unknown>, validators?: CMValidators): UntypedFormGroup => {
-  const controls = itemKeys.reduce((acc, { key: itemKey, isTerm, lookupDictionary, kind }) => {
+  const controls = itemKeys.reduce((acc, { key: itemKey, isTerm, lookupDictionary, kind, requiredMessage }) => {
     const raw = values?.[itemKey];
     const validators_list: ValidatorFn[] = [];
 
@@ -2500,6 +2536,25 @@ const buildGridRowGroup = (itemKeys: StructuredItemKey[], values?: Record<string
     // Date fields: apply syntax validation
     if (fieldKind === 'date' && validators) {
       validators_list.push(validators.dateSyntaxValidator(itemKey));
+    }
+
+    // Numeric fields (`GridFieldSpec.numericColumns`, Payer's own Base Rate so far): legacy's own format
+    // check, shown under the cell as soon as it's typed — blank is left to `requiredMessage` below. The
+    // pattern allows only digits and a dot, so it already rules out `noInvalidCacheCharacters`' own set.
+    if (fieldKind === 'numeric' && validators) {
+      validators_list.push((control) => {
+        const val = String(control.value ?? '').trim();
+        return val && !PAYER_BASE_RATE_PATTERN.test(val) ? { message: PAYER_BASE_RATE_FORMAT_MESSAGE } : null;
+      });
+    }
+
+    // `GridFieldSpec.requiredColumns`: a lookup cell holds the whole term, so blank means no `.Name`.
+    if (requiredMessage && validators) {
+      validators_list.push((control) => {
+        const value = control.value as unknown;
+        const text = value && typeof value === 'object' ? (value as { Name?: string }).Name : value;
+        return String(text ?? '').trim() ? null : { message: requiredMessage };
+      });
     }
 
     acc[itemKey] = new UntypedFormControl(
@@ -2688,6 +2743,17 @@ export const injectStructuredGrids = (
       itemKeys = itemKeys.map((itemKey) => (excludeKeys.includes(itemKey.key) ? { ...itemKey, hidden: true } : itemKey));
     }
 
+    // Same "applied last" reasoning as `excludeKeys` just above: one pass here covers every branch that
+    // infers a column's own `kind` (`describeItemKeys` and both `emptyRowKeys` branches).
+    const { numericColumns, requiredColumns } = mapping;
+    if (numericColumns?.length || requiredColumns) {
+      itemKeys = itemKeys.map((itemKey) => ({
+        ...itemKey,
+        kind: numericColumns?.includes(itemKey.key) ? 'numeric' : itemKey.kind,
+        requiredMessage: requiredColumns?.[itemKey.key] ?? itemKey.requiredMessage,
+      }));
+    }
+
     // A single term-typed column renders as a real lookup multi-select (search + actions) — see
     // `GridFieldSpec.lookupDictionary`'s own doc comment. The real row's own key wins whenever at least
     // one exists; `lookupItemKey` is the fallback for zero rows (Add Term's blank template), where there
@@ -2754,6 +2820,7 @@ export const injectStructuredGrids = (
       gridSummaryKeys: mapping.summaryKeys,
       gridSummaryHeaders: mapping.summaryHeaders,
       gridColumnLabels: mapping.columnLabels,
+      gridValidators: mapping.gridValidators,
     };
   });
 };
@@ -2805,7 +2872,8 @@ export const injectStructuredChecklists = (
 /** buildGridControl builds one `'grid'` field's `UntypedFormArray`, called from `addDynamicControls`. */
 const buildGridControl = (renderField: DictMaintRenderField, validators?: CMValidators): UntypedFormArray =>
   new UntypedFormArray(
-    (renderField.gridRows ?? []).map((row) => buildGridRowGroup(renderField.gridItemKeys ?? [], row, validators))
+    (renderField.gridRows ?? []).map((row) => buildGridRowGroup(renderField.gridItemKeys ?? [], row, validators)),
+    validators ? renderField.gridValidators?.(validators) : undefined
   );
 
 /** addGridRow/removeGridRow — `DynamicPanelComponent`'s Add/Remove buttons for a `'grid'` field. */
@@ -3751,6 +3819,9 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
       });
     } else if (/e-?mail/i.test(label)) {
       result.push(validators.emailValidator());
+    } else if (/^url$/i.test(label)) {
+      // Exact label match — Payer's URL field only, not Facility's "Website/URL" or similar.
+      result.push(validators.validateURL());
     }
   }
 

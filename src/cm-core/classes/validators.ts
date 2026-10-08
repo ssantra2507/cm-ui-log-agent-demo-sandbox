@@ -1134,15 +1134,33 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      // Name Format 'LastName,FirstName' - allow for any characters (outside Cache invalid characters)
-      // First Group: Matches at least one non-whitespace character, ends with comma
-      // Second Group: First Character must not be white space, then matches any character between 1 - unlimited
-      //  Note: Multiple commas allowed in legacy - carrying this over to Angular
-      const regex = /^(.*\S.*\,)([^\s]+(\s+[^\s]+)*)/;
+      // Name Format 'LastName,FirstName' - mirrors legacy's ValidateField.Name()
+      // (ControlFunctions/validate.vb:192): must start with a letter, and the character
+      // immediately after the comma must also be a letter. Multiple commas are still allowed
+      // (the trailing `.*` can contain more commas), matching legacy's own leniency there.
+      const regex = /^[A-Za-z].*,[A-Za-z].*$/;
       if (regex.test(name)) {
         return null;
       }
       return { invalidName: true };
+    };
+  }
+
+  /** noCommaValidator — the value may never contain a comma. Used by Role names
+   * (ValidateField.RoleName(), ControlFunctions/validate.vb:208-227) — the comma is what legacy
+   * uses to tell a Role name apart from a User name, which requires one.
+   * @return a JSON object with the validation error or null
+   */
+  noCommaValidator() {
+    return (control: AbstractControl): { commaNotAllowed: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      const name = control.value;
+      if (name === null || name === undefined || name === '') {
+        return null;
+      }
+      return name.includes(',') ? { commaNotAllowed: true } : null;
     };
   }
 

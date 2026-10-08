@@ -5,6 +5,9 @@
   bar (D-9), the tabset and each tab's read-only grid. There is no Save/Cancel footer — the page closes
   via the open-items pill "X" only (D-11).
 -->
+<!-- AB#1766938: Spinner for Disks tab (high latency due to IRIS OS call for free space) -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
 <div class="processor-status-monitor-page position-relative">
   <div class="d-flex flex-column pt-4 processor-status-monitor-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">

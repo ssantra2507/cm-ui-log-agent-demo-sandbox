@@ -67,7 +67,7 @@
         -->
             <div class="user-definition__header-grid">
               <!-- Name field -->
-                <div class="user-definition__grid-field user-definition__grid-field--name">
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--name">
                   <label for="userName" class="pb-1 required">Name</label>
                   <cm-text
                     id="userName"
@@ -76,8 +76,9 @@
                     (onblur)="onNameBlur()"
                     [cmclass]="nameHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [attr.data-testid]="testIds.name"
+                    autocomplete="off"
                   ></cm-text>
-                  <div class="user-definition__grid-error">
+                  <div class="user-definition__grid-error user-definition__grid-error--name">
                     @if (nameHasError()) {
                     <span class="text-invalid user-definition__field-invalid-info">{{ nameValidationError() }}</span>
                     } @else if (nameDuplicateConfirmed) {
@@ -89,7 +90,7 @@
                 </div>
 
                 <!-- User ID / Role ID field (context-aware label) -->
-                <div class="user-definition__grid-field user-definition__grid-field--userId">
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--userId">
                   <label for="userId" class="pb-1 required">{{ context() === 'U' ? 'User ID' : 'Role ID' }}</label>
                   <cm-text
                     id="userId"
@@ -98,8 +99,9 @@
                     (onblur)="onUserIdBlur()"
                     [cmclass]="userIdHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [attr.data-testid]="testIds.userId"
+                    autocomplete="new-password"
                   ></cm-text>
-                  <div class="user-definition__grid-error">
+                  <div class="user-definition__grid-error user-definition__grid-error--userId">
                     @if (userIdHasError()) {
                     <span class="text-invalid user-definition__field-invalid-info">{{
                       validationError(headerForm.get('UserID'), context() === 'U' ? 'User ID' : 'Role ID')
@@ -110,7 +112,7 @@
 
                 <!-- Password field - User context only -->
                 @if (context() === 'U') {
-                <div class="user-definition__grid-field user-definition__grid-field--password">
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--password">
                   <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
                   <cm-password
                     id="userPassword"
@@ -179,8 +181,8 @@
                 <div class="user-definition__header-actions">
                   @if (showDeactivate()) {
                   <sympl-tertiary-button
-                    text="Deactivate"
-                    icon="si-pause"
+                    [text]="deactivateButtonText()"
+                    icon="si-ban"
                     size="sm"
                     [disabled]="isDeactivated() || isInquiryMode"
                     (click)="onDeactivate()"

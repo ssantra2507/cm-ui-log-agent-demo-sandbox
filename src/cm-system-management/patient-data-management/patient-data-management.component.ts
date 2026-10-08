@@ -39,6 +39,7 @@ import { EncMergeDataService } from 'src/cm-services/system-management/enc-merge
 import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 import { RecordDeleteDataService } from 'src/cm-services/system-management/record-delete.service';
 import { PatMergeDataService } from 'src/cm-services/system-management/pat-merge.service';
+import { SuspectDuplicateDataService } from 'src/cm-services/system-management/suspect-duplicate.service';
 import {
   AuthenticationService,
   CoreService,
@@ -58,11 +59,13 @@ import {
   MergePatientState,
   MoveEncounterState,
   RecordDeleteState,
+  SuspectDuplicateState,
 } from './models/patient-data-management-tab';
 import {
   MULTI_TAB_UNSAVED_CHANGES_TITLE,
   multiTabUnsavedChangesMessage,
   singleTabUnsavedChangesMessage,
+  SUSPECT_DUPLICATE_PENDING_REQUESTS_MESSAGE,
 } from './patient-data-management.constants';
 import { PatientDataManagementTestIds } from './patient-data-management.testids';
 import { ChangeEncounterFacilitySidebarComponent } from './tabs/change-encounter-facility/change-encounter-facility-sidebar/change-encounter-facility-sidebar.component';
@@ -73,6 +76,7 @@ import { MoveEncounterSidebarComponent } from './tabs/move-encounter/move-encoun
 import { MoveEncounterTabComponent } from './tabs/move-encounter/move-encounter-tab.component';
 import { messageToHtml } from './tabs/record-delete/record-delete.constants';
 import { RecordDeleteTabComponent } from './tabs/record-delete/record-delete-tab.component';
+import { SuspectDuplicateTabComponent } from './tabs/suspect-duplicate/suspect-duplicate-tab.component';
 
 /**
  * System Management -> Patient / Encounter Data.
@@ -145,6 +149,7 @@ import { RecordDeleteTabComponent } from './tabs/record-delete/record-delete-tab
     MergeEncounterTabComponent,
     RecordDeleteTabComponent,
     MergePatientTabComponent,
+    SuspectDuplicateTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -198,6 +203,16 @@ export class PatientDataManagementComponent
    * `cleanupPage`, which runs while the tab is already being destroyed and so cannot delegate to it.
    */
   private readonly patMerge = inject(PatMergeDataService);
+
+  /**
+   * Injected for the **Suspected Duplicate queue-lock release** in `cleanupPage` alone — page/pill
+   * teardown is the one exit path the tab cannot see for itself.
+   *
+   * This is a lock-**by-id** (like Move Encounter's and Change Encounter Facility's, unlike either
+   * merge tab's session-keyed one): `SuspectDupGetDupMsg` returns a real `LockID`, so the release takes
+   * it as an argument and is ownership-checked server-side against the session it was handed to.
+   */
+  private readonly suspectDuplicate = inject(SuspectDuplicateDataService);
 
   /** The active tab, as a signal so the one shared Help key can be a `computed()`. */
   readonly activeTabId = signal<PatientDataManagementTabId | null>(null);
@@ -256,6 +271,14 @@ export class PatientDataManagementComponent
   @ViewChild(MergePatientTabComponent) mergePatientTabComponent?: MergePatientTabComponent;
 
   /**
+   * Reference to the mounted Suspected Duplicate tab (task 18.29). No docked sidebar and no mirrored
+   * signals — the tab renders entirely inside its own template — so this is used only to dispatch the
+   * page-level footer actions (`Process Requests` / `Clear All Requests`) and the Unsaved-Changes
+   * modal's *Save Changes* onto the tab's own methods.
+   */
+  @ViewChild(SuspectDuplicateTabComponent) suspectDuplicateTabComponent?: SuspectDuplicateTabComponent;
+
+  /**
    * The no-access bar, which has to be `show()`n to render at all — see the note at its declaration in
    * the template. Optional because it only exists in the `hasNoAccessibleTab` branch.
    *
@@ -303,12 +326,42 @@ export class PatientDataManagementComponent
    * one tab from bleeding into another now that two tabs can open the shared wrapper.
    */
   readonly showEncFacilityChangeSidebar = computed(
-    () =>
-      this.encFacilityChangePanelOpen() && this.isTabActive(PatientDataManagementTabId.ChangeEncounterFacility)
+    () => this.encFacilityChangePanelOpen() && this.isTabActive(PatientDataManagementTabId.ChangeEncounterFacility)
   );
 
   /** True when the shared sidebar wrapper should be docked open. */
   readonly showAnySidebar = computed(() => this.showMoveEncounterSidebar() || this.showEncFacilityChangeSidebar());
+
+  /**
+   * Shell-owned mirror of the Suspected Duplicate tab's queue length, set from its `(stateChange)` —
+   * the same persister-not-owner relationship `moveEncounterPanelOpen` has to that tab's `panelOpen`.
+   *
+   * A **signal mirror rather than a read through `suspectDuplicateTabComponent`**, for two reasons that
+   * both bite in the template: the `ViewChild` is `undefined` until the `sympl-tab`'s content projects
+   * (so the footer would render enabled-looking on the frame that happens, and after a pill restore),
+   * and reading a non-signal through a `?.` chain in a binding gives change detection nothing to track.
+   * Mirroring it here lets {@link suspectDuplicateFooterLabels} be a real `computed()` instead of an
+   * object literal reallocated on every change-detection tick.
+   */
+  readonly suspectDuplicatePendingCount = signal(0);
+
+  /**
+   * The Suspected Duplicate footer's three labels — legacy's `btnCancel` / `btnClear` / `btnDoReqs`.
+   *
+   * `Process Requests` carries the queue count in parentheses once there is one, which is the design's
+   * own affordance for "this button is about to do N irreversible things" and has no legacy equivalent
+   * (legacy relies on its separate `lblReqs` banner). The count is dropped entirely at zero rather than
+   * rendering `(0)`, since the button is disabled there anyway and `(0)` reads like a defect.
+   */
+  readonly suspectDuplicateFooterLabels = computed(() => {
+    const count = this.suspectDuplicatePendingCount();
+    return {
+      cancel: 'Cancel',
+      save: 'Clear All Requests',
+      saveClose: count > 0 ? `Process Requests (${count})` : 'Process Requests',
+      close: 'Close',
+    };
+  });
 
   /**
    * **One** Help affordance for the whole screen, whose topic follows the active tab. Empty for every
@@ -370,6 +423,22 @@ export class PatientDataManagementComponent
 
   /** Merge Patient state handed to the tab on creation after a pill restore. */
   restoredMergePatientState: MergePatientState | null = null;
+
+  /**
+   * The latest Suspected Duplicate tab state, mirrored up via `(stateChange)` — the same
+   * persister-not-owner relationship as `moveEncounterState`, and read by `cleanupPage` for the queue
+   * lock id at a point where the tab is already being destroyed.
+   *
+   * Carries **no demographics** — see `SuspectDuplicateState`. This one matters more than on the
+   * sibling tabs: that payload has named `SelectedPatSSN`/`SuspectedDupPatSSN` fields for two patients,
+   * and `getDataToStore` writes to unencrypted session storage. What it does carry that nothing else
+   * can reproduce is the **pending request queue**, which exists nowhere but the client until Process
+   * Requests commits it.
+   */
+  private suspectDuplicateState: SuspectDuplicateState | null = null;
+
+  /** Suspected Duplicate state handed to the tab on creation after a pill restore. */
+  restoredSuspectDuplicateState: SuspectDuplicateState | null = null;
 
   /**
    * The latest Change Encounter Facility tab state, mirrored up via `(stateChange)` — the same
@@ -490,6 +559,17 @@ export class PatientDataManagementComponent
    * Merge Encounter was subsequently aligned to the same pattern.
    */
   public saveForm(): void {
+    // Suspected Duplicate first, and `true` rather than `false`: this path IS legacy's own
+    // "There are pending merge/remove requests. Do you wish to do them?" → **Yes**, which commits the
+    // queue and then closes the form (`SuspectDuplicate.vb:637-651`). The base modal's three buttons map
+    // onto legacy's YesNoCancel exactly — Save Changes = Yes (here), Discard Changes = No, Cancel =
+    // Cancel — so this is the one path where closing after the commit is the right behaviour. The tab's
+    // own footer button passes `false` and stays on a reloaded queue instead.
+    if (this.isSuspectDuplicatePending()) {
+      this.suspectDuplicateTabComponent?.processRequests(true);
+      return;
+    }
+
     if (this.isMergePatientPending()) {
       this.mergePatientTabComponent?.mergePatient(false);
       return;
@@ -602,8 +682,64 @@ export class PatientDataManagementComponent
       return;
     }
 
+    // Footer "Process Requests (N)" — `closeOnSuccess: false`, so the tab stays on a freshly reloaded
+    // queue. A reviewer works a queue rather than one pair, and every shipped sibling here keeps its
+    // pill open after its own action for the same reason. Legacy closes the form instead
+    // (`SuspectDuplicate.vb:1271-1274`) — a deliberate divergence, recorded on `processRequests`.
+    if (this.isTabActive(PatientDataManagementTabId.SuspectDuplicate)) {
+      this.suspectDuplicateTabComponent?.processRequests(false);
+      return;
+    }
+
     // For Move Encounter or other tabs, use saveForm which handles Unsaved Changes flow
     this.saveForm();
+  }
+
+  /**
+   * Footer "Clear All Requests" — Suspected Duplicate only.
+   *
+   * Routed through the footer's `showSave` (secondary) slot rather than a hand-built button, which is
+   * what gives this tab its three-action footer (`Exit review` / `Clear All Requests` /
+   * `Process Requests`) out of `cm-form-footer`'s existing three slots, with no change to the shared
+   * footer component. See the template for why the slot mapping lands the buttons in the right visual
+   * order.
+   */
+  onClearRequests(): void {
+    if (this.isTabActive(PatientDataManagementTabId.SuspectDuplicate)) {
+      this.suspectDuplicateTabComponent?.clearAllRequests();
+    }
+  }
+
+  /**
+   * The Suspected Duplicate footer's `(save)` output, which carries **two different actions** because
+   * this tab uses both save slots: `false` is the secondary button (Clear All Requests) and `true` is
+   * the primary one (Process Requests).
+   *
+   * Split out into a named handler rather than a ternary in the template: the two branches do opposite
+   * things (one discards the queue, one commits it irreversibly), and that is not a distinction to bury
+   * in a binding expression.
+   */
+  onSuspectDuplicateFooterSave(saveAndClose: boolean | null): void {
+    if (saveAndClose === false) {
+      this.onClearRequests();
+      return;
+    }
+    this.onSave(saveAndClose);
+  }
+
+  /**
+   * A completed Suspected Duplicate batch commit that should close the page — emitted only when
+   * `processRequests(true)` was called, i.e. from the Unsaved-Changes modal's *Save Changes* (legacy's
+   * Yes).
+   *
+   * Same contract as `onMergePatientSucceeded`: the tab has already toasted and posted its own Modify
+   * entry, so `noAccessLog: true` stops the base posting a second, less specific one and the omitted
+   * fourth argument stops a second toast. `cleanupPage` / `router.navigate` still run, so the page
+   * actually leaves — and `cleanupPage` is what releases the queue lock, which this screen's commit
+   * (unlike `EncMoveSet`) does not release for us.
+   */
+  onSuspectDuplicateProcessed(): void {
+    this.afterSuccessfulSave(true, false, false);
   }
 
   /**
@@ -636,6 +772,24 @@ export class PatientDataManagementComponent
       const activeTabNames = this.dirtyPatientDataManagementTabNames();
       if (activeTabNames.length > 1) {
         this.confirmMultiTabUnsavedChanges(activeTabNames);
+        return;
+      }
+      // Suspected Duplicate, alone, gets legacy's own verbatim question instead of the generic
+      // "unsaved changes in this tab" wording — the base modal's Cancel/Discard/Save buttons already
+      // ARE legacy's YesNoCancel, so only the sentence needed replacing. Checked before the generic
+      // single-tab branch below, and only when it is the sole dirty tab: with two tabs pending, the
+      // multi-tab warning above has already named them both and a per-tab sentence would contradict it.
+      if (
+        activeTabNames.length === 1 &&
+        activeTabNames[0] === this.tabLabel(PatientDataManagementTabId.SuspectDuplicate)
+      ) {
+        this.cancelForm(
+          this.theForm,
+          this.theData,
+          this.accessLog,
+          closeDirtyForm,
+          messageToHtml(SUSPECT_DUPLICATE_PENDING_REQUESTS_MESSAGE)
+        );
         return;
       }
       if (activeTabNames.length === 1) {
@@ -691,7 +845,12 @@ export class PatientDataManagementComponent
       MessageIcon.warning,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
-        { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        {
+          text: 'Discard Changes',
+          value: 'Discard',
+          buttonType: MessageButtonType.secondary,
+          action: MessageAction.save,
+        },
       ]
     );
     let confirmSubscription: Subscription | undefined;
@@ -722,7 +881,8 @@ export class PatientDataManagementComponent
    */
   private setTabAccess(): void {
     const accessible = this.allTabs.filter(
-      (tab) => !tab.functionCode || this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
+      (tab) =>
+        !tab.functionCode || this.authenticationService.getSubLevelSecurityLevelForFunction(tab.functionCode) >= 0
     );
     this.accessibleTabs = accessible;
 
@@ -1060,6 +1220,16 @@ export class PatientDataManagementComponent
     this.releaseHeldEncounterMergeLock();
     this.releaseRecordDeleteLock();
     this.releaseHeldPatientMergeLock();
+    // The **Suspected Duplicate queue lock is deliberately NOT released here**, on the same reasoning
+    // that exempts Move Encounter's and Change Encounter Facility's record locks above: it is a
+    // lock-by-id over a record (here, the whole review queue) that legacy holds for as long as its MDI
+    // form is open, and switching which window has focus never released it in legacy either. The web
+    // equivalent of "the form is still open" is "the pill is still open", which a tab switch does not
+    // change. Releasing it here would also strand the tab: it stays mounted across a tab switch
+    // (`<sympl-tabs>` hides rather than destroys), so it would come back holding a zeroed lock id with
+    // a populated queue and no way to release anything. It still releases on every path that IS legacy's
+    // own close — each re-filter, the post-commit reload, and page/pill teardown via `cleanupPage`.
+    // (The task file proposed releasing on tab-switch-away; this is a deliberate departure from it.)
 
     this.activeTabId.set(tab.id);
     this.selectedTab = tab.label;
@@ -1090,7 +1260,39 @@ export class PatientDataManagementComponent
     this.releaseHeldEncounterMergeLock();
     this.releaseRecordDeleteLock();
     this.releaseHeldPatientMergeLock();
+    this.releaseHeldSuspectDuplicateLock();
     super.cleanupPage(0);
+  }
+
+  /**
+   * Fire-and-forget release of the **Suspected Duplicate queue** lock on page/pill teardown.
+   *
+   * Released **by id**, like Move Encounter's and Change Encounter Facility's and unlike either merge
+   * lock: `SuspectDupGetDupMsg` returns a real `LockID`. The tab releases it on the paths it can see
+   * (every re-filter, and after `Exit review`'s commit); this is the one it cannot — teardown, where the
+   * tab is already being destroyed and only the mirrored state still holds the id.
+   *
+   * **This release is more load-bearing here than on any sibling tab**, because unlike `EncMoveSet` the
+   * commit does *not* consume the lock — so there is no path on which the server frees it for us. A
+   * missed release leaves the whole review queue locked for every session, including the legacy WinForms
+   * client, which contends over the same globref.
+   *
+   * Deliberately **not** routed through `subSink`, for the same reason as `releaseHeldLock`: teardown
+   * would cancel the in-flight request, which is exactly the stranded lock this exists to prevent. The
+   * id is zeroed first so a second teardown path cannot release a since-recycled id belonging to another
+   * session; releasing an already-released lock is a server-side no-op, so the double release (tab +
+   * shell) is safe.
+   */
+  private releaseHeldSuspectDuplicateLock(): void {
+    const lockId = this.suspectDuplicateState?.lockId ?? 0;
+    if (!(lockId > 0)) {
+      return;
+    }
+    this.suspectDuplicateState = { ...this.suspectDuplicateState, lockId: 0 };
+
+    this.suspectDuplicate.releaseLock(lockId).subscribe({
+      error: (err) => console.error(`Unable to release the suspected duplicate queue lock ${lockId}`, err),
+    });
   }
 
   /**
@@ -1297,6 +1499,32 @@ export class PatientDataManagementComponent
     this.theData = { ...(this.theData ?? { OID: 0 }), recordDelete: state };
   }
 
+  /**
+   * The Suspected Duplicate tab's state, mirrored up on every transition — same contract as
+   * `onMoveEncounterStateChange`, including keeping it on `theData` because `getDataToStore` is called
+   * by the base at arbitrary times (including from `ngOnDestroy`, after the tab may already be gone).
+   *
+   * Dirty is folded into the same `computeIsDirty()` union, scoped to **a non-empty request queue** —
+   * this tab's exact analogue of Move Encounter's "destination picked". Note the asymmetry with the
+   * other tabs: here a pending edit is not a *selection*, it is a batch of decisions the reviewer has
+   * explicitly recorded and which exist nowhere but this client until committed. Losing them silently
+   * would discard real work, which is why the gate is "any queued request" rather than anything
+   * narrower.
+   */
+  onSuspectDuplicateStateChange(state: SuspectDuplicateState): void {
+    this.suspectDuplicateState = state;
+    this.theData = { ...(this.theData ?? { OID: 0 }), suspectDuplicate: state };
+    this.suspectDuplicatePendingCount.set((state?.pendingMerge?.length ?? 0) + (state?.pendingRemove?.length ?? 0));
+
+    this.isDirty = this.computeIsDirty();
+    this.setFormStatus();
+
+    // Same one-way-latch reset as the Move Encounter handler: the base's `ngDoCheck` only ever sets the
+    // pill-level dirty flag to true, so without this explicit clear, processing or clearing the queue
+    // would leave the PILL reporting dirty forever and every later exit would raise a stale prompt.
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, this.isDirty);
+  }
+
   onRecordDeleteSucceeded(): void {
     this.isDirty = false;
     this.setFormStatus();
@@ -1343,7 +1571,28 @@ export class PatientDataManagementComponent
     const mergeEncounterPending =
       (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
       (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0;
-    return movePending || mergeEncounterPending || this.isMergePatientPending() || this.isEncFacilityChangePending();
+    return (
+      movePending ||
+      mergeEncounterPending ||
+      this.isMergePatientPending() ||
+      this.isEncFacilityChangePending() ||
+      this.isSuspectDuplicatePending()
+    );
+  }
+
+  /**
+   * Whether the Suspected Duplicate tab has queued decisions waiting to be committed.
+   *
+   * Extracted so `saveForm()` can dispatch on the same condition `computeIsDirty()` raised the prompt
+   * for, without the two drifting apart — the same reason `isMergePatientPending()` and
+   * `isEncFacilityChangePending()` exist.
+   *
+   * Reads the mirrored state rather than the tab, so it is still correct while the tab is unmounted or
+   * already being destroyed.
+   */
+  private isSuspectDuplicatePending(): boolean {
+    const state = this.suspectDuplicateState;
+    return (state?.pendingMerge?.length ?? 0) > 0 || (state?.pendingRemove?.length ?? 0) > 0;
   }
 
   /**
@@ -1361,9 +1610,7 @@ export class PatientDataManagementComponent
    */
   private isEncFacilityChangePending(): boolean {
     const state = this.encFacilityChangeState;
-    return (
-      (state?.selectedEncounterOID ?? 0) > 0 && (state?.newFacilityOID ?? 0) > 0 && (state?.lockId ?? 0) > 0
-    );
+    return (state?.selectedEncounterOID ?? 0) > 0 && (state?.newFacilityOID ?? 0) > 0 && (state?.lockId ?? 0) > 0;
   }
 
   /**
@@ -1429,7 +1676,10 @@ export class PatientDataManagementComponent
     }
     // `patientOID` is derived from `duplicateEncounterOID` and never picked directly (D-2) — checking the
     // encounter OIDs themselves is the direct "has the user picked something" signal.
-    if ((this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 || (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0) {
+    if (
+      (this.mergeEncounterState?.duplicateEncounterOID ?? 0) > 0 ||
+      (this.mergeEncounterState?.keeperEncounterOID ?? 0) > 0
+    ) {
       names.push(this.tabLabel(PatientDataManagementTabId.MergeEncounter));
     }
     // Record Delete is deliberately NOT included here: this method's one consumer today
@@ -1443,7 +1693,8 @@ export class PatientDataManagementComponent
     // method directly (see that method's own doc comment).
 
     const unchanged =
-      names.length === this.cachedActiveTabNames.length && names.every((name, i) => name === this.cachedActiveTabNames[i]);
+      names.length === this.cachedActiveTabNames.length &&
+      names.every((name, i) => name === this.cachedActiveTabNames[i]);
     if (!unchanged) {
       this.cachedActiveTabNames = names;
     }
@@ -1494,6 +1745,18 @@ export class PatientDataManagementComponent
     }
     if ((this.recordDeleteState?.patientOID ?? 0) > 0) {
       names.push(this.tabLabel(PatientDataManagementTabId.RecordDelete));
+    }
+    // Suspected Duplicate counts as active only once it has queued decisions — merely paging the queue
+    // changes nothing and should not make closing the page raise a warning. Deliberately NOT added to
+    // `activePatientDataManagementTabNames()` above: that method's one consumer is Record Delete's
+    // "which other tab is holding one of these patients" refusal, which matches on **patient OIDs** —
+    // and this tab holds none. Everything it identifies is a *positional index* into a session global
+    // (`SelectedPatTPOOID` into `^TPO(…,"SDUP")`, `SuspectedDupNumOID` into `^MSDUP`), resolvable to a
+    // real `^MPT` OID only by an explicit `SuspectDupGetPatOIDs` call. So it cannot answer "are you
+    // using patient 12345?" without a round trip per pair, and listing it there unconditionally would
+    // block deletes it has no actual conflict with. Recorded as a real, narrow gap rather than faked.
+    if (this.isSuspectDuplicatePending()) {
+      names.push(this.tabLabel(PatientDataManagementTabId.SuspectDuplicate));
     }
     return names;
   }
@@ -1599,6 +1862,14 @@ export class PatientDataManagementComponent
     // patient OIDs, so a tampered value cannot become an OID a merge would act on).
     this.mergePatientState = this.theData?.mergePatient ?? null;
     this.restoredMergePatientState = this.mergePatientState;
+
+    // Suspected Duplicate restores on the same terms. Its state is positions, a lock id and the pending
+    // request queue — no demographics at all — so the tab re-reads the pair itself in its own `ngOnInit`
+    // from the stored anchor. Passed through the tab's defensive `applyState`, which coerces every field
+    // and rebuilds each queued row property by property, so a hand-edited session-storage value can
+    // never become a queue position (or a `MergeOption` direction) that a commit would act on.
+    this.suspectDuplicateState = this.theData?.suspectDuplicate ?? null;
+    this.restoredSuspectDuplicateState = this.suspectDuplicateState;
 
     if (stored.activeTabId && this.accessibleTabs.some((tab) => tab.id === stored.activeTabId)) {
       this.activeTabId.set(stored.activeTabId);

@@ -1876,7 +1876,8 @@ export class DictionaryMaintenanceComponent
       this.isVersioned ||
       this.sidebarLoading ||
       !!this.sidebarFields?.inquiry ||
-      !!this.sidebarFields?.form?.invalid ||
+      (!!this.sidebarFields?.form?.invalid &&
+        (!this.sidebarSaveShowsFormErrors || this.sidebarSaveRejectedForm === this.sidebarFields.form)) ||
       !this.sidebarTerm?.description?.trim() ||
       !this.sidebarTerm?.code?.trim() ||
       !!this.sidebarDescriptionError ||
@@ -1886,6 +1887,19 @@ export class DictionaryMaintenanceComponent
       this.codeVerificationPending
     );
   }
+
+  /**
+   * Payer only (opt-in): an invalid panel leaves Save enabled, so the click reaches `saveSidebarPayload` —
+   * whose own `markAllAsTouched()` reveals every cell's error in place, and whose invalid check still
+   * refuses the save. Payer's grid cells only show errors once touched, so a disabled Save gave no reason.
+   * Once that click has shown the errors, Save is disabled again until they are fixed.
+   */
+  private get sidebarSaveShowsFormErrors(): boolean {
+    return this.dictDefn?.DictNum === 'Payer_31';
+  }
+
+  /** The panel form whose save was refused as invalid. Kept by reference, so a new term's form resets it. */
+  private sidebarSaveRejectedForm: AbstractControl | null = null;
 
   /** A single async gate for the drawer: keep the fixed fields disabled until the lock check and
    * field payload finish, and leave them read-only once the record is known to be inquiry-only. */
@@ -2208,6 +2222,7 @@ export class DictionaryMaintenanceComponent
     // group's. Recalculating here is what makes a blank mandatory repeating field block the save.
     state.form.updateValueAndValidity({ emitEvent: false });
     if (state.form.invalid) {
+      this.sidebarSaveRejectedForm = state.form;
       this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
@@ -2422,7 +2437,8 @@ export class DictionaryMaintenanceComponent
    * below), so the two can never disagree about what counts as dirty.
    */
   private isSidebarDirty(): boolean {
-    if (!this.sidebarTerm) {
+    // Read-only can't be saved, so nothing it holds counts as unsaved — no prompt, no pill Save icon.
+    if (!this.sidebarTerm || this.sidebarReadOnly) {
       return false;
     }
     // The primary signal: set on every edit, untouched by the duplicate-check blur handlers (see
