@@ -266,4 +266,193 @@ describe('DataScanComponent', () => {
       expect(sessionStorage.setItem).not.toHaveBeenCalled();
     });
   });
+
+  describe('additional branches', () => {
+    const setPillCloseEvent = (value: unknown): void => {
+      (Object.getOwnPropertyDescriptor(openItemsService, 'pillCloseEvent').get as jasmine.Spy).and.returnValue(
+        of(value)
+      );
+    };
+
+    it('should register a new pill and skip restoring when no pill is found', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(-1);
+      openItemsService.registerItem.and.returnValue(0);
+      storedData = { Title: 'Other', activeTab: 'Missing Data' } as DataScanStorageEntity;
+
+      fixture.detectChanges();
+
+      expect(openItemsService.registerItem).toHaveBeenCalled();
+      expect(component.title).toBe('Data Scan');
+      expect(component.activeTab).toBe('Critical Events');
+    });
+
+    it('should keep the default title and tab when stored data omits them', () => {
+      storedData = {} as DataScanStorageEntity;
+
+      fixture.detectChanges();
+
+      expect(component.title).toBe('Data Scan');
+      expect(component.activeTab).toBe('Critical Events');
+    });
+
+    it('should restore the stored title and the critical events state', fakeAsync(() => {
+      storedData = {
+        Title: 'Stored Title',
+        activeTab: 'Critical Events',
+        criticalEventScan: {
+          StartDate: '03/01/2026',
+          StartTime: null,
+          EndDate: null,
+          EndTime: null,
+          scanResultMessage: 'restored',
+        },
+      } as DataScanStorageEntity;
+
+      fixture.detectChanges();
+      tick();
+
+      expect(component.title).toBe('Stored Title');
+      expect(component.criticalEventScan.scanResultMessage).toBe('restored');
+    }));
+
+    it('should tolerate the tabs not existing when the stored state is handed over', fakeAsync(() => {
+      storedData = { Title: 'Data Scan', activeTab: 'Critical Events', missingDataScan: { numberOfDays: 2 } } as never;
+      fixture.detectChanges();
+      component.missingDataScan = undefined;
+      component.criticalEventScan = undefined;
+
+      expect(() => tick()).not.toThrow();
+    }));
+
+    it('should cancel a pending restore when destroyed before it runs', fakeAsync(() => {
+      storedData = { Title: 'Data Scan', activeTab: 'Critical Events', missingDataScan: { numberOfDays: 2 } } as never;
+      fixture.detectChanges();
+      const clearSpy = spyOn(window, 'clearTimeout').and.callThrough();
+
+      component.ngOnDestroy();
+      tick();
+
+      expect(clearSpy).toHaveBeenCalled();
+      expect(component['restoreTimerId']).toBeNull();
+    }));
+
+    it('should close the pill when its close event fires', () => {
+      setPillCloseEvent({ id: 0 });
+
+      fixture.detectChanges();
+
+      expect(router.navigate).toHaveBeenCalledWith(['/home']);
+    });
+
+    it('should ignore a close event for another pill', () => {
+      setPillCloseEvent({ id: 99 });
+
+      fixture.detectChanges();
+
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should not persist when the user is logged out', () => {
+      fixture.detectChanges();
+      const auth = TestBed.inject(AuthenticationService) as unknown as { isUserLoggedIn: () => boolean };
+      auth.isUserLoggedIn = () => false;
+
+      component.pagehideHandler();
+
+      expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    });
+
+    it('should persist state on pagehide', () => {
+      fixture.detectChanges();
+
+      component.pagehideHandler();
+
+      expect(sessionStorage.setItem).toHaveBeenCalled();
+    });
+
+    it('should load the help document', () => {
+      fixture.detectChanges();
+      const help = TestBed.inject(HelpService) as unknown as { loadHelpDocument: jasmine.Spy };
+
+      component.loadHelpDocument();
+
+      expect(help.loadHelpDocument).toHaveBeenCalledWith('');
+    });
+
+    it('should ignore an empty tab selection', () => {
+      fixture.detectChanges();
+
+      component.onTabSelect('');
+
+      expect(component.activeTab).toBe('Critical Events');
+      expect(location.go).not.toHaveBeenCalled();
+    });
+
+    it('should switch to a tab without a function code without rewriting the URL', () => {
+      fixture.detectChanges();
+
+      component.onTabSelect('Unknown');
+
+      expect(component.activeTab).toBe('Unknown');
+      expect(location.go).not.toHaveBeenCalled();
+    });
+
+    it('should not rewrite the URL when it has no segments', () => {
+      fixture.detectChanges();
+      router.parseUrl.and.returnValue({ root: { children: {} } } as never);
+
+      component.onTabSelect('Missing Data');
+
+      expect(location.go).not.toHaveBeenCalled();
+    });
+
+    it('should not rewrite the URL when the url tree is missing', () => {
+      fixture.detectChanges();
+      router.parseUrl.and.returnValue(null);
+
+      component.onTabSelect('Missing Data');
+
+      expect(location.go).not.toHaveBeenCalled();
+    });
+
+    it('should still go to the new URL when the pill is not in the open item list', () => {
+      fixture.detectChanges();
+      (Object.getOwnPropertyDescriptor(openItemsService, 'cmItemList').get as jasmine.Spy).and.returnValue({
+        OpenItems: [],
+      });
+
+      component.onTabSelect('Missing Data');
+
+      expect(location.go).toHaveBeenCalledWith('/datascan/URMDS');
+    });
+
+    it('should still go to the new URL when there is no open item list', () => {
+      fixture.detectChanges();
+      (Object.getOwnPropertyDescriptor(openItemsService, 'cmItemList').get as jasmine.Spy).and.returnValue(null);
+
+      component.onTabSelect('Missing Data');
+
+      expect(location.go).toHaveBeenCalled();
+    });
+
+    it('should store the cached critical events state when that tab is not rendered', () => {
+      const cached = {
+        StartDate: '01/02/2026',
+        StartTime: null,
+        EndDate: null,
+        EndTime: null,
+        scanResultMessage: '',
+      };
+      storedData = { Title: 'Data Scan', activeTab: 'Critical Events', criticalEventScan: cached } as never;
+      fixture.detectChanges();
+      component.criticalEventScan = undefined;
+
+      component.saveDataToSessionStorage();
+
+      expect(sessionStorage.setItem).toHaveBeenCalledWith(
+        component.openItemKey,
+        jasmine.objectContaining({ criticalEventScan: cached })
+      );
+    });
+  });
 });
