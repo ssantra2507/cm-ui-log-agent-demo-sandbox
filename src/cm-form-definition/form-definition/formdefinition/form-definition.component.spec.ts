@@ -1044,15 +1044,21 @@ describe('FormDefinitionComponent', () => {
       expect(genericToast).not.toHaveBeenCalled();
     });
 
-    // D-26: RDE raises its own "<name> deleted." wording.
-    it('raises the RDE delete toast for an RDE definition', () => {
-      component.functionCode = MidasFunctions.RDEDR;
-      component.isRDE = true;
+    // D-26: RDE raises its own "<Type> RDE <name> deleted." wording.
+    [
+      { code: MidasFunctions.RDEDR, label: 'Risk' },
+      { code: MidasFunctions.RDEDP, label: 'Patient Relations' },
+      { code: MidasFunctions.RDEEHE, label: 'Employee Health' },
+    ].forEach(({ code, label }) => {
+      it(`raises the "${label} RDE" delete toast for a ${code} definition`, () => {
+        component.functionCode = code;
+        component.isRDE = true;
 
-      component.DeletingFormIfOk();
+        component.DeletingFormIfOk();
 
-      expect(genericToast).toHaveBeenCalledWith('ALPHA STUDY deleted.', '', 'success');
-      expect(genericToast).toHaveBeenCalledBefore(closePillSpy);
+        expect(genericToast).toHaveBeenCalledWith(`${label} RDE ALPHA STUDY deleted.`, '', 'success');
+        expect(genericToast).toHaveBeenCalledBefore(closePillSpy);
+      });
     });
   });
 
