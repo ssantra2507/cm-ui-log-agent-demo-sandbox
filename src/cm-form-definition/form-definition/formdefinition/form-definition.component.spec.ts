@@ -603,15 +603,15 @@ describe('FormDefinitionComponent', () => {
     expect(component.isRDE).toBeTrue();
   });
   it('Should call getDefinitionName - RDEDR', () => {
-    component.getDefinitionName('RDEDR');
+    expect(component.getDefinitionName('RDEDR')).toEqual('Risk RDE');
     expect(component.formTitle).toEqual('Risk Remote Data Entry Definition');
   });
   it('Should call getDefinitionName - RDEEHE', () => {
-    component.getDefinitionName('RDEEHE');
+    expect(component.getDefinitionName('RDEEHE')).toEqual('Employee Health RDE');
     expect(component.formTitle).toEqual('Employee Health Remote Data Entry Definition');
   });
   it('Should call getDefinitionName - RDEDP', () => {
-    component.getDefinitionName('RDEDP');
+    expect(component.getDefinitionName('RDEDP')).toEqual('Pat Rel RDE');
     expect(component.formTitle).toEqual('Pat Rel Remote Data Entry Definition');
   });
   it('Should call getDefinitionName - ESD', () => {
@@ -957,8 +957,27 @@ describe('FormDefinitionComponent', () => {
     component.DeletingFormIfOk();
 
     expect(markStaleSpy).toHaveBeenCalledWith(42);
-    expect(closePillSpy).toHaveBeenCalledWith(5);
+    expect(closePillSpy).toHaveBeenCalledWith(5, true);
     expect(markStaleSpy).toHaveBeenCalledBefore(closePillSpy);
+  });
+
+  /**
+   * An edited-but-unsaved definition is deleted exactly like a saved one: the pill closes with
+   * `closeDirty`, so `cancelForm` skips its "Unsaved Changes / Save Changes?" prompt rather than
+   * starting a save of the record that was just deleted.
+   */
+  it('DeletingFormIfOk() closes a dirty form without the unsaved-changes save prompt', () => {
+    component.formOID = 42;
+    component.footerItemIndex = 5;
+    component.theForm.markAsDirty();
+    spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(null));
+    const closePillSpy = spyOn(TestBed.inject(OpenitemsService), 'closePill');
+    const saveSpy = spyOn(component, 'saveForm');
+
+    component.DeletingFormIfOk();
+
+    expect(closePillSpy).toHaveBeenCalledWith(5, true);
+    expect(saveSpy).not.toHaveBeenCalled();
   });
 
   /**
@@ -1014,7 +1033,7 @@ describe('FormDefinitionComponent', () => {
       component.DeletingFormIfOk();
 
       expect(genericToast).not.toHaveBeenCalled();
-      expect(closePillSpy).toHaveBeenCalledWith(5);
+      expect(closePillSpy).toHaveBeenCalledWith(5, true);
     });
 
     it('stays silent for any other function code sharing this editor', () => {
@@ -5707,7 +5726,7 @@ describe('FormDefinitionComponent', () => {
         expect(component.formTitle).toBe('Risk Remote Data Entry Definition');
         expect(component['applyRdeType']).toHaveBeenCalled();
         expect(footer).toHaveBeenCalledWith({
-          name: 'Risk Remote Data Entry Definition',
+          name: 'Risk RDE',
           componentKey: 'RDEDR|1|2|-3|4',
         });
         expect(go).toHaveBeenCalledWith('/entry/RDEDR/1/2/-3/4');

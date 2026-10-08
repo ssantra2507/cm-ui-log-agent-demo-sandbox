@@ -3306,10 +3306,39 @@ describe('FieldsTabV2Component', () => {
 
       component.markInvalidRowsAsTouched();
 
-      // `markAsTouched()` marks the row group and its ancestors, not its descendants — the row is what
-      // the grid reads to apply the invalid treatment, so the nested control stays untouched.
+      // The failing control is marked as well as the row, so the row's `touched` survives a re-derive.
+      // The valid name is left alone — the reveal must not splash anything onto it.
       expect(row.touched).toBeTrue();
-      expect(row.get('ResponseValidation')?.get('Name')?.touched).toBeFalse();
+      expect(row.get('ResponseValidation')?.get('Name')?.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
+    });
+
+    it('keeps revealed errors after a child control is re-enabled (pill switch)', () => {
+      const [row] = seedRows({ Criteria: '' });
+      row.get('Criteria')?.setErrors({ required: true });
+      row.get('ResponseValidation')?.get('Name')?.setErrors({ required: true });
+
+      component.markInvalidRowsAsTouched();
+      // What the enablement passes / restored editors do: re-derives the row's `touched` from its children.
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.touched).toBeTrue();
+      expect(component.isFieldNameTouched(row)).toBeTrue();
+    });
+
+    it('marks any invalid descendant, not only Criteria and the response type', () => {
+      const [row] = seedRows({ Criteria: 'A' });
+      // Stands in for a field added to the row later, nested so the walk has to recurse.
+      row.addControl('Extra', new FormGroup({ Value: new FormControl('', Validators.required) }));
+
+      component.markInvalidRowsAsTouched();
+      row.get('Mandatory')?.disable({ emitEvent: false });
+      row.get('Mandatory')?.enable({ emitEvent: false });
+
+      expect(row.get('Extra')?.get('Value')?.touched).toBeTrue();
+      expect(row.touched).toBeTrue();
+      expect(row.get('Criteria')?.touched).toBeFalse();
     });
   });
 
@@ -4708,11 +4737,34 @@ describe('FieldsTabV2Component', () => {
       expect(row.get('Active')?.disabled).toBeTrue();
     });
 
-    it('disables Active when row is inactive, has memberOf, but criteria is not a container', () => {
-      const [row] = seedRows({ Criteria: 'Child', FieldID: 1, Active: false, MemberOf: 'Parent' });
-      component['memberOfNameSet'].clear();
-      component['applyActiveEnablement'](row, new Set());
+    it('keeps Active editable on an inactive member whose container is still active', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: true, ResponseType: 'GRID' },
+        { Criteria: 'Quantity', FieldID: 2, Active: false, MemberOf: 'Parent', ResponseType: 'NUMERIC' },
+      );
+      component['applyActiveEnablement'](row, new Set(['Quantity']));
+      expect(row.get('Active')?.disabled).toBeFalse();
+    });
+
+    it('disables Active on a non-container member whose container is deactivated', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: false, ResponseType: 'GRID' },
+        { Criteria: 'Child', FieldID: 2, Active: false, MemberOf: 'Parent' },
+      );
+      component['applyActiveEnablement'](row, new Set(['Parent', 'Child']));
       expect(row.get('Active')?.disabled).toBeTrue();
+    });
+
+    it('keeps Active editable after the user unticks a member and shows inactive items', () => {
+      const [, row] = seedRows(
+        { Criteria: 'Parent', FieldID: 1, Active: true, ResponseType: 'GRID' },
+        { Criteria: 'Quantity', FieldID: 2, Active: true, MemberOf: 'Parent', ResponseType: 'NUMERIC' },
+      );
+      component.onActiveChange(row, false);
+      fixture.componentRef.setInput('displayDeactivatedItems', true);
+      fixture.detectChanges();
+      expect(row.get('Active')?.value).toBeFalse();
+      expect(row.get('Active')?.disabled).toBeFalse();
     });
 
     it('disables Active when row is a container and its parent is deactivated', () => {
@@ -5863,9 +5915,26 @@ describe('FieldsTabV2Component', () => {
         expect(component.isFieldNameLocked(realRow())).toBeFalse();
       });
 
+      it('keeps Active editable on a non-required DB row unticked under an active grid', () => {
+        const [grid, row] = seedRows(
+          { Criteria: 'Types', FieldID: 1, ResponseType: 'GRID' },
+          { Criteria: 'Quantity', FieldID: 2, ResponseType: 'NUMERIC', MemberOf: 'Types' },
+        );
+        asDbRow(grid, { LocationToStore: '36.50' });
+        asDbRow(row, { LocationToStore: '36.51' });
+
+        component.onActiveChange(row, false);
+        fixture.componentRef.setInput('displayDeactivatedItems', true);
+        fixture.detectChanges();
+
+        expect(row.get('Active')?.value).toBeFalse();
+        expect(row.get('Active')?.disabled).toBeFalse();
+      });
+
       it('ignores a Member Of change on a DB row (D-31)', () => {
         seedRows({ Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' });
-        const [, row] = seedRows({ Criteria: 'Event Date', FieldID: 2 });
+        // `seedRows` returns only the rows it was handed, so this call's one row is index 0.
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 2 });
 
         component.onMemberOfChange(row, 'Tab A');
 

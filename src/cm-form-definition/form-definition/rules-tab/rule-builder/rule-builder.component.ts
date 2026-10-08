@@ -201,7 +201,8 @@ export class RuleBuilderComponent implements OnChanges {
     const existingGroups = conditions.controls.filter(
       (c) => (c as FormGroup)?.get('Operator')?.value === RuleOperator.Group
     ).length;
-    const group = this.rulesTabService.buildGroupCondition(existingGroups);
+    const logicalOperator = (this.rootCondition?.get('LogicalOperator')?.value as string) || undefined;
+    const group = this.rulesTabService.buildGroupCondition(existingGroups, logicalOperator);
     (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
     conditions.push(group);
     this.clearAtLeastOneConditionBanner();

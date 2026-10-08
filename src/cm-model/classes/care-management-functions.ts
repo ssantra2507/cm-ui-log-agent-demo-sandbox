@@ -2587,8 +2587,11 @@ export class CareManagementFunctions {
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }
-      // Format Display Name
-      cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      // Format Display Name. `RDED` is exempt: "Entry" is part of the name (Remote Data Entry Definition),
+      // not an entry/inquiry mode suffix.
+      if (cmFunction.FunctionCode !== MidasFunctions.RDED) {
+        cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      }
       // Update LookupTitle, if applicable
       if (!cmFunction.LookupOptions?.LookupTitle) {
         if (!cmFunction.LookupOptions) {

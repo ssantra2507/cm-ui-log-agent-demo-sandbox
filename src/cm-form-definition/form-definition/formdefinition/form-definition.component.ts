@@ -2681,6 +2681,7 @@ export class FormDefinitionComponent
       {
         fieldLabelText: 'Add Database fields',
         lookuptitle: 'Database Fields',
+        hideSubtitle: true,
         selectionMode: 'multiple',
         searchSelectors: ['Description', 'Module'],
         dictSearchBy: 'Description',
@@ -2733,7 +2734,7 @@ export class FormDefinitionComponent
       case MidasFunctions.RDEDR:
       case 'RDEDRI': {
         this.isRDE = true;
-        definitionName = constantRDE.riskRDE;
+        definitionName = constantRDE.riskRDEPill;
         this.formTitle = constantRDE.riskRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEDR, null);
         break;
@@ -2741,7 +2742,7 @@ export class FormDefinitionComponent
       case MidasFunctions.RDEEHE:
       case 'RDEEHEI': {
         this.isRDE = true;
-        definitionName = constantRDE.employeeHealthRDE;
+        definitionName = constantRDE.employeeHealthRDEPill;
         this.formTitle = constantRDE.employeeHealthRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEEHE, null);
         break;
@@ -2749,7 +2750,7 @@ export class FormDefinitionComponent
       case MidasFunctions.RDEDP:
       case 'RDEDPI': {
         this.isRDE = true;
-        definitionName = constantRDE.patrelRDE;
+        definitionName = constantRDE.patrelRDEPill;
         this.formTitle = constantRDE.patrelRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEDP, null);
         break;
@@ -2933,7 +2934,11 @@ export class FormDefinitionComponent
 
   /** onAssignedField sets the form field values from the data. */
   protected onAssignedField(fromStorage?: boolean): void {
-    this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, this.formTitle + '- Read-Only');
+    // RDE keeps its short per-type pill name (`Risk RDE`) in read-only mode rather than the long form title.
+    const readOnlyFooterName = this.isRDE
+      ? this.getDefinitionName(this.functionCode) + ' - Read only'
+      : this.formTitle + '- Read-Only';
+    this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, readOnlyFooterName);
     // Access records opening the page, so it is posted once per open — `AccessLogID` is set by that post.
     // Without the guard the post-save re-read through `loadData` logged a second Access row per save.
     if (!fromStorage && !this.AccessLogID && !this.accessLogRequested) {
@@ -3195,7 +3200,10 @@ export class FormDefinitionComponent
           // D-26 (confirmed 2026-09-30).
           this.toastService?.genericToast(`${this.name} deleted.`, '', 'success');
         }
-        this.openItemsService?.closePill(this.footerItemIndex);
+        // `closeDirty`: the record no longer exists, so an edited-but-unsaved form must close the same way
+        // a saved one does — without `cancelForm`'s "Unsaved Changes / Save Changes?" prompt, which would
+        // otherwise start a save of the definition that was just deleted.
+        this.openItemsService?.closePill(this.footerItemIndex, true);
         this.deleteDataFromStorage();
       });
   }
