@@ -23,6 +23,7 @@ export class CMFunction {
     | 'openPatientLookup'
     | 'openEmployeeLookup'
     | 'openFocusStudy'
+    | 'openRdeDefinition'
     | 'openFormDefinitionLookup'
     | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
@@ -820,9 +821,49 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+  // Remote Data Entry Definition — combined listing (grouped `RDED`, derived at login from RDEDR/RDEDP/RDEEHE).
+  public static RdeDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDED,
+    // No `IDView`: RDE Definition has no inquiry access (task 11.11 Q3); read-only rides the record lock only.
+    FeatureLevel: FeatureLevel.Episode,
+    // `formOID === 0` means "the combined listing", anything else the editor (opened with the per-type code,
+    // or with `RDED` for a new slot until the create modal picks the type). See GetRouteParams below.
+    DefaultRoute: '/formdefinition',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    GlobalReference: ['MIDPFC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 = the listing pill, keyed by the function code alone (mega menu + Favorites resolve one pill).
+      if (!formOID) {
+        return functionCode + '|';
+      }
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 → the combined listing route `/formdefinition/rde/RDED`.
+      if (!formOID) {
+        return [baseRoute + '/rde', functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
   public static RdeDefinitionRisk: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDR,
-    IDView: 'RDEDRI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -850,7 +891,8 @@ export class CMFunctionsTree {
   };
   public static RdeDefinitionPat: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDP,
-    IDView: 'RDEDPI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -878,7 +920,8 @@ export class CMFunctionsTree {
   };
   public static RdeDefinitionEmployee: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEEHE,
-    IDView: 'RDEEHEI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -1888,9 +1931,18 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
+      // Combined Remote Data Entry Definition listing. Visibility comes from the grouped `RDED`
+      // (authentication.service `groupAuthFunctions`), so no `AlternateFunctionCodes`.
+      FunctionCode: MidasFunctions.RDED,
+      DisplayName: 'Remote Data Entry Definition',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      // Per-type entries stay for existing favorites; the sidebar's `openRdeDefinition` opens the combined listing.
       FunctionCode: MidasFunctions.RDEDR,
       DisplayName: 'RDE Definition - Risk',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -1899,7 +1951,7 @@ export class CareManagementFunctions {
     {
       FunctionCode: MidasFunctions.RDEDP,
       DisplayName: 'RDE Definition - Patient Relations',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -1908,7 +1960,7 @@ export class CareManagementFunctions {
     {
       FunctionCode: MidasFunctions.RDEEHE,
       DisplayName: 'RDE Definition - Employee Health',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
@@ -2448,13 +2500,8 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ESD,
           },
           {
-            FunctionCode: MidasFunctions.RDEDR,
-          },
-          {
-            FunctionCode: MidasFunctions.RDEDP,
-          },
-          {
-            FunctionCode: MidasFunctions.RDEEHE,
+            // One combined Remote Data Entry Definition entry replaces the three per-type entries.
+            FunctionCode: MidasFunctions.RDED,
           },
           {
             FunctionCode: MidasFunctions.RDEP,
@@ -2540,8 +2587,11 @@ export class CareManagementFunctions {
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }
-      // Format Display Name
-      cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      // Format Display Name. `RDED` is exempt: "Entry" is part of the name (Remote Data Entry Definition),
+      // not an entry/inquiry mode suffix.
+      if (cmFunction.FunctionCode !== MidasFunctions.RDED) {
+        cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      }
       // Update LookupTitle, if applicable
       if (!cmFunction.LookupOptions?.LookupTitle) {
         if (!cmFunction.LookupOptions) {

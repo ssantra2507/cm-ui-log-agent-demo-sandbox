@@ -310,6 +310,15 @@ export class FormDefinitionService {
     return this.staleDefinitionOIDs.has(oid);
   }
 
+  /**
+   * True when any definition was saved or deleted in an editor pill since the last listing refresh.
+   * The listing's pill restore reloads on this (F-6), not only on a stale row of the stored page, so a
+   * created definition, or one a save moved onto that page, is picked up.
+   */
+  public hasStaleDefinitions(): boolean {
+    return this.staleDefinitionOIDs.size > 0;
+  }
+
   /** Called by the listing once it has fetched fresh rows from the server. */
   public clearStaleDefinitions(): void {
     this.staleDefinitionOIDs.clear();
@@ -738,7 +747,7 @@ export class FormDefinitionService {
       AllowLoadFromLastEntry: theForm?.getRawValue()?.formTab?.AllowLoadFromLastEntry,
       FocusRestriction: theForm?.getRawValue()?.formTab?.FocusRestriction,
       UpdateBy: UserInfo,
-      RDESaveButtonDisplay: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveButtonDisplay || 'CloseRDE',
+      RDESaveButtonDisplay: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveButtonDisplay || 'MakeAnotherEntry',
       RDESaveLinkLabel: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkLabel || '',
       RDESaveLinkPtName: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkPtName || false,
       RDESaveLinkUrl: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkUrl || '',

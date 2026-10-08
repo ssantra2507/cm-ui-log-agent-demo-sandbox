@@ -16,6 +16,7 @@
             (changed)="procedureChanged()"
             [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
             [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.midicDictionary"
           ></cm-dictionary>
         </div>
         <div>
@@ -55,6 +56,7 @@
               value="All"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse"
             />
             <label for="all" class="checkboxlabel p-0">All</label>
           </div>
@@ -67,6 +69,7 @@
               value="Selected"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse2"
             />
             <label for="selected" class="checkboxlabel p-0">Selected</label>
           </div>
@@ -80,6 +83,7 @@
               value="BeginEnd"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse3"
             />
             <label for="begin" class="checkboxlabel p-0">Begin/End</label>
           </div>
@@ -96,6 +100,7 @@
         [templateItem]="SubCriteriaWithTemplate"
         [parentArray]="subCriteria"
         (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+        [attr.data-testid]="testIds.cmDictionarymultr"
       ></cm-dictionarymultr>
       <div>
         @if (definitionGridData?.get('SubCriteria')?.invalid) {
@@ -119,6 +124,7 @@
                 [templateItem]="subCriteriaBeginWithTemplate"
                 [parentArray]="subCriteriaBeginWith"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+                [attr.data-testid]="testIds.cmDictionarymultr2"
               ></cm-dictionarymultr>
               <div>
                 @if (definitionGridData?.get('SubCriteriaBeginWith')?.invalid) {
@@ -140,6 +146,7 @@
                 [parentArray]="subCriteriaEndWith"
                 [enableAddToDictionary]="true"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+                [attr.data-testid]="testIds.cmDictionarymultr3"
               ></cm-dictionarymultr>
               <div>
                 @if (definitionGridData?.get('SubCriteriaEndWith')?.invalid) {

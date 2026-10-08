@@ -5,4 +5,7 @@ export const RulesTabTestIds = {
   active: 'rules-tab-active',
   alwaysApply: 'rules-tab-always-apply',
   ruleBuilder: 'rules-tab-rule-builder',
+  addRuleBtn: 'rules-tab-add-rule-btn',
+  cmStaticdropdown: 'rules-tab-cm-staticdropdown',
+  rowActions: 'rules-tab-row-actions',
 } as const;

@@ -2,20 +2,20 @@
   <div class="row focus-restriction-modal-header">
     <div class="col-9 p-0 pb-3 modal-title">{{ title }}</div>
     <div class="col-3 focus-restriction-modal-close text-end p-0">
-      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help" (click)="helpIconClick()"></sympl-icon>
-      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help" (click)="helpIconClick()" [attr.data-testid]="testIds.siHelpCircle"></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" [attr.data-testid]="testIds.siX"></sympl-icon>
     </div>
   </div>
   <form [formGroup]="modalForm">
     <div class="row my-3">
       <div class="col-4 ps-0">
         <label class="charcoal-text-color">Begins with</label>
-        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin" class="font-header">
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin" class="font-header" [attr.data-testid]="testIds.begin">
         </cm-text>
       </div>
       <div class="col-4">
         <label class="charcoal-text-color">Contains</label>
-        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains" class="font-header">
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains" class="font-header" [attr.data-testid]="testIds.contains">
         </cm-text>
       </div>
       <div class="col-4 pe-0">
@@ -95,6 +95,7 @@
                 text="Edit"
                 class="Editbutton"
                 (click)="editDictionaryEntry(tableValue)"
+                [attr.data-testid]="testIds.siEditBtn"
               >
               </sympl-icon-button>
               }
@@ -128,6 +129,7 @@
                 text="Add to dictionary"
                 icon=""
                 (click)="triggerModal()"
+                [attr.data-testid]="testIds.addToDictionaryBtn"
               >
               </sympl-tertiary-button>
             </div>
@@ -140,6 +142,7 @@
                 icon=""
                 (click)="close()"
                 disabled="false"
+                [attr.data-testid]="testIds.symplSecondaryButton"
               >
               </sympl-secondary-button>
             </div>
@@ -150,6 +153,7 @@
                 icon=""
                 [disabled]="isRowSelectedCheck"
                 (click)="onClickSelect()"
+                [attr.data-testid]="testIds.selectBtn"
               ></sympl-primary-button>
             </div>
           </div>

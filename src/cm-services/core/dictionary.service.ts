@@ -270,6 +270,10 @@ export class DictionaryService {
           const isEdit = this.careManagementFunctions.editFunctions.find((e) => e === item[code]);
           const isView = this.careManagementFunctions.viewFunctions.find((e) => e === item[code]);
           // Rename display text, if applicable
+          // CF-037: the grouped RDED has no (or a different) Cache FunctionList caption
+          if (item[code] === MidasFunctions.RDED) {
+            item[label] = 'Remote Data Entry Definition';
+          }
           if (!item[code].startsWith('RDE')) {
             //  Generic Focus Entry/Inquiry -> 'Focus Study', and remove 'Level'
             if (this.favoriteService.isFocusFunction(item[code])) {
