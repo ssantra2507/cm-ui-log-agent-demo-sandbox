@@ -884,7 +884,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
           // would store, and NOT truncated â€” the full value is shown; over 35 characters the modal blocks
           // Duplicate and shows a validation message instead.
           proposedName: `COPY OF ${this.displayName(row)}`.toUpperCase(),
-          // Display only: RDE shows its type label (`Risk` / …); the copy still uses `row.Type`.
+          // Display only: RDE shows its type label (`Risk` / ï¿½); the copy still uses `row.Type`.
           sourceType: this.config().typeLabel?.(row) ?? row.Type,
           isRDE: this.config().origin === FocusDefnCriteriaOrigin.RemoteDataEntry,
           authentication: !!row.AuthenticationRequired,
@@ -1092,6 +1092,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   }
 
   private chooseImportFile(): void {
+    // eslint-disable-next-line @typescript-eslint/no-shadow
     const input = this.importInput()?.nativeElement;
     if (input) {
       input.value = ''; // so re-picking the same file still raises `change`
@@ -1100,6 +1101,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
   }
 
   public onImportFileSelected(event: Event): void {
+    // eslint-disable-next-line @typescript-eslint/no-shadow
     const input = event?.target as HTMLInputElement;
     const file = input?.files?.[0];
     if (!file) {

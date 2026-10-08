@@ -603,15 +603,15 @@ describe('FormDefinitionComponent', () => {
     expect(component.isRDE).toBeTrue();
   });
   it('Should call getDefinitionName - RDEDR', () => {
-    component.getDefinitionName('RDEDR');
+    expect(component.getDefinitionName('RDEDR')).toEqual('Risk RDE');
     expect(component.formTitle).toEqual('Risk Remote Data Entry Definition');
   });
   it('Should call getDefinitionName - RDEEHE', () => {
-    component.getDefinitionName('RDEEHE');
+    expect(component.getDefinitionName('RDEEHE')).toEqual('Employee Health RDE');
     expect(component.formTitle).toEqual('Employee Health Remote Data Entry Definition');
   });
   it('Should call getDefinitionName - RDEDP', () => {
-    component.getDefinitionName('RDEDP');
+    expect(component.getDefinitionName('RDEDP')).toEqual('Pat Rel RDE');
     expect(component.formTitle).toEqual('Pat Rel Remote Data Entry Definition');
   });
   it('Should call getDefinitionName - ESD', () => {
@@ -5707,7 +5707,7 @@ describe('FormDefinitionComponent', () => {
         expect(component.formTitle).toBe('Risk Remote Data Entry Definition');
         expect(component['applyRdeType']).toHaveBeenCalled();
         expect(footer).toHaveBeenCalledWith({
-          name: 'Risk Remote Data Entry Definition',
+          name: 'Risk RDE',
           componentKey: 'RDEDR|1|2|-3|4',
         });
         expect(go).toHaveBeenCalledWith('/entry/RDEDR/1/2/-3/4');

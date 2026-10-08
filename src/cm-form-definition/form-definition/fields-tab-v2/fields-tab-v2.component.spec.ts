@@ -5894,7 +5894,8 @@ describe('FieldsTabV2Component', () => {
 
       it('ignores a Member Of change on a DB row (D-31)', () => {
         seedRows({ Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' });
-        const [, row] = seedRows({ Criteria: 'Event Date', FieldID: 2 });
+        // `seedRows` returns only the rows it was handed, so this call's one row is index 0.
+        const [row] = seedRows({ Criteria: 'Event Date', FieldID: 2 });
 
         component.onMemberOfChange(row, 'Tab A');
 

@@ -306,13 +306,14 @@
     } @else {
     <p class="fields-tab-v2__empty-text">
       @if (isRdeForm) {
-      No fields added yet. You can copy fields from an existing remote data entry definition or start a new fresh one.
+      No fields added yet.
       } @else {
       No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
       }
     </p>
-    <!-- Inquiry mode can read the message but has nothing to act on. -->
-    @if (!isInquiryMode()) {
+    <!-- Inquiry mode can read the message but has nothing to act on. RDE adds fields from the header's
+         "Add formatting" / "Add Database fields" buttons only, so it shows no empty-state actions. -->
+    @if (!isInquiryMode() && !isRdeForm) {
     <div class="fields-tab-v2__empty-actions">
       <sympl-secondary-button
         id="fieldsV2CopyFields"
