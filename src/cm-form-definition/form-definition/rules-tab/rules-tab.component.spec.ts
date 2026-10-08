@@ -1881,28 +1881,29 @@ describe('RulesTabComponent', () => {
       expect(validRow.get('Active')!.value).toBeTrue();
     }));
 
-    // Verifies the full (unstubbed) refusal path: inline errors surfaced and a single toast for the click.
-    it('should surface the invalid rule and queue only one toast when a click hits two guards', fakeAsync(() => {
+    // Verifies the full (unstubbed) refusal path: inline errors surfaced, but no "Cannot Save Form" toast —
+    // a click on another row is not a save.
+    it('should surface the invalid rule without a toast when a click hits two guards', fakeAsync(() => {
       const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
       // One click on another row's cell control reaches its own guard and onRowClick in the same tick.
       component.onActiveChange(0, false);
       component['blockOnInvalidRow'](1, true);
       flush();
-      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(toastSpy).not.toHaveBeenCalled();
       expect(component['blockedRowErrors']).toBeTrue();
       expect(component.selectedIndex).toBe(1);
       expect(invalidRow.touched).toBeTrue();
       expect(component['problemsToastQueued']).toBeFalse();
     }));
 
-    // Verifies the de-dupe flag resets so a later, separate refusal toasts again.
-    it('should toast again for a later separate refusal', fakeAsync(() => {
+    // Verifies repeated refusals on other rows never toast.
+    it('should not toast for later separate refusals either', fakeAsync(() => {
       const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
       component.onActiveChange(0, false);
       flush();
       component.onActiveChange(0, false);
       flush();
-      expect(toastSpy).toHaveBeenCalledTimes(2);
+      expect(toastSpy).not.toHaveBeenCalled();
     }));
   });
 
@@ -2396,9 +2397,16 @@ describe('RulesTabComponent', () => {
       expect(focusSpy).toHaveBeenCalledWith(1, false);
     });
 
-    it('should show the "Cannot Save Form" toast on the row-click path too', fakeAsync(() => {
+    it('should not show the "Cannot Save Form" toast on the row-click path', fakeAsync(() => {
       const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
       component['blockOnInvalidRow'](1, true);
+      flush();
+      expect(toastSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should still show the "Cannot Save Form" toast on the Save / Add / Copy path', fakeAsync(() => {
+      const toastSpy = spyOn(TestBed.inject(ToastNotificationService), 'genericToast');
+      component['blockOnInvalidRow'](1);
       flush();
       expect(toastSpy).toHaveBeenCalled();
     }));

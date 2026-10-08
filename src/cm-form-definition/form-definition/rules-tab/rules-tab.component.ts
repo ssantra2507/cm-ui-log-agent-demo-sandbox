@@ -534,8 +534,9 @@ export class RulesTabComponent
    * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
    *
    * When the currently selected rule has validation errors (rule-builder fields, Rule Name, Apply Rule),
-   * the switch is blocked and the "Cannot Save Form" error toast surfaces the offending row — matching the
-   * guard already applied to Add / Copy paths. The user must resolve the errors before navigating away.
+   * the switch is blocked: the highlight stays on the offending row and its inline errors are surfaced, with
+   * no "Cannot Save Form" toast (that is for Save / Add / Copy — nothing is being saved here). The user must
+   * resolve the errors before navigating away.
    */
   public onRowClick(event: DxRowEvent): void {
     if (event?.rowType !== 'data') {
@@ -1205,9 +1206,10 @@ export class RulesTabComponent
    * problems found" by the number of inline errors shown.
    *
    * @param fromRowClick The refused grid row-click path: the builder keeps its current mode (a refused swap
-   *   only holds the selection, it doesn't open the rule in Edit), and focus tries the row's own error cell
-   *   before the builder's. Either way the other surface is the focus fallback, so a rule whose only error
-   *   is on the grid row still gets focus. */
+   *   only holds the selection, it doesn't open the rule in Edit), focus tries the row's own error cell
+   *   before the builder's, and no "Cannot Save Form" toast is raised — nothing is being saved, and the held
+   *   highlight plus the inline errors already show why the click was refused. Either way the other surface
+   *   is the focus fallback, so a rule whose only error is on the grid row still gets focus. */
   private blockOnInvalidRow(index: number, fromRowClick: boolean = false): void {
     this.blockedRowErrors = true;
     this.rulesArray?.at(index)?.markAllAsTouched();
@@ -1222,10 +1224,9 @@ export class RulesTabComponent
     if (!fromRowClick) {
       this.ruleBuilder?.showGateBanner();
     }
-    // Deferred a tick so the builder has rendered the row's inline errors before they are counted. One
-    // click on another row's cell control can reach both its own guard and `onRowClick` (AB#1769341), so a
-    // toast already queued this tick is not queued again.
-    if (!this.problemsToastQueued) {
+    // Save / Add / Copy only. Deferred a tick so the builder has rendered the row's inline errors before
+    // they are counted; a toast already queued this tick is not queued again.
+    if (!fromRowClick && !this.problemsToastQueued) {
       this.problemsToastQueued = true;
       setTimeout(() => {
         this.problemsToastQueued = false;
