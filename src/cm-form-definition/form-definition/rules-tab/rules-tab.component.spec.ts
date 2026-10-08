@@ -2309,6 +2309,32 @@ describe('RulesTabComponent', () => {
       expect(component.builderMode).toBe('edit');
       expect(focusSpy).toHaveBeenCalledWith(1, false);
     });
+
+    // Verifies Save on a rule with no conditions surfaces Done's "At least one Condition" banner.
+    it('should show the builder gate banner when a rule with no conditions blocks the save', () => {
+      const emptyRule = makeRuleGroup({ Name: 'R2' });
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' }), emptyRule]);
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) =>
+        row === emptyRule ? RuleMessages.atLeastOneCondition('R2') : ''
+      );
+      const builder = jasmine.createSpyObj('RuleBuilderComponent', ['showGateBanner']);
+      (component as any).ruleBuilder = builder;
+
+      expect(component.validateForSave()).toBeFalse();
+      expect(component.selectedIndex).toBe(1);
+      expect(builder.showGateBanner).toHaveBeenCalled();
+    });
+
+    // Verifies a passing save never touches the builder banner.
+    it('should not show the builder gate banner when every rule is complete', () => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'R1' })]);
+      spyOn<any>(component, 'updateTabValidity').and.stub();
+      const builder = jasmine.createSpyObj('RuleBuilderComponent', ['showGateBanner']);
+      (component as any).ruleBuilder = builder;
+
+      expect(component.validateForSave()).toBeTrue();
+      expect(builder.showGateBanner).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================
@@ -2376,6 +2402,41 @@ describe('RulesTabComponent', () => {
       flush();
       expect(toastSpy).toHaveBeenCalled();
     }));
+  });
+
+  // =========================================================================
+  // blockOnInvalidRow — surfaces the builder's Done banner on Save / Add / Copy
+  // =========================================================================
+
+  describe('blockOnInvalidRow (private) — builder gate banner', () => {
+    let builder: jasmine.SpyObj<{ showGateBanner: () => void }>;
+
+    beforeEach(() => {
+      component.theForm = makeForm([makeRuleGroup({ Name: 'Valid' }), makeRuleGroup({ Name: 'Empty' })]);
+      builder = jasmine.createSpyObj('RuleBuilderComponent', ['showGateBanner']);
+      (component as any).ruleBuilder = builder;
+    });
+
+    it('should ask the builder to show its gate banner on the Add / Copy / Save paths', () => {
+      component['blockOnInvalidRow'](1);
+      expect(builder.showGateBanner).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not show the gate banner on the refused row-click path', () => {
+      component['blockOnInvalidRow'](1, true);
+      expect(builder.showGateBanner).not.toHaveBeenCalled();
+    });
+
+    it('should show the banner only after the builder has received the blocked rule', () => {
+      const detectSpy = component['detectChanges'] as unknown as jasmine.Spy;
+      component['blockOnInvalidRow'](1);
+      expect(detectSpy).toHaveBeenCalledBefore(builder.showGateBanner);
+    });
+
+    it('should not throw when the builder is not rendered', () => {
+      (component as any).ruleBuilder = undefined;
+      expect(() => component['blockOnInvalidRow'](1)).not.toThrow();
+    });
   });
 
 

@@ -37,6 +37,7 @@ import {
   RulesTabService,
 } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RuleBuilderComponent } from './rule-builder/rule-builder.component';
 import { RulesTabTestIds } from './rules-tab.testids';
 
 /**
@@ -119,6 +120,7 @@ export class RulesTabComponent
   @Input() fieldsCriteria: FocusCriteriaDefnCriteria[] = [];
 
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
+  @ViewChild(RuleBuilderComponent) private ruleBuilder: RuleBuilderComponent;
 
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
@@ -1216,6 +1218,10 @@ export class RulesTabComponent
     this.scrollRuleRowIntoView(index);
     this.syncGridSelection();
     this.detectChanges();
+    // After detectChanges: the builder clears its banner when its `rule` input changes.
+    if (!fromRowClick) {
+      this.ruleBuilder?.showGateBanner();
+    }
     // Deferred a tick so the builder has rendered the row's inline errors before they are counted. One
     // click on another row's cell control can reach both its own guard and `onRowClick` (AB#1769341), so a
     // toast already queued this tick is not queued again.

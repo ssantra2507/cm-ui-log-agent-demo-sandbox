@@ -284,6 +284,15 @@ export class RuleBuilderComponent implements OnChanges {
     this.done.emit();
   }
 
+  /** Shows the banner a blocked Done would, for a Save / Add / Copy the parent blocked on this rule — the
+   * structural messages ("At least one Condition…") have no inline home, so without this they never surface. */
+  public showGateBanner(): void {
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
+    const gateMessage = this.rulesTabService.getRowChangeBlockMessage(this.rule, responseTypes);
+    this.blockMessage = this.bannerMessageFor(gateMessage, (this.rule?.get('Name')?.value as string) || '');
+    this.cdRef.markForCheck();
+  }
+
   /** The banner text for a blocked Done, given the row-change gate's first failing message. Every
    * per-field mandatory message now renders inline on its own control — the Field name, Condition and
    * Value errors on the condition block, the Action / Set Value / Message / Fields errors on the Then
