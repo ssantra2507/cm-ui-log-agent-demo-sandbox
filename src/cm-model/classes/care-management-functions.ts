@@ -1935,8 +1935,7 @@ export class CareManagementFunctions {
       // (authentication.service `groupAuthFunctions`), so no `AlternateFunctionCodes`.
       FunctionCode: MidasFunctions.RDED,
       DisplayName: 'Remote Data Entry Definition',
-      ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
+      ClickAction: 'openDefaultRouteFunction'
     },
     {
       // Per-type entries stay for existing favorites; the sidebar's `openRdeDefinition` opens the combined listing.
@@ -1946,7 +1945,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
@@ -1955,7 +1953,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
@@ -1964,7 +1961,6 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
