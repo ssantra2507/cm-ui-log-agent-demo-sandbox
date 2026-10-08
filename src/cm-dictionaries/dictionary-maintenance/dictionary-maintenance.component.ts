@@ -2437,7 +2437,8 @@ export class DictionaryMaintenanceComponent
    * below), so the two can never disagree about what counts as dirty.
    */
   private isSidebarDirty(): boolean {
-    if (!this.sidebarTerm) {
+    // Read-only can't be saved, so nothing it holds counts as unsaved — no prompt, no pill Save icon.
+    if (!this.sidebarTerm || this.sidebarReadOnly) {
       return false;
     }
     // The primary signal: set on every edit, untouched by the duplicate-check blur handlers (see

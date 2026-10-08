@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
-import { ReactiveFormsModule, UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormGroup, UntypedFormArray, UntypedFormControl, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
@@ -8,8 +8,42 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DynamicPanelComponent } from './dynamic-panel.component';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DynamicPanelComponent, withStaticLookupBackdrop } from './dynamic-panel.component';
 import { DictMaintRenderField, buildPanelSections } from '../dictionary-maintenance.model';
+
+describe('withStaticLookupBackdrop', () => {
+  let inner: jasmine.SpyObj<BsModalService>;
+  let wrapped: BsModalService;
+
+  beforeEach(() => {
+    inner = jasmine.createSpyObj('BsModalService', ['show', 'hide', 'getModalsCount']);
+    wrapped = withStaticLookupBackdrop(inner);
+  });
+
+  it('should give a dictionary lookup a static backdrop that ignores outside clicks', () => {
+    wrapped.show(DictLookupComponent, { class: 'dictionary-lookup-modal', backdrop: false, ignoreBackdropClick: false });
+    expect(inner.show).toHaveBeenCalledWith(DictLookupComponent, {
+      class: 'dictionary-lookup-modal',
+      backdrop: 'static',
+      ignoreBackdropClick: true,
+    });
+  });
+
+  it('should leave any other modal as configured', () => {
+    class OtherModal {}
+    const config = { backdrop: false, ignoreBackdropClick: false };
+    wrapped.show(OtherModal, config);
+    expect(inner.show).toHaveBeenCalledWith(OtherModal, config);
+  });
+
+  it('should pass every other member straight through to the wrapped service', () => {
+    wrapped.hide(3);
+    wrapped.getModalsCount();
+    expect(inner.hide).toHaveBeenCalledWith(3);
+    expect(inner.getModalsCount).toHaveBeenCalled();
+  });
+});
 
 describe('DynamicPanelComponent', () => {
   let component: DynamicPanelComponent;
@@ -628,7 +662,7 @@ describe('DynamicPanelComponent', () => {
       expect(newRow.get('Dictionary')?.value).toEqual(dictEntry1);
     });
 
-    it('should handle missing VersionedDictionaries field gracefully', () => {
+    it('should still add a Version Items row when the screen has no VersionedDictionaries field', () => {
       const versionField = createMockRenderField({
         key: 'VersionItems',
         kind: 'grid',
@@ -645,12 +679,9 @@ describe('DynamicPanelComponent', () => {
       component.addGridRow(versionField);
 
       expect(versionItemsArray.length).toBe(1);
-      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
-      // Dictionary should not be set if VersionedDictionaries field is not found
-      expect(newRow.get('Dictionary')).toBeNull();
     });
 
-    it('should handle empty VersionedDictionaries rows gracefully', () => {
+    it('should not add a Version Items row while Versioned Dictionary is empty', () => {
       const versionField = createMockRenderField({
         key: 'VersionItems',
         kind: 'grid',
@@ -677,9 +708,7 @@ describe('DynamicPanelComponent', () => {
 
       component.addGridRow(versionField);
 
-      expect(versionItemsArray.length).toBe(1);
-      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
-      expect(newRow.get('Dictionary')).toBeNull();
+      expect(versionItemsArray.length).toBe(0);
     });
 
     it('should patch Dictionary value correctly', () => {
@@ -720,7 +749,7 @@ describe('DynamicPanelComponent', () => {
       expect(newRow.get('Dictionary')?.value).toEqual(dictEntry);
     });
 
-    it('should only patch Dictionary if both firstDictEntry and newRow exist', () => {
+    it('should not add a Version Items row while the only Versioned Dictionary row has no term', () => {
       const versionField = createMockRenderField({
         key: 'VersionItems',
         kind: 'grid',
@@ -749,9 +778,133 @@ describe('DynamicPanelComponent', () => {
 
       component.addGridRow(versionField);
 
-      const newRow = versionItemsArray.at(0) as UntypedFormGroup;
-      // Dictionary should not be patched when firstDictEntry is null
-      expect(newRow.get('Dictionary')).toBeNull();
+      expect(versionItemsArray.length).toBe(0);
+    });
+  });
+
+  describe('cannotAddGridRow', () => {
+    const versionedDictField = createMockRenderField({
+      key: 'VersionedDictionaries',
+      structuredKey: 'VersionedDictionaries',
+      kind: 'lookupmulti',
+    });
+    const versionField = createMockRenderField({
+      key: 'VersionItems',
+      kind: 'grid',
+      structuredKey: 'VersionItems',
+      gridItemKeys: [{ key: 'Version', isTerm: true } as any, { key: 'Dictionary', isTerm: true } as any],
+    });
+    const versionRow = (Version: unknown) =>
+      new UntypedFormGroup({ Version: new UntypedFormControl(Version), Dictionary: new UntypedFormControl({ OID: 1 }) });
+
+    const setUpVersionItems = (dictionaries: unknown[], rows: UntypedFormGroup[]) => {
+      component.theForm = new UntypedFormGroup({
+        VersionItems: new UntypedFormArray(rows),
+        VersionedDictionaries: new UntypedFormArray(
+          dictionaries.map((value) => new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(value) }))
+        ),
+      });
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+    };
+
+    it('should block Add when the grid has no FormArray', () => {
+      component.theForm = new UntypedFormGroup({});
+      expect(component.cannotAddGridRow(createMockRenderField({ key: 'Missing', kind: 'grid' }))).toBe(true);
+    });
+
+    it('should block Add on any grid while a row is invalid', () => {
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+      const cell = new UntypedFormControl('', Validators.required);
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+      expect(component.cannotAddGridRow(field)).toBe(true);
+
+      cell.setValue('filled');
+      expect(component.cannotAddGridRow(field)).toBe(false);
+    });
+
+    it('should block Add on any grid while the grid has its own cross-row error', () => {
+      const field = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+      const array = new UntypedFormArray([], () => ({ gridError: true }));
+      component.theForm = new UntypedFormGroup({ Grid1: array });
+      expect(component.cannotAddGridRow(field)).toBe(true);
+    });
+
+    it('should block Version Items Add while no Versioned Dictionary is picked', () => {
+      setUpVersionItems([], []);
+      expect(component.cannotAddGridRow(versionField)).toBe(true);
+
+      setUpVersionItems([null], []);
+      expect(component.cannotAddGridRow(versionField)).toBe(true);
+    });
+
+    it('should allow Version Items Add once a Versioned Dictionary is picked and every row has a Version', () => {
+      setUpVersionItems([{ OID: 1, Name: 'DRG' }], [versionRow({ OID: 10, Name: 'v1' })]);
+      expect(component.cannotAddGridRow(versionField)).toBe(false);
+    });
+
+    it('should block Version Items Add while a row has an empty Version', () => {
+      setUpVersionItems([{ OID: 1, Name: 'DRG' }], [versionRow({ OID: 10, Name: 'v1' }), versionRow(null)]);
+      expect(component.cannotAddGridRow(versionField)).toBe(true);
+    });
+
+    it('should block Base Rate Add while a row has an empty Facility', () => {
+      const field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [{ key: 'Facility', isTerm: true } as any, { key: 'BaseRate', isTerm: false, kind: 'numeric' } as any],
+      });
+      const facility = new UntypedFormControl('');
+      component.theForm = new UntypedFormGroup({
+        BaseRateGrid: new UntypedFormArray([new UntypedFormGroup({ Facility: facility, BaseRate: new UntypedFormControl('2') })]),
+      });
+      expect(component.cannotAddGridRow(field)).toBe(true);
+
+      facility.setValue({ OID: 5, Name: 'Gladden Hospital' });
+      expect(component.cannotAddGridRow(field)).toBe(false);
+    });
+
+    it('should not treat a column the grid does not carry as missing', () => {
+      const field = createMockRenderField({
+        key: 'BaseRateGrid',
+        kind: 'grid',
+        structuredKey: 'BaseRate',
+        gridItemKeys: [{ key: 'BaseRate', isTerm: false, kind: 'numeric' } as any],
+      });
+      component.theForm = new UntypedFormGroup({
+        BaseRateGrid: new UntypedFormArray([new UntypedFormGroup({ BaseRate: new UntypedFormControl('2') })]),
+      });
+      expect(component.cannotAddGridRow(field)).toBe(false);
+    });
+
+    it('should allow Version Items Add when the screen has no VersionedDictionaries field', () => {
+      component.theForm = new UntypedFormGroup({ VersionItems: new UntypedFormArray([]) });
+      fixture.componentRef.setInput('renderFields', [versionField]);
+      expect(component.cannotAddGridRow(versionField)).toBe(false);
+    });
+  });
+
+  describe('blockedGridAdds', () => {
+    const gridField = createMockRenderField({ key: 'Grid1', kind: 'grid' });
+
+    it('should re-evaluate when a value is written to the form from outside the panel', () => {
+      const cell = new UntypedFormControl('', Validators.required);
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+      fixture.componentRef.setInput('renderFields', [gridField]);
+      expect(component.blockedGridAdds().has('Grid1')).toBe(true);
+
+      cell.setValue('picked in a modal');
+      expect(component.blockedGridAdds().has('Grid1')).toBe(false);
+    });
+
+    it('should not hand back a new result when nothing blocked changed', () => {
+      const cell = new UntypedFormControl('a');
+      component.theForm = new UntypedFormGroup({ Grid1: new UntypedFormArray([new UntypedFormGroup({ Name: cell })]) });
+      fixture.componentRef.setInput('renderFields', [gridField]);
+      const first = component.blockedGridAdds();
+
+      cell.setValue('b');
+      expect(component.blockedGridAdds()).toBe(first);
     });
   });
 
@@ -1274,9 +1427,23 @@ describe('DynamicPanelComponent', () => {
       expect(array.dirty).toBe(true);
     });
 
-    it('should still add one blank row when nothing is picked', () => {
+    it('should not add a row when the lookup is dismissed without a pick', () => {
       component.addGridRow(field);
       onHide.next(null);
+      expect(array.length).toBe(0);
+    });
+
+    it('should keep the Facility lookup open on an outside click, with a tinted backdrop', () => {
+      component.addGridRow(field);
+      const options = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+      expect(options.ignoreBackdropClick).toBe(true);
+      expect(options.backdrop).toBe('static');
+    });
+
+    it('should not open the lookup while a row has no Facility', () => {
+      array.push(new UntypedFormGroup({ Facility: new UntypedFormControl(null), BaseRate: new UntypedFormControl('2') }));
+      component.addGridRow(field);
+      expect(modalServiceSpy.show).not.toHaveBeenCalled();
       expect(array.length).toBe(1);
     });
 

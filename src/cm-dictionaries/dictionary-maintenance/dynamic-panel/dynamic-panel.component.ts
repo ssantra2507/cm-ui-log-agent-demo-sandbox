@@ -1,20 +1,34 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, Input, input, NgZone } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  inject,
+  Input,
+  input,
+  NgZone,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   ReactiveFormsModule,
+  StatusChangeEvent,
   TouchedChangeEvent,
   UntypedFormArray,
   UntypedFormControl,
   UntypedFormGroup,
+  ValueChangeEvent,
 } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import type { ISymplTree } from '@symplr-ux/alloy-components';
 import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { BehaviorSubject, EMPTY } from 'rxjs';
-import { filter, switchMap, take } from 'rxjs/operators';
+import { filter, startWith, switchMap, take } from 'rxjs/operators';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -41,6 +55,23 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   return map.has(id) ? map : map.set(id, key);
 }, new Map<string, string>());
 
+/** Tinted backdrop that ignores clicks — `Utilities.getModalOptions(…, false)` turns the backdrop off. */
+const STATIC_BACKDROP = { backdrop: 'static' as const, ignoreBackdropClick: true };
+
+/**
+ * withStaticLookupBackdrop wraps a `BsModalService` so every dictionary lookup (`DictLookupComponent`)
+ * shown through it gets `STATIC_BACKDROP` and only closes through its own Done / Cancel / X. Every other
+ * member — and every other modal — passes straight through to the wrapped service, so its modal stack,
+ * backdrop count and body class stay the app's one shared state.
+ */
+export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalService => {
+  const show: BsModalService['show'] = (content, config) =>
+    modalService.show(content, content === DictLookupComponent ? { ...config, ...STATIC_BACKDROP } : config);
+  return new Proxy(modalService, {
+    get: (target, prop): unknown => (prop === 'show' ? show : Reflect.get(target, prop)),
+  });
+};
+
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
  * 640x394 scrollable panel built at runtime from the server's BaseField array.
@@ -62,6 +93,15 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The `cm-dictionary` / `cm-dictionarymultr` lookups rendered here resolve `BsModalService` from this
+  // element injector, so their magnifier modals get the static backdrop without touching the shared
+  // controls (every other screen keeps dismiss-on-click).
+  providers: [
+    {
+      provide: BsModalService,
+      useFactory: () => withStaticLookupBackdrop(inject(BsModalService, { skipSelf: true })),
+    },
+  ],
 })
 export class DynamicPanelComponent {
   private readonly validators = inject(CMValidators);
@@ -69,6 +109,9 @@ export class DynamicPanelComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly theForm$ = new BehaviorSubject<UntypedFormGroup | null>(null);
+
+  /** Bumped on every value/status change of the form (and when the form itself is swapped). */
+  private readonly formRevision = signal(0);
 
   constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {
     // `OnPush`: the parent's own Save calls `markAllAsTouched()` on this form, which changes nothing this
@@ -80,6 +123,20 @@ export class DynamicPanelComponent {
         takeUntilDestroyed()
       )
       .subscribe(() => this.cdr.markForCheck());
+    // A lookup modal writes its pick outside this component's own DOM events, and the grids' Add buttons
+    // have to re-evaluate when it does — via `formRevision` -> `blockedGridAdds`, so the view is only
+    // dirtied when an Add actually flips, not on every keystroke.
+    this.theForm$
+      .pipe(
+        switchMap((form) =>
+          (form?.events ?? EMPTY).pipe(
+            filter((event) => event instanceof ValueChangeEvent || event instanceof StatusChangeEvent),
+            startWith(null)
+          )
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe(() => this.formRevision.update((n) => n + 1));
   }
 
   /** The Screen C form group, keyed by absolute Fields index (CF-017). */
@@ -109,6 +166,23 @@ export class DynamicPanelComponent {
    * unsupported field the day the WebAPI starts sending them.
    */
   readonly sections = computed(() => buildPanelSections(this.renderFields()));
+
+  /**
+   * Keys of the `'grid'` fields whose Add is blocked (`cannotAddGridRow`), for the template's `[disabled]`.
+   * Memoised on `formRevision` + `renderFields` so the form walk runs once per form change rather than
+   * once per grid per change-detection pass; `equal` keeps an unchanged result from re-rendering the view.
+   */
+  readonly blockedGridAdds = computed(
+    () => {
+      this.formRevision();
+      return new Set(
+        this.renderFields()
+          .filter((rf) => rf.kind === 'grid' && this.cannotAddGridRow(rf))
+          .map((rf) => rf.key)
+      );
+    },
+    { equal: (a, b) => a.size === b.size && [...a].every((key) => b.has(key)) }
+  );
 
   /** Read-only mode, from the payload's ReadOnly/LockID rather than from a second function code. */
   @Input() isInquiry: boolean = false;
@@ -473,7 +547,46 @@ export class DynamicPanelComponent {
     control?.markAsDirty();
   }
 
+  /**
+   * cannotAddGridRow gates a `'grid'` field's own Add button: no new row while an existing one (or the
+   * grid's own cross-row rule) still has an error, so the user finishes the row in front of them first.
+   * Payer adds two rules on top — Version Items needs a Versioned Dictionary to belong to (when the
+   * screen has that field at all) and every row to have a Version; Base Rate needs every row to have a
+   * Facility. A column the grid doesn't carry is never "missing", or one row would lock Add for good.
+   *
+   * Read from the **live** FormArrays (`arrayFor`), not `gridRows`: that is the server's original
+   * snapshot and never reflects a row the user has added, removed or picked into since the term loaded.
+   */
+  cannotAddGridRow(renderField: DictMaintRenderField): boolean {
+    const array = this.arrayFor(renderField);
+    if (!array || array.invalid) {
+      return true;
+    }
+    const hasTerm = (value: unknown): boolean => !!(value as { OID?: unknown } | null)?.OID;
+    const anyRowMissing = (key: string): boolean =>
+      !!renderField.gridItemKeys?.some((k) => k.key === key) &&
+      array.controls.some((row) => !hasTerm(this.gridCellControl(row, key)?.value));
+
+    if (renderField.structuredKey === 'VersionItems') {
+      const versionedDictField = this.renderFields().find((rf) => rf.structuredKey === 'VersionedDictionaries');
+      if (versionedDictField) {
+        const versionedDictRows = (this.arrayFor(versionedDictField)?.value as Record<string, unknown>[] | undefined) ?? [];
+        if (!versionedDictRows.some((row) => hasTerm(row?.[versionedDictField.key]))) {
+          return true;
+        }
+      }
+      return anyRowMissing('Version');
+    }
+    if (renderField.structuredKey === 'BaseRate') {
+      return anyRowMissing('Facility');
+    }
+    return false;
+  }
+
   addGridRow(renderField: DictMaintRenderField): void {
+    if (this.cannotAddGridRow(renderField)) {
+      return;
+    }
     // Payer's own Base Rate: legacy's Facility lookup allows multi-select on the add row
     // (`AllowMultipleSelectInLookup`) and adds one row per facility picked.
     if (renderField.structuredKey === 'BaseRate') {
@@ -485,8 +598,8 @@ export class DynamicPanelComponent {
 
   /**
    * addBaseRateRows opens the Facility lookup in multi-select mode — same modal and options
-   * `cm-dictionarymultr` opens from its own add row — and appends one row per facility picked. Picking
-   * nothing still adds one blank row, so Add keeps working the way it does for every other grid.
+   * `cm-dictionarymultr` opens from its own add row — and appends one row per facility picked. Closing
+   * it without picking (Cancel, the X, Esc) adds nothing, and a click outside it doesn't close it.
    * Duplicates are allowed: one facility can carry several date ranges.
    */
   private addBaseRateRows(renderField: DictMaintRenderField): void {
@@ -496,24 +609,27 @@ export class DynamicPanelComponent {
       this.appendGridRow(renderField);
       return;
     }
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum[dictionaryKey],
-        selectionMode: 'multiple',
-        ignoreList: [],
-        searchSelectors: ['Code', 'Description'],
-        dictSearchBy: 'Description',
-        addlParams: {},
-        fieldLabelText: 'Facility',
-      },
-      'dictionary-lookup-modal',
-      false
-    );
+    const modalOptions = {
+      ...Utilities.getModalOptions<DictLookupComponent>(
+        {
+          dictionary: DictionaryEnum[dictionaryKey],
+          selectionMode: 'multiple',
+          ignoreList: [],
+          searchSelectors: ['Code', 'Description'],
+          dictSearchBy: 'Description',
+          addlParams: {},
+          fieldLabelText: 'Facility',
+        },
+        'dictionary-lookup-modal',
+        false
+      ),
+      ...STATIC_BACKDROP,
+    };
     const modalRef = this.modalService.show(DictLookupComponent, modalOptions);
     modalRef.onHide.pipe(take(1)).subscribe(() => {
+      // `selectedData` is only filled by the modal's own Done, so empty means it was dismissed.
       const picked = (modalRef.content?.selectedData ?? []) as DictTerm[];
       if (!picked.length) {
-        this.appendGridRow(renderField);
         return;
       }
       picked.forEach((facility) => this.appendGridRow(renderField, { Facility: facility }));
