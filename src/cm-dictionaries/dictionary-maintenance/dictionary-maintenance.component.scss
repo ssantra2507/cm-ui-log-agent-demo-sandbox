@@ -433,6 +433,11 @@ cm-form-header {
   .sympl-toggle-text.sympl-toggle-text-disabled {
     opacity: 1;
   }
+  /* Same for the switch itself: a disabled Active toggle keeps its full colour. */
+  .sympl-toggle.sympl-toggle-checked.sympl-toggle-disabled,
+  .sympl-toggle.sympl-toggle-checked.sympl-toggle-disabled .sympl-toggle-slider {
+    opacity: 1;
+  }
 }
 
 /* Paginator sits at the left edge of the card, under the first column, and stays put while the rows
