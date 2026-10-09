@@ -13,7 +13,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { take } from 'rxjs/operators';
@@ -206,9 +206,11 @@ export class RulesTabComponent
    * plain conditions (`false`), so unchecking re-seeds the same kind of empty block. */
   private readonly clearedTreeWasGroup = new WeakMap<FormGroup, boolean>();
 
-  /** Per rule: the (normalised) duplicate name the "already exists" popup was last raised for — see
-   * `onNameBlur`. Cleared once the row's name is no longer a duplicate. */
-  private readonly duplicateNameWarned = new WeakMap<FormGroup, string>();
+  /** `Name` controls whose duplicate error has been committed for display — see `revealDuplicateNames`.
+   * The validator is live, so without this the row being typed in showed "already exists" while its
+   * partner stayed clean until blur; holding it back until focus-out flags both rows at once, matching
+   * the Fields tab (`refreshDuplicateNames` on focus-out). */
+  private readonly revealedDuplicateNames = new WeakSet<AbstractControl>();
 
   /** A "Cannot Save Form" toast is already queued for this tick — see `blockOnInvalidRow`. */
   private problemsToastQueued = false;
@@ -646,6 +648,7 @@ export class RulesTabComponent
     }
     if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
       this.blockedRowErrors = true;
+      this.revealDuplicateNames();
       this.rulesArray?.at(this.selectedIndex)?.markAllAsTouched();
     }
     this.syncGridSelection();
@@ -907,6 +910,7 @@ export class RulesTabComponent
    * touched + a change-detection pass paints the row's inline Name/Apply-Rule errors. */
   public onBuilderBlocked(): void {
     this.blockedRowErrors = true;
+    this.revealDuplicateNames();
     this.selectedRule?.markAllAsTouched();
     this.detectChanges();
   }
@@ -1183,7 +1187,7 @@ export class RulesTabComponent
   }
 
   /** Revalidates all rule names on blur so that fixing a duplicate clears the error on both
-   * sides, and surfaces the popup when one is detected. */
+   * sides, and turns on the inline error surface when one is detected. */
   public onNameBlur(index: number): void {
     let anyChanged = false;
     (this.rulesArray?.controls ?? []).forEach((sibling) => {
@@ -1197,23 +1201,44 @@ export class RulesTabComponent
     if (anyChanged) {
       this.markRowsChanged();
     }
+    this.revealDuplicateNames();
     const row = this.rulesArray?.at(index) as FormGroup;
-    const nameControl = row?.get('Name');
-    if (nameControl?.hasError('duplicate')) {
+    // A duplicate name surfaces only as the inline error under the field — no popup.
+    if (row?.get('Name')?.hasError('duplicate')) {
       this.blockedRowErrors = true;
-      // Warn once per duplicate name the user enters, not on every blur: a refused row switch focuses this
-      // still-duplicate Name cell (`focusFirstInvalidField`), so without this the very next click anywhere
-      // re-raised the popup. The inline error under the field stays visible regardless.
-      const name = ((nameControl.value as string) ?? '').trim().toUpperCase();
-      if (row && this.duplicateNameWarned.get(row) !== name) {
-        this.duplicateNameWarned.set(row, name);
-        this.openMessage('Rule Name', `A rule named ${nameControl.value} already exists.`, MessageIcon.warning);
-      }
-    } else if (row) {
-      this.duplicateNameWarned.delete(row);
     }
     this.updateTabValidity();
     this.detectChanges();
+  }
+
+  /** Commits every current duplicate-name error for display (both rows of a pair) and re-arms any `Name`
+   * that is no longer a duplicate, so a later re-entry is again held back until focus-out. */
+  private revealDuplicateNames(): void {
+    (this.rulesArray?.controls ?? []).forEach((row) => {
+      const nameCtrl = (row as FormGroup).get('Name');
+      if (!nameCtrl) {
+        return;
+      }
+      if (nameCtrl.hasError('duplicate')) {
+        this.revealedDuplicateNames.add(nameCtrl);
+      } else {
+        this.revealedDuplicateNames.delete(nameCtrl);
+      }
+    });
+  }
+
+  /** A `Name` whose only error is a not-yet-committed duplicate — still being typed, not blurred. */
+  private isPendingDuplicate(field: AbstractControl): boolean {
+    const errors = Object.keys(field?.errors ?? {});
+    return errors.length === 1 && errors[0] === 'duplicate' && !this.revealedDuplicateNames.has(field);
+  }
+
+  public override hasError(field: AbstractControl): boolean {
+    return !this.isPendingDuplicate(field) && super.hasError(field);
+  }
+
+  public override validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return this.isPendingDuplicate(field) ? '' : super.validationError(field, fieldLabel);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -1266,6 +1291,7 @@ export class RulesTabComponent
    *   is the focus fallback, so a rule whose only error is on the grid row still gets focus. */
   private blockOnInvalidRow(index: number, fromRowClick: boolean = false): void {
     this.blockedRowErrors = true;
+    this.revealDuplicateNames();
     this.rulesArray?.at(index)?.markAllAsTouched();
     this.selectedIndex = index;
     if (!fromRowClick && !this.isRowReadOnly(index)) {
