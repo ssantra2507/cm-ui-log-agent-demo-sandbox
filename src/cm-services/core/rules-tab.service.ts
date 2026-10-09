@@ -926,28 +926,32 @@ export class RulesTabService {
    * that level too (`ChangeTreeNodeOperator`, `UserFormDefinition.vb:23360-23376`) and draws the And/Or
    * node above each leaf from the leaf's own value (`LoadIndivConditionIntoTree`, `:16060`). A leaf left
    * at its default "And" therefore shows as And in legacy even when the group is Or (AB#1772888).
-   * Group children keep their own value — for them it is their inner connective. */
+   * Group children keep their own value — for them it is their inner connective.
+   *
+   * The node's own connective is resolved once, with `||`, and used both for its own field and as what its
+   * children inherit — so a blank (`''`) can never go out on a group while its leaves go out as "And".
+   * Blank must not reach the wire: legacy reads anything other than "And" as Or (`:15915-15921`). */
   private toConditionDto(condition, parentLogicalOperator?: string): UserFormDefnRuleCondition {
     if (!condition) {
       return undefined;
     }
     const isGroup = condition?.Operator === RuleOperator.Group;
+    const ownLogicalOperator: string = condition?.LogicalOperator || LOGICAL_AND;
+    const logicalOperator = (!isGroup && parentLogicalOperator) || ownLogicalOperator;
     return {
       FieldID: condition?.FieldID || 0,
       FieldTerm: condition?.FieldTerm ?? undefined,
       FieldType: condition?.FieldType ?? undefined,
       Operator: condition?.Operator ?? undefined,
       IsValue: condition?.IsValue ?? undefined,
-      LogicalOperator: (!isGroup && parentLogicalOperator) || (condition?.LogicalOperator ?? LOGICAL_AND),
+      LogicalOperator: logicalOperator,
       GroupName: condition?.GroupName ?? '',
       ExpandNode: condition?.ExpandNode ?? undefined,
       Dictionary: condition?.Dictionary ?? undefined,
       ApplicationVariable: condition?.ApplicationVariable ?? undefined,
       SetItems: condition?.SetItems ?? undefined,
       Values: (condition?.Values ?? []).map((v) => this.toConditionValueDto(v)),
-      Conditions: (condition?.Conditions ?? []).map((c) =>
-        this.toConditionDto(c, condition?.LogicalOperator ?? LOGICAL_AND)
-      ),
+      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c, logicalOperator)),
     };
   }
 

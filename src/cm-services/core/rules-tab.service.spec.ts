@@ -2051,7 +2051,29 @@ describe('RulesTabService', () => {
       });
       arr.push(rule);
       const root = service.toRulesPayload(arr)[0].RootCondition!;
+      // Both sites resolve the blank the same way: the group's own field and what its leaf inherits.
+      expect(root.LogicalOperator).toBe(LOGICAL_AND);
       expect(root.Conditions![0].LogicalOperator).toBe(LOGICAL_AND);
+    });
+
+    it('should never send a blank connective on a nested group while its leaves go out as And', () => {
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({ Name: 'R' } as any);
+      spyOn(rule, 'getRawValue').and.returnValue({
+        Name: 'R',
+        EventType: RULE_EVENT_ON_LOAD_CHANGE,
+        Active: true,
+        ApplyAlways: false,
+        SystemRule: false,
+        RootCondition: { ...group('', LOGICAL_OR, [group('G', '', [leaf(1, LOGICAL_OR), leaf(2)])]) },
+        Actions: [{ Action: RuleAction.Warning, Message: 'msg' }],
+      });
+      arr.push(rule);
+      const nested = service.toRulesPayload(arr)[0].RootCondition!.Conditions![0];
+      // The nested group keeps its own (inner) connective — not the root's Or — and a blank one becomes
+      // And, the same value its leaves inherit.
+      expect(nested.LogicalOperator).toBe(LOGICAL_AND);
+      expect(nested.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
     });
 
     it('should send untouched leaves as Or after the group is toggled to Or on the form model', () => {
