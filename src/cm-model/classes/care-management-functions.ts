@@ -1944,7 +1944,6 @@ export class CareManagementFunctions {
       // Opens the User Fields Definition listing page in a pill instead of the selector modal
       // (same move as Focus Definition above). The Favorites rail has an explicit case for it.
       ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       // Combined Remote Data Entry Definition listing. Visibility comes from the grouped `RDED`
