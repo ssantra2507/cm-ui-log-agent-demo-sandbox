@@ -192,7 +192,10 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
   imports: [CommonModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDuplicateState> implements OnInit, OnChanges {
+export class SuspectDuplicateTabComponent
+  extends MidasTabComponent<SuspectDuplicateState>
+  implements OnInit, OnChanges
+{
   readonly testIds = SuspectDuplicateTestIds;
   readonly differsLegend = FIELD_DIFFERS_LEGEND;
 
@@ -325,9 +328,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   readonly selectedPatTPOOID = computed(() => Number(this.queue()?.SelectedPatTPOOID) || 0);
 
   /** The patient's candidate list, never null. */
-  readonly duplicates = computed<SuspectDuplicateSuspectedDuplicates[]>(
-    () => this.queue()?.SuspectedDuplicates ?? []
-  );
+  readonly duplicates = computed<SuspectDuplicateSuspectedDuplicates[]>(() => this.queue()?.SuspectedDuplicates ?? []);
 
   /** How many candidates the displayed patient has. */
   readonly duplicateCount = computed(() => this.duplicates().length);
@@ -418,9 +419,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   readonly patientName = computed(() => this.stripLeadingAsterisk(this.queue()?.SelectedPatName));
 
   /** The candidate's display name, same stripping. */
-  readonly duplicateName = computed(() =>
-    this.stripLeadingAsterisk(this.currentDuplicate()?.SuspectedDupPatName)
-  );
+  readonly duplicateName = computed(() => this.stripLeadingAsterisk(this.currentDuplicate()?.SuspectedDupPatName));
 
   /** Card captions, matching legacy's dynamic grid column captions (`:691`, `:748`). */
   /** `#-` rather than `#0` when nothing is loaded — the design's dashed-placeholder rule for an empty result. */
@@ -675,9 +674,12 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     }
     this.hasShownLockContentionModal = true;
 
-    this.openMessage(SUSPECT_DUPLICATE_LOCKED_TITLE, `${lockMessage} ${LOCK_CONTENTION_MODAL_SUFFIX}`, MessageIcon.warning, [
-      { text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-    ]);
+    this.openMessage(
+      SUSPECT_DUPLICATE_LOCKED_TITLE,
+      `${lockMessage} ${LOCK_CONTENTION_MODAL_SUFFIX}`,
+      MessageIcon.warning,
+      [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    );
   }
 
   /**
@@ -1052,11 +1054,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
           if (result?.Succeeded) {
             this.onProcessSucceeded(committedCount, closeOnSuccess);
           } else {
-            this.openMessage(
-              PROCESS_FAILED_TITLE,
-              result?.Message || PROCESS_FAILED_MESSAGE,
-              MessageIcon.error
-            );
+            this.openMessage(PROCESS_FAILED_TITLE, result?.Message || PROCESS_FAILED_MESSAGE, MessageIcon.error);
           }
 
           this.cd?.detectChanges();
@@ -1079,11 +1077,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     this.emitState();
 
     // CF-004 — a completed irreversible write always says so.
-    this.toastService.genericToast(
-      PROCESS_SUCCEEDED_HEADER,
-      processSucceededMessage(committedCount),
-      'success'
-    );
+    this.toastService.genericToast(PROCESS_SUCCEEDED_HEADER, processSucceededMessage(committedCount), 'success');
 
     if (closeOnSuccess) {
       this.processedSuccessfully.emit();
@@ -1136,9 +1130,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       .subscribe({
         next: (payload) => {
           const patientOID =
-            side === 'patient'
-              ? Number(payload?.SelectedPatMPTOID) || 0
-              : Number(payload?.SuspectedDupPatMPTOID) || 0;
+            side === 'patient' ? Number(payload?.SelectedPatMPTOID) || 0 : Number(payload?.SuspectedDupPatMPTOID) || 0;
 
           if (!(patientOID > 0)) {
             this.openMessage(SUSPECT_DUPLICATE_TITLE, VIEW_UNRESOLVED_MESSAGE, MessageIcon.error);
@@ -1290,7 +1282,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
-    accessLog.EntryLog = false;
+    accessLog.EntryLog = true;
     accessLog.OID = this.accessLogID;
 
     if (accessLog.Action === null) {
@@ -1298,8 +1290,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     }
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) =>
-        console.error(`Error adding Modify access log after processing ${committedCount} requests`, err),
+      error: (err) => console.error(`Error adding Modify access log after processing ${committedCount} requests`, err),
     });
   }
 
