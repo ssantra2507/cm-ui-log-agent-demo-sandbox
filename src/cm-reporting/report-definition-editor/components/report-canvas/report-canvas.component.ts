@@ -115,6 +115,7 @@ export const ReportCanvasTestIds = {
   totalTypeMenu: 'rde-canvas-total-type-menu',
   excelDataType: 'rde-canvas-excel-data-type',
   excelDataTypeMenu: 'rde-canvas-excel-data-type-menu',
+  centerOnPage: 'rde-canvas-center-on-page',
 } as const;
 
 /** Drag state — native mouse events (the §0 decision), never HTML5 drag-and-drop. */
@@ -226,6 +227,14 @@ export class ReportCanvasComponent {
   readonly pageWidthPx = computed(() => inchesToPx(pageWidthInches(this.report())));
   readonly marginLeftPx = computed(() => inchesToPx(this.report()?.MarginLeft ?? 0.25));
   readonly marginRightPx = computed(() => this.pageWidthPx() - inchesToPx(this.report()?.MarginRight ?? 0.25));
+  /** Effective left margin for tabular columns: respects the first column's X when explicitly set
+   * beyond the default margin (e.g., after Center Field on Page). This allows users to visually
+   * center a column by shifting the whole flex row. */
+  readonly tabularColumnsMarginLeftPx = computed(() => {
+    const firstX = this.columns()[0]?.label?.X ?? 0;
+    const defaultMargin = this.report()?.MarginLeft ?? 0.25;
+    return inchesToPx(Math.max(defaultMargin, firstX));
+  });
   readonly columnGapPx = computed(() => horizontalPaddingToInches(this.report()?.HorizontalFieldPadding ?? 1) * CSS_PX_PER_INCH);
   readonly bandHeightPx = computed(() => {
     const bottom = Math.max(0, ...this.bandItems().map((i) => inchesToPx(i.Y ?? 0) + cardHeightPx(i)));
@@ -572,6 +581,65 @@ export class ReportCanvasComponent {
 
   isAligned(code: string): boolean {
     return toAlignment(this.selected()?.Justification) === toAlignment(code);
+  }
+
+  // ---- Center Field on Page (legacy `tbtnCenterAcrossPage` / `CenterAcrossPage`, `ReporTrack.vb:5168-5181`)
+  //
+  // Horizontally centers the selected field on the page: X = (pageWidth / 2) - (fieldWidth / 2).
+  // Also sets Justification to Center so the text inside the field is centered too.
+  // Works on free-form bands (Page Header/Footer, Grand Total, Group bands) AND tabular Details:
+  // for tabular, the first column's X value is used as the columns container's margin-left,
+  // visually shifting the whole column set to the centered position.
+
+  /** Center Field on Page is always available when an item is selected. */
+  readonly canCenterFieldOnPage = computed(() => {
+    return !!this.selected();
+  });
+
+  /** Returns true when the selected field is currently centered on the page.
+   * Used to show the pressed/highlighted state on the Center Field on Page button. */
+  readonly isCenteredOnPage = computed(() => {
+    const item = this.selected();
+    if (!item) {
+      return false;
+    }
+    const pageWidth = pageWidthInches(this.report());
+    const fieldWidth = item.Width ?? 0;
+    const expectedCenterX = Math.max(0, pageWidth / 2 - fieldWidth / 2);
+    // Compare the item's X with the expected center (small tolerance for floating-point values).
+    const currentX = item.X ?? 0;
+    const isXCentered = Math.abs(currentX - expectedCenterX) < 0.01;
+    // Also require Center justification (both conditions together make it a "center on page" state).
+    // toAlignment returns 'left' | 'center' | 'right' (CSS-ready); Justification.Center is 'C' (storage code).
+    const isJustifyCentered = toAlignment(item.Justification) === 'center';
+    return isXCentered && isJustifyCentered;
+  });
+
+  /** Centers the selected field horizontally on the page (legacy CenterAcrossPage behavior).
+   * For tabular Details columns, we center both the label AND its associated data item. */
+  centerFieldOnPage(): void {
+    const item = this.selected();
+    if (!item || this.readOnly() || !this.canCenterFieldOnPage()) {
+      return;
+    }
+    const pageWidth = pageWidthInches(this.report());
+    const fieldWidth = item.Width ?? 0;
+    const centeredX = pageWidth / 2 - fieldWidth / 2;
+    const newX = Math.max(0, centeredX);
+
+    let next = updateItem(this.report(), item.OID, { X: newX, Justification: Justification.Center });
+
+    // For tabular Details, also update the associated data/label pair so both center together.
+    // The grid layout (adjustTabularDetails) sorts by X and would re-arrange — bypassing it here
+    // by applying the update directly to the report.
+    if (this.isTabular()) {
+      const associatedOid = item.AssociatedReportItemOID
+        ?? next.ReportItems?.find((i) => i.AssociatedReportItemOID === item.OID)?.OID;
+      if (associatedOid) {
+        next = updateItem(next, associatedOid, { X: newX, Justification: Justification.Center });
+      }
+    }
+    this.emit(next);
   }
 
   /** Word wrap (`WordWrap = true`) or Truncate (`false`) — two explicit buttons, as in the prototype. */

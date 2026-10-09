@@ -119,7 +119,7 @@ class="compact-icon-button fullscreen-toggle"
               </span>
 
               @if (isTabular()) {
-                <div class="columns d-flex" [style.margin-left.px]="marginLeftPx()" [style.gap.px]="columnGapPx()">
+                <div class="columns d-flex" [style.margin-left.px]="tabularColumnsMarginLeftPx()" [style.gap.px]="columnGapPx()">
                   @for (column of columns(); track column.label.OID; let i = $index) {
                     @if (insertIndex() === i) {
                       <span class="insert-line" aria-hidden="true"></span>
@@ -263,6 +263,20 @@ class="compact-icon-button"
         [attr.data-testid]="align.testId"
         [attr.disabled]="readOnly() ? '' : null"
         (click)="setAlignment(align.code)"
+      ></sympl-icon-button>
+    }
+    @if (canCenterFieldOnPage()) {
+      <sympl-icon-button
+        class="compact-icon-button"
+        icon="si-align-horizontal-distribute-center"
+        size="sm"
+        aria-label="Center Field on Page"
+        title="Center Field on Page"
+        [class.pressed]="isCenteredOnPage()"
+        [attr.aria-pressed]="isCenteredOnPage()"
+        [attr.data-testid]="testIds.centerOnPage"
+        [attr.disabled]="readOnly() ? '' : null"
+        (click)="centerFieldOnPage()"
       ></sympl-icon-button>
     }
     <span class="toolbar-divider" aria-hidden="true"></span>
