@@ -21,6 +21,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   FocusCriteriaDefn,
   MidasFunctions,
+  AccessLog,
   AccessLogAction,
   AccessLogApplication,
   FocusDefnCriteriaOrigin,
@@ -258,6 +259,8 @@ export class FormDefinitionComponent
    * response, so it cannot gate a second call made while the first is still in flight.
    */
   private accessLogRequested: boolean = false;
+  /** True once the Access row's exit log has been posted - see `closeAccessLog`. */
+  private accessExitPosted: boolean = false;
   /** The open `Preview` modal, so a second click cannot stack a second one. */
   private previewRef: BsModalRef;
   /**
@@ -1124,13 +1127,10 @@ export class FormDefinitionComponent
       // front buys it the whole save round-trip as a head start, which is the same remedy the base class
       // documents on `logAccessOnSave` (modulecomponent.ts:1314, AB#1731676/AB#1733989).
       //
-      // `postAsNewEntry` (the sixth argument) is what makes this an audit row of its OWN rather than an
-      // exit log closing the page's load-time Access row. Without it `setAccessLogAction` stamps this
-      // page's `AccessLogID` onto the row with `EntryLog=false` (accesslog.service.ts:89-113), and Cache
-      // then rewrites the entry row's associated-log pointer instead of appending
-      // (`src/mac/mmAccessLog.MAC:139-140`) - so a second save overwrote the first and only the last one
-      // stayed visible in the audit report. The matrix requires one row per save
-      // (`target-repo-standards.md` §3: "Save -> Save -> Save & Close" = Access, Modify, Modify, Modify).
+      // `logSaveAccess` posts an audit row of this save's OWN (plus the exit that closes it) rather than
+      // an exit log closing the page's load-time Access row - see its note. The matrix requires one row
+      // per save (`target-repo-standards.md` §3: "Save -> Save -> Save & Close" = Access, Modify, Modify,
+      // Modify).
       //
       // This is the only post on this path, for both a new and an existing definition. It used to be
       // followed by a second, hand-built Create post in the response handler carrying the real OID; that
@@ -1139,8 +1139,7 @@ export class FormDefinitionComponent
       // subscript and uses to rewrite piece 15 of an unrelated audit row. Nothing is lost by dropping it:
       // `AccessLog.OID` is only the associated-log back-pointer and is inert on an entry row
       // (`mmAccessLog.MAC:118-119`), so a Focus Definition row is identified by `FocusName`, not by OID.
-      const action = this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify;
-      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData, undefined, true);
+      this.logSaveAccess();
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
@@ -1320,9 +1319,9 @@ export class FormDefinitionComponent
       this.theData.OID = this.saveAnCancelStatus ? response?.OID : Number(response);
     }
     if (this.saveAnCancelStatus) {
-      // Save & Continue only. One audit row per save, posted with `postAsNewEntry` (the sixth argument)
-      // so it appends instead of closing the loop on the page's load-time Access row - see the longer
-      // note on the same call in `saveDefinition`. This branch keeps the component alive, so unlike
+      // Save & Continue only. One audit row per save, appended rather than closing the loop on the
+      // page's load-time Access row - see `logSaveAccess` and the note on the same call in
+      // `saveDefinition`. This branch keeps the component alive, so unlike
       // Save & Close there is no navigation for the POST to race and it is posted here, after the save
       // is known to have succeeded.
       //
@@ -1332,11 +1331,8 @@ export class FormDefinitionComponent
       //
       // Replaces a hand-built post that set `EntryLog=false` with `OID` = the definition's OID. That
       // reached Cache as an `^MPLOG` subscript and rewrote piece 15 of an unrelated audit row
-      // (`src/mac/mmAccessLog.MAC:139-140`). `accessLogAdd` also already sets `FocusName`,
-      // `FunctionCode` and `Application` (modulecomponent.ts:1229-1233), so the manual copies of those
-      // went with it rather than being left to drift.
-      const action = this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify;
-      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData, undefined, true);
+      // (`src/mac/mmAccessLog.MAC:139-140`).
+      this.logSaveAccess();
       this.formDefinitionService.formNameRef = this.name;
       this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();
@@ -1989,6 +1985,95 @@ export class FormDefinitionComponent
     super.ngOnDestroy();
   }
 
+  /**
+   * Closes the page's Access entry row so the Access Log Report shows its Date/Time Out. Cache stamps
+   * Date/Time Out only on an exit row (`EntryLog` false, `OID` = the entry row's `^MPLOG` id) and links it
+   * from the entry row (`src/mac/mmAccessLog.MAC:112-117, 139-140`); the report lists entry rows only and
+   * reads Date/Time Out, Data Saved and Action off that linked exit (`MPR63P1.MAC:114-138`). Legacy posts
+   * this exit from `ModuleBaseForm`'s FormClose (`FormFunctions/ModuleBaseForm.vb:2205-2216`). The base
+   * class's close goes through `Cancel`, which `setAccessLogAction` turns into a null Action that
+   * `accessLogAdd` then drops, so on its own nothing closed the row.
+   *
+   * Posted on every real close - Close, closing the pill, Save & Close and Delete all reach `cleanupPage`
+   * first - whatever was saved in between: each save logs and closes a row of its own (`logSaveAccess`),
+   * so `AccessLogSaved` is no reason to skip it. Once only, and not on a pill switch (`pageCleanup`
+   * false): the pill comes back with `AccessLogID` restored and closes later, and a second exit against
+   * the same entry row would re-point it and leave the first exit listed in the report as a stray row.
+   *
+   * Posted straight to `addAuditLog` rather than on `subSink`: this runs inside `ngOnDestroy`, which calls
+   * `subSink.unsubscribe()` immediately afterwards and would cancel it (AB#1731676/AB#1733989). Action
+   * Access and Data Saved No, because the report reads both off this row; `FocusName` is the live name, as
+   * on legacy's exit log.
+   */
+  public override closeAccessLog(fromCloseEvent?: boolean): void {
+    super.closeAccessLog(fromCloseEvent);
+    if (
+      !this.pageCleanup ||
+      this.accessExitPosted ||
+      !this.AccessLogID ||
+      !this.authenticationService?.isUserLoggedIn()
+    ) {
+      return;
+    }
+    this.accessExitPosted = true;
+    this.accesslogService
+      .addAuditLog({
+        ...this.accessLog,
+        Action: AccessLogAction.Access,
+        DataSaved: false,
+        EntryLog: false,
+        OID: this.AccessLogID,
+        FunctionCode: this.functionCode,
+        FocusName: this.name || this.theData?.Name,
+        Application: AccessLogApplication.Web,
+      })
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+  }
+
+  /**
+   * The Create/Modify audit row for one save, and the exit log that closes it. Without the exit the report
+   * shows the row with a blank Date/Time Out (see `closeAccessLog` for how the report pairs them).
+   *
+   * Its own entry row (`EntryLog` true), not an exit closing the page's Access row: an exit against
+   * `AccessLogID` re-points that entry row each time, so a second save overwrote the first and only the
+   * last one stayed visible in the report (`src/mac/mmAccessLog.MAC:139-140`). The exit needs the new
+   * row's `^MPLOG` id, which `accessLogAdd` does not hand back, so both are posted here; the fields are
+   * the ones `accessLogAdd` sets for this form. Data Saved Yes on both, so the report shows Create or
+   * Modify (`MPR63P1.MAC:137-138`).
+   *
+   * Posted straight to `addAuditLog` rather than on `subSink`: Save & Close navigates away as soon as the
+   * save returns, and `ngOnDestroy`'s `subSink.unsubscribe()` would cancel either post mid-flight
+   * (AB#1731676/AB#1733989). `AccessLog.OID` is inert on an entry row (`mmAccessLog.MAC:118-119`) and
+   * carries the definition's OID only for reference; on the exit it is the entry row's id. `EncounterOID`
+   * takes the definition's OID, as `accessLogAdd`'s fallback does for a record with no encounter.
+   */
+  private logSaveAccess(): void {
+    if (!this.authenticationService?.isUserLoggedIn()) {
+      return;
+    }
+    const entryLog: AccessLog = {
+      ...this.accessLog,
+      Action: this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify,
+      EntryLog: true,
+      DataSaved: true,
+      OID: this.theData?.OID ?? null,
+      EncounterOID: this.theData?.OID,
+      FunctionCode: this.functionCode,
+      FocusName: this.theData?.Name,
+      Application: AccessLogApplication.Web,
+    };
+    this.accesslogService
+      .addAuditLog(entryLog)
+      .pipe(
+        switchMap((entryLogID: number) =>
+          entryLogID > 0
+            ? this.accesslogService.addAuditLog({ ...entryLog, EntryLog: false, OID: entryLogID })
+            : EMPTY
+        )
+      )
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+  }
+
   /** Shows/hides the `Settings` popover through the web component's own API. */
   public toggleSettingsPopup(): void {
     const panel = this.settingsPanel;
@@ -2319,6 +2404,7 @@ export class FormDefinitionComponent
               this.patientOID = storedData?.patientOID ?? this.patientOID;
               this.episodeOID = storedData?.episodeOID ?? this.episodeOID;
               this.AccessLogID = storedData?.accessLogID;
+              this.accessExitPosted = !!storedData?.accessExitPosted;
               this.formOID = storedData?.formOID ?? this.formOID;
               this.isDirty = storedData?.isDirty;
               this.isDataLoaded = true;
@@ -2406,6 +2492,7 @@ export class FormDefinitionComponent
       this.patientOID = storedData?.patientOID;
       this.episodeOID = storedData?.episodeOID;
       this.AccessLogID = storedData?.accessLogID;
+      this.accessExitPosted = !!storedData?.accessExitPosted;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
       this.isDataLoaded = true;
@@ -2885,6 +2972,7 @@ export class FormDefinitionComponent
       formOID: this.formOID,
       formName: this.name,
       accessLogID: this.AccessLogID,
+      accessExitPosted: this.accessExitPosted,
       isDirty: this.theForm.dirty,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
@@ -3264,9 +3352,8 @@ export class FormDefinitionComponent
    * `EntryLog: true` is a **deliberate divergence** from legacy, which posts this as an exit log against
    * `AccessLogID`. A new standalone row is required instead: an exit log rewrites the entry row's
    * associated-log pointer (`mmAccessLog.MAC:139-140`), which is the same mechanism that made repeat
-   * saves invisible in the audit report. Consequence, accepted: the load-time Access row keeps its
-   * `Date/Time In` and gets no `Date/Time Out` — closing it is the separate, app-wide Cancel-exit-row
-   * change in `ModuleComponent.leavePage`, not this form's business.
+   * saves invisible in the audit report. The load-time Access row is still closed, separately, by
+   * `closeAccessLog` when `closePill` tears the page down.
    *
    * `OID` is inert on an entry row (Cache writes piece 15 empty and skips the pointer update,
    * `mmAccessLog.MAC:118-119`); it carries the deleted definition's OID only for symmetry with
@@ -3330,6 +3417,7 @@ export class FormDefinitionComponent
       formOID: this.formOID,
       formName: this.theForm?.getRawValue()?.name ? this.theForm?.getRawValue()?.name : this.name,
       accessLogID: this.AccessLogID,
+      accessExitPosted: this.accessExitPosted,
       isDirty: this.theForm.dirty,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,

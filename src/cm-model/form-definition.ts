@@ -45,6 +45,9 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
    * returns an empty list (500 in the typeahead branch). */
   workId?: number;
+  /** Whether the pill's Access entry log (`accessLogID`) already has its exit log, so a restored pill
+   * does not post a second one. See `FormDefinitionComponent.closeAccessLog`. */
+  accessExitPosted?: boolean;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;
