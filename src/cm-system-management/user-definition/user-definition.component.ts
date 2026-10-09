@@ -483,7 +483,12 @@ export class UserDefinitionComponent
           '',
           isRole
             ? [Validators.required, cv.noCommaValidator(), cv.noInvalidCacheCharacters(), Validators.maxLength(80)]
-            : [Validators.required, cv.nameValidator(), cv.noInvalidCacheCharacters(), Validators.maxLength(80)],
+            : [
+                Validators.required,
+                cv.nameFirstLastValidator(),
+                cv.noInvalidCacheCharacters(),
+                Validators.maxLength(80),
+              ],
         ],
         // UserID: required + no invalid chars + unique (async). The uniqueness check debounces and excludes
         // the current record's OID, matching legacy's base-class duplicate check but surfaced inline rather
