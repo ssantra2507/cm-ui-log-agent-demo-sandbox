@@ -494,6 +494,21 @@ export class RulesTabComponent
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
+  /** Whether the rule at `other` shares the selected rule's (non-blank) name. A duplicate name is an error
+   * on *both* rows, so either may be renamed to fix it — the blocked-row guards (`onRowClick`,
+   * `refuseWhileOtherRuleBlocked`) let the user move onto the partner row instead of pinning them to the
+   * most recently added one. Compared by value, matching `addDuplicateNameValidator`, so it holds even
+   * before the partner's own validator has re-run. */
+  private isDuplicateNamePartner(selected: number, other: number): boolean {
+    if (selected < 0 || other < 0 || selected === other) {
+      return false;
+    }
+    const nameAt = (i: number): string =>
+      (((this.rulesArray?.at(i) as FormGroup)?.get('Name')?.value as string) ?? '').trim().toUpperCase();
+    const name = nameAt(selected);
+    return !!name && name === nameAt(other);
+  }
+
   /** CF-021: `Delete` is the escape hatch — never disabled for an invalid row, only for a genuinely
    * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
    * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
@@ -546,7 +561,11 @@ export class RulesTabComponent
     if (index < 0 || index === this.selectedIndex) {
       return;
     }
-    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+    if (
+      this.selectedIndex >= 0 &&
+      this.isRuleBlocked(this.selectedIndex) &&
+      !this.isDuplicateNamePartner(this.selectedIndex, index)
+    ) {
       // DevExtreme has already moved its own highlight to the clicked row before this handler runs, and
       // `[selectedRowKeys]` won't re-push because `selectedKeys()` never changed — so put the highlight
       // back on the invalid rule explicitly, or the grid and the builder show different rules (AB#1765473).
@@ -903,7 +922,12 @@ export class RulesTabComponent
    *
    * @returns `true` when the action was refused and the caller must not apply it. */
   private refuseWhileOtherRuleBlocked(index: number): boolean {
-    if (this.selectedIndex < 0 || index === this.selectedIndex || !this.isRuleBlocked(this.selectedIndex)) {
+    if (
+      this.selectedIndex < 0 ||
+      index === this.selectedIndex ||
+      !this.isRuleBlocked(this.selectedIndex) ||
+      this.isDuplicateNamePartner(this.selectedIndex, index)
+    ) {
       return false;
     }
     // Interacting with a cell can also move DevExtreme's own highlight; put it back on the invalid rule.

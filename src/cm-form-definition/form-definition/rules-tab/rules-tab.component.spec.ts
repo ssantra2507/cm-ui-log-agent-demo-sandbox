@@ -625,6 +625,35 @@ describe('RulesTabComponent', () => {
       expect(component.selectedIndex).toBe(1);
       expect(component.builderMode).toBe('view');
     });
+
+    // Verifies either row of a duplicate-name pair can be opened for renaming, not only the newer one.
+    it('should allow moving from a duplicate-named rule onto its duplicate partner', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const added = makeRuleGroup({ Name: ' dup ' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, added]);
+      component.selectedIndex = 1;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: original });
+      expect(blockSpy).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    // Verifies the exemption is limited to the partner — a third, unrelated rule is still refused.
+    it('should still refuse moving from a duplicate-named rule onto an unrelated rule', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const other = makeRuleGroup({ Name: 'Other' });
+      const added = makeRuleGroup({ Name: 'Dup' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, other, added]);
+      component.selectedIndex = 2;
+      component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: other });
+      expect(blockSpy).toHaveBeenCalledWith(2, true);
+      expect(component.selectedIndex).toBe(2);
+    });
   });
 
   // =========================================================================
