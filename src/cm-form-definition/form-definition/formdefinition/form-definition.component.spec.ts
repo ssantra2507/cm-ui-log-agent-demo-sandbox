@@ -2400,6 +2400,26 @@ describe('FormDefinitionComponent', () => {
 
         expect(addAuditLog).toHaveBeenCalledTimes(1);
       });
+
+      /**
+       * Save & Close can navigate away before the entry row's id comes back. The chain is held by no
+       * `subSink`, so the teardown's `subSink.unsubscribe()` leaves it running and the exit still goes out.
+       */
+      it('still posts the exit when the entry id arrives after the page is torn down', () => {
+        component.formOID = 1;
+        const entryResponse = new Subject<number>();
+        addAuditLog.and.returnValues(entryResponse as any, of(556) as any);
+        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+
+        component.saveDefinition();
+        component['subSink'].unsubscribe();
+        entryResponse.next(555);
+        entryResponse.complete();
+
+        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(secondPost().EntryLog).toBe(false);
+        expect(secondPost().OID).toBe(555);
+      });
     });
 
     // ── Save & Continue (saveAndContinueMessage) ─────────────────────────────────────────────
