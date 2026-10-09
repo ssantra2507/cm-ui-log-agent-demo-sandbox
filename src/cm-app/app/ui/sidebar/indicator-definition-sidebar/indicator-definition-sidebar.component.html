@@ -37,8 +37,8 @@
 
         @if (s.showReferenceDate) {
           <div class="idsb-section">
-            <span class="idsb-section-heading" [class.required]="s.referenceDateRequired">Reference</span>
-            <label class="idsb-label">Reference date</label>
+            <span class="idsb-section-heading">Reference</span>
+            <label class="idsb-label" [class.required]="s.referenceDateRequired">Reference date</label>
             <div class="form-icon-wrapper">
               <cm-dictionary
                 formControlName="ReferenceDateVar"
