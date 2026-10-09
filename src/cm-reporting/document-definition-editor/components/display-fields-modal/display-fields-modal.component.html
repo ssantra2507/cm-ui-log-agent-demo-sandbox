@@ -31,14 +31,14 @@
 
     <ul class="field-list" role="list">
       @for (row of rows(); track row.mergeName; let i = $index) {
-        <li class="field-row">
+        <li class="field-row d-flex align-items-center">
           <sympl-check-box
-            [label]="row.field.DisplayName"
             [value]="isSelected(row)"
             [disabled]="readOnly || (atMax() && !isSelected(row))"
             [attr.data-testid]="testIds.field + '-' + i"
             (symplvalue)="onToggle(row, $event)"
           ></sympl-check-box>
+          <span class="field-label" (click)="onLabelClick(row)">{{ row.field.DisplayName }}</span>
         </li>
       }
     </ul>

@@ -44,5 +44,16 @@
 
   .field-row {
     padding: 0.25rem 0;
+    gap: 0.5rem;
   }
+
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-strong);
+    cursor: pointer;
+  }
+}
+
+// Base .modal-content forces min-height: 490px (cm-core/styles/modal.scss:73), leaving a gap under OK/Cancel.
+::ng-deep .dde-display-fields-dialog .modal-content {
+  min-height: unset;
 }

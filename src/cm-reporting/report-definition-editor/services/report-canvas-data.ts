@@ -388,6 +388,9 @@ const newSectionItem = (sectionName: FixedSectionName): ReporTrackReportItem => 
   Justification: Justification.Left,
   ExcelDataType: ExcelDataType.General,
   SpecialFormatCode: '',
+  // Legacy `ReportItem.vb:91` default; legacy's GetFont throws on a 0 size (`ServerCall.vb:1388`).
+  Font: 'Courier New',
+  FontSize: 10,
   FontColor: ARGB_BLACK,
   FontStyle: FontStyleFlag.Regular,
   OrderBy: OrderType.None,

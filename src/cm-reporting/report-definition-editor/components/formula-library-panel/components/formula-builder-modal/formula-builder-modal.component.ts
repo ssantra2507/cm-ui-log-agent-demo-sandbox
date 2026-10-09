@@ -263,7 +263,7 @@ export class FormulaBuilderModalComponent implements OnInit, OnDestroy {
       TraversalAttributeModalComponent,
       Utilities.getModalOptions<TraversalAttributeModalComponent>(
         { sourceName: selection.source.DisplayName ?? '', baseField: selection.field },
-        'rde-traversal-dialog'
+        'modal-dialog-centered rde-traversal-dialog'
       )
     );
     ref.content?.confirmed
