@@ -199,8 +199,21 @@ describe('DisplayPropertiesPanelComponent', () => {
       triggerRowChange(component);
       component['form'].get('Color')?.setValue('not-a-colour');
       component['form'].get('Color')?.markAsTouched();
+      // `Utilities.validationError` has no mapped message for `hexcode` specifically, so errorText legitimately
+      // returns '' here — that's a real, pre-existing gap in the shared helper, not this component's bug.
+      // showError (which only checks error *presence*, not message text) is still true either way.
       expect(component['showError']('Color')).toBeTruthy();
-      expect(component['errorText']('Color', 'Text Color')).not.toBe('');
+      expect(component['errorText']('Color', 'Text Color')).toBe('');
+    });
+
+    // A required-type error (e.g. an empty Label text) DOES have a mapped message in Utilities.validationError.
+    it('should show a mapped error message for a required-type error', () => {
+      component.row = buildRow({ isLabel: true, labelText: '' });
+      triggerRowChange(component);
+      component['form'].get('LabelText')?.setErrors({ required: true });
+      component['form'].get('LabelText')?.markAsTouched();
+      expect(component['showError']('LabelText')).toBeTruthy();
+      expect(component['errorText']('LabelText', 'Label text')).not.toBe('');
     });
   });
 

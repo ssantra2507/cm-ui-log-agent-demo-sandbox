@@ -7,6 +7,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
@@ -60,7 +61,17 @@ describe('IndicatorProfileDefinitionComponent', () => {
   };
 
   const patientServiceMock = { clearPatient: jasmine.createSpy('clearPatient') };
-  const spinnerServiceMock = { show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
+  const spinnerServiceMock = {
+    show: jasmine.createSpy('show'),
+    hide: jasmine.createSpy('hide'),
+    // The real `<ngx-spinner>` in the template calls this itself on ngOnInit — its instance is created as part
+    // of initial view creation, independent of fixture.detectChanges(), so this must be mocked even though no
+    // test here interacts with the spinner's own subscription.
+    // ngx-spinner's own NgxSpinnerComponent.initObservable() reads `spinner.show` directly off whatever this
+    // emits (Object.assign(this.spinner, spinner); if (spinner.show) {...}) — a null emission throws
+    // "Cannot read properties of null (reading 'show')" during the component's own lifecycle, not a null-safe read.
+    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({ show: false })),
+  };
   const toastServiceMock = { genericToast: jasmine.createSpy('genericToast') };
 
   const profileServiceMock = {
@@ -85,6 +96,9 @@ describe('IndicatorProfileDefinitionComponent', () => {
   beforeEach(async () => {
     pillCloseEvent = new Subject();
     lastSavedProfileOID$ = new BehaviorSubject<number>(0);
+    // Fresh every test: a module-scoped Subject would let a `.next()` in test N re-fire a subscription a
+    // stale component instance from an EARLIER test never tore down, corrupting later, unrelated tests.
+    modalServiceMock.onHide = new Subject<void>();
 
     [
       openItemsServiceMock.getItemList,
@@ -134,6 +148,10 @@ describe('IndicatorProfileDefinitionComponent', () => {
         { provide: ToastNotificationService, useValue: toastServiceMock },
         { provide: IndicatorProfileDefnService, useValue: profileServiceMock },
         { provide: AccessLogService, useValue: accessLogServiceMock },
+        // `cm-form-header` (used in the landing template) injects HelpService itself — its instance is created
+        // as part of initial view creation, independent of fixture.detectChanges(), so a provider is required
+        // even though no test here calls a help-related method directly.
+        { provide: HelpService, useValue: {} },
       ],
     }).compileComponents();
 

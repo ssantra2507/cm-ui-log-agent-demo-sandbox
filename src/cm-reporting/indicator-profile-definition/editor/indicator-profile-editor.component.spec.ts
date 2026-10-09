@@ -22,6 +22,8 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
 import { IndicatorProfileEditorComponent } from './indicator-profile-editor.component';
 
@@ -56,7 +58,9 @@ describe('IndicatorProfileEditorComponent', () => {
   const patientServiceMock = { clearPatient: jasmine.createSpy('clearPatient') };
   const toastrMock = {};
   const modalServiceMock = {
-    show: jasmine.createSpy('show').and.returnValue({ content: {} }),
+    // The real `saveWarningRef?.hide()` cleanup call in ModuleComponent's ngOnDestroy needs a `hide` method
+    // on whatever `show()` returns — it isn't a BsModalRef, just this spy's own stand-in for one.
+    show: jasmine.createSpy('show').and.returnValue({ content: {}, hide: jasmine.createSpy('hide') }),
     onHide: new Subject<void>(),
     getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0),
   };
@@ -70,6 +74,13 @@ describe('IndicatorProfileEditorComponent', () => {
     setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
     accessArray: [] as number[],
     pillCloseEvent: new Subject<{ id: number; closeDirtyForm?: boolean }>(),
+    // OpenComponent's real getReturnRoute()/GetLastAccessedRoute() call these. getReturnRoute is spied per-test
+    // below, but a subscription registered during one test (e.g. showBlockingMessage's onClose) can still fire
+    // its real, unspied body later (Jasmine restores spies between tests) — these must exist regardless so that
+    // path never throws, even though no test here asserts on its return value.
+    getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(0),
+    getItemProp: jasmine.createSpy('getItemProp').and.returnValue('/home'),
+    getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(0),
   };
   const lockingServiceMock = {};
   const coreServiceMock = {
@@ -82,7 +93,17 @@ describe('IndicatorProfileEditorComponent', () => {
   const fieldRulesServiceMock = { showRules$: of(false) };
   const loaderServiceMock = { isLoading: of(false) };
   const rulesServiceMock = { getInterQualValue: jasmine.createSpy('getInterQualValue').and.returnValue(null) };
-  const spinnerServiceMock = { show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
+  const spinnerServiceMock = {
+    show: jasmine.createSpy('show'),
+    hide: jasmine.createSpy('hide'),
+    // The real `<ngx-spinner>` in the template calls this itself on ngOnInit — its instance is created as part
+    // of initial view creation, independent of fixture.detectChanges(), so this must be mocked even though no
+    // test here interacts with the spinner's own subscription.
+    // ngx-spinner's own NgxSpinnerComponent.initObservable() reads `spinner.show` directly off whatever this
+    // emits (Object.assign(this.spinner, spinner); if (spinner.show) {...}) — a null emission throws
+    // "Cannot read properties of null (reading 'show')" during the component's own lifecycle, not a null-safe read.
+    getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({ show: false })),
+  };
   const helpServiceMock = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
   const toastServiceMock = { genericToast: jasmine.createSpy('genericToast') };
   const sidebarCommentServiceMock = {
@@ -151,7 +172,7 @@ describe('IndicatorProfileEditorComponent', () => {
     ].forEach((spy) => spy.calls.reset());
 
     paramMapGet.and.returnValue(null);
-    modalServiceMock.show.and.returnValue({ content: {} });
+    modalServiceMock.show.and.returnValue({ content: {}, hide: jasmine.createSpy('hide') });
     modalServiceMock.getModalsCount.and.returnValue(0);
     openItemsServiceMock.getItemIndexByProp.and.returnValue(-1);
     coreServiceMock.getSecureComment.and.returnValue(of({ Secured: false }));
@@ -162,6 +183,14 @@ describe('IndicatorProfileEditorComponent', () => {
     profileServiceMock.delete.and.returnValue(of(true));
     profileServiceMock.releaseLock.and.returnValue(of(true));
     profileServiceMock.deletedIndicators.and.returnValue(of([]));
+
+    // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
+    // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
+    // (e.g. a leftover `showMessage` callback referencing that old test's component instance), corrupting
+    // later, unrelated tests with errors like a stale `leavePage` call throwing on `getTraversalIndex`.
+    modalServiceMock.onHide = new Subject<void>();
+    openItemsServiceMock.pillCloseEvent = new Subject<{ id: number; closeDirtyForm?: boolean }>();
+    sidebarCommentServiceMock.crossTabCloseRequest$ = new Subject<void>();
   };
 
   beforeEach(async () => {
@@ -191,8 +220,26 @@ describe('IndicatorProfileEditorComponent', () => {
         { provide: IndicatorProfileDefnService, useValue: profileServiceMock },
         { provide: Location, useValue: locationMock },
         { provide: SidebarCommentsService, useValue: sidebarCommentServiceMock },
+        // ModuleComponent's own field initializer (`inject(DocumentService)`) runs eagerly on construction —
+        // the real DocumentService needs the generated API client's CoreService/DocumentListService, which
+        // this spec never provides, so it must be stubbed directly (nothing here calls its methods).
+        { provide: DocumentService, useValue: {} },
+        // The inline (unconfirmed) header's `<cm-dictionary>` (Copy From) is instantiated as part of initial
+        // view creation. The real DictionaryService's own `CoreService` import is the generated API client's
+        // token (`projects/cm-midas-api`), a different token than the app-level `CoreService` provided above —
+        // stubbed directly rather than chasing its full dependency chain (AuthenticationService/FavoritesService/
+        // the generated ApiDictionaryService). Nothing here calls its methods — all profile data access goes
+        // through the mocked `IndicatorProfileDefnService` instead.
+        { provide: DictionaryService, useValue: {} },
       ],
-    }).compileComponents();
+    })
+      // CmCoreModule (imported by this standalone component) imports ngx-bootstrap's `ModalModule.forRoot()`,
+      // which re-provides BsModalService as a plain NgModule provider in the component's own import tree — a
+      // closer injector than the `providers:` array above, so the plain `{ provide: BsModalService, useValue }`
+      // entry is shadowed by a REAL BsModalService instance. overrideProvider patches the class's own provider
+      // definition instead of adding a competing one, so it wins regardless of which injector instantiates it.
+      .overrideProvider(BsModalService, { useValue: modalServiceMock })
+      .compileComponents();
 
     fixture = TestBed.createComponent(IndicatorProfileEditorComponent);
     component = fixture.componentInstance;
@@ -652,6 +699,9 @@ describe('IndicatorProfileEditorComponent', () => {
 
     it('should block the save when only label rows exist (no real indicator)', () => {
       component['addLabelRow']();
+      // The label needs real text to pass the earlier "at least one row has content" gate (rowHasContent) —
+      // an empty label row would be caught by that gate first, reporting 'noIndicators' instead.
+      component['indicators'].at(0).get('LabelText')?.setValue('Section heading');
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('labelsOnly');
     });
@@ -750,7 +800,11 @@ describe('IndicatorProfileEditorComponent', () => {
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       component['addCrosstabRow'](); // left empty — must be dropped from the payload
       component['addRestrictionRow'](); // left empty — must be dropped from the payload
+      // An empty crosstab row gates the save behind the cascade-delete confirm (saveForm's own warning) —
+      // drive it to "Yes" so the save actually reaches persist().
+      modalServiceMock.show.and.returnValue({ content: { value: 'yes' }, hide: jasmine.createSpy('hide') });
       component.saveForm(false);
+      modalServiceMock.onHide.next();
       const payload = profileServiceMock.set.calls.mostRecent().args[0];
       expect(payload.Name).toBe('My Profile');
       expect(payload.CrosstabVariables).toEqual([]);
@@ -790,7 +844,7 @@ describe('IndicatorProfileEditorComponent', () => {
     });
 
     it('should delete and navigate away on confirm', () => {
-      modalServiceMock.show.and.returnValue({ content: { value: 'ok' } });
+      modalServiceMock.show.and.returnValue({ content: { value: 'ok' }, hide: jasmine.createSpy('hide') });
       component['deleteProfile']();
       modalServiceMock.onHide.next();
       expect(profileServiceMock.delete).toHaveBeenCalledWith(10);
@@ -799,14 +853,14 @@ describe('IndicatorProfileEditorComponent', () => {
     });
 
     it('should not delete when the user cancels', () => {
-      modalServiceMock.show.and.returnValue({ content: { value: 'cancel' } });
+      modalServiceMock.show.and.returnValue({ content: { value: 'cancel' }, hide: jasmine.createSpy('hide') });
       component['deleteProfile']();
       modalServiceMock.onHide.next();
       expect(profileServiceMock.delete).not.toHaveBeenCalled();
     });
 
     it('should toast an error when the delete call fails', () => {
-      modalServiceMock.show.and.returnValue({ content: { value: 'ok' } });
+      modalServiceMock.show.and.returnValue({ content: { value: 'ok' }, hide: jasmine.createSpy('hide') });
       profileServiceMock.delete.and.returnValue(throwError(() => new Error('fail')));
       component['deleteProfile']();
       modalServiceMock.onHide.next();

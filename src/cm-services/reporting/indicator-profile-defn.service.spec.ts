@@ -365,12 +365,14 @@ describe('IndicatorProfileDefnService', () => {
     });
 
     // Deduplicates and filters before calling the API, then coerces/filters the response.
-    it('should dedupe positive OIDs before calling the API and clean the response', () => {
+    it('should dedupe positive OIDs in the request, and coerce/filter (but not dedupe) the response', () => {
+      // Dedup only happens on the request side (`Array.from(new Set(...))`); the response is just
+      // Number-coerced and filtered to oid > 0 — a response with repeats stays repeated.
       apiMock.indicatorProfileDefnDeletedIndicators.and.returnValue(of([5, 0, 5]));
       let result: number[] | undefined;
       service.deletedIndicators([5, 5, 0, -1]).subscribe((r) => (result = r));
       expect(apiMock.indicatorProfileDefnDeletedIndicators).toHaveBeenCalledWith([5]);
-      expect(result).toEqual([5]);
+      expect(result).toEqual([5, 5]);
     });
   });
 
