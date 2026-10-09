@@ -1959,6 +1959,120 @@ describe('RulesTabService', () => {
     });
   });
 
+  // =========================================================================
+  // AB#1772888 — the connective is held on the parent group in the UI, but legacy reads it off each
+  // leaf (`LoadIndivConditionIntoTree`, UserFormDefinition.vb:16060), so the payload stamps the
+  // parent's value onto every leaf; a group child keeps its own (its inner connective).
+  // =========================================================================
+
+  describe('toConditionDto — LogicalOperator propagation (AB#1772888)', () => {
+    const leaf = (fieldId: number, logicalOperator?: string): UserFormDefnRuleCondition =>
+      ({
+        FieldID: fieldId,
+        Operator: RuleOperator.Equal,
+        LogicalOperator: logicalOperator,
+        Values: [{ UserEntered: 'v' }],
+      }) as UserFormDefnRuleCondition;
+
+    const group = (
+      name: string,
+      logicalOperator: string | undefined,
+      conditions: UserFormDefnRuleCondition[]
+    ): UserFormDefnRuleCondition =>
+      ({
+        Operator: RuleOperator.Group,
+        GroupName: name,
+        LogicalOperator: logicalOperator,
+        Conditions: conditions,
+      }) as UserFormDefnRuleCondition;
+
+    const payloadFor = (rootCondition: UserFormDefnRuleCondition): UserFormDefnRuleCondition => {
+      const arr = new FormArray<FormGroup>([]);
+      arr.push(service.buildRuleGroup({ Name: 'R', RootCondition: rootCondition } as any));
+      return service.toRulesPayload(arr)[0].RootCondition!;
+    };
+
+    it('should stamp an Or group onto leaves that still carry the default And', () => {
+      const root = payloadFor(
+        group('', LOGICAL_AND, [group('Validation Group', LOGICAL_OR, [leaf(1), leaf(2), leaf(3)])])
+      );
+      const inner = root.Conditions![0];
+      expect(inner.LogicalOperator).toBe(LOGICAL_OR);
+      expect(inner.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_OR, LOGICAL_OR]);
+    });
+
+    it('should overwrite a leaf whose own value disagrees with its parent', () => {
+      const root = payloadFor(group('', LOGICAL_AND, [group('G', LOGICAL_AND, [leaf(1, LOGICAL_OR), leaf(2, LOGICAL_OR)])]));
+      expect(root.Conditions![0].Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should stamp the root connective onto top-level leaves', () => {
+      const root = payloadFor(group('', LOGICAL_OR, [leaf(1, LOGICAL_AND), leaf(2, LOGICAL_AND)]));
+      expect(root.LogicalOperator).toBe(LOGICAL_OR);
+      expect(root.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_OR]);
+    });
+
+    it('should keep a group child\'s own connective rather than its parent\'s', () => {
+      const root = payloadFor(
+        group('', LOGICAL_OR, [group('G1', LOGICAL_OR, [leaf(1)]), group('G2', LOGICAL_AND, [leaf(2), leaf(3)])])
+      );
+      expect(root.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_AND]);
+      // ...and each group's leaves follow that group, not the root.
+      expect(root.Conditions![1].Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should propagate through a nested group within a group', () => {
+      const root = payloadFor(
+        group('', LOGICAL_AND, [group('Outer', LOGICAL_OR, [leaf(1), group('Inner', LOGICAL_AND, [leaf(2), leaf(3)])])])
+      );
+      const outer = root.Conditions![0];
+      expect(outer.Conditions![0].LogicalOperator).toBe(LOGICAL_OR);
+      expect(outer.Conditions![1].LogicalOperator).toBe(LOGICAL_AND);
+      expect(outer.Conditions![1].Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+    });
+
+    it('should leave the root\'s own connective untouched (no parent to inherit from)', () => {
+      expect(payloadFor(group('', LOGICAL_OR, [leaf(1)])).LogicalOperator).toBe(LOGICAL_OR);
+    });
+
+    it('should fall back to And for leaves when the parent connective is blank on the wire', () => {
+      // The form model defaults a blank connective to And, so a blank parent only reaches the
+      // serializer through the raw value — patch it there.
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({ Name: 'R' } as any);
+      spyOn(rule, 'getRawValue').and.returnValue({
+        Name: 'R',
+        EventType: RULE_EVENT_ON_LOAD_CHANGE,
+        Active: true,
+        ApplyAlways: false,
+        SystemRule: false,
+        RootCondition: { ...group('', '', [leaf(1, LOGICAL_OR)]) },
+        Actions: [{ Action: RuleAction.Warning, Message: 'msg' }],
+      });
+      arr.push(rule);
+      const root = service.toRulesPayload(arr)[0].RootCondition!;
+      expect(root.Conditions![0].LogicalOperator).toBe(LOGICAL_AND);
+    });
+
+    it('should send untouched leaves as Or after the group is toggled to Or on the form model', () => {
+      // The real UI path: load a group as And, toggle it to Or on the FormGroup (logic-group's
+      // `setLogicalOperator`), save — the untouched leaves must go out as Or.
+      const arr = new FormArray<FormGroup>([]);
+      const rule = service.buildRuleGroup({
+        Name: 'R',
+        RootCondition: group('', LOGICAL_AND, [group('G', LOGICAL_AND, [leaf(1), leaf(2)])]),
+      } as any);
+      arr.push(rule);
+      const groupCtrl = (rule.get('RootCondition.Conditions') as FormArray).at(0) as FormGroup;
+      groupCtrl.get('LogicalOperator')!.setValue(LOGICAL_OR);
+      const leafCtrls = (groupCtrl.get('Conditions') as FormArray).controls;
+      expect(leafCtrls.map((c) => c.get('LogicalOperator')!.value)).toEqual([LOGICAL_AND, LOGICAL_AND]);
+
+      const payload = service.toRulesPayload(arr)[0].RootCondition!.Conditions![0];
+      expect(payload.Conditions!.map((c) => c.LogicalOperator)).toEqual([LOGICAL_OR, LOGICAL_OR]);
+    });
+  });
+
   describe('toActionDto (via toRulesPayload)', () => {
     it('should filter out FieldIDs without OID', () => {
       const arr = new FormArray<FormGroup>([]);

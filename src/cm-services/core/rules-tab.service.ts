@@ -921,24 +921,33 @@ export class RulesTabService {
     };
   }
 
-  private toConditionDto(condition): UserFormDefnRuleCondition {
+  /** `parentLogicalOperator` is the connective of the group this condition sits in. The UI keeps one
+   * connective per sibling set on the parent (`logic-group`), but legacy stamps it onto every leaf at
+   * that level too (`ChangeTreeNodeOperator`, `UserFormDefinition.vb:23360-23376`) and draws the And/Or
+   * node above each leaf from the leaf's own value (`LoadIndivConditionIntoTree`, `:16060`). A leaf left
+   * at its default "And" therefore shows as And in legacy even when the group is Or (AB#1772888).
+   * Group children keep their own value — for them it is their inner connective. */
+  private toConditionDto(condition, parentLogicalOperator?: string): UserFormDefnRuleCondition {
     if (!condition) {
       return undefined;
     }
+    const isGroup = condition?.Operator === RuleOperator.Group;
     return {
       FieldID: condition?.FieldID || 0,
       FieldTerm: condition?.FieldTerm ?? undefined,
       FieldType: condition?.FieldType ?? undefined,
       Operator: condition?.Operator ?? undefined,
       IsValue: condition?.IsValue ?? undefined,
-      LogicalOperator: condition?.LogicalOperator ?? LOGICAL_AND,
+      LogicalOperator: (!isGroup && parentLogicalOperator) || (condition?.LogicalOperator ?? LOGICAL_AND),
       GroupName: condition?.GroupName ?? '',
       ExpandNode: condition?.ExpandNode ?? undefined,
       Dictionary: condition?.Dictionary ?? undefined,
       ApplicationVariable: condition?.ApplicationVariable ?? undefined,
       SetItems: condition?.SetItems ?? undefined,
       Values: (condition?.Values ?? []).map((v) => this.toConditionValueDto(v)),
-      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c)),
+      Conditions: (condition?.Conditions ?? []).map((c) =>
+        this.toConditionDto(c, condition?.LogicalOperator || LOGICAL_AND)
+      ),
     };
   }
 
