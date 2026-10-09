@@ -128,7 +128,10 @@
            that row taller than every other one, because the error line is exactly what takes a `td` past
            its 3.375rem minimum. `UIControlComponent.runChange` calls `onTouchedFn` on every edit and
            `revealInvalidRows` marks the row touched on a save attempt, so the error still appears the
-           moment it is the user's problem: they cleared the name, or they tried to save without one. -->
+           moment it is the user's problem: they cleared the name, or they tried to save without one.
+           `duplicateName` alone is ungated, on purpose: `refreshDuplicateNames` marks every clashing row
+           touched itself (a guard would always pass), and a clash hydrated from saved data must show on
+           load rather than surface only as a failed save. Same for the two `duplicateName` bindings above. -->
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
       <!-- Same wording as the Rules tab's duplicate rule name (`Utilities.validationError`). -->
       <span class="fields-tab-v2__error">Duplicate entry found</span>
