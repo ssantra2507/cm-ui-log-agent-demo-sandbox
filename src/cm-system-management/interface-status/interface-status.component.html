@@ -186,7 +186,9 @@
                             [formControlName]="controls.endDate"
                             [currentDateError]="dateRangeError"
                             [cmclass]="
-                              dateRangeError || endDateMissing() ? 'form-icon-field-invalid' : 'form-icon-field'
+                              dateRangeError || endDateMissing() || errorText(controls.endDate)
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
                             "
                             [attr.data-testid]="testIds.endDateInput"
                           ></cm-date>
