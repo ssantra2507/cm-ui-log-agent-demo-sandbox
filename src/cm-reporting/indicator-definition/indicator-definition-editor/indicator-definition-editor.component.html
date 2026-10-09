@@ -6,77 +6,82 @@
 >
   <div class="idd-main scrollbar">
     <div class="idd-content">
-      <div class="form-area idd-header" formGroupName="Header" data-testid="indicator-definition-header">
+      <div
+        class="form-area idd-header"
+        formGroupName="Header"
+        [class.idd-header--confirmed]="headerConfirmed()"
+        data-testid="indicator-definition-header"
+      >
         <div class="idd-header-row">
-          <div class="idd-field idd-field--name">
-            <label for="indicatorName" class="idd-label required">Indicator name</label>
-            <cm-text
-              formControlName="Name"
-              id="indicatorName"
-              [maxlength]="65"
-              [showMaxLengthError]="false"
-              [readonly]="isInquiryMode"
-              data-testid="indicator-definition-name"
-              (onblur)="onNameBlur()"
-            ></cm-text>
-            <div class="idd-field-meta">
-              <span class="idd-field-error">
-                @if (headerError('Name', 'Indicator name'); as err) {
-                  <span class="hasTexError text-invalid">{{ err }}</span>
-                }
-              </span>
-              <span class="idd-counter" data-testid="indicator-definition-name-count">{{ fieldLength('Name') }}/65</span>
-            </div>
-          </div>
-
-          <span class="idd-divider"></span>
-          <span class="idd-type" data-testid="indicator-definition-type">{{ typeLabel() }}</span>
-          <span class="idd-divider"></span>
-
-          <div class="idd-field idd-field--code">
-            <label for="indicatorCode" class="idd-label required">Code</label>
-            <cm-text
-              formControlName="Code"
-              id="indicatorCode"
-              [maxlength]="15"
-              [readonly]="isInquiryMode"
-              data-testid="indicator-definition-code"
-              (onblur)="onCodeBlur()"
-            ></cm-text>
-            <div class="idd-field-meta">
-              <span class="idd-field-error">
-                @if (headerError('Code', 'Code'); as err) {
-                  <span class="hasTexError text-invalid">{{ err }}</span>
-                }
-              </span>
-            </div>
-          </div>
-
-          <span class="idd-divider"></span>
-
-          <div class="idd-field idd-field--title">
-            <label for="indicatorTitle" class="idd-label">Title</label>
-            <cm-text
-              formControlName="Title"
-              id="indicatorTitle"
-              placeholder="Title shown only above the graph"
-              [maxlength]="60"
-              [showMaxLengthError]="false"
-              [readonly]="isInquiryMode"
-              data-testid="indicator-definition-title"
-              (onblur)="onTitleBlur()"
-            ></cm-text>
-            <div class="idd-field-meta">
-              <span class="idd-field-error">
-                @if (headerError('Title', 'Title'); as err) {
-                  <span class="hasTexError text-invalid">{{ err }}</span>
-                }
-              </span>
-              <span class="idd-counter" data-testid="indicator-definition-title-count">{{ fieldLength('Title') }}/60</span>
-            </div>
-          </div>
-
           @if (!headerConfirmed()) {
+            <div class="idd-field idd-field--name">
+              <label for="indicatorName" class="idd-label required">Indicator name</label>
+              <cm-text
+                formControlName="Name"
+                id="indicatorName"
+                [maxlength]="65"
+                [showMaxLengthError]="false"
+                [readonly]="isInquiryMode"
+                data-testid="indicator-definition-name"
+                (onblur)="onNameBlur()"
+              ></cm-text>
+              <div class="idd-field-meta">
+                <span class="idd-field-error">
+                  @if (headerError('Name', 'Indicator name'); as err) {
+                    <span class="hasTexError text-invalid">{{ err }}</span>
+                  }
+                </span>
+                <span class="idd-counter" data-testid="indicator-definition-name-count">{{ fieldLength('Name') }}/65</span>
+              </div>
+            </div>
+
+            <span class="idd-divider"></span>
+            <span class="idd-type" data-testid="indicator-definition-type">{{ typeLabel() }}</span>
+            <span class="idd-divider"></span>
+
+            <div class="idd-field idd-field--code">
+              <label for="indicatorCode" class="idd-label required">Code</label>
+              <cm-text
+                formControlName="Code"
+                id="indicatorCode"
+                [maxlength]="15"
+                [readonly]="isInquiryMode"
+                data-testid="indicator-definition-code"
+                (onblur)="onCodeBlur()"
+              ></cm-text>
+              <div class="idd-field-meta">
+                <span class="idd-field-error">
+                  @if (headerError('Code', 'Code'); as err) {
+                    <span class="hasTexError text-invalid">{{ err }}</span>
+                  }
+                </span>
+              </div>
+            </div>
+
+            <span class="idd-divider"></span>
+
+            <div class="idd-field idd-field--title">
+              <label for="indicatorTitle" class="idd-label">Title</label>
+              <cm-text
+                formControlName="Title"
+                id="indicatorTitle"
+                placeholder="Title shown only above the graph"
+                [maxlength]="60"
+                [showMaxLengthError]="false"
+                [readonly]="isInquiryMode"
+                data-testid="indicator-definition-title"
+                (onblur)="onTitleBlur()"
+              ></cm-text>
+              <div class="idd-field-meta">
+                <span class="idd-field-error">
+                  @if (headerError('Title', 'Title'); as err) {
+                    <span class="hasTexError text-invalid">{{ err }}</span>
+                  }
+                </span>
+                <span class="idd-counter" data-testid="indicator-definition-title-count">{{ fieldLength('Title') }}/60</span>
+              </div>
+            </div>
+
             <div class="idd-confirm">
               <sympl-primary-button
                 type="button"
@@ -92,11 +97,44 @@
                 (click)="onCancel()"
               ></sympl-secondary-button>
             </div>
+          } @else {
+            <div class="idd-heading" data-testid="indicator-definition-heading">
+              <span class="idd-heading-name" data-testid="indicator-definition-heading-name">{{ headerName }}</span>
+              @if (isSaved) {
+                <sympl-tag size="md" severity="draft" [text]="typeLabel()" data-testid="indicator-definition-heading-type"></sympl-tag>
+                <sympl-tag
+                  size="md"
+                  [severity]="isActive ? 'success' : 'draft'"
+                  [text]="isActive ? 'Active' : 'Inactive'"
+                  data-testid="indicator-definition-heading-status"
+                ></sympl-tag>
+                @if (headerCode) {
+                  <span class="idd-heading-separator">&middot;</span>
+                  <span class="idd-heading-label">Code</span>
+                  <span class="idd-heading-value" data-testid="indicator-definition-heading-code">{{ headerCode }}</span>
+                }
+                @if (headerTitle) {
+                  <span class="idd-heading-separator">&middot;</span>
+                  <span class="idd-heading-label">Indicator title</span>
+                  <span class="idd-heading-value" data-testid="indicator-definition-heading-title">{{ headerTitle }}</span>
+                }
+              }
+            </div>
           }
 
           <span class="idd-spacer"></span>
 
           <div class="idd-tools">
+            @if (headerConfirmed()) {
+              <sympl-tertiary-button
+                type="button"
+                text="Indicator details"
+                icon="si-pencil"
+                data-testid="indicator-definition-details-open"
+                (click)="openDetails()"
+              ></sympl-tertiary-button>
+              <span class="idd-tool-divider"></span>
+            }
             <sympl-tertiary-button
               type="button"
               text="Help"
@@ -119,7 +157,6 @@
               text="Settings"
               icon="si-settings"
               [class.idd-tool--invalid]="submittedInvalid && settingsInvalid"
-              [class.idd-tool--active]="settingsOpen()"
               [attr.disabled]="headerConfirmed() ? null : true"
               data-testid="indicator-definition-settings-open"
               (click)="toggleSettings()"

@@ -71,6 +71,12 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   lastTitle?: string;
   codeServerError?: string;
   titleServerError?: string;
+  settingsOpen?: boolean;
+  settingsApplyTried?: boolean;
+  settingsDraft?: IndicatorSettingsDraft | null;
+  settingsTouched?: string[];
+  settingsDirty?: string[];
+  summaryOpen?: boolean;
 }
 
 export interface IndicatorStoredFormValue {

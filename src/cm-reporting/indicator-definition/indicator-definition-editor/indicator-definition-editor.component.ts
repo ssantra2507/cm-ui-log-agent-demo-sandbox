@@ -88,6 +88,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
@@ -302,6 +303,7 @@ export class IndicatorDefinitionEditorComponent
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
   private settingsDraft: IndicatorSettingsDraft | null = null;
   private sidebarShown = false;
+  private detailsOpen = false;
 
   private oid = 0;
   private isNewRecord = true;
@@ -541,6 +543,9 @@ export class IndicatorDefinitionEditorComponent
 
     const restored = this.initializePageTracking();
     if (restored) {
+      if (this.settingsOpen() || this.summaryOpen()) {
+        this.showSidebar();
+      }
       return;
     }
 
@@ -1158,6 +1163,68 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
+  // Indicator details modal
+  // ---------------------------------------------------------------------------
+
+  protected get isSaved(): boolean {
+    return !this.isNewRecord;
+  }
+
+  protected get headerName(): string {
+    return `${this.header('Name')?.value ?? ''}`;
+  }
+
+  protected get headerCode(): string {
+    return `${this.header('Code')?.value ?? ''}`;
+  }
+
+  protected get headerTitle(): string {
+    return `${this.header('Title')?.value ?? ''}`;
+  }
+
+  protected openDetails(): void {
+    if (!this.headerConfirmed() || this.detailsOpen) {
+      return;
+    }
+    this.detailsOpen = true;
+    const snapshot = {
+      values: this.headerForm.getRawValue(),
+      lastName: this.lastName,
+      lastCode: this.lastCode,
+      lastTitle: this.lastTitle,
+      codeServerError: this.codeServerError,
+      titleServerError: this.titleServerError,
+      pendingAutoCode: this.pendingAutoCode,
+    };
+    const modalRef = this.modalService.show(
+      IndicatorDetailsModalComponent,
+      Utilities.getModalOptions<IndicatorDetailsModalComponent>(
+        {
+          form: this.headerForm,
+          typeLabel: this.typeLabel(),
+          readOnly: this.isInquiryMode,
+          errorFor: (name: string, label: string) => this.headerError(name, label),
+          save: () => this.confirmHeader(),
+        },
+        'modal-dialog-centered indicator-details-dialog'
+      )
+    );
+    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
+      this.detailsOpen = false;
+      if (!modalRef.content?.saved) {
+        this.headerForm.patchValue(snapshot.values);
+        this.lastName = snapshot.lastName;
+        this.lastCode = snapshot.pendingAutoCode && !this.pendingAutoCode ? '' : snapshot.lastCode;
+        this.lastTitle = snapshot.lastTitle;
+        this.codeServerError = snapshot.codeServerError;
+        this.titleServerError = snapshot.titleServerError;
+        this.headerForm.updateValueAndValidity();
+      }
+      this.afterHeaderCheck();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Header tools, Settings and Summary panels
   // ---------------------------------------------------------------------------
 
@@ -1430,6 +1497,9 @@ export class IndicatorDefinitionEditorComponent
         this.processInvalidSave(this.tabsEnum);
         this.conditionBuilder()?.revealErrors();
         this.focusInvalidField = true;
+        if (this.headerConfirmed()) {
+          this.openDetails();
+        }
         return;
       }
       void this.completeSave(saveAndClose);
@@ -1776,6 +1846,12 @@ export class IndicatorDefinitionEditorComponent
       lastTitle: this.lastTitle,
       codeServerError: this.codeServerError,
       titleServerError: this.titleServerError,
+      settingsOpen: this.settingsOpen(),
+      settingsApplyTried: this.settingsApplyTried(),
+      settingsDraft: this.settingsDraft,
+      settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.touched),
+      settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.dirty),
+      summaryOpen: this.summaryOpen(),
     };
   }
 
@@ -1827,8 +1903,18 @@ export class IndicatorDefinitionEditorComponent
       this.headerSubmitted = this.headerConfirmed();
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
+      (stored.settingsTouched ?? []).forEach((name) => this.body(name)?.markAsTouched());
+      (stored.settingsDirty ?? []).forEach((name) => this.body(name)?.markAsDirty());
     } finally {
       this.patching = false;
+    }
+
+    if (this.headerConfirmed() && stored.settingsOpen) {
+      this.settingsDraft = stored.settingsDraft ?? null;
+      this.settingsApplyTried.set(stored.settingsApplyTried === true);
+      this.settingsOpen.set(true);
+    } else if (stored.summaryOpen) {
+      this.summaryOpen.set(true);
     }
   }
 }
