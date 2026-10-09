@@ -9,7 +9,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -77,9 +84,6 @@ const CONTROLS = {
   // NOTE: ProblemsOnly and RejectedOnly removed — filtering happens via status chips AFTER search,
   // not as search criteria. Legacy had checkboxes; prototype uses filter chips on results screen.
 } as const;
-
-/** Legacy `Search()`'s guard message (`InterfaceStatus.vb:1496-1499`), assembled exactly as legacy does. */
-const END_DATE_REQUIRED_MESSAGE = 'An End Date is needed for the search to proceed';
 
 /** Legacy `Search()`'s empty-result message (`InterfaceStatus.vb:1519`), verbatim. */
 const NO_TRANSACTIONS_MESSAGE = 'No transactions meeting these criteria have been found';
@@ -358,9 +362,6 @@ export class InterfaceStatusComponent
   /** True while any of the tree/status/search calls is in flight. */
   readonly busy = signal(false);
 
-  /** Set when the End Date guard fires, so the message renders inline as well as in the toast. */
-  readonly endDateMissing = signal(false);
-
   /** Set when the last search returned nothing — legacy shows a message box and reloads the basic tree. */
   readonly emptyResultMessage = signal<string>('');
 
@@ -476,6 +477,14 @@ export class InterfaceStatusComponent
           this.customValidators.noFutureDateValidator(),
         ]),
         [CONTROLS.endDate]: new UntypedFormControl(this.getTodayFormatted(), [
+          // AB#1773590 follow-up: legacy's own `Search()` guard (`InterfaceStatus.vb:1496-1499`) pops a
+          // message box ("An End Date is needed for the search to proceed") when this is blank. Moved to
+          // the codebase-standard `Required` convention instead (matching Certification's
+          // `certifications-tab.component.html` required-field pattern) — `Validators.required` is what
+          // lets the existing `errorText(controls.endDate)` branch in the template (already rendered for
+          // every other error on this control) show it, and lets the `this.theForm.invalid` gate in
+          // `runSearch()` catch it without a separate per-field guard/toast.
+          Validators.required,
           this.customValidators.dateSyntaxValidator('End Date'),
           // Legacy rule (datEnd_Validating); AB#1770673 corrected the surfaced wording to the
           // repo-wide "Cannot be in the Future" convention — see errorText().
@@ -956,16 +965,6 @@ export class InterfaceStatusComponent
       return;
     }
 
-    const endDate = ((this.theForm.get(CONTROLS.endDate)?.value ?? '') as string).trim();
-    if (!endDate) {
-      // Legacy's exact wording, assembled the way legacy assembles it.
-      this.endDateMissing.set(true);
-      this.theForm.get(CONTROLS.endDate)?.markAsTouched();
-      this.toastService.ErrorToast('Unable to search', END_DATE_REQUIRED_MESSAGE);
-      return;
-    }
-    this.endDateMissing.set(false);
-
     if (this.theForm.invalid) {
       // Save-gating equivalent for a read-only screen: the criteria are what would be sent, so an
       // invalid criterion is surfaced rather than silently sent.
@@ -1079,7 +1078,6 @@ export class InterfaceStatusComponent
       },
       { emitEvent: false }
     );
-    this.endDateMissing.set(false);
     this.selectedInterfaceNode.set('');
     // Legacy sets `mbSearchMode = True` here, deliberately: clearing the boxes must not let the next
     // refresh tick swap the displayed result out from under the user.
@@ -1111,7 +1109,6 @@ export class InterfaceStatusComponent
       },
       { emitEvent: false }
     );
-    this.endDateMissing.set(false);
     this.selectedInterfaceNode.set('');
 
     // Leave search mode and restore initial view
@@ -1202,6 +1199,12 @@ export class InterfaceStatusComponent
     const control = this.theForm?.get(controlName);
     if (!control || !control.touched || !control.errors) {
       return '';
+    }
+    if (control.errors.required) {
+      // AB#1773590 follow-up: the generic required message every other module surfaces
+      // (`Utilities.validationError`, `cm-core/classes/utilities.ts:366`), matching Certification's
+      // `certifications-tab.component.html` required-field pattern.
+      return 'Required';
     }
     if (control.errors.invalidCacheCharacters) {
       return CMValidators.noInvalidCacheCharactersErrMsg(control.errors.invalidCacheCharacters as string);

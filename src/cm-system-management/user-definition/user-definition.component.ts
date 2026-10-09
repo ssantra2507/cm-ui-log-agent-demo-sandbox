@@ -887,6 +887,20 @@ export class UserDefinitionComponent
       )
     );
 
+    // AB#1773590: legacy rebuilds the server-side Dashboard lookup unconditionally on every form load
+    // (UserDefinition.vb:3189, `MidasObj.Server.DashboardBuildLU`), right before the Dashboard Access
+    // grid's dependent-field lookup can be used. The port had dropped this call entirely, relying solely
+    // on the app-startup-cached list above — a dashboard the server-side lookup never saw (e.g. one
+    // created since app startup) could then fail to round-trip through the grid.
+    //
+    // Fired independently, NOT as a forkJoin member: forkJoin only completes once every member has
+    // emitted, so folding this in (even behind catchError) would make a slow DashboardBuildLU endpoint
+    // delay the critical-path form load it has nothing to do with — the opposite of "fire-and-forget".
+    this.subSink.sink = this.dashboardService
+      .buildDashboardLookup()
+      .pipe(catchError(() => of(false)))
+      .subscribe();
+
     // CRITICAL PATH: Only load what's needed for User/Users tab (tab 1)
     this.subSink.sink = forkJoin({
       // For User context, load Roles; for Role context, load Users (same lookup, different filter)
@@ -1735,6 +1749,10 @@ export class UserDefinitionComponent
     this.saveInFlight.set(true);
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
+    // AB#1773590: captured BEFORE the call — `afterSave` overwrites `this.userOID` with the server-
+    // assigned OID, so this is the only point that still knows whether this save is a Create.
+    const wasNewRecord = this.userOID === 0;
+
     // CF-034: post the Create/Modify audit entry BEFORE the save call, not from inside its response
     // handler — Save & close navigates immediately afterwards, and the destroy that follows would cancel
     // an in-flight audit POST.
@@ -1751,13 +1769,14 @@ export class UserDefinitionComponent
       })
       .subscribe({
         next: (result) => {
-          this.spinner?.hide();
           this.saveInFlight.set(false);
 
           if (result.Saved) {
-            this.afterSave(result.UserOID, saveAndClose, action);
+            this.finishSaveWithDashboardRetry(result.UserOID, wasNewRecord, confirmedNoSecurities, confirmedBlankAccess, saveAndClose, action);
             return;
           }
+
+          this.spinner?.hide();
 
           if (result.PasswordRuleMessage) {
             this.showBlockingMessage('Password', result.PasswordRuleMessage);
@@ -1799,6 +1818,66 @@ export class UserDefinitionComponent
             'Your changes are still on the form — try again.',
             'error'
           );
+        },
+      });
+  }
+
+  /**
+   * AB#1773590: the Dashboard Access grid's selection is confirmed (via live network capture) to leave
+   * the client correctly — the `saveUser` request carries the checked `Dashboards` entries whether the
+   * record is new or existing — yet a dashboard assigned on a brand-new user/role never comes back on
+   * reopen, while the exact same assignment made on an already-existing record round-trips correctly.
+   * That split (works on update, fails only on create) points at `UserDefnSet`'s IRIS-side insert path
+   * dropping/orphaning the `Dashboards` child collection when it is written in the same call that
+   * allocates the parent's OID — code this port cannot see or change (`grc-cm-database-iris` is not a
+   * cloned repo here).
+   *
+   * Workaround, entirely in this layer: when the save that just succeeded was a **Create** (`wasNewRecord`)
+   * and the user actually selected a Dashboard, immediately re-issue the identical save as an **Update**
+   * against the OID the Create just allocated — the path already proven to persist Dashboards correctly.
+   * `NewPassword: null` on the retry means "leave the stored password alone" (see the `persist` method's
+   * `NewPassword` remarks) since the Create call already applied it; re-encrypting/re-validating it a
+   * second time is unnecessary. `confirmedNoSecurities`/`confirmedBlankAccess` are passed through
+   * unchanged rather than forced — the Create already resolved them for this exact record.
+   */
+  private finishSaveWithDashboardRetry(
+    savedOID: number,
+    wasNewRecord: boolean,
+    confirmedNoSecurities: boolean,
+    confirmedBlankAccess: boolean,
+    saveAndClose: boolean,
+    action: AccessLogAction
+  ): void {
+    const dashboardOIDs = (this.tabForm(this.allTabs()[0].id).get('DashboardOIDs')?.value as number[] | null) ?? [];
+    const hasDashboards = dashboardOIDs.some((oid) => oid > 0);
+
+    if (!wasNewRecord || !hasDashboards || savedOID <= 0) {
+      this.spinner?.hide();
+      this.afterSave(savedOID, saveAndClose, action);
+      return;
+    }
+
+    this.userOID = savedOID;
+
+    this.subSink.sink = this.userDefinitionService
+      .saveUser({
+        User: this.buildPayload(),
+        NewPassword: null,
+        IsDeactivating: false,
+        ConfirmedNoSecurities: confirmedNoSecurities,
+        ConfirmedBlankAccess: confirmedBlankAccess,
+      })
+      .subscribe({
+        // Either way the record exists and was already reported Saved — the retry only concerns the
+        // Dashboards collection, so a retry failure must not block the rest of the save flow (toast,
+        // navigate, pristine) over a field the user may not even notice was dropped a second time.
+        next: () => {
+          this.spinner?.hide();
+          this.afterSave(savedOID, saveAndClose, action);
+        },
+        error: () => {
+          this.spinner?.hide();
+          this.afterSave(savedOID, saveAndClose, action);
         },
       });
   }
@@ -1920,11 +1999,13 @@ export class UserDefinitionComponent
       Roles: isRole
         ? base.Roles ?? []
         : numbers(tab1.RoleOIDs).map((oid) => ({ Role: this.lookupTerm(this.roles(), oid) })),
-      Dashboards: isRole
-        ? base.Dashboards ?? []
-        : numbers(tab1.DashboardOIDs).map((oid) => ({
-            Dashboard: this.lookupDashboard(this.dashboards(), oid),
-          })),
+      // Dashboard Access is rendered and editable in BOTH contexts (user-tab.component.html's
+      // Role-context branch, legacy UserDefinition.vb:3092) — unlike Roles/RoleUsers, it must never be
+      // dropped behind the isRole branch, or every Dashboard Access edit on a Role saves as a no-op
+      // (AB#1773590).
+      Dashboards: numbers(tab1.DashboardOIDs).map((oid) => ({
+        Dashboard: this.lookupDashboard(this.dashboards(), oid),
+      })),
       // RoleUsers: populated for Role context from tab1.UserOIDs
       RoleUsers: isRole
         ? numbers(tab1.UserOIDs).map((oid) => ({ User: this.lookupTerm(this.users(), oid) }))
