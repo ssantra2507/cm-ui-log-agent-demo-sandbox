@@ -1,0 +1,163 @@
+import { FormControl, FormGroup } from '@angular/forms';
+import { DraftRow } from './rule-indicator-processing-tab';
+import {
+  dateNotAfterMessage,
+  dateNotBeforeMessage,
+  mandatoryEntryMessage,
+  PROCESS_GRIDS,
+  QUEUE_GRIDS,
+  systemIndicatorWarning,
+} from './rule-indicator-processing.constants';
+import {
+  dateOrderMessages,
+  formatLegacyDate,
+  isSelectionFailure,
+  isValidMonthsBack,
+  parseCellDate,
+  ripDateOrderValidator,
+  ripMonthsBackValidator,
+  validateSelection,
+} from './rule-indicator-processing.validation';
+
+const term = { OID: 7, Code: 'R7', Name: 'Rule 7' };
+const row = (start: string, end: string, monthsBack = ''): DraftRow => ({ term, start, end, monthsBack });
+
+describe('rule-indicator-processing validation (T12)', () => {
+  describe('legacy messages (verbatim)', () => {
+    it('mandatory: MGrid.CheckMandatoryColumns + ErrorMessageStopSaveDisplay', () => {
+      expect(mandatoryEntryMessage('Start Month')).toBe(
+        'You must make an entry in the Start Month field before data can be saved.\nAny changes made to the data on this form were not saved.'
+      );
+    });
+
+    it('date order: validate.vb CheckMaxDate / CheckMinDate with M/d/yyyy', () => {
+      expect(dateNotAfterMessage('3/1/2026')).toBe('Date cannot be after 3/1/2026.');
+      expect(dateNotBeforeMessage('3/5/2026')).toBe('Date cannot be before 3/5/2026.');
+    });
+
+    it('system indicator warning keeps the legacy line breaks and trailing space', () => {
+      expect(systemIndicatorWarning('ASRH')).toBe(
+        'Profile ASRH\ncontains System distributed indicators, \nwhich can only be updated by special processes.\nOther indicators on the profile will be processed as requested.'
+      );
+    });
+  });
+
+  describe('parseCellDate', () => {
+    it('parses MM/DD/YYYY on date grids and rejects impossible dates', () => {
+      expect(parseCellDate('09/01/2026', 'date')?.getDate()).toBe(1);
+      expect(parseCellDate('02/30/2026', 'date')).toBeNull();
+      expect(parseCellDate('', 'date')).toBeNull();
+    });
+
+    it('parses MM/YYYY on month grids as the 1st of the month', () => {
+      const d = parseCellDate('03/2026', 'month');
+      expect(d?.getFullYear()).toBe(2026);
+      expect(d?.getMonth()).toBe(2);
+      expect(d?.getDate()).toBe(1);
+      expect(parseCellDate('13/2026', 'month')).toBeNull();
+    });
+
+    it('formats like legacy Format(dt, "M/d/yyyy")', () => {
+      expect(formatLegacyDate(new Date(2026, 2, 5))).toBe('3/5/2026');
+    });
+  });
+
+  describe('date order (DateConsistency)', () => {
+    it('reports both cells when Start is after End', () => {
+      expect(dateOrderMessages('03/10/2026', '03/05/2026', 'date')).toEqual({
+        start: 'Date cannot be after 3/5/2026.',
+        end: 'Date cannot be before 3/10/2026.',
+      });
+    });
+
+    it('allows equal dates and months', () => {
+      expect(dateOrderMessages('03/05/2026', '03/05/2026', 'date')).toBeNull();
+      expect(dateOrderMessages('03/2026', '03/2026', 'month')).toBeNull();
+    });
+
+    it('never compares against today (BR-1): far past and far future pass', () => {
+      expect(dateOrderMessages('01/01/1990', '12/31/2099', 'date')).toBeNull();
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [row('01/01/1990', '12/31/2099')] }])).toEqual({ ok: true });
+    });
+
+    it('row validator carries the dateOrder key', () => {
+      const group = new FormGroup({ start: new FormControl('05/2026'), end: new FormControl('01/2026') });
+      expect(ripDateOrderValidator('month')(group)).toEqual({
+        dateOrder: { start: 'Date cannot be after 1/1/2026.', end: 'Date cannot be before 5/1/2026.' },
+      });
+    });
+  });
+
+  describe('Months Back (BR-12 / T0.5)', () => {
+    it('accepts 0 on the grids and rejects blank, negative, decimals and > 99', () => {
+      expect(isValidMonthsBack('0', 0)).toBeTrue();
+      expect(isValidMonthsBack('99', 0)).toBeTrue();
+      expect(isValidMonthsBack('', 0)).toBeFalse();
+      expect(isValidMonthsBack('-1', 0)).toBeFalse();
+      expect(isValidMonthsBack('1.5', 0)).toBeFalse();
+      expect(isValidMonthsBack('100', 0)).toBeFalse();
+    });
+
+    it('requires 1-99 on Start', () => {
+      expect(isValidMonthsBack('0', 1)).toBeFalse();
+      expect(ripMonthsBackValidator(1)(new FormControl('0'))).toEqual({ monthsBack: true });
+      expect(ripMonthsBackValidator(1)(new FormControl('3'))).toBeNull();
+      expect(ripMonthsBackValidator(1)(new FormControl(''))).toBeNull();
+    });
+  });
+
+  describe('validateSelection (legacy all-rows gate)', () => {
+    it('reports Start Month for Indicator-based Rules with a rule but no Start Month', () => {
+      const result = validateSelection([{ spec: PROCESS_GRIDS.IndicatorBased[0], rows: [row('', '03/2026')] }]);
+      expect(isSelectionFailure(result)).toBeTrue();
+      expect(result).toEqual({ ok: false, reason: 'mandatory', field: 'Start Month', gridIndex: 0, rowIndex: 0, control: 'start' });
+    });
+
+    it('reports Start Date / End Date on the worklist-type grids', () => {
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [row('09/01/2026', '')] }])).toEqual(
+        jasmine.objectContaining({ field: 'End Date', control: 'end', reason: 'mandatory' })
+      );
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Focus[0], rows: [row('', '')] }])).toEqual(
+        jasmine.objectContaining({ field: 'Start Date' })
+      );
+    });
+
+    it('reports Months Back on Schedule Weekly with a profile but no Months Back', () => {
+      const grids = QUEUE_GRIDS.ScheduleWeekly.map((spec, i) => ({ spec, rows: i === 1 ? [row('', '', '')] : [] }));
+      expect(validateSelection(grids)).toEqual({
+        ok: false,
+        reason: 'mandatory',
+        field: 'Months Back',
+        gridIndex: 1,
+        rowIndex: 0,
+        control: 'monthsBack',
+      });
+    });
+
+    it('accepts Months Back 0 and flags -1 as invalid', () => {
+      expect(validateSelection([{ spec: QUEUE_GRIDS.ScheduleDaily[0], rows: [row('', '', '0')] }])).toEqual({ ok: true });
+      expect(validateSelection([{ spec: QUEUE_GRIDS.ScheduleDaily[0], rows: [row('', '', '-1')] }])).toEqual(
+        jasmine.objectContaining({ reason: 'invalid', field: 'Months Back' })
+      );
+    });
+
+    it('stops at the first failing row, grid by grid', () => {
+      const result = validateSelection([
+        { spec: PROCESS_GRIDS.IndicatorSummaries[0], rows: [row('01/2026', '02/2026'), row('01/2026', '')] },
+        { spec: PROCESS_GRIDS.IndicatorSummaries[1], rows: [row('', '')] },
+      ]);
+      expect(result).toEqual(jasmine.objectContaining({ gridIndex: 0, rowIndex: 1, field: 'End Month' }));
+    });
+
+    it('flags an out-of-order pair as invalid (not mandatory)', () => {
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [row('03/10/2026', '03/01/2026')] }])).toEqual(
+        jasmine.objectContaining({ reason: 'invalid', control: 'end' })
+      );
+    });
+
+    it('passes complete rows and empty grids', () => {
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [] }])).toEqual({ ok: true });
+      expect(validateSelection([{ spec: PROCESS_GRIDS.Worklists[0], rows: [row('09/01/2026', '09/30/2026')] }])).toEqual({ ok: true });
+    });
+  });
+});

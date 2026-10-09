@@ -1,0 +1,65 @@
+/*
+ * Shared tab layout for Rule & Indicator Processing: rail | content. The Save/Cancel action itself is the
+ * shell's one page-level footer now (rule-indicator-processing.component.html/.scss), not each tab's own —
+ * see that file for the `cm-form-footer` piercing and the destructive (Delete Entries) token overrides.
+ * Each tab is a standalone component with default (emulated) encapsulation; this file is listed in each
+ * tab's styleUrls.
+ */
+:host {
+  display: block;
+}
+
+.rip-tab {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  &__body {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1rem 0 0.5rem;
+    align-items: flex-start;
+  }
+
+  &__rail {
+    flex: 0 0 13.5rem;
+    max-width: 13.5rem;
+  }
+
+  &__content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 700;
+    padding-bottom: 0.5rem;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__grid {
+    display: block;
+    padding-top: 0.75rem;
+  }
+}
+
+.rip-run {
+  gap: 1.5rem;
+  padding-bottom: 0.25rem;
+
+  &__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  &__info {
+    display: inline-flex;
+    cursor: help;
+  }
+}
+
+.rip-section-caption {
+  font-weight: 600;
+  font-size: 0.8125rem;
+}

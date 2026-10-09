@@ -742,6 +742,13 @@ export enum DictionaryEnum {
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
+  // Worklist / Rule Definition (14.4, STDW) session dictionaries behind Monitor = Indicator / Elapsed Time
+  // (WorklistRuleDefn.vb L2543, L2560, L622). Already in the generated `Dictionary` union; promoted for the
+  // same reason as the entries above (`DictionaryEnum[name]` must resolve). Session-scoped: populated by
+  // `POST api/WorklistRuleDefinition/sessionprep`, which the editor calls on open.
+  IndicatorToMonitor = 'IndicatorToMonitor',
+  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
+  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*

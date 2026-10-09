@@ -1,0 +1,166 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { DraftRow, TermGridKind } from './rule-indicator-processing-tab';
+import { MONTHS_BACK_LABEL, TermGridSpec, dateNotAfterMessage, dateNotBeforeMessage } from './rule-indicator-processing.constants';
+
+/**
+ * Pure validation for the processing grids (T12). No DI, so it is unit-testable on its own and is the
+ * single source both the inline row validators and the action gate read.
+ *
+ * Authority: legacy. Every column of every Process/Modify grid is mandatory in the `.resx`
+ * `ColumnProperties` (piece 19) and enforced by `MGrid.CheckMandatoryColumns` (`MGrid.vb:4308`); the
+ * date-order rule is `IndicatorProc.vb DateConsistency` (L4412-4448, Process/Modify date & month grids,
+ * NOT the schedule grids); Months Back is `NonNegativeInteger` (BR-12: 0 = current month only). BR-1: no
+ * rule here compares a date against today.
+ */
+
+const DATE_TEXT = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const MONTH_TEXT = /^(\d{1,2})\/(\d{4})$/;
+const INTEGER_TEXT = /^\d+$/;
+
+/** Parses a cell's text into a date (`MM/YYYY` → the 1st of that month). `null` when blank or invalid. */
+export const parseCellDate = (text: string, kind: TermGridKind): Date | null => {
+  const value = (text ?? '').trim();
+  if (kind === 'month') {
+    const m = MONTH_TEXT.exec(value);
+    if (!m) {
+      return null;
+    }
+    const month = Number(m[1]);
+    const year = Number(m[2]);
+    return month >= 1 && month <= 12 ? new Date(year, month - 1, 1) : null;
+  }
+  if (kind === 'date') {
+    const m = DATE_TEXT.exec(value);
+    if (!m) {
+      return null;
+    }
+    const month = Number(m[1]);
+    const day = Number(m[2]);
+    const year = Number(m[3]);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+  }
+  return null;
+};
+
+/** Legacy `Format(dt, "M/d/yyyy")` (`validate.vb:938, 983`). */
+export const formatLegacyDate = (date: Date): string => `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+
+/** The two legacy date-order messages, or `null` when the pair is in order (or either side is unparsed). */
+export const dateOrderMessages = (
+  start: string,
+  end: string,
+  kind: TermGridKind
+): { start: string; end: string } | null => {
+  if (kind !== 'date' && kind !== 'month') {
+    return null;
+  }
+  const startDate = parseCellDate(start, kind);
+  const endDate = parseCellDate(end, kind);
+  if (!startDate || !endDate || startDate.getTime() <= endDate.getTime()) {
+    return null;
+  }
+  return { start: dateNotAfterMessage(formatLegacyDate(endDate)), end: dateNotBeforeMessage(formatLegacyDate(startDate)) };
+};
+
+/** Months Back is an integer within `[min, 99]` (grids: 0 — BR-12; Start: 1 — T0.5). Blank is not valid. */
+export const isValidMonthsBack = (text: string, min: number): boolean => {
+  const value = (text ?? '').trim();
+  if (!INTEGER_TEXT.test(value) || value.length > 2) {
+    return false;
+  }
+  const n = Number(value);
+  return n >= min && n <= 99;
+};
+
+/** Row group validator: legacy date order. Error key `dateOrder` carries both cells' messages. */
+export const ripDateOrderValidator =
+  (kind: TermGridKind): ValidatorFn =>
+  (group: AbstractControl): ValidationErrors | null => {
+    const messages = dateOrderMessages(
+      (group.get('start')?.value as string) ?? '',
+      (group.get('end')?.value as string) ?? '',
+      kind
+    );
+    return messages ? { dateOrder: messages } : null;
+  };
+
+/** Months Back control validator (`min` 0 on the schedule grids). Blank is left to `Validators.required`. */
+export const ripMonthsBackValidator =
+  (min: number): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const value = (control.value as string) ?? '';
+    if (`${value}`.trim() === '') {
+      return null;
+    }
+    return isValidMonthsBack(`${value}`, min) ? null : { monthsBack: true };
+  };
+
+/** The cell that failed, so the caller can surface it inline and focus it (CF-001). */
+export type SelectionControl = 'start' | 'end' | 'monthsBack';
+
+export type SelectionValidationResult =
+  | { ok: true }
+  | {
+      ok: false;
+      /** `mandatory` → the legacy dialog; `invalid` → a format / order error already shown inline. */
+      reason: 'mandatory' | 'invalid';
+      /** The legacy `MappingName` of the failing column (`Start Date`, `End Month`, `Months Back`, ...). */
+      field: string;
+      gridIndex: number;
+      rowIndex: number;
+      control: SelectionControl;
+    };
+
+/** The failed half of {@link SelectionValidationResult}. */
+export type SelectionFailure = Exclude<SelectionValidationResult, { ok: true }>;
+
+/** Type guard — the repo compiles without strict null checks, so `result.ok` alone does not narrow. */
+export const isSelectionFailure = (result: SelectionValidationResult): result is SelectionFailure => !result.ok;
+
+/** One grid of the selection under test. */
+export interface SelectionGrid {
+  spec: Pick<TermGridSpec, 'kind' | 'startLabel' | 'endLabel'>;
+  rows: DraftRow[];
+}
+
+/**
+ * The action gate (legacy all-rows gate, T0.10): every row of every grid of the **selected option** is
+ * checked, in grid → row → column order (legacy checks the grids in turn and stops at the first failure).
+ * A row reaches the grid only through the lookup, so its term column is always present — the date /
+ * Months Back cells are what can be missing.
+ */
+export const validateSelection = (grids: SelectionGrid[], monthsBackMin = 0): SelectionValidationResult => {
+  for (let gridIndex = 0; gridIndex < grids.length; gridIndex++) {
+    const { spec, rows } = grids[gridIndex];
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      const row = rows[rowIndex];
+      if (spec.kind === 'monthsBack') {
+        if ((row.monthsBack ?? '').trim() === '') {
+          return { ok: false, reason: 'mandatory', field: MONTHS_BACK_LABEL, gridIndex, rowIndex, control: 'monthsBack' };
+        }
+        if (!isValidMonthsBack(row.monthsBack, monthsBackMin)) {
+          return { ok: false, reason: 'invalid', field: MONTHS_BACK_LABEL, gridIndex, rowIndex, control: 'monthsBack' };
+        }
+        continue;
+      }
+      if (spec.kind !== 'date' && spec.kind !== 'month') {
+        continue;
+      }
+      for (const control of ['start', 'end'] as const) {
+        const field = control === 'start' ? spec.startLabel : spec.endLabel;
+        const text = (row[control] ?? '').trim();
+        if (text === '') {
+          return { ok: false, reason: 'mandatory', field, gridIndex, rowIndex, control };
+        }
+        if (!parseCellDate(text, spec.kind)) {
+          return { ok: false, reason: 'invalid', field, gridIndex, rowIndex, control };
+        }
+      }
+      if (dateOrderMessages(row.start, row.end, spec.kind)) {
+        return { ok: false, reason: 'invalid', field: spec.endLabel, gridIndex, rowIndex, control: 'end' };
+      }
+    }
+  }
+  return { ok: true };
+};

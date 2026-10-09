@@ -1,0 +1,95 @@
+/*
+ * Worklist / Rule Definition page frame. Default (emulated) encapsulation: unlike User Definition, the tab
+ * bodies here are content-sized and the page itself scrolls, so nothing reaches inside <sympl-tabs>.
+ * The footer sits outside the scroll container so the action strip stays visible (User Definition shape).
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  max-height: calc(100dvh - 85px);
+  overflow: hidden;
+}
+
+.wrd-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.wrd-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+
+  .padding-content {
+    padding-left: 3.5rem;
+    padding-right: 3.5rem;
+    padding-bottom: 0.75rem;
+  }
+}
+
+.wrd-header-card .form-area {
+  overflow: visible;
+}
+
+.wrd-field {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 12rem;
+  min-width: 9rem;
+
+  &--wide {
+    flex: 0 1 20rem;
+    min-width: 14rem;
+  }
+
+  &--narrow {
+    flex: 0 1 7rem;
+    min-width: 6rem;
+  }
+
+  &--check {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}
+
+.wrd-group {
+  border: 1px solid var(--alloy-alias-color-border-default, #c9ced4);
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  margin: 0;
+
+  legend {
+    float: none;
+    width: auto;
+    font-size: 0.875rem;
+    padding: 0 0.25rem;
+    margin: 0;
+  }
+}
+
+.wrd-followup {
+  max-width: 28rem;
+}
+
+.wrd-action-col {
+  width: 3rem;
+}
+
+/* Destructive tools-bar action (PDM re-points the primary to status-critical; this one is tertiary). */
+.wrd-delete-rule {
+  --alloy-alias-color-text-primary-default: var(--alloy-alias-color-status-critical-default);
+}
+
+.wrd-footer {
+  flex: 0 0 auto;
+  position: relative;
+
+  ::ng-deep .form-footer-container {
+    position: relative !important;
+  }
+}

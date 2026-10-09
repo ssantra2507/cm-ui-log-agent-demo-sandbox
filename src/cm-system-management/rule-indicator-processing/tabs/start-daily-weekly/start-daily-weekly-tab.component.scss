@@ -1,0 +1,60 @@
+.rip-start {
+  padding: 1rem 0 0.5rem;
+
+  &__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__status {
+    gap: 1.5rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--alloy-alias-color-border-midtone);
+  }
+
+  &__status-wide {
+    flex: 2 1 0;
+    min-width: 0;
+  }
+
+  &__status-col {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  &__job-type {
+    border: 1px solid var(--alloy-alias-color-border-midtone);
+    border-radius: 0.25rem;
+    padding: 0.5rem 1rem 0.75rem;
+    max-width: 30rem;
+
+    legend {
+      float: none;
+      width: auto;
+      padding: 0 0.25rem;
+      margin-bottom: 0.25rem;
+    }
+  }
+
+  &__months-label {
+    font-size: 0.8125rem;
+  }
+
+  &__months {
+    width: 4.5rem;
+  }
+
+  &__stop-col {
+    width: 6rem;
+    text-align: end;
+  }
+
+  .text-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 14rem;
+  }
+}

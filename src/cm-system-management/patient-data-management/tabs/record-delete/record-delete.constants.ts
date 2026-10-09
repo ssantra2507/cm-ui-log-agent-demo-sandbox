@@ -367,9 +367,10 @@ export const WORKLIST_OPEN_MESSAGE = 'Close the Worklist to continue.';
  * Legacy matches on the WinForms **class** name — `OpenFormsOfSameNameFind("SmartTrackWorklist")` — which
  * has no direct analogue in the browser, so the join is the function code that instantiates that class.
  * `MainMDI/GetFormInstance.vb:543-567` maps it exactly once: `Case "STW"` → `New SmartTrackWorklist`.
- * The sibling `ST*` codes there (`STP`, `STPW`, `STDW`, `STDF`, `STTL`) construct *different* classes
- * (`IndicatorProc`, `WorklistRuleDefn`, `IndicatorRuleDefn`, `PatTrackMod`), so legacy's same-name scan
- * would not have matched them and neither does this. Not a guess — read from the mapping.
+ * The sibling `ST*` codes there construct *different* classes — `STP` and `STPW` → `IndicatorProc`,
+ * `STDW` → `WorklistRuleDefn`, `STDF` → `IndicatorRuleDefn`, `STTL` → `PatTrackMod`
+ * (`GetFormInstance.vb:551-566`) — so legacy's same-name scan would not have matched them and neither
+ * does this. Not a guess — read from the mapping.
  *
  * ⚠ This branch is deliberately **not** patient-scoped, matching legacy: any open SmarTrack Worklist
  * blocks the delete, whoever it is for.
