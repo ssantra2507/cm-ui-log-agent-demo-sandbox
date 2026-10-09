@@ -79,16 +79,18 @@
 }
 
 .idsb-display {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1.5rem;
-}
+  display: grid;
+  grid-template-columns: 10rem auto;
+  align-items: center;
+  column-gap: 1.5rem;
 
-.idsb-symbol {
-  display: flex;
-  flex-direction: column;
-  width: 10rem;
+  ::ng-deep .sympl-radio-group .sympl-radio {
+    align-items: center;
+  }
+
+  ::ng-deep .sympl-radio-group .sympl-radio__label {
+    padding-top: 0;
+  }
 }
 
 .idsb-tags {

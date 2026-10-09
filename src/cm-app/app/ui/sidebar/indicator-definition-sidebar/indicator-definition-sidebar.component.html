@@ -103,31 +103,27 @@
           <div class="idsb-section">
             <span class="idsb-section-heading">Display symbol</span>
             <div class="idsb-display">
-              <div class="idsb-symbol">
-                <label for="idsbDisplaySymbol" class="idsb-label">Symbol</label>
-                <cm-text
-                  formControlName="DisplaySymbol"
-                  id="idsbDisplaySymbol"
-                  placeholder="e.g. days"
-                  [maxlength]="5"
-                  [readonly]="s.readOnly"
-                  data-testid="indicator-definition-display-symbol"
-                ></cm-text>
-                @if (fieldError('DisplaySymbol', 'Display symbol'); as err) {
-                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
-                }
-              </div>
-              <div>
-                <span class="idsb-label d-block">Display order</span>
-                <sympl-radio-group
-                  inline="true"
-                  [options]="s.displayWhereOptions"
-                  [value]="s.displayWhere"
-                  [attr.disabled]="s.readOnly ? true : null"
-                  data-testid="indicator-definition-display-where"
-                  (symplvalue)="onDisplayWhereChange($event)"
-                ></sympl-radio-group>
-              </div>
+              <label for="idsbDisplaySymbol" class="idsb-label">Symbol</label>
+              <label class="idsb-label">Display order</label>
+              <cm-text
+                formControlName="DisplaySymbol"
+                id="idsbDisplaySymbol"
+                placeholder="e.g. days"
+                [maxlength]="5"
+                [readonly]="s.readOnly"
+                data-testid="indicator-definition-display-symbol"
+              ></cm-text>
+              <sympl-radio-group
+                inline="true"
+                [options]="s.displayWhereOptions"
+                [value]="s.displayWhere"
+                [attr.disabled]="s.readOnly ? true : null"
+                data-testid="indicator-definition-display-where"
+                (symplvalue)="onDisplayWhereChange($event)"
+              ></sympl-radio-group>
+              @if (fieldError('DisplaySymbol', 'Display symbol'); as err) {
+                <div class="d-block hasTexError text-invalid">{{ err }}</div>
+              }
             </div>
           </div>
         }
