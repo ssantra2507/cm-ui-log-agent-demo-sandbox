@@ -625,6 +625,76 @@ describe('RulesTabComponent', () => {
       expect(component.selectedIndex).toBe(1);
       expect(component.builderMode).toBe('view');
     });
+
+    // Verifies either row of a duplicate-name pair can be opened for renaming, not only the newer one.
+    it('should allow moving from a duplicate-named rule onto its duplicate partner', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const added = makeRuleGroup({ Name: ' dup ' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, added]);
+      component.selectedIndex = 1;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: original });
+      expect(blockSpy).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    // Verifies the exemption is limited to the partner — a third, unrelated rule is still refused.
+    it('should still refuse moving from a duplicate-named rule onto an unrelated rule', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const other = makeRuleGroup({ Name: 'Other' });
+      const added = makeRuleGroup({ Name: 'Dup' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, other, added]);
+      component.selectedIndex = 2;
+      component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: other });
+      expect(blockSpy).toHaveBeenCalledWith(2, true);
+      expect(component.selectedIndex).toBe(2);
+    });
+
+    describe('duplicate partner when the selected rule has other errors too', () => {
+      let original: FormGroup;
+      let added: FormGroup;
+      let blockSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        original = makeRuleGroup({ Name: 'Dup' });
+        added = makeRuleGroup({ Name: 'Dup' });
+        component.theForm = makeForm([original, added]);
+        component.selectedIndex = 1;
+        component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+        blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      });
+
+      function expectRefused(): void {
+        component.onRowClick({ rowType: 'data', data: original });
+        expect(blockSpy).toHaveBeenCalledWith(1, true);
+        expect(component.selectedIndex).toBe(1);
+      }
+
+      // Verifies legacy's row-change gate (e.g. no condition) still pins the user to the rule.
+      it('should refuse when the row-change gate also fails', () => {
+        added.get('Name')!.setErrors({ duplicate: true });
+        svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === added ? 'needs a condition' : null));
+        expectRefused();
+      });
+
+      // Verifies a second error on Name itself is not bypassed.
+      it('should refuse when Name carries another error alongside duplicate', () => {
+        added.get('Name')!.setErrors({ duplicate: true, maxlength: true });
+        expectRefused();
+      });
+
+      // Verifies an invalid sibling control (e.g. Apply Rule required) is not bypassed.
+      it('should refuse when another control on the row is invalid', () => {
+        added.get('Name')!.setErrors({ duplicate: true });
+        added.get('EventType')!.setErrors({ required: true });
+        expectRefused();
+      });
+    });
   });
 
   // =========================================================================
@@ -1962,6 +2032,26 @@ describe('RulesTabComponent', () => {
       component.theForm = makeForm([r1, r2]);
       component.onNameBlur(0);
       expect(component['openMessage']).not.toHaveBeenCalled();
+    });
+
+    // Verifies the popup is raised once per duplicate name, not again on every later blur of the same
+    // still-duplicate cell (e.g. after a refused row switch focused it), and re-arms once it is fixed.
+    it('should open the duplicate popup once per entered duplicate name', () => {
+      const r1 = makeRuleGroup({ Name: 'Dup' });
+      const r2 = makeRuleGroup({ Name: 'Dup' });
+      r2.get('Name')!.addValidators(() => (r2.get('Name')!.value === 'Dup' ? { duplicate: true } : null));
+      component.theForm = makeForm([r1, r2]);
+      const openSpy = component['openMessage'] as jasmine.Spy;
+
+      component.onNameBlur(1);
+      component.onNameBlur(1);
+      expect(openSpy).toHaveBeenCalledTimes(1);
+
+      r2.get('Name')!.setValue('Fixed');
+      component.onNameBlur(1);
+      r2.get('Name')!.setValue('Dup');
+      component.onNameBlur(1);
+      expect(openSpy).toHaveBeenCalledTimes(2);
     });
 
     it('should open message when duplicate error is present on the blurred row', () => {

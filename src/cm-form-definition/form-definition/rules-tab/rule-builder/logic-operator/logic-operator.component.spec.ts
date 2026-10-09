@@ -259,18 +259,18 @@ describe('LogicOperatorComponent', () => {
       expect(seg).toBeNull();
     });
 
-    it('should display "And" when operator is And', () => {
+    it('should display "AND" when operator is And', () => {
       component.operator = LOGICAL_AND;
       fixture.detectChanges();
       const span = fixture.nativeElement.querySelector('.cm-fd-operator');
-      expect(span.textContent.trim()).toBe('And');
+      expect(span.textContent.trim()).toBe('AND');
     });
 
-    it('should display "Or" when operator is Or', () => {
+    it('should display "OR" when operator is Or', () => {
       component.operator = LOGICAL_OR;
       fixture.detectChanges();
       const span = fixture.nativeElement.querySelector('.cm-fd-operator');
-      expect(span.textContent.trim()).toBe('Or');
+      expect(span.textContent.trim()).toBe('OR');
     });
   });
 });

@@ -206,6 +206,10 @@ export class RulesTabComponent
    * plain conditions (`false`), so unchecking re-seeds the same kind of empty block. */
   private readonly clearedTreeWasGroup = new WeakMap<FormGroup, boolean>();
 
+  /** Per rule: the (normalised) duplicate name the "already exists" popup was last raised for — see
+   * `onNameBlur`. Cleared once the row's name is no longer a duplicate. */
+  private readonly duplicateNameWarned = new WeakMap<FormGroup, string>();
+
   /** A "Cannot Save Form" toast is already queued for this tick — see `blockOnInvalidRow`. */
   private problemsToastQueued = false;
 
@@ -494,6 +498,38 @@ export class RulesTabComponent
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
+  /** Whether the user may leave the blocked selected rule for the rule at `other` because the two share a
+   * (non-blank) name **and** that duplicate name is the selected rule's *only* problem. A duplicate name is
+   * an error on both rows, so either may be renamed to fix it — the blocked-row guards (`onRowClick`,
+   * `refuseWhileOtherRuleBlocked`) let the user move onto the partner instead of pinning them to the most
+   * recently added one. Any other error on the selected rule still pins them there. Names are compared by
+   * value, matching `addDuplicateNameValidator`, so this holds even before the partner's validator re-runs. */
+  private isDuplicateNamePartner(selected: number, other: number): boolean {
+    if (selected < 0 || other < 0 || selected === other) {
+      return false;
+    }
+    const nameAt = (i: number): string =>
+      (((this.rulesArray?.at(i) as FormGroup)?.get('Name')?.value as string) ?? '').trim().toUpperCase();
+    const name = nameAt(selected);
+    return !!name && name === nameAt(other) && this.isBlockedOnlyByDuplicateName(selected);
+  }
+
+  /** True when the rule's sole blocking reason is a `duplicate` error on `Name`: legacy's row-change gate
+   * passes, the row has no group-level error, `Name` carries no other error, and every other control is
+   * valid. The counterpart of `isRuleBlocked`, restricted to the duplicate-name case. */
+  private isBlockedOnlyByDuplicateName(index: number): boolean {
+    const row = this.rulesArray?.at(index) as FormGroup;
+    const nameErrors = Object.keys(row?.get('Name')?.errors ?? {});
+    if (!row || row.errors || nameErrors.length !== 1 || nameErrors[0] !== 'duplicate') {
+      return false;
+    }
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
+    if (this.rulesTabService.getRowChangeBlockMessage(row, responseTypes)) {
+      return false;
+    }
+    return Object.entries(row.controls).every(([key, control]) => key === 'Name' || !control.invalid);
+  }
+
   /** CF-021: `Delete` is the escape hatch — never disabled for an invalid row, only for a genuinely
    * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
    * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
@@ -546,7 +582,11 @@ export class RulesTabComponent
     if (index < 0 || index === this.selectedIndex) {
       return;
     }
-    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+    if (
+      this.selectedIndex >= 0 &&
+      this.isRuleBlocked(this.selectedIndex) &&
+      !this.isDuplicateNamePartner(this.selectedIndex, index)
+    ) {
       // DevExtreme has already moved its own highlight to the clicked row before this handler runs, and
       // `[selectedRowKeys]` won't re-push because `selectedKeys()` never changed — so put the highlight
       // back on the invalid rule explicitly, or the grid and the builder show different rules (AB#1765473).
@@ -903,7 +943,12 @@ export class RulesTabComponent
    *
    * @returns `true` when the action was refused and the caller must not apply it. */
   private refuseWhileOtherRuleBlocked(index: number): boolean {
-    if (this.selectedIndex < 0 || index === this.selectedIndex || !this.isRuleBlocked(this.selectedIndex)) {
+    if (
+      this.selectedIndex < 0 ||
+      index === this.selectedIndex ||
+      !this.isRuleBlocked(this.selectedIndex) ||
+      this.isDuplicateNamePartner(this.selectedIndex, index)
+    ) {
       return false;
     }
     // Interacting with a cell can also move DevExtreme's own highlight; put it back on the invalid rule.
@@ -1156,7 +1201,16 @@ export class RulesTabComponent
     const nameControl = row?.get('Name');
     if (nameControl?.hasError('duplicate')) {
       this.blockedRowErrors = true;
-      this.openMessage('Rule Name', `A rule named ${nameControl.value} already exists.`, MessageIcon.warning);
+      // Warn once per duplicate name the user enters, not on every blur: a refused row switch focuses this
+      // still-duplicate Name cell (`focusFirstInvalidField`), so without this the very next click anywhere
+      // re-raised the popup. The inline error under the field stays visible regardless.
+      const name = ((nameControl.value as string) ?? '').trim().toUpperCase();
+      if (row && this.duplicateNameWarned.get(row) !== name) {
+        this.duplicateNameWarned.set(row, name);
+        this.openMessage('Rule Name', `A rule named ${nameControl.value} already exists.`, MessageIcon.warning);
+      }
+    } else if (row) {
+      this.duplicateNameWarned.delete(row);
     }
     this.updateTabValidity();
     this.detectChanges();
