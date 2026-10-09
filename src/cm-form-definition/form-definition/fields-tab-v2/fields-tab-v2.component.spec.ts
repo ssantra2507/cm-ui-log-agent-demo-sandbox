@@ -11,6 +11,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
 import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES } from 'src/cm-core/classes/constant';
+import { validationMessage } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -5575,7 +5576,8 @@ describe('FieldsTabV2Component', () => {
         expect(component.fieldsTab.length).toBe(0);
         // Still marked done, so a user who deleted every row is not handed them again.
         expect(component.rdeRequiredPreloaded).toBeTrue();
-        expect(added).not.toHaveBeenCalled();
+        // AB#1773998: With the empty-Fields guard, null is treated as empty (size 0), so it emits.
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
       });
 
       it('runs on a form with no fields array yet', () => {
@@ -5639,6 +5641,61 @@ describe('FieldsTabV2Component', () => {
         expect(toast).toHaveBeenCalledWith('Required database fields could not be loaded.', '', 'error');
         expect(component.rdeRequiredPreloaded).toBeFalse();
         expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('shows RDE_Select_Database_Fields modal when no required DB fields exist for the type (AB#1773998)', () => {
+        const emptyRequired = { Fields: [] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(emptyRequired) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).toHaveBeenCalledWith(validationMessage.RDE_Select_Database_Fields, false);
+        expect(component.rdeRequiredPreloaded).toBeTrue();
+        expect(added).toHaveBeenCalledOnceWith({ preloaded: true });
+        expect(component.fieldsTab.length).toBe(0);
+      });
+
+      it('passes the exact RDE_Select_Database_Fields literal text to userResponseModal (AB#1773998)', () => {
+        const emptyRequired = { Fields: [] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(emptyRequired) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).toHaveBeenCalledWith(
+          'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.<br>Any changes made to the data on this form were not saved.',
+          false
+        );
+      });
+
+      it('does NOT show RDE_Select_Database_Fields modal when required DB fields exist', () => {
+        const required = { Fields: [{ LocatationToStore: '11.01' }] };
+        spyOn(rdeService, 'getRDEFOrmMandatoryFields').and.returnValue(of(required) as never);
+        spyOn(rdeService, 'getRdeGrids').and.returnValue(of(null) as never);
+        getDatabaseFields.and.returnValue(
+          of({
+            Criteria: [{ Criteria: 'Event Date', LocationToStore: '11.01' }],
+          }) as never,
+        );
+        const userResponseSpy = spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+
+        component.preloadRequiredDbRows(7);
+
+        expect(userResponseSpy).not.toHaveBeenCalled();
+        expect(component.fieldsTab.length).toBe(1);
       });
     });
 
