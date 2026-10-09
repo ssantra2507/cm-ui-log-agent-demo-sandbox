@@ -265,7 +265,11 @@ export class DictionaryService {
         // AB#1773998: the per-type RDE Definition functions are one combined function in Angular, so a
         // lookup keeps only the first per-type row, captioned with all three legacy types.
         if (code === 'Code' && this.isRdeDefinitionFunction(item[code])) {
-          if (data.find((i) => this.isRdeDefinitionFunction(i?.[code])) !== item) {
+          const firstSupported = data.find(
+            (i) =>
+              this.isRdeDefinitionFunction(i?.[code]) && this.authenticationService.isFunctionSupported(i?.[code])
+          );
+          if (firstSupported !== item) {
             return false;
           }
           item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;

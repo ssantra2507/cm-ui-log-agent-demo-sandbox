@@ -778,6 +778,20 @@ describe('DictionaryService', () => {
       expect(result.some((i: any) => i.Code === MidasFunctions.URE)).toBeTrue();
     });
 
+    it('keeps the first SUPPORTED RDE Definition row when an earlier one is unsupported (AB#1773998)', () => {
+      authServiceMock.isFunctionSupported.and.callFake((c) => c !== MidasFunctions.RDEDR);
+      const data = [
+        { Code: MidasFunctions.RDEDR, Name: 'Risk RDE Definition', OID: 1 },
+        { Code: MidasFunctions.RDEDP, Name: 'Patient Relations RDE Definition', OID: 2 },
+        { Code: MidasFunctions.RDEEHE, Name: 'Employee Health RDE Definition', OID: 3 },
+      ];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].Code).toBe(MidasFunctions.RDEDP);
+      expect(result[0].OID).toBe(2);
+      expect(result[0].Name).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+    });
+
     it('should caption saved RDEEHE favorite with the combined text (FunctionCode path)', () => {
       const data = [{ FunctionCode: MidasFunctions.RDEEHE, ButtonText: 'Employee Health Remote Data Entry Definition' }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
