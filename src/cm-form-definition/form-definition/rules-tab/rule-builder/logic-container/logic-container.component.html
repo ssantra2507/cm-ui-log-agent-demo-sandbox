@@ -57,7 +57,7 @@
               [text]="setValueFieldTerm.Name || ''"
               treatment="field"
             ></cm-fd-logic-pill>
-            <span class="cm-fd-action-operator-text">to</span>
+            <span class="cm-fd-action-operator-text">To</span>
             <cm-fd-logic-pill [attr.data-testid]="testIds.setValuePill" [text]="setValueDisplay" treatment="value"></cm-fd-logic-pill>
           }
           </div>
@@ -74,6 +74,7 @@
               [showClear]="false"
               [className]="actionMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
               (dropdownValueChanged)="onActionChange($event.detail)"
+              [attr.data-testid]="testIds.cmStaticdropdown"
             ></cm-staticdropdown>
             @if (actionMissing && actionGroup?.get('Action')?.touched) {
               <span class="d-block hasTexError text-invalid">Required</span>
@@ -97,6 +98,7 @@
                   [readonly]="readOnly"
                   [cmclass]="!fieldIds?.length && rule?.get('Actions')?.touched ? 'form-icon-field-invalid' : ''"
                   (changed)="onActionFieldChange($event)"
+                  [attr.data-testid]="testIds.cmFdActionFields"
                 ></cm-dictionarylocal>
               </div>
 
@@ -115,7 +117,6 @@
                 type="text"
                 formControlName="Message"
                 [attr.data-testid]="testIds.message"
-                [placeholder]="'Message'"
                 maxlength="240"
                 [showMaxLengthError]="false"
                 [setTooltip]="false"
@@ -138,18 +139,19 @@
 
           @if (isSetValueAction) {
             <div class="cm-fd-action-payload">
-              <label class="cm-fd-label req_field" for="cm-fd-action-setfield">Focus field</label>
+              <label class="cm-fd-label req_field" for="cm-fd-action-setfield">{{ rulesTabService.actionFieldLabel() }}</label>
               <div class="form-icon-wrapper">
                 <cm-dictionarylocal
                   id="cm-fd-action-setfield"
                   [dictdata]="actionFieldDict"
                   [forceLocalLookup]="true"
                   [displayFields]="['Name']"
-                  fieldLabelText="Focus field"
+                  [fieldLabelText]="rulesTabService.actionFieldLabel()"
                   [value]="setValueFieldTerm"
                   [readonly]="readOnly"
                   [cmclass]="!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                   (changed)="onSetValueFieldChange($event)"
+                  [attr.data-testid]="testIds.cmFdActionSetfield"
                 ></cm-dictionarylocal>
               </div>
               @if (!setValueFieldTerm.OID && actionGroup?.get('Action')?.touched) {
@@ -171,6 +173,7 @@
                   [showClear]="true"
                   [className]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                   (dropdownValueChanged)="actionGroup?.get('Value')?.setValue($event.detail ?? ''); rule?.markAsDirty(); treeChanged.emit()"
+                  [attr.data-testid]="testIds.cmStaticdropdown2"
                 ></cm-staticdropdown>
               } @else if (setValueUsesDictLookup) {
                 <!-- Multi Select focus field: a live dictionary lookup on the field's own dictionary —
@@ -188,6 +191,7 @@
                     [readonly]="readOnly"
                     [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                     (changed)="onSetValueDictLookupChange($event)"
+                    [attr.data-testid]="testIds.cmFdActionSetvalue"
                   ></cm-dictionary>
                 </div>
               } @else if (setValueUsesLocalCodedList) {
@@ -205,6 +209,7 @@
                     [readonly]="readOnly"
                     [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                     (changed)="onSetValueCodedChange($event)"
+                    [attr.data-testid]="testIds.cmFdActionSetvalue2"
                   ></cm-dictionarylocal>
                 </div>
               } @else if (setValueUsesDictionaryLookup) {
@@ -228,6 +233,7 @@
                       [readonly]="readOnly"
                       [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                       (changed)="onSetValueDictChange($event)"
+                      [attr.data-testid]="testIds.cmFdActionSetvalue3"
                     ></cm-dictionarylocal>
                   </div>
                 } @else {
@@ -247,6 +253,7 @@
                       [readonly]="readOnly"
                       [cmclass]="setValueValueMissing && actionGroup?.get('Action')?.touched ? 'form-icon-field-invalid' : ''"
                       (changed)="onSetValueDictChange($event)"
+                      [attr.data-testid]="testIds.cmFdActionSetvalue4"
                     ></cm-dictionary>
                   </div>
                 }
@@ -255,7 +262,6 @@
                   type="text"
                   formControlName="Value"
                   [attr.data-testid]="testIds.value"
-                  [placeholder]="'Value'"
                   maxlength="240"
                   [showMaxLengthError]="false"
                   [setTooltip]="false"

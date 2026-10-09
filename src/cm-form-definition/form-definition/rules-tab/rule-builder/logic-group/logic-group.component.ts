@@ -38,9 +38,9 @@ import { LogicGroupTestIds } from './logic-group.testids';
  * Two invariants it owns, both from legacy:
  *  - **`ExpandNode` is persisted, not view state.** Collapsing a group and saving must round-trip, so the
  *    toggle writes to the form control rather than to a local boolean (D-13).
- *  - **`LogicalOperator` is per junction (D-16).** Every condition owns its own `LogicalOperator`; the
- *    connective rendered above a non-first sibling reads and writes *that* sibling's control, so
- *    `A And B Or C` is representable. The root's own operator is derived on save (`rules-tab.service`).
+ *  - **`LogicalOperator` lives on the parent group, not on its children.** One connective governs a whole
+ *    sibling set (see `LogicOperatorComponent`), so the toggle rewrites the parent's control and every
+ *    rendered connective in that set re-reads it.
  */
 @Component({
   standalone: true,
@@ -153,7 +153,7 @@ export class LogicGroupComponent {
     // rule, and dirtying the form would spring the unsaved-changes gate on them for a no-op.
   }
 
-  /** Per-junction connective (D-16) — rewrites only the condition the connective precedes. */
+  /** One connective per sibling set — rewrite the parent's control. */
   public setLogicalOperator(node: FormGroup, operator: string): void {
     node?.get('LogicalOperator')?.setValue(operator);
     this.touch(node);
@@ -164,14 +164,6 @@ export class LogicGroupComponent {
     this.touch(node);
   }
 
-  /** Adds a nested group, pre-seeded with one empty condition so it can never be born already failing
-   * legacy's "a group condition must have children" check. */
-  public addGroup(node: FormGroup): void {
-    const nested = this.newGroup(node);
-    (nested.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
-    this.conditionsOf(node)?.push(nested);
-    this.touch(node);
-  }
 
   public removeAt(node: FormGroup, index: number): void {
     this.conditionsOf(node)?.removeAt(index);
@@ -197,8 +189,8 @@ export class LogicGroupComponent {
   }
 
   /** Prototype-parity drag-reorder within a sibling set. Reorder is pure presentation of evaluation
-   * order — `Conditions` is positional, and each condition carries its own connective (D-16), so a moved
-   * item takes its connective with it. Rebuilds the array in the new order because `FormArray`
+   * order — `Conditions` is positional, and the connective is one-per-set (D-16), so moving an item
+   * never changes which connective governs it. Rebuilds the array in the new order because `FormArray`
    * has no in-place move. */
   public dropCondition(node: FormGroup, event: CdkDragDrop<unknown>): void {
     if (this.readOnly || event.previousIndex === event.currentIndex) {
@@ -247,7 +239,7 @@ export class LogicGroupComponent {
     const existingGroups = (this.conditionsOf(parent)?.controls ?? []).filter((c) =>
       this.isGroupNode(c as FormGroup)
     ).length;
-    return this.rulesTabService.buildGroupCondition(existingGroups);
+    return this.rulesTabService.buildGroupCondition(existingGroups, this.logicalOperatorOf(parent));
   }
 
   private touch(node: FormGroup): void {

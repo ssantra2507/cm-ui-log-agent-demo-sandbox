@@ -148,6 +148,14 @@ describe('StudyDetailsModalComponent', () => {
       expect(component.nameLabel).toBe('Name');
       expect(component.typeLabel).toBe('Type');
     });
+
+    it('uses Remote Data Entry wording for an RDE definition', () => {
+      component.isFocusDefinition = false;
+      component.isRDE = true;
+      expect(component.headerText).toBe('Remote Data Entry detail');
+      expect(component.nameLabel).toBe('Remote Data Entry name');
+      expect(component.typeLabel).toBe('Remote Data Entry type');
+    });
   });
 
   describe('name / type getters', () => {

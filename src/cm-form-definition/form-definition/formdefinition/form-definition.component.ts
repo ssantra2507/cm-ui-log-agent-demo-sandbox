@@ -12,7 +12,7 @@ import {
   ViewRef,
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
+import { EMPTY, delay, forkJoin, mergeMap, of, retry, switchMap, take, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -27,6 +27,9 @@ import {
   FocusDefnType,
   FocusService,
   UserFormDefnRule,
+  DictLookupResults,
+  DictTerm,
+  FocusCriteriaDefnCriteria,
 } from 'projects/cm-midas-api';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import {
@@ -51,6 +54,7 @@ import {
   UFDTabs,
   FDTabs,
   RDEFormTypeWithMandatory,
+  RDEEntryCodeByType,
   FocusFormDefinitionTabs,
   UFFormDefinitionTabs,
   RDEFormDefinitionTabs,
@@ -83,6 +87,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { PreviewLoadFailure } from 'src/cm-form-preview/component/form-preview-form/form-preview-form.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { RulesTabComponent } from '../rules-tab/rules-tab.component';
 import { FieldsTabV2Component } from '../fields-tab-v2/fields-tab-v2.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
@@ -91,8 +96,22 @@ import {
   StudyDetailsResult,
 } from '../study-details-modal/study-details-modal.component';
 import { FormPreviewModalComponent } from '../form-preview-modal/form-preview-modal.component';
+import { RDE_ORIGIN_TO_CODE, RDE_TYPE_LABEL } from '../../rde-definition-list/rde-definition-list.component';
 import { IndexDbService } from './service/index-db.service';
 import { FormDefinitionTestIds } from './form-definition.testids';
+/** 3.9 (Q9): the help topic per RDE origin. Employee Health has none. */
+const RDE_HELP_TOPIC: Partial<Record<FocusDefnCriteriaOrigin, string>> = {
+  [FocusDefnCriteriaOrigin.RiskManagement]: 'RiskRemoteDataEntryDefinition_RdeDefinition',
+  [FocusDefnCriteriaOrigin.PatientRelations]: 'PatRelRemoteDataEntryDefinition_RdeDefinition',
+  [FocusDefnCriteriaOrigin.RiskRdeEmphealth]: '',
+};
+/**
+ * One delayed retry for the best-effort Cache calls that fire right after a Save (the condition-dictionary
+ * rebuild and the RDE required-fields load). Cache intermittently fails them together after ~11s straight
+ * after a save; the same request succeeds a moment later.
+ */
+const POST_SAVE_CACHE_RETRY = { count: 1, delay: 1500 };
+
 @Component({
   standalone: false,
   selector: 'cm-app-formdefinition',
@@ -283,12 +302,24 @@ export class FormDefinitionComponent
    * Rules has always been excluded; Qualifying Criteria and Description are the same
    * single-textarea component (`cm-app-qualifying-criteria-tab`) and have no rows either. Form is a
    * plain settings panel (default prompt width, focus restriction, load-from-last-entry). */
-  private static readonly TABS_WITHOUT_ROWS = ['Rules', 'Qualifying Criteria', 'Description', 'Form'];
+  private static readonly TABS_WITHOUT_ROWS = ['Rules', 'Qualifying Criteria', 'Description', 'Form', 'Save Options'];
   private isSaved: boolean = false;
   /** Guards the Rules-tab condition-field seed so it runs only on the *first* Apply that has a valid
    * focus name and type — `initNewFocusDefnCondDict` stages a fresh work-copy and must not re-fire on
    * every subsequent Apply. */
   private newFocusDefnCondDictSeeded: boolean = false;
+  /** 3.8 (CF-006): `FOCUSCRITERIADEFN.QUALIFYINGCRITERIA` (the RDE Description tab) is configured secure. */
+  public secureDescription = false;
+  /** 3.8 (CF-006): `FOCUSCRITERIADEFN.RDESAVETEXT` (Save Options, Save Message Text) is configured secure. */
+  public secureSaveText = false;
+  /** D-19 / S3: the required DB rows were pre-loaded for this new RDE definition. Kept in the pill state. */
+  public rdeRequiredPreloaded = false;
+  /** L-F13: owned here so it survives a pill restore; the Fields tab mutates it in place. */
+  public rdeFieldIdByLfn: Record<string, number> = {};
+  /** A WorkID that arrived before the Fields tab rendered; the pre-load runs once it has. */
+  private pendingRdePreloadWorkId: number | null = null;
+  /** The `Type` `UserFormDefnNew` returned for a new slot (legacy keeps it as-is for RDE, `UserFormDefinition.vb:6778`). */
+  private newDefnType: FocusDefnType | undefined;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -388,7 +419,8 @@ export class FormDefinitionComponent
     this.cd?.detectChanges();
   }
 
-  /** Whether the tab strip's "Add Row" button applies to the active tab. */
+  /** Whether the tab strip's "Add Row" button (RDE: "Add formatting", plus "Add Database fields")
+   * applies to the active tab. Both add to the Fields grid, so they show on the Fields tab only. */
   get showAddRow(): boolean {
     return !FormDefinitionComponent.TABS_WITHOUT_ROWS.includes(this.activeIndex);
   }
@@ -401,6 +433,9 @@ export class FormDefinitionComponent
       // tell the tab to remeasure. See `RulesTabComponent.repaintGrid`.
       if (this.activeIndex === 'Rules') {
         this.rulesTab?.repaintGrid();
+        this.stageRulesConditionFields();
+        // R-4(b): RDE rebuilds the condition dictionary from the live Fields grid on entering Rules.
+        this.rebuildRdeCondDict();
       } else if (this.activeIndex === 'Fields') {
         // Same for Fields when the pill was restored onto another tab (AB#1767922).
         this.fieldsTabComponent?.repaintGrid();
@@ -452,10 +487,12 @@ export class FormDefinitionComponent
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.isEdit = true;
-      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
-      this.theForm.get('focusDefnType').setValue(this.deftype);
-      this.fieldTabService.formType = this.deftype;
-      this.getUserFormRDEMandatoryFields();
+      this.getSecureComments();
+      // A new slot from the combined listing runs under `RDED` until the create modal picks the type;
+      // the type, its required fields and the code are applied then (`applyRdeEntryCode`).
+      if (this.functionCode !== MidasFunctions.RDED) {
+        this.applyRdeType();
+      }
     }
     this.setFormNameReference();
     this.formDefinitionService.disableAddabove = true;
@@ -530,20 +567,80 @@ export class FormDefinitionComponent
    * Called from `applyChange()` — i.e. only once the user has entered a focus name and picked a focus
    * type and clicked Apply, so the name passed to `UserFormDefnNew` is the real one.
    */
-  private initNewFocusDefnCondDict(): void {
+  private initNewFocusDefnCondDict(origin: FocusDefnCriteriaOrigin = FocusDefnCriteriaOrigin.Focus): void {
+    // R-7: a new definition starts with clean Rules state; S4: then seat this type's hooks.
+    this.rulesTabService.resetState();
+    this.seatRdeRulesState();
+    // RDE (Task 11.11, R-4(a)): legacy `InitNewDefn` calls the same `UserFormDefnNew` with the type's origin
+    // and file number 0 (`UserFormDefinition.vb:6756`); the WorkID it returns also keys the DB-fields lookup.
     this.subSink.sink = this.focusService
-      .getUserFormDefnNew(this.name ?? '', FocusDefnCriteriaOrigin.Focus, 0)
+      .getUserFormDefnNew(this.name ?? '', origin, 0)
       .subscribe(
         (response: FocusCriteriaDefn) => {
           // The same WorkID drives the Fields-tab pickers (`FieldTabService.workId`) and the Rules-tab
           // condition-field picker (`condDictWorkId`), matching what `loadData` seats for an existing form.
           this.fieldTabService.workId = response?.WorkID;
           this.rulesTabService.setCondDictWorkId(response?.WorkID);
+          // `UserFormDefnNew` only creates the work-copy; the condition dictionary (and with it the
+          // type's Database Appvar fields, e.g. `ENCOUNTER:Accommodation Type`) still has to be staged.
+          this.stageRulesConditionFields();
+          this.subSink.sink = this.formDefinitionService
+            .getUserFormDefnActionAppVars({ Name: this.name } as FocusCriteriaDefn)
+            .subscribe(
+              (appVars) => this.rulesTabService.setActionAppVarFields(appVars),
+              () => {
+                /* No action app-vars degrades to the criteria-only action picker. */
+              }
+            );
+          this.newDefnType = response?.Type;
+          if (origin !== FocusDefnCriteriaOrigin.Focus) {
+            this.preloadRequiredDbRows(response?.WorkID);
+            // A new slot skips `loadData`, so fetch the condition comparison DB fields here (origin-aware).
+            this.subSink.sink = this.formDefinitionService
+              .getUserFormDefnCondDBFields({ ...response, Name: this.name ?? '', Origin: origin })
+              .subscribe(
+                (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
+                () => undefined
+              );
+            this.rebuildRdeCondDict();
+          }
         },
         () => {
           /* Staging failure degrades to an empty condition-field picker; do not block the new form. */
         }
       );
+  }
+
+  /**
+   * (Re)stages the Rules-tab condition-field domain from the definition **as it is now** — legacy
+   * `CreateConditionObj` → `Server.UserFormDefnBuildCondDict`, which runs on every Criteria→Rules tab
+   * switch. `loadData` stages it once from the GET, but a new definition never goes through `loadData`,
+   * and fields added since (e.g. `Copy fields from`) are missing from a load-time staging. Without this a
+   * new definition's `Field name` picker lacks its type's Database Appvar fields (`ENCOUNTER:…`,
+   * `PROCESS:…`, `PATIENT:…`) until a saved definition happens to have been opened in the same session.
+   * No-op until the work-copy's WorkID is known.
+   */
+  private stageRulesConditionFields(): void {
+    const workId = this.fieldTabService?.workId;
+    if (!workId || !this.theForm) {
+      return;
+    }
+    const definition: FocusCriteriaDefn = {
+      ...this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, []),
+      WorkID: workId,
+    };
+    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(definition).subscribe(
+      (stagedWorkId) => this.rulesTabService.setCondDictWorkId(stagedWorkId),
+      () => {
+        /* Staging failure keeps the previous condition-field domain; do not block the tab. */
+      }
+    );
+    this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(definition).subscribe(
+      (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
+      () => {
+        /* No comparison fields degrades to the criteria-only picker. */
+      }
+    );
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -742,7 +839,7 @@ export class FormDefinitionComponent
     if (!this.rulesTab || this.isInquiryMode) {
       return true;
     }
-    if (this.rulesTab.validateForSave()) {
+    if (this.rulesTab.validateForSave() && !this.showRdeOrphanedRuleBlock()) {
       return true;
     }
     this.addInvalidTab('rulesTab');
@@ -952,6 +1049,10 @@ export class FormDefinitionComponent
    * the `@ViewChild` is still undefined at the moment the stored data lands.
    */
   private restoreRulesFromStorage(storedData): void {
+    // RDE (S3 / L-F13): every restore path passes through here, so the RDE pill state is re-seated too.
+    this.rdeRequiredPreloaded = !!storedData?.rdeRequiredPreloaded;
+    this.rdeFieldIdByLfn = storedData?.rdeFieldIdByLfn ?? {};
+    this.seatRdeRulesState();
     this.rulesTabData = storedData?.Rules ?? [];
     const index = storedData?.selectedRuleIndex ?? -1;
     const mode = storedData?.ruleBuilderMode;
@@ -981,6 +1082,7 @@ export class FormDefinitionComponent
    * This method is for saving for-definition after all validations
    */
   public saveDefinition() {
+    this.cleanUpSecureCommentBeforeSave();
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
     // queued behind it (`Focus/UserFormDefinition.vb:6979`).
@@ -1082,7 +1184,7 @@ export class FormDefinitionComponent
     this.fieldTabService.formType = this.type;
     this.fieldTabService.workId = response?.WorkID;
         // here so the picker's `SessionID.WorkID` lookup key always matches the staged dictionary.
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(response).subscribe(
+    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(response).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
       (workId) => {
      this.rulesTabService.setCondDictWorkId(workId);
         // Publish the *staged* WorkID to the shared Rules-tab signal. The field-name picker's
@@ -1112,12 +1214,17 @@ export class FormDefinitionComponent
         /* No comparison fields degrades to the criteria-only picker; do not block loading the definition. */
       }
     );
-    this.subSink.sink = this.formDefinitionService.getUserFormDefnActionAppVars(response).subscribe(
-      (appVars) => this.rulesTabService.setActionAppVarFields(appVars),
-      () => {
-        /* No action app-vars degrades to the criteria-only action picker; do not block loading. */
-      }
-    );
+    // R-1 (Task 11.11, legacy L-R1 `:11740-11767`): the Focus app vars are never loaded for RDE.
+    // `clearSupplementalFields` above already emptied them. FD / ESD are unchanged.
+    if (!this.isRDE) {
+      this.subSink.sink = this.formDefinitionService.getUserFormDefnActionAppVars(response).subscribe(
+        (appVars) => this.rulesTabService.setActionAppVarFields(appVars),
+        () => {
+          /* No action app-vars degrades to the criteria-only action picker; do not block loading. */
+        }
+      );
+    }
+    this.seatRdeRulesState();
 
     this.rulesTabData = response?.Rules;
     // System-owned definitions are read-only wholesale; the Rules tab needs the flag to lock every rule
@@ -1143,7 +1250,13 @@ export class FormDefinitionComponent
     /**Form Tab Related Data */
     this.formsTabData = {
       FocusRestriction: response.FocusRestriction,
-      PromptColumnWidth: response.PromptColumnWidth,
+      // 3.6: the saved width on reopen; the legacy default 120 only when none was saved.
+      PromptColumnWidth:
+        response?.PromptColumnWidth === null ||
+        response?.PromptColumnWidth === undefined ||
+        String(response?.PromptColumnWidth).trim() === ''
+          ? 120
+          : response.PromptColumnWidth,
       AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
     };
     this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
@@ -1367,6 +1480,9 @@ export class FormDefinitionComponent
           this.onFieldsLoaded();
           return;
         }
+        // R-7: opening a definition starts with clean Rules state. Only here, not inside `loadData`,
+        // because `loadData` also runs after Save & continue, which must keep the selected rule.
+        this.rulesTabService.resetState();
         this.loadData(response);
         this.NotDuplicateFormName = response.Name;
         this.formDefinitionService.fieldActiveStatusChanged = false;
@@ -1427,15 +1543,16 @@ export class FormDefinitionComponent
 
     // Seed the Rules-tab condition-field picker for a brand-new Focus Definition — only now that the user
     // has entered a focus name and picked a focus type and clicked Apply (see `initNewFocusDefnCondDict`).
+    const rdeOrigin = this.rdeOriginForCode(this.functionCode);
     if (
       !this.newFocusDefnCondDictSeeded &&
       this.isNewFormSlot &&
-      this.functionCode === MidasFunctions.FD &&
+      (this.functionCode === MidasFunctions.FD || rdeOrigin !== undefined) &&
       this.theForm?.getRawValue()?.name &&
       this.theForm?.getRawValue()?.focusDefnType
     ) {
       this.newFocusDefnCondDictSeeded = true;
-      this.initNewFocusDefnCondDict();
+      this.initNewFocusDefnCondDict(rdeOrigin ?? FocusDefnCriteriaOrigin.Focus);
     }
 
     this.setBreadCrumbValues();
@@ -1456,7 +1573,16 @@ export class FormDefinitionComponent
 
   /** The tools-bar label. Only Focus Definition is a *study*; the same shell also serves RDE/ESD. */
   public get detailsToolLabel(): string {
-    return this.isFD ? 'Focus study details' : 'Details';
+    return this.isFD ? 'Focus study details' : this.isRDE ? 'RDE details' : 'Details';
+  }
+
+  /**
+   * RDE previews in the FD preview modal (Q7, D-14), so neither shows the inline side-preview panel, its
+   * tab-device toggle, or the split-width tab panel. Kept apart from `isFD`, which also drives the
+   * Qualifying Criteria tab, `[formDesignerType]` and the preview-header fields. ESD keeps the panel.
+   */
+  public get usesPreviewModal(): boolean {
+    return this.isFD || this.isRDE;
   }
 
   /**
@@ -1529,9 +1655,14 @@ export class FormDefinitionComponent
         studyType: this.theForm?.getRawValue()?.focusDefnType || this.deftype || '',
         isNewDefinition: isNew,
         isFocusDefinition: this.isFD,
+        isRDE: this.isRDE,
+        isRDEListing: isNew && this.isRdeListingCreate,
         // `fdList` is declared `Array<[]>` but holds `{ FocusDefnType, type }` (see
         // `getFocusDefinitionType`), so the cast goes through `unknown`.
-        typeOptions: (this.fdList ?? []) as unknown as Array<{ type: string }>,
+        typeOptions:
+          isNew && this.isRdeListingCreate
+            ? this.grantedRdeTypeOptions()
+            : ((this.fdList ?? []) as unknown as Array<{ type: string }>),
         nameMaxLength: this.isEsd ? 41 : 35,
       },
       'study-details-modal modal-dialog-centered'
@@ -1574,6 +1705,10 @@ export class FormDefinitionComponent
     });
     if (result?.type) {
       this.fieldTabService.formType = result.type;
+    }
+    const rdeCode = this.isRdeListingCreate && result?.type ? RDEEntryCodeByType[result.type] : undefined;
+    if (rdeCode) {
+      this.applyRdeEntryCode(rdeCode);
     }
     this.theForm?.get('name')?.markAsDirty();
     this.isExistingFormName = true;
@@ -1628,7 +1763,10 @@ export class FormDefinitionComponent
 
   /** Loads Help documentation. Empty key, matching the Focus Study Definition listing. */
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('');
+    // 3.9 (Q9): RDE opens its type's topic (resolved from `CareMgmt.h` by `HelpController.GetTopicMapID`).
+    // Employee Health has no topic; FD / ESD keep ''.
+    const rdeOrigin = this.isRDE ? this.rdeOriginForCode(this.functionCode) : undefined;
+    this.helpService?.loadHelpDocument(rdeOrigin ? RDE_HELP_TOPIC[rdeOrigin] ?? '' : '');
   }
 
   /**
@@ -2308,6 +2446,313 @@ export class FormDefinitionComponent
     }
   }
 
+  /** The type, form type and required-field list of the RDE code this editor runs under. */
+  private applyRdeType(): void {
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
+    this.fieldTabService.formType = this.deftype;
+    this.getUserFormRDEMandatoryFields();
+    this.seatRdeRulesState();
+  }
+
+  /** A new definition launched from the combined RDE listing: the create modal is where its type is chosen. */
+  private get isRdeListingCreate(): boolean {
+    return this.functionCode === MidasFunctions.RDED;
+  }
+
+  /** The RDE types the user may create, as the create modal's options (per-type grants only, never `RDED`). */
+  private grantedRdeTypeOptions(): Array<{ type: string }> {
+    return Object.entries(RDEEntryCodeByType)
+      .filter(([, code]) => this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(code, true, false, false))
+      .map(([type]) => ({ type }));
+  }
+
+  /**
+   * Swaps a combined-listing create (`RDED`) to the chosen type's entry code (Task 11.11, 3.3): the code
+   * drives the origin the save sends (`focusDefnType` → `Origin` in `FormDefinitionService`), the required
+   * fields, the title, and the pill. The route's `FunctionCode` segment and the pill key are rewritten in
+   * place, the same way `rewriteURL` rewrites the OID after the first save, so a later restore or save
+   * runs under the type's code. The negative slot is kept; the listing allocates it unused under all four
+   * codes, so the rekeyed pill cannot collide with another.
+   */
+  private applyRdeEntryCode(code: MidasFunctions): void {
+    this.functionCode = code;
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+    const title = this.getDefinitionName(code);
+    this.applyRdeType();
+    const currentUrlTree = this.router.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    // `entry/:FunctionCode/:PatientOID/:EncounterOID/:FormOID/:EpisodeOID`
+    if (segments?.length >= 6) {
+      segments[segments.length - 5].path = code;
+    }
+    const componentKey =
+      code + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.formOID + '|' + this.episodeOID;
+    this.updateMyFooter({ name: title, componentKey });
+    const newUrl = this.router.serializeUrl(currentUrlTree);
+    const openItem = this.openItemsService?.cmItemList?.OpenItems?.[this.footerItemIndex];
+    if (openItem) {
+      openItem.route = newUrl;
+      openItem.componentKey = componentKey;
+    }
+    this.location.go(newUrl);
+    this.setBreadCrumbValues();
+    // The Fields tab resolved its response types and RDE context under `RDED`; re-resolve them.
+    this.fieldTabService.functionCode = code;
+    this.fieldsTabComponent?.applyRdeFunctionCode(code);
+  }
+
+  /**
+   * 3.8 (CF-006, `secure-comments-pattern.md` §3): the RDE definition's two comment fields are securable
+   * as `<ServerClasses class>.<field>`. Legacy loads both through the same secure-comment loader. FD / ESD
+   * are not fetched here (recorded as out of scope).
+   */
+  private getSecureComments(): void {
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM' as MidasFunctions,
+      true,
+      false,
+      true,
+      false
+    );
+    this.subSink.sink = this.coreService.getSecureComment('FOCUSCRITERIADEFN.QUALIFYINGCRITERIA').subscribe(
+      (response) => {
+        this.secureDescription = !!response?.Secured;
+        this.cdRef.markForCheck();
+      },
+      () => undefined
+    );
+    this.subSink.sink = this.coreService.getSecureComment('FOCUSCRITERIADEFN.RDESAVETEXT').subscribe(
+      (response) => {
+        this.secureSaveText = !!response?.Secured;
+        this.cdRef.markForCheck();
+      },
+      () => undefined
+    );
+  }
+
+  /** 3.8 save side: strip the `$C(4)` secure-comment marker from both RDE comments before the payload is built. */
+  private cleanUpSecureCommentBeforeSave(): void {
+    if (!this.isRDE) {
+      return;
+    }
+    const qualifying = this.theForm?.get('qualifyingTab')?.get('qualifyingCriteria');
+    if (qualifying) {
+      qualifying.setValue(this.prepCommentForSave(qualifying.value), { emitEvent: false });
+    }
+    const saveText = this.theForm?.get('rdeSaveOptions')?.get('rdeSaveOptions')?.get('RDESaveText');
+    if (saveText) {
+      saveText.setValue(this.prepCommentForSave(saveText.value), { emitEvent: false });
+    }
+  }
+
+  /** The RDE origin for a per-type entry code (`RDEDR` / `RDEDP` / `RDEEHE`); `undefined` otherwise. */
+  private rdeOriginForCode(code: MidasFunctions): FocusDefnCriteriaOrigin | undefined {
+    const match = Object.entries(RDE_ORIGIN_TO_CODE).find(([, entryCode]) => entryCode === code);
+    return match ? (match[0] as FocusDefnCriteriaOrigin) : undefined;
+  }
+
+  /**
+   * D-19: hand the new definition's WorkID to the Fields tab's required-DB-field pre-load. A WorkID that
+   * arrives before the tab has rendered is held until `onFieldsLoaded`.
+   */
+  private preloadRequiredDbRows(workId: number): void {
+    if (!this.isRDE || this.rdeRequiredPreloaded || !workId) {
+      return;
+    }
+    if (!this.fieldsTabComponent) {
+      this.pendingRdePreloadWorkId = workId;
+      return;
+    }
+    this.pendingRdePreloadWorkId = null;
+    this.fieldsTabComponent.preloadRequiredDbRows(workId);
+  }
+
+  /** The Fields tab pushed DB rows; a pre-load is recorded so a restore never repeats it (S3). */
+  public onDatabaseRowsAdded(event: { preloaded: boolean }): void {
+    if (event?.preloaded) {
+      this.rdeRequiredPreloaded = true;
+    }
+    this.theForm?.markAsDirty();
+    this.getDataToStore();
+    // R-4(b): a DB-fields Select / the create pre-load changes the condition domain; rebuild it.
+    this.rebuildRdeCondDict();
+  }
+
+  /**
+   * R-5 / R-9 (Task 11.11, RDE only): block the save when a rule uses a deleted or deactivated field, with
+   * the legacy `FinalRuleDelDeacCheck` message under the per-origin title. FD / ESD are unchanged.
+   * @returns `true` when the block was shown.
+   */
+  private showRdeOrphanedRuleBlock(): boolean {
+    const titles = this.isRDE ? this.rulesTabService.getIntegrityTitles(this.rdeOriginForCode(this.functionCode)) : null;
+    const rulesArray = this.theForm?.get('rulesTab') as FormArray;
+    if (!titles || !rulesArray?.length) {
+      return false;
+    }
+    const message = this.rulesTabService.getOrphanedRuleMessage(
+      this.rulesTabService.toRulesPayload(rulesArray),
+      this.theForm?.get('fieldsTab')?.getRawValue() ?? [],
+      titles,
+      this.theForm?.getRawValue()?.name || this.name || '',
+      true
+    );
+    if (!message) {
+      return false;
+    }
+    const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
+    modalOptions.initialState = { ...modalOptions.initialState, title: titles.title };
+    modalOptions.ignoreBackdropClick = true;
+    this.modalService?.show(MessageComponent, modalOptions);
+    return true;
+  }
+
+  /**
+   * S4 (Task 11.11): seat the type-specific Rules-tab hooks on every activation. RDE publishes the R-2 / R-3
+   * DB-mandatory keys (from the cached `UserFormDefnRDEMandGet` list, no second fetch) and the R-8 caption.
+   * FD / ESD publish empty exclusions and the default caption, so an RDE pill never leaves them behind.
+   */
+  private seatRdeRulesState(): void {
+    const fileNo = this.isRDE ? RDEFormTypeWithMandatory[this.functionCode] : undefined;
+    this.rulesTabService.setActionFieldLabel(this.isRDE ? 'Field' : 'Focus field');
+    if (!fileNo) {
+      this.rulesTabService.setRdeActionExclusions([]);
+      return;
+    }
+    this.subSink.sink = this.rdeService.getRDEFOrmMandatoryFields(fileNo).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
+      (mandatory) =>
+        this.rulesTabService.setRdeActionExclusions(
+          (mandatory?.Fields ?? []).map((f) => f?.LocatationToStore ?? '').filter((loc) => !!loc)
+        ),
+      () => this.rulesTabService.setRdeActionExclusions([])
+    );
+  }
+
+  /**
+   * R-4(b) (legacy `CreateConditionObj` `:12599`, `:12762-12770`): RDE rebuilds the `FocusDefnConditions`
+   * dictionary against the session WorkID from the live Fields grid, on entering Rules and after a DB-fields
+   * change. The WebAPI applies the 11 / 36 / 40 file-number override. FD / ESD are unchanged.
+   */
+  private rebuildRdeCondDict(): void {
+    const origin = this.isRDE ? this.rdeOriginForCode(this.functionCode) : undefined;
+    const workId = Number(this.fieldTabService?.workId) || 0;
+    if (!origin || !workId) {
+      return;
+    }
+    // `deftype` is the RDE display label ('Employee Health' / 'Risk' / 'Patient Relations'), not a
+    // `FocusDefnType` member, so it must never reach the server - the enum binder rejects it with a 400.
+    // Legacy sends the definition's own Type untouched; with none known, omit it (server default Encounter).
+    const type = [this.type, this.newDefnType].find((t) =>
+      (Object.values(FocusDefnType) as string[]).includes(t as string)
+    ) as FocusDefnType | undefined;
+    const body: FocusCriteriaDefn = {
+      WorkID: workId,
+      Name: this.theForm?.getRawValue()?.name || this.name || '',
+      Origin: origin,
+      ...(type ? { Type: type } : {}),
+      Criteria: this.theForm?.get('fieldsTab')?.getRawValue() ?? [],
+    };
+    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(body).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
+      (staged) => this.rulesTabService.setCondDictWorkId(staged || workId),
+      () => {
+        /* A failed rebuild leaves the previous dictionary in place; do not block the Rules tab. */
+      }
+    );
+  }
+
+  /**
+   * `Database fields` (Task 11.11, 3.4; reworked per the user 2026-10-01): open the shared `app-dictlookup`
+   * modal over the RDE type's database fields (`GetUserFormDefnRDEFields`), supplied as local rows with
+   * the columns Description and Module. Begins With / Contains / Search By filter client-side, and the
+   * modal pages the rows (`localPageSize`).
+   * - Rows already on the Fields grid are dropped, matched on the L-F14 key (`rdeDbFieldKey`); the server
+   *   already drops fields saved on the definition.
+   * - A required DB field the definition is missing opens pre-selected and locked (`preselectedKeys` plus
+   *   `ignoreList`, so `rowDisabled` stops it being unselected).
+   * - Done pushes the selected rows into the Fields tab's `fieldsTab` list, so the Rules tab sees them at once.
+   */
+  public openDatabaseFields(): void {
+    if (!this.isRDE || this.isInquiryMode || this.isRdeListingCreate || !this.fieldsTabComponent) {
+      return;
+    }
+    const workID = Number(this.fieldTabService?.workId) || 0;
+    if (!workID) {
+      this.toastService.genericToast('Database fields are not available yet. Please try again.', '', 'warning');
+      return;
+    }
+    const filemanNo = Number(RDEFormTypeWithMandatory[this.functionCode] ?? 0);
+    const existing = new Set(this.fieldsTabComponent.existingDbKeys());
+    this.subSink.sink = forkJoin([
+      this.rdeService.getDatabaseFields(filemanNo, workID),
+      this.rdeService.getRDEFOrmMandatoryFields(filemanNo),
+    ])
+      .pipe(take(1))
+      .subscribe({
+        next: ([result, mandatory]) => {
+          const requiredLocs = new Set(
+            (mandatory?.Fields ?? []).map((f) => String(f?.LocatationToStore ?? '').trim()).filter((loc) => !!loc)
+          );
+          const byOid = new Map<string, FocusCriteriaDefnCriteria>();
+          const rows: DictTerm[] = [];
+          const preselected: string[] = [];
+          const seen = new Set<string>();
+          (result?.Criteria ?? []).forEach((data) => {
+            const key = this.fieldTabService.rdeDbFieldKey(data, this.functionCode);
+            if (!key || existing.has(key) || seen.has(key)) {
+              return;
+            }
+            seen.add(key);
+            const oid = String(rows.length + 1);
+            byOid.set(oid, data);
+            rows.push({ OID: Number(oid), Name: String(data?.Criteria ?? ''), Module: String(data?.Module ?? '') } as DictTerm);
+            if (requiredLocs.has(String(data?.LocationToStore ?? '').trim())) {
+              preselected.push(oid);
+            }
+          });
+          this.showDatabaseFieldsLookup(rows, preselected, byOid);
+        },
+        error: () => this.toastService.genericToast('Database fields could not be loaded.', '', 'error'),
+      });
+  }
+
+  /** Shows the `app-dictlookup` modal for {@link openDatabaseFields} and applies the Done selection. */
+  private showDatabaseFieldsLookup(
+    rows: DictTerm[],
+    preselected: string[],
+    byOid: Map<string, FocusCriteriaDefnCriteria>
+  ): void {
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        fieldLabelText: 'Add Database fields',
+        lookuptitle: 'Database Fields',
+        hideSubtitle: true,
+        selectionMode: 'multiple',
+        searchSelectors: ['Description', 'Module'],
+        dictSearchBy: 'Description',
+        localDataSearch: true,
+        localPageSize: 10,
+        data: {
+          Title: 'Database Fields',
+          ColumnHeaders: ['Description', 'Module'],
+          Results: rows,
+        } as unknown as DictLookupResults,
+        preselectedKeys: preselected,
+        ignoreList: preselected.map((oid) => Number(oid)),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const ref = this.modalService.show(DictLookupComponent, modalOptions);
+    this.subSink.sink = ref.onHide.pipe(take(1)).subscribe(() => {
+      const selected = (ref.content?.selectedData ?? [])
+        .map((term) => byOid.get(String(term?.OID)))
+        .filter((data): data is FocusCriteriaDefnCriteria => !!data);
+      if (selected.length) {
+        this.fieldsTabComponent?.addDatabaseRows(selected);
+      }
+    });
+  }
+
   private getUserFormRDEMandatoryFields() {
     this.rdeService.getRDEFOrmMandatoryFields(RDEFormTypeWithMandatory[this.functionCode]).subscribe();
   }
@@ -2321,28 +2766,37 @@ export class FormDefinitionComponent
   public getDefinitionName(functionCode: string): string {
     let definitionName = '';
     switch (functionCode) {
+      // A new definition from the combined listing, until the create modal picks its type.
+      case MidasFunctions.RDED: {
+        this.isRDE = true;
+        definitionName = constantRDE.RDEDefinition;
+        this.formTitle = constantRDE.RDEDefinition;
+        this.setEntryInquiryCodes(MidasFunctions.RDED, null);
+        break;
+      }
+      // RDE has no inquiry access (Q3): read-only rides the lock path only, as FD's does.
       case MidasFunctions.RDEDR:
       case 'RDEDRI': {
         this.isRDE = true;
-        definitionName = constantRDE.riskRDE;
+        definitionName = constantRDE.riskRDEPill;
         this.formTitle = constantRDE.riskRDE;
-        this.setEntryInquiryCodes(MidasFunctions.RDEDR, 'RDEEHEI' as MidasFunctions);
+        this.setEntryInquiryCodes(MidasFunctions.RDEDR, null);
         break;
       }
       case MidasFunctions.RDEEHE:
       case 'RDEEHEI': {
         this.isRDE = true;
-        definitionName = constantRDE.employeeHealthRDE;
+        definitionName = constantRDE.employeeHealthRDEPill;
         this.formTitle = constantRDE.employeeHealthRDE;
-        this.setEntryInquiryCodes(MidasFunctions.RDEEHE, 'RDEEHEI' as MidasFunctions);
+        this.setEntryInquiryCodes(MidasFunctions.RDEEHE, null);
         break;
       }
       case MidasFunctions.RDEDP:
       case 'RDEDPI': {
         this.isRDE = true;
-        definitionName = constantRDE.patrelRDE;
+        definitionName = constantRDE.patrelRDEPill;
         this.formTitle = constantRDE.patrelRDE;
-        this.setEntryInquiryCodes(MidasFunctions.RDEDP, 'RDEDPI' as MidasFunctions);
+        this.setEntryInquiryCodes(MidasFunctions.RDEDP, null);
         break;
       }
       case MidasFunctions.ESD:
@@ -2394,6 +2848,9 @@ export class FormDefinitionComponent
    * responsible for.
    */
   public onFieldsLoaded(): void {
+    if (this.pendingRdePreloadWorkId) {
+      this.preloadRequiredDbRows(this.pendingRdePreloadWorkId);
+    }
     if (!this.awaitingFieldsLoad) {
       return;
     }
@@ -2455,6 +2912,8 @@ export class FormDefinitionComponent
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
       readOnly: this.isInquiryMode,
+      rdeRequiredPreloaded: this.rdeRequiredPreloaded,
+      rdeFieldIdByLfn: this.rdeFieldIdByLfn,
     };
   }
 
@@ -2519,7 +2978,11 @@ export class FormDefinitionComponent
 
   /** onAssignedField sets the form field values from the data. */
   protected onAssignedField(fromStorage?: boolean): void {
-    this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, this.formTitle + '- Read-Only');
+    // RDE keeps its short per-type pill name (`Risk RDE`) in read-only mode rather than the long form title.
+    const readOnlyFooterName = this.isRDE
+      ? this.getDefinitionName(this.functionCode) + ' - Read only'
+      : this.formTitle + '- Read-Only';
+    this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, readOnlyFooterName);
     // Access records opening the page, so it is posted once per open — `AccessLogID` is set by that post.
     // Without the guard the post-save re-read through `loadData` logged a second Access row per save.
     if (!fromStorage && !this.AccessLogID && !this.accessLogRequested) {
@@ -2777,8 +3240,17 @@ export class FormDefinitionComponent
         // so they keep their existing (silent) behaviour rather than inherit a wrong noun.
         if (this.functionCode === MidasFunctions.FD) {
           this.toastService?.genericToast(`Focus study ${this.name} deleted`, '', 'success');
+        } else if (this.isRDE) {
+          // D-26: "<Type> RDE <name> deleted." — Type is the listing's `Type` column label (D-13).
+          const origin = this.rdeOriginForCode(this.functionCode);
+          const typeLabel = origin ? RDE_TYPE_LABEL[origin] : undefined;
+          const prefix = typeLabel ? `${typeLabel} RDE ` : '';
+          this.toastService?.genericToast(`${prefix}${this.name} deleted.`, '', 'success');
         }
-        this.openItemsService?.closePill(this.footerItemIndex);
+        // `closeDirty`: the record no longer exists, so an edited-but-unsaved form must close the same way
+        // a saved one does — without `cancelForm`'s "Unsaved Changes / Save Changes?" prompt, which would
+        // otherwise start a save of the definition that was just deleted.
+        this.openItemsService?.closePill(this.footerItemIndex, true);
         this.deleteDataFromStorage();
       });
   }
@@ -2896,6 +3368,8 @@ export class FormDefinitionComponent
       enableEditInfo: this.formDefinitionService?.enableEditInfo,
       screenMode: this.screenMode,
       readOnly: this.isInquiryMode,
+      rdeRequiredPreloaded: this.rdeRequiredPreloaded,
+      rdeFieldIdByLfn: this.rdeFieldIdByLfn,
     };
   }
 
@@ -2905,6 +3379,12 @@ export class FormDefinitionComponent
     this.fieldsTabComponent.formOID = OID;
     this.formOID = OID;
     this.isEdit = true;
+    // `entry/:FunctionCode/:PatientOID/:EncounterOID/:FormOID/:EpisodeOID`. The function code is rewritten
+    // too, not just the OID: a combined-listing create (`RDED`) was rekeyed to its type's code by
+    // `applyRdeEntryCode` through `location.go`, which the router never sees — so `router.url` still
+    // carries `RDED`, and keeping its segment saved the pill under `RDED/…/<OID>` while its fields were
+    // cached under `<type>|<index>`. Restoring that pill then read the empty `RDED|<index>` store.
+    segments[segments.length - 5].path = this.functionCode;
     segments[segments.length - 2].path = OID;
     let componentKey =
       this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + OID + '|' + this.episodeOID;

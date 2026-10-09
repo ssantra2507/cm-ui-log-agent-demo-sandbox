@@ -914,6 +914,21 @@ $grid-editor-height: 2.125rem;
  * wins on specificity regardless of which stylesheet loads last.
  */
 .fields-tab-v2__cell--select {
+  /*
+   * The invalid Response Type must sit on the same line as the valid editors beside it.
+   *
+   * `cm-staticdropdown` puts `.form-icon-field-invalid` on the `sympl-dropdown` *host*, and that class
+   * (`cm-core/styles/controls.scss:554`) carries `padding-right: 1.25rem` — icon room for a native input.
+   * `sympl-dropdown` is not shadow-DOM, so Alloy's `:host { display: block }` never applies and the host
+   * is inline: its end padding then opens an extra line box after the inner `.sympl-dropdown`, the host
+   * grows ~20px taller, and the centred `&__cell-main` box lifts the dropdown above the Field Name and
+   * Member Of editors whenever the row is invalid. Same padding reset as `study-details-modal.component.scss`.
+   */
+  sympl-dropdown {
+    display: block;
+    padding-right: 0;
+  }
+
   .sympl-dropdown {
     height: $grid-editor-height;
     overflow: hidden;

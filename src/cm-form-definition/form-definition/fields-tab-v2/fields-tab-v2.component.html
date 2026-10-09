@@ -235,7 +235,7 @@
           class="fields-tab-v2__select"
           [optionList]="memberOfItemsFor(cell.data)"
           [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
-          [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value) ? true : null"
+          [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value || isRdeDbRow(cell.data)) ? true : null"
           [searchable]="true"
           [showClear]="true"
           [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
@@ -314,10 +314,15 @@
     </p>
     } @else {
     <p class="fields-tab-v2__empty-text">
+      @if (isRdeForm) {
+      No fields added yet.
+      } @else {
       No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
+      }
     </p>
-    <!-- Inquiry mode can read the message but has nothing to act on. -->
-    @if (!isInquiryMode()) {
+    <!-- Inquiry mode can read the message but has nothing to act on. RDE adds fields from the header's
+         "Add formatting" / "Add Database fields" buttons only, so it shows no empty-state actions. -->
+    @if (!isInquiryMode() && !isRdeForm) {
     <div class="fields-tab-v2__empty-actions">
       <sympl-secondary-button
         id="fieldsV2CopyFields"
@@ -331,7 +336,7 @@
       <sympl-secondary-button
         id="fieldsV2AddFirstRow"
         icon="si-plus"
-        text="Add Row"
+        [text]="isRdeForm ? 'Add formatting' : 'Add Row'"
         size="sm"
         type="button"
         data-testid="fields-tab-v2-add-row"

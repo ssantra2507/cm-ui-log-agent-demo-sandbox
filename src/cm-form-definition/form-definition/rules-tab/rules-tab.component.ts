@@ -17,7 +17,7 @@ import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DxDataGridComponent } from 'devextreme-angular';
 import { take } from 'rxjs/operators';
-import { FocusCriteriaDefnCriteria, UserFormDefnRule } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, RuleOperator, UserFormDefnRule } from 'projects/cm-midas-api';
 import {
   confirmDeleteRow,
   countInlineErrors,
@@ -33,11 +33,11 @@ import {
   RuleBuilderMode,
   RuleMessages,
   RULE_EVENT_ON_LOAD_CHANGE,
-  RULE_EVENT_ON_SAVE,
   RULE_EVENT_OPTIONS,
   RulesTabService,
 } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RuleBuilderComponent } from './rule-builder/rule-builder.component';
 import { RulesTabTestIds } from './rules-tab.testids';
 
 /**
@@ -120,6 +120,7 @@ export class RulesTabComponent
   @Input() fieldsCriteria: FocusCriteriaDefnCriteria[] = [];
 
   @ViewChild(DxDataGridComponent) private grid: DxDataGridComponent;
+  @ViewChild(RuleBuilderComponent) private ruleBuilder: RuleBuilderComponent;
 
   /** Grid column headers, left to right. `SystemRule` is intentionally not a column — it is carried on
    * the row group and surfaced as the lock affordance instead (D-5). */
@@ -200,6 +201,14 @@ export class RulesTabComponent
 
   /** Row-menu items cached per row FormGroup; recomputed only when the row's lock state changes. */
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: Array<{}> }>();
+
+  /** Per rule: whether the condition tree that checking Apply Always cleared was a grouping (`true`) or
+   * plain conditions (`false`), so unchecking re-seeds the same kind of empty block. */
+  private readonly clearedTreeWasGroup = new WeakMap<FormGroup, boolean>();
+
+  /** Per rule: the (normalised) duplicate name the "already exists" popup was last raised for — see
+   * `onNameBlur`. Cleared once the row's name is no longer a duplicate. */
+  private readonly duplicateNameWarned = new WeakMap<FormGroup, string>();
 
   /** A "Cannot Save Form" toast is already queued for this tick — see `blockOnInvalidRow`. */
   private problemsToastQueued = false;
@@ -489,6 +498,38 @@ export class RulesTabComponent
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
+  /** Whether the user may leave the blocked selected rule for the rule at `other` because the two share a
+   * (non-blank) name **and** that duplicate name is the selected rule's *only* problem. A duplicate name is
+   * an error on both rows, so either may be renamed to fix it — the blocked-row guards (`onRowClick`,
+   * `refuseWhileOtherRuleBlocked`) let the user move onto the partner instead of pinning them to the most
+   * recently added one. Any other error on the selected rule still pins them there. Names are compared by
+   * value, matching `addDuplicateNameValidator`, so this holds even before the partner's validator re-runs. */
+  private isDuplicateNamePartner(selected: number, other: number): boolean {
+    if (selected < 0 || other < 0 || selected === other) {
+      return false;
+    }
+    const nameAt = (i: number): string =>
+      (((this.rulesArray?.at(i) as FormGroup)?.get('Name')?.value as string) ?? '').trim().toUpperCase();
+    const name = nameAt(selected);
+    return !!name && name === nameAt(other) && this.isBlockedOnlyByDuplicateName(selected);
+  }
+
+  /** True when the rule's sole blocking reason is a `duplicate` error on `Name`: legacy's row-change gate
+   * passes, the row has no group-level error, `Name` carries no other error, and every other control is
+   * valid. The counterpart of `isRuleBlocked`, restricted to the duplicate-name case. */
+  private isBlockedOnlyByDuplicateName(index: number): boolean {
+    const row = this.rulesArray?.at(index) as FormGroup;
+    const nameErrors = Object.keys(row?.get('Name')?.errors ?? {});
+    if (!row || row.errors || nameErrors.length !== 1 || nameErrors[0] !== 'duplicate') {
+      return false;
+    }
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
+    if (this.rulesTabService.getRowChangeBlockMessage(row, responseTypes)) {
+      return false;
+    }
+    return Object.entries(row.controls).every(([key, control]) => key === 'Name' || !control.invalid);
+  }
+
   /** CF-021: `Delete` is the escape hatch — never disabled for an invalid row, only for a genuinely
    * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
    * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
@@ -529,8 +570,9 @@ export class RulesTabComponent
    * (add / duplicate / delete / reorder / restore) as the sole authority over their own `builderMode`.
    *
    * When the currently selected rule has validation errors (rule-builder fields, Rule Name, Apply Rule),
-   * the switch is blocked and the "Cannot Save Form" error toast surfaces the offending row — matching the
-   * guard already applied to Add / Copy paths. The user must resolve the errors before navigating away.
+   * the switch is blocked: the highlight stays on the offending row and its inline errors are surfaced, with
+   * no "Cannot Save Form" toast (that is for Save / Add / Copy — nothing is being saved here). The user must
+   * resolve the errors before navigating away.
    */
   public onRowClick(event: DxRowEvent): void {
     if (event?.rowType !== 'data') {
@@ -540,7 +582,11 @@ export class RulesTabComponent
     if (index < 0 || index === this.selectedIndex) {
       return;
     }
-    if (this.selectedIndex >= 0 && this.isRuleBlocked(this.selectedIndex)) {
+    if (
+      this.selectedIndex >= 0 &&
+      this.isRuleBlocked(this.selectedIndex) &&
+      !this.isDuplicateNamePartner(this.selectedIndex, index)
+    ) {
       // DevExtreme has already moved its own highlight to the clicked row before this handler runs, and
       // `[selectedRowKeys]` won't re-push because `selectedKeys()` never changed — so put the highlight
       // back on the invalid rule explicitly, or the grid and the builder show different rules (AB#1765473).
@@ -644,7 +690,9 @@ export class RulesTabComponent
     // Adding a fresh rule is not a blocked situation, so clear the error surface: the new empty row must
     // NOT show its `Rule Name` required error on sight (it renders only after a block or a save attempt).
     this.blockedRowErrors = false;
-    const group = this.rulesTabService.buildNewRuleGroup(this.defaultEventTypeForNewRule());
+    // Always `On Load/Change`, whatever the existing rules use — a new rule never inherits `On Save` from
+    // the rows above it (supersedes the AB#1769602 "all On Save study" inheritance).
+    const group = this.rulesTabService.buildNewRuleGroup(RULE_EVENT_ON_LOAD_CHANGE);
     this.rulesTabService.addDuplicateNameValidator(group, this.rulesArray);
     if (key === 'AddTop') {
       this.rulesArray.insert(0, group);
@@ -670,16 +718,6 @@ export class RulesTabComponent
     this.detectChanges();
     this.syncGridSelection();
     this.scrollSelectedRowIntoView();
-  }
-
-  /** A new rule inherits `On Save` when every existing rule is `On Save` (an On Save study), otherwise the
-   * `On Load/Change` default — so the new rule's action domain matches the study it is added to
-   * (AB#1769602, confirmed decision; legacy itself leaves the cell blank). */
-  private defaultEventTypeForNewRule(): string {
-    const rules = (this.rulesArray?.controls ?? []) as FormGroup[];
-    return rules.length && rules.every((r) => r.get('EventType')?.value === RULE_EVENT_ON_SAVE)
-      ? RULE_EVENT_ON_SAVE
-      : RULE_EVENT_ON_LOAD_CHANGE;
   }
 
   public onRowMenuSelected(key: string | number, row: FormGroup): void {
@@ -905,7 +943,12 @@ export class RulesTabComponent
    *
    * @returns `true` when the action was refused and the caller must not apply it. */
   private refuseWhileOtherRuleBlocked(index: number): boolean {
-    if (this.selectedIndex < 0 || index === this.selectedIndex || !this.isRuleBlocked(this.selectedIndex)) {
+    if (
+      this.selectedIndex < 0 ||
+      index === this.selectedIndex ||
+      !this.isRuleBlocked(this.selectedIndex) ||
+      this.isDuplicateNamePartner(this.selectedIndex, index)
+    ) {
       return false;
     }
     // Interacting with a cell can also move DevExtreme's own highlight; put it back on the invalid rule.
@@ -1027,12 +1070,16 @@ export class RulesTabComponent
 
     if (!checked) {
       row.get('ApplyAlways')?.setValue(false);
+      // Re-seed an empty placeholder (legacy `ResetTvwConditions`'s "<Add New Condition>") so the builder
+      // reopens on the When/Then logic block rather than collapsing to the new-rule start state, which
+      // would also hide the rule's existing Then action. The placeholder takes the shape of the tree
+      // Apply Always cleared — an empty grouping if it was grouped, else a single empty condition. It
+      // carries no picked field, so re-checking Apply Always clears it silently.
+      this.seedEmptyConditions(row);
       row.markAsDirty();
       this.markRowsChanged();
-      // Unchecking leaves the rule with no conditions — it now needs one authored, so open the builder in
-      // Edit (selecting the row first, mirroring `blockOnInvalidRow`), where the `Add grouping` /
-      // `Add condition` buttons stand in for legacy's "<Add New Condition>" placeholder (no pre-seeded
-      // leaf, so the first entry can be a grouping — same as `buildNewRuleGroup`).
+      // The rule now needs a condition authored, so open the builder in Edit (selecting the row first,
+      // mirroring `blockOnInvalidRow`).
       this.selectedIndex = index;
       if (!this.isRowReadOnly(index)) {
         this.builderMode = 'edit';
@@ -1082,11 +1129,36 @@ export class RulesTabComponent
    * ride along on save. */
   private commitApplyAlwaysOn(row: FormGroup): void {
     row.get('ApplyAlways')?.setValue(true);
+    const conditions = row.get('RootCondition.Conditions') as FormArray;
+    if (conditions?.length) {
+      this.clearedTreeWasGroup.set(
+        row,
+        conditions.controls.some((c) => c.get('Operator')?.value === RuleOperator.Group)
+      );
+    }
     this.rulesTabService.clearRuleConditions(row);
     row.markAsDirty();
     this.markRowsChanged();
     this.updateTabValidity();
     this.detectChanges();
+  }
+
+  /** Unchecking Apply Always: give an empty root one placeholder matching the cleared tree's kind — a
+   * group seeded with one empty condition (as `Add grouping` builds it), or a single empty condition. */
+  private seedEmptyConditions(row: FormGroup): void {
+    const root = row.get('RootCondition') as FormGroup;
+    const conditions = root?.get('Conditions') as FormArray;
+    if (!conditions || conditions.length) {
+      return;
+    }
+    if (this.clearedTreeWasGroup.get(row)) {
+      const logicalOperator = (root.get('LogicalOperator')?.value as string) || undefined;
+      const group = this.rulesTabService.buildGroupCondition(0, logicalOperator);
+      (group.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
+      conditions.push(group);
+    } else {
+      conditions.push(this.rulesTabService.buildConditionGroup());
+    }
   }
 
   /** Force the checkbox back to unchecked after a veto or a cancelled delete-conditions confirm. The box
@@ -1129,7 +1201,16 @@ export class RulesTabComponent
     const nameControl = row?.get('Name');
     if (nameControl?.hasError('duplicate')) {
       this.blockedRowErrors = true;
-      this.openMessage('Rule Name', `A rule named ${nameControl.value} already exists.`, MessageIcon.warning);
+      // Warn once per duplicate name the user enters, not on every blur: a refused row switch focuses this
+      // still-duplicate Name cell (`focusFirstInvalidField`), so without this the very next click anywhere
+      // re-raised the popup. The inline error under the field stays visible regardless.
+      const name = ((nameControl.value as string) ?? '').trim().toUpperCase();
+      if (row && this.duplicateNameWarned.get(row) !== name) {
+        this.duplicateNameWarned.set(row, name);
+        this.openMessage('Rule Name', `A rule named ${nameControl.value} already exists.`, MessageIcon.warning);
+      }
+    } else if (row) {
+      this.duplicateNameWarned.delete(row);
     }
     this.updateTabValidity();
     this.detectChanges();
@@ -1179,9 +1260,10 @@ export class RulesTabComponent
    * problems found" by the number of inline errors shown.
    *
    * @param fromRowClick The refused grid row-click path: the builder keeps its current mode (a refused swap
-   *   only holds the selection, it doesn't open the rule in Edit), and focus tries the row's own error cell
-   *   before the builder's. Either way the other surface is the focus fallback, so a rule whose only error
-   *   is on the grid row still gets focus. */
+   *   only holds the selection, it doesn't open the rule in Edit), focus tries the row's own error cell
+   *   before the builder's, and no "Cannot Save Form" toast is raised — nothing is being saved, and the held
+   *   highlight plus the inline errors already show why the click was refused. Either way the other surface
+   *   is the focus fallback, so a rule whose only error is on the grid row still gets focus. */
   private blockOnInvalidRow(index: number, fromRowClick: boolean = false): void {
     this.blockedRowErrors = true;
     this.rulesArray?.at(index)?.markAllAsTouched();
@@ -1192,10 +1274,13 @@ export class RulesTabComponent
     this.scrollRuleRowIntoView(index);
     this.syncGridSelection();
     this.detectChanges();
-    // Deferred a tick so the builder has rendered the row's inline errors before they are counted. One
-    // click on another row's cell control can reach both its own guard and `onRowClick` (AB#1769341), so a
-    // toast already queued this tick is not queued again.
-    if (!this.problemsToastQueued) {
+    // After detectChanges: the builder clears its banner when its `rule` input changes.
+    if (!fromRowClick) {
+      this.ruleBuilder?.showGateBanner();
+    }
+    // Save / Add / Copy only. Deferred a tick so the builder has rendered the row's inline errors before
+    // they are counted; a toast already queued this tick is not queued again.
+    if (!fromRowClick && !this.problemsToastQueued) {
       this.problemsToastQueued = true;
       setTimeout(() => {
         this.problemsToastQueued = false;

@@ -8,6 +8,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { SubSink } from 'subsink';
+import { ExplorerTabTestIds } from './explorer-tab.testids';
 @Component({
   standalone: false,
   selector: 'cm-app-explorer-tab',
@@ -15,6 +16,9 @@ import { SubSink } from 'subsink';
   styleUrls: ['./explorer-tab.component.scss'],
 })
 export class ExplorerTabComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = ExplorerTabTestIds;
+
+
   public fieldsToShow = {
     PatientExplorerColHeader: true,
   };

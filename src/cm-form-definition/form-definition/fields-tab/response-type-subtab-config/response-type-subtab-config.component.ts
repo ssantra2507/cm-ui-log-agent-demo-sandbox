@@ -14,7 +14,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { Dictionary, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -23,6 +23,9 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { YesNoResponseTypes } from 'src/cm-model/form-definition';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { ResponseTypeSubtabConfigTestIds } from './response-type-subtab-config.testids';
+
+/** The response types legacy gives the Single/Multi-Select tab (`UserFormDefinition.vb:7610`). */
+const SelectResponseTypes = ['SELECT MULTIPLE', 'SELECT SINGLE', 'DROP DOWN SINGLE SELECT'];
 
 export interface TabConfig {
   tabTitle: string;
@@ -92,7 +95,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private checkMandatoryField() {
     if (this.isMandatoryFieldDisabled(this.defGridRowData) || this.isReadOnlyDisabled(this.responseType)) {
       this.defGridRowData?.get('Mandatory')?.disable();
-    } else {
+    } else if (!this.isRDE) {
+      // RDE: the Fields tab owns Required's lock (a required DB field is always checked and disabled), and
+      // this panel's cached required list may be empty, so re-enabling here could unlock that row.
       this.defGridRowData?.get('Mandatory')?.enable();
     }
   }
@@ -102,6 +107,16 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         let headerData = this.responseTypeTabs[tabKey]?.split('|');
         if (this.isMemberOfGrid && YesNoResponseTypes.includes(this.responseType)) {
           headerData = headerData?.filter((tabName) => tabName !== 'Explorer');
+        }
+        // L-F9, legacy `UserFormDefinition.vb:7577-7589`: an RDE module field (and an RDEEHE 3-part sub-field)
+        // takes its text format from the database, so legacy removes the Text tab. A user field keeps it.
+        if (this.isRDE && this.responseType === 'TEXT' && this.isRdeModuleField()) {
+          headerData = headerData?.filter((tabName) => tabName !== 'Text');
+        }
+        // Legacy `:7773-7779`: the RDE module field `Facility` (Facility dictionary) has no Single/Multi-Select
+        // tab. A user field that uses the Facility dictionary keeps it.
+        if (this.isRDE && SelectResponseTypes.includes(this.responseType) && this.isRdeFacilityModuleField()) {
+          headerData = headerData?.filter((tabName) => tabName !== 'Single/Multi-Select');
         }
         if (headerData && headerData.length > 0) {
           // The remembered tab can have been filtered out of this tab set — Explorer disappears once the row
@@ -122,6 +137,18 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
         }
       }
     });
+  }
+
+  private isRdeModuleField(): boolean {
+    const kind = this.fieldTabService?.rdeFieldKind(this.defGridRowData, this.functionCode);
+    return kind === 'module' || kind === 'ehSub';
+  }
+
+  private isRdeFacilityModuleField(): boolean {
+    return (
+      this.fieldTabService?.rdeFieldKind(this.defGridRowData, this.functionCode) === 'module' &&
+      this.defGridRowData?.get('DictionaryNumber')?.value === Dictionary.Facility501
+    );
   }
 
   public isMandatoryFieldDisabled(rowData) {

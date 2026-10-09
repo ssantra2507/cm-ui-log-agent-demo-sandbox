@@ -4,6 +4,7 @@ import {
   Dictionary,
   DictTerm,
   FocusCriteriaDefnCriteria,
+  FocusDefnCriteriaOrigin,
   RuleAction,
   RuleOperator,
   UserFormDefnCondDataBaseFields,
@@ -327,6 +328,49 @@ export type RuleBuilderMode = 'empty' | 'view' | 'edit';
  * UI renders read-only (`SystemRule`) — dropping any of them is the CF-018 / CF-027 silent-data-loss
  * shape, and for `SystemRule` specifically it would silently demote CDSS content into a customer rule.
  */
+/** R-2 (legacy `CreateActionFieldsLists` `UserFormDefinition.vb:11700-11716`): RDE module fields that are
+ * never a rule-action target when DB-mandatory. */
+export const RDE_MODULE_ACTION_EXCLUDED: readonly string[] = [
+  'Facility',
+  'Event No.',
+  'Event Date',
+  'Non-Patient Name',
+  'Event Number',
+];
+
+/** R-9 (legacy L-R8, D-17): the per-origin integrity-check title and definition name. */
+export interface RuleIntegrityTitles {
+  title: string;
+  conditionTitle: string;
+  definitionName: string;
+}
+
+const RDE_INTEGRITY_TITLES: Partial<Record<FocusDefnCriteriaOrigin, RuleIntegrityTitles>> = {
+  [FocusDefnCriteriaOrigin.RiskManagement]: {
+    title: 'RDE Risk Management Rule Integrity Check',
+    conditionTitle: 'RDE Risk Management Rule Condition Integrity Check',
+    definitionName: 'RDE Risk Management Definition',
+  },
+  [FocusDefnCriteriaOrigin.PatientRelations]: {
+    title: 'RDE Patient Relations Rule Integrity Check',
+    conditionTitle: 'RDE Patient Relations Rule Condition Integrity Check',
+    definitionName: 'RDE Patient Relations Definition',
+  },
+  // D-17: blank in legacy; follows the Risk / Pat Rel pattern.
+  [FocusDefnCriteriaOrigin.RiskRdeEmphealth]: {
+    title: 'RDE Employee Health Rule Integrity Check',
+    conditionTitle: 'RDE Employee Health Rule Condition Integrity Check',
+    definitionName: 'RDE Employee Health Definition',
+  },
+};
+
+/** Escapes a user-entered name before it goes into a `[innerHTML]` message. */
+export const escapeRuleMessageHtml = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
 @Injectable({ providedIn: 'root' })
 export class RulesTabService {
   private customValidators = new CMValidators();
@@ -374,6 +418,154 @@ export class RulesTabService {
    * mandatory; `:FOCUS ID NUMBER` is mandatory/not-mandatory only). Populated by
    * {@link setActionAppVarFields}; empty until the definition loads. */
   public actionAppVarFields: RuleActionAppVarField[] = [];
+
+  // ---------------------------------------------------------------------------------------------
+  // RDE action-field hooks (Task 11.11, R-2 / R-3 / R-8). The editor host seats these on every
+  // activation, empty / default for FD and ESD, so an RDE pill never leaves them behind (S4).
+  // ---------------------------------------------------------------------------------------------
+
+  /** `LocationToStore` of every RDE DB-mandatory field (legacy `mhtDBMand`). Empty for FD / ESD. */
+  private rdeMandatoryLocs = new Set<string>();
+
+  /** The action-field caption: `Focus field` for FD / ESD, `Field` for RDE (legacy `SetUpRDEDForm`
+   * `UserFormDefinition.vb:9264-9267`). Read by the Set Value field picker. */
+  private readonly _actionFieldLabel = signal<string>('Focus field');
+  public readonly actionFieldLabel: Signal<string> = this._actionFieldLabel.asReadonly();
+
+  /**
+   * R-2 / R-3: publish the RDE DB-mandatory `LocationToStore` keys. Pass `[]` for FD / ESD.
+   * R-2 (legacy `CreateActionFieldsLists` `:11700-11716`): a module field (`RDE_MODULE_ACTION_EXCLUDED`)
+   * whose key is DB-mandatory is never an action target. R-3 (legacy `AddActionToFieldsLists` `:11813`):
+   * no DB-mandatory field is offered to Mandatory / Not Mandatory.
+   */
+  public setRdeActionExclusions(mandatoryLocs: string[] = []): void {
+    this.rdeMandatoryLocs = new Set((mandatoryLocs ?? []).filter((l) => !!l));
+  }
+
+  /** R-8: the Set Value field caption (`'Field'` in RDE, `'Focus field'` otherwise). */
+  public setActionFieldLabel(label: string): void {
+    this._actionFieldLabel.set(label || 'Focus field');
+  }
+
+  /** R-9: the integrity-check titles for an RDE origin; `null` for FD / ESD. */
+  public getIntegrityTitles(origin: FocusDefnCriteriaOrigin | undefined): RuleIntegrityTitles | null {
+    return (origin && RDE_INTEGRITY_TITLES[origin]) || null;
+  }
+
+  /**
+   * R-6 (legacy `FieldIDUsedInRules` `UserFormDefinition.vb:17906-18018`): the names of the rules that use
+   * any of `fieldIds` in a condition (recursively) or an action. Joined on `FieldID` / `DictTerm.OID`.
+   */
+  public getRulesUsingFields(rules: UserFormDefnRule[] = [], fieldIds: Set<number>): string[] {
+    if (!fieldIds?.size) {
+      return [];
+    }
+    const walk = (c?: UserFormDefnRuleCondition): boolean =>
+      !!c && (fieldIds.has(Number(c.FieldID)) || (c.Conditions ?? []).some(walk));
+    return (rules ?? [])
+      .filter(
+        (r) =>
+          walk(r?.RootCondition) ||
+          (r?.Actions ?? []).some((a) => (a?.FieldIDs ?? []).some((f) => fieldIds.has(Number(f?.OID))))
+      )
+      .map((r) => r?.Name ?? '');
+  }
+
+  /**
+   * R-5 (legacy `FinalRuleDelDeacCheck` `UserFormDefinition.vb:10006-10208`, with the `FinalCondDelDeacCheck`
+   * recursion): the blocking message for rules that use a deleted or deactivated field, or `''` when there
+   * is none. Deleted fields are reported for every rule; deactivated fields for active rules only. A field
+   * id that belongs to the database comparison domain (`condComparisonFields`) is never a Fields-grid row,
+   * so it is not reported as deleted.
+   */
+  public getOrphanedRuleMessage(
+    rules: UserFormDefnRule[] = [],
+    criteria: FocusCriteriaDefnCriteria[] = [],
+    titles: RuleIntegrityTitles,
+    definitionText: string,
+    isRde: boolean
+  ): string {
+    const all = new Map<number, FocusCriteriaDefnCriteria>();
+    (criteria ?? []).filter((c) => !!c?.FieldID).forEach((c) => all.set(Number(c.FieldID), c));
+    const dbIds = new Set((this.condComparisonFields() ?? []).map((c) => Number(c?.FieldID)).filter((id) => !!id));
+    const six = '&nbsp;'.repeat(6);
+    const esc = escapeRuleMessageHtml;
+    let ruleMsg = '';
+    (rules ?? []).forEach((rule) => {
+      const active = rule?.Active !== false;
+      const condDeac = new Map<number, string>();
+      const condDel = new Map<number, string>();
+      const actDeac = new Map<number, string>();
+      const actDel = new Map<number, string>();
+      const classify = (id: number, name: string, deac: Map<number, string>, del: Map<number, string>): void => {
+        if (!(id > 0)) {
+          return;
+        }
+        const row = all.get(id);
+        if (row && row.Active === false) {
+          if (active) {
+            deac.set(id, name || row.Criteria || '');
+          }
+        } else if (!row && !dbIds.has(id)) {
+          del.set(id, name);
+        }
+      };
+      const walk = (c?: UserFormDefnRuleCondition): void => {
+        if (!c) {
+          return;
+        }
+        if (c.Conditions?.length) {
+          c.Conditions.forEach(walk);
+        } else {
+          classify(Number(c.FieldID), c.FieldTerm?.Name ?? '', condDeac, condDel);
+        }
+      };
+      (rule?.RootCondition?.Conditions ?? []).forEach(walk);
+      (rule?.Actions ?? []).forEach((a) =>
+        (a?.FieldIDs ?? []).forEach((f) => classify(Number(f?.OID), f?.Name ?? '', actDeac, actDel))
+      );
+      const sections: Array<[string, Map<number, string>]> = [
+        ['Condition Field Names Deactivated:', condDeac],
+        ['Condition Field Names Deleted:', condDel],
+        ['Action Field Names Deactivated:', actDeac],
+        ['Action Field Names Deleted:', actDel],
+      ];
+      if (sections.some(([, m]) => m.size)) {
+        ruleMsg += `<br>Rule: ${esc(rule?.Name)}<br>`;
+        sections
+          .filter(([, m]) => m.size)
+          .forEach(([label, m]) => {
+            ruleMsg += `&nbsp;&nbsp;${label}<br>`;
+            m.forEach((name) => (ruleMsg += `${six}${esc(name)}<br>`));
+            ruleMsg += '<br>';
+          });
+      }
+    });
+    if (!ruleMsg) {
+      return '';
+    }
+    let head = `Problems have been found in ${esc(titles?.definitionName)} ${esc(definitionText)}.<br>`;
+    head += '&nbsp;&nbsp;&nbsp;&nbsp;These Rules contain Conditions or Actions with deactivated and/or deleted fields.<br><br>';
+    head += 'One of the following actions must be taken before the definition can be saved:<br><br>';
+    head += 'Deleted Fields:<br>';
+    if (isRde) {
+      head += `${six}Restore the field using the Database Fields button<br>`;
+    }
+    head += `${six}Remove the field from the Rule<br>${six}Delete the Rule<br><br>`;
+    head += `Deactivated Fields:<br>${six}Remove the field from the Rule<br>${six}Delete or deactivate the Rule<br>`;
+    head += `${six}Activate the field<br><br>`;
+    return head + ruleMsg;
+  }
+
+  /** R-2: a criteria row that is one of the RDE module fields and is DB-mandatory (key **and** name, as legacy). */
+  private isRdeModuleField(c: FocusCriteriaDefnCriteria): boolean {
+    const loc = c?.LocationToStore ?? '';
+    if (!loc || !this.rdeMandatoryLocs.has(loc)) {
+      return false;
+    }
+    const name = String(c?.Criteria ?? '').trim().toUpperCase();
+    return RDE_MODULE_ACTION_EXCLUDED.some((m) => m.toUpperCase() === name);
+  }
 
   // ---------------------------------------------------------------------------------------------
   // Coordination state (signals for cross-component consumption)
@@ -444,6 +636,7 @@ export class RulesTabService {
     this._tabValid.set(true);
     this._criteria.set([]);
     this.clearSupplementalFields();
+    this.rdeMandatoryLocs = new Set<string>();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -722,42 +915,43 @@ export class RulesTabService {
       Active: !!row?.Active,
       ApplyAlways: !!row?.ApplyAlways,
       SystemRule: !!row?.SystemRule,
-      RootCondition: this.toRootConditionDto(row?.RootCondition),
+      RootCondition: this.toConditionDto(row?.RootCondition),
       // Exactly one action on the wire, as legacy enforces.
       Actions: [this.toActionDto(row?.Actions?.[0])],
     };
   }
 
-  /** D-16 — connectives are per junction, so the root's own `LogicalOperator` is derived from the
-   * **first** top-level connective (the operator on the second top-level condition), mirroring legacy's
-   * `bFoundFirstLogicalNode` guard (`UserFormDefinition.vb:15660`); `And` when there is no connective
-   * (`:15643-15645`). */
-  private toRootConditionDto(root): UserFormDefnRuleCondition {
-    const dto = this.toConditionDto(root);
-    if (dto) {
-      dto.LogicalOperator = dto.Conditions?.[1]?.LogicalOperator || LOGICAL_AND;
-    }
-    return dto;
-  }
-
-  private toConditionDto(condition): UserFormDefnRuleCondition {
+  /** `parentLogicalOperator` is the connective of the group this condition sits in. The UI keeps one
+   * connective per sibling set on the parent (`logic-group`), but legacy stamps it onto every leaf at
+   * that level too (`ChangeTreeNodeOperator`, `UserFormDefinition.vb:23360-23376`) and draws the And/Or
+   * node above each leaf from the leaf's own value (`LoadIndivConditionIntoTree`, `:16060`). A leaf left
+   * at its default "And" therefore shows as And in legacy even when the group is Or (AB#1772888).
+   * Group children keep their own value — for them it is their inner connective.
+   *
+   * The node's own connective is resolved once, with `||`, and used both for its own field and as what its
+   * children inherit — so a blank (`''`) can never go out on a group while its leaves go out as "And".
+   * Blank must not reach the wire: legacy reads anything other than "And" as Or (`:15915-15921`). */
+  private toConditionDto(condition, parentLogicalOperator?: string): UserFormDefnRuleCondition {
     if (!condition) {
       return undefined;
     }
+    const isGroup = condition?.Operator === RuleOperator.Group;
+    const ownLogicalOperator: string = condition?.LogicalOperator || LOGICAL_AND;
+    const logicalOperator = (!isGroup && parentLogicalOperator) || ownLogicalOperator;
     return {
       FieldID: condition?.FieldID || 0,
       FieldTerm: condition?.FieldTerm ?? undefined,
       FieldType: condition?.FieldType ?? undefined,
       Operator: condition?.Operator ?? undefined,
       IsValue: condition?.IsValue ?? undefined,
-      LogicalOperator: condition?.LogicalOperator ?? LOGICAL_AND,
+      LogicalOperator: logicalOperator,
       GroupName: condition?.GroupName ?? '',
       ExpandNode: condition?.ExpandNode ?? undefined,
       Dictionary: condition?.Dictionary ?? undefined,
       ApplicationVariable: condition?.ApplicationVariable ?? undefined,
       SetItems: condition?.SetItems ?? undefined,
       Values: (condition?.Values ?? []).map((v) => this.toConditionValueDto(v)),
-      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c)),
+      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c, logicalOperator)),
     };
   }
 
@@ -897,11 +1091,15 @@ export class RulesTabService {
     systemFocus: boolean = false
   ): RuleOption[] {
     const filter = this.getActionFieldFilter(action);
+    const isMandatoryAction = action === RuleAction.Mandatory || action === RuleAction.NotMandatory;
     const criteriaOptions = (criteria ?? [])
       .filter((c) => !!c?.FieldID && !!c?.Criteria)
       // Legacy's `AddActionToFieldsLists` excludes system fields when the whole focus is a system focus.
       .filter((c) => !(systemFocus && c?.SystemField))
       .filter((c) => !filter.includes((c?.ResponseValidation?.Name ?? '').toUpperCase()))
+      // RDE only (both sets are empty for FD / ESD): R-2 module fields, then R-3 DB-mandatory fields.
+      .filter((c) => !this.isRdeModuleField(c))
+      .filter((c) => !(isMandatoryAction && this.rdeMandatoryLocs.has(c?.LocationToStore ?? '')))
       .map((c) => ({ key: String(c.FieldID), text: c.Criteria }));
 
     // Legacy `AddActionToFieldsLists` also merges the Focus application variables (`:COMPLETED`,
@@ -1668,7 +1866,9 @@ export class RulesTabService {
         !!v?.DictionaryTerm?.OID ||
         !!v?.DictionaryTerm?.Code?.toString().trim() ||
         !!v?.DictionaryTerm?.Name?.toString().trim() ||
-        !!v?.FieldTerm?.OID
+        !!v?.FieldTerm?.OID ||
+        // Comparison = Field against a Database Appvar (OID > 49999) is held here, not in `FieldTerm`.
+        !!v?.ApplicationVariable?.OID
     );
   }
 
@@ -1780,8 +1980,7 @@ export class RulesTabService {
   }
 
   /** Builds a new **group** node (`Operator = Group`) for a parent condition, named from how many groups
-   * the parent already has. Its `LogicalOperator` is its own junction's connective (D-16), `And` by
-   * default. Deliberately **unseeded** — callers
+   * the parent already has and inheriting the parent's connective. Deliberately **unseeded** — callers
    * that start a fresh group push an empty condition into it (so it can't be born failing the
    * "a group must have children" check), while `groupChildAt` wraps an existing child instead. Shared by
    * `logic-group` and the builder-level `Add grouping` button so a group is built one way everywhere. */

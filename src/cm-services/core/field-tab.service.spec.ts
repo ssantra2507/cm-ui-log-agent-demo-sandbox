@@ -494,6 +494,38 @@ describe('FieldTabService', () => {
       const rowData = { SubCriteria: [{ SubCriteriaBeginWith: { Name: 'N', OID: '1', Code: 'C' } }] };
       expect(service.addFormArray(rowData, 'SubCriteria').length).toBe(1);
     });
+
+    describe('Terms picker required check (subCriteriaRequired)', () => {
+      function host(termsMode: string, controlName: string, rowData: any): FormArray {
+        const parent = new FormGroup({
+          DictTermsToUse: new FormControl(termsMode),
+          [controlName]: service.addFormArray(rowData, controlName),
+        });
+        const array = parent.get(controlName) as FormArray;
+        // The validator reads DictTermsToUse off the parent, which only exists once the array is attached.
+        array.updateValueAndValidity();
+        return array;
+      }
+
+      it('should require at least one SubCriteria term when DictTermsToUse is Selected', () => {
+        const array = host('Selected', 'SubCriteria', { SubCriteria: [{}] });
+        expect(array.hasError('required')).toBeTrue();
+      });
+
+      it('should pass once a SubCriteria term with an OID is picked', () => {
+        const array = host('Selected', 'SubCriteria', { SubCriteria: [{ SubCriteria: { Name: 'N', OID: 5, Code: 'C' } }] });
+        expect(array.hasError('required')).toBeFalse();
+      });
+
+      it('should require a SubCriteriaBeginWith term only in BeginEnd mode', () => {
+        expect(host('BeginEnd', 'SubCriteriaBeginWith', {}).hasError('required')).toBeTrue();
+        expect(host('Selected', 'SubCriteriaBeginWith', {}).hasError('required')).toBeFalse();
+      });
+
+      it('should not require SubCriteria when DictTermsToUse is not Selected', () => {
+        expect(host('All', 'SubCriteria', {}).hasError('required')).toBeFalse();
+      });
+    });
   });
 
   // ─── addFormControl ───────────────────────────────────────────────────────
@@ -861,6 +893,161 @@ describe('FieldTabService', () => {
     it('should return falsy when LocationToStore is empty and fieldDisableCheck is false', () => {
       // false || ('' && ...) = false || '' = '' — JS || returns last evaluated operand
       expect(service.isResponseTypeDisabled(makeRow({ locationToStore: '' }), false, false)).toBeFalsy();
+    });
+
+    describe('RDE rows (L-F2 / L-F3)', () => {
+      function makeRdeRow(opts: { responseTypeName?: string; saved?: boolean; lfn?: string; locationToStore?: string }) {
+        const row = makeRow({ responseTypeName: opts.responseTypeName, locationToStore: opts.locationToStore });
+        row.addControl('Saved', new FormControl(opts.saved ?? false));
+        row.addControl('DDFieldLFN', new FormControl(opts.lfn ?? ''));
+        return row;
+      }
+
+      it('should lock the type of a saved formatting / container row', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'GROUP', saved: true }), false, true)).toBeTrue();
+      });
+
+      it('should NOT lock the type of an unsaved formatting row', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'GROUP', saved: false }), false, true)).toBeFalse();
+      });
+
+      it('should NOT lock a saved row whose type is not a formatting type', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'TEXT', saved: true }), false, true)).toBeFalse();
+      });
+
+      it('should lock a user-field DB row (DDFieldLFN without LocationToStore)', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'TEXT', lfn: '19001' }), false, true)).toBeTrue();
+      });
+
+      it('should NOT lock a module DB row whose type is still valid (has LocationToStore)', () => {
+        mockFormDefinitionService.checkValidity.and.returnValue(true);
+        const row = makeRdeRow({ responseTypeName: 'TEXT', lfn: '46.016', locationToStore: 'loc' });
+        expect(service.isResponseTypeDisabled(row, false, true)).toBeFalse();
+      });
+
+      it('should keep an already-disabled RDE row disabled without re-evaluating the RDE rules', () => {
+        const row = makeRdeRow({ responseTypeName: 'TEXT', saved: false });
+        expect(service.isResponseTypeDisabled(row, true, true)).toBeTrue();
+      });
+
+      it('should ignore the RDE rules on a non-RDE form', () => {
+        expect(service.isResponseTypeDisabled(makeRdeRow({ responseTypeName: 'GROUP', saved: true, lfn: '19001' }), false, false)).toBeFalsy();
+      });
+    });
+  });
+
+  // ─── rdeFieldKind ─────────────────────────────────────────────────────────
+
+  describe('rdeFieldKind', () => {
+    function makeKindRow(lfn: string, location: string): FormGroup {
+      return new FormGroup({ DDFieldLFN: new FormControl(lfn), LocationToStore: new FormControl(location) });
+    }
+
+    it('should classify a row with neither LocationToStore nor DDFieldLFN as formatting', () => {
+      expect(service.rdeFieldKind(makeKindRow('', ''), MidasFunctions.RDEDR)).toBe('formatting');
+      expect(service.rdeFieldKind(makeKindRow('   ', '  '), MidasFunctions.RDEDR)).toBe('formatting');
+    });
+
+    it('should classify a null row as formatting', () => {
+      expect(service.rdeFieldKind(null, MidasFunctions.RDEDR)).toBe('formatting');
+    });
+
+    it('should classify an Employee Health 3-part LFN as ehSub (before the NaN user-field check)', () => {
+      expect(service.rdeFieldKind(makeKindRow('46.016.2', 'loc'), MidasFunctions.RDEEHE)).toBe('ehSub');
+    });
+
+    it('should NOT treat a 3-part LFN as ehSub outside Employee Health', () => {
+      expect(service.rdeFieldKind(makeKindRow('46.016.2', 'loc'), MidasFunctions.RDEDR)).toBe('module');
+    });
+
+    it('should classify an LFN above 19000 as a user field', () => {
+      expect(service.rdeFieldKind(makeKindRow('19001', ''), MidasFunctions.RDEDP)).toBe('userField');
+    });
+
+    it('should classify LFN 19000 itself as a module field', () => {
+      expect(service.rdeFieldKind(makeKindRow('19000', ''), MidasFunctions.RDEDP)).toBe('module');
+    });
+
+    it('should classify a row with only LocationToStore as a module field', () => {
+      expect(service.rdeFieldKind(makeKindRow('', 'loc'), MidasFunctions.RDEDR)).toBe('module');
+    });
+
+    it('should read a plain { value } row when it has no get()', () => {
+      expect(service.rdeFieldKind({ value: { DDFieldLFN: '19500' } }, MidasFunctions.RDEDR)).toBe('userField');
+      expect(service.rdeFieldKind({ value: { LocationToStore: 'loc' } }, MidasFunctions.RDEDR)).toBe('module');
+      expect(service.rdeFieldKind({ value: {} }, MidasFunctions.RDEDR)).toBe('formatting');
+    });
+
+    it('should fall back to the row value when the FormGroup lacks the control', () => {
+      const row = new FormGroup({ Other: new FormControl('x') });
+      expect(service.rdeFieldKind(row, MidasFunctions.RDEDR)).toBe('formatting');
+    });
+  });
+
+  // ─── rdeDbFieldKey ────────────────────────────────────────────────────────
+
+  describe('rdeDbFieldKey', () => {
+    it('should key an Employee Health sub-field by LocationToStore, never by its 3-part LFN', () => {
+      expect(
+        service.rdeDbFieldKey({ DDFieldLFN: '46.016.2', LocationToStore: 'EH.LOC' }, MidasFunctions.RDEEHE)
+      ).toBe('EH.LOC');
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '46.016.2' }, MidasFunctions.RDEEHE)).toBe('');
+    });
+
+    it('should prefer LocationToStore when set', () => {
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '19001', LocationToStore: ' LOC ' }, MidasFunctions.RDEDR)).toBe('LOC');
+    });
+
+    it('should key a user field (LFN > 19000) by its DDFieldLFN when there is no LocationToStore', () => {
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '19001' }, MidasFunctions.RDEDR)).toBe('19001');
+    });
+
+    it('should return no key for a module LFN without LocationToStore', () => {
+      expect(service.rdeDbFieldKey({ DDFieldLFN: '46.016' }, MidasFunctions.RDEDR)).toBe('');
+    });
+
+    it('should return no key when neither field is set, or criteria is null', () => {
+      expect(service.rdeDbFieldKey({}, MidasFunctions.RDEDR)).toBe('');
+      expect(service.rdeDbFieldKey(null, MidasFunctions.RDEDR)).toBe('');
+    });
+
+    it('should accept a row FormGroup as well as a plain criteria object', () => {
+      const row = new FormGroup({ DDFieldLFN: new FormControl('19002'), LocationToStore: new FormControl(null) });
+      expect(service.rdeDbFieldKey(row, MidasFunctions.RDEDP)).toBe('19002');
+      const rowWithLocation = new FormGroup({ LocationToStore: new FormControl('LOC') });
+      expect(service.rdeDbFieldKey(rowWithLocation, MidasFunctions.RDEDP)).toBe('LOC');
+    });
+  });
+
+  // ─── eventDateNameLockForRDE ──────────────────────────────────────────────
+
+  describe('eventDateNameLockForRDE', () => {
+    function makeEventRow(criteria: string, location: string, lfn = ''): FormGroup {
+      return new FormGroup({
+        Criteria: new FormControl(criteria),
+        LocationToStore: new FormControl(location),
+        DDFieldLFN: new FormControl(lfn),
+      });
+    }
+
+    it('should lock the name of an "Event Date" DB row', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', 'loc'), MidasFunctions.RDEDR)).toBeTrue();
+    });
+
+    it('should lock the name of an "Event Date" user-field DB row', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', '', '19001'), MidasFunctions.RDEDR)).toBeTrue();
+    });
+
+    it('should NOT lock an "Event Date" formatting row (no DB binding)', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Date', ''), MidasFunctions.RDEDR)).toBeFalse();
+    });
+
+    it('should NOT lock a DB row with a different name', () => {
+      expect(service.eventDateNameLockForRDE(makeEventRow('Event Time', 'loc'), MidasFunctions.RDEDR)).toBeFalse();
+    });
+
+    it('should return false for a null row', () => {
+      expect(service.eventDateNameLockForRDE(null, MidasFunctions.RDEDR)).toBeFalse();
     });
   });
 

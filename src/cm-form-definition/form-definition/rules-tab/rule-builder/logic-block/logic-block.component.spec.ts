@@ -794,6 +794,40 @@ describe('LogicBlockComponent', () => {
   // onValueFieldChange
   // =========================================================================
 
+  describe('onValueFieldChange — Database Appvar target (legacy OID > 49999 split)', () => {
+    it('should store an appvar pick in ApplicationVariable and clear FieldTerm/FieldID', () => {
+      component.condition = makeCondition({ Values: [{ FieldID: 0 }] });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      component.onValueFieldChange(0, { OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+      const g = component.valuesArray.at(0) as FormGroup;
+      expect(g.get('ApplicationVariable')!.value).toEqual({ OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+      expect(g.get('FieldTerm')!.value).toBeNull();
+      expect(g.get('FieldID')!.value).toBe(0);
+    });
+
+    it('should clear a stale ApplicationVariable when a regular field is picked', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldID: 0, ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'VF')]);
+      component.onValueFieldChange(0, { OID: 7, Code: '', Name: 'VF' });
+      const g = component.valuesArray.at(0) as FormGroup;
+      expect(g.get('FieldID')!.value).toBe(7);
+      expect(g.get('FieldTerm')!.value?.OID).toBe(7);
+      expect(g.get('ApplicationVariable')!.value).toBeNull();
+    });
+
+    it('should treat a re-bind of the held appvar as an echo', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldID: 0, ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onValueFieldChange(0, { OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('onValueFieldChange', () => {
     it('should return early when fieldId matches existing (echo guard)', () => {
       component.condition = makeCondition({ Values: [{ FieldID: 5, FieldTerm: { OID: 5, Code: '', Name: 'F' } }] });
@@ -1175,6 +1209,31 @@ describe('LogicBlockComponent', () => {
   // =========================================================================
   // valueFieldTerm
   // =========================================================================
+
+  describe('valueFieldTerm — reload fallbacks', () => {
+    it('should read back an appvar target from ApplicationVariable', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: null, FieldID: 0, ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      expect(component.valueFieldTerm(0)).toEqual({ OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+    });
+
+    it('should resolve the name by id when FieldTerm comes back with an OID but a blank Name', () => {
+      component.condition = makeCondition({ Values: [{ FieldTerm: { OID: 5, Code: '', Name: '' }, FieldID: 5 }] });
+      svc.fieldTermForId.and.returnValue({ OID: 5, Code: '', Name: 'Resolved' });
+      expect(component.valueFieldTerm(0).Name).toBe('Resolved');
+      expect(svc.fieldTermForId).toHaveBeenCalledWith(5, component.valueFieldOptions);
+    });
+  });
+
+  describe('valueMissing — appvar target', () => {
+    it('should count an ApplicationVariable value as present', () => {
+      component.condition = makeCondition({
+        Values: [{ ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      expect(component.valueMissing(0)).toBeFalse();
+    });
+  });
 
   describe('valueFieldTerm', () => {
     it('should return term when it has OID', () => {

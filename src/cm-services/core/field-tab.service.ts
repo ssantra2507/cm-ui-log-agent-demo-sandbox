@@ -15,6 +15,9 @@ import {
 } from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
+
+/** Legacy `UserFormDefinition` locks this RDE DB field's name (L-F7). */
+const RDE_EVENT_DATE_FIELD = 'Event Date';
 @Injectable({
   providedIn: 'root',
 })
@@ -539,6 +542,55 @@ export class FieldTabService {
     return ischild;
   }
 
+  /**
+   * RDE Fields-tab row kind (Task 11.11, L-F1 to L-F14). `ehSub` is tested first: an Employee Health
+   * sub-field's `DDFieldLFN` has three dot-parts (`46.016.2`), and `Number()` of that is `NaN`, which would
+   * otherwise read as "not a user field". A row with neither `LocationToStore` nor `DDFieldLFN` is a
+   * formatting / container row (GROUP, TAB, LABEL, ...).
+   */
+  public rdeFieldKind(row, functionCode: string): 'formatting' | 'module' | 'userField' | 'ehSub' {
+    const lfn = String(row?.get?.('DDFieldLFN')?.value ?? row?.value?.DDFieldLFN ?? '').trim();
+    const location = String(row?.get?.('LocationToStore')?.value ?? row?.value?.LocationToStore ?? '').trim();
+    if (!lfn && !location) {
+      return 'formatting';
+    }
+    if (functionCode === MidasFunctions.RDEEHE && lfn.split('.').length > 2) {
+      return 'ehSub';
+    }
+    if (lfn && Number(lfn) > 19000) {
+      return 'userField';
+    }
+    return 'module';
+  }
+
+  /**
+   * The key an RDE DB field is matched on (L-F14), exactly legacy `RdedDataBaseFieldsLookup.GetKeyToDBCriteria`
+   * (`:557-573`): an Employee Health sub-field (3-part LFN) by `LocationToStore`; otherwise `LocationToStore`
+   * when set, else a user field's `DDFieldLFN` (> 19000); else no key. Never `Number()`s a 3-part LFN.
+   * Accepts a plain criteria object or a row `FormGroup`.
+   */
+  public rdeDbFieldKey(criteria, functionCode: string): string {
+    const read = (name: string): string =>
+      String((criteria?.get ? criteria.get(name)?.value : criteria?.[name]) ?? '').trim();
+    const location = read('LocationToStore');
+    const lfn = read('DDFieldLFN');
+    if (functionCode === MidasFunctions.RDEEHE && lfn.split('.').length > 2) {
+      return location;
+    }
+    if (location) {
+      return location;
+    }
+    return lfn && Number(lfn) > 19000 ? lfn : '';
+  }
+
+  /** L-F7: an RDE DB row named `Event Date` keeps its name (its type is already locked as a DB row). */
+  public eventDateNameLockForRDE(fieldRowData, functionCode: string): boolean {
+    return (
+      fieldRowData?.get('Criteria')?.value === RDE_EVENT_DATE_FIELD &&
+      this.rdeFieldKind(fieldRowData, functionCode) !== 'formatting'
+    );
+  }
+
   public fieldFacilityCheckForRDE(fieldRowData) {
     return (
       fieldRowData?.value?.Criteria === FormDefinitionConstants.FACILITY &&
@@ -684,6 +736,15 @@ export class FieldTabService {
           fieldData?.get('ResponseValidation')?.get('Name')?.value,
           'ExcludeFromActiveResponseType'
         ));
+
+    if (!isResponseDisable && isRDE) {
+      const typeName = fieldData?.get('ResponseValidation')?.get('Name')?.value;
+      // L-F2: a saved formatting / container row keeps its type.
+      const savedFormatting = !!fieldData?.get('Saved')?.value && this.isDBFields(typeName, true);
+      // L-F3: a user-field DB row has `DDFieldLFN` but no `LocationToStore`, so the check above misses it.
+      const userFieldDbRow = !!fieldData?.get('DDFieldLFN')?.value && !fieldData?.get('LocationToStore')?.value;
+      isResponseDisable = savedFormatting || userFieldDbRow;
+    }
 
     return isResponseDisable;
   }
