@@ -378,12 +378,26 @@ cm-app-fields-tab-v2 {
   }
 
   /**
-   * An invalid field name. Not the global `text-invalid`: that is `bodysm` and sets
-   * `display: inline-block; word-wrap: break-word`, which would shrink the name and undo the
-   * truncation above. Only the colour is borrowed.
+   * An invalid field name on an inactive row: a red border around the name, as the active row's
+   * `cm-text` gets from `form-icon-field-invalid`, with the text itself in the normal colour — the
+   * error line under the cell is what turns red, not the name. Box metrics are that input's, so the
+   * box doesn't change size when the row is selected: `$grid-editor-height` (2.125rem, declared further
+   * down, after this rule), `.form-control`'s 0.313rem side padding and `.select-field-invalid`'s
+   * 0.485rem radius (`cm-core/styles/controls.scss`). The text is centred with `line-height` rather
+   * than flex, since a flex container loses the ellipsis truncation from `&__value`. Gated in the
+   * template on `duplicateName` or `touched`, so an untouched, still-empty new row doesn't show an
+   * empty red box.
    */
   &__value--invalid {
-    @include typography-content(bodymd, --alloy-alias-color-status-critical-strong);
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 2.125rem;
+    line-height: calc(2.125rem - 2 * 0.063rem);
+    padding: 0 0.313rem;
+    border: 0.063rem solid var(--alloy-alias-color-status-critical-strong);
+    border-radius: 0.485rem;
   }
 
   /**
@@ -927,9 +941,20 @@ $grid-editor-height: 2.125rem;
     overflow: hidden;
   }
 
+  /*
+   * The input fills the box *inside* the 1px border, with Alloy's own block padding
+   * (`.sympl-dropdown-input`, `calc(0.5rem - 1px)` top/bottom) dropped, and its line exactly as tall as
+   * the input — so the value is centred by its own line box, not by the browser's inner-editor
+   * placement. Two ways this went wrong before: a 2.125rem line over that padding overflowed the content
+   * box and sat the value low (clipped by the `overflow: hidden` above); a shorter 1.125rem line left
+   * the value at the top of the input once a pick cleared the invalid state.
+   */
   .sympl-dropdown input {
-    height: $grid-editor-height;
-    line-height: $grid-editor-height;
+    box-sizing: border-box;
+    height: calc(#{$grid-editor-height} - 2 * 0.063rem);
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: calc(#{$grid-editor-height} - 2 * 0.063rem);
   }
 }
 
