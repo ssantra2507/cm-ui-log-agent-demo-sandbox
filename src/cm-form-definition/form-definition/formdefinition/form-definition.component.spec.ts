@@ -5190,6 +5190,11 @@ describe('FormDefinitionComponent', () => {
       component.theForm.get('focusDefnType').setValue('Patient');
       component['newFocusDefnCondDictSeeded'] = false;
       spyOn(component, 'ValidateFormName');
+      // Mock new service methods added in PR 7877 to prevent test hangs when observables never complete
+      // Tests that need specific behavior will override these with their own spyOn calls
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(0));
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
     });
 
     it('should call getUserFormDefnNew and publish workId on success', () => {
@@ -5210,14 +5215,15 @@ describe('FormDefinitionComponent', () => {
 
     it('should stage the new definition condition dictionary and DB fields once its WorkID arrives', () => {
       spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 77 } as FocusCriteriaDefn) as any);
-      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(77));
-      const dbFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}) as any);
-      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}) as any);
+      // Reuse spies from beforeEach, just reconfigure their return values
+      (formDefinitionService.buildUserFormDefnCondDict as jasmine.Spy).and.returnValue(of(77));
+      (formDefinitionService.getUserFormDefnCondDBFields as jasmine.Spy).and.returnValue(of({} as any));
+      (formDefinitionService.getUserFormDefnActionAppVars as jasmine.Spy).and.returnValue(of({} as any));
 
       component.applyChange();
 
-      expect(stage).toHaveBeenCalledWith(jasmine.objectContaining({ WorkID: 77, Type: 'Patient' }));
-      expect(dbFields).toHaveBeenCalledWith(jasmine.objectContaining({ Type: 'Patient' }));
+      expect(formDefinitionService.buildUserFormDefnCondDict).toHaveBeenCalledWith(jasmine.objectContaining({ WorkID: 77, Type: 'Patient' }));
+      expect(formDefinitionService.getUserFormDefnCondDBFields).toHaveBeenCalledWith(jasmine.objectContaining({ Type: 'Patient' }));
     });
 
     it('should not throw when getUserFormDefnNew errors', () => {
@@ -5277,6 +5283,13 @@ describe('FormDefinitionComponent', () => {
   });
 
   describe('branch coverage', () => {
+    // Mock new service methods added in PR 7877 to prevent test hangs when observables never complete
+    beforeEach(() => {
+      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(0));
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+    });
+
     it('repaints the Rules grid when the Rules tab becomes active', () => {
       const repaintGrid = jasmine.createSpy('repaintGrid');
       component.rulesTab = { repaintGrid } as never;
@@ -5679,6 +5692,10 @@ describe('FormDefinitionComponent', () => {
         component.isRDE = true;
         component.functionCode = MidasFunctions.RDEDR;
         component.name = 'NEW RDE';
+        // Mock methods added in PR 7877 that tests don't explicitly spy on
+        // Tests that need getUserFormDefnCondDBFields create their own spies
+        spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(0));
+        spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
       });
 
       it('stages under the RDE origin, pre-loads the required rows and loads the comparison fields', () => {
@@ -5734,13 +5751,14 @@ describe('FormDefinitionComponent', () => {
 
       it('does not run the RDE follow-ups for a Focus origin', () => {
         spyOn(focusService, 'getUserFormDefnNew').and.returnValue(of({ WorkID: 57 } as any) as any);
-        const condFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields');
+        const condFields = spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({} as any));
         const preload = spyOn(component as any, 'preloadRequiredDbRows');
 
         component['initNewFocusDefnCondDict'](FocusDefnCriteriaOrigin.Focus);
 
         expect(preload).not.toHaveBeenCalled();
-        expect(condFields).not.toHaveBeenCalled();
+        // PR 7877 added stageRulesConditionFields() which calls getUserFormDefnCondDBFields for all origins
+        expect(condFields).toHaveBeenCalled();
       });
     });
 
@@ -6167,6 +6185,9 @@ describe('FormDefinitionComponent', () => {
       beforeEach(() => {
         build = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(88));
         setWorkId = spyOn(rulesTabService, 'setCondDictWorkId');
+        // Mock additional methods added in PR 7877 - needed when tests trigger tabSelect to Rules
+        spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+        spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
         component.isRDE = true;
         component.functionCode = MidasFunctions.RDEDR;
         fieldTabService.workId = 9;
