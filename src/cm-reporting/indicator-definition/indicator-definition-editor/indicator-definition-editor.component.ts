@@ -68,6 +68,7 @@ import {
   IndicatorDefinitionSidebarDetails,
   IndicatorDefinitionStorageEntity,
   IndicatorGridRow,
+  IndicatorHeaderValues,
   IndicatorSaveChange,
   IndicatorSettingsDraft,
   IndicatorSettingsSidebarDetails,
@@ -258,6 +259,7 @@ export class IndicatorDefinitionEditorComponent
 
   protected readonly ruleType = signal<SmarTrackRuleType>(SmarTrackRuleType.Count);
   protected readonly headerConfirmed = signal(false);
+  protected readonly committedHeader = signal<IndicatorHeaderValues>({ Name: '', Code: '', Title: '' });
   protected readonly savedName = signal('');
   protected readonly saveInFlight = signal(false);
   protected readonly monitor = signal<SmarTrackMonitorType | null>(null);
@@ -697,6 +699,9 @@ export class IndicatorDefinitionEditorComponent
         if (ok && !this.headerConfirmed()) {
           this.headerConfirmed.set(true);
           this.applyType();
+        }
+        if (ok) {
+          this.commitHeader();
         }
         this.afterHeaderCheck();
         return ok;
@@ -1171,15 +1176,24 @@ export class IndicatorDefinitionEditorComponent
   }
 
   protected get headerName(): string {
-    return `${this.header('Name')?.value ?? ''}`;
+    return this.committedHeader().Name;
   }
 
   protected get headerCode(): string {
-    return `${this.header('Code')?.value ?? ''}`;
+    return this.committedHeader().Code;
   }
 
   protected get headerTitle(): string {
-    return `${this.header('Title')?.value ?? ''}`;
+    return this.committedHeader().Title;
+  }
+
+  private commitHeader(): void {
+    const value = this.headerForm.getRawValue();
+    this.committedHeader.set({
+      Name: `${value.Name ?? ''}`,
+      Code: `${value.Code ?? ''}`,
+      Title: `${value.Title ?? ''}`,
+    });
   }
 
   protected openDetails(): void {
@@ -1903,6 +1917,7 @@ export class IndicatorDefinitionEditorComponent
       this.headerSubmitted = this.headerConfirmed();
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
+      this.commitHeader();
       (stored.settingsTouched ?? []).forEach((name) => this.body(name)?.markAsTouched());
       (stored.settingsDirty ?? []).forEach((name) => this.body(name)?.markAsDirty());
     } finally {

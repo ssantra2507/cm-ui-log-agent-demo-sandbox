@@ -79,6 +79,12 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   summaryOpen?: boolean;
 }
 
+export interface IndicatorHeaderValues {
+  Name: string;
+  Code: string;
+  Title: string;
+}
+
 export interface IndicatorStoredFormValue {
   Header?: Record<string, unknown>;
   Body?: Record<string, unknown>;
