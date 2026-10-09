@@ -1134,10 +1134,36 @@ export class CMValidators {
       if (name === '') {
         return null;
       }
-      // Name Format 'LastName,FirstName' - mirrors legacy's ValidateField.Name()
-      // (ControlFunctions/validate.vb:192): must start with a letter, and the character
-      // immediately after the comma must also be a letter. Multiple commas are still allowed
-      // (the trailing `.*` can contain more commas), matching legacy's own leniency there.
+      // Name Format 'LastName,FirstName' - allow for any characters (outside Cache invalid characters)
+      // First Group: Matches at least one non-whitespace character, ends with comma
+      // Second Group: First Character must not be white space, then matches any character between 1 - unlimited
+      //  Note: Multiple commas allowed in legacy - carrying this over to Angular
+      const regex = /^(.*\S.*\,)([^\s]+(\s+[^\s]+)*)/;
+      if (regex.test(name)) {
+        return null;
+      }
+      return { invalidName: true };
+    };
+  }
+
+  /** nameFirstLastValidator — Name Format 'LastName,FirstName' - mirrors legacy's ValidateField.Name()
+   * (ControlFunctions/validate.vb:192): must start with a letter, and the character immediately
+   * after the comma must also be a letter. Multiple commas are still allowed (the trailing `.*`
+   * can contain more commas), matching legacy's own leniency there.
+   * @return a JSON object with the validation error or null
+   */
+  nameFirstLastValidator() {
+    return (control: AbstractControl): { invalidName: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      const name = control.value;
+      if (name === null || name === undefined) {
+        return null;
+      }
+      if (name === '') {
+        return null;
+      }
       const regex = /^[A-Za-z].*,[A-Za-z].*$/;
       if (regex.test(name)) {
         return null;
