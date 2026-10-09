@@ -486,13 +486,15 @@ export class SystemSecurityTreeComponent implements OnChanges {
     // (these have the real values: "0", "1", "2")
     for (const userSecurity of this.userSystemSecurities ?? []) {
       const oid = userSecurity?.Security?.OID ?? 0;
-      if (oid > 0 && this.subLevelSecurityByOID.has(oid)) {
-        // Merge: keep the reference security but replace SubLevelSecurity with user's value
-        const refSecurity = this.subLevelSecurityByOID.get(oid)!;
-        this.subLevelSecurityByOID.set(oid, {
-          ...refSecurity,
-          SubLevelSecurity: userSecurity.SubLevelSecurity,
-        });
+      if (oid > 0) {
+        const refSecurity = this.subLevelSecurityByOID.get(oid);
+        if (refSecurity) {
+          // Merge: keep the reference security but replace SubLevelSecurity with user's value
+          this.subLevelSecurityByOID.set(oid, {
+            ...refSecurity,
+            SubLevelSecurity: userSecurity.SubLevelSecurity,
+          });
+        }
       }
     }
 
