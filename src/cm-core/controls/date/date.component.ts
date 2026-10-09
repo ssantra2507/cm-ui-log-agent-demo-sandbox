@@ -304,11 +304,20 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
         case 'Tab':
           this.isOpen = false;
           break;
-        case 'Backspace':
-          if (this.inp?.nativeElement?.value?.length <= 1) {
+        case 'Backspace': {
+          const input = this.inp?.nativeElement;
+          const wholeValueSelected =
+            input?.value?.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length;
+          if (input?.value?.length <= 1 || wholeValueSelected) {
+            // Drop the stale typed text and last valid value as well: the timer below calls bsChange('')
+            // before keyup refreshes typedValue, and month mode would otherwise treat that leftover text
+            // as an invalid entry and restore previousValue.
+            this.typedValue = '';
+            this.previousValue = '';
             this.value = '';
           }
           break;
+        }
       }
     }
     setTimeout(() => {
