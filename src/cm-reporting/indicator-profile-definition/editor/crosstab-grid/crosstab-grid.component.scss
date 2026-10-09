@@ -1,0 +1,40 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.ipd-xtab {
+  &__header {
+    gap: 0.25rem;
+  }
+
+  &__title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  &__row {
+    cursor: pointer;
+  }
+
+  &__values-col {
+    width: 11rem;
+    white-space: nowrap;
+  }
+
+  &__summary {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__delete-col {
+    width: 3rem;
+    text-align: right;
+  }
+}
+
+:host ::ng-deep .ipd-xtab-table {
+  .p-datatable-thead > tr > th {
+    background: var(--alloy-comp-color-table-background-light);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  }
+
+  .p-datatable-tbody > tr.p-highlight > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+  }
+}

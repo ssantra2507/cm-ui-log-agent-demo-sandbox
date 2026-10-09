@@ -6,13 +6,13 @@
         <sympl-icon name="si-shuffle" size="sm"></sympl-icon>
         }
         <h3 class="sidebar-title mb-0">
-          {{ getSidebarHeaderTitle() }}
+          {{ definitionMode && valuesTitle ? valuesTitle : getSidebarHeaderTitle() }}
         </h3>
       </div>
       <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
-    @if (!isShowingIndicators()) {
+    @if (!isShowingIndicators() && !definitionMode) {
     <p class="sidebar-subtitle mt-3 mb-0">Selected variables will be included in the report</p>
     }
   </div>
@@ -217,12 +217,14 @@
           <div class="ps-0 crosstab-item" [class.unchecked]="!formData?.isSelected">
             <div class="d-flex align-items-start justify-content-between w-100">
               <div class="d-flex align-items-start flex-grow-1">
+                @if (!definitionMode) {
                 <div class="checkbox-wrapper">
                   <sympl-check-box
                     [value]="formData?.isSelected"
                     (symplvalue)="onCheckboxChange($index, $event)"
                   ></sympl-check-box>
                 </div>
+                }
                 <div class="crosstab-content">
                   <div class="crosstab-label">
                     <span
