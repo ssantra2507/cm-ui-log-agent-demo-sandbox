@@ -946,7 +946,7 @@ export class RulesTabService {
       SetItems: condition?.SetItems ?? undefined,
       Values: (condition?.Values ?? []).map((v) => this.toConditionValueDto(v)),
       Conditions: (condition?.Conditions ?? []).map((c) =>
-        this.toConditionDto(c, condition?.LogicalOperator || LOGICAL_AND)
+        this.toConditionDto(c, condition?.LogicalOperator ?? LOGICAL_AND)
       ),
     };
   }
