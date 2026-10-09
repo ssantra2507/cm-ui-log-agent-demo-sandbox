@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LogicGroupComponent } from './logic-group.component';
@@ -45,8 +45,12 @@ describe('LogicGroupComponent', () => {
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'buildConditionGroup',
       'buildGroupCondition',
-    ]);
+      'getGroupBlockMessage',
+    ], {
+      revealErrorsTick: signal<number>(0),
+    });
 
+    svc.getGroupBlockMessage.and.returnValue('');
     svc.buildConditionGroup.and.callFake(() => makeLeaf({ FieldID: 0, Operator: null }));
     svc.buildGroupCondition.and.callFake((count: number, op?: string) =>
       makeGroupNode([], { GroupName: `New Group Condition ${count + 1}`, LogicalOperator: op ?? LOGICAL_AND })
@@ -245,6 +249,54 @@ describe('LogicGroupComponent', () => {
     it('should not throw when node is null', () => {
       expect(() => component.toggleExpand(null as any)).not.toThrow();
     });
+
+    it('should stop the click bubbling to the view-mode click-to-edit handler', () => {
+      const node = makeGroupNode([], { ExpandNode: true });
+      const event = new MouseEvent('click');
+      const stopSpy = spyOn(event, 'stopPropagation');
+      component.toggleExpand(node, event);
+      expect(stopSpy).toHaveBeenCalled();
+      expect(node.get('ExpandNode')!.value).toBeFalse();
+    });
+
+    it('should not collapse a group whose GroupName is invalid', () => {
+      const node = makeGroupNode([], { ExpandNode: true });
+      node.get('GroupName')!.setErrors({ invalidCacheCharacters: true });
+      component.toggleExpand(node);
+      expect(node.get('ExpandNode')!.value).toBeTrue();
+    });
+
+    it('should not collapse a group with an invalid descendant condition', () => {
+      const leaf = makeLeaf();
+      leaf.get('FieldID')!.setErrors({ required: true });
+      const node = makeGroupNode([leaf], { ExpandNode: true });
+      component.toggleExpand(node);
+      expect(node.get('ExpandNode')!.value).toBeTrue();
+    });
+
+    it('should still expand a collapsed group that is invalid', () => {
+      const node = makeGroupNode([], { ExpandNode: false });
+      node.get('GroupName')!.setErrors({ invalidCacheCharacters: true });
+      component.toggleExpand(node);
+      expect(node.get('ExpandNode')!.value).toBeTrue();
+    });
+  });
+
+  describe('canCollapse', () => {
+    it('should be true for a valid group', () => {
+      expect(component.canCollapse(makeGroupNode())).toBeTrue();
+    });
+
+    it('should be false when a condition in the group fails the mandatory-field gate', () => {
+      svc.getGroupBlockMessage.and.returnValue('Field name is mandatory.');
+      expect(component.canCollapse(makeGroupNode())).toBeFalse();
+    });
+
+    it('should be false when the group is invalid', () => {
+      const node = makeGroupNode();
+      node.get('GroupName')!.setErrors({ invalidCacheCharacters: true });
+      expect(component.canCollapse(node)).toBeFalse();
+    });
   });
 
   describe('setLogicalOperator', () => {
@@ -274,34 +326,6 @@ describe('LogicGroupComponent', () => {
     });
   });
 
-  describe('addGroup', () => {
-    it('should push a new group with a seeded empty condition and emit treeChanged', () => {
-      const node = makeGroupNode([]);
-      const spy = spyOn(component.treeChanged, 'emit');
-      component.addGroup(node);
-      const conditions = component.conditionsOf(node);
-      expect(conditions.length).toBe(1);
-      const nested = conditions.at(0) as FormGroup;
-      expect(nested.get('Operator')!.value).toBe(RuleOperator.Group);
-      expect(component.conditionsOf(nested).length).toBe(1);
-      expect(svc.buildGroupCondition).toHaveBeenCalled();
-      expect(spy).toHaveBeenCalled();
-    });
-
-    it('should count existing groups when naming the new group', () => {
-      const existingGroup = makeGroupNode([], { GroupName: 'Existing' });
-      const node = makeGroupNode([existingGroup]);
-      component.addGroup(node);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, LOGICAL_AND);
-    });
-
-    it('should pass the parent logical operator to the new group', () => {
-      const node = makeGroupNode([], { LogicalOperator: LOGICAL_OR });
-      component.addGroup(node);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_OR);
-    });
-  });
-
   describe('removeAt', () => {
     it('should remove the child at the given index and emit treeChanged', () => {
       const child1 = makeLeaf();
@@ -326,6 +350,31 @@ describe('LogicGroupComponent', () => {
       expect(svc.buildConditionGroup).toHaveBeenCalled();
       expect(node.dirty).toBeTrue();
       expect(spy).toHaveBeenCalled();
+    });
+
+    it('should not clone a condition that has a validation error', () => {
+      const child = makeLeaf();
+      child.get('GroupName')!.setErrors({ invalidCacheCharacters: '~' });
+      const node = makeGroupNode([child]);
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.duplicateAt(node, 0);
+      expect(component.conditionsOf(node).length).toBe(1);
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('should not clone a condition with a validator error', () => {
+      const child = makeLeaf();
+      child.get('GroupName')!.setErrors({ invalidCacheCharacters: '~' });
+      const node = makeGroupNode([child]);
+      component.duplicateAt(node, 0);
+      expect(component.conditionsOf(node).length).toBe(1);
+    });
+
+    it('should not clone a condition failing a mandatory check', () => {
+      svc.getGroupBlockMessage.and.returnValue('Condition is required');
+      const node = makeGroupNode([makeLeaf()]);
+      component.duplicateAt(node, 0);
+      expect(component.conditionsOf(node).length).toBe(1);
     });
 
     it('should return early when the child at the index does not exist', () => {
@@ -411,6 +460,25 @@ describe('LogicGroupComponent', () => {
   // CONDITION MENU
   // =========================================================================
 
+  describe('canDuplicate', () => {
+    it('should allow a valid, complete condition', () => {
+      svc.getGroupBlockMessage.and.returnValue('');
+      expect(component.canDuplicate(makeLeaf())).toBeTrue();
+    });
+
+    it('should block a condition with a validator error', () => {
+      svc.getGroupBlockMessage.and.returnValue('');
+      const child = makeLeaf();
+      child.get('GroupName')!.setErrors({ invalidCacheCharacters: '~' });
+      expect(component.canDuplicate(child)).toBeFalse();
+    });
+
+    it('should block a condition failing a mandatory check', () => {
+      svc.getGroupBlockMessage.and.returnValue('Field name is required');
+      expect(component.canDuplicate(makeLeaf())).toBeFalse();
+    });
+  });
+
   describe('conditionMenuItems', () => {
     it('should return Duplicate and Delete items', () => {
       const items = component.conditionMenuItems(true);
@@ -427,6 +495,14 @@ describe('LogicGroupComponent', () => {
     it('should enable Delete when canDelete is true', () => {
       const items = component.conditionMenuItems(true);
       expect((items[1] as any).disabled).toBeFalse();
+    });
+
+    it('should enable Duplicate by default', () => {
+      expect((component.conditionMenuItems(true)[0] as any).disabled).toBeFalse();
+    });
+
+    it('should disable Duplicate when canDuplicate is false (condition has a validation error)', () => {
+      expect((component.conditionMenuItems(true, false)[0] as any).disabled).toBeTrue();
     });
   });
 
@@ -465,34 +541,6 @@ describe('LogicGroupComponent', () => {
       component.addCondition(node);
       expect(node.dirty).toBeTrue();
       expect(spy).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  // =========================================================================
-  // PRIVATE — newGroup
-  // =========================================================================
-
-  describe('newGroup (private, via addGroup)', () => {
-    it('should pass existing group count and parent operator', () => {
-      const existingNested = makeGroupNode();
-      const parent = makeGroupNode([existingNested, makeLeaf()], { LogicalOperator: LOGICAL_OR });
-      component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(1, LOGICAL_OR);
-    });
-
-    it('should pass 0 when parent has no existing groups', () => {
-      const parent = makeGroupNode([makeLeaf()], { LogicalOperator: LOGICAL_AND });
-      component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
-    });
-
-    it('should handle parent with no Conditions control (nullish coalescing fallback)', () => {
-      const parent = new FormGroup({ LogicalOperator: new FormControl(LOGICAL_AND) }) as FormGroup;
-      svc.buildGroupCondition.and.callFake((count: number, op?: string) =>
-        makeGroupNode([], { GroupName: `New Group Condition ${count + 1}`, LogicalOperator: op ?? LOGICAL_AND })
-      );
-      component.addGroup(parent);
-      expect(svc.buildGroupCondition).toHaveBeenCalledWith(0, LOGICAL_AND);
     });
   });
 });

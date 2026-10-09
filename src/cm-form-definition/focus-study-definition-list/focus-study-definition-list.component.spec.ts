@@ -1,6 +1,7 @@
 import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import * as fileSaver from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import {
@@ -10,6 +11,7 @@ import {
   FocusCriteriaDefn,
   FocusDefnCriteriaOrigin,
   FocusDefnType,
+  FocusImportDiscrepancy,
   FocusImportStatus,
   MidasFunctions,
 } from 'projects/cm-midas-api';
@@ -31,6 +33,7 @@ import {
   FocusStudyDefinitionListComponent,
   FocusStudyDefnListEntity,
 } from './focus-study-definition-list.component';
+import { DEFINITION_NO_ACCESS_MESSAGE, DefinitionListConfig, FD_LIST_CONFIG } from './definition-list-config';
 import { DuplicateFocusStudyModalComponent } from './duplicate-focus-study-modal/duplicate-focus-study-modal.component';
 import { QualifyingCreteriaModalComponent } from '../form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -66,7 +69,7 @@ describe('FocusStudyDefinitionListComponent', () => {
   let staleOIDs: Set<number>;
   let formDefinitionService: Pick<
     FormDefinitionService,
-    'markDefinitionStale' | 'isDefinitionStale' | 'clearStaleDefinitions'
+    'markDefinitionStale' | 'isDefinitionStale' | 'hasStaleDefinitions' | 'clearStaleDefinitions'
   >;
   let sessionStore: Map<string, unknown>;
   let router: jasmine.SpyObj<Router>;
@@ -201,6 +204,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         }
       },
       isDefinitionStale: (oid: number) => staleOIDs.has(oid),
+      hasStaleDefinitions: () => staleOIDs.size > 0,
       clearStaleDefinitions: () => staleOIDs.clear(),
     };
 
@@ -920,6 +924,19 @@ describe('FocusStudyDefinitionListComponent', () => {
         expect(postedLog().FocusName).toBe('');
       });
 
+      // activate/deactivate always yield a string Name, so the `payload?.Name ?? ''` fallback is only
+      // reachable through mutateDefinition itself with a mutator that drops Name.
+      it('logs an empty name when the mutator returns a payload without Name', () => {
+        component['mutateDefinition'](11, () => ({ OID: 11 }) as never, 'done');
+        expect(postedLog().FocusName).toBe('');
+      });
+
+      it('defaults a missing OID and name to 0 and empty in the Modify row', () => {
+        component['logMutateAccess'](null as never, null as never, MidasFunctions.FD);
+        expect(postedLog().OID).toBe(0);
+        expect(postedLog().FocusName).toBe('');
+      });
+
       it('posts before the toast and the refetch', () => {
         focusService.getFocusCriteriaDefnList.calls.reset();
         toastService.genericToast.calls.reset();
@@ -1002,6 +1019,24 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect(initial['preview']).toBe(false);
       // the computed/elapsed-fields flag is deliberately read nowhere
       expect(Object.keys(initial)).not.toContain('hasComputedOrElapsedFields');
+    });
+
+    it('is in Focus mode for the FD listing', () => {
+      openDuplicate();
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['isRDE']).toBe(false);
+    });
+
+    it('opens in RDE mode with the RDE type label on the RDE listing', () => {
+      fixture.componentRef.setInput('config', {
+        ...FD_LIST_CONFIG,
+        origin: FocusDefnCriteriaOrigin.RemoteDataEntry,
+        typeLabel: () => 'Risk',
+      });
+      openDuplicate();
+      const initial = (shownModals[0].options as { initialState: Record<string, unknown> }).initialState;
+      expect(initial['isRDE']).toBe(true);
+      expect(initial['sourceType']).toBe('Risk');
     });
 
     it('copies server-side via UserFormDefnCopy with the source type, then saves the new name', () => {
@@ -1117,6 +1152,12 @@ describe('FocusStudyDefinitionListComponent', () => {
         // Export/Import only.
         expect(log.FunctionCode).toBe(MidasFunctions.FD);
         expect(log.Application).toBe(AccessLogApplication.Web);
+      });
+
+      it('defaults a missing name and OID to empty and 0 in the Create row', () => {
+        component['logDuplicateAccess'](null as never, null as never, MidasFunctions.FD);
+        expect(postedLog().FocusName).toBe('');
+        expect(postedLog().OID).toBe(0);
       });
 
       it('carries the OID the save allocated for the copy', () => {
@@ -1381,6 +1422,258 @@ describe('FocusStudyDefinitionListComponent', () => {
     });
   });
 
+  // ── 11b. import discrepancy report ────────────────────────────────────────────────────────
+
+  /**
+   * The dictionary/term discrepancy outcome (AB#1765190). Legacy prompts *"View discrepancies now?"*
+   * and shells the report out to Notepad; the browser has none, so the report downloads
+   * unconditionally and the toast says so. Cache's own sentence for this status points at a Standard
+   * Report that is not reachable from this app, so it is deliberately **not** surfaced.
+   */
+  describe('import discrepancy report (AB#1765190)', () => {
+    beforeEach(() => init());
+
+    const pick = (name: string): Event =>
+      ({
+        target: { files: [new File(['<xml/>'], name)], value: name },
+      }) as unknown as Event;
+
+    const confirmImport = (): void => {
+      lastModalRef.content['formsaved'] = true;
+      lastModalRef.content['value'] = 'Import';
+      modalService.onHidden.next('');
+    };
+
+    const row = (over: Partial<FocusImportDiscrepancy> = {}): FocusImportDiscrepancy => ({
+      Kind: 'Mismatched',
+      DictionaryNumber: '12',
+      DictionaryName: 'Payer',
+      TermCode: 'AET',
+      TermDescription: 'Aetna',
+      ...over,
+    });
+
+    const importReturns = (discrepancies: FocusImportDiscrepancy[] | undefined): void => {
+      focusService.focusImport.and.returnValue(
+        of({
+          Success: false,
+          Status: FocusImportStatus.MissingDictionariesOrTerms,
+          Message: 'One or more dictionaries or terms are missing. Run "Focus Import Discrepancies" Standard Report for more details',
+          Discrepancies: discrepancies,
+        }) as never
+      );
+    };
+
+    it('downloads the report and says so, instead of echoing Cache\'s unreachable-report message', () => {
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
+      importReturns([row()]);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmImport();
+
+      expect(saveAsSpy).toHaveBeenCalled();
+      expect(saveAsSpy.calls.mostRecent().args[0] instanceof Blob).toBe(true);
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Import failed',
+        'Discrepancies exist between the source and destination. The discrepancy report has been downloaded automatically.',
+        'warning'
+      );
+      expect(toastService.genericToast).not.toHaveBeenCalledWith(
+        'Import failed',
+        jasmine.stringMatching(/Standard Report/),
+        'warning'
+      );
+    });
+
+    it('stamps the file name the way legacy did', () => {
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
+      importReturns([row()]);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmImport();
+
+      expect(saveAsSpy.calls.mostRecent().args[1] as string).toMatch(
+        /^FocusImportExport\d{1,2}-\d{1,2}-\d{4} \d{1,2}-\d{2}-\d{2} (AM|PM)\.txt$/
+      );
+    });
+
+    /** Nothing was imported (Cache's `IMPORTSTATUS = 2`), so no success toast and no refetch. */
+    it('does not reload the list or claim success', () => {
+      spyOn(fileSaver, 'saveAs');
+      focusService.getFocusCriteriaDefnList.calls.reset();
+      importReturns([row()]);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmImport();
+
+      expect(focusService.getFocusCriteriaDefnList).not.toHaveBeenCalled();
+      expect(toastService.genericToast).not.toHaveBeenCalledWith('File Imported Successfully', '', 'success');
+      expect(component.loading()).toBe(false);
+    });
+
+    /**
+     * An empty report reads as "no problems found", which is worse than admitting we cannot list them —
+     * the server drops unparseable rows silently, so an empty list means the payload was lost.
+     */
+    it('admits the report could not be read rather than downloading an empty one', () => {
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
+      importReturns([]);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmImport();
+
+      expect(saveAsSpy).not.toHaveBeenCalled();
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Import failed',
+        'Discrepancies exist between the source and destination, but the discrepancy report could not be read.',
+        'warning'
+      );
+    });
+
+    it('treats an absent Discrepancies array the same as an empty one', () => {
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
+      importReturns(undefined);
+      component.onImportFileSelected(pick('study.xml'));
+      confirmImport();
+
+      expect(saveAsSpy).not.toHaveBeenCalled();
+      expect(toastService.genericToast).toHaveBeenCalledWith(
+        'Import failed',
+        'Discrepancies exist between the source and destination, but the discrepancy report could not be read.',
+        'warning'
+      );
+    });
+
+    // ---- the report body, ported write-for-write from FocusExportImport.vb:261-304 ----
+
+    const build = (rows: FocusImportDiscrepancy[], fileName = 'study.xml'): string =>
+      component['buildDiscrepancyReport'](rows, fileName);
+
+    const MISMATCHED_REASON =
+      'Reason: The following items are mismatched - code exists in the destination area but the description is different or is inactive';
+    const MISSING_REASON = 'Reason: The following items are missing from the destination area';
+
+    it('reproduces the legacy layout byte-for-byte, blank lines included', () => {
+      expect(build([row()])).toBe(
+        'Attempted to copy study.xml\r\n' +
+          'Focus was not copied\r\n' +
+          'Please resolve discrepancies prior to copying\r\n' +
+          '\r\n\r\n' +
+          `${MISMATCHED_REASON}\r\n` +
+          '\r\n\r\n' +
+          `Dictionary\t${'12'.padEnd(5)}${' '.repeat(16)}${'Payer'.padEnd(45)}\r\n\r\n` +
+          `Code: ${'AET'.padEnd(15)}${' '.repeat(16)}Desc: ${'Aetna'.padEnd(210)}\r\n\r\n` +
+          '\r\n\r\n' +
+          `${MISSING_REASON}\r\n` +
+          '\r\n\r\n'
+      );
+    });
+
+    /** Both `Reason:` headers are emitted even when their half is empty — the reader needs to see it
+     * was considered. */
+    it('emits both Reason headers when only one kind has rows', () => {
+      const report = build([row({ Kind: 'Missing' })]);
+      expect(report).toContain(MISMATCHED_REASON);
+      expect(report).toContain(MISSING_REASON);
+      // The single Missing row lands after the Missing header, not the Mismatched one.
+      expect(report.indexOf('Code: AET')).toBeGreaterThan(report.indexOf(MISSING_REASON));
+    });
+
+    it('files each row under its own Kind section only', () => {
+      const report = build([
+        row({ Kind: 'Mismatched', TermCode: 'MH1' }),
+        row({ Kind: 'Missing', TermCode: 'MG1' }),
+      ]);
+      expect(report.indexOf('Code: MH1')).toBeGreaterThan(report.indexOf(MISMATCHED_REASON));
+      expect(report.indexOf('Code: MH1')).toBeLessThan(report.indexOf(MISSING_REASON));
+      expect(report.indexOf('Code: MG1')).toBeGreaterThan(report.indexOf(MISSING_REASON));
+    });
+
+    it('ignores a row whose Kind the server did not decode', () => {
+      const report = build([row({ Kind: undefined, TermCode: 'ZZZ' }), row({ Kind: 'XX', TermCode: 'YYY' })]);
+      expect(report).not.toContain('ZZZ');
+      expect(report).not.toContain('YYY');
+    });
+
+    /** The sub-header is written only when the dictionary *number* changes (legacy's running
+     * comparison seeded with a single space), which relies on Cache's `$ORDER` ordering. */
+    it('writes the Dictionary sub-header once per dictionary, and again when the number changes', () => {
+      const report = build([
+        row({ DictionaryNumber: '12', DictionaryName: 'Payer', TermCode: 'A' }),
+        row({ DictionaryNumber: '12', DictionaryName: 'Payer', TermCode: 'B' }),
+        row({ DictionaryNumber: '13', DictionaryName: 'Service', TermCode: 'C' }),
+      ]);
+      expect(report.match(/Dictionary\t/g)?.length).toBe(2);
+      expect(report).toContain('Payer');
+      expect(report).toContain('Service');
+    });
+
+    it('re-emits the sub-header in the second section — the comparison resets per section', () => {
+      const report = build([
+        row({ Kind: 'Mismatched', DictionaryNumber: '12' }),
+        row({ Kind: 'Missing', DictionaryNumber: '12' }),
+      ]);
+      expect(report.match(/Dictionary\t/g)?.length).toBe(2);
+    });
+
+    it('treats a missing dictionary number as a change from the seeded space', () => {
+      const report = build([row({ DictionaryNumber: undefined, DictionaryName: undefined })]);
+      expect(report).toContain(`Dictionary\t${''.padEnd(5)}`);
+    });
+
+    // ---- ToLen (FocusExportImport.vb:328-342) ----
+
+    const toLen = (value: string, length: number): string => component['toLen'](value, length);
+
+    it('writes a blank code and description when the term carries neither', () => {
+      const report = build([row({ TermCode: undefined, TermDescription: undefined })]);
+      expect(report).toContain(`Code: ${' '.repeat(15)}${' '.repeat(16)}Desc: ${' '.repeat(210)}\r\n`);
+    });
+
+    it('pads a short value to the column width', () => {
+      expect(toLen('AET', 15)).toBe('AET'.padEnd(15));
+    });
+
+    it('truncates a value longer than the column width', () => {
+      expect(toLen('ABCDEFGH', 5)).toBe('ABCDE');
+    });
+
+    it('leaves a value of exactly the column width alone', () => {
+      expect(toLen('ABCDE', 5)).toBe('ABCDE');
+    });
+
+    /** Legacy tests the 120-char wrap **first** and returns early, so a long value is wrapped rather
+     * than truncated to `length`. */
+    it('wraps past 120 chars under a 43-space indent instead of truncating', () => {
+      const long = 'x'.repeat(130);
+      expect(toLen(long, 15)).toBe(`${'x'.repeat(120)}\r\n${' '.repeat(43)}${'x'.repeat(10)}`);
+    });
+
+    /** The wrap is `> 120`, not `>= 120`, so a value of exactly 120 falls through to the ordinary
+     * pad/truncate branch and is cut to the column width. */
+    it('does not wrap at exactly 120 chars', () => {
+      expect(toLen('x'.repeat(120), 15)).toBe('x'.repeat(15));
+      expect(toLen('x'.repeat(121), 15)).toContain('\r\n');
+    });
+
+    it('treats a null value as empty', () => {
+      expect(toLen(null as unknown as string, 3)).toBe('   ');
+    });
+
+    // ---- the file-name stamp (FocusExportImport.vb:244-248) ----
+
+    const stamp = (d: Date): string => component['reportTimestamp'](d);
+
+    it('stamps m-d-yyyy with a 12-hour clock and zero-padded minutes and seconds', () => {
+      expect(stamp(new Date(2026, 8, 28, 10, 29, 53))).toBe('9-28-2026 10-29-53 AM');
+    });
+
+    it('renders midnight as 12 AM and noon as 12 PM', () => {
+      expect(stamp(new Date(2026, 0, 1, 0, 5, 6))).toBe('1-1-2026 12-05-06 AM');
+      expect(stamp(new Date(2026, 0, 1, 12, 0, 0))).toBe('1-1-2026 12-00-00 PM');
+    });
+
+    it('renders an afternoon hour on the 12-hour clock', () => {
+      expect(stamp(new Date(2026, 11, 31, 23, 59, 59))).toBe('12-31-2026 11-59-59 PM');
+    });
+  });
+
   // ── 12. qualifying criteria + help ─────────────────────────────────────────────────────────
 
   describe('qualifying criteria and help (cases 25, 26)', () => {
@@ -1442,5 +1735,149 @@ describe('FocusStudyDefinitionListComponent', () => {
       tick();
       expect(true).toBe(true);
     }));
+  });
+
+  // ── RDE config hooks (Task 11.11, embedded by RdeDefinitionListComponent) ──────────────────
+
+  describe('RDE config hooks (canCreate / rowCode / rowVisible / typeLabel / showViewCriteria)', () => {
+    const riskRow = (over: Partial<FocusCriteriaDefn> = {}): FocusCriteriaDefn =>
+      activeRow({ OID: 21, Name: 'RISK ONE', Origin: FocusDefnCriteriaOrigin.RiskManagement, ...over });
+    const prRow = (over: Partial<FocusCriteriaDefn> = {}): FocusCriteriaDefn =>
+      activeRow({ OID: 22, Name: 'PR ONE', Origin: FocusDefnCriteriaOrigin.PatientRelations, ...over });
+
+    /** Mirrors the RDE host's config: only Risk is granted, so Patient Relations resolves to no code. */
+    const rdeConfig = (over: Partial<DefinitionListConfig> = {}): DefinitionListConfig => ({
+      ...FD_LIST_CONFIG,
+      origin: FocusDefnCriteriaOrigin.RemoteDataEntry,
+      componentKey: 'RDED|',
+      createLabel: 'Create RDE',
+      createCode: MidasFunctions.RDED,
+      itemNoun: 'Remote Data Entry definition',
+      showImport: false,
+      showExport: false,
+      showViewCriteria: false,
+      canCreate: () => true,
+      rowCode: (row) => (row?.Origin === FocusDefnCriteriaOrigin.RiskManagement ? MidasFunctions.RDEDR : undefined),
+      rowVisible: (row) => row?.Origin === FocusDefnCriteriaOrigin.RiskManagement,
+      typeLabel: (row) => (row?.Origin === FocusDefnCriteriaOrigin.RiskManagement ? 'Risk' : ''),
+      ...over,
+    });
+
+    const useRde = (over: Partial<DefinitionListConfig> = {}): void => {
+      fixture.componentRef.setInput('config', rdeConfig(over));
+    };
+
+    const postedLog = (): AccessLog => accesslogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+
+    beforeEach(() => {
+      // No FD: every RDE gate below must come from the config, never from FD's canDefine().
+      grantedCodes = [];
+    });
+
+    it('offers Create from the config gate, not from FD', () => {
+      useRde();
+      init();
+      expect(component.toolbarActions().map((a) => a.id)).toEqual(['create', 'help']);
+      expect(component.toolbarActions()[0].text).toBe('Create RDE');
+    });
+
+    it('withholds Create when the config gate refuses, even with FD granted', () => {
+      grantedCodes = [MidasFunctions.FD];
+      useRde({ canCreate: () => false });
+      init();
+      expect(component.toolbarActions().map((a) => a.id)).toEqual(['help']);
+    });
+
+    it('lists only the rows the config accepts', () => {
+      focusService.getFocusCriteriaDefnList.and.returnValue(listOf(riskRow(), prRow()) as never);
+      useRde();
+      init();
+      expect(component.pageRows().map((r) => r.OID)).toEqual([21]);
+    });
+
+    it('shows the config type label in the Type column (cell and sort value)', () => {
+      useRde();
+      const typeColumn = component.columns.find((c) => c.field === 'Type');
+      expect(typeColumn.value(riskRow())).toBe('Risk');
+      expect(typeColumn.value(prRow())).toBe('');
+    });
+
+    it('keeps the raw Type field for FD, with no value override', () => {
+      expect(component.columns.find((c) => c.field === 'Type').value).toBeUndefined();
+    });
+
+    it('drops View qualifying criteria when the config says so', () => {
+      useRde();
+      init();
+      expect(component.rowMenu().map((i) => i.id)).toEqual(['duplicate', 'toggle-active', 'export']);
+    });
+
+    it('gates Duplicate and Activate/Deactivate on the row resolving to a granted code', () => {
+      useRde();
+      init();
+      const duplicate = component.rowMenu().find((i) => i.id === 'duplicate');
+      const toggle = component.rowMenu().find((i) => i.id === 'toggle-active');
+      expect(duplicate.hidden(riskRow())).toBe(false);
+      expect(toggle.hidden(riskRow())).toBe(false);
+      expect(duplicate.hidden(prRow())).toBe(true);
+      expect(toggle.hidden(prRow())).toBe(true);
+    });
+
+    it('opens a row under its own per-type code', () => {
+      useRde();
+      init();
+      const navigate = spyOn(component['nv'], 'navigate');
+      component.onRowActivate(riskRow());
+      const args = navigate.calls.mostRecent().args;
+      expect(args[0]).toBe(MidasFunctions.RDEDR);
+      expect(args[8]).toBe(21);
+    });
+
+    it('refuses to open a row with no granted code and says why, never falling back to another code', () => {
+      useRde();
+      init();
+      const navigate = spyOn(component['nv'], 'navigate');
+      const save = spyOn(component, 'saveDataToSessionStorage');
+      component.onRowActivate(prRow());
+      expect(navigate).not.toHaveBeenCalled();
+      expect(save).not.toHaveBeenCalled();
+      expect(toastService.genericToast).toHaveBeenCalledWith(DEFINITION_NO_ACCESS_MESSAGE, '', 'warning');
+    });
+
+    it('audits deactivate and activate under the row\'s own code, with the config noun', () => {
+      useRde();
+      init();
+      component.onRowMenu({ id: 'toggle-active', row: riskRow() });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Remote Data Entry definition deactivated', '', 'success');
+
+      component.onRowMenu({ id: 'toggle-active', row: riskRow({ Name: 'RISK ONE@' }) });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Remote Data Entry definition activated', '', 'success');
+    });
+
+    it('audits a duplicate under the source row\'s own code', () => {
+      useRde();
+      init();
+      component.onRowMenu({ id: 'duplicate', row: riskRow() });
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY OF RISK ONE' });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(postedLog().FocusName).toBe('COPY OF RISK ONE');
+    });
+
+    it('files the audit under FD when a write reaches a row that resolves to no code', () => {
+      // The menu hides these items for such a row; this is the defensive `?? FD` in each write path.
+      useRde();
+      init();
+      component.onRowMenu({ id: 'toggle-active', row: prRow() });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+
+      component.onRowMenu({ id: 'toggle-active', row: prRow({ Name: 'PR ONE@' }) });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+
+      component.onRowMenu({ id: 'duplicate', row: prRow() });
+      (lastModalRef.content['confirmed'] as Subject<unknown>).next({ name: 'COPY OF PR ONE' });
+      expect(postedLog().FunctionCode).toBe(MidasFunctions.FD);
+    });
   });
 });

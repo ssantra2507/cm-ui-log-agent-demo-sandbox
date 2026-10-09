@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
   EventEmitter,
   Input,
   Output,
@@ -75,7 +77,17 @@ export class LogicGroupComponent {
   public readonly ruleOperator = RuleOperator;
   readonly testIds: Readonly<Record<string, string>> = LogicGroupTestIds;
 
-  constructor(public rulesTabService: RulesTabService) {}
+  constructor(
+    public rulesTabService: RulesTabService,
+    private cdRef: ChangeDetectorRef
+  ) {
+    // A blocked Done re-expands groups holding a problem and marks the rule touched; neither emits into this
+    // OnPush view, so repaint on the builder's reveal signal — otherwise a re-expanded group stays closed.
+    effect(() => {
+      this.rulesTabService.revealErrorsTick();
+      this.cdRef.markForCheck();
+    });
+  }
 
   // -------------------------------------------------------------------------------------------
   // Readers — all take the node, because one instance renders the whole subtree.
@@ -87,6 +99,14 @@ export class LogicGroupComponent {
 
   public isExpanded(node: FormGroup): boolean {
     return node?.get('ExpandNode')?.value !== false;
+  }
+
+  /** A group may only collapse while everything in it (its `GroupName` and every descendant condition)
+   * is valid — collapsing an invalid group would hide the very errors the user has to fix. Expanding is
+   * never blocked, so a group persisted collapsed can always be reopened. Two checks, because a condition's
+   * mandatory Field name / Condition / Value are enforced by the legacy gate, not by control validators. */
+  public canCollapse(node: FormGroup): boolean {
+    return !!node && !node.invalid && !this.rulesTabService.getGroupBlockMessage(node);
   }
 
   public logicalOperatorOf(node: FormGroup): string {
@@ -102,8 +122,11 @@ export class LogicGroupComponent {
   }
 
   /** Message for a control's first error (e.g. `GroupName`'s `invalidCacheCharacters`), same as logic-block. */
-  public validationError(field: AbstractControl | null): string | boolean {
-    return field ? Utilities.validationError(field) : '';
+  // `string` (not `Utilities.validationError`'s loose `string | boolean`), so a template interpolation can
+  // never render a boolean as the text "true" / "false".
+  public validationError(field: AbstractControl | null): string {
+    const message = field ? Utilities.validationError(field) : '';
+    return typeof message === 'string' ? message : '';
   }
 
   /** Read-only header summary: `n conditions`. */
@@ -117,8 +140,14 @@ export class LogicGroupComponent {
   // -------------------------------------------------------------------------------------------
 
   /** D-13 — writes the persisted control, not a local flag, so the collapse survives save/reload. */
-  public toggleExpand(node: FormGroup): void {
+  public toggleExpand(node: FormGroup, event?: Event): void {
+    // In View mode the whole logic area is a click-to-Edit target (`rule-builder.onLogicClick`). The
+    // chevron only expands/collapses, so its click must not bubble up and flip the pane into Edit.
+    event?.stopPropagation();
     const control = node?.get('ExpandNode');
+    if (this.isExpanded(node) && !this.canCollapse(node)) {
+      return;
+    }
     control?.setValue(control?.value === false);
     // Deliberately NOT `markAsDirty()`: a user who only collapsed a node to read it has not edited the
     // rule, and dirtying the form would spring the unsaved-changes gate on them for a no-op.
@@ -135,14 +164,6 @@ export class LogicGroupComponent {
     this.touch(node);
   }
 
-  /** Adds a nested group, pre-seeded with one empty condition so it can never be born already failing
-   * legacy's "a group condition must have children" check. */
-  public addGroup(node: FormGroup): void {
-    const nested = this.newGroup(node);
-    (nested.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
-    this.conditionsOf(node)?.push(nested);
-    this.touch(node);
-  }
 
   public removeAt(node: FormGroup, index: number): void {
     this.conditionsOf(node)?.removeAt(index);
@@ -153,10 +174,11 @@ export class LogicGroupComponent {
    * `FormGroup`, and rebuilds a fresh group from it so the copy shares no control references with the
    * original. The clone is inserted directly after its source, matching how the prototype's row menu
    * duplicates in place. `getRawValue()` (not `.value`) so a disabled control's data isn't dropped from
-   * the copy — the CF-018 / CF-027 silent-data-loss guard applies to cloning too. */
+   * the copy — the CF-018 / CF-027 silent-data-loss guard applies to cloning too. A condition with any
+   * validation error is not cloned (see {@link canDuplicate}) — the error is fixed rather than copied. */
   public duplicateAt(node: FormGroup, index: number): void {
     const child = this.conditionsOf(node)?.at(index) as FormGroup;
-    if (!child) {
+    if (!child || !this.canDuplicate(child)) {
       return;
     }
     const clone = this.rulesTabService.buildConditionGroup(
@@ -183,12 +205,22 @@ export class LogicGroupComponent {
   }
 
   /** The condition kebab menu (prototype parity — Duplicate + Delete). `canDelete` mirrors the template's
-   * last-remaining-condition guard so the menu never offers a delete the tree can't honour. */
-  public conditionMenuItems(canDelete: boolean): Array<{}> {
+   * last-remaining-condition guard so the menu never offers a delete the tree can't honour; `canDuplicate`
+   * is {@link canDuplicate} — off while the condition has any validation error. */
+  public conditionMenuItems(canDelete: boolean, canDuplicate: boolean = true): Array<{}> {
     return [
-      { text: 'Duplicate', icon: 'pi si-copy', key: 'Duplicate' },
+      { text: 'Duplicate', icon: 'pi si-copy', key: 'Duplicate', disabled: !canDuplicate },
       { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: !canDelete },
     ];
+  }
+
+  /** Whether a condition may be duplicated: only when it has no validation error of either kind — an
+   * Angular validator failure (`invalid`, e.g. `invalidCacheCharacters` on a value) **or** a failing
+   * mandatory check (Field name / Condition / Value), which the condition gate enforces rather than a
+   * control validator, so `invalid` alone never reflects it. Copying either would hand the user a second
+   * condition carrying the same error. */
+  public canDuplicate(child: FormGroup): boolean {
+    return !!child && !child.invalid && !this.rulesTabService.getGroupBlockMessage(child);
   }
 
   public onConditionMenu(node: FormGroup, index: number, key: string): void {

@@ -13,21 +13,38 @@
       (`FormDefinitionComponent.getDefaultFormDefinition`); inquiry disables it through `theForm.disable()`.
     -->
     <div class="row pt-2 row-align">
-      <div class="col-md-3 pl-1 pb-3">
-        <label class="ControlLabel pb-1 req_field" for="PromptColumnWidth">Default prompt width</label>
-        <cm-text
-          id="PromptColumnWidth"
-          formControlName="PromptColumnWidth"
-          maxlength="3"
-          (keyPressed)="allowDigitsOnly($event)"
-          [ngClass]="theForm?.get('PromptColumnWidth')?.invalid ? 'form-icon-field-invalid' : ''"
-          [attr.data-testid]="'forms-tab-prompt-column-width'"
-        ></cm-text>
-        @if (validationError(theForm?.get('PromptColumnWidth'))) {
-        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('PromptColumnWidth'))
-        }}</span>
-        }
+      <div class="col-12">
+        <span class="col-6"></span>
+        <div class="row col-6 pl-1 pl-md-1">
+          <div class="ControlLabel pb-1 pb-md-1 req_field">Default prompt width</div>
+          <div class="pb-3">
+            <!-- `cm-text` (not a raw input) so the field gets the shared clear ("x") button — same shape as
+                 the Layout tab's Prompt width. -->
+            <label class="ControlLabel pb-1 req_field" for="PromptColumnWidth">Default prompt width</label>
+            <cm-text
+              type="text"
+              id="PromptColumnWidth"
+              formControlName="PromptColumnWidth"
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
+              maxlength="3"
+              [showMaxLengthError]="false"
+              [setTooltip]="false"
+              class="number-input d-block"
+              [cmclass]="theForm?.get('PromptColumnWidth')?.invalid ? 'form-icon-field-invalid' : ''"
+              [attr.data-testid]="'forms-tab-prompt-column-width'"
+            ></cm-text>
+            <div class="row ps-0">
+              <div class="col-lg-13 col-md-13 ms-auto">
+                @if (validationError(theForm?.get('PromptColumnWidth'))) {
+                <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                  validationError(theForm?.get('PromptColumnWidth'))
+                }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -41,6 +58,7 @@
           (SelectedData)="updateSelectedData($event)"
           [focusRestrictionDropdown]="focusRestrictionDropdown"
           [disabled]="theForm?.disabled"
+          [attr.data-testid]="testIds.cmAppFocusRestrictionField"
         ></cm-app-focus-restriction-field>
       </div>
     </div>
@@ -57,6 +75,7 @@
               name="AllowLoadFromLastEntry"
               value="AllowLoadFromLastEntry"
               formControlName="AllowLoadFromLastEntry"
+              [attr.data-testid]="testIds.allowLoadFromLastEntry"
             />
             <label class="lbl-check ps-2">Allow load of values from last entry</label>
           </div>

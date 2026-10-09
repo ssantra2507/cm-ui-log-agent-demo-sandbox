@@ -9,6 +9,7 @@ import * as FilefunctionsModule from 'src/cm-core/classes/filefunctions';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FocusService } from 'src/cm-services/core/focus.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -29,6 +30,7 @@ describe('FormPreviewFormComponent', () => {
   let lockingService: jasmine.SpyObj<LockingService>;
   let helpService: jasmine.SpyObj<HelpService>;
   let rulesService: jasmine.SpyObj<RulesService>;
+  let fieldRulesService: jasmine.SpyObj<FieldRulesService>;
   let modalService: jasmine.SpyObj<BsModalService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
 
@@ -45,6 +47,8 @@ describe('FormPreviewFormComponent', () => {
     rulesService = jasmine.createSpyObj('RulesService', ['setValidationDisplayStatus', 'setclikedsaveformStatus'], {
       completedStatus$: new BehaviorSubject<boolean>(false).asObservable(),
     });
+    // `setShowRules` is stubbed but deliberately never expected: the component resets only `hasRules`.
+    fieldRulesService = jasmine.createSpyObj('FieldRulesService', ['setHasRules', 'setShowRules']);
     modalService = jasmine.createSpyObj('BsModalService', ['show', 'hide', 'getModalsCount'], {
       onHidden: new Subject<void>(),
     });
@@ -66,6 +70,7 @@ describe('FormPreviewFormComponent', () => {
         { provide: BsModalService, useValue: modalService },
         { provide: HelpService, useValue: helpService },
         { provide: RulesService, useValue: rulesService },
+        { provide: FieldRulesService, useValue: fieldRulesService },
         { provide: ToastNotificationService, useValue: toastService },
       ],
     })
@@ -145,6 +150,72 @@ describe('FormPreviewFormComponent', () => {
       expect(rulesService.setValidationDisplayStatus).toHaveBeenCalledWith(false);
       expect(rulesService.setclikedsaveformStatus).toHaveBeenCalledWith(false);
       expect(coreService.requestUserFormGet).toHaveBeenCalled();
+    });
+
+    /**
+     * AB#1769091. `FieldRulesService.hasRules` is a root-singleton flag only ever set *true*
+     * (`showHideFieldRulesIcon` has no `else` arm) and reset only on `NavigationEnd`
+     * (`cm-app/app/app.component.ts:66`). This preview is a modal over the Form Definition route, so
+     * re-opening it navigates nowhere - without this reset the `Show Field Rules` entry stayed visible
+     * for a definition whose rules had all been deleted.
+     */
+    it('should clear the Show Field Rules flag, so the entry reflects this definition', () => {
+      coreService.requestUserFormGet.and.returnValue(
+        of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any)
+      );
+      coreService.requestUserFormInit.and.returnValue(of({ Name: 'Test', LockID: 5, WorkID: 1 } as any));
+      component.formOID = 100;
+
+      component.ngOnInit();
+
+      expect(fieldRulesService.setHasRules).toHaveBeenCalledWith(false);
+    });
+
+    /**
+     * `showRules` is a restored user preference (`cm-core/classes/opencomponent.ts:105`), not per-load
+     * state. With `hasRules` false there is no toggle to act on, so resetting it would only discard a
+     * preference - the per-field rule icons are gated on each field's own `rulesDisplayData`.
+     */
+    it('should leave the showRules preference alone', () => {
+      coreService.requestUserFormGet.and.returnValue(
+        of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any)
+      );
+      coreService.requestUserFormInit.and.returnValue(of({ Name: 'Test', LockID: 5, WorkID: 1 } as any));
+      component.formOID = 100;
+
+      component.ngOnInit();
+
+      expect(fieldRulesService.setShowRules).not.toHaveBeenCalled();
+    });
+
+    /**
+     * The flag is re-latched to `true` by the rendered user fields, so the reset has to land *before*
+     * the definition is requested - after it, it would wipe what the fields had just set.
+     */
+    it('should clear the flag before requesting the definition', () => {
+      const order: string[] = [];
+      fieldRulesService.setHasRules.and.callFake(() => order.push('reset'));
+      coreService.requestUserFormGet.and.callFake(() => {
+        order.push('request');
+        return of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any);
+      });
+      coreService.requestUserFormInit.and.returnValue(of({ Name: 'Test', LockID: 5, WorkID: 1 } as any));
+      component.formOID = 100;
+
+      component.ngOnInit();
+
+      // `requestUserFormGet` runs twice on a load - `loadBasicInfo()` (:514) then `getForm()` (:603) -
+      // so pin the claim that matters: the reset precedes the first of them.
+      expect(order[0]).toBe('reset');
+      expect(order).toContain('request');
+    });
+
+    it('should clear the flag even when no definition was handed over', () => {
+      component.formOID = 0;
+
+      component.ngOnInit();
+
+      expect(fieldRulesService.setHasRules).toHaveBeenCalledWith(false);
     });
 
     it('should report a missing formOID rather than issuing a request', () => {
@@ -327,6 +398,44 @@ describe('FormPreviewFormComponent', () => {
 
       expect(rulesService.setValidationDisplayStatus).toHaveBeenCalledWith(false);
       expect(rulesService.setclikedsaveformStatus).toHaveBeenCalledWith(false);
+    });
+
+    /**
+     * AB#1769091, the path the bug's STR actually takes when the modal is re-pointed rather than
+     * re-created (`form-definition.component.ts:1680`, `revealPreview`). No navigation happens on either
+     * path, so both entry points have to clear the flag.
+     */
+    it('should clear the Show Field Rules flag for the newly pointed-at definition', () => {
+      fieldRulesService.setHasRules.calls.reset();
+
+      component.refresh(200, false);
+
+      expect(fieldRulesService.setHasRules).toHaveBeenCalledWith(false);
+    });
+
+    it('should clear the flag before requesting the new definition', () => {
+      const order: string[] = [];
+      fieldRulesService.setHasRules.calls.reset();
+      coreService.requestUserFormGet.calls.reset();
+      fieldRulesService.setHasRules.and.callFake(() => order.push('reset'));
+      coreService.requestUserFormGet.and.callFake(() => {
+        order.push('request');
+        return of({ Type: FocusDefnType.Patient, Origin: FocusDefnCriteriaOrigin.Focus } as any);
+      });
+
+      component.refresh(200, false);
+
+      // Two requests per load (see the `ngOnInit` ordering case) - the reset must come before both.
+      expect(order[0]).toBe('reset');
+      expect(order).toContain('request');
+    });
+
+    it('should clear the flag even when re-pointed at no definition', () => {
+      fieldRulesService.setHasRules.calls.reset();
+
+      component.refresh(0, false);
+
+      expect(fieldRulesService.setHasRules).toHaveBeenCalledWith(false);
     });
 
     it('should go on announcing dirtiness against the replaced form', () => {

@@ -2,6 +2,19 @@ import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions, UserFormDefnRule 
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
 
+/**
+ * The name of the Form Designer's own `<ngx-spinner>` overlay.
+ *
+ * Deliberately **not** the default (`primary`) spinner. `ModuleComponent` toggles `primary` from
+ * places that are mid-load for this screen — `assignFields()` hides it once the app-var/user-field
+ * round trip settles (`modulecomponent.ts:1639`), which for a definition happens while `loadData` is
+ * still waiting on the IndexedDB write that reveals the Fields tab. Sharing `primary` therefore made
+ * the overlay come down and go straight back up when the tab started hydrating: two loaders for one
+ * open. Naming it hands this screen sole ownership of its overlay, so the shell can hold it open for
+ * the whole load and drop it exactly once.
+ */
+export const FORM_DEFINITION_SPINNER = 'form-definition';
+
 export interface FormDefinitionStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   patientOID: number;
@@ -43,6 +56,10 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * `navParams.readOnly` and every later restore reads it from here.
    */
   readOnly?: boolean;
+  /** RDE (Task 11.11, S3): the required DB rows were pre-loaded, so a restore never re-adds them. */
+  rdeRequiredPreloaded?: boolean;
+  /** RDE (L-F13): `DDFieldLFN` -> FieldID of DB rows added/removed this session (legacy `mhtRDEDDLFNs`). */
+  rdeFieldIdByLfn?: Record<string, number>;
 }
 
 export enum UFDTabs {
@@ -391,6 +408,21 @@ export const RDEResponseTypes = [
   { label: 'TAB', value: 'TAB' },
 ];
 
+/** Standing note on the Elapsed Combo / Elapsed Days / Elapsed Time customization tabs, telling the
+ * designer up front what an elapsed field needs rather than waiting for the operands to be left empty. */
+export const ELAPSED_RANGE_REQUIRED_MESSAGE =
+  'Calculation cannot be performed until the Start and End range is defined';
+
+/**
+ * Layout defaults a row takes when its response type changes to one of these types (legacy
+ * `mhtLayoutDefaults`, applied in `grdFocus_AfterEdit`). Only the boxes the type's Layout tab shows: TAB has
+ * Field Height only (legacy `msExcludeFieldWidth`), SPACE has both.
+ */
+export const ResponseTypeLayoutDefaults: Record<string, { FieldWidth?: string; FieldHeight?: string }> = {
+  TAB: { FieldHeight: '150' },
+  SPACE: { FieldWidth: '50', FieldHeight: '25' },
+};
+
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
 /** Response types whose Customizations panel drops the Explorer tab once the field is a member of a GRID
@@ -437,6 +469,17 @@ export const ExcludeList = {
     'DROP DOWN SINGLE SELECT',
   ],
   ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINED DAYS/TIME', 'ELAPSED TIME'],
+};
+
+/**
+ * RDE type (the `focusDefnType` value `FormDefinitionService.getFormDefinitionType` gives each code) → the
+ * per-type entry code. The combined listing creates under `RDED`; the type picked in the create modal is
+ * mapped back through this to the code the editor then runs under (Task 11.11, 3.3).
+ */
+export const RDEEntryCodeByType: Readonly<Record<string, MidasFunctions>> = {
+  Risk: MidasFunctions.RDEDR,
+  'Patient Relations': MidasFunctions.RDEDP,
+  'Employee Health': MidasFunctions.RDEEHE,
 };
 
 export const RDEFormTypeWithMandatory = {
@@ -551,9 +594,4 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
-  /** Tail appended to the per-row "No start/end … defined" warnings when they block a save. */
-  Elapsed_Missing_Fields_Save_Error:
-    '<br/>Select a start and end field for each of these fields before the definition can be saved.' +
-    '<br/><br/>' +
-    'Any changes made to the data on this form were not saved.',
 };

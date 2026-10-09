@@ -3,7 +3,7 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Component, Input } from '@angular/core';
 import { RuleBuilderComponent } from './rule-builder.component';
-import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { RuleMessages, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleAction, RuleOperator } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -71,6 +71,9 @@ describe('RuleBuilderComponent', () => {
       'buildRuleGroup',
       'buildResponseTypeMap',
       'getRowChangeBlockMessage',
+      'hasInvalidGroupName',
+      'expandGroupsWithProblems',
+      'revealErrors',
     ]);
 
     svc.getConditionsBlockMessage.and.returnValue('');
@@ -90,6 +93,7 @@ describe('RuleBuilderComponent', () => {
     svc.buildRuleGroup.and.callFake((r: any) => makeRuleGroup(r));
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue('');
+    svc.hasInvalidGroupName.and.returnValue(false);
 
     toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', ['genericToast']);
 
@@ -182,6 +186,33 @@ describe('RuleBuilderComponent', () => {
     it('should return false when rule is null', () => {
       component.rule = null;
       expect(component.applyAlways).toBeFalse();
+    });
+  });
+
+  describe('showLogicBlock getter', () => {
+    it('should hide the logic block in Edit while the rule has no conditions (only the add buttons show)', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [] });
+      expect(component.hasConditions).toBeFalse();
+      expect(component.showLogicBlock).toBeFalse();
+    });
+
+    it('should show the logic block once a condition or grouping exists', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+
+    it('should show the logic block for an Apply Always rule (Then only, no condition pane)', () => {
+      component.mode = 'edit';
+      component.rule = makeRuleGroup({ conditions: [], ApplyAlways: true });
+      expect(component.showLogicBlock).toBeTrue();
+    });
+
+    it('should show the logic block in View mode', () => {
+      component.mode = 'view';
+      component.rule = makeRuleGroup({ conditions: [] });
+      expect(component.showLogicBlock).toBeTrue();
     });
   });
 
@@ -423,6 +454,33 @@ describe('RuleBuilderComponent', () => {
       expect(doneSpy).not.toHaveBeenCalled();
     });
 
+    it('should block on an invalid group name without a banner message, emitting blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('');
+      svc.hasInvalidGroupName.and.returnValue(true);
+
+      const blockedSpy = spyOn(component.blocked, 'emit');
+      const doneSpy = spyOn(component.done, 'emit');
+      component.onDone();
+
+      expect(component.blockMessage).toBe('');
+      expect(component.mode).toBe('edit');
+      expect(blockedSpy).toHaveBeenCalled();
+      expect(doneSpy).not.toHaveBeenCalled();
+    });
+
+    it('should re-expand problem groups and repaint the nodes when Done is blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue('Field name is mandatory.');
+
+      component.onDone();
+
+      expect(svc.expandGroupsWithProblems).toHaveBeenCalledWith(component.rule.get('RootCondition'));
+      expect(svc.revealErrors).toHaveBeenCalled();
+    });
+
     it('should block on a duplicate Name without a banner message, emitting blocked', () => {
       const rule = makeRuleGroup({ Name: 'Dup' });
       rule.get('Name')!.setErrors({ duplicate: true });
@@ -599,6 +657,39 @@ describe('RuleBuilderComponent', () => {
   // =========================================================================
   // onAddCondition
   // =========================================================================
+
+  describe('clearing the "At least one Condition" banner on add', () => {
+    beforeEach(() => {
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ Name: 'R1', conditions: [] });
+      spyOn<any>(component, 'conditionsBlocked').and.returnValue(false);
+    });
+
+    it('should clear it when a condition is added', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should clear it when a grouping is added', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.onAddGrouping();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should still clear it after the rule was renamed since Done set it', () => {
+      (component as any).blockMessage = RuleMessages.atLeastOneCondition('R1');
+      component.rule!.get('Name')!.setValue('Renamed');
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe('');
+    });
+
+    it('should keep the empty-grouping banner message', () => {
+      (component as any).blockMessage = RuleMessages.condFieldMandatoryDelete;
+      component.onAddCondition();
+      expect((component as any).blockMessage).toBe(RuleMessages.condFieldMandatoryDelete);
+    });
+  });
 
   describe('onAddCondition', () => {
     it('should do nothing when readOnly is true', () => {
@@ -870,6 +961,77 @@ describe('RuleBuilderComponent', () => {
       expect(mockSection.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     }));
 
+    describe('against real DOM (first problem in tree order)', () => {
+      let host: HTMLElement;
+
+      const mount = (ifHtml: string, thenHtml = ''): void => {
+        host = document.createElement('div');
+        host.innerHTML =
+          `<div id="cm-fd-if-section">${ifHtml}</div>` + `<div id="cm-fd-then-section">${thenHtml}</div>`;
+        document.body.appendChild(host);
+      };
+      afterEach(() => host?.remove());
+
+      const run = (gate = ''): void => {
+        component['scrollFirstProblemIntoView'](gate);
+        tick(200);
+      };
+
+      it('should target an invalid field nested inside a group condition', fakeAsync(() => {
+        mount(
+          `<div class="leaf"><input id="ok" class="form-icon-field" /></div>
+           <div class="cm-fd-group-card"><div class="leaf">
+             <input id="nested" class="form-icon-field-invalid" /><span class="hasTexError">Required</span>
+           </div></div>`
+        );
+        const nested = document.getElementById('nested')!;
+        const scrollSpy = spyOn(nested, 'scrollIntoView');
+        run();
+        expect(scrollSpy).toHaveBeenCalled();
+        expect(document.activeElement).toBe(nested);
+      }));
+
+      it('should pick the first invalid field when several are invalid, conditions before actions', fakeAsync(() => {
+        mount(
+          `<input id="first" class="form-icon-field-invalid" />
+           <div class="cm-fd-group-card"><input id="second" class="form-icon-field-invalid" /></div>`,
+          `<input id="action" class="form-icon-field-invalid" />`
+        );
+        const first = document.getElementById('first')!;
+        const firstSpy = spyOn(first, 'scrollIntoView');
+        const secondSpy = spyOn(document.getElementById('second')!, 'scrollIntoView');
+        const actionSpy = spyOn(document.getElementById('action')!, 'scrollIntoView');
+        run('An Action is mandatory');
+        expect(firstSpy).toHaveBeenCalled();
+        expect(secondSpy).not.toHaveBeenCalled();
+        expect(actionSpy).not.toHaveBeenCalled();
+      }));
+
+      it('should target a Condition dropdown (sympl-dropdown host, not an input)', fakeAsync(() => {
+        mount(`<div><sympl-dropdown id="op" class="cm-fd-dropdown form-icon-field-invalid"></sympl-dropdown>
+               <span class="hasTexError">Required</span></div>`);
+        const op = document.getElementById('op')!;
+        const spy = spyOn(op, 'scrollIntoView');
+        run();
+        expect(spy).toHaveBeenCalled();
+      }));
+
+      it('should resolve a bare error message to the field in its container', fakeAsync(() => {
+        mount(`<div><input id="field" /><span class="hasTexError">Required</span></div>`);
+        const field = document.getElementById('field')!;
+        const spy = spyOn(field, 'scrollIntoView');
+        run();
+        expect(spy).toHaveBeenCalled();
+      }));
+
+      it('should fall back to the Then section header for an action gate with nothing marked', fakeAsync(() => {
+        mount('<input class="form-icon-field" />', '<input class="form-icon-field" />');
+        const thenSpy = spyOn(document.getElementById('cm-fd-then-section')!, 'scrollIntoView');
+        run('An Action is mandatory');
+        expect(thenSpy).toHaveBeenCalled();
+      }));
+    });
+
     it('should not throw when section element is not found', fakeAsync(() => {
       component.blockMessage = 'error';
       spyOn(document, 'getElementById').and.returnValue(null);
@@ -957,6 +1119,93 @@ describe('RuleBuilderComponent', () => {
 
     it('should return empty string when gateMessage is empty', () => {
       expect(component['bannerMessageFor']('', 'Rule A')).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // showGateBanner — the parent's Save / Add / Copy block surfaces Done's banner
+  // =========================================================================
+
+  describe('showGateBanner', () => {
+    it('should show the "At least one Condition" banner for an empty rule, as Done does', () => {
+      component.rule = makeRuleGroup();
+      component.criteria = [{ FieldID: 1 } as any];
+      const responseTypes = new Map<number, string>([[1, 'TEXT']]);
+      svc.buildResponseTypeMap.and.returnValue(responseTypes);
+      const gate = RuleMessages.atLeastOneCondition('Rule A');
+      svc.getRowChangeBlockMessage.and.returnValue(gate);
+
+      component.showGateBanner();
+
+      expect(svc.buildResponseTypeMap).toHaveBeenCalledWith(component.criteria);
+      expect(svc.getRowChangeBlockMessage).toHaveBeenCalledWith(component.rule, responseTypes);
+      expect(component.blockMessage).toBe(gate);
+    });
+
+    it('should show the empty-grouping banner', () => {
+      component.rule = makeRuleGroup();
+      svc.getRowChangeBlockMessage.and.returnValue(RuleMessages.condFieldMandatoryDelete);
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe(RuleMessages.condFieldMandatoryDelete);
+    });
+
+    it('should leave the banner empty for a per-field message that renders inline', () => {
+      component.rule = makeRuleGroup();
+      component.blockMessage = 'stale';
+      svc.getRowChangeBlockMessage.and.returnValue('A Field entry is mandatory for a Condition.');
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe('');
+    });
+
+    it('should clear the banner when the gate passes', () => {
+      component.rule = makeRuleGroup();
+      component.blockMessage = RuleMessages.atLeastOneCondition('Rule A');
+      svc.getRowChangeBlockMessage.and.returnValue('');
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe('');
+    });
+
+    it('should embed an empty name when the rule has no Name', () => {
+      component.rule = makeRuleGroup({ Name: '' });
+      const gate = RuleMessages.atLeastOneCondition('');
+      svc.getRowChangeBlockMessage.and.returnValue(gate);
+
+      component.showGateBanner();
+
+      expect(component.blockMessage).toBe(gate);
+    });
+
+    it('should not change mode or emit done/blocked', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      svc.getRowChangeBlockMessage.and.returnValue(RuleMessages.atLeastOneCondition('Rule A'));
+      const doneSpy = spyOn(component.done, 'emit');
+      const blockedSpy = spyOn(component.blocked, 'emit');
+
+      component.showGateBanner();
+
+      expect(component.mode).toBe('edit');
+      expect(doneSpy).not.toHaveBeenCalled();
+      expect(blockedSpy).not.toHaveBeenCalled();
+    });
+
+    it('should render the banner in edit mode', () => {
+      component.rule = makeRuleGroup();
+      component.mode = 'edit';
+      fixture.detectChanges();
+      svc.getRowChangeBlockMessage.and.returnValue(RuleMessages.atLeastOneCondition('Rule A'));
+
+      component.showGateBanner();
+      fixture.detectChanges();
+
+      const alert: HTMLElement = fixture.nativeElement.querySelector('.cm-fd-builder-error');
+      expect(alert?.textContent).toContain('At least one Condition is required for Rule Rule A.');
     });
   });
 
@@ -1128,9 +1377,34 @@ describe('RuleBuilderComponent', () => {
       expect(container.classList).toContain('cm-fd-logic-container--clickable');
     });
 
+    it('should centre the add buttons under the start message while the rule has no conditions', () => {
+      component.mode = 'edit';
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ conditions: [] });
+      fixture.detectChanges();
+
+      const start = fixture.nativeElement.querySelector('.cm-fd-start');
+      expect(start).toBeTruthy();
+      expect(start.textContent).toContain('Start building your rule.');
+      expect(start.querySelector('[data-testid="' + component.testIds['addGroupingBtn'] + '"]')).toBeTruthy();
+      expect(start.querySelector('[data-testid="' + component.testIds['addConditionBtn'] + '"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-adders')).toBeNull();
+    });
+
+    it('should move the add buttons to the top-right bar once a condition exists', () => {
+      component.mode = 'edit';
+      component.readOnly = false;
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.cm-fd-start')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.cm-fd-builder-adders')).toBeTruthy();
+    });
+
     it('should not add clickable class in edit mode', () => {
       component.mode = 'edit';
-      component.rule = makeRuleGroup();
+      // A condition so the logic block renders in Edit (an empty rule shows only the add buttons).
+      component.rule = makeRuleGroup({ conditions: [{ FieldID: 1 }] });
       component.readOnly = false;
       fixture.detectChanges();
 

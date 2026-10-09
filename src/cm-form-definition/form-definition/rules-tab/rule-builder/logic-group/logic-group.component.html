@@ -93,7 +93,7 @@
                   #condMenu
                   aria-label="Condition actions"
                   [attr.data-testid]="testIds.conditionActions + '-' + $index"
-                  [items]="conditionMenuItems(conditionsOf(node)?.length > 1 || depth > 0)"
+                  [items]="conditionMenuItems(true, canDuplicate(child))"
                   directional-hint="bottom-end"
                   [target]="condMenuBtn"
                   (selected)="onConditionMenu(node, $index, $event.detail)"
@@ -114,17 +114,9 @@
           size="sm"
           type="button"
           text="Add condition"
-          icon="si-plus-circle"
+          icon="si-plus"
           [attr.data-testid]="testIds.addConditionBtn"
           (click)="addCondition(node)"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          size="sm"
-          type="button"
-          text="Add group"
-          icon="si-plus-circle"
-          [attr.data-testid]="testIds.addGroupBtn"
-          (click)="addGroup(node)"
         ></sympl-secondary-button>
       </div>
     }
@@ -148,16 +140,18 @@
         class="cm-fd-icon-btn"
         [attr.aria-expanded]="isExpanded(node)"
         [attr.aria-label]="(isExpanded(node) ? 'Collapse ' : 'Expand ') + groupNameOf(node)"
+        [disabled]="isExpanded(node) && !canCollapse(node)"
+        [attr.title]="isExpanded(node) && !canCollapse(node) ? 'Fix the invalid fields in this group before collapsing it' : null"
         [attr.data-testid]="testIds.expandBtn + '-' + index"
-        (click)="toggleExpand(node)"
+        (click)="toggleExpand(node, $event)"
       >
-        <i class="si-sm" [ngClass]="isExpanded(node) ? 'si-chevron-down' : 'si-chevron-right'"></i>
+        <i class="si-sm"  [ngClass]="isExpanded(node) ? 'si-chevron-down' : 'si-chevron-right'"></i>
       </button>
 
       @if (readOnly) {
         <span class="cm-fd-group-name">{{ groupNameOf(node) }}</span>
       } @else {
-        <div class="d-flex flex-column">
+        <div class="d-flex flex-column cm-fd-group-name-field">
           <cm-text
             type="text"
             formControlName="GroupName"

@@ -22,7 +22,13 @@
         <p class="p-0 m-0" disabled [innerHTML]="QCText"></p>
       }
     </div>
-    <div class="row mt-3 border-bottom border-1" [ngClass]="{ 'mt-1': payerStatus }"></div>
+    <!--
+      `mt-1`, unconditionally: this was the last spacing still branched on `payerStatus` (AB#1765031).
+      QC's `mt-3` was tuned against the old fixed-height body, where the divider sat far below the text
+      regardless; on a content-sized modal it reads as a gap above the footer. Payer info's `mt-1` is the
+      reference this bug asks the modal to match.
+    -->
+    <div class="row mt-1 border-bottom border-1"></div>
     <div class="row justify-content-end my-3">
       <div
         class="col-2 button-section d-flex justify-content-end lower-btn-section py-0"

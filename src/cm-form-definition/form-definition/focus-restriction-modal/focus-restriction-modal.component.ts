@@ -12,6 +12,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
+import { FocusRestrictionModalTestIds } from './focus-restriction-modal.testids';
 
 @Component({
   standalone: false,
@@ -21,6 +22,9 @@ import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.moda
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = FocusRestrictionModalTestIds;
+
+
   public title: string;
   public cancelbuttontext: string;
   protected dropDownValues = [

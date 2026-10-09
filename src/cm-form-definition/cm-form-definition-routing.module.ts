@@ -17,6 +17,7 @@ import { UserFieldsDefinitionListComponent } from './user-fields-definition-list
  */
 export const matchUserFieldsListing: CanMatchFn = (_route, segments: UrlSegment[]) =>
   segments.length === 1 && segments[0]?.path === MidasFunctions.ESD;
+import { RdeDefinitionListComponent } from './rde-definition-list/rde-definition-list.component';
 
 const routes: Routes = [
   {
@@ -31,6 +32,12 @@ const routes: Routes = [
     path: ':FunctionCode',
     component: UserFieldsDefinitionListComponent,
     canMatch: [matchUserFieldsListing],
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+  },
+  // Combined Remote Data Entry Definition listing (`RDED`) — literal `rde` segment, so before `:FunctionCode`.
+  {
+    path: 'rde/:FunctionCode',
+    component: RdeDefinitionListComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
   },
   // Listing page — must stay AFTER `entry/…` so the literal segment always wins.

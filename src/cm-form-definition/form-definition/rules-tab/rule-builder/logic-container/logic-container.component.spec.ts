@@ -644,6 +644,16 @@ describe('LogicContainerComponent', () => {
       expect(component.actionGroup.get('DictionaryTerm')!.value).toBeNull();
       expect(spy).not.toHaveBeenCalled();
     });
+
+    it('should treat a nameless same-OID pick as an echo of a nameless held term', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        DictionaryTerm: { OID: 42, Code: '', Name: undefined as any },
+      });
+      const spy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueDictLookupChange({ OID: 42, Code: '', Name: undefined as any });
+      expect(spy).not.toHaveBeenCalled();
+    });
   });
 
   describe('setValueCodedOptions getter', () => {
@@ -1322,7 +1332,8 @@ describe('LogicContainerComponent', () => {
 
     // A held code absent from the service's list is *folded into* `setValueCodedOptions`, so it always
     // resolves to a synthetic OID — it is appended last, which is what this pins down. (The `i >= 0 ? … : 0`
-    // false arm in `setValueCodedTerm` is unreachable for that reason; see Remaining Gaps.)
+    // false arm in `setValueCodedTerm` is unreachable through the real getter for that reason; the next test
+    // isolates it by stubbing the option list.)
     it('should give a folded-in held code the synthetic OID of its appended position', () => {
       svc.getCategoricalValueOptions.and.returnValue([{ key: 'x', text: 'Ex' }]);
       component.rule = makeRule({
@@ -1330,6 +1341,15 @@ describe('LogicContainerComponent', () => {
         FieldTerm: { OID: 0, Code: 'zzz', Name: 'Zed' },
       });
       expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'zzz', Name: 'Zed' });
+    });
+
+    it('should fall back to OID 0 when the held code is not among the option list', () => {
+      component.rule = makeRule({
+        FieldIDs: [{ OID: 5, Code: '', Name: 'F' }],
+        FieldTerm: { OID: 0, Code: 'zzz', Name: 'Zed' },
+      });
+      spyOnProperty(component, 'setValueCodedOptions', 'get').and.returnValue([]);
+      expect(component.setValueCodedTerm).toEqual({ OID: 0, Code: 'zzz', Name: 'Zed' });
     });
 
     it('should use an empty Name when the held coded term has none', () => {

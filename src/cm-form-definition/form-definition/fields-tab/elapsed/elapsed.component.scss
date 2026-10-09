@@ -1,0 +1,16 @@
+/**
+ * The "Calculation cannot be performed…" line above the two operand pickers.
+ *
+ * Same family as the `Start Date` / `End Date` labels — those carry no typography of their own, so they
+ * inherit the surface's font and so does this — at 12px and the regular weight. `supportlabelsm` is the
+ * 0.75rem alias token; taken as a size on its own rather than through `typography-content`, which would
+ * bring the token's weight with it and make the line bold.
+ *
+ * The bottom margin is explicit because `<p>` ships with Bootstrap's 1rem, far looser than the labels
+ * this sits above.
+ */
+.elapsed-range-note {
+  font-size: var(--alloy-alias-type-supportlabelsm-size);
+  font-weight: 400;
+  margin-bottom: 0.5rem;
+}

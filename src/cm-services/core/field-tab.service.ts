@@ -15,6 +15,9 @@ import {
 } from 'src/cm-core/classes/constant';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from './form-definition.service';
+
+/** Legacy `UserFormDefinition` locks this RDE DB field's name (L-F7). */
+const RDE_EVENT_DATE_FIELD = 'Event Date';
 @Injectable({
   providedIn: 'root',
 })
@@ -198,10 +201,7 @@ export class FieldTabService {
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl('', {
-        validators: [
-          this.customValidators.dictionaryRequiredValidator(),
-          this.dictionaryRequiredForDictionaryTypes(),
-        ],
+        validators: [this.midicDictionaryRequired(), this.dictionaryRequiredForDictionaryTypes()],
       }),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
@@ -220,6 +220,11 @@ export class FieldTabService {
     // sees `control.parent === null` and reports valid. Re-run it now that parent is wired up.
     fieldFormGroup.get('CategoricalSourceField')?.updateValueAndValidity({ onlySelf: true });
     fieldFormGroup.get('MidicDictionary')?.updateValueAndValidity({ onlySelf: true });
+    // Same reasoning as above: `subCriteriaRequired` reads `DictTermsToUse` off the control's parent,
+    // which isn't wired up until this group exists.
+    fieldFormGroup.get('SubCriteria')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('SubCriteriaBeginWith')?.updateValueAndValidity({ onlySelf: true });
+    fieldFormGroup.get('SubCriteriaEndWith')?.updateValueAndValidity({ onlySelf: true });
     return fieldFormGroup;
   }
 
@@ -253,11 +258,15 @@ export class FieldTabService {
    * objects only to an explicitly *empty* term (`OID: 0`), never to that initial empty object. So the
    * test is for a term that names something — `Name` as well as `OID`, since a lookup can hand back a
    * code-only term.
+   *
+   * Active rows only, as in legacy (`Focus/UserFormDefinition.vb` `FormDataSave`: the missing-source check
+   * sits inside `If objFocDefn.Criteria(iRow).Active = True`). A deactivated row is hidden from the grid,
+   * so failing it would block Save on a row the user cannot see (Bug 1765555).
    */
   private categoricalSourceFieldRequired(): ValidatorFn {
     return (control) => {
       const responseType = control?.parent?.get('ResponseValidation')?.get('Name')?.value;
-      if (responseType !== constantSubTabs.categorical) {
+      if (responseType !== constantSubTabs.categorical || control?.parent?.get('Active')?.disabled || control?.parent?.get('Active')?.value === false) {
         return null;
       }
       const term = control?.value;
@@ -266,7 +275,23 @@ export class FieldTabService {
   }
 
   /**
-   * `MidicDictionary`'s own `dictionaryRequiredValidator` only objects to an explicitly empty term
+   * A row's dictionary is required, but — as in legacy — a term counts as populated when it has an `OID`
+   * **or** a `Name` (`Focus/UserFormDefinition.vb:7667-7669`). DataVision definitions carry dictionaries
+   * numbered above 2500 that aren't in `^MIDIC(0`, so they arrive as `{OID: 0, Name: 'ANTIBIOTICS'}` with
+   * the number in `DictionaryNo` (`:7695-7699`). The shared `dictionaryRequiredValidator` rejects any
+   * `OID: 0`, which left those definitions invalid on load and blocked Preview (it saves first when the
+   * form is invalid) with "One or more problems found" (Bug 1765555 — reintroduced once by a merge that
+   * restored the shared validator here; do not swap it back).
+   */
+  private midicDictionaryRequired(): ValidatorFn {
+    return (control) => {
+      const term = control?.value;
+      return term && +term.OID === 0 && !term.Name ? { required: true } : null;
+    };
+  }
+
+  /**
+   * `MidicDictionary`'s own `midicDictionaryRequired` only objects to an explicitly empty term
    * (`OID: 0`) — it treats the field's initial `''` as valid, so the field was never actually required in
    * practice. For every dictionary-backed type the dictionary drives the field's whole option list, so all
    * three get a real required check, and the `Single/Multi-Select` panel marks the label accordingly.
@@ -356,6 +381,11 @@ export class FieldTabService {
   public setComputedMenuItems() {
     return [
       {
+        text: 'Duplicate row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+      },
+      {
         text: 'Delete row',
         icon: 'pi si-trash-2',
         key: 'Delete',
@@ -401,10 +431,30 @@ export class FieldTabService {
     return rowData?.[controlName]?.map((subItem) => this.getSubCriteria(subItem, controlName));
   }
   addFormArray(rowData, controlName) {
-    return new FormArray(
-      !rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName),
-      this.customValidators?.noDuplicateValidator(controlName)
-    );
+    return new FormArray(!rowData?.[controlName] ? [] : this.addFormGroup(rowData, controlName), [
+      this.customValidators?.noDuplicateValidator(controlName),
+      this.subCriteriaRequired(controlName),
+    ]);
+  }
+
+  /**
+   * `SubCriteria` / `SubCriteriaBeginWith` / `SubCriteriaEndWith` are built on every row
+   * (`populateFieldTable` builds every response type's controls on every row), but only
+   * `ResponseSelectMultipleComponent`'s Terms picker ever needs one of them filled in — `SubCriteria`
+   * when `DictTermsToUse` is `Selected`, `SubCriteriaBeginWith`/`SubCriteriaEndWith` when it's
+   * `BeginEnd`. Matches the legacy "Midas" dialog's required-field check for this panel (dictionary
+   * lookup must hold at least one value before save). An unfilled row is `{OID: 0, Code: '', Name: ''}`
+   * (`getSubCriteria`'s template default), which `multiDictionaryRequiredValidator` already treats as
+   * absent, so it's reused here instead of duplicated.
+   */
+  private subCriteriaRequired(controlName: string): ValidatorFn {
+    const termsMode = controlName === 'SubCriteria' ? 'Selected' : 'BeginEnd';
+    return (control) => {
+      if (control?.parent?.get('DictTermsToUse')?.value !== termsMode) {
+        return null;
+      }
+      return this.customValidators?.multiDictionaryRequiredValidator(controlName)(control);
+    };
   }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
@@ -492,6 +542,55 @@ export class FieldTabService {
     return ischild;
   }
 
+  /**
+   * RDE Fields-tab row kind (Task 11.11, L-F1 to L-F14). `ehSub` is tested first: an Employee Health
+   * sub-field's `DDFieldLFN` has three dot-parts (`46.016.2`), and `Number()` of that is `NaN`, which would
+   * otherwise read as "not a user field". A row with neither `LocationToStore` nor `DDFieldLFN` is a
+   * formatting / container row (GROUP, TAB, LABEL, ...).
+   */
+  public rdeFieldKind(row, functionCode: string): 'formatting' | 'module' | 'userField' | 'ehSub' {
+    const lfn = String(row?.get?.('DDFieldLFN')?.value ?? row?.value?.DDFieldLFN ?? '').trim();
+    const location = String(row?.get?.('LocationToStore')?.value ?? row?.value?.LocationToStore ?? '').trim();
+    if (!lfn && !location) {
+      return 'formatting';
+    }
+    if (functionCode === MidasFunctions.RDEEHE && lfn.split('.').length > 2) {
+      return 'ehSub';
+    }
+    if (lfn && Number(lfn) > 19000) {
+      return 'userField';
+    }
+    return 'module';
+  }
+
+  /**
+   * The key an RDE DB field is matched on (L-F14), exactly legacy `RdedDataBaseFieldsLookup.GetKeyToDBCriteria`
+   * (`:557-573`): an Employee Health sub-field (3-part LFN) by `LocationToStore`; otherwise `LocationToStore`
+   * when set, else a user field's `DDFieldLFN` (> 19000); else no key. Never `Number()`s a 3-part LFN.
+   * Accepts a plain criteria object or a row `FormGroup`.
+   */
+  public rdeDbFieldKey(criteria, functionCode: string): string {
+    const read = (name: string): string =>
+      String((criteria?.get ? criteria.get(name)?.value : criteria?.[name]) ?? '').trim();
+    const location = read('LocationToStore');
+    const lfn = read('DDFieldLFN');
+    if (functionCode === MidasFunctions.RDEEHE && lfn.split('.').length > 2) {
+      return location;
+    }
+    if (location) {
+      return location;
+    }
+    return lfn && Number(lfn) > 19000 ? lfn : '';
+  }
+
+  /** L-F7: an RDE DB row named `Event Date` keeps its name (its type is already locked as a DB row). */
+  public eventDateNameLockForRDE(fieldRowData, functionCode: string): boolean {
+    return (
+      fieldRowData?.get('Criteria')?.value === RDE_EVENT_DATE_FIELD &&
+      this.rdeFieldKind(fieldRowData, functionCode) !== 'formatting'
+    );
+  }
+
   public fieldFacilityCheckForRDE(fieldRowData) {
     return (
       fieldRowData?.value?.Criteria === FormDefinitionConstants.FACILITY &&
@@ -520,7 +619,7 @@ export class FieldTabService {
   ) {
     return [
       {
-        text: 'Copy & paste row',
+        text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:
@@ -637,6 +736,15 @@ export class FieldTabService {
           fieldData?.get('ResponseValidation')?.get('Name')?.value,
           'ExcludeFromActiveResponseType'
         ));
+
+    if (!isResponseDisable && isRDE) {
+      const typeName = fieldData?.get('ResponseValidation')?.get('Name')?.value;
+      // L-F2: a saved formatting / container row keeps its type.
+      const savedFormatting = !!fieldData?.get('Saved')?.value && this.isDBFields(typeName, true);
+      // L-F3: a user-field DB row has `DDFieldLFN` but no `LocationToStore`, so the check above misses it.
+      const userFieldDbRow = !!fieldData?.get('DDFieldLFN')?.value && !fieldData?.get('LocationToStore')?.value;
+      isResponseDisable = savedFormatting || userFieldDbRow;
+    }
 
     return isResponseDisable;
   }
@@ -761,75 +869,6 @@ export class FieldTabService {
         return false;
       }
     });
-  }
-  /**
-   * The start/end operand controls each elapsed response type calculates from, with the noun the
-   * "No start/end … defined" warning uses for them. Single source for the row-level warning
-   * (`ResponseTypeSubtabConfigComponent.selectedElapsed`), the Add Row refusal
-   * (`FieldsTabV2Component.blockedByOpenPanel`) and the save-time gate
-   * (`FormDefinitionComponent.validateElapsedOperands`) so the three can never disagree about which
-   * rows are incomplete.
-   */
-  private static readonly elapsedOperands: Record<string, { fields: string[]; noun: string }> = {
-    'ELAPSED COMBINED DAYS/TIME': {
-      fields: ['StartCombinedDateTimeField', 'EndCombinedDateTimeField'],
-      noun: 'combination',
-    },
-    'ELAPSED DAYS': { fields: ['StartDateField', 'EndDateField'], noun: 'date' },
-    'ELAPSED TIME': { fields: ['StartTimeField', 'EndTimeField'], noun: 'time' },
-  };
-
-  /** The operand config for a response type, or `undefined` when it is not an elapsed type. */
-  public getElapsedOperandConfig(responseTypeName: string): { fields: string[]; noun: string } | undefined {
-    return FieldTabService.elapsedOperands[responseTypeName];
-  }
-
-  /**
-   * True when an elapsed operand was never picked. An untouched control still holds the `{}` it was
-   * built with; clearing a picked field leaves the object in place with an empty `Name`.
-   */
-  public isElapsedOperandMissing(value): boolean {
-    if (value === null || value === undefined) {
-      return true;
-    }
-    return (typeof value === 'object' && Object.keys(value).length === 0) || value?.Name === '';
-  }
-
-  public elapsedOperandWarning(criteria: string, noun: string): string {
-    return `No start/end ${noun} defined for ${criteria}. Calculation will not be performed.`;
-  }
-
-  /**
-   * The "No start/end … defined" warning for a single row, or `null` when the row is not an elapsed type
-   * or already has both operands.
-   *
-   * Accepts either a row `FormGroup` or its raw value, so the callers that hold a live control
-   * (`FieldsTabV2Component`'s Add Row refusal) and the ones that hold `getRawValue()` output (the save
-   * gate below) can ask the same question.
-   */
-  public getElapsedRowWarning(row): string | null {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const value = typeof row?.getRawValue === 'function' ? row.getRawValue() : row;
-    const config = this.getElapsedOperandConfig(value?.ResponseValidation?.Name);
-    if (!config?.fields?.some((field) => this.isElapsedOperandMissing(value?.[field]))) {
-      return null;
-    }
-    return this.elapsedOperandWarning(value?.Criteria, config.noun);
-  }
-
-  /**
-   * One warning line per elapsed row that is missing a start or end operand.
-   * @param formData `theForm.getRawValue().fieldsTab`
-   */
-  public getElapsedOperandWarnings(formData): string[] {
-    const warnings: string[] = [];
-    (formData ?? []).forEach((row) => {
-      const warning = this.getElapsedRowWarning(row);
-      if (warning) {
-        warnings.push(warning);
-      }
-    });
-    return warnings;
   }
 
   public modalServiceResposeCheck(responseTypeSubscribe) {

@@ -9,6 +9,7 @@ import { FormGroup } from '@angular/forms';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restriction.modal.const';
+import { FormsTabTestIds } from './forms-tab.testids';
 @Component({
   standalone: false,
   selector: 'cm-app-forms-tab',
@@ -16,6 +17,9 @@ import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restr
   styleUrls: ['./forms-tab.component.scss'],
 })
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = FormsTabTestIds;
+
+
   @Input() PromptColumnWidth;
   @Input() AllowLoadFromLastEntry;
   @Input() focusRestriction: FocusRestrictionResponse;

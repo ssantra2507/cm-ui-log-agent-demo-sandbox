@@ -106,6 +106,7 @@ describe('LogicBlockComponent', () => {
     ], {
       condComparisonFields: signal<FocusCriteriaDefnCriteria[]>([]),
       condDictWorkId: signal<number>(0),
+      revealErrorsTick: signal<number>(0),
     });
 
     svc.getConditionFieldDomain.and.returnValue([]);
@@ -483,6 +484,43 @@ describe('LogicBlockComponent', () => {
     });
   });
 
+  describe('operatorValue getter', () => {
+    it('should be null for the None sentinel (no condition picked)', () => {
+      component.condition = makeCondition({ Operator: RuleOperator.None });
+      expect(component.operatorValue).toBeNull();
+    });
+
+    it('should be null when the operator is empty', () => {
+      component.condition = makeCondition({ Operator: '' });
+      expect(component.operatorValue).toBeNull();
+    });
+
+    it('should pass a picked operator through', () => {
+      component.condition = makeCondition({ Operator: RuleOperator.Equal });
+      expect(component.operatorValue).toBe(RuleOperator.Equal);
+    });
+  });
+
+  describe('valueLabel getter', () => {
+    it('should read "Value" when comparing against a value', () => {
+      component.condition = makeCondition({ IsValue: true });
+      expect(component.valueLabel).toBe('Value');
+    });
+
+    it('should read "Field" when comparing against another field', () => {
+      component.condition = makeCondition({ IsValue: false });
+      expect(component.valueLabel).toBe('Field');
+    });
+
+    it('should pluralise for list operators', () => {
+      svc.operatorTakesList.and.returnValue(true);
+      component.condition = makeCondition({ IsValue: true });
+      expect(component.valueLabel).toBe('Values');
+      component.condition = makeCondition({ IsValue: false });
+      expect(component.valueLabel).toBe('Fields');
+    });
+  });
+
   describe('valueFieldName getter', () => {
     it('should return FieldTerm name first', () => {
       component.condition = makeCondition({ FieldTerm: { OID: 1, Code: '', Name: 'FT' } });
@@ -755,6 +793,40 @@ describe('LogicBlockComponent', () => {
   // =========================================================================
   // onValueFieldChange
   // =========================================================================
+
+  describe('onValueFieldChange — Database Appvar target (legacy OID > 49999 split)', () => {
+    it('should store an appvar pick in ApplicationVariable and clear FieldTerm/FieldID', () => {
+      component.condition = makeCondition({ Values: [{ FieldID: 0 }] });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      component.onValueFieldChange(0, { OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+      const g = component.valuesArray.at(0) as FormGroup;
+      expect(g.get('ApplicationVariable')!.value).toEqual({ OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+      expect(g.get('FieldTerm')!.value).toBeNull();
+      expect(g.get('FieldID')!.value).toBe(0);
+    });
+
+    it('should clear a stale ApplicationVariable when a regular field is picked', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldID: 0, ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'VF')]);
+      component.onValueFieldChange(0, { OID: 7, Code: '', Name: 'VF' });
+      const g = component.valuesArray.at(0) as FormGroup;
+      expect(g.get('FieldID')!.value).toBe(7);
+      expect(g.get('FieldTerm')!.value?.OID).toBe(7);
+      expect(g.get('ApplicationVariable')!.value).toBeNull();
+    });
+
+    it('should treat a re-bind of the held appvar as an echo', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldID: 0, ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const spy = spyOn<any>(component.condition, 'markAsDirty');
+      component.onValueFieldChange(0, { OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
 
   describe('onValueFieldChange', () => {
     it('should return early when fieldId matches existing (echo guard)', () => {
@@ -1138,6 +1210,31 @@ describe('LogicBlockComponent', () => {
   // valueFieldTerm
   // =========================================================================
 
+  describe('valueFieldTerm — reload fallbacks', () => {
+    it('should read back an appvar target from ApplicationVariable', () => {
+      component.condition = makeCondition({
+        Values: [{ FieldTerm: null, FieldID: 0, ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      expect(component.valueFieldTerm(0)).toEqual({ OID: 50012, Code: '', Name: 'PATIENT:AGE' });
+    });
+
+    it('should resolve the name by id when FieldTerm comes back with an OID but a blank Name', () => {
+      component.condition = makeCondition({ Values: [{ FieldTerm: { OID: 5, Code: '', Name: '' }, FieldID: 5 }] });
+      svc.fieldTermForId.and.returnValue({ OID: 5, Code: '', Name: 'Resolved' });
+      expect(component.valueFieldTerm(0).Name).toBe('Resolved');
+      expect(svc.fieldTermForId).toHaveBeenCalledWith(5, component.valueFieldOptions);
+    });
+  });
+
+  describe('valueMissing — appvar target', () => {
+    it('should count an ApplicationVariable value as present', () => {
+      component.condition = makeCondition({
+        Values: [{ ApplicationVariable: { OID: 50012, Code: '', Name: 'PATIENT:AGE' } }],
+      });
+      expect(component.valueMissing(0)).toBeFalse();
+    });
+  });
+
   describe('valueFieldTerm', () => {
     it('should return term when it has OID', () => {
       component.condition = makeCondition({
@@ -1392,8 +1489,19 @@ describe('LogicBlockComponent', () => {
       expect(ue.validator).toBeTruthy();
     });
 
-    it('should clear validators for other value kinds', () => {
+    it('should reject invalid Cache characters for the free-text kind', () => {
       svc.conditionValueKind.and.returnValue('text');
+      component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
+      component['syncValueValidators']();
+      const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
+      ue.setValue('a~b^c\\');
+      expect(ue.hasError('invalidCacheCharacters')).toBeTrue();
+      ue.setValue('plain text');
+      expect(ue.valid).toBeTrue();
+    });
+
+    it('should clear validators for other value kinds', () => {
+      svc.conditionValueKind.and.returnValue('date');
       component.condition = makeCondition({ Values: [{ UserEntered: '' }] });
       const ue = (component.valuesArray.at(0) as FormGroup).get('UserEntered')!;
       ue.setValidators([() => ({ test: true })]);
@@ -1523,6 +1631,123 @@ describe('LogicBlockComponent', () => {
       svc.getOperatorsForResponseType.and.returnValue([{ key: RuleOperator.Equal, text: 'Equal' }]);
       component.onFieldChange({ OID: 77, Code: '', Name: 'Unknown' });
       expect((component.condition.get('FieldTerm')!.value as DictTerm).OID).toBe(77);
+    });
+  });
+
+  // =========================================================================
+  // setConditionField (private) — AB#1770282 Database Appvar field slot
+  // =========================================================================
+
+  describe('setConditionField — Database Appvar (OID > 49999) persists on ApplicationVariable (AB#1770282)', () => {
+    const DRG: DictTerm = { OID: 50012, Code: '', Name: 'ENCOUNTER:DRG' };
+
+    it('should store a picked appvar on ApplicationVariable and leave FieldID/FieldTerm empty (legacy :22396)', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual({ OID: 50012, Code: '', Name: 'ENCOUNTER:DRG' });
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect(component.condition.dirty).toBeTrue();
+    });
+
+    it('should keep the picked appvar on screen via the ApplicationVariable fallback', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.fieldTerm.OID).toBe(50012);
+      expect(component.fieldTerm.Name).toBe('ENCOUNTER:DRG');
+      expect(component.fieldLabel).toBe('ENCOUNTER:DRG');
+      expect(component.hasFieldSelected).toBeTrue();
+    });
+
+    it('should store an appvar resolved from the comparison-field domain on ApplicationVariable too', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(50012, 'ENCOUNTER:DRG', 'NUMERIC')]);
+
+      component.onFieldChange(DRG);
+
+      expect((component.condition.get('ApplicationVariable')!.value as DictTerm).OID).toBe(50012);
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect((component.condition.get('FieldType')!.value as DictTerm).Name).toBe('NUMERIC');
+    });
+
+    it('should treat OID 49999 as a user-defined field (FieldID + FieldTerm, no ApplicationVariable)', () => {
+      component.condition = makeCondition({ FieldID: 0, Operator: RuleOperator.None });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange({ OID: 49999, Code: '', Name: 'Boundary' });
+
+      expect(component.condition.get('FieldID')!.value).toBe(49999);
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).OID).toBe(49999);
+      expect(component.condition.get('ApplicationVariable')!.value).toBeNull();
+    });
+
+    it('should clear ApplicationVariable when an appvar condition is switched to a user-defined field', () => {
+      component.condition = makeCondition({ FieldID: 0, ApplicationVariable: DRG, Operator: RuleOperator.None, Values: [{}] });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'MyField')]);
+
+      component.onFieldChange({ OID: 10, Code: '', Name: 'MyField' });
+
+      expect(component.condition.get('FieldID')!.value).toBe(10);
+      expect((component.condition.get('FieldTerm')!.value as DictTerm).Name).toBe('MyField');
+      expect(component.condition.get('ApplicationVariable')!.value).toBeNull();
+    });
+
+    it('should clear FieldID/FieldTerm when a user-defined field condition is switched to an appvar', () => {
+      component.condition = makeCondition({
+        FieldID: 10,
+        FieldTerm: { OID: 10, Code: '', Name: 'MyField' },
+        Operator: RuleOperator.None,
+        Values: [{}],
+      });
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(10, 'MyField')]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect((component.condition.get('ApplicationVariable')!.value as DictTerm).Name).toBe('ENCOUNTER:DRG');
+    });
+
+    it('should replace one appvar with another', () => {
+      component.condition = makeCondition({ FieldID: 0, ApplicationVariable: DRG, Operator: RuleOperator.None, Values: [{}] });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange({ OID: 50020, Code: '', Name: 'ENCOUNTER:Disposition' });
+
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual({ OID: 50020, Code: '', Name: 'ENCOUNTER:Disposition' });
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+    });
+
+    it('should not rewrite a legacy-shaped appvar condition onto FieldTerm on the re-edit echo', () => {
+      component.condition = makeCondition({ FieldID: 0, FieldTerm: null, ApplicationVariable: DRG });
+      svc.getConditionFieldDomain.and.returnValue([]);
+      const dirtySpy = spyOn<any>(component.condition, 'markAsDirty');
+
+      component.onFieldChange(DRG);
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect(component.condition.get('FieldID')!.value).toBe(0);
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual(DRG);
+    });
+
+    it('should backfill a blank appvar name onto ApplicationVariable (not FieldTerm) on the echo', () => {
+      component.condition = makeCondition({ FieldID: 0, FieldTerm: null, ApplicationVariable: { OID: 50012, Code: '', Name: '' } });
+      svc.getConditionFieldDomain.and.returnValue([]);
+
+      component.onFieldChange(DRG);
+
+      expect(component.condition.get('ApplicationVariable')!.value).toEqual({ OID: 50012, Code: '', Name: 'ENCOUNTER:DRG' });
+      expect(component.condition.get('FieldTerm')!.value).toBeNull();
+      expect(component.condition.get('FieldID')!.value).toBe(0);
     });
   });
 
@@ -2752,6 +2977,111 @@ describe('LogicBlockComponent', () => {
       const fieldType = component.condition.get('FieldType')?.value as DictTerm;
       expect(fieldType?.Name).toBe('SELECT SINGLE');
       expect(component.condition.get('Dictionary')?.value).toBe('Race_166');
+    });
+  });
+
+  // =========================================================================
+  // Defensive fallbacks — null/absent model values
+  // =========================================================================
+
+  describe('defensive fallbacks', () => {
+    /** A condition with no `Values` FormArray, so `valuesArray` is undefined. */
+    function makeConditionWithoutValues(): FormGroup {
+      const cond = makeCondition({ Operator: RuleOperator.None });
+      cond.removeControl('Values');
+      return cond;
+    }
+
+    it('should not treat a null response type as SET', () => {
+      svc.resolveResponseType.and.returnValue(null as never);
+      component.condition = makeCondition({ SetItems: [{ ExternalValue: 'A', InternalValue: 'a' }] });
+      component['rebuildPickerDomains']();
+      expect(component.fixedValueOptions).toEqual([]);
+    });
+
+    it('should yield no options for a SET field with no SetItems', () => {
+      svc.resolveResponseType.and.returnValue('SET');
+      component.condition = makeCondition({ SetItems: null });
+      component['rebuildPickerDomains']();
+      expect(component.fixedValueOptions).toEqual([]);
+    });
+
+    it('should fall back to an empty key/text when ExternalValue reads undefined after passing the filter', () => {
+      // `ExternalValue` is read once by the `!= null` filter and twice by the map; a getter that only
+      // answers the first read reaches the map's `?? ''` fallbacks.
+      let reads = 0;
+      const item = { get ExternalValue(): string | undefined { return reads++ === 0 ? 'A' : undefined; } };
+      svc.resolveResponseType.and.returnValue('SET');
+      component.condition = makeCondition();
+      component.condition.get('SetItems')!.setValue([item]);
+      component['rebuildPickerDomains']();
+      expect(component.fixedValueOptions).toEqual([{ key: '', text: '' }]);
+    });
+
+    it('should treat terms with no OID/Name/Code as equal in stableFieldTerm', () => {
+      const prev = {} as DictTerm;
+      component['lastFieldTerm'] = prev;
+      expect(component['stableFieldTerm']({} as DictTerm)).toBe(prev);
+    });
+
+    it('should report an unconfigured condition when there is no operator and no Values array', () => {
+      component.condition = makeConditionWithoutValues();
+      expect(component['conditionIsConfigured']()).toBeFalse();
+    });
+
+    it('should resolve the clear-condition confirm as false when the modal ref has no onHide', () => {
+      modalSvc.show.and.returnValue({} as never);
+      let result: boolean | undefined;
+      component['confirmClearCondition']().subscribe((v) => (result = v));
+      expect(result).toBeFalse();
+    });
+
+    it('should complete the mandatory-field warning at once when the modal ref has no onHide', () => {
+      modalSvc.show.and.returnValue({} as never);
+      let emitted = false;
+      component['showFieldMandatoryWarning']().subscribe(() => (emitted = true));
+      expect(emitted).toBeTrue();
+    });
+
+    it('should re-push the held field term into the field picker on revert', () => {
+      component.condition = makeCondition({ FieldTerm: { OID: 3, Code: '', Name: 'Old' } });
+      const dict = { value: null as DictTerm | null };
+      component['fieldDict'] = dict as never;
+      component['revertFieldPick']();
+      expect(dict.value?.Name).toBe('Old');
+    });
+
+    it('should clear the value row when an empty code replaces a held categorical code', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: 'Held', FieldID: 4 }] });
+      component.onDictLocalValueChange(0, { OID: 0, Code: '', Name: '' });
+      const row = component.valuesArray.at(0);
+      expect(row.get('FieldTerm')!.value).toBeNull();
+      expect(row.get('FieldID')!.value).toBe(0);
+      expect(row.get('UserEntered')!.value).toBe('');
+    });
+
+    it('should write a select pick over a null UserEntered', () => {
+      component.condition = makeCondition();
+      component.valuesArray.at(0).get('UserEntered')!.setValue(null);
+      component.onSelectValueChange(0, 'Yes');
+      expect(component.valuesArray.at(0).get('UserEntered')!.value).toBe('Yes');
+    });
+
+    it('should treat null elapsed parts as empty', () => {
+      component.condition = makeCondition({ Values: [{ UserEntered: '5' }] });
+      const row = component.valuesArray.at(0) as FormGroup;
+      row.addControl('ElapsedPart1', new FormControl(null));
+      row.addControl('ElapsedPart2', new FormControl(null));
+      component.onElapsedPartChange(0);
+      expect(row.get('UserEntered')!.value).toBe('');
+    });
+
+    it('should fold no held rows into the categorical options when a dictionary condition has no Values array', () => {
+      svc.conditionValueKind.and.returnValue('dictionary');
+      svc.getCategoricalValueOptions.and.returnValue([{ key: 'A', text: 'A' }]);
+      component.condition = makeConditionWithoutValues();
+      component['refreshCategoricalOptions']();
+      expect(component.categoricalValueOptions).toEqual([{ key: 'A', text: 'A' }]);
     });
   });
 });

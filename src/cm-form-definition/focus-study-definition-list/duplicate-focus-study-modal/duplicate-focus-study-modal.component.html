@@ -1,7 +1,7 @@
 <div class="duplicate-focus-study d-flex flex-column">
   <div class="row my-2">
     <div class="col-11 flex-grow-1 py-2 pe-2 ps-0 modal-header">
-      <div class="modal-title">Duplicate Focus Study</div>
+      <div class="modal-title">{{ title }}</div>
     </div>
     <div class="col-1 text-end pe-0 align-self-center">
       <button type="button" class="border-0 pe-0 bg-transparent" aria-label="Close" (click)="close()" [attr.data-testid]="testIds.closeBtn">
@@ -22,7 +22,7 @@
         [placeholder]="'Form name here'"
         [showMaxLengthError]="false"
         [setTooltip]="false"
-        [ngClass]="{ form_type_border: !!validationMessage }"
+        [cmclass]="validationMessage ? 'form-icon-field-invalid' : 'form-icon-field'"
         (focusout)="onNameBlur()"
         (input)="onNameInput()"
         [attr.data-testid]="testIds.duplicateFocusName"

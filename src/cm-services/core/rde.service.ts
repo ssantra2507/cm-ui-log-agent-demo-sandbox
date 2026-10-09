@@ -5,17 +5,20 @@ import {
   CoreService as ApiCoreService,
   EmployeeService,
   FileDictTerm,
+  FocusCriteriaDefnRDECriteria,
   FocusCriteriaDefnRDEMandatoryFields,
   RDEEmpLUResults,
   RDEFormInfo,
   RDEParameters,
   RDEService,
+  UserFormDefnGrid,
+  UserFormDefnRDEGrids,
   UserFormForm,
   UserFormForms,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
 import { UIUXSaveReturnValues } from 'projects/cm-midas-api/model/uIUXSaveReturnValues';
-import { BehaviorSubject, interval, Observable, of, Subscription, switchMap } from 'rxjs';
+import { BehaviorSubject, interval, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import { RDEFormTypeWithMandatory } from 'src/cm-model/form-definition';
 import { Patient } from 'src/cm-model/public-api';
 import { AuthenticationService, PatientService } from '../public-api';
@@ -57,6 +60,8 @@ export class RdeService {
   private _isRdeAccessLoaded = false;
   private _rdeFormName = '';
   private _rdeFormMandatoryObj = {};
+  /** RDE grid DB fields -> predefined members, cached per fileman file number (legacy `mhtRDEGrids`). */
+  private readonly _rdeGridsByFile: Record<number, Record<string, UserFormDefnGrid>> = {};
 
   /** Public Members */
 
@@ -456,6 +461,49 @@ export class RdeService {
     } else {
       return of(this._rdeFormMandatoryObj[RDETypeIndex] as FocusCriteriaDefnRDEMandatoryFields);
     }
+  }
+
+  /**
+   * RDE Definition "Add Database fields" lookup. Not cached: the server excludes fields already loaded into the
+   * work area, so the result depends on `workID` and on what the user added since.
+   * @param filemanNo Fileman file number (11 Risk, 36 Pat Rel, 40 Emp Health)
+   * @param workID Definition work area id (`fieldTabService.workId`)
+   */
+  public getDatabaseFields(filemanNo: number, workID: number): Observable<FocusCriteriaDefnRDECriteria> {
+    return this.apiRdeService.getUserFormDefnRDEFields(filemanNo, workID);
+  }
+
+  /**
+   * Release a removed DB field from the work area's "LOADED" list so the lookup offers it again (legacy UNLOAD^M2RDEDL1).
+   * @param fieldID The DB field's key (`LocationToStore`, or `DDFieldLFN` for an extended field)
+   * @param workID Definition work area id
+   */
+  public unloadDatabaseField(fieldID: string, workID: number): Observable<boolean> {
+    return this.apiRdeService.userFormDefnRDEUnload(fieldID, workID);
+  }
+
+  /**
+   * Predefined members of each RDE grid DB field, keyed by `GridDDFieldLfn` (legacy `mhtRDEGrids`).
+   * Cached per file number, as `getRDEFOrmMandatoryFields` caches the required list, so a pill restore reuses it.
+   * @param filemanNo Fileman file number (11 Risk, 36 Pat Rel, 40 Emp Health)
+   */
+  public getRdeGrids(filemanNo: number): Observable<Record<string, UserFormDefnGrid>> {
+    const cached = this._rdeGridsByFile[filemanNo];
+    if (cached) {
+      return of(cached);
+    }
+    return this.apiRdeService.getUserFormDefnRDEGrids(filemanNo).pipe(
+      map((data: UserFormDefnRDEGrids) => {
+        const byLfn: Record<string, UserFormDefnGrid> = {};
+        (data?.Grids ?? []).forEach((g) => {
+          if (g?.GridDDFieldLfn) {
+            byLfn[g.GridDDFieldLfn] = g;
+          }
+        });
+        this._rdeGridsByFile[filemanNo] = byLfn;
+        return byLfn;
+      })
+    );
   }
 
   /**

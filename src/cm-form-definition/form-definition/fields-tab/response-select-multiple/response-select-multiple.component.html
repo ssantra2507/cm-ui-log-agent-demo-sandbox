@@ -16,6 +16,7 @@
             (changed)="procedureChanged()"
             [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
             [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.midicDictionary"
           ></cm-dictionary>
         </div>
         <div>
@@ -28,12 +29,16 @@
         @if (previousValue === 'Selected') {
         <div>
           <label class="mb-0">Display Order:</label>
+          <!-- No `appendTo="body"`: this field sits in the Customizations panel's own scroll
+               container (inside the fields grid row expansion). A body-appended overlay is
+               positioned independently of that container, so PrimeNG's hide-on-scroll kicks in
+               mid-scroll and the panel visibly slides/jumps before closing. Rendering inline keeps
+               it in the same flow, so it scrolls with its container instead of fighting it. -->
           <p-dropdown
             class="form-control p-0"
             [options]="displayOrderOption"
             optionLabel="name"
             optionValue="value"
-            appendTo="body"
             formControlName="DisplayOrder"
           ></p-dropdown>
         </div>
@@ -51,6 +56,7 @@
               value="All"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse"
             />
             <label for="all" class="checkboxlabel p-0">All</label>
           </div>
@@ -63,6 +69,7 @@
               value="Selected"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse2"
             />
             <label for="selected" class="checkboxlabel p-0">Selected</label>
           </div>
@@ -76,6 +83,7 @@
               value="BeginEnd"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse3"
             />
             <label for="begin" class="checkboxlabel p-0">Begin/End</label>
           </div>
@@ -92,6 +100,7 @@
         [templateItem]="SubCriteriaWithTemplate"
         [parentArray]="subCriteria"
         (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+        [attr.data-testid]="testIds.cmDictionarymultr"
       ></cm-dictionarymultr>
       <div>
         @if (definitionGridData?.get('SubCriteria')?.invalid) {
@@ -115,6 +124,7 @@
                 [templateItem]="subCriteriaBeginWithTemplate"
                 [parentArray]="subCriteriaBeginWith"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+                [attr.data-testid]="testIds.cmDictionarymultr2"
               ></cm-dictionarymultr>
               <div>
                 @if (definitionGridData?.get('SubCriteriaBeginWith')?.invalid) {
@@ -136,6 +146,7 @@
                 [parentArray]="subCriteriaEndWith"
                 [enableAddToDictionary]="true"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+                [attr.data-testid]="testIds.cmDictionarymultr3"
               ></cm-dictionarymultr>
               <div>
                 @if (definitionGridData?.get('SubCriteriaEndWith')?.invalid) {

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import {
   CoreService as ApiCoreService,
+  EmployeeService as ApiEmployeeService,
   RDEService as ApiRDEService,
 } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -20,6 +21,10 @@ function buildService(options: {
   sessionParams?: RdeFormStateParameters | null;
   isAppModeRDE?: boolean;
   isGuestUser?: boolean;
+  /** overrides for individual site parameters (by legacy parameter name) */
+  siteParams?: Record<string, string | undefined>;
+  /** inject `null` for ApiCoreService (covers the `apiCoreService?.` guard) */
+  nullApiCore?: boolean;
 } = {}): {
   service: RdeService;
   apiRdeSpy: jasmine.SpyObj<ApiRDEService>;
@@ -28,10 +33,12 @@ function buildService(options: {
   authSpy: any;
   patientSpy: jasmine.SpyObj<PatientService>;
   sessionSpy: jasmine.SpyObj<SessionStorageService>;
+  employeeSpy: jasmine.SpyObj<ApiEmployeeService>;
 } {
   const rdeTimeout  = options.rdeTimeoutParam   ?? '1200';
   const focusTimeout = options.focusTimeoutParam ?? '1200';
-  const formOpts = options.formOptions ?? {
+  // `in` (not `??`) so a caller can pass `formOptions: null` to exercise the falsy-formOptions branch
+  const formOpts = 'formOptions' in options ? options.formOptions : {
     RDERiskScreen: true,
     RDEPatrelScreen: false,
     RDEEmployeeScreen: false,
@@ -46,7 +53,7 @@ function buildService(options: {
 
   const apiRdeSpy = jasmine.createSpyObj<ApiRDEService>('ApiRDEService', [
     'getFormList', 'getFormInfo', 'getFormOptions', 'saveForm', 'setFileLinks',
-    'getUserFormDefnRDEMandGet',
+    'getUserFormDefnRDEMandGet', 'getUserFormDefnRDEFields', 'userFormDefnRDEUnload', 'getUserFormDefnRDEGrids',
   ]);
   apiRdeSpy.getFormList.and.returnValue(of(null) as any);
   apiRdeSpy.getFormInfo.and.returnValue(of(null) as any);
@@ -54,9 +61,16 @@ function buildService(options: {
   apiRdeSpy.saveForm.and.returnValue(of(null) as any);
   apiRdeSpy.setFileLinks.and.returnValue(of(null) as any);
   apiRdeSpy.getUserFormDefnRDEMandGet.and.returnValue(of({ Fields: [] }) as any);
+  apiRdeSpy.getUserFormDefnRDEFields.and.returnValue(of(null) as any);
+  apiRdeSpy.userFormDefnRDEUnload.and.returnValue(of(true) as any);
+  apiRdeSpy.getUserFormDefnRDEGrids.and.returnValue(of({ Grids: [] }) as any);
 
   const apiCoreSpy = jasmine.createSpyObj<ApiCoreService>('ApiCoreService', ['getSiteParameter']);
   apiCoreSpy.getSiteParameter.and.callFake(((param: string) => {
+    if (options.siteParams && param in options.siteParams) {
+      const value = options.siteParams[param];
+      return value === undefined ? undefined : of(value);
+    }
     if (param === 'TIMEOUT - RDE WEB APP')           return of(rdeTimeout);
     if (param === 'TIMEOUT - FOCUS STUDY WEB APP')   return of(focusTimeout);
     if (param === 'RDE IGNORE DISCH DATE ENC TYPE')  return of('N');
@@ -80,15 +94,22 @@ function buildService(options: {
   const sessionSpy = jasmine.createSpyObj<SessionStorageService>('SessionStorageService', ['getItemAsValue', 'setItem']);
   sessionSpy.getItemAsValue.and.returnValue(options.sessionParams ?? null);
 
+  const employeeSpy = jasmine.createSpyObj<ApiEmployeeService>('ApiEmployeeService', [
+    'getEmployeeByName', 'getEmployeeByNumber',
+  ]);
+  employeeSpy.getEmployeeByName.and.returnValue(of(null) as any);
+  employeeSpy.getEmployeeByNumber.and.returnValue(of(null) as any);
+
   TestBed.configureTestingModule({
     providers: [
       RdeService,
       { provide: ApiRDEService,         useValue: apiRdeSpy   },
-      { provide: ApiCoreService,        useValue: apiCoreSpy  },
+      { provide: ApiCoreService,        useValue: options.nullApiCore ? null : apiCoreSpy },
       { provide: BsModalService,        useValue: modalSpy    },
       { provide: AuthenticationService, useValue: authSpy     },
       { provide: PatientService,        useValue: patientSpy  },
       { provide: SessionStorageService, useValue: sessionSpy  },
+      { provide: ApiEmployeeService,    useValue: employeeSpy },
     ],
   });
 
@@ -100,6 +121,7 @@ function buildService(options: {
     authSpy,
     patientSpy,
     sessionSpy,
+    employeeSpy,
   };
 }
 
@@ -113,9 +135,10 @@ describe('RdeService', () => {
   let authSpy: any;
   let patientSpy: jasmine.SpyObj<PatientService>;
   let sessionSpy: jasmine.SpyObj<SessionStorageService>;
+  let employeeSpy: jasmine.SpyObj<ApiEmployeeService>;
 
   beforeEach(() => {
-    ({ service, apiRdeSpy, apiCoreSpy, modalSpy, authSpy, patientSpy, sessionSpy } = buildService());
+    ({ service, apiRdeSpy, apiCoreSpy, modalSpy, authSpy, patientSpy, sessionSpy, employeeSpy } = buildService());
   });
 
   // ─── INITIAL STATE ──────────────────────────────────────────────────────────
@@ -223,16 +246,132 @@ describe('RdeService', () => {
       expect(svc.siteParameters.RDEEventDateHelp).toBe(defaultHelp);
     });
     it('should set RDEIgnoreDischDateEncTypes to true when param is Y', () => {
-      const apiCoreSpy2 = jasmine.createSpyObj<ApiCoreService>('ApiCoreService', ['getSiteParameter']);
-      apiCoreSpy2.getSiteParameter.and.callFake(((param: string) => {
-        if (param === 'RDE IGNORE DISCH DATE ENC TYPE') return of('Y');
-        return of('');
-      }) as any);
-      // Build a fresh service manually via a new TestBed
-      // The param is tested through the standard buildService helper with the Y value
-      // Verified via direct state check after construction
-      service['siteParameters'].RDEIgnoreDischDateEncTypes = true; // direct verify
-      expect(service['siteParameters'].RDEIgnoreDischDateEncTypes).toBeTrue();
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({ siteParams: { 'RDE IGNORE DISCH DATE ENC TYPE': 'Y' } });
+      expect(svc.siteParameters.RDEIgnoreDischDateEncTypes).toBeTrue();
+    });
+    it('should set RDEIgnoreDischDateEncTypes to false when param is not Y', () => {
+      expect(service.siteParameters.RDEIgnoreDischDateEncTypes).toBeFalse();
+    });
+    it('should copy the individual RDE string site parameters', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        siteParams: {
+          'RDE ENCOUNTER POST INCIDENT DISPLAY CRITERIA': 'CRIT',
+          'RDE HOME PAGE URL': 'https://home',
+          'RDE RELATED FACILITIES FOR PATIENT LOOKUP': 'FAC1,FAC2',
+          'RDE WEB PATH': '/rde',
+        },
+      });
+      expect(svc.siteParameters.RDEEncounterPostIncidentDisplayCriteria).toBe('CRIT');
+      expect(svc.siteParameters.RDEHomePageURL).toBe('https://home');
+      expect(svc.siteParameters.RDERelatedFacilitiesForPatientLookup).toBe('FAC1,FAC2');
+      expect(svc.siteParameters.RDEWebPath).toBe('/rde');
+    });
+    it('should tolerate getSiteParameter returning no observable (optional-chained subscribe)', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        siteParams: {
+          'TIMEOUT - RDE WEB APP': undefined,
+          'TIMEOUT - FOCUS STUDY WEB APP': undefined,
+          'RDE ENCOUNTER POST INCIDENT DISPLAY CRITERIA': undefined,
+          'RDE HOME PAGE URL': undefined,
+          'RDE IGNORE DISCH DATE ENC TYPE': undefined,
+          'RDE RELATED FACILITIES FOR PATIENT LOOKUP': undefined,
+          'RDE WEB PATH': undefined,
+        },
+      });
+      expect(svc.siteParameters.TimeoutRDEWebApp).toBe(1200);
+      expect(svc.siteParameters.TimeoutFocusStudyWebApp).toBe(1200);
+      expect(svc.siteParameters.RDEHomePageURL).toBe('');
+      expect(svc.siteParameters.RDEIgnoreDischDateEncTypes).toBeFalse();
+    });
+    it('should tolerate a null ApiCoreService and still load form options', () => {
+      TestBed.resetTestingModule();
+      const { service: svc, apiRdeSpy: rdeSpy } = buildService({ nullApiCore: true });
+      expect(svc.siteParameters.TimeoutRDEWebApp).toBe(1200);
+      expect(rdeSpy.getFormOptions).toHaveBeenCalledWith(0);
+      expect(svc.isRdeAccessLoaded).toBeTrue();
+    });
+    it('should set rdeAccess true when only RDEEmployeeScreen is true', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: { RDERiskScreen: false, RDEPatrelScreen: false, RDEEmployeeScreen: true },
+      });
+      expect(svc.rdeAccess).toBeTrue();
+      expect(svc.siteParameters.RDEEmployeeScreenActive).toBeTrue();
+    });
+    it('should set singleFormType to "employee-health" when only employee health is active', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: { RDERiskScreen: false, RDEPatrelScreen: false, RDEEmployeeScreen: true },
+      });
+      expect(svc.singleFormType).toBe('employee-health');
+      expect(svc.singleFormTypeDisplayText).toBe('Employee Health Events');
+    });
+    it('should leave singleFormType unset when all three screens are active', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: { RDERiskScreen: true, RDEPatrelScreen: true, RDEEmployeeScreen: true },
+      });
+      expect(svc.rdeAccess).toBeTrue();
+      expect(svc.singleFormType).toBeUndefined();
+      expect(svc.singleFormTypeDisplayText).toBeUndefined();
+    });
+    it('should leave singleFormType unset when risk and employee health are active but patrel is not', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: { RDERiskScreen: true, RDEPatrelScreen: false, RDEEmployeeScreen: true },
+      });
+      expect(svc.singleFormType).toBeUndefined();
+    });
+    it('should leave singleFormType unset when patrel and employee health are active but risk is not', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: { RDERiskScreen: false, RDEPatrelScreen: true, RDEEmployeeScreen: true },
+      });
+      expect(svc.singleFormType).toBeUndefined();
+    });
+    it('should leave singleFormType unset when risk and patrel are active but employee health is not', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: { RDERiskScreen: true, RDEPatrelScreen: true, RDEEmployeeScreen: false },
+      });
+      expect(svc.singleFormType).toBeUndefined();
+    });
+    it('should copy FacilityIsDictionary, general instructions and the custom help texts', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: {
+          RDERiskScreen: false,
+          RDEPatrelScreen: false,
+          RDEEmployeeScreen: false,
+          FacilityIsDictionary: false,
+          RDEGeneralInstructions: 'Read me',
+          FacilityHelpText: 'Facility help',
+          OccurredOnHelpText: 'Occurred-on help',
+        },
+      });
+      expect(svc.siteParameters.FacilityIsDictionary).toBeFalse();
+      expect(svc.siteParameters.RDEGeneralInstructions).toBe('Read me');
+      expect(svc.siteParameters.RDEFacilityHelp).toBe('Facility help');
+      expect(svc.siteParameters.RDEAffectedIndividualHelp).toBe('Occurred-on help');
+    });
+    it('should copy the module descriptions when present', () => {
+      TestBed.resetTestingModule();
+      const { service: svc } = buildService({
+        formOptions: {
+          RDERiskScreen: false,
+          RDEPatrelScreen: false,
+          RDEEmployeeScreen: false,
+          RDERiskDescription: 'Risk desc',
+          RDEPatrelDescription: 'Patrel desc',
+          RDEEmployeeHealthDescription: 'EH desc',
+        },
+      });
+      expect(svc.siteParameters.RDERiskDescription).toBe('Risk desc');
+      expect(svc.siteParameters.RDEPatrelDescription).toBe('Patrel desc');
+      expect(svc.siteParameters.RDEEmployeeHealthDescription).toBe('EH desc');
     });
     it('should default RDERiskDescription and RDEPatrelDescription to empty when falsy', () => {
       TestBed.resetTestingModule();
@@ -241,13 +380,17 @@ describe('RdeService', () => {
       });
       expect(svc.siteParameters.RDERiskDescription).toBe('');
       expect(svc.siteParameters.RDEPatrelDescription).toBe('');
+      expect(svc.siteParameters.RDEEmployeeHealthDescription).toBe('');
     });
-    it('should handle null formOptions without throwing', () => {
+    it('should handle null formOptions without throwing and leave the defaults in place', () => {
       TestBed.resetTestingModule();
-      // buildService uses `options.formOptions ?? default`, so null triggers the default
-      // (RDERiskScreen: true). Primary assertion: service is created without error.
       const { service: svc } = buildService({ formOptions: null });
       expect(svc).toBeTruthy();
+      expect(svc.isRdeAccessLoaded).toBeTrue();
+      expect(svc.rdeAccess).toBeFalse();
+      expect(svc.singleFormType).toBeUndefined();
+      expect(svc.siteParameters.FacilityIsDictionary).toBeTrue();
+      expect(svc.siteParameters.RDEEventDateHelp).toBe('Enter the date the event occurred.');
     });
   });
 
@@ -520,11 +663,27 @@ describe('RdeService', () => {
     it('should emit "Session has expired." when timeout IS expired', () => {
       service.timeoutExpired = true;
       spyOn(service, 'closeAllModals').and.returnValue(of(true));
-      spyOn(service.notifyFormHeader, 'closed' as any).and.returnValue(true);
+      service.notifyFormHeader.closed = true;
       const emissions: string[] = [];
       service.remainingTime.subscribe(v => emissions.push(v));
       service.stopTimeout();
       expect(emissions).toContain('Session has expired.');
+    });
+    it('should clean up the header when expired and notifyFormHeader is still open', () => {
+      service.timeoutExpired = true;
+      spyOn(service, 'closeAllModals').and.returnValue(of(true));
+      const cleanupSpy = spyOn(service, 'cleanupHeader').and.callFake(() => {});
+      service.notifyFormHeader.closed = false;
+      service.stopTimeout();
+      expect(cleanupSpy).toHaveBeenCalled();
+    });
+    it('should NOT clean up the header when expired and notifyFormHeader is closed', () => {
+      service.timeoutExpired = true;
+      spyOn(service, 'closeAllModals').and.returnValue(of(true));
+      const cleanupSpy = spyOn(service, 'cleanupHeader').and.callFake(() => {});
+      service.notifyFormHeader.closed = true;
+      service.stopTimeout();
+      expect(cleanupSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -678,6 +837,121 @@ describe('RdeService', () => {
       // Cache not set yet for RDEDR
       const result = service.getRDEFormTypeMandatoryFields('RDEDR');
       expect(result).toBeFalsy();
+    });
+  });
+
+  // ─── getDatabaseFields / unloadDatabaseField ────────────────────────────────
+
+  describe('getDatabaseFields', () => {
+    it('should delegate to apiRdeService.getUserFormDefnRDEFields with file number and work id', () => {
+      const obs = of({ Fields: [] }) as any;
+      apiRdeSpy.getUserFormDefnRDEFields.and.returnValue(obs);
+      const result = service.getDatabaseFields(11, 77);
+      expect(apiRdeSpy.getUserFormDefnRDEFields).toHaveBeenCalledWith(11, 77);
+      expect(result).toBe(obs);
+    });
+    it('should not cache: each call hits the API', () => {
+      service.getDatabaseFields(36, 1).subscribe();
+      service.getDatabaseFields(36, 1).subscribe();
+      expect(apiRdeSpy.getUserFormDefnRDEFields).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('unloadDatabaseField', () => {
+    it('should delegate to apiRdeService.userFormDefnRDEUnload and return its result', (done) => {
+      apiRdeSpy.userFormDefnRDEUnload.and.returnValue(of(true) as any);
+      service.unloadDatabaseField('RISK.FIELD', 12).subscribe(result => {
+        expect(result).toBeTrue();
+        expect(apiRdeSpy.userFormDefnRDEUnload).toHaveBeenCalledWith('RISK.FIELD', 12);
+        done();
+      });
+    });
+  });
+
+  // ─── getRdeGrids ────────────────────────────────────────────────────────────
+
+  describe('getRdeGrids', () => {
+    it('should fetch and index grids by GridDDFieldLfn, skipping null rows and rows without a key', (done) => {
+      const g1 = { GridDDFieldLfn: 'LFN1' };
+      const g2 = { GridDDFieldLfn: 'LFN2' };
+      apiRdeSpy.getUserFormDefnRDEGrids.and.returnValue(
+        of({ Grids: [g1, null, { GridDDFieldLfn: '' }, {}, g2] }) as any
+      );
+      service.getRdeGrids(11).subscribe(result => {
+        expect(apiRdeSpy.getUserFormDefnRDEGrids).toHaveBeenCalledWith(11);
+        expect(Object.keys(result)).toEqual(['LFN1', 'LFN2']);
+        expect(result['LFN1']).toBe(g1 as any);
+        expect(result['LFN2']).toBe(g2 as any);
+        done();
+      });
+    });
+    it('should return an empty map when the response has no Grids', (done) => {
+      apiRdeSpy.getUserFormDefnRDEGrids.and.returnValue(of({}) as any);
+      service.getRdeGrids(36).subscribe(result => {
+        expect(result).toEqual({});
+        done();
+      });
+    });
+    it('should return an empty map when the response is null', (done) => {
+      apiRdeSpy.getUserFormDefnRDEGrids.and.returnValue(of(null) as any);
+      service.getRdeGrids(40).subscribe(result => {
+        expect(result).toEqual({});
+        done();
+      });
+    });
+    it('should cache per file number and serve the cached map without a second API call', () => {
+      apiRdeSpy.getUserFormDefnRDEGrids.and.returnValue(of({ Grids: [{ GridDDFieldLfn: 'A' }] }) as any);
+      let first: Record<string, unknown>;
+      let second: Record<string, unknown>;
+      service.getRdeGrids(11).subscribe(r => first = r);
+      service.getRdeGrids(11).subscribe(r => second = r);
+      expect(apiRdeSpy.getUserFormDefnRDEGrids).toHaveBeenCalledTimes(1);
+      expect(first['A']).toBeTruthy();
+      expect(second).toBe(first);
+    });
+    it('should keep separate caches per file number', () => {
+      service.getRdeGrids(11).subscribe();
+      service.getRdeGrids(36).subscribe();
+      expect(apiRdeSpy.getUserFormDefnRDEGrids).toHaveBeenCalledTimes(2);
+      expect(apiRdeSpy.getUserFormDefnRDEGrids).toHaveBeenCalledWith(36);
+    });
+  });
+
+  // ─── employee lookups ───────────────────────────────────────────────────────
+
+  describe('rdeEmployeeLookupByName', () => {
+    it('should pass non-blank names through with eventDate undefined', () => {
+      const obs = of({}) as any;
+      employeeSpy.getEmployeeByName.and.returnValue(obs);
+      const result = service.rdeEmployeeLookupByName(5, 'Smith', 'Jane');
+      expect(employeeSpy.getEmployeeByName).toHaveBeenCalledWith(5, undefined, 'Smith', 'Jane');
+      expect(result).toBe(obs);
+    });
+    it('should convert blank/whitespace names to undefined', () => {
+      service.rdeEmployeeLookupByName(0, '   ', '');
+      expect(employeeSpy.getEmployeeByName).toHaveBeenCalledWith(0, undefined, undefined, undefined);
+    });
+    it('should convert null/undefined names to undefined', () => {
+      service.rdeEmployeeLookupByName(0, null, undefined);
+      expect(employeeSpy.getEmployeeByName).toHaveBeenCalledWith(0, undefined, undefined, undefined);
+    });
+  });
+
+  describe('rdeEmployeeLookupByNumber', () => {
+    it('should pass a non-blank employee number through with eventDate undefined', () => {
+      const obs = of({}) as any;
+      employeeSpy.getEmployeeByNumber.and.returnValue(obs);
+      const result = service.rdeEmployeeLookupByNumber(7, 'E123');
+      expect(employeeSpy.getEmployeeByNumber).toHaveBeenCalledWith(7, 'E123', undefined);
+      expect(result).toBe(obs);
+    });
+    it('should convert a blank employee number to undefined', () => {
+      service.rdeEmployeeLookupByNumber(7, '  ');
+      expect(employeeSpy.getEmployeeByNumber).toHaveBeenCalledWith(7, undefined, undefined);
+    });
+    it('should convert a null employee number to undefined', () => {
+      service.rdeEmployeeLookupByNumber(7, null);
+      expect(employeeSpy.getEmployeeByNumber).toHaveBeenCalledWith(7, undefined, undefined);
     });
   });
 

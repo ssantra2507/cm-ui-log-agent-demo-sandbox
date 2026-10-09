@@ -47,6 +47,7 @@
               [readonly]="readOnly"
               [cmclass]="!hasFieldSelected && condition?.get('FieldID')?.touched ? 'form-icon-field-invalid' : ''"
               (changed)="onFieldChange($event)"
+              [attr.data-testid]="testIds.focusDefnConditions"
             ></cm-dictionary>
           </div>
           @if (!hasFieldSelected && condition?.get('FieldID')?.touched) {
@@ -59,11 +60,12 @@
           <cm-staticdropdown
             [Id]="blockId + '-operator'"
             [optionList]="operatorOptions"
-            [value]="condition?.get('Operator')?.value"
+            [value]="operatorValue"
             [Isdisabled]="readOnly ? true : null"
             [showClear]="false"
             [className]="operatorMissing && condition?.get('Operator')?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
             (dropdownValueChanged)="onOperatorChange($event.detail)"
+            [attr.data-testid]="testIds.cmStaticdropdown"
           ></cm-staticdropdown>
           @if (operatorMissing && condition?.get('Operator')?.touched) {
             <span class="d-block hasTexError text-invalid">Required</span>
@@ -92,7 +94,7 @@
           }
 
           <div class="cm-fd-block-values" formArrayName="Values">
-            <label class="cm-fd-label req_field">{{ takesList ? 'Values' : 'Value' }}</label>
+            <label class="cm-fd-label req_field" [attr.data-testid]="testIds.valueLabel">{{ valueLabel }}</label>
             @for (valueGroup of valuesArray?.controls; track valueGroup) {
               <div class="cm-fd-value-row" [formGroupName]="$index">
                 <!-- Polymorphic value editor (legacy `PositionConditionControls`): the field's response
@@ -115,6 +117,7 @@
                         [readonly]="readOnly"
                         [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                         (changed)="onValueFieldChange($index, $event)"
+                        [attr.data-testid]="testIds.field + '-' + $index"
                       ></cm-dictionarylocal>
                     </div>
                   }
@@ -138,6 +141,7 @@
                         [readonly]="readOnly"
                         [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                         (changed)="onDictLocalValueChange($index, $event)"
+                        [attr.data-testid]="testIds.value + '-' + $index"
                       ></cm-dictionarylocal>
                     </div>
                   }
@@ -167,6 +171,7 @@
                         [readonly]="readOnly"
                         [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                         (changed)="onDictLookupValueChange($index, $event)"
+                        [attr.data-testid]="testIds.value2 + '-' + $index"
                       ></cm-dictionary>
                     </div>
                   }
@@ -182,6 +187,7 @@
                       [showClear]="false"
                       [className]="valuesMissing && valuesArray?.touched ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
                       (dropdownValueChanged)="onSelectValueChange($index, $event.detail)"
+                      [attr.data-testid]="testIds.cmStaticdropdown2 + '-' + $index"
                     ></cm-staticdropdown>
                   }
                   @case ('date') {
@@ -213,6 +219,7 @@
                         [readonly]="readOnly"
                         [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                         (changed)="onDateTimeDateChange($index, $event)"
+                        [attr.data-testid]="testIds.cmDate + '-' + (blockId + '-valdate-' + $index)"
                       ></cm-date>
                       <label class="cm-fd-sublabel" [attr.for]="blockId + '-valtime-' + $index">Time</label>
                       <cm-time
@@ -222,6 +229,7 @@
                         placeholder="00:00 AM"
                         [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
                         (changed)="onDateTimeTimeChange($index, $event)"
+                        [attr.data-testid]="testIds.cmTime0000Am + '-' + $index"
                       ></cm-time>
                     </div>
                   }
@@ -243,6 +251,7 @@
                             ? 'form-icon-field-invalid'
                             : 'form-icon-field'
                         "
+                        [attr.data-testid]="testIds.userEntered + '-' + $index"
                       ></cm-time>
                       @if (valueGroup?.get('UserEntered')?.invalid) {
                         <span class="d-block hasTexError text-invalid">{{
@@ -256,7 +265,6 @@
                       type="number"
                       formControlName="UserEntered"
                       [attr.data-testid]="testIds.numericValue + '-' + $index"
-                      [placeholder]="'Value'"
                       maxlength="240"
                       [showMaxLengthError]="false"
                       [setTooltip]="false"
@@ -268,6 +276,11 @@
                           : ''
                       "
                     ></cm-text>
+                    @if (valueGroup?.get('UserEntered')?.invalid) {
+                      <span class="d-block hasTexError text-invalid">{{
+                        validationError(valueGroup?.get('UserEntered'))
+                      }}</span>
+                    }
                   }
                   @case ('integer') {
                     <!-- ELAPSED DAYS: a single integer value box (legacy `txtCondValue`,
@@ -280,7 +293,6 @@
                         [id]="blockId + '-valinteger-' + $index"
                         type="number"
                         formControlName="UserEntered"
-                        [placeholder]="'Value'"
                         maxlength="240"
                         [showMaxLengthError]="false"
                         [setTooltip]="false"
@@ -291,6 +303,7 @@
                             ? 'form-icon-field-invalid'
                             : 'form-icon-field'
                         "
+                        [attr.data-testid]="testIds.userEntered2 + '-' + $index"
                       ></cm-text>
                       @if (valueGroup?.get('UserEntered')?.invalid) {
                         <span class="d-block hasTexError text-invalid">{{
@@ -324,6 +337,7 @@
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
+                          [attr.data-testid]="testIds.elapsedPart1 + '-' + $index"
                         ></cm-text>
                         @if (valueGroup?.get('ElapsedPart1')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -350,6 +364,7 @@
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
+                          [attr.data-testid]="testIds.elapsedPart2 + '-' + $index"
                         ></cm-text>
                         @if (valueGroup?.get('ElapsedPart2')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -385,6 +400,7 @@
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
+                          [attr.data-testid]="testIds.elapsedPart12 + '-' + $index"
                         ></cm-text>
                         @if (valueGroup?.get('ElapsedPart1')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -411,6 +427,7 @@
                               ? 'form-icon-field-invalid'
                               : 'form-icon-field'
                           "
+                          [attr.data-testid]="testIds.elapsedPart22 + '-' + $index"
                         ></cm-text>
                         @if (valueGroup?.get('ElapsedPart2')?.invalid) {
                           <span class="d-block hasTexError text-invalid">{{
@@ -421,22 +438,30 @@
                     </div>
                   }
                   @default {
-                    <cm-text
-                      type="text"
-                      formControlName="UserEntered"
-                      [attr.data-testid]="testIds.textValue + '-' + $index"
-                      [placeholder]="'Value'"
-                      maxlength="240"
-                      [showMaxLengthError]="false"
-                      [setTooltip]="false"
-                      class="inputstyle"
-                      [Isdisabled]="readOnly ? true : null"
-                      [cmclass]="
-                        valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
-                          ? 'form-icon-field-invalid'
-                          : ''
-                      "
-                    ></cm-text>
+                    <!-- Wrapped (like the time/integer editors) so the error stacks under the box rather than
+                         becoming another item in the `.cm-fd-value-row` flex row beside it. -->
+                    <div class="form-icon-wrapper">
+                      <cm-text
+                        type="text"
+                        formControlName="UserEntered"
+                        [attr.data-testid]="testIds.textValue + '-' + $index"
+                        maxlength="240"
+                        [showMaxLengthError]="false"
+                        [setTooltip]="false"
+                        class="inputstyle"
+                        [Isdisabled]="readOnly ? true : null"
+                        [cmclass]="
+                          valueGroup?.get('UserEntered')?.invalid || (valuesMissing && valuesArray?.touched)
+                            ? 'form-icon-field-invalid'
+                            : ''
+                        "
+                      ></cm-text>
+                      @if (valueGroup?.get('UserEntered')?.invalid) {
+                        <span class="d-block hasTexError text-invalid">{{
+                          validationError(valueGroup?.get('UserEntered'))
+                        }}</span>
+                      }
+                    </div>
                   }
                 }
 
@@ -461,7 +486,7 @@
                   size="sm"
                   type="button"
                   text="Add value"
-                  icon="si-plus-circle"
+                  icon="si-plus"
                   [attr.data-testid]="testIds.addValueBtn"
                   (click)="addValue()"
                 ></sympl-secondary-button>

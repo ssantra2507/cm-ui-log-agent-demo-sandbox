@@ -47,6 +47,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { IndexDbService } from '../formdefinition/service/index-db.service';
+import { FieldsTabTestIds } from './fields-tab.testids';
 
 @Component({
   standalone: false,
@@ -60,6 +61,9 @@ export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
   implements OnInit, AfterViewInit, OnDestroy, AfterContentChecked
 {
+  readonly testIds: Readonly<Record<string, string>> = FieldsTabTestIds;
+
+
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
   protected previousFieldName: string = '';

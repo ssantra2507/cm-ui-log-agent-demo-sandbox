@@ -1,8 +1,10 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 
+import { ELAPSED_RANGE_REQUIRED_MESSAGE } from 'src/cm-model/form-definition';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { ElapsedTestIds } from './elapsed.testids';
 
 @Component({
   standalone: false,
@@ -11,6 +13,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   styleUrls: ['./elapsed.component.scss'],
 })
 export class ElapsedComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = ElapsedTestIds;
+
+
   @Input() definitionGridData: FormGroup;
   @Input() tabName: string;
   @Input() formType;
@@ -21,6 +26,9 @@ export class ElapsedComponent implements OnInit {
   private workId;
   public lookUpID;
   public dictionaryValue;
+  /** Shown on every elapsed tab (Combo, Days, Time) regardless of whether the operands are filled in —
+   * it states what the field needs, it is not a validation message about the current state. */
+  public readonly rangeRequiredMessage = ELAPSED_RANGE_REQUIRED_MESSAGE;
   constructor(
     protected cdRef: ChangeDetectorRef,
     protected formDefinitionService: FormDefinitionService,

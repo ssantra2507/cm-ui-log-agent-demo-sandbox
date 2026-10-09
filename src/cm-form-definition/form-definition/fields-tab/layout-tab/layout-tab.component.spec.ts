@@ -9,7 +9,7 @@ import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { SimpleChanges } from '@angular/core';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, FocusService, NeonatalService, QMService, RDEService } from 'projects/cm-midas-api';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { Idle, IdleExpiry } from '@ng-idle/core';
@@ -48,6 +48,9 @@ describe('LayoutTabComponent', () => {
         CMValidators,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
         CoreService,
         FocusService,
         AuthService,

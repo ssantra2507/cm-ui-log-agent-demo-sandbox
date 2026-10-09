@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { ResponseSelectMultipleTestIds } from './response-select-multiple.testids';
 
 @Component({
   standalone: false,
@@ -15,6 +16,9 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
+  readonly testIds: Readonly<Record<string, string>> = ResponseSelectMultipleTestIds;
+
+
   @Input() responseTypeTitle;
   @Input() definitionGridData;
   displayOrderCollection = [];
@@ -131,6 +135,7 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
             if (this.definitionGridData?.status !== 'INVALID') {
               this.fieldTabService?.tabvalid?.next(false);
             }
+            this.revalidateSubCriteria();
             this.cdRef?.detectChanges();
           } else {
             this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
@@ -141,8 +146,19 @@ export class ResponseSelectMultipleComponent implements OnInit, AfterViewInit {
         this.previousValue = selectedTerm?.target?.value;
         this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
         this.definitionGridData?.get('MidicDictionary')?.setValue(this.defaultValue);
+        this.revalidateSubCriteria();
       }
     }
+  }
+
+  // `FieldTabService.subCriteriaRequired` is conditional on this row's `DictTermsToUse`, and Angular
+  // only re-runs a control's own validators when that control itself changes — so switching Terms has
+  // to ask each SubCriteria array to recheck itself, or it keeps whatever the previous mode left behind
+  // (same reasoning as `FieldsTabV2Component.changeResponseType`'s `MidicDictionary` recheck).
+  private revalidateSubCriteria() {
+    this.definitionGridData?.get('SubCriteria')?.updateValueAndValidity({ emitEvent: false });
+    this.definitionGridData?.get('SubCriteriaBeginWith')?.updateValueAndValidity({ emitEvent: false });
+    this.definitionGridData?.get('SubCriteriaEndWith')?.updateValueAndValidity({ emitEvent: false });
   }
   procedureChanged() {
     let midicDictionary = this.definitionGridData?.get('MidicDictionary');

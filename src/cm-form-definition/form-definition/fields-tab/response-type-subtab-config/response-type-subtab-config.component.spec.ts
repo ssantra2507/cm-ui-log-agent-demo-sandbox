@@ -15,7 +15,16 @@ import { ResponseTypeSubtabConfigComponent } from './response-type-subtab-config
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { AuthService, CoreService, FocusService, RDEService, PatientService } from 'projects/cm-midas-api';
+import {
+  AuthService,
+  CoreService,
+  EmployeeService,
+  FocusService,
+  NeonatalService,
+  QMService,
+  RDEService,
+  PatientService,
+} from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('ResponseTypeSubtabConfigComponent', () => {
@@ -65,9 +74,21 @@ describe('ResponseTypeSubtabConfigComponent', () => {
         FocusService,
         AuthService,
         PatientService,
+        // Generated API services reached transitively — `QMService`/`NeonatalService` through
+        // `FormDefinitionService -> AuthenticationService -> OpenitemsService -> LockingService`, and
+        // `EmployeeService` through `RdeService`. None is `providedIn: 'root'`, so without them every spec
+        // in this file fails to build its TestBed.
+        QMService,
+        NeonatalService,
+        EmployeeService,
         ChangeDetectorRef,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService.
+        QMService,
+        NeonatalService,
+        // RdeService injects EmployeeService.
+        EmployeeService,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -122,6 +143,159 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       expect(component['updateResponseTab']).toHaveBeenCalled();
       expect(component['checkMandatoryField']).toHaveBeenCalled();
     });
+
+    it('should key the sub-tab config off formType when the function code is FD', () => {
+      component.defGridRowData = new FormGroup({});
+      fieldTabService.formType = 'QM';
+      spyOn(fieldTabService, 'isRDEForm').and.returnValue(false);
+      spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+      spyOn<any>(component, 'checkMandatoryField');
+
+      component.ngOnInit();
+
+      expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith('QM', false);
+    });
+
+    it('should run selectMultple whenever customization is triggered', () => {
+      component.defGridRowData = new FormGroup({});
+      spyOn(fieldTabService, 'isRDEForm').and.returnValue(false);
+      spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+      spyOn<any>(component, 'checkMandatoryField');
+      spyOn(component, 'selectMultple');
+
+      component.ngOnInit();
+      formDefinitionService.triggercustomization();
+
+      expect(component.selectMultple).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateResponseTab', () => {
+    it('should drop Explorer for a Yes/No row inside a GRID and fall back to the first tab', () => {
+      component.defGridRowData = new FormGroup({ subTabKey: new FormControl('Explorer') });
+      component['responseTypeTabs'] = { 'YES/NO': 'General|Explorer|Prompt' };
+      component['responseType'] = 'YES/NO';
+      component.isMemberOfGrid = true;
+
+      component['updateResponseTab']();
+
+      expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['General', 'Prompt']);
+      expect(component.defGridRowData.get('subTabKey').value).toBe('General');
+      expect(component.tabSetConfig.map((t) => t.active)).toEqual([true, false]);
+    });
+
+    it('should keep the remembered tab active when it is still in the tab set', () => {
+      component.defGridRowData = new FormGroup({ subTabKey: new FormControl('Prompt') });
+      component['responseTypeTabs'] = { TEXT: 'General|Prompt' };
+      component['responseType'] = 'TEXT';
+
+      component['updateResponseTab']();
+
+      expect(component.tabSetConfig.map((t) => t.active)).toEqual([false, true]);
+    });
+
+    describe('RDE TEXT row (L-F9)', () => {
+      const textRow = (lfn: string, location = '') =>
+        new FormGroup({
+          subTabKey: new FormControl(''),
+          DDFieldLFN: new FormControl(lfn),
+          LocationToStore: new FormControl(location),
+        });
+
+      beforeEach(() => {
+        component['isRDE'] = true;
+        component['responseTypeTabs'] = { TEXT: 'Text|Instructions|Prompt|Layout' };
+        component['responseType'] = 'TEXT';
+      });
+
+      it('drops the Text tab for a module field', () => {
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
+        expect(component.tabSetConfig[0].active).toBeTrue();
+      });
+
+      it('drops the Text tab for an RDEEHE 3-part sub-field', () => {
+        component['functionCode'] = 'RDEEHE';
+        component.defGridRowData = textRow('46.016.2', '46;16');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).not.toContain('Text');
+      });
+
+      it('keeps the Text tab for a user field', () => {
+        component.defGridRowData = textRow('19001.5');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+      });
+
+      describe('Facility select row', () => {
+        const selectTabs = 'Single/Multi-Select|Instructions|Prompt|Layout';
+        const selectRow = (lfn: string, location: string, dictionary: string) =>
+          new FormGroup({
+            subTabKey: new FormControl(''),
+            DDFieldLFN: new FormControl(lfn),
+            LocationToStore: new FormControl(location),
+            DictionaryNumber: new FormControl(dictionary),
+          });
+
+        beforeEach(() => {
+          component['responseTypeTabs'] = { 'DROP DOWN SINGLE SELECT': selectTabs, 'SELECT SINGLE': selectTabs };
+          component['responseType'] = 'DROP DOWN SINGLE SELECT';
+        });
+
+        it('drops Single/Multi-Select for the Facility module field', () => {
+          component.defGridRowData = selectRow('36.01', '36;1', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
+          expect(component.tabSetConfig[0].active).toBeTrue();
+        });
+
+        it('keeps Single/Multi-Select for a user field on the Facility dictionary', () => {
+          component.defGridRowData = selectRow('19001.5', '', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+
+        it('keeps Single/Multi-Select for a module field on another dictionary', () => {
+          component['responseType'] = 'SELECT SINGLE';
+          component.defGridRowData = selectRow('36.05', '36;5', 'Payer_31');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+
+        it('keeps Single/Multi-Select for Facility on a Focus Definition', () => {
+          component['isRDE'] = false;
+          component.defGridRowData = selectRow('36.01', '36;1', 'Facility_501');
+
+          component['updateResponseTab']();
+
+          expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Single/Multi-Select');
+        });
+      });
+
+      it('keeps the Text tab on a Focus Definition', () => {
+        component['isRDE'] = false;
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Text');
+      });
+    });
   });
 
   describe('checkMandatoryField', () => {
@@ -152,6 +326,22 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       component['checkMandatoryField']();
 
       expect(mockFormGroup.get('Mandatory').disabled).toBe(false);
+    });
+
+    // The Fields tab owns the RDE lock; opening the panel must not unlock a required DB field.
+    it('does not re-enable Mandatory on an RDE', () => {
+      const mockFormGroup = new FormGroup({
+        Mandatory: new FormControl({ value: true, disabled: true }),
+      });
+      component.defGridRowData = mockFormGroup;
+      component['isRDE'] = true;
+
+      spyOn(component, 'isMandatoryFieldDisabled').and.returnValue(false);
+      spyOn(component, 'isReadOnlyDisabled').and.returnValue(false);
+
+      component['checkMandatoryField']();
+
+      expect(mockFormGroup.get('Mandatory').disabled).toBe(true);
     });
   });
 
@@ -227,6 +417,38 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       expect(component['updateResponseTab']).toHaveBeenCalled();
       expect(component['checkMandatoryField']).toHaveBeenCalled();
     });
+
+    it('should skip rebuilding tabs on a selectedResponse change before the tab config is loaded', () => {
+      component.defGridRowData = new FormGroup({});
+      spyOn<any>(component, 'updateResponseTab');
+      spyOn<any>(component, 'checkMandatoryField');
+
+      component.ngOnChanges({ selectedResponse: new SimpleChange(null, { responseType: 'TEXT' }, false) });
+
+      expect(component['updateResponseTab']).not.toHaveBeenCalled();
+      expect(component['checkMandatoryField']).toHaveBeenCalled();
+    });
+
+    it('should rebuild tabs when isMemberOfGrid changes after the first change', () => {
+      component['responseTypeTabs'] = { TEXT: 'Tab1|Tab2' };
+      spyOn<any>(component, 'updateResponseTab');
+
+      component.ngOnChanges({ isMemberOfGrid: new SimpleChange(false, true, false) });
+
+      expect(component['updateResponseTab']).toHaveBeenCalled();
+    });
+
+    it('should not rebuild tabs on the first isMemberOfGrid change or without a tab config', () => {
+      spyOn<any>(component, 'updateResponseTab');
+
+      component['responseTypeTabs'] = { TEXT: 'Tab1|Tab2' };
+      component.ngOnChanges({ isMemberOfGrid: new SimpleChange(undefined, true, true) });
+      component['responseTypeTabs'] = undefined;
+      component.ngOnChanges({ isMemberOfGrid: new SimpleChange(false, true, false) });
+      component.ngOnChanges({});
+
+      expect(component['updateResponseTab']).not.toHaveBeenCalled();
+    });
   });
 
   describe('checkSubTabshow', () => {
@@ -292,41 +514,6 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       component.defGridRowData = mockFormGroup;
 
       const result = component.subCriteriaNullCkeck('SubCriteria');
-
-      expect(result).toBe(false);
-    });
-  });
-
-  describe('checkElaps', () => {
-    it('should return true when field value is empty object', () => {
-      const mockFormGroup = new FormGroup({
-        StartDateField: new FormControl({}),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component.checkElaps('StartDateField');
-
-      expect(result).toBe(true);
-    });
-
-    it('should return true when field Name is empty string', () => {
-      const mockFormGroup = new FormGroup({
-        StartDateField: new FormControl({ Name: '' }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component.checkElaps('StartDateField');
-
-      expect(result).toBe(true);
-    });
-
-    it('should return false when field has valid Name', () => {
-      const mockFormGroup = new FormGroup({
-        StartDateField: new FormControl({ Name: 'ValidField' }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component.checkElaps('StartDateField');
 
       expect(result).toBe(false);
     });
@@ -521,6 +708,23 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       expect(fieldTabService.selectMultiple.next).toHaveBeenCalledWith(true);
     });
 
+    it('should still warn for BeginEnd when only the end-with terms are missing', () => {
+      component.defGridRowData = new FormGroup({
+        DictTermsToUse: new FormControl('BeginEnd'),
+        Criteria: new FormControl('TestCriteria'),
+        SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({ Name: 'A' }) })]),
+        SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl({}) })]),
+      });
+      component['selectedTerm'] = true;
+      spyOn(formDefinitionService, 'modalWindowConfig').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({} as any);
+      spyOn(fieldTabService.selectMultiple, 'next');
+
+      component.selectMultple();
+
+      expect(fieldTabService.selectMultiple.next).toHaveBeenCalledWith(true);
+    });
+
     it('should not call tabSelect when form is invalid', () => {
       const mockFormGroup = new FormGroup({
         DictTermsToUse: new FormControl('Selected'),
@@ -544,81 +748,36 @@ describe('ResponseTypeSubtabConfigComponent', () => {
     });
   });
 
-  describe('selectedElapsed', () => {
-    it('should return true for ELAPSED COMBINED DAYS/TIME with empty fields', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED COMBINED DAYS/TIME'),
-        }),
-        StartCombinedDateTimeField: new FormControl({}),
-        EndCombinedDateTimeField: new FormControl({}),
+  describe('elapsed rows raise no warning', () => {
+    // The requirement is stated on the elapsed customization tab itself
+    // (`ELAPSED_RANGE_REQUIRED_MESSAGE`), so leaving the range empty is an accepted state and must not
+    // interrupt with a dialog the way it used to.
+    const elapsedRow = (responseType: string, startControl: string, endControl: string): FormGroup =>
+      new FormGroup({
+        DictTermsToUse: new FormControl(''),
+        Criteria: new FormControl('TestCriteria'),
+        ResponseValidation: new FormGroup({ Name: new FormControl(responseType) }),
+        [startControl]: new FormControl({}),
+        [endControl]: new FormControl({}),
       });
-      component.defGridRowData = mockFormGroup;
 
-      const result = component['selectedElapsed']();
+    [
+      ['ELAPSED COMBINED DAYS/TIME', 'StartCombinedDateTimeField', 'EndCombinedDateTimeField'],
+      ['ELAPSED DAYS', 'StartDateField', 'EndDateField'],
+      ['ELAPSED TIME', 'StartTimeField', 'EndTimeField'],
+    ].forEach(([responseType, startControl, endControl]) => {
+      it(`shows no modal for ${responseType} with both operands empty`, () => {
+        component.defGridRowData = elapsedRow(responseType, startControl, endControl);
+        // The one flag that used to let the elapsed branch through to the modal.
+        component['selectedTerm'] = true;
+        const show = spyOn(modalService, 'show');
+        spyOn(component, 'tabSelect');
 
-      expect(result).toBe(true);
-      expect(component['selectedMessage']).toBe('combination');
-    });
+        component.selectMultple();
 
-    it('should return true for ELAPSED DAYS with empty fields', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED DAYS'),
-        }),
-        StartDateField: new FormControl({}),
-        EndDateField: new FormControl({}),
+        expect(show).not.toHaveBeenCalled();
+        expect(component.tabSelect).toHaveBeenCalled();
       });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBe(true);
-      expect(component['selectedMessage']).toBe('date');
-    });
-
-    it('should return true for ELAPSED TIME with empty fields', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED TIME'),
-        }),
-        StartTimeField: new FormControl({}),
-        EndTimeField: new FormControl({}),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBe(true);
-      expect(component['selectedMessage']).toBe('time');
-    });
-
-    it('should return false when elapsed fields are valid', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('ELAPSED DAYS'),
-        }),
-        StartDateField: new FormControl({ Name: 'ValidField' }),
-        EndDateField: new FormControl({ Name: 'ValidField' }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBe(false);
-    });
-
-    it('should return undefined for non-elapsed types', () => {
-      const mockFormGroup = new FormGroup({
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('TEXT'),
-        }),
-      });
-      component.defGridRowData = mockFormGroup;
-
-      const result = component['selectedElapsed']();
-
-      expect(result).toBeUndefined();
     });
   });
 });

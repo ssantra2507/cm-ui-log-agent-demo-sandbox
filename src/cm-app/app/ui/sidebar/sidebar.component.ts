@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, HomePageUpdate, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, FunctionListItem, HomePageUpdate, MidasFunctions, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -494,6 +494,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
                 : 'ANGFI';
             this.menuService.openDefaultRouteFunction(args);
           }
+          break;
+        }
+        case 'openRdeDefinition': {
+          // Per-type RDE Definition favorites (RDEDR/RDEDP/RDEEHE) open the combined listing (CF-023)
+          args.FunctionCode = MidasFunctions.RDED;
+          this.menuService.openDefaultRouteFunction(args);
           break;
         }
         case 'openFormDefinitionLookup': {
