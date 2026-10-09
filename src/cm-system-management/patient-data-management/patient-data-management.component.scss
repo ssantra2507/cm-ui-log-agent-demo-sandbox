@@ -95,7 +95,7 @@ cm-patient-data-management {
       right: auto !important;
     }
     sympl-tertiary-button {
-      margin-right: 0.4rem;
+      margin-right: 1rem;
     }
   }
 
@@ -435,6 +435,22 @@ cm-patient-data-management {
 .patient-data-management-page .suspect-duplicate-footer {
   flex: 0 0 auto;
   width: 100%;
+
+  /*
+   * AB#1771383: all three footer buttons share the shell's own `.button-pad` utility
+   * (`margin-right: 1rem`, `cm-app/styles.scss:1836`) — the CSS gap between every pair is identical.
+   * The visual mismatch is `sympl-tertiary-button` (Exit review/Cancel) itself: Alloy's tertiary
+   * variant has noticeably less own horizontal padding than the secondary/primary buttons either side
+   * of it (confirmed against its Stencil source earlier this session, investigating the pager chevrons
+   * — tertiary's own padding is tighter than secondary/primary's filled button chrome), so the SAME
+   * 1rem margin reads as a smaller gap next to it than it does between the two boxier buttons. Scoped
+   * to this screen's own footer (via `::ng-deep`, since `sympl-tertiary-button` is a light-DOM Stencil
+   * element, not shadow-DOM) rather than the shared `.button-pad` class or `cm-form-footer` itself,
+   * which other screens' footers also use and haven't reported this on.
+   */
+  ::ng-deep sympl-tertiary-button.button-pad {
+    margin-right: 1.5rem;
+  }
 }
 
 /*

@@ -431,6 +431,36 @@ describe('dictionary-maintenance.model', () => {
         ]);
       });
 
+      it('should append a Blank option to the Denial Term Y/N field', () => {
+        const fields: BaseField[] = [{} as any, {} as any, { Label: 'Denial Term (Y/N)', FieldType: 'YesNo' as any } as any];
+        const [result] = buildRenderFields(fields);
+        expect(result.options).toEqual([
+          { key: 'Y', text: 'Yes' },
+          { key: 'N', text: 'No' },
+          { key: '', text: 'Blank' },
+        ]);
+      });
+
+      it('should not duplicate Blank when the Denial Term options already carry one', () => {
+        const fields: BaseField[] = [
+          {} as any,
+          {} as any,
+          {
+            Label: 'Denial Term (Y/N)',
+            FieldType: 'YesNo' as any,
+            SelectItems: [
+              { InternalValue: 'Y', ExternalValue: 'Yes' },
+              { InternalValue: '', ExternalValue: 'Blank' },
+            ],
+          } as any,
+        ];
+        const [result] = buildRenderFields(fields);
+        expect(result.options).toEqual([
+          { key: 'Y', text: 'Yes' },
+          { key: '', text: 'Blank' },
+        ]);
+      });
+
       it('should return no options for a field kind that has neither SelectItems nor a fallback', () => {
         const fields: BaseField[] = [{} as any, {} as any, { Label: 'Plain', FieldType: 'TextSingle' as any } as any];
         const [result] = buildRenderFields(fields);

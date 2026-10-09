@@ -108,6 +108,7 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
     selectedDupNumOID: 1,
     pendingMerge: [],
     pendingRemove: [],
+    lockContentionModalShown: false,
   };
 };
 
@@ -192,7 +193,10 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
   imports: [CommonModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDuplicateState> implements OnInit, OnChanges {
+export class SuspectDuplicateTabComponent
+  extends MidasTabComponent<SuspectDuplicateState>
+  implements OnInit, OnChanges
+{
   readonly testIds = SuspectDuplicateTestIds;
   readonly differsLegend = FIELD_DIFFERS_LEGEND;
 
@@ -291,9 +295,16 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
 
   /**
    * Guards {@link showLockContentionModal} — the one-time popup, not the persistent banner (which stays
-   * reactive to `lockMessage()` for as long as the refusal does). "Only one time in one active session"
-   * means once per component lifetime, same scope as {@link hasLoadedOnce}: a re-filter attempted while
-   * still locked updates the banner again but does not re-open the popup.
+   * reactive to `lockMessage()` for as long as the refusal does): a re-filter attempted while still
+   * locked updates the banner again but does not re-open the popup.
+   *
+   * AB#1771383: this instance field alone is NOT enough to guard "once" from the reviewer's point of
+   * view — switching tabs, reopening from Favorites, or leaving the module and coming back all destroy
+   * and recreate this component, which used to reset this flag and re-pop the same already-dismissed
+   * modal on every return visit. It now round-trips through `SuspectDuplicateState.lockContentionModalShown`
+   * (`currentState()`/`applyState()`), the same persistence mechanism `lockId`/`lockMessage` already use
+   * to survive that boundary, and is reset back to `false` once the lock actually clears (`applyQueuePayload`)
+   * so a later, genuinely new contention still interrupts once.
    */
   private hasShownLockContentionModal = false;
 
@@ -325,9 +336,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   readonly selectedPatTPOOID = computed(() => Number(this.queue()?.SelectedPatTPOOID) || 0);
 
   /** The patient's candidate list, never null. */
-  readonly duplicates = computed<SuspectDuplicateSuspectedDuplicates[]>(
-    () => this.queue()?.SuspectedDuplicates ?? []
-  );
+  readonly duplicates = computed<SuspectDuplicateSuspectedDuplicates[]>(() => this.queue()?.SuspectedDuplicates ?? []);
 
   /** How many candidates the displayed patient has. */
   readonly duplicateCount = computed(() => this.duplicates().length);
@@ -418,9 +427,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
   readonly patientName = computed(() => this.stripLeadingAsterisk(this.queue()?.SelectedPatName));
 
   /** The candidate's display name, same stripping. */
-  readonly duplicateName = computed(() =>
-    this.stripLeadingAsterisk(this.currentDuplicate()?.SuspectedDupPatName)
-  );
+  readonly duplicateName = computed(() => this.stripLeadingAsterisk(this.currentDuplicate()?.SuspectedDupPatName));
 
   /** Card captions, matching legacy's dynamic grid column captions (`:691`, `:748`). */
   /** `#-` rather than `#0` when nothing is loaded — the design's dashed-placeholder rule for an empty result. */
@@ -660,6 +667,10 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       return;
     }
 
+    // Uncontended load — clears the one-shot guard so a LATER, genuinely new lock still interrupts
+    // the reviewer once, rather than staying permanently suppressed by an earlier, already-resolved
+    // contention this same tab instance (or a restored one) once showed the modal for.
+    this.hasShownLockContentionModal = false;
     this.applyPatient(payload);
   }
 
@@ -675,9 +686,12 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     }
     this.hasShownLockContentionModal = true;
 
-    this.openMessage(SUSPECT_DUPLICATE_LOCKED_TITLE, `${lockMessage} ${LOCK_CONTENTION_MODAL_SUFFIX}`, MessageIcon.warning, [
-      { text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-    ]);
+    this.openMessage(
+      SUSPECT_DUPLICATE_LOCKED_TITLE,
+      `${lockMessage} ${LOCK_CONTENTION_MODAL_SUFFIX}`,
+      MessageIcon.warning,
+      [{ text: 'Continue', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    );
   }
 
   /**
@@ -1052,11 +1066,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
           if (result?.Succeeded) {
             this.onProcessSucceeded(committedCount, closeOnSuccess);
           } else {
-            this.openMessage(
-              PROCESS_FAILED_TITLE,
-              result?.Message || PROCESS_FAILED_MESSAGE,
-              MessageIcon.error
-            );
+            this.openMessage(PROCESS_FAILED_TITLE, result?.Message || PROCESS_FAILED_MESSAGE, MessageIcon.error);
           }
 
           this.cd?.detectChanges();
@@ -1079,11 +1089,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     this.emitState();
 
     // CF-004 — a completed irreversible write always says so.
-    this.toastService.genericToast(
-      PROCESS_SUCCEEDED_HEADER,
-      processSucceededMessage(committedCount),
-      'success'
-    );
+    this.toastService.genericToast(PROCESS_SUCCEEDED_HEADER, processSucceededMessage(committedCount), 'success');
 
     if (closeOnSuccess) {
       this.processedSuccessfully.emit();
@@ -1136,9 +1142,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       .subscribe({
         next: (payload) => {
           const patientOID =
-            side === 'patient'
-              ? Number(payload?.SelectedPatMPTOID) || 0
-              : Number(payload?.SuspectedDupPatMPTOID) || 0;
+            side === 'patient' ? Number(payload?.SelectedPatMPTOID) || 0 : Number(payload?.SuspectedDupPatMPTOID) || 0;
 
           if (!(patientOID > 0)) {
             this.openMessage(SUSPECT_DUPLICATE_TITLE, VIEW_UNRESOLVED_MESSAGE, MessageIcon.error);
@@ -1202,6 +1206,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
       selectedDupNumOID: this.selectedDupNumOID(),
       pendingMerge: this.pendingMerge(),
       pendingRemove: this.pendingRemove(),
+      lockContentionModalShown: this.hasShownLockContentionModal,
     };
   }
 
@@ -1221,6 +1226,9 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     this.facilityNames.set(restoredOIDs.map((_, index) => restoredNames[index] ?? ''));
     this.lockId.set(this.toPositiveInt(state?.lockId));
     this.lockMessage.set(state?.lockMessage ?? '');
+    // AB#1771383: survives the pill destroy/recreate the plain instance field alone could not — see
+    // this field's own doc comment on `SuspectDuplicateState`.
+    this.hasShownLockContentionModal = !!state?.lockContentionModalShown;
     this.numberOfPatients.set(this.toPositiveInt(state?.numberOfPatients));
     this.selectedDupNumOID.set(this.toPositiveInt(state?.selectedDupNumOID) || 1);
 
@@ -1290,7 +1298,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
-    accessLog.EntryLog = false;
+    accessLog.EntryLog = true;
     accessLog.OID = this.accessLogID;
 
     if (accessLog.Action === null) {
@@ -1298,8 +1306,7 @@ export class SuspectDuplicateTabComponent extends MidasTabComponent<SuspectDupli
     }
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) =>
-        console.error(`Error adding Modify access log after processing ${committedCount} requests`, err),
+      error: (err) => console.error(`Error adding Modify access log after processing ${committedCount} requests`, err),
     });
   }
 

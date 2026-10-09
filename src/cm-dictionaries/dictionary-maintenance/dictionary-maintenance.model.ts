@@ -3500,8 +3500,16 @@ export const stripInactiveMarker = (value: string): string => {
   return text.endsWith(INACTIVE_MARKER) ? text.slice(0, -INACTIVE_MARKER.length) : text;
 };
 
-/** optionsFor prefers the server's SelectItems and only then the per-type fallback. */
-const optionsFor = (field: BaseField, kind: DictMaintRenderKind): { key: string; text: string }[] => {
+/** Fields whose Y/N radio must also offer a Blank option, matched on label (the server sends no distinct type). */
+const BLANK_OPTION_LABELS = ['denial term'];
+
+const needsBlankOption = (field: BaseField): boolean => {
+  const label = (field?.Label ?? '').trim().toLowerCase();
+  return BLANK_OPTION_LABELS.some((prefix) => label.startsWith(prefix));
+};
+
+/** baseOptionsFor prefers the server's SelectItems and only then the per-type fallback. */
+const baseOptionsFor = (field: BaseField, kind: DictMaintRenderKind): { key: string; text: string }[] => {
   if (field?.SelectItems?.length) {
     return field.SelectItems.map((item) => ({
       key: item?.InternalValue ?? '',
@@ -3521,6 +3529,18 @@ const optionsFor = (field: BaseField, kind: DictMaintRenderKind): { key: string;
   }
 
   return [];
+};
+
+/**
+ * optionsFor resolves the option list, then appends Blank for the label-listed fields that lack one,
+ * so the user can clear a previously answered Y/N.
+ */
+const optionsFor = (field: BaseField, kind: DictMaintRenderKind): { key: string; text: string }[] => {
+  const options = baseOptionsFor(field, kind);
+  if ((kind === 'tristate' || kind === 'radio') && needsBlankOption(field) && !options.some((option) => option.key === '')) {
+    return [...options, { key: '', text: 'Blank' }];
+  }
+  return options;
 };
 
 /**

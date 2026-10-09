@@ -143,6 +143,11 @@ describe('applyDictionaryCascades', () => {
     const buildFields = (overrides: Record<number, Partial<BaseField>> = {}): DictMaintRenderField[] =>
       Array.from({ length: 15 }, (_, index) => renderField(index, `Field ${index}`, overrides[index] ?? {}));
 
+    beforeEach(() => {
+      // The Midas Live visibility check reads 'SSO - BASE URL'; a configured URL leaves it shown.
+      coreService.getSiteParameter.and.returnValue(of('https://sso.example.com'));
+    });
+
     it('makes both auth-interface fields mandatory when Health Plan? is Y', (done) => {
       const fields = buildFields({ 0: { Values: [{ Name: 'Y' }] } });
 
