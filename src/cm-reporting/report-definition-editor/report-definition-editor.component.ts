@@ -65,6 +65,8 @@ import {
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { saveAs } from 'file-saver';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { SelectionCriteriaSnapshot } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import {
   normalizeReportDocumentName,
   REPORT_DEFINITION_NAME_MAX_LENGTH,
@@ -187,6 +189,15 @@ export interface ReportDefinitionEditorPillState extends PillEntity {
   activePanel?: EditorRailPanel | null;
   /** Per-pill persistence of the canvas "Add field" drawer open state */
   addFieldOpen?: boolean;
+  /** Per-pill persistence of the schedule drawer state (dates, recipients, recurrence, etc.) */
+  scheduleState?: ScheduleReportState | null;
+  /** Per-pill persistence of the schedule's selection criteria snapshot (Name is EqualTo, Start/End dates, etc.) */
+  scheduleSelectionSnapshot?: SelectionCriteriaSnapshot | null;
+  /** Per-pill cache of formula library data to avoid redundant API calls on pill switch */
+  cachedFormulas?: ReporTrackFormula[];
+  cachedCollections?: SqlccCollSummary[];
+  cachedFormulaKey?: string;
+  cachedFormulaKind?: FormulaLibraryKind;
 }
 
 /**
@@ -289,6 +300,12 @@ export class ReportDefinitionEditorComponent
   readonly addFieldOpen = signal(false);
   /** Reference to canvas component for direct state control (avoids signal race conditions) */
   private readonly reportCanvas = viewChild<ReportCanvasComponent>('reportCanvas');
+  /** Reference to schedule report component for state persistence across pill switches */
+  private readonly scheduleReportRef = viewChild<ScheduleReportComponent>('scheduleReport');
+  /** Pending schedule state to restore when the schedule component mounts */
+  private pendingScheduleState: ScheduleReportState | null = null;
+  /** Pending schedule selection criteria snapshot to restore when the schedule component mounts */
+  private pendingScheduleSelectionSnapshot: SelectionCriteriaSnapshot | null = null;
   /** The definition the schedule drawer schedules — the in-memory payload, captured when the drawer opens. */
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   /** `Report.DataSources` as a signal for the panel; `theData.DataSources` stays the payload's truth. */
@@ -456,6 +473,17 @@ export class ReportDefinitionEditorComponent
 
   /** Loads a report based on route parameter - handles both initial load and route changes */
   private loadReportFromRoute(routeParam: string): void {
+    // Capture current panel state before switching so it persists for this pill.
+    // ALL panel data (schedule state, formula library cache, add field drawer) must be saved
+    // BEFORE pill switch so the next time this pill is restored, data is available.
+    if (this.activePanel() === 'schedule') {
+      this.captureScheduleState();
+    }
+    // Always save - captures formula library cache and other per-pill state regardless of active panel
+    if (this.theData?.Name) {
+      this.saveDataToSessionStorage();
+    }
+
     if (!routeParam) {
       // A fresh "New Report" launch with no draft marker yet — redirect once to a unique draft URL so this
       // draft's pill never collides with another already-open draft. See NEW_REPORT_DRAFT_PREFIX above.
@@ -481,15 +509,29 @@ export class ReportDefinitionEditorComponent
     const storedReportName = stored?.report?.Name ?? '';
     const isDifferentPill = currentReportName && storedReportName && currentReportName !== storedReportName;
 
-    // Only close panel if switching to a DIFFERENT pill AND target pill has no saved panel
-    // This prevents flickering when returning to a pill with a saved panel state
-    const targetHasPanel = !!stored?.activePanel;
-    if (isDifferentPill && !targetHasPanel) {
+    // When switching to a DIFFERENT pill, we must force the schedule panel to unmount/remount
+    // so its internal state (FormControls like Start date/time, recipients, etc.) doesn't bleed
+    // between pills. The @switch block only recreates children when the signal VALUE changes,
+    // so same-panel-across-pills requires us to toggle it off first.
+    const needsScheduleRecreate = isDifferentPill && this.activePanel() === 'schedule';
+    if (needsScheduleRecreate) {
+      // Clear schedule panel to force child component destruction
+      this.activePanel.set(null);
+      this.scheduleDefinition.set(null);
+    } else if (isDifferentPill && !stored?.activePanel) {
+      // Different pill with no stored panel - close current panel
       this.closePanel();
     }
 
-    // Load report data - canvas stays mounted, child components update via signal inputs
-    this.loadReportDataFromRoute(stored, routeName);
+    // When switching away from an open schedule panel, load on next tick so Angular tears down
+    // the old schedule component first. Otherwise, load synchronously (tests depend on sync behavior).
+    if (needsScheduleRecreate) {
+      setTimeout(() => {
+        this.loadReportDataFromRoute(stored, routeName);
+      }, 0);
+    } else {
+      this.loadReportDataFromRoute(stored, routeName);
+    }
   }
 
   /** Helper method to load report data after cleanup is complete */
@@ -519,6 +561,9 @@ export class ReportDefinitionEditorComponent
     // For fresh loads (no stored state), ensure "Add field" drawer starts closed
     this.addFieldOpen.set(false);
     this.applyAddFieldStateToCanvas(false);
+    // Clear schedule state for fresh pills
+    this.pendingScheduleState = null;
+    this.pendingScheduleSelectionSnapshot = null;
 
     this.getSecureComments();
     if (routeName) {
@@ -573,6 +618,10 @@ export class ReportDefinitionEditorComponent
   }
 
   protected getDataToStore(): ReportDefinitionEditorPillState {
+    // Capture latest schedule state if the panel is open so it persists on save
+    if (this.activePanel() === 'schedule') {
+      this.captureScheduleState();
+    }
     return {
       report: this.theData,
       confirmed: this.confirmed(),
@@ -584,6 +633,13 @@ export class ReportDefinitionEditorComponent
       renameFrom: this.renameFrom,
       activePanel: this.activePanel(),
       addFieldOpen: this.addFieldOpen(),
+      scheduleState: this.pendingScheduleState,
+      scheduleSelectionSnapshot: this.pendingScheduleSelectionSnapshot,
+      // Save formula library cache per-pill so switching back doesn't trigger an API reload
+      cachedFormulas: this.libraryFormulas(),
+      cachedCollections: this.libraryCollections(),
+      cachedFormulaKey: this.formulaLibraryCacheKey,
+      cachedFormulaKind: this.formulaKind(),
     };
   }
 
@@ -803,16 +859,29 @@ export class ReportDefinitionEditorComponent
     this.sourceTrees.set(new Map());
     this.loadSourceTrees();
 
-    // Clear formula library cache so it reloads for this pill's data sources
-    this.formulaLibraryCacheKey = '';
-    this.libraryFormulas.set([]);
-    this.libraryCollections.set([]);
+    // Restore formula library cache from pill state - prevents redundant API calls on pill switch.
+    // The cache key check in loadFormulaLibrary will handle invalidation if sources change later.
+    if (stored.cachedFormulas && stored.cachedFormulaKey) {
+      this.libraryFormulas.set(stored.cachedFormulas);
+      this.libraryCollections.set(stored.cachedCollections ?? []);
+      this.formulaLibraryCacheKey = stored.cachedFormulaKey;
+      if (stored.cachedFormulaKind) {
+        this.formulaKind.set(stored.cachedFormulaKind);
+      }
+    } else {
+      // No cached data for this pill - clear so next open triggers fresh load
+      this.formulaLibraryCacheKey = '';
+      this.libraryFormulas.set([]);
+      this.libraryCollections.set([]);
+    }
 
-    // Restore the rail panel for this specific pill - set DIRECTLY to prevent flicker
-    // Only reset if the target state is different from current state
+    // Restore the per-pill schedule state so inputs/dates/recipients persist across pill switches
+    this.pendingScheduleState = stored.scheduleState ?? null;
+    this.pendingScheduleSelectionSnapshot = stored.scheduleSelectionSnapshot ?? null;
+
+    // Restore the rail panel for this specific pill
     const targetPanel = stored.activePanel ?? null;
     if (targetPanel) {
-      // Set target panel directly without null intermediate state (prevents flicker)
       this.restorePanelDirectly(targetPanel);
     } else {
       // No panel should be open - close any currently open panel
@@ -1045,6 +1114,9 @@ export class ReportDefinitionEditorComponent
 
   /** Part 2 — release on every close path (own Close, close request, destroy). A redundant `false` is a no-op. */
   closePanel(): void {
+    // Capture schedule state before closing so it persists per pill
+    this.captureScheduleState();
+
     if (this.activePanel() !== null) {
       this.activePanel.set(null);
       // Save panel state immediately so it persists across pill switches
@@ -1052,6 +1124,35 @@ export class ReportDefinitionEditorComponent
     }
     this.scheduleDefinition.set(null);
     this.sidebarCommentService.setScheduleSidebarStatus(false);
+  }
+
+  /** Captures the schedule drawer's current state (dates, recipients, recurrence, etc.) into pendingScheduleState */
+  private captureScheduleState(): void {
+    const ref = this.scheduleReportRef();
+    if (ref && this.activePanel() === 'schedule') {
+      try {
+        this.pendingScheduleState = ref.getStateForStorage();
+        // Also capture selection criteria snapshot (Name is EqualTo, Start/End dates, etc.)
+        this.pendingScheduleSelectionSnapshot = ref.buildCriteriaSnapshot();
+      } catch {
+        // State capture failed - keep existing pending state as fallback
+      }
+    }
+  }
+
+  /** Called when the schedule drawer closes - saves state and runs closePanel */
+  onScheduleClose(): void {
+    this.closePanel();
+  }
+
+  /** Template-friendly accessor for the pending schedule state to restore on mount */
+  pendingScheduleStateForTemplate(): ScheduleReportState | null {
+    return this.pendingScheduleState;
+  }
+
+  /** Template-friendly accessor for the pending schedule selection criteria snapshot */
+  pendingScheduleSelectionSnapshotForTemplate(): SelectionCriteriaSnapshot | null {
+    return this.pendingScheduleSelectionSnapshot;
   }
 
   /**
@@ -1137,6 +1238,8 @@ export class ReportDefinitionEditorComponent
           this.libraryFormulas.set(formulas ?? []);
           this.libraryCollections.set(collections ?? []);
           this.formulaLibraryCacheKey = cacheKey;
+          // Save the loaded data to pill state immediately so it survives pill switches
+          this.saveDataToSessionStorage();
         },
         error: (error: unknown) => {
           this.libraryLoading.set(false);
