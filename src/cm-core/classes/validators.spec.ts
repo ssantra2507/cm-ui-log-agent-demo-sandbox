@@ -988,22 +988,71 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl('Smith John'))).toEqual({ invalidName: true });
     });
 
+    it('should return null for a name starting with a digit/symbol, as long as a comma is present and non-whitespace follows', () => {
+      // Loosened from the strict legacy letter-start rule (now `nameFirstLastValidator`) to allow
+      // for any non-Cache-invalid characters, e.g. role/context names like this one.
+      const validator = cmv.nameValidator();
+      expect(
+        validator(new UntypedFormControl('1QBIO 10-4,CCLAIMS VERIFIER 2006_SYSMGR - PASSWORDS QCS'))
+      ).toBeNull();
+    });
+
+    it('should return null when the character after the comma is not a letter', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,123'))).toBeNull();
+    });
+
+    it('should return error when there is no non-whitespace character before the comma', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl(',John'))).toEqual({ invalidName: true });
+    });
+
+    it('should return error when the part after the comma is only whitespace', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(new UntypedFormControl('Smith,   '))).toEqual({ invalidName: true });
+    });
+
+    it('should return null for null/empty/no control', () => {
+      const validator = cmv.nameValidator();
+      expect(validator(null)).toBeNull();
+      expect(validator(new UntypedFormControl(null))).toBeNull();
+      expect(validator(new UntypedFormControl(''))).toBeNull();
+    });
+  });
+
+  describe('nameFirstLastValidator', () => {
+    it('should return null for valid name', () => {
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith,John'))).toBeNull();
+    });
+
+    it('should return null for a name with multiple commas', () => {
+      // Legacy allows multiple commas - carried over to Angular (validators.ts comment).
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith,John,Jr'))).toBeNull();
+    });
+
+    it('should return error for invalid name', () => {
+      const validator = cmv.nameFirstLastValidator();
+      expect(validator(new UntypedFormControl('Smith John'))).toEqual({ invalidName: true });
+    });
+
     it('should return error when the name does not start with a letter, even with a comma present', () => {
       // AB#1771161: ControlFunctions/validate.vb:192 requires `^[A-Za-z].*,[A-Za-z].*$` - a leading
       // digit/symbol must fail even though a comma is present and non-whitespace follows it.
-      const validator = cmv.nameValidator();
+      const validator = cmv.nameFirstLastValidator();
       expect(
         validator(new UntypedFormControl('1QBIO 10-4,CCLAIMS VERIFIER 2006_SYSMGR - PASSWORDS QCS'))
       ).toEqual({ invalidName: true });
     });
 
     it('should return error when the character after the comma is not a letter', () => {
-      const validator = cmv.nameValidator();
+      const validator = cmv.nameFirstLastValidator();
       expect(validator(new UntypedFormControl('Smith,123'))).toEqual({ invalidName: true });
     });
 
     it('should return null for null/empty/no control', () => {
-      const validator = cmv.nameValidator();
+      const validator = cmv.nameFirstLastValidator();
       expect(validator(null)).toBeNull();
       expect(validator(new UntypedFormControl(null))).toBeNull();
       expect(validator(new UntypedFormControl(''))).toBeNull();
