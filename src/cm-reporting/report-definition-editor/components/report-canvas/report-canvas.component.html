@@ -294,6 +294,90 @@ class="compact-icon-button"
       <span class="toolbar-divider" aria-hidden="true"></span>
       <sympl-icon-button class="compact-icon-button" icon="si-arrow-up-down" size="sm" aria-label="Order by this field" title="Order by this field" [attr.data-testid]="testIds.orderByField" [attr.disabled]="readOnly() ? '' : null" (click)="orderBySelected()"></sympl-icon-button>
     }
+    @if (canSetTotalType()) {
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <div class="toolbar-menu-wrapper">
+        <sympl-icon-button
+          class="compact-icon-button"
+          icon="si-sigma"
+          size="sm"
+          aria-label="Total Type"
+          [attr.title]="'Total Type: ' + currentTotalTypeLabel()"
+          aria-haspopup="menu"
+          [class.pressed]="totalTypeMenu()"
+          [attr.aria-expanded]="totalTypeMenu()"
+          [attr.data-testid]="testIds.totalType"
+          [attr.disabled]="readOnly() ? '' : null"
+          (mousedown)="$event.stopPropagation()"
+          (click)="toggleTotalTypeMenu($event)"
+        ></sympl-icon-button>
+        @if (totalTypeMenu()) {
+          <ul class="toolbar-dropdown-menu" role="menu" [attr.data-testid]="testIds.totalTypeMenu">
+            @for (opt of totalTypeOptions; track opt.key) {
+              <li>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  class="toolbar-dropdown-item"
+                  [class.selected]="isTotalType(opt.key)"
+                  [attr.aria-checked]="isTotalType(opt.key)"
+                  (click)="setTotalType(opt.key)"
+                >
+                  @if (isTotalType(opt.key)) {
+                    <sympl-icon name="si-check" size="xs"></sympl-icon>
+                  } @else {
+                    <span class="dropdown-item-spacer" aria-hidden="true"></span>
+                  }
+                  <span>{{ opt.label }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    @if (canSetExcelDataType()) {
+      <span class="toolbar-divider" aria-hidden="true"></span>
+      <div class="toolbar-menu-wrapper">
+        <sympl-icon-button
+          class="compact-icon-button"
+          icon="si-file-spreadsheet"
+          size="sm"
+          aria-label="Excel Data Type"
+          [attr.title]="'Excel Data Type: ' + currentExcelDataTypeLabel()"
+          aria-haspopup="menu"
+          [class.pressed]="excelDataTypeMenu()"
+          [attr.aria-expanded]="excelDataTypeMenu()"
+          [attr.data-testid]="testIds.excelDataType"
+          [attr.disabled]="readOnly() ? '' : null"
+          (mousedown)="$event.stopPropagation()"
+          (click)="toggleExcelDataTypeMenu($event)"
+        ></sympl-icon-button>
+        @if (excelDataTypeMenu()) {
+          <ul class="toolbar-dropdown-menu" role="menu" [attr.data-testid]="testIds.excelDataTypeMenu">
+            @for (opt of excelDataTypeOptions; track opt.key) {
+              <li>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  class="toolbar-dropdown-item"
+                  [class.selected]="isExcelDataType(opt.key)"
+                  [attr.aria-checked]="isExcelDataType(opt.key)"
+                  (click)="setExcelDataType(opt.key)"
+                >
+                  @if (isExcelDataType(opt.key)) {
+                    <sympl-icon name="si-check" size="xs"></sympl-icon>
+                  } @else {
+                    <span class="dropdown-item-spacer" aria-hidden="true"></span>
+                  }
+                  <span>{{ opt.label }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
     <span class="toolbar-divider" aria-hidden="true"></span>
     <sympl-icon-button class="compact-icon-button" icon="si-settings-2" size="sm" aria-label="Field properties" title="Field properties" aria-haspopup="dialog" [class.pressed]="propertiesOid() === card.OID" [attr.aria-expanded]="propertiesOid() === card.OID" [attr.data-testid]="testIds.properties" (mousedown)="$event.stopPropagation()" (click)="openProperties($event)"></sympl-icon-button>
     @if (!readOnly()) {

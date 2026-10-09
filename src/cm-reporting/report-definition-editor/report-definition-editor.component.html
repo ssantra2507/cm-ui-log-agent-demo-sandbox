@@ -217,6 +217,7 @@
         } @else {
           <!-- State 3 — the canvas (Phase 7). -->
           <cm-app-rde-report-canvas
+            #reportCanvas
             [report]="canvasReport()"
             [trees]="sourceTreeList()"
             [readOnly]="readOnly()"
@@ -225,6 +226,7 @@
             (changed)="onCanvasChanged($event)"
             (orderByRequested)="openOrderBy()"
             (activeSectionChanged)="onActiveSectionChanged($event)"
+            (addFieldOpenChanged)="onAddFieldOpenChanged($event)"
           ></cm-app-rde-report-canvas>
         }
       </div>

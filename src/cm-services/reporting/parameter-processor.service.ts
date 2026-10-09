@@ -66,7 +66,7 @@ export class ParameterProcessorService {
     return parameters
       .map(
         (p) =>
-          `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`
+          `${p.OID ?? ''}|${p.Operator ?? ''}|${p.DataType ?? ''}|${p.ParameterType ?? ''}|${p.DisplayName ?? ''}|${p.PromptForValues ? 1 : 0}`
       )
       .join('~');
   }
@@ -106,14 +106,22 @@ export class ParameterProcessorService {
       );
     }
 
-    // Build API calls for lookup type resolution
-    const lookupTypeCalls: Record<string, Observable<string>> = {};
+    // Build API calls for lookup type resolution (single-field EqualTo params)
+    // Also resolve LookupDictionary - a Name field can have both LookupType AND LookupDictionary
+    const lookupTypeCalls: Record<string, Observable<{ dictionary: string; lookupType: string }>> = {};
     for (const param of lookupParams) {
       const field = param.DataSourceFields[0];
       const paramKey = param.OID?.toString() || param.DisplayName;
       lookupTypeCalls[paramKey] = this.reportTrackService.reporTrackDataSourceFieldGet(field).pipe(
-        map((result) => result?.LookupType || ''),
-        catchError(() => of(''))
+        map((result) => {
+          const lookupDictionary = result?.LookupDictionary;
+          const lt = result?.LookupType || '';
+          if (lookupDictionary && lookupDictionary !== 'None') {
+            return { dictionary: this.dictionaryValueToKey.get(lookupDictionary) || lookupDictionary, lookupType: lt };
+          }
+          return { dictionary: '', lookupType: lt };
+        }),
+        catchError(() => of({ dictionary: '', lookupType: '' }))
       );
     }
 
@@ -133,8 +141,15 @@ export class ParameterProcessorService {
               return this.buildFieldConfig(param, undefined, lt);
             }
           }
+          // Single-field EqualTo params - check for dictionary FIRST, then lookup type
           if (this.isLookupCandidate(param) && lookupTypes[paramKey]) {
-            return this.buildFieldConfig(param, undefined, lookupTypes[paramKey]);
+            const { dictionary, lookupType: lt } = lookupTypes[paramKey];
+            if (dictionary) {
+              return this.buildFieldConfig(param, dictionary);
+            }
+            if (lt) {
+              return this.buildFieldConfig(param, undefined, lt);
+            }
           }
           return this.buildFieldConfig(param);
         });
@@ -190,13 +205,17 @@ export class ParameterProcessorService {
     const isDate = param.DataType === 'Date' || param.DataType === 'DateTime' || param.DataType === 'Moment';
     const isNumeric = param.DataType === 'Integer' || param.DataType === 'Numeric';
 
+    // Indicator parameters are always month-based date ranges (from indicator-criterion-modal.component.ts)
+    // They don't have DataType set but conceptually represent dates (startMonth/endMonth).
+    const isIndicator = param.ParameterType === 'Indicator';
+
     // IsEntered/IsNotEntered - No input needed
     if (operator === 'IsEntered' || operator === 'IsNotEntered') {
       return this.buildNoInputField(config, param);
     }
 
-    // Date Range (Between/NotBetween with Date/DateTime/Moment) - 2 date fields
-    if ((operator === 'Between' || operator === 'NotBetween') && isDate) {
+    // Date Range (Between/NotBetween with Date/DateTime/Moment or Indicator) - 2 date fields
+    if ((operator === 'Between' || operator === 'NotBetween') && (isDate || isIndicator)) {
       return this.buildDateRangeField(config, param);
     }
 
@@ -205,10 +224,11 @@ export class ParameterProcessorService {
       return this.buildTextRangeField(config, param);
     }
 
-    // Dictionary Lookup (DataSourceFields > 1 with resolved dictionary key — highest priority after range)
+    // Dictionary Lookup (resolved dictionary key — highest priority after range)
     // Handles: EqualTo, NotEqualTo, InList, NotInList with dictionary fields
+    // Works for both multi-field (traversal) AND single-field (e.g. "Name is EqualTo") when dict is resolved
     // NOTE: InList/NotInList with dictionary fields should use dictionary lookup even if PredicateValues is empty
-    if (param.DataSourceFields?.length > 1 && resolvedDictionary) {
+    if (resolvedDictionary) {
       return this.buildDictionaryField(config, param, resolvedDictionary);
     }
 

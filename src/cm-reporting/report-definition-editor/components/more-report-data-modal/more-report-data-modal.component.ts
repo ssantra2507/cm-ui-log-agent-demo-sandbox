@@ -61,11 +61,11 @@ export const REPORT_COMMENTS_MAX_LENGTH = 32500;
  *    trailing underscores stripped, unique as `(name, 0, "New Report")` (a fresh report, `:1411`; `ReportName.vb:337`,
  *    `:652-653`), and the over-20 Yes/No (`:379-392`). Apply only stages it; the editor's Save runs the rename.
  *    Divergence: legacy renames from the Utilities form, immediately — here it rides the editor's Save.
- *  - Title (`FriendlyName`) and Tracer: **mandatory** (`MandatoryValidator.SetMandatory(…, True)`, `:172`, `:128`),
+ *  - Title (`FriendlyName`) and Tracer: **optional** (diverges from legacy `MandatoryValidator.SetMandatory(…, True)`, `:172`, `:128`),
  *    max 80, invalid characters `~\^` (`SetInvalidCharacters`, `:169`, `:125`) — exactly the set
  *    `noInvalidCacheCharacters()` rejects — and each checked for uniqueness against other reports on change
- *    (`IsTitleUnique` / `IsTracerUnique`, `tbFriendlyName_Validating` / `tbTracer_Validating`). The React
- *    prototype renders both as optional; legacy wins (a `validation` divergence row).
+ *    (`IsTitleUnique` / `IsTracerUnique`, `tbFriendlyName_Validating` / `tbTracer_Validating`). Matches the React
+ *    prototype behavior (validation divergence resolved in favor of optional fields).
  *  - Comments: `WordProcessTextBoxNew`, max 32500, with a HARD-CODED secure-comment id
  *    `SecureCommentFieldName = "ReporTrackReport.Comments"` (`:151`) — the host fetches the flag for that id.
  *  - OK does not persist: legacy writes the values back onto the parent form's object and calls
@@ -146,12 +146,10 @@ export class MoreReportDataModalComponent implements OnInit, OnDestroy {
       this.cv.noInvalidCacheCharacters(),
     ]);
     FriendlyName.setValidators([
-      Validators.required,
       Validators.maxLength(TITLE_TRACER_MAX_LENGTH),
       this.cv.noInvalidCacheCharacters(),
     ]);
     Tracer.setValidators([
-      Validators.required,
       Validators.maxLength(TITLE_TRACER_MAX_LENGTH),
       this.cv.noInvalidCacheCharacters(),
     ]);

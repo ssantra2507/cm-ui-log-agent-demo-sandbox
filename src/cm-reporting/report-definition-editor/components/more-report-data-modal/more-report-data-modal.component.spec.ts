@@ -100,20 +100,25 @@ describe('MoreReportDataModalComponent (legacy TracerAndComments.vb, "More Repor
     expect(component.nameUniqueError()).toBe('');
   });
 
-  it('fieldError shows a live uniqueness error immediately, and a required error only after Apply', () => {
+  it('fieldError shows a live uniqueness error immediately for FriendlyName (Title is optional, no required error)', () => {
+    // Title (FriendlyName) and Tracer are OPTIONAL fields - no required validator (per user requirement).
+    // Only uniqueness errors appear.
     component.form.controls.FriendlyName.setValue('');
     expect(component.fieldError('FriendlyName')).toBe('');
     component.submitted.set(true);
-    expect(component.fieldError('FriendlyName')).not.toBe('');
+    // No required error for optional field even after submit
+    expect(component.fieldError('FriendlyName')).toBe('');
+    // Uniqueness error still shows immediately
     component.titleUniqueError.set('Title is already defined. Enter another value.');
     expect(component.fieldError('FriendlyName')).toBe('Title is already defined. Enter another value.');
   });
 
-  it('apply blocks on form-level validation (e.g. a blank mandatory field) before any uniqueness check', () => {
-    component.form.controls.Tracer.setValue('');
+  it('apply blocks on form-level validation (e.g. a blank Name field) before any uniqueness check', () => {
+    // Name is the only required field; Title (FriendlyName) and Tracer are optional (per user requirement).
+    component.form.controls.Name.setValue('');
     component.apply();
     expect(component.form.invalid).toBeTrue();
-    expect(editorService.isTracerUnique).not.toHaveBeenCalled();
+    expect(editorService.isNameUnique).not.toHaveBeenCalled();
   });
 
   it('apply only checks uniqueness for Name/Title/Tracer that actually changed', () => {

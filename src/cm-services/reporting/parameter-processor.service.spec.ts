@@ -1868,13 +1868,11 @@ describe('ParameterProcessorService', () => {
     });
   });
 
-  // There is no dedicated buildIndicatorMonthRangeField — isIndicatorParam is never checked in
-  // applyFieldType, so an Indicator param with Operator Between/NotBetween falls through to the
-  // generic buildTextRangeField (DataType isn't Date/DateTime/Moment here, so the Date Range
-  // branch never matches either). buildTextRangeField returns a brand-new fieldGroup-shaped
-  // object — `{ className, fieldGroup: [groupLabel, start, end], fieldGroupClassName }` — in
-  // place of `config`, so there is no top-level `.data` at all (hence no `.data.rangeConfig`).
-  describe('buildIndicatorMonthRangeField (via processParameters) — actually buildTextRangeField fallback', () => {
+  // Indicator parameters are always month-based date ranges (from indicator-criterion-modal).
+  // applyFieldType now checks ParameterType === 'Indicator' and routes Between/NotBetween to
+  // buildDateRangeField, which produces calendar date pickers (cm-formly-date). This matches
+  // legacy MIDAS+ behavior where indicator month params use date pickers in the compile dialog.
+  describe('buildIndicatorMonthRangeField (via processParameters) — uses buildDateRangeField', () => {
     it('does not set a top-level data.rangeConfig — the whole config is replaced by the fieldGroup shape', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
@@ -1930,24 +1928,24 @@ describe('ParameterProcessorService', () => {
       expect(fieldGroup[2].key).toBe('IndRange_end');
     });
 
-    it('should set type to "cm-formly-text" (not a date field) on both range sub-fields', () => {
+    it('should set type to "cm-formly-date" (date field) on both range sub-fields', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       const fieldGroup: any[] = (result[0] as any).fieldGroup;
-      expect(fieldGroup[1].type).toBe('cm-formly-text');
-      expect(fieldGroup[2].type).toBe('cm-formly-text');
+      expect(fieldGroup[1].type).toBe('cm-formly-date');
+      expect(fieldGroup[2].type).toBe('cm-formly-date');
     });
 
-    it('should set className to "col-md-6" (no date-required) on both range sub-fields', () => {
+    it('should set className to "col-md-6 date-required" on both range sub-fields', () => {
       const params: ReporTrackReportParameter[] = [
         { OID: 500, DisplayName: 'Ind', ParameterType: 'Indicator', Operator: 'Between', Mandatory: false, PromptForValues: true },
       ];
       const result = resolveSync(service.processParameters(params));
       const fieldGroup: any[] = (result[0] as any).fieldGroup;
-      expect(fieldGroup[1].className).toBe('col-md-6');
-      expect(fieldGroup[2].className).toBe('col-md-6');
+      expect(fieldGroup[1].className).toBe('col-md-6 date-required');
+      expect(fieldGroup[2].className).toBe('col-md-6 date-required');
     });
 
     it('does not set a dpConfig on either field — that only exists on an actual date-range field', () => {

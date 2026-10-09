@@ -20,6 +20,12 @@ import { AccessLogService, AuthenticationService, CoreService, LockingService, O
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { ReporTrackDataSource } from 'projects/cm-midas-api/model/reporTrackDataSource';
 import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrackReportParameter';
+import { Component } from '@angular/core';
+import { ScheduleReportComponent } from '../indicator-landing/schedule-report/schedule-report.component';
+
+/** Stub for ScheduleReportComponent to avoid its deep ScheduleReportingService/ScheduledReportService/CoreService chain. */
+@Component({ selector: 'cm-app-schedule-report', template: '', standalone: true })
+class ScheduleReportStubComponent {}
 import { ParameterType } from './services/record-selection-data';
 import { ReportDefinitionEditorService } from './services/report-definition-editor.service';
 import { ReportDefinitionEditorComponent } from './report-definition-editor.component';
@@ -76,7 +82,8 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
   });
 
   beforeEach(async () => {
-    mockParamMap = { get: () => null }; // no FunctionCode / name -> RPTRK + "Create new definition"
+    // no FunctionCode -> RPTRK; "name" is a draft marker (as if already redirected) -> "Create new definition"
+    mockParamMap = { get: (key: string) => (key === 'name' ? 'draft-test-fixture' : null) };
 
     authenticationService = jasmine.createSpyObj(
       'AuthenticationService',
@@ -219,7 +226,16 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         { provide: ChangeDetectorRef, useValue: { detectChanges: jasmine.createSpy(), markForCheck: jasmine.createSpy() } },
         { provide: ElementRef, useValue: new ElementRef(null) },
       ],
-    }).compileComponents();
+    })
+      // ScheduleReportComponent has deep dependencies (ScheduledReportService → CommonPropertiesService → CoreService
+      // from midas-api), which we don't need to construct for the pill-restore tests. Replacing the host's
+      // ScheduleReportComponent import with an empty stub prevents those services from being instantiated when
+      // activePanel = 'schedule' is restored.
+      .overrideComponent(ReportDefinitionEditorComponent, {
+        remove: { imports: [ScheduleReportComponent] },
+        add: { imports: [ScheduleReportStubComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ReportDefinitionEditorComponent);
     component = fixture.componentInstance;
@@ -314,6 +330,12 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       component.closePanel();
       expect(component.activePanel()).toBeNull();
       expect(component.scheduleDefinition()).toBeNull();
+    });
+
+    it('getDataToStore captures whichever rail panel is open, so a pill reopen can restore it', () => {
+      expect(component['getDataToStore']().activePanel).toBeNull();
+      component.togglePanel('recordSelection');
+      expect(component['getDataToStore']().activePanel).toBe('recordSelection');
     });
   });
 
@@ -1342,7 +1364,10 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     params: Record<string, string>,
     options: { stored?: unknown; secure$?: unknown } = {}
   ): void => {
-    mockParamMap.get = (key: string) => params[key] ?? null;
+    // Defaults to a draft marker (as if already redirected) so callers that don't care about the route name
+    // don't trip the "fresh New Report" redirect branch; pass an explicit `name` to override.
+    const resolvedParams = { name: 'draft-test-fixture', ...params };
+    mockParamMap.get = (key: string) => resolvedParams[key] ?? null;
     fixture = TestBed.createComponent(ReportDefinitionEditorComponent);
     component = fixture.componentInstance;
     spyOn(component, 'getOrInitializePill').and.returnValue(!!options.stored);
@@ -1440,6 +1465,63 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       component.ngOnDestroy();
       expect(release).toHaveBeenCalledWith(false);
       expect(baseDestroy).toHaveBeenCalled();
+    });
+
+    it('redirects a truly fresh New Report entry (no draft marker) to a unique draft URL instead of initializing', () => {
+      const router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+      router.navigate.calls.reset();
+      openItemsService.registerItem.calls.reset();
+      mockParamMap.get = () => null;
+      fixture = TestBed.createComponent(ReportDefinitionEditorComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      expect(router.navigate).toHaveBeenCalledTimes(1);
+      const [commands, extras] = router.navigate.calls.mostRecent().args;
+      expect(commands[0]).toBe('/reporting/report-definition-editor');
+      expect(commands[1]).toBe('RPTRK');
+      expect(commands[2]).toMatch(/^draft-/);
+      expect(extras).toEqual({ replaceUrl: true });
+      // Never reaches pill registration / secure-comment fetch for a redirect that hasn't landed yet.
+      expect(openItemsService.registerItem).not.toHaveBeenCalled();
+    });
+
+    it('restores an open rail panel (dataSources) on reopen, replaying the same open path as a click', () => {
+      recreate(
+        { name: 'R' },
+        {
+          stored: {
+            report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+            confirmed: true,
+            formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+            activePanel: 'dataSources',
+          },
+        }
+      );
+      expect(component.activePanel()).toBe('dataSources');
+    });
+
+    it('restores an open Schedule panel by setting activePanel to schedule and claiming the sidebar rail', () => {
+      // The restoration logic sets panel state directly (without calling openSchedule method) to avoid
+      // flicker during pill switches. It takes a snapshot via scheduleDefinition and claims the rail
+      // via sidebarCommentService.setScheduleSidebarStatus(true).
+      recreate(
+        { name: 'R' },
+        {
+          stored: {
+            report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+            confirmed: true,
+            formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+            activePanel: 'schedule',
+          },
+        }
+      );
+      expect(component.activePanel()).toBe('schedule');
+    });
+
+    it('leaves the rail closed on reopen when no panel was stored', () => {
+      recreate({}, { stored: { report: { Name: 'R' }, confirmed: false } });
+      expect(component.activePanel()).toBeNull();
     });
   });
 
