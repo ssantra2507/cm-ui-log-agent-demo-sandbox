@@ -66,6 +66,12 @@ export class FormPreviewModalComponent {
    * the trial `Save` stays enabled over a read-only definition, since neither persists anything.
    */
   public allowTrialSave = true;
+  /**
+   * initialState: whether the host is the Remote Data Entry designer, which only changes the header's
+   * back label. Passed by the host rather than read off the renderer's `formTypeChange`, so the label is
+   * right from the first paint instead of flipping once `UserForm_Get` lands.
+   */
+  public isRDE = false;
 
   /** Whether the previewed definition is a Focus - the only type with a `Completed` toggle. */
   public isFocusForm = false;
@@ -105,10 +111,11 @@ export class FormPreviewModalComponent {
    * The design's header is a *back affordance*, not a record label - "Back to Focus Study Form" next to
    * the arrow (Figma node 17639:126851). The definition's own name is not repeated here: the renderer
    * already shows it in the study title / `Date` / `Focus ID` strip at the top of the body band, which
-   * is why `studyName` no longer feeds this getter.
+   * is why `studyName` no longer feeds this getter. An RDE definition reads "Back to Remote Data Entry
+   * Form" instead.
    */
   public get headerText(): string {
-    return 'Back to Focus Study Form';
+    return this.isRDE ? 'Back to Remote Data Entry Form' : 'Back to Focus Study Form';
   }
 
   /**

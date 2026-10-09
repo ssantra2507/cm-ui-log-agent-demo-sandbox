@@ -39,6 +39,7 @@ import {
   MemberOfTypes,
   RDEFormTypeWithMandatory,
   ResponseTypeLayoutDefaults,
+  validationMessage,
 } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -795,6 +796,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           );
           const rows = (lookup?.Criteria ?? []).filter((row) => required.has(row?.LocationToStore));
           this.rdeRequiredPreloaded = true;
+          // AB#1773998: a type with no required DB fields has nothing to pre-load, so ask the user to pick
+          // database fields (legacy message). The emit records the pre-load so a pill restore doesn't repeat it.
+          if (!required.size) {
+            this.formDefinitionService
+              .userResponseModal(validationMessage.RDE_Select_Database_Fields, false)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe();
+            this.databaseRowsAdded.emit({ preloaded: true });
+            return;
+          }
           this.addDatabaseRows(rows, true);
         },
         error: () => this.toastService.genericToast('Required database fields could not be loaded.', '', 'error'),

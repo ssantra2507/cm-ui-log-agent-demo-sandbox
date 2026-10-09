@@ -1873,6 +1873,7 @@ export class FormDefinitionComponent
         studyName: this.displayName,
         blockRules: this.previewBlockRules,
         allowTrialSave: !this.isInquiryMode,
+        isRDE: this.isRDE,
       },
       'form-preview-modal'
     );
