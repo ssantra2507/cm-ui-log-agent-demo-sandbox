@@ -535,11 +535,12 @@ describe('DictionaryService', () => {
       expect(result[0].ButtonText).toBe('Quality Event');
     });
 
-    it('should skip label rename for RDE function codes', () => {
+    it('should skip the " Entry" strip for RDE function codes (they have no "Entry" suffix)', () => {
       const originalLabel = 'RDE Definition Risk';
       const data = [{ FunctionCode: 'RDEDR', ButtonText: originalLabel }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
-      expect(result[0].ButtonText).toBe(originalLabel);
+      // AB#1773998: RDEDR is per-type, so it gets the combined caption
+      expect(result[0].ButtonText).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
     });
 
     it('should call getFocusText for focus edit function (non-Code path)', () => {
@@ -744,17 +745,108 @@ describe('DictionaryService', () => {
       expect(result[0].ButtonText).toBe('Remote Data Entry Definition');
     });
 
-    it('should caption RDED as "Remote Data Entry Definition" (Code/dictionary path)', () => {
+    it('should caption RDED with the combined text when it is the only/first RDE function (Code/dictionary path)', () => {
       const data = [{ Code: MidasFunctions.RDED, Name: 'RDE Definition' }];
       const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
       expect(result.length).toBe(1);
-      expect(result[0].Name).toBe('Remote Data Entry Definition');
+      // AB#1773998: RDED is an RDE Definition function, so on Code path it gets the combined caption too
+      expect(result[0].Name).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
     });
 
-    it('should NOT apply the RDED caption to other RDE function codes', () => {
+    it('should apply the combined caption to per-type RDE favorites on FunctionCode path', () => {
       const data = [{ FunctionCode: 'RDEDR', ButtonText: 'RDE Definition Risk' }];
       const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
-      expect(result[0].ButtonText).toBe('RDE Definition Risk');
+      // AB#1773998: RDEDR is a per-type saved favorite, so it gets the combined caption
+      expect(result[0].ButtonText).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+    });
+
+    // ── AB#1773998: RDE Definition favorite consolidation ─────────────────────
+
+    it('should keep only the first RDE Definition row and caption it with the combined text (Code path)', () => {
+      const data = [
+        { Code: MidasFunctions.RDEDR, Name: 'Risk RDE' },
+        { Code: MidasFunctions.RDEDP, Name: 'Pat Rel RDE' },
+        { Code: MidasFunctions.RDEEHE, Name: 'Employee Health RDE' },
+        { Code: MidasFunctions.URE, Name: 'Concurrent Review' },
+      ];
+      const result = service.updateFavoriteList(data, 'Code', 'Name') as any[];
+      expect(result.length).toBe(2);
+      expect(result[0].Code).toBe(MidasFunctions.RDEDR);
+      expect(result[0].Name).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+      expect(result.some((i: any) => i.Code === MidasFunctions.RDEDP)).toBeFalse();
+      expect(result.some((i: any) => i.Code === MidasFunctions.RDEEHE)).toBeFalse();
+      expect(result.some((i: any) => i.Code === MidasFunctions.URE)).toBeTrue();
+    });
+
+    it('should caption saved RDEEHE favorite with the combined text (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.RDEEHE, ButtonText: 'Employee Health Remote Data Entry Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.RDEEHE);
+      expect(result[0].ButtonText).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+    });
+
+    it('should caption saved RDEDR favorite with the combined text (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.RDEDR, ButtonText: 'Risk Remote Data Entry Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.RDEDR);
+      expect(result[0].ButtonText).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+    });
+
+    it('should caption saved RDEDP favorite with the combined text (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.RDEDP, ButtonText: 'Pat Rel Remote Data Entry Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result.length).toBe(1);
+      expect(result[0].FunctionCode).toBe(MidasFunctions.RDEDP);
+      expect(result[0].ButtonText).toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+    });
+
+    it('should NOT caption RDED (combined listing create) with the per-type combined text (FunctionCode path)', () => {
+      const data = [{ FunctionCode: MidasFunctions.RDED, ButtonText: 'Remote Data Entry Definition' }];
+      const result = service.updateFavoriteList(data, 'FunctionCode', 'ButtonText') as any[];
+      expect(result[0].ButtonText).toBe('Remote Data Entry Definition');
+      expect(result[0].ButtonText).not.toBe(DictionaryService.RDE_DEFINITION_FAVORITE_TEXT);
+    });
+  });
+
+  // ─── isRdeDefinitionFunction ────────────────────────────────────────────────
+
+  describe('isRdeDefinitionFunction', () => {
+    it('should return true for RDED', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.RDED)).toBeTrue();
+    });
+
+    it('should return true for RDEDR', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.RDEDR)).toBeTrue();
+    });
+
+    it('should return true for RDEDP', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.RDEDP)).toBeTrue();
+    });
+
+    it('should return true for RDEEHE', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.RDEEHE)).toBeTrue();
+    });
+
+    it('should return false for RDEP (RDE - Patient)', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.RDEP)).toBeFalse();
+    });
+
+    it('should return false for FD (Focus Definition)', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.FD)).toBeFalse();
+    });
+
+    it('should return false for URE (Concurrent Review)', () => {
+      expect(service.isRdeDefinitionFunction(MidasFunctions.URE)).toBeFalse();
+    });
+
+    it('should return false for empty string', () => {
+      expect(service.isRdeDefinitionFunction('')).toBeFalse();
+    });
+
+    it('should return false for null', () => {
+      expect(service.isRdeDefinitionFunction(null as any)).toBeFalse();
     });
   });
 });

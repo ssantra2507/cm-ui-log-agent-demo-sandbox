@@ -262,6 +262,23 @@ export class DictionaryService {
     return data?.filter((item) => {
       // Check if function is supported
       if (this.authenticationService.isFunctionSupported(item[code])) {
+        // AB#1773998: the per-type RDE Definition functions are one combined function in Angular, so a
+        // lookup keeps only the first per-type row, captioned with all three legacy types.
+        if (code === 'Code' && this.isRdeDefinitionFunction(item[code])) {
+          if (data.find((i) => this.isRdeDefinitionFunction(i?.[code])) !== item) {
+            return false;
+          }
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+          return true;
+        }
+        // The server returns a saved per-type RDE favorite with its own caption; show the combined one.
+        if (
+          code === 'FunctionCode' &&
+          item[code] !== MidasFunctions.RDED &&
+          this.isRdeDefinitionFunction(item[code])
+        ) {
+          item[label] = DictionaryService.RDE_DEFINITION_FAVORITE_TEXT;
+        }
         // If this method was invoked from a Dictionary Lookup, do not update Focus items
         if (code === 'Code' && this.favoriteService.isFocusFunction(item[code])) {
           return true;
@@ -371,5 +388,16 @@ export class DictionaryService {
         return false;
       }
     });
+  }
+
+  /** Favorites caption for the per-type RDE Definition functions, which Angular merges into one (AB#1773998). */
+  public static readonly RDE_DEFINITION_FAVORITE_TEXT =
+    'Remote Data Entry Definition - Risk/Patient Relations/Employee Health';
+
+  /** True for the combined RDE Definition (`RDED`) and its per-type functions (Risk, Pat Rel, Employee Health). */
+  public isRdeDefinitionFunction(functionCode: string): boolean {
+    return [MidasFunctions.RDED, MidasFunctions.RDEDR, MidasFunctions.RDEDP, MidasFunctions.RDEEHE].includes(
+      functionCode as MidasFunctions
+    );
   }
 }
