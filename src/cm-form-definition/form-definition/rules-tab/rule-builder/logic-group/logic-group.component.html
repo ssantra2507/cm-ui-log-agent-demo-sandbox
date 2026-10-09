@@ -93,7 +93,7 @@
                   #condMenu
                   aria-label="Condition actions"
                   [attr.data-testid]="testIds.conditionActions + '-' + $index"
-                  [items]="conditionMenuItems(conditionsOf(node)?.length > 1 || depth > 0, canDuplicate(child))"
+                  [items]="conditionMenuItems(true, canDuplicate(child))"
                   directional-hint="bottom-end"
                   [target]="condMenuBtn"
                   (selected)="onConditionMenu(node, $index, $event.detail)"
@@ -117,14 +117,6 @@
           icon="si-plus"
           [attr.data-testid]="testIds.addConditionBtn"
           (click)="addCondition(node)"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          size="sm"
-          type="button"
-          text="Add group"
-          icon="si-plus"
-          [attr.data-testid]="testIds.addGroupBtn"
-          (click)="addGroup(node)"
         ></sympl-secondary-button>
       </div>
     }
