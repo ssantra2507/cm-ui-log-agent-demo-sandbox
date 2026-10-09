@@ -471,12 +471,14 @@ export class InterfaceStatusComponent
         [CONTROLS.hl7Segment]: new UntypedFormControl(''),
         [CONTROLS.startDate]: new UntypedFormControl(this.getTodayFormatted(), [
           this.customValidators.dateSyntaxValidator('Start Date'),
-          // Legacy: "Start Date may not be in the future" (datStart_Validating).
+          // Legacy rule (datStart_Validating); AB#1770673 corrected the surfaced wording to the
+          // repo-wide "Cannot be in the Future" convention — see errorText().
           this.customValidators.noFutureDateValidator(),
         ]),
         [CONTROLS.endDate]: new UntypedFormControl(this.getTodayFormatted(), [
           this.customValidators.dateSyntaxValidator('End Date'),
-          // Legacy: "End Date may not be in the future" (datEnd_Validating).
+          // Legacy rule (datEnd_Validating); AB#1770673 corrected the surfaced wording to the
+          // repo-wide "Cannot be in the Future" convention — see errorText().
           this.customValidators.noFutureDateValidator(),
         ]),
         // NOTE: problemsOnly and rejectedOnly removed — see CONTROLS comment above
@@ -1208,10 +1210,9 @@ export class InterfaceStatusComponent
       return 'Enter a valid date.';
     }
     if (control.errors.futureDate) {
-      // Legacy's own wording, per field (datStart_Validating / datEnd_Validating).
-      return controlName === CONTROLS.startDate
-        ? 'Start Date may not be in the future'
-        : 'End Date may not be in the future';
+      // AB#1770673: matches the repo-wide futureDate wording (`Utilities.validationError`,
+      // `cm-core/classes/utilities.ts:301`), not legacy's own "Start/End Date may not be in the future".
+      return 'Cannot be in the Future';
     }
     return '';
   }
