@@ -891,16 +891,21 @@ export class UserDefinitionComponent
     // (UserDefinition.vb:3189, `MidasObj.Server.DashboardBuildLU`), right before the Dashboard Access
     // grid's dependent-field lookup can be used. The port had dropped this call entirely, relying solely
     // on the app-startup-cached list above — a dashboard the server-side lookup never saw (e.g. one
-    // created since app startup) could then fail to round-trip through the grid. Fire-and-forget: a
-    // failure here must not block the form from loading, same as the other lookups' catchError.
-    const dashboardLookupRebuilt$ = this.dashboardService.buildDashboardLookup().pipe(catchError(() => of(false)));
+    // created since app startup) could then fail to round-trip through the grid.
+    //
+    // Fired independently, NOT as a forkJoin member: forkJoin only completes once every member has
+    // emitted, so folding this in (even behind catchError) would make a slow DashboardBuildLU endpoint
+    // delay the critical-path form load it has nothing to do with — the opposite of "fire-and-forget".
+    this.subSink.sink = this.dashboardService
+      .buildDashboardLookup()
+      .pipe(catchError(() => of(false)))
+      .subscribe();
 
     // CRITICAL PATH: Only load what's needed for User/Users tab (tab 1)
     this.subSink.sink = forkJoin({
       // For User context, load Roles; for Role context, load Users (same lookup, different filter)
       rolesOrUsers: lookup(isRole ? UserDefinitionLookup.Users : UserDefinitionLookup.Roles),
       dashboards: dashboards$,
-      dashboardLookupRebuilt: dashboardLookupRebuilt$,
     }).subscribe({
       next: (data) => {
         // Context-aware: rolesOrUsers is Roles for User context, Users for Role context
