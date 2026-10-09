@@ -1,17 +1,81 @@
-<!--
-  selectionMode stays "checkbox" even in read-only mode: PrimeNG's own input is not nullable, so the
-  disabled path is enforced twice instead — every node is built with `selectable: !disabled`, and
-  `onSelectionChange` returns early. Relying on CSS alone would leave the boxes clickable, which is one
-  of the three independent inquiry-mode gaps CF-014 describes.
--->
-<p-tree
-  [value]="nodes()"
-  class="security-tree color-table"
-  selectionMode="checkbox"
-  [selection]="selection()"
-  [propagateSelectionDown]="true"
-  [propagateSelectionUp]="true"
-  emptyMessage="No securities to display."
-  (selectionChange)="onSelectionChange($event)"
-  [attr.data-testid]="testId || null"
-></p-tree>
+<div class="tree-column">
+  <!--
+    selectionMode stays "checkbox" even in read-only mode: PrimeNG's own input is not nullable, so the
+    disabled path is enforced twice instead — every node is built with `selectable: !disabled`, and
+    `onSelectionChange` returns early. Relying on CSS alone would leave the boxes clickable, which is one
+    of the three independent inquiry-mode gaps CF-014 describes.
+
+    Custom template: The label has a click handler that ONLY sets focus (does not toggle checkbox).
+    The checkbox itself still works normally via selectionChange.
+  -->
+  <p-tree
+    [value]="nodes()"
+    class="security-tree color-table"
+    selectionMode="checkbox"
+    [selection]="selection()"
+    [propagateSelectionDown]="true"
+    [propagateSelectionUp]="true"
+    emptyMessage="No securities to display."
+    (selectionChange)="onSelectionChange($event)"
+    [attr.data-testid]="testId || null"
+  >
+    <ng-template pTemplate="default" let-node>
+      <span
+        class="node-label-wrapper"
+        [class.node-label-focused]="isNodeFocused(node)"
+        (click)="onNodeLabelClick($event, node)"
+        (dblclick)="onNodeLabelDblClick($event, node)"
+      >
+        {{ node.label }}
+      </span>
+    </ng-template>
+  </p-tree>
+</div>
+
+@if (showSubLevelSecurity) {
+  <div class="sublevel-column">
+    @if (showSubLevelPanel()) {
+      <div class="sublevel-panel" [attr.data-testid]="testId ? testId + '-sublevel' : null">
+        <div class="sublevel-title">Sub-level Security</div>
+        <div class="sublevel-options">
+          <div class="sublevel-option">
+            <input
+              type="radio"
+              id="sublevel-full"
+              name="sublevel"
+              value="0"
+              [checked]="subLevelValue() === '0'"
+              (change)="onSubLevelChange('0')"
+              [disabled]="disabled"
+            />
+            <label for="sublevel-full">Full Access</label>
+          </div>
+          <div class="sublevel-option">
+            <input
+              type="radio"
+              id="sublevel-episode"
+              name="sublevel"
+              value="1"
+              [checked]="subLevelValue() === '1'"
+              (change)="onSubLevelChange('1')"
+              [disabled]="disabled"
+            />
+            <label for="sublevel-episode">Episode Display, No Data Access</label>
+          </div>
+          <div class="sublevel-option">
+            <input
+              type="radio"
+              id="sublevel-blocked"
+              name="sublevel"
+              value="2"
+              [checked]="subLevelValue() === '2'"
+              (change)="onSubLevelChange('2')"
+              [disabled]="disabled"
+            />
+            <label for="sublevel-blocked">Episode Display Blocked, No Data Access</label>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+}

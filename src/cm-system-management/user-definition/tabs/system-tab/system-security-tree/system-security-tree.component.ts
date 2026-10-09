@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   Input,
@@ -9,6 +10,7 @@ import {
   Output,
   signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { TreeNode } from 'primeng/api';
 import { TreeModule } from 'primeng/tree';
 import { UserDefnSystemSecurity, UserDefnTreeNodeDefinition } from 'src/cm-model/user-definition';
@@ -44,11 +46,15 @@ export const SYSTEM_MANAGER_SECURITY_OID = 1;
  * all of its children are must not add a security of its own. {@link selectedSecurityOIDsChange}
  * therefore emits the checked nodes that carry a real security OID, which is exactly what the save writes.
  *
- * ### Two things it deliberately does not do
- * - It does not render the **Sub-level Security** radio group. Legacy's group is `Visible = False` by
- *   default and applies only to functions that opt in (UserDefinition.vb:1910-1942); each security's
- *   existing `SubLevelSecurity` string is carried through untouched by {@link subLevelSecurityByOID} so
- *   a web save cannot reset a value configured in the legacy client.
+ * ### Sub-level Security
+ * The **Sub-level Security** radio group is rendered in a panel to the right of the tree when enabled
+ * (`showSubLevelSecurity` Input = true). Legacy's group is `Visible = False` by default and applies only
+ * to specific securities (UserDefinition.vb:1910-1942). The panel shows when: a node with SubLevelSecurity
+ * is both focused and checked, its parent does not have SubLevelSecurity, and if it has children, at least
+ * one child with SubLevelSecurity is checked. The three options are: "0" = Full Access, "1" = Episode Display
+ * No Data Access, "2" = Episode Display Blocked. Only the System tab uses this; Worklist tabs do not.
+ *
+ * ### What it deliberately does not do
  * - It does not own the "System Manager" checkbox. That lives on the System tab beside the tree. On the
  *   **save** side legacy treats it as a *replacement* for the tree's contents rather than a node in it:
  *   when it is checked the payload is the single OID-1 security and nothing else. On the **display** side
@@ -62,7 +68,7 @@ export const SYSTEM_MANAGER_SECURITY_OID = 1;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './system-security-tree.component.html',
   styleUrls: ['./system-security-tree.component.scss'],
-  imports: [CommonModule, TreeModule],
+  imports: [CommonModule, FormsModule, TreeModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SystemSecurityTreeComponent implements OnChanges {
@@ -74,6 +80,12 @@ export class SystemSecurityTreeComponent implements OnChanges {
 
   /** The securities currently granted, by OID. */
   @Input() selectedSecurityOIDs: number[] = [];
+
+  /**
+   * The user's actual SystemSecurity array with their specific SubLevelSecurity values.
+   * This overrides the reference data's "Y" values when building subLevelSecurityByOID.
+   */
+  @Input() userSystemSecurities: UserDefnSystemSecurity[] = [];
 
   /**
    * Read-only mode. `p-tree`'s own `selectionMode` is switched off rather than relying on a CSS
@@ -90,6 +102,12 @@ export class SystemSecurityTreeComponent implements OnChanges {
    */
   @Input() excludedNamePrefixes: string[] = [];
 
+  /**
+   * Whether to show the sub-level security panel. Only the System tab has sub-level security;
+   * Worklist tabs do not. Defaults to false.
+   */
+  @Input() showSubLevelSecurity = false;
+
   @Input() testId = '';
 
   /** The checked securities' OIDs, leaf grants only. */
@@ -105,6 +123,13 @@ export class SystemSecurityTreeComponent implements OnChanges {
 
   protected readonly nodes = signal<TreeNode[]>([]);
   protected readonly selection = signal<TreeNode[]>([]);
+
+  /**
+   * The OID of the currently focused/selected security (clicked label or checkbox, not necessarily checked).
+   * Used to show the sub-level security panel. Storing OID instead of TreeNode reference because the tree
+   * rebuilds on every ngOnChanges, creating new TreeNode objects that would make a node reference stale.
+   */
+  protected readonly focusedSecurityOID = signal<number | null>(null);
 
   /**
    * Each security's `SubLevelSecurity` as loaded, so the save can write back the value the record
@@ -171,6 +196,191 @@ export class SystemSecurityTreeComponent implements OnChanges {
   }
 
   /**
+   * Whether to show the sub-level security panel. Shows when:
+   * - showSubLevelSecurity Input is true (System tab only, not Worklist)
+   * - A security is focused (selected by clicking its label or checkbox)
+   * - The focused security is checked
+   * - The focused security has a SubLevelSecurity field (not empty)
+   * - The parent does not have its own SubLevelSecurity (legacy rule)
+   * - If has children, at least one child with SubLevelSecurity is checked
+   */
+  protected readonly showSubLevelPanel = computed(() => {
+    // Only System tab has sub-level security, not Worklist
+    if (!this.showSubLevelSecurity) {
+      return false;
+    }
+
+    const oid = this.focusedSecurityOID();
+    if (!oid || this.disabled) {
+      return false;
+    }
+
+    // Must be checked
+    const isChecked = this.selectedSecurityOIDs.includes(oid);
+    if (!isChecked) {
+      return false;
+    }
+
+    // Must have SubLevelSecurity defined
+    const security = this.subLevelSecurityByOID.get(oid);
+    if (!security || !security.SubLevelSecurity) {
+      return false;
+    }
+
+    const subLevel = security.SubLevelSecurity;
+    if (!['Y', '0', '1', '2'].includes(subLevel)) {
+      return false;
+    }
+
+    // Parent check: find a node with this OID and check its parent
+    // (A security can have multiple nodes, we just need to check one)
+    const nodes = this.nodesByOID.get(oid);
+    if (nodes && nodes.length > 0) {
+      const node = nodes[0];
+      if (node.parent) {
+        const parentSecurity = this.getSecurityForNode(node.parent);
+        if (parentSecurity?.SubLevelSecurity && ['Y', '0', '1', '2'].includes(parentSecurity.SubLevelSecurity)) {
+          return false;
+        }
+      }
+
+      // If has children, at least one child with SubLevelSecurity must be checked
+      if (node.children && node.children.length > 0) {
+        const hasCheckedChildWithSubLevel = node.children.some((child) => {
+          const childSecurity = this.getSecurityForNode(child);
+          const childOID = typeof child.data === 'number' ? child.data : null;
+          const childIsChecked = childOID ? this.selectedSecurityOIDs.includes(childOID) : false;
+          return childIsChecked && childSecurity && childSecurity.SubLevelSecurity && ['Y', '0', '1', '2'].includes(childSecurity.SubLevelSecurity);
+        });
+        if (!hasCheckedChildWithSubLevel) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  });
+
+  /**
+   * The current sub-level security value for the focused security.
+   * Values: "0" = Full Access, "1" = Episode Display, "2" = Episode Display Blocked
+   * "Y" is treated as "0" (defaults to Full Access).
+   */
+  protected readonly subLevelValue = computed(() => {
+    const oid = this.focusedSecurityOID();
+    if (!oid) {
+      return '0';
+    }
+    const security = this.subLevelSecurityByOID.get(oid);
+    if (!security || !security.SubLevelSecurity) {
+      return '0';
+    }
+    // "Y" means not yet set, defaults to "0" (Full Access)
+    return security.SubLevelSecurity === 'Y' ? '0' : security.SubLevelSecurity;
+  });
+
+  /**
+   * Get the UserDefnSystemSecurity for a tree node.
+   */
+  private getSecurityForNode(node: TreeNode): UserDefnSystemSecurity | undefined {
+    if (!node || typeof node.data !== 'number' || node.data <= 0) {
+      return undefined;
+    }
+    return this.subLevelSecurityByOID.get(node.data);
+  }
+
+  /**
+   * Handle clicking on a node's label - selects (focuses) the security WITHOUT checking it.
+   * This is separate from checkbox clicks which check/uncheck the node.
+   * stopPropagation prevents the click from bubbling to PrimeNG's checkbox toggle logic.
+   */
+  protected onNodeLabelClick(event: MouseEvent, node: TreeNode): void {
+    event.stopPropagation();
+    event.preventDefault();
+    if (typeof node.data === 'number' && node.data > 0) {
+      this.focusedSecurityOID.set(node.data);
+    }
+  }
+
+  /**
+   * Handle double-clicking on a node's label - toggles expand/collapse (same as clicking the chevron).
+   */
+  protected onNodeLabelDblClick(event: MouseEvent, node: TreeNode): void {
+    event.stopPropagation();
+    event.preventDefault();
+
+    // Only expand/collapse if node has children
+    if (node.children && node.children.length > 0) {
+      node.expanded = !node.expanded;
+    }
+  }
+
+  /**
+   * Check if a node represents the currently focused security (for visual highlighting).
+   */
+  protected isNodeFocused(node: TreeNode): boolean {
+    const oid = this.focusedSecurityOID();
+    return oid !== null && typeof node.data === 'number' && node.data === oid;
+  }
+
+  /**
+   * Handle sub-level radio button change. Updates the SubLevelSecurity field for the focused security
+   * and propagates to any duplicate instances and children.
+   */
+  protected onSubLevelChange(value: '0' | '1' | '2'): void {
+    const oid = this.focusedSecurityOID();
+    if (!oid) {
+      return;
+    }
+
+    const security = this.subLevelSecurityByOID.get(oid);
+    if (!security) {
+      return;
+    }
+
+    // Update the security's SubLevelSecurity field
+    security.SubLevelSecurity = value;
+
+    // Update all duplicate instances of this security OID
+    const duplicates = this.nodesByOID.get(oid);
+    if (duplicates) {
+      for (const dup of duplicates) {
+        const dupSecurity = this.getSecurityForNode(dup);
+        if (dupSecurity) {
+          dupSecurity.SubLevelSecurity = value;
+        }
+      }
+    }
+
+    // Update children with SubLevelSecurity - get first node instance to walk children
+    const nodes = this.nodesByOID.get(oid);
+    if (nodes && nodes.length > 0) {
+      const node = nodes[0];
+      if (node.children && node.children.length > 0) {
+        this.updateChildrenSubLevel(node.children, value);
+      }
+    }
+
+    // Trigger change detection
+    this.selectedSecurityOIDsChange.emit(this.selectedSecurityOIDs);
+  }
+
+  /**
+   * Recursively update SubLevelSecurity for children (legacy ChildSubLevelSecCheck).
+   */
+  private updateChildrenSubLevel(children: TreeNode[], value: string): void {
+    for (const child of children) {
+      const childSecurity = this.getSecurityForNode(child);
+      if (childSecurity && childSecurity.SubLevelSecurity && ['Y', '0', '1', '2'].includes(childSecurity.SubLevelSecurity)) {
+        childSecurity.SubLevelSecurity = value;
+        if (child.children && child.children.length > 0) {
+          this.updateChildrenSubLevel(child.children, value);
+        }
+      }
+    }
+  }
+
+  /**
    * A security can render as more than one node OBJECT (see {@link buildTree}'s per-edge instancing), and
    * `applySelection()` puts every instance of a granted OID into {@link selection}. `[selection]` below is
    * a ONE-WAY binding, so `selected` here is PrimeNG's proposed array after propagating a single click on
@@ -185,6 +395,8 @@ export class SystemSecurityTreeComponent implements OnChanges {
    * array to find which specific node instances actually flipped, then apply that toggle to the OID
    * itself (granting/revoking it everywhere) rather than trusting whichever instances merely still
    * happen to appear in the new array.
+   *
+   * Also focuses any node that changed (was checked or unchecked) so the sub-level panel appears/updates.
    */
   protected onSelectionChange(selected: TreeNode[]): void {
     if (this.disabled) {
@@ -192,6 +404,33 @@ export class SystemSecurityTreeComponent implements OnChanges {
     }
     const previous = new Set(this.selection());
     const next = new Set(selected ?? []);
+
+    // Find any node that changed (was checked or unchecked) and focus it
+    // This ensures clicking a checkbox focuses the node
+    let changedNode: TreeNode | undefined;
+
+    // Check for newly checked nodes first
+    for (const node of next) {
+      if (!previous.has(node)) {
+        changedNode = node;
+        break;
+      }
+    }
+
+    // If no newly checked node, check for unchecked nodes
+    if (!changedNode) {
+      for (const node of previous) {
+        if (!next.has(node)) {
+          changedNode = node;
+          break;
+        }
+      }
+    }
+
+    // Focus the changed node by storing its OID (survives tree rebuilds)
+    if (changedNode && typeof changedNode.data === 'number' && changedNode.data > 0) {
+      this.focusedSecurityOID.set(changedNode.data);
+    }
 
     const granted = new Set(this.selectedSecurityOIDs ?? []);
     for (const node of next) {
@@ -235,10 +474,25 @@ export class SystemSecurityTreeComponent implements OnChanges {
     }
 
     this.subLevelSecurityByOID.clear();
+    // Build from reference securities first (these have "Y" for SubLevelSecurity)
     for (const security of this.securities ?? []) {
       const oid = security?.Security?.OID ?? 0;
       if (oid > 0) {
         this.subLevelSecurityByOID.set(oid, security);
+      }
+    }
+
+    // Override with user's actual SubLevelSecurity values from their SystemSecurity array
+    // (these have the real values: "0", "1", "2")
+    for (const userSecurity of this.userSystemSecurities ?? []) {
+      const oid = userSecurity?.Security?.OID ?? 0;
+      if (oid > 0 && this.subLevelSecurityByOID.has(oid)) {
+        // Merge: keep the reference security but replace SubLevelSecurity with user's value
+        const refSecurity = this.subLevelSecurityByOID.get(oid)!;
+        this.subLevelSecurityByOID.set(oid, {
+          ...refSecurity,
+          SubLevelSecurity: userSecurity.SubLevelSecurity,
+        });
       }
     }
 

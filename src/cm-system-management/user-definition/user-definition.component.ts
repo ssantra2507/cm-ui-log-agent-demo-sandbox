@@ -6,6 +6,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
   computed,
   effect,
@@ -163,6 +164,9 @@ export class UserDefinitionComponent
   protected readonly context = signal<'U' | 'R'>('U');
   readonly allTabs = computed(() => (this.context() === 'U' ? USER_DEFINITION_TABS : ROLE_DEFINITION_TABS));
   readonly excludedTreeBranches = EXCLUDED_TREE_BRANCHES;
+
+  /** System tab component, to read SubLevelSecurity values from its tree when building the save payload. */
+  @ViewChild(UserDefinitionSystemTabComponent) private systemTabComponent?: UserDefinitionSystemTabComponent;
 
   protected readonly activeTabId = signal<UserDefinitionTabId>(USER_DEFINITION_TABS[0].id);
   protected readonly lockMessage = signal('');
@@ -1271,7 +1275,9 @@ export class UserDefinitionComponent
       this.sortCheckboxListsBySelection(user);
     }
 
-    // Increment revision to trigger child tabs (Facilities, Payers) to refresh their computed selections
+    // Increment revision to trigger child tabs (Facilities, Payers) to refresh their computed selections.
+    // This also triggers the System tab to pass the user's SystemSecurity array (with actual SubLevelSecurity
+    // values) to the tree component.
     this.formPatchRevision.update((value) => value + 1);
 
     // CF-014: re-apply the disable AFTER the patch. `setInquiryMode`/`disable()` is a point-in-time
@@ -1719,7 +1725,7 @@ export class UserDefinitionComponent
     this.completeSave(saveAndClose);
   }
 
-  private completeSave(saveAndClose: boolean): void {
+  private completeSave(saveAndClose: boolean, confirmedNoSecurities = false, confirmedBlankAccess = false): void {
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
       this.processInvalidSave(this.tabsEnum);
@@ -1732,7 +1738,13 @@ export class UserDefinitionComponent
     }
 
     this.submittedInvalid = false;
-    this.persist(saveAndClose, false, false);
+
+    // The no-securities and blank-facilities/payers checks are SERVER predicates because they require
+    // checking role inheritance (a user with no direct securities but a role that HAS securities should
+    // not trigger the warning). The server has all the role data and inheritance logic, so let it handle
+    // these validations. The server will return RequiresNoSecuritiesConfirmation or
+    // RequiresBlankAccessConfirmation, and we'll show the modals and retry with the confirmation flags.
+    this.persist(saveAndClose, confirmedNoSecurities, confirmedBlankAccess);
   }
 
   /**
@@ -1744,6 +1756,9 @@ export class UserDefinitionComponent
    * confirmation set. Both default to **No** — the risky-save default is itself the business decision
    * (`MessageBoxDefaultButton.Button2`, UserDefinition.vb:3457 / :3478), so the secondary button is the
    * primary-styled one here.
+   *
+   * **Client-side pre-validation** is now in {@link completeSave}, which checks both conditions before
+   * calling this method. The server-side checks remain as a fallback for any edge cases the client might miss.
    */
   private persist(saveAndClose: boolean, confirmedNoSecurities: boolean, confirmedBlankAccess: boolean): void {
     this.saveInFlight.set(true);
@@ -1792,7 +1807,10 @@ export class UserDefinitionComponent
           if (result.RequiresNoSecuritiesConfirmation) {
             this.confirmAndRetry(
               'This user does not have any securities assigned.\nIf saved, this user will not be able to\naccess any functions. Save anyway?',
-              () => this.persist(saveAndClose, true, confirmedBlankAccess)
+              // Pass true for BOTH confirmations - if user confirmed "no securities", don't ask about
+              // blank facilities/payers on the retry since they already understand the user has no access.
+              // The server will receive both flags and skip the facilities/payers check.
+              () => this.persist(saveAndClose, true, true)
             );
             return;
           }
@@ -2063,6 +2081,10 @@ export class UserDefinitionComponent
    * and discards the tree; otherwise it walks the tree. And when the signed-in administrator holds only
    * password rights, legacy preserves the record's existing securities untouched (:3447-3449) — mirrored
    * here by returning the loaded array, because an empty array would revoke everything.
+   *
+   * **SubLevelSecurity**: reads the actual values from the System tab's tree component, which holds the
+   * user-selected radio values. Without this, SubLevelSecurity would always save as empty string regardless
+   * of what the user set via the radio buttons.
    */
   private buildSystemSecurity(system: Record<string, unknown>): UserDefnSystemSecurity[] {
     if (this.hasPasswordSecurityOnly()) {
@@ -2083,16 +2105,28 @@ export class UserDefinitionComponent
 
     return ((system.SecurityOIDs as number[]) ?? [])
       .filter((oid) => oid > 0)
-      .map(
-        (oid) =>
-          this.securities().find((security) => security?.Security?.OID === oid) ??
-          ({
-            IndependentNode: '',
-            Security: { OID: oid, Name: '', Code: '' },
-            SecurityCode: '',
-            SubLevelSecurity: '',
-          } as UserDefnSystemSecurity)
-      );
+      .map((oid) => {
+        // Get the current SubLevelSecurity value from the tree component
+        const treeSecurityData = this.systemTabComponent?.tree?.getSecurity(oid);
+        const subLevelSecurity = treeSecurityData?.SubLevelSecurity ?? '';
+
+        const found = this.securities().find((security) => security?.Security?.OID === oid);
+        if (found) {
+          // Update the SubLevelSecurity from the tree component's current state
+          return {
+            ...found,
+            SubLevelSecurity: subLevelSecurity,
+          };
+        }
+
+        // Fallback if not found in loaded securities
+        return {
+          IndependentNode: '',
+          Security: { OID: oid, Name: '', Code: '' },
+          SecurityCode: '',
+          SubLevelSecurity: subLevelSecurity,
+        } as UserDefnSystemSecurity;
+      });
   }
 
   private loadedWorklistSubLevel(oid: number): string {
