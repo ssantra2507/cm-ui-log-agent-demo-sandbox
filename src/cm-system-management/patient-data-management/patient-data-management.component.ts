@@ -20,7 +20,7 @@ import { Subscription } from 'rxjs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, AccessLogApplication, Dictionary, MidasFunctions } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -344,6 +344,15 @@ export class PatientDataManagementComponent
    * object literal reallocated on every change-detection tick.
    */
   readonly suspectDuplicatePendingCount = signal(0);
+
+  /**
+   * Shell-owned mirror of the Suspected Duplicate tab's `lockMessage`, same `(stateChange)`-sourced
+   * relationship as {@link suspectDuplicatePendingCount} above (and for the identical reason — the
+   * footer binding needs a signal, not a `ViewChild` read). `SuspectDuplicateState` already round-trips
+   * `lockMessage` across a pill destroy/recreate (tab switch, Favorites reopen, leave-module-and-return),
+   * so this mirror — and the footer's disabled state driven by it — survives those the same way.
+   */
+  readonly suspectDuplicateLockMessage = signal('');
 
   /**
    * The Suspected Duplicate footer's three labels — legacy's `btnCancel` / `btnClear` / `btnDoReqs`.
@@ -1072,30 +1081,88 @@ export class PatientDataManagementComponent
       return;
     }
 
+    let accessLog: AccessLog;
     const existingId = this.tabAccessLogIds.get(tab.id);
-    const accessLog = this.accesslogService.setAccessLogAction(action, existingId, GetDefaultAccessLog());
 
-    // A system-wide utility with no record of its own: no patient, encounter, employee or record OID
-    // at shell level. `GenericID` carries the function code so the tab is identifiable in the trail.
-    // The mutating action itself posts its own Modify entry, with both patient OIDs, from inside the tab.
-    accessLog.FunctionCode = code;
-    accessLog.GenericID = code;
-    accessLog.EncounterOID = 0;
-    accessLog.PatientOID = 0;
-    accessLog.EmployeeOID = 0;
-    accessLog.IncorrectPatientOID = 0;
-    accessLog.NonPatientName = null;
-    accessLog.EntryLog = true;
-    accessLog.OID = 0;
-    // PatientEncMerge = 'E'/'P' tells the server to display "MERGE (Encounter)"/"MERGE (Patient)"
-    // in the Function column of the access log report. Legacy sets this on every access log entry
-    // for the PatEncMerge form. Empty string when not a merge tab.
-    if (tab.patientEncMerge) {
-      accessLog.PatientEncMerge = tab.patientEncMerge;
-    }
+    if (tab.id === PatientDataManagementTabId.SuspectDuplicate) {
+      // AB#1771383: this exact field set — no more, no less — is confirmed live to produce exactly
+      // one Access row for SDUP, matching legacy's own AccessLog payload. Built as its own literal
+      // rather than `GetDefaultAccessLog()` + deletions, since that shared builder's shape (meant for
+      // every other PDM tab, which DO want `GenericID`/`FocusName`/etc.) kept growing a field this
+      // confirmed-working payload doesn't have — deleting fields one at a time after the fact is how
+      // the previous round missed some of them. This is the one tab where the whole shape is pinned.
+      //
+      // `satisfies Pick<AccessLog, ...>` (not a plain `AccessLog`-typed literal) is what actually
+      // guarantees this stays pinned: TypeScript's excess-property check only fires for a literal
+      // checked against an object type with a CLOSED key set, so narrowing to exactly these 18 keys
+      // here means a future edit that adds one more field fails to compile, instead of silently
+      // widening the request the way `GetDefaultAccessLog()`'s broader shape did every round so far.
+      accessLog = {
+        Action: AccessLogAction.Access,
+        DataSaved: false,
+        DictionaryNumber: Dictionary.None,
+        DictionaryOID: 0,
+        EmployeeOID: 0,
+        EmerAccessActivateorEnd: false,
+        EncounterOID: 0,
+        EntryLog: true,
+        FunctionCode: code,
+        NonPatientName: '',
+        OID: 0,
+        PatientOID: 0,
+        UserDefinitionOID: 0,
+        IncorrectFacilityOID: 0,
+        IncorrectPatientOID: 0,
+        IncorrectEncounterOID: 0,
+        DataDeletedUsingFunction: false,
+        Application: AccessLogApplication.Web,
+      } satisfies Pick<
+        AccessLog,
+        | 'Action'
+        | 'DataSaved'
+        | 'DictionaryNumber'
+        | 'DictionaryOID'
+        | 'EmployeeOID'
+        | 'EmerAccessActivateorEnd'
+        | 'EncounterOID'
+        | 'EntryLog'
+        | 'FunctionCode'
+        | 'NonPatientName'
+        | 'OID'
+        | 'PatientOID'
+        | 'UserDefinitionOID'
+        | 'IncorrectFacilityOID'
+        | 'IncorrectPatientOID'
+        | 'IncorrectEncounterOID'
+        | 'DataDeletedUsingFunction'
+        | 'Application'
+      >;
+    } else {
+      accessLog = this.accesslogService.setAccessLogAction(action, existingId, GetDefaultAccessLog());
 
-    if (accessLog.Action === null) {
-      return;
+      // A system-wide utility with no record of its own: no patient, encounter, employee or record
+      // OID at shell level. `GenericID` carries the function code so the tab is identifiable in the
+      // trail. The mutating action itself posts its own Modify entry, with both patient OIDs, from
+      // inside the tab.
+      accessLog.FunctionCode = code;
+      accessLog.GenericID = code;
+      accessLog.EncounterOID = 0;
+      accessLog.PatientOID = 0;
+      accessLog.EmployeeOID = 0;
+      accessLog.IncorrectPatientOID = 0;
+      accessLog.NonPatientName = null;
+      accessLog.EntryLog = true;
+      accessLog.OID = 0;
+      // PatientEncMerge = 'E'/'P' tells the server to display "MERGE (Encounter)"/"MERGE (Patient)"
+      // in the Function column of the access log report. Legacy sets this on every access log entry
+      // for the PatEncMerge form. Empty string when not a merge tab.
+      if (tab.patientEncMerge) {
+        accessLog.PatientEncMerge = tab.patientEncMerge;
+      }
+
+      if (accessLog.Action === null) {
+        return;
+      }
     }
 
     this.accesslogService.addAuditLog(accessLog).subscribe({
@@ -1515,6 +1582,7 @@ export class PatientDataManagementComponent
     this.suspectDuplicateState = state;
     this.theData = { ...(this.theData ?? { OID: 0 }), suspectDuplicate: state };
     this.suspectDuplicatePendingCount.set((state?.pendingMerge?.length ?? 0) + (state?.pendingRemove?.length ?? 0));
+    this.suspectDuplicateLockMessage.set(state?.lockMessage ?? '');
 
     this.isDirty = this.computeIsDirty();
     this.setFormStatus();

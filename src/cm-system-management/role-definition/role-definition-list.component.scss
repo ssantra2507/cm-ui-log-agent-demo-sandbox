@@ -159,6 +159,17 @@
  */
 .role-definition-list__grid {
   @include scrollableGrid('role-definition-list-grid');
+
+  /*
+   * Same fix as user-definition-list.component.scss (sibling grid, identical markup shape): PrimeNG's
+   * default `table-layout: auto` sizes columns off cell content rather than the declared widths, so
+   * `&__actions-col`'s `width: 10rem` is only advisory — content can push the table wider than its
+   * wrapper, forcing `overflow-x: auto` (required once overflow-y is non-visible) and eating into the
+   * fixed-height box's vertical space. `table-layout: fixed` makes the declared widths authoritative.
+   */
+  ::ng-deep .p-datatable.role-definition-list-grid .p-datatable-table {
+    table-layout: fixed !important;
+  }
 }
 
 /* Row hover tint, matching the other System Management grids (display-jobs.component.scss). */

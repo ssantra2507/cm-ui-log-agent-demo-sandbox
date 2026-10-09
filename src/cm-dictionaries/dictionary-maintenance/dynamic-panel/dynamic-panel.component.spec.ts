@@ -8,42 +8,8 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { DynamicPanelComponent, withStaticLookupBackdrop } from './dynamic-panel.component';
+import { DynamicPanelComponent } from './dynamic-panel.component';
 import { DictMaintRenderField, buildPanelSections } from '../dictionary-maintenance.model';
-
-describe('withStaticLookupBackdrop', () => {
-  let inner: jasmine.SpyObj<BsModalService>;
-  let wrapped: BsModalService;
-
-  beforeEach(() => {
-    inner = jasmine.createSpyObj('BsModalService', ['show', 'hide', 'getModalsCount']);
-    wrapped = withStaticLookupBackdrop(inner);
-  });
-
-  it('should give a dictionary lookup a static backdrop that ignores outside clicks', () => {
-    wrapped.show(DictLookupComponent, { class: 'dictionary-lookup-modal', backdrop: false, ignoreBackdropClick: false });
-    expect(inner.show).toHaveBeenCalledWith(DictLookupComponent, {
-      class: 'dictionary-lookup-modal',
-      backdrop: 'static',
-      ignoreBackdropClick: true,
-    });
-  });
-
-  it('should leave any other modal as configured', () => {
-    class OtherModal {}
-    const config = { backdrop: false, ignoreBackdropClick: false };
-    wrapped.show(OtherModal, config);
-    expect(inner.show).toHaveBeenCalledWith(OtherModal, config);
-  });
-
-  it('should pass every other member straight through to the wrapped service', () => {
-    wrapped.hide(3);
-    wrapped.getModalsCount();
-    expect(inner.hide).toHaveBeenCalledWith(3);
-    expect(inner.getModalsCount).toHaveBeenCalled();
-  });
-});
 
 describe('DynamicPanelComponent', () => {
   let component: DynamicPanelComponent;
@@ -941,6 +907,111 @@ describe('DynamicPanelComponent', () => {
     });
   });
 
+  describe('onMultiLookupChanged', () => {
+    const versionedDictField = createMockRenderField({
+      key: 'VersionedDictionaries',
+      structuredKey: 'VersionedDictionaries',
+      kind: 'lookupmulti',
+    });
+    const versionField = createMockRenderField({
+      key: 'VersionItems',
+      kind: 'grid',
+      structuredKey: 'VersionItems',
+      gridExpandable: true,
+      gridItemKeys: [{ key: 'Version', isTerm: true } as any, { key: 'Dictionary', isTerm: true } as any],
+    });
+    const versionRow = (dictionary: unknown, version: string) =>
+      new UntypedFormGroup({
+        Version: new UntypedFormControl({ OID: version, Name: version }),
+        Dictionary: new UntypedFormControl(dictionary),
+      });
+    let dictArray: UntypedFormArray;
+    let itemsArray: UntypedFormArray;
+
+    const setUp = (dictionaries: unknown[], rows: UntypedFormGroup[], fields = [versionField, versionedDictField]) => {
+      dictArray = new UntypedFormArray(
+        dictionaries.map((value) => new UntypedFormGroup({ VersionedDictionaries: new UntypedFormControl(value) }))
+      );
+      itemsArray = new UntypedFormArray(rows);
+      component.theForm = new UntypedFormGroup({ VersionItems: itemsArray, VersionedDictionaries: dictArray });
+      fixture.componentRef.setInput('renderFields', fields);
+    };
+    const versionNames = (): string[] => itemsArray.controls.map((row) => row.get('Version')?.value?.Name);
+
+    it('should remove the Version Items of a dictionary no longer in the Versioned Dictionary list', () => {
+      setUp(
+        [{ OID: 1, Name: 'DRG' }, { OID: 2, Name: 'APC' }],
+        [versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 2 }, 'a1'), versionRow({ OID: 1 }, 'v2')]
+      );
+      dictArray.removeAt(0);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['a1']);
+      expect(itemsArray.dirty).toBe(true);
+    });
+
+    it('should remove every Version Item when the only dictionary is cleared', () => {
+      setUp([{ OID: 1, Name: 'DRG' }], [versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 1 }, 'v2')]);
+      dictArray.at(0).get('VersionedDictionaries')?.setValue('');
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(itemsArray.length).toBe(0);
+    });
+
+    it('should match a freshly picked string OID against a loaded numeric one', () => {
+      setUp([{ OID: '1', Name: 'DRG' }], [versionRow({ OID: 1 }, 'v1')]);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['v1']);
+      expect(itemsArray.dirty).toBe(false);
+    });
+
+    it('should leave rows with no Dictionary alone', () => {
+      setUp([], [versionRow(null, 'v1'), versionRow({ OID: '' }, 'v2')]);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['v1', 'v2']);
+    });
+
+    it('should keep expanded row indices in step with the removed rows', () => {
+      setUp([{ OID: 2, Name: 'APC' }], [versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 2 }, 'a1')]);
+      component.toggleGridRow(versionField, 1);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(component.expandedGridIndices(versionField)).toEqual([0]);
+    });
+
+    it('should ignore changes from any other lookupmulti field', () => {
+      setUp([], [versionRow({ OID: 1 }, 'v1')]);
+
+      component.onMultiLookupChanged(createMockRenderField({ key: 'Region', kind: 'lookupmulti', structuredKey: 'Region' }));
+
+      expect(itemsArray.length).toBe(1);
+    });
+
+    it('should keep every Version Item when the Versioned Dictionary FormArray is missing', () => {
+      itemsArray = new UntypedFormArray([versionRow({ OID: 1 }, 'v1'), versionRow({ OID: 2 }, 'a1')]);
+      component.theForm = new UntypedFormGroup({ VersionItems: itemsArray });
+      fixture.componentRef.setInput('renderFields', [versionField, versionedDictField]);
+
+      component.onMultiLookupChanged(versionedDictField);
+
+      expect(versionNames()).toEqual(['v1', 'a1']);
+    });
+
+    it('should do nothing when the screen has no Version Items grid', () => {
+      setUp([], [versionRow({ OID: 1 }, 'v1')], [versionedDictField]);
+
+      expect(() => component.onMultiLookupChanged(versionedDictField)).not.toThrow();
+      expect(itemsArray.length).toBe(1);
+    });
+  });
+
   describe('rowErrors', () => {
     it('should return error message for dateRangeInvalid', () => {
       const row = new UntypedFormGroup({});
@@ -1431,13 +1502,6 @@ describe('DynamicPanelComponent', () => {
       component.addGridRow(field);
       onHide.next(null);
       expect(array.length).toBe(0);
-    });
-
-    it('should keep the Facility lookup open on an outside click, with a tinted backdrop', () => {
-      component.addGridRow(field);
-      const options = modalServiceSpy.show.calls.mostRecent().args[1] as any;
-      expect(options.ignoreBackdropClick).toBe(true);
-      expect(options.backdrop).toBe('static');
     });
 
     it('should not open the lookup while a row has no Facility', () => {

@@ -55,23 +55,6 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   return map.has(id) ? map : map.set(id, key);
 }, new Map<string, string>());
 
-/** Tinted backdrop that ignores clicks — `Utilities.getModalOptions(…, false)` turns the backdrop off. */
-const STATIC_BACKDROP = { backdrop: 'static' as const, ignoreBackdropClick: true };
-
-/**
- * withStaticLookupBackdrop wraps a `BsModalService` so every dictionary lookup (`DictLookupComponent`)
- * shown through it gets `STATIC_BACKDROP` and only closes through its own Done / Cancel / X. Every other
- * member — and every other modal — passes straight through to the wrapped service, so its modal stack,
- * backdrop count and body class stay the app's one shared state.
- */
-export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalService => {
-  const show: BsModalService['show'] = (content, config) =>
-    modalService.show(content, content === DictLookupComponent ? { ...config, ...STATIC_BACKDROP } : config);
-  return new Proxy(modalService, {
-    get: (target, prop): unknown => (prop === 'show' ? show : Reflect.get(target, prop)),
-  });
-};
-
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
  * 640x394 scrollable panel built at runtime from the server's BaseField array.
@@ -93,15 +76,6 @@ export const withStaticLookupBackdrop = (modalService: BsModalService): BsModalS
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The `cm-dictionary` / `cm-dictionarymultr` lookups rendered here resolve `BsModalService` from this
-  // element injector, so their magnifier modals get the static backdrop without touching the shared
-  // controls (every other screen keeps dismiss-on-click).
-  providers: [
-    {
-      provide: BsModalService,
-      useFactory: () => withStaticLookupBackdrop(inject(BsModalService, { skipSelf: true })),
-    },
-  ],
 })
 export class DynamicPanelComponent {
   private readonly validators = inject(CMValidators);
@@ -599,7 +573,7 @@ export class DynamicPanelComponent {
   /**
    * addBaseRateRows opens the Facility lookup in multi-select mode — same modal and options
    * `cm-dictionarymultr` opens from its own add row — and appends one row per facility picked. Closing
-   * it without picking (Cancel, the X, Esc) adds nothing, and a click outside it doesn't close it.
+   * it without picking (Cancel, the X, Esc) adds nothing.
    * Duplicates are allowed: one facility can carry several date ranges.
    */
   private addBaseRateRows(renderField: DictMaintRenderField): void {
@@ -609,22 +583,19 @@ export class DynamicPanelComponent {
       this.appendGridRow(renderField);
       return;
     }
-    const modalOptions = {
-      ...Utilities.getModalOptions<DictLookupComponent>(
-        {
-          dictionary: DictionaryEnum[dictionaryKey],
-          selectionMode: 'multiple',
-          ignoreList: [],
-          searchSelectors: ['Code', 'Description'],
-          dictSearchBy: 'Description',
-          addlParams: {},
-          fieldLabelText: 'Facility',
-        },
-        'dictionary-lookup-modal',
-        false
-      ),
-      ...STATIC_BACKDROP,
-    };
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum[dictionaryKey],
+        selectionMode: 'multiple',
+        ignoreList: [],
+        searchSelectors: ['Code', 'Description'],
+        dictSearchBy: 'Description',
+        addlParams: {},
+        fieldLabelText: 'Facility',
+      },
+      'dictionary-lookup-modal',
+      false
+    );
     const modalRef = this.modalService.show(DictLookupComponent, modalOptions);
     modalRef.onHide.pipe(take(1)).subscribe(() => {
       // `selectedData` is only filled by the modal's own Done, so empty means it was dismissed.
@@ -642,6 +613,7 @@ export class DynamicPanelComponent {
     // Pass validators so newly added grid rows get the same date range and field validation as initial rows
     const array = this.arrayFor(renderField);
     addGridRow(array, renderField, this.validators);
+    array.markAsDirty();
     if (values) {
       array.at(array.length - 1)?.patchValue(values);
     }
@@ -679,7 +651,9 @@ export class DynamicPanelComponent {
   }
 
   removeGridRow(renderField: DictMaintRenderField, index: number): void {
-    this.arrayFor(renderField).removeAt(index);
+    const array = this.arrayFor(renderField);
+    array.removeAt(index);
+    array.markAsDirty();
     if (renderField.gridExpandable) {
       this.expandedGridRows.set(
         renderField.key,
@@ -687,6 +661,47 @@ export class DynamicPanelComponent {
           .filter((i) => i !== index)
           .map((i) => (i > index ? i - 1 : i))
       );
+    }
+  }
+
+  /**
+   * onMultiLookupChanged — Payer's Version Items are children of their Versioned Dictionary (the hidden
+   * `Dictionary` cell on each row), so once a dictionary is no longer in the Versioned Dictionary list
+   * (removed, cut, cleared, or swapped for another) its version rows are removed too rather than left
+   * orphaned and saved again. Read from both **live** FormArrays; OIDs compared as strings because a
+   * freshly picked term carries a string OID and a loaded one a number (see `normalizeTermRef`).
+   */
+  onMultiLookupChanged(renderField: DictMaintRenderField): void {
+    if (renderField.structuredKey !== 'VersionedDictionaries') {
+      return;
+    }
+    const itemsField = this.renderFields().find((rf) => rf.structuredKey === 'VersionItems');
+    const itemsArray = itemsField ? this.arrayFor(itemsField) : null;
+    // No live Versioned Dictionary array means nothing to compare against — not "every dictionary was
+    // removed" — so bail rather than let an empty `liveOids` wipe every version item.
+    const versionedArray = this.arrayFor(renderField);
+    if (!itemsField || !itemsArray || !versionedArray) {
+      return;
+    }
+    const hasOid = (oid: unknown): boolean => oid != null && oid !== '';
+    // Rows are keyed by the field's own control key — `prepareMultiValue`'s `valueKey` is
+    // `renderField.key`, and `cm-dictionarymultr` reads its key from that same template.
+    const liveOids = new Set(
+      ((versionedArray.value as Record<string, unknown>[] | undefined) ?? [])
+        .map((row) => (row?.[renderField.key] as { OID?: unknown } | null)?.OID)
+        .filter(hasOid)
+        .map(String)
+    );
+    let removed = false;
+    for (let i = itemsArray.length - 1; i >= 0; i--) {
+      const oid = (this.gridCellControl(itemsArray.at(i), 'Dictionary')?.value as { OID?: unknown } | null)?.OID;
+      if (hasOid(oid) && !liveOids.has(String(oid))) {
+        this.removeGridRow(itemsField, i);
+        removed = true;
+      }
+    }
+    if (removed) {
+      this.cdr.markForCheck();
     }
   }
 

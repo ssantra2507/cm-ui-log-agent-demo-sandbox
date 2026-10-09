@@ -186,16 +186,24 @@
                             [formControlName]="controls.endDate"
                             [currentDateError]="dateRangeError"
                             [cmclass]="
-                              dateRangeError || endDateMissing() ? 'form-icon-field-invalid' : 'form-icon-field'
+                              dateRangeError || errorText(controls.endDate)
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
                             "
                             [attr.data-testid]="testIds.endDateInput"
                           ></cm-date>
+                          <!--
+                            AB#1773590 follow-up: a blank End Date on Search now surfaces through the same
+                            errorText(controls.endDate) branch every other error on this control uses
+                            (`required` -> 'Required', the codebase-standard convention, matching
+                            Certification's certifications-tab.component.html required-field pattern) —
+                            not a one-off hand-rolled message. testIds.searchError carries over onto this
+                            branch so the existing test hook for "the end date search error" still resolves.
+                          -->
                           @if (errorText(controls.endDate)) {
-                          <span class="text-invalid">{{ errorText(controls.endDate) }}</span>
-                          } @else if (endDateMissing()) {
-                          <span class="text-invalid" [attr.data-testid]="testIds.searchError">
-                            An End Date is needed for the search to proceed
-                          </span>
+                          <span class="text-invalid" [attr.data-testid]="testIds.searchError">{{
+                            errorText(controls.endDate)
+                          }}</span>
                           } @else if (dateRangeError) {
                           <span class="text-invalid">Cannot be before Start Date</span>
                           }
