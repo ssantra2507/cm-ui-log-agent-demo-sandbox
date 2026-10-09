@@ -2413,9 +2413,11 @@ export class DictionaryMaintenanceComponent
     this.subSink.sink = state.form.valueChanges
       .pipe(debounceTime(100))
       .subscribe(() => {
-        // Attached after the initial build/restore (both of which patch with `emitEvent: false`), so
-        // every value that reaches here is a genuine edit.
-        this.sidebarHasUnsavedEdits = true;
+        // Not every emission is an edit: `cm-dictionarymultr`/`cm-multitext` rebuild their FormArrays on
+        // first render, which emits without marking anything dirty. Only a dirty form counts.
+        if (state.form.dirty) {
+          this.sidebarHasUnsavedEdits = true;
+        }
         this.updatePillDirtyFlag();
       });
   }

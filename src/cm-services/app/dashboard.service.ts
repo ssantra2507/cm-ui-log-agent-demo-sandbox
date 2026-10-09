@@ -453,6 +453,17 @@ export class DashboardService {
     return this.apiDashboardService.dashboardsGet();
   }
 
+  /**
+   * Rebuilds the server-side Dashboard lookup (legacy: `MidasObj.Server.DashboardBuildLU(SessionID)`,
+   * called unconditionally on every User Definition form load — UserDefinition.vb:3189 — right before
+   * the Dashboard Access grid's dependent-field lookup is used). AB#1773590: without this, a dashboard
+   * created/changed since app startup can fail to round-trip through the grid's dependent lookup.
+   * @return boolean observable (HTTP Get)
+   */
+  public buildDashboardLookup(): Observable<boolean> {
+    return this.apiDashboardService.dashboardBuildLU();
+  }
+
   /** getDashboard calls into the dashboard api service and retrieves the Dashboards given the Dashboard ID.
    * @param dashboardId is the Dashboard ID
    * @return Dashboard observable (HTTP Get)

@@ -436,19 +436,27 @@
     projection slot (the alternative the task file suggested) would have put the page's most consequential
     action in the one part of the footer no screen in this repo exercises.
 
-    AB#1771383: both buttons are now ALWAYS enabled while the tab is editable (gated only by `mode`,
-    which `cm-form-footer` already disables both for under `'inquiry'`) — a deliberate reversal of
-    legacy's own `SetButtonStatus` disable-when-empty behaviour (`If MergeQ Is Nothing AndAlso RemoveQ
-    Is Nothing`, `:903-912`), which this mapping used to mirror via a now-removed
-    `[disabled]="!hasSuspectDuplicateRequests()"` binding (the computed signal itself was removed too,
-    having no other caller). Clicking either with nothing queued now surfaces an explicit message
-    instead of being unreachable:
-    `clearAllRequests()`/`processRequests()` (`suspect-duplicate-tab.component.ts`) already guard on
-    `hasPendingRequests()` and show `NO_PENDING_REQUESTS_MESSAGE` via the same `openMessage(...)` the
-    lock-contention modal uses — that guard existed in code but was unreachable while the button itself
-    was disabled. `Exit review` is never disabled; with a non-empty queue it raises legacy's own
-    "There are pending merge/remove requests. Do you wish to do them?" question (see `closeShell`), whose
-    three answers the base modal's Cancel/Discard/Save buttons already provide.
+    AB#1771383: both buttons are enabled while the tab is editable and the queue is NOT lock-refused —
+    a deliberate reversal of legacy's own `SetButtonStatus` disable-when-empty behaviour (`If MergeQ Is
+    Nothing AndAlso RemoveQ Is Nothing`, `:903-912`), which this mapping used to mirror via a now-removed
+    `[disabled]="!hasSuspectDuplicateRequests()"` binding (that computed signal was removed too, having
+    no other caller). Clicking either with nothing queued now surfaces an explicit message instead of
+    being unreachable: `clearAllRequests()`/`processRequests()` (`suspect-duplicate-tab.component.ts`)
+    already guard on `hasPendingRequests()` and show `NO_PENDING_REQUESTS_MESSAGE` via the same
+    `openMessage(...)` the lock-contention modal uses — that guard existed in code but was unreachable
+    while the button itself was disabled.
+
+    `[disabled]="!!suspectDuplicateLockMessage()"` is the ONE remaining disable condition — while the
+    queue lock is held by another session, there is nothing to clear or process (no patient is loaded
+    behind the lock bar), so both buttons disable rather than surfacing a message on click. Driven by
+    {@link suspectDuplicateLockMessage}, a shell-owned mirror of the tab's own `lockMessage` sourced from
+    `SuspectDuplicateState`, which already round-trips across a pill destroy/recreate — so this disabled
+    state survives a tab switch, a Favorites reopen, or leaving the module and coming back, the same way
+    the lock message itself does.
+
+    `Exit review` is never disabled; with a non-empty queue it raises legacy's own "There are pending
+    merge/remove requests. Do you wish to do them?" question (see `closeShell`), whose three answers the
+    base modal's Cancel/Discard/Save buttons already provide.
 
     Rendered as a page-level sibling (like Record Delete's), not nested in the content area: this tab has
     no docked sidebar narrowing that area, so the band runs the page's full width.
@@ -459,6 +467,7 @@
         [mode]="isInquiryMode ? 'inquiry' : 'edit'"
         [showSave]="true"
         [showSaveClose]="true"
+        [disabled]="!!suspectDuplicateLockMessage()"
         [labels]="suspectDuplicateFooterLabels()"
         (save)="onSuspectDuplicateFooterSave($event)"
         (cancelled)="onCancel()"

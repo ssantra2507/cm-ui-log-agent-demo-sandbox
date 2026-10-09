@@ -206,6 +206,18 @@
         `nextDisabled = current === pageCount` (1 === 0) is false, leaving Next/Last wrongly enabled on
         an empty result set. Flooring total at 1 makes pageCount compute to 1, matching current, so
         Next/Last correctly disable.
+
+        `(paging().TotalBatches || 1) * pageSize`, NOT `paging().TotalCases`: `sympl-paginator` derives
+        the page buttons it renders itself, internally, as `Math.ceil(total / pageSize)` — it does not
+        read this component's own `totalPages()`/`TotalBatches` signal. `TotalCases` (AB#1773590's
+        pagination follow-up) comes back from the server capped at the current page's row count, not the
+        true total match count (`CoreController.cs`'s `SearchColumn: "Both"` branch, server-side — out of
+        scope for this fix), so feeding it here collapses every multi-page result to a single "1" button.
+        `TotalBatches`/`PageCount` is a separate field the server already computes correctly and is
+        unaffected by that bug, so reverse-deriving a `total` that makes the paginator's own division land
+        back on the real page count sidesteps the server bug entirely. The "N results" label above the
+        grid still reads `TotalCases` and will keep under-reporting until that server bug is fixed; only
+        the page buttons themselves are corrected here.
       -->
       <div
         class="user-definition-list__pager d-flex"
@@ -215,7 +227,7 @@
         <sympl-paginator
           [current]="paging().BatchNumber"
           [pageSize]="pageSize"
-          [total]="paging().TotalCases || 1"
+          [total]="(paging().TotalBatches || 1) * pageSize"
           [compact]="false"
           [showTotal]="false"
           [showSizeChanger]="false"

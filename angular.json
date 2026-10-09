@@ -210,6 +210,7 @@
               "../cm-system-management/nhsn-recomputation/**/*.spec.ts",
               "../cm-services/system-management/nhsn-recomputation.service.spec.ts",
               "../cm-dictionaries/cpms-mapping/**/*.spec.ts",
+              "../cm-dictionaries/dictionary-maintenance/**/*.spec.ts",
               "../cm-services/core/cpms.service.spec.ts",
               "../cm-services/core/dictionary.service.spec.ts",
               "../cm-services/app/sidebar-comments.service.spec.ts",

@@ -251,7 +251,7 @@ describe('SuspectDuplicateTabComponent', () => {
       expect(component.pendingRemove()).toEqual([]);
     });
 
-    it('emptySuspectDuplicateState() should return exactly the ten persisted fields', () => {
+    it('emptySuspectDuplicateState() should return exactly the eleven persisted fields', () => {
       expect(emptySuspectDuplicateState()).toEqual({
         facilityOIDs: [],
         facilityNames: [],
@@ -263,6 +263,7 @@ describe('SuspectDuplicateTabComponent', () => {
         selectedDupNumOID: 1,
         pendingMerge: [],
         pendingRemove: [],
+        lockContentionModalShown: false,
       });
     });
 
@@ -402,6 +403,64 @@ describe('SuspectDuplicateTabComponent', () => {
       // The banner (lockMessage()) still updates — only the one-time popup is suppressed on repeat.
       expect(component.lockMessage()).toBe('Locked by SMITHJ.');
       expect(mockBsModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('currentState() should report lockContentionModalShown true once the modal has fired (AB#1771383)', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ ...basePatient, LockMessage: 'Locked by SMITHJ.', LockID: 0 } as SuspectDuplicate)
+      );
+
+      component.ngOnInit();
+
+      expect(component.currentState().lockContentionModalShown).toBeTrue();
+    });
+
+    it('should NOT re-raise the modal on a pill restore whose state already shows it was dismissed, even though the fresh load is still locked (AB#1771383)', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ ...basePatient, LockMessage: 'Locked by SMITHJ.', LockID: 0 } as SuspectDuplicate)
+      );
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        lockMessage: 'Locked by SMITHJ.',
+        lockContentionModalShown: true,
+      };
+
+      component.ngOnInit();
+
+      // This is the exact scenario a plain instance-field guard cannot survive: a brand-new component
+      // instance (pill destroy/recreate — tab switch, Favorites reopen, leaving the module and
+      // returning), still locked by the same contention, must not re-pop a modal the reviewer already
+      // dismissed in the previous instance.
+      expect(mockBsModalService.show).not.toHaveBeenCalled();
+      expect(component.lockMessage()).toBe('Locked by SMITHJ.');
+    });
+
+    it('should raise the modal on a pill restore when the restored state never saw one shown (fresh contention, AB#1771383)', () => {
+      mockSuspectDuplicate.getQueue.and.returnValue(
+        of({ ...basePatient, LockMessage: 'Locked by SMITHJ.', LockID: 0 } as SuspectDuplicate)
+      );
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        lockMessage: '',
+        lockContentionModalShown: false,
+      };
+
+      component.ngOnInit();
+
+      expect(mockBsModalService.show).toHaveBeenCalled();
+    });
+
+    it('should reset lockContentionModalShown to false once a load/re-filter clears the lock, so a LATER contention still interrupts once (AB#1771383)', () => {
+      component.restoredState = {
+        ...emptySuspectDuplicateState(),
+        lockMessage: 'Locked by SMITHJ.',
+        lockContentionModalShown: true,
+      };
+
+      // Fresh load comes back uncontended — the restored "already shown" flag must not survive it.
+      component.ngOnInit();
+
+      expect(component.currentState().lockContentionModalShown).toBeFalse();
     });
 
     it('should NOT raise the lock-contention modal on a successful (unlocked) load', () => {
@@ -1218,7 +1277,7 @@ describe('SuspectDuplicateTabComponent', () => {
   });
 
   describe('STATE PLUMBING', () => {
-    it('currentState() should carry exactly the ten persisted fields and no demographics', () => {
+    it('currentState() should carry exactly the eleven persisted fields and no demographics', () => {
       component.ngOnInit();
       component.facilityOIDs.set([1]);
       component.facilityNames.set(['Memorial Hospital']);
@@ -1230,6 +1289,7 @@ describe('SuspectDuplicateTabComponent', () => {
           'anchorPatientName',
           'facilityNames',
           'facilityOIDs',
+          'lockContentionModalShown',
           'lockId',
           'lockMessage',
           'numberOfPatients',

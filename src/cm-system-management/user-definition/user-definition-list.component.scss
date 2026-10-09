@@ -159,6 +159,22 @@
  */
 .user-definition-list__grid {
   @include scrollableGrid('user-definition-list-grid');
+
+  /*
+   * `table-layout: auto` (PrimeNG's default) sizes columns off actual cell content, not the declared
+   * widths — measured live (playwright-cli, 1366px viewport): the table rendered at 922px inside a 911px
+   * wrapper, 11px wider than its own box, with `&__actions-col`'s `width: 10rem` (160px) silently
+   * shrunk to 135px to make room. That forced overflow-x into `auto` (CSS requires it once overflow-y is
+   * non-visible), eating into the already-small fixed-height box's vertical real estate — on a narrower
+   * viewport (lower-resolution laptop at 100% browser zoom, where there's less effective width for 3
+   * columns + a 500-row single page, per `pageSize = 500` in the .ts) this is what reads as "can't see
+   * complete data, no scrollbar". `table-layout: fixed` makes the declared widths authoritative instead
+   * of advisory, so the 3 columns can never sum past 100% of the wrapper regardless of content/viewport
+   * width.
+   */
+  ::ng-deep .p-datatable.user-definition-list-grid .p-datatable-table {
+    table-layout: fixed !important;
+  }
 }
 
 /* Row hover tint, matching the other System Management grids (display-jobs.component.scss). */

@@ -357,7 +357,18 @@ export class UserDefinitionService {
           // (M2ALU.MAC:299-312). Normally Cache stops after finding matches in the first index; "Both" overrides
           // that and searches all indices. Combined with "[" contains prefix, it finds matches in both Code AND Name.
           // The WebAPI (CoreController.cs:114-126) then re-sorts to put exact matches first.
-          SearchColumn: 'Both',
+          //
+          // TODO (AB#1773590 pagination follow-up): legacy's own captured request for this exact
+          // dictionary/filter sends SearchColumn: "" where Angular sends "Both" — a gap between the two
+          // that hasn't been reconciled yet. Temporarily set to '' here while isolating whether
+          // CoreController.cs's "Both" branch (the only place a custom re-sort runs between IRIS and the
+          // client) is implicated in a separate pagination symptom under investigation. '' is NOT a safe
+          // permanent value: this screen's search box is explicitly "Search by name or user ID"
+          // (user-definition-list.component.html:53-54; Role Definition's own "...or role ID" sibling has
+          // the same contract), and per the comment above, Cache only searches ONE index without "Both"
+          // — so '' silently stops matching on User ID/Code, not just Name. Must revert to 'Both' once
+          // the investigation concludes, regardless of outcome.
+          SearchColumn: '',
         },
         true
       )

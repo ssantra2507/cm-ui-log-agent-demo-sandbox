@@ -216,6 +216,17 @@ export interface SuspectDuplicateState {
   pendingMerge: SuspectDuplicateMergeRequest[];
   /** Every queued "not a duplicate" decision. Legacy's `RemoveQ()`. */
   pendingRemove: SuspectDuplicateRemoveRequest[];
+  /**
+   * Whether the one-time lock-contention modal (`showLockContentionModal`) has already been shown
+   * for the CURRENT lock refusal. Without this in the round-trip, the component's own
+   * `hasShownLockContentionModal` instance field — the only thing that used to guard it — reset to
+   * `false` on every pill destroy/recreate (switching tabs, a Favorites reopen, leaving the module and
+   * coming back), so the reviewer saw the same "this queue is locked" popup again on each return even
+   * though they had already dismissed it once (AB#1771383). Reset to `false` whenever a load/re-filter
+   * clears the lock, so a GENUINELY NEW contention (a later lock, not the one already acknowledged)
+   * still interrupts once.
+   */
+  lockContentionModalShown: boolean;
 }
 
 /**
