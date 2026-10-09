@@ -5589,6 +5589,15 @@ describe('FormDefinitionComponent', () => {
         expect(component['previewRef']).toBeNull();
       });
 
+      it('tells the preview whether the host is RDE, for its back label', () => {
+        const show = spyOn(modalService, 'show').and.returnValue({ content: {}, onHidden: new Subject<void>(), hide: () => {} } as never);
+        component.formOID = 10;
+        component['previewRef'] = null as never;
+        component.isRDE = true;
+        component['openPreviewModal']();
+        expect((show.calls.mostRecent().args[1] as { initialState: { isRDE: boolean } }).initialState.isRDE).toBeTrue();
+      });
+
       it('inverts the preview toggle, falling back to the component flag', () => {
         component.theForm.get('preview')?.setValue(true);
         expect(component['previewBlockRules']).toBeFalse();

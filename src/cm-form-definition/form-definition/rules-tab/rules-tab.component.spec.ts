@@ -2034,35 +2034,33 @@ describe('RulesTabComponent', () => {
       expect(component['openMessage']).not.toHaveBeenCalled();
     });
 
-    // Verifies the popup is raised once per duplicate name, not again on every later blur of the same
-    // still-duplicate cell (e.g. after a refused row switch focused it), and re-arms once it is fixed.
-    it('should open the duplicate popup once per entered duplicate name', () => {
-      const r1 = makeRuleGroup({ Name: 'Dup' });
-      const r2 = makeRuleGroup({ Name: 'Dup' });
-      r2.get('Name')!.addValidators(() => (r2.get('Name')!.value === 'Dup' ? { duplicate: true } : null));
-      component.theForm = makeForm([r1, r2]);
-      const openSpy = component['openMessage'] as jasmine.Spy;
-
-      component.onNameBlur(1);
-      component.onNameBlur(1);
-      expect(openSpy).toHaveBeenCalledTimes(1);
-
-      r2.get('Name')!.setValue('Fixed');
-      component.onNameBlur(1);
-      r2.get('Name')!.setValue('Dup');
-      component.onNameBlur(1);
-      expect(openSpy).toHaveBeenCalledTimes(2);
-    });
-
-    it('should open message when duplicate error is present on the blurred row', () => {
+    // A duplicate name is surfaced inline only — no popup — but still turns on the blocked-row error surface.
+    it('should show the inline error without a popup when duplicate error is present on the blurred row', () => {
       const r1 = makeRuleGroup({ Name: 'Same' });
       component.theForm = makeForm([r1]);
       // Add a persistent validator that always returns duplicate error
       r1.get('Name')!.addValidators(() => ({ duplicate: true }));
       r1.get('Name')!.updateValueAndValidity({ emitEvent: false });
       component.onNameBlur(0);
-      expect(component['openMessage']).toHaveBeenCalled();
+      expect(component['openMessage']).not.toHaveBeenCalled();
       expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    // Matches the Fields tab: the duplicate is held back while typing and revealed on both rows at focus-out.
+    it('should hide a duplicate error until focus-out, then show it on both rows of the pair', () => {
+      const r1 = makeRuleGroup({ Name: 'Dup' });
+      const r2 = makeRuleGroup({ Name: 'Dup' });
+      [r1, r2].forEach((r) => r.get('Name')!.addValidators(() => ({ duplicate: true })));
+      component.theForm = makeForm([r1, r2]);
+      r2.get('Name')!.updateValueAndValidity({ emitEvent: false });
+      r2.get('Name')!.markAsTouched();
+
+      expect(component.hasError(r2.get('Name')!)).toBeFalse();
+      expect(component.validationError(r2.get('Name')!)).toBe('');
+
+      component.onNameBlur(1);
+      expect(component.hasError(r1.get('Name')!)).toBeTrue();
+      expect(component.hasError(r2.get('Name')!)).toBeTrue();
     });
 
     it('should call markRowsChanged when error state changes on any sibling', () => {
