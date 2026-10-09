@@ -1,18 +1,43 @@
 @import 'src/cm-app/commonmixins.scss';
 
+// Constrain the modal to 80% viewport height, center it vertically, and let the body scroll when
+// content overflows. The .rde-layout-settings-dialog class is applied to the outer .modal-dialog
+// by ngx-bootstrap — using :host-context so the rule reaches that ancestor from inside this component.
+:host-context(.rde-layout-settings-dialog) {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  overflow: hidden;
+}
+
 #rdeLayoutSettingsScreen {
   display: flex;
   flex-direction: column;
   padding: 1rem;
   box-sizing: border-box;
+  max-height: 80vh;
+  overflow: hidden;
 
   .popup-header .mainTitle {
     @include typography-content('headingsm', --alloy-alias-color-text-strong);
     margin: 0;
   }
 
+  .popup-header {
+    flex-shrink: 0;
+  }
+
+  .popup-footer {
+    flex-shrink: 0;
+  }
+
   .dialog-body {
     margin: 1rem 0 1.5rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    // Use global scrollbar styles from styles.scss (consistent app-wide look)
   }
 
   .tab-body {

@@ -306,15 +306,19 @@
           }
           @case ('schedule') {
             <!-- The shared schedule drawer (standard-report-tab / user-report-processing), in its ReporTrack-report
-                 mode, fed the in-memory definition as Compile is — scheduling never forces a save (R-6). -->
+                 mode, fed the in-memory definition as Compile is — scheduling never forces a save (R-6).
+                 restoredState enables per-pill persistence of all schedule inputs across pill switches. -->
             <schedule-report
+              #scheduleReport
               scheduleType="user-report"
               reportType="ReporTrack Report"
               [reportDefinition]="scheduleDefinition()"
               [initialReportName]="reportName()"
+              [restoredState]="pendingScheduleStateForTemplate()"
+              [selectionSnapshot]="pendingScheduleSelectionSnapshotForTemplate()"
               [attr.data-testid]="testIds.schedulePanel"
-              (closeSidebarEvent)="closePanel()"
-              (scheduled)="closePanel()"
+              (closeSidebarEvent)="onScheduleClose()"
+              (scheduled)="onScheduleClose()"
             ></schedule-report>
           }
         }
