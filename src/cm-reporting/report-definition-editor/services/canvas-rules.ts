@@ -3,6 +3,7 @@ import { ReporTrackDataSourceField } from 'projects/cm-midas-api/model/reporTrac
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
 import {
+  ARGB_BLACK,
   ExcelDataType,
   GroupTotalType,
   groupSectionName,
@@ -268,6 +269,11 @@ const baseItem = (report: ReporTrackReport, sectionOid: number, oid: number): Re
   Justification: Justification.Left,
   ExcelDataType: ExcelDataType.General,
   SpecialFormatCode: '',
+  // Legacy `ReportItem.vb:91` default (Courier New 10); items that carry their own font override these.
+  Font: 'Courier New',
+  FontSize: 10,
+  FontStyle: 0,
+  FontColor: ARGB_BLACK,
   OrderBy: OrderType.None,
   OrderPrecedence: 0,
   GroupTotalType: GroupTotalType.None,

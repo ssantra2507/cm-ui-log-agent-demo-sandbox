@@ -32,6 +32,11 @@
     display: block;
   }
 
+  // Global `.required::before` (cm-core/styles/controls.scss:12) hangs the asterisk 0.625rem left of the control edge.
+  .required::before {
+    margin-left: 0;
+  }
+
   .read-only-value {
     @include typography-content('bodysm', --alloy-alias-color-text-strong);
   }

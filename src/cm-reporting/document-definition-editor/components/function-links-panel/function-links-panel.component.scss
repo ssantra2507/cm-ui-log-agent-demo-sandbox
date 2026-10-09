@@ -81,3 +81,19 @@
 ::ng-deep .form-icon-field.doubleicon:active {
   padding-right: 2.5rem !important;
 }
+
+// Same treatment as the Group Definition sheet (group-sheet.component.scss:135-149) and the User Report Definition
+// detail: the clear (x) stays in the flex flow via visibility, so every row reserves its width and the x clears the search icon.
+::ng-deep .form-icon-mult-x {
+  display: inline-block !important;
+  right: 2.125rem !important;
+}
+
+::ng-deep .form-icon-mult-x[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+::ng-deep .form-icon-mult-select {
+  right: 1.75rem;
+}
