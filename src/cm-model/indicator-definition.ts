@@ -144,6 +144,8 @@ export interface IndicatorHeaderState {
 
 /** A Manual Entry modal left open when its landing pill was switched away from — reopened on return. */
 export interface ManualIndicatorDraft extends IndicatorHeaderState {
+  /** The saved indicator the modal had open; 0 (or absent) for a new one. */
+  oid?: number;
   formValue?: Record<string, unknown>;
   restrictions?: SmarTrackRulesIndicatorRestrictions[];
   displayWhere?: SmarTrackDisplayWhere;

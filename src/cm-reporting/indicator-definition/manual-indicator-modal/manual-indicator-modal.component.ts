@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  computed,
   DestroyRef,
   inject,
   input,
@@ -54,6 +55,9 @@ import {
 import { IndicatorHeaderChecks, patternValidator } from '../indicator-header-checks';
 import { ManualIndicatorDialogComponent } from '../manual-indicator-dialog/manual-indicator-dialog.component';
 
+/** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
+const DELETE_CONFIRM_MSG = 'Delete this indicator and all of its summary data?';
+
 /**
  * Indicator Definition (STDF) — Manual Entry, as a modal over the landing pill (no pill of its own).
  *
@@ -79,15 +83,19 @@ export class ManualIndicatorModalComponent implements OnInit {
   readonly functionCode = input<MidasFunctions>(MidasFunctions.STDF);
   /** A draft the host stored when its pill was switched away from; restored instead of a fresh open. */
   readonly draft = input<ManualIndicatorDraft | null>(null);
-  /** `true` once the indicator is saved; `false` when abandoned. */
+  /** The saved indicator being edited; 0 for a new one. */
+  readonly oid = input(0);
+  /** `true` once the indicator is saved or deleted; `false` when abandoned. */
   readonly closed = output<boolean>();
 
   protected readonly title = `New ${indicatorTypeLabel(SmarTrackRuleType.ManualIndicator)} Indicator`;
   protected readonly typeLabel = indicatorTypeLabel(SmarTrackRuleType.ManualIndicator);
   /** The Indicator Definition help topic, as the other indicator types open it. */
   protected readonly helpKey = 'SmarTrackReporting_IndicatorRuleDefn';
-  /** This modal only creates (OID 0), so Delete is shown disabled — as the other types do on create. */
-  protected readonly canDelete = false;
+  /** The record's OID: the host's, or the one a restored draft carries. */
+  protected readonly recordOid = computed(() => this.oid() || this.draft()?.oid || 0);
+  /** Only a saved indicator can be deleted; a new one shows Delete disabled, as the other types do. */
+  protected readonly canDelete = computed(() => this.recordOid() > 0 && !this.saving());
   protected readonly restrictions = signal<SmarTrackRulesIndicatorRestrictions[]>([]);
   protected readonly displayWhere = signal<SmarTrackDisplayWhere>(SmarTrackDisplayWhere.After);
   protected readonly saving = signal(false);
@@ -107,7 +115,7 @@ export class ManualIndicatorModalComponent implements OnInit {
 
   protected readonly checks = new IndicatorHeaderChecks({
     header: () => this.headerForm,
-    oid: () => 0,
+    oid: () => this.recordOid(),
     indicatorService: this.indicatorService,
     dictionaryService: inject(DictionaryService),
     askYesNo: (message) => this.askYesNo(message),
@@ -177,6 +185,7 @@ export class ManualIndicatorModalComponent implements OnInit {
   snapshot(): ManualIndicatorDraft {
     return {
       ...this.checks.snapshot(),
+      oid: this.recordOid(),
       formValue: this.form.getRawValue() as Record<string, unknown>,
       restrictions: this.restrictions(),
       displayWhere: this.displayWhere(),
@@ -388,24 +397,89 @@ export class ManualIndicatorModalComponent implements OnInit {
   private afterSave(oid: number, payload: SmarTrackRules): void {
     this.finished = true;
     this.checks.commitAutoCode();
-    this.logCreate(oid, payload);
+    this.logEntry(this.recordOid() > 0 ? AccessLogAction.Modify : AccessLogAction.Create, oid, payload.Name);
     this.toastService.successToast();
     this.closed.emit(true);
   }
 
+  // ---------------------------------------------------------------------------
+  // Delete Ind.
+  // ---------------------------------------------------------------------------
+
+  protected onDelete(): void {
+    if (!this.canDelete()) {
+      return;
+    }
+    this.deleteIndicator(false);
+  }
+
   /**
-   * Scenario 98: the CREATE audit row. The modal has no page-level Access entry to close, so the row is
-   * posted as its own entry log — the shape `ModuleComponent.accessLogAdd(..., postAsNewEntry)` sends.
+   * `SmarTrackDefnDelete` handshake (legacy `btnDeleteRule_Click`): CannotBeProcessed stops,
+   * NeedsConfirmation asks Yes/No (Scenarios 80-81) and re-posts on Yes.
    */
-  private logCreate(oid: number, payload: SmarTrackRules): void {
-    const log = this.accessLogService.setAccessLogAction(AccessLogAction.Create, 0, GetDefaultAccessLog());
+  private deleteIndicator(confirmed: boolean): void {
+    this.saving.set(true);
+    this.indicatorService
+      .indicatorDefnDelete(this.recordOid(), confirmed)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result: SmarTrackRulesSaveResponse) => {
+          this.saving.set(false);
+          this.cd.markForCheck();
+          if (result?.CannotBeProcessed) {
+            if (result.ConfirmationMessage) {
+              this.showOk(result.ConfirmationMessage);
+            }
+            return;
+          }
+          if (result?.NeedsConfirmation) {
+            this.askYesNo(result.ConfirmationMessage || DELETE_CONFIRM_MSG).subscribe(
+              (yes) => yes && this.deleteIndicator(true)
+            );
+            return;
+          }
+          this.afterDelete(`${result?.ConfirmationMessage ?? ''}`);
+        },
+        error: () => {
+          this.saving.set(false);
+          this.cd.markForCheck();
+          this.toastService.genericToast('Indicator could not be deleted', 'Try again.', 'error');
+        },
+      });
+  }
+
+  /** Legacy closes the form once the indicator is gone, after showing any message the server returned. */
+  private afterDelete(message: string): void {
+    this.finished = true;
+    // Scenario 100: the DELETE audit row.
+    this.logEntry(AccessLogAction.Delete, this.recordOid(), `${this.control('Header.Name')?.value ?? ''}`.trim());
+    const close = (): void => {
+      this.toastService.genericToast('Indicator deleted', '', 'success');
+      this.closed.emit(true);
+    };
+    if (!message) {
+      close();
+      return;
+    }
+    this.ask('Indicator Definition', message, [
+      { text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]).subscribe(close);
+  }
+
+  /**
+   * Scenarios 98-100: the CREATE / UPDATE / DELETE audit row. The modal has no page-level Access entry to
+   * close, so the row is posted as its own entry log — the shape `ModuleComponent.accessLogAdd(...,
+   * postAsNewEntry)` sends.
+   */
+  private logEntry(action: AccessLogAction, oid: number, name: string): void {
+    const log = this.accessLogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
     log.EntryLog = true;
     log.DataSaved = true;
     log.OID = oid;
     log.EncounterOID = oid;
     log.PatientOID = 0;
     log.FunctionCode = this.functionCode();
-    log.FocusName = payload.Name;
+    log.FocusName = name;
     log.Application = AccessLogApplication.Web;
     // Fire-and-forget, outside takeUntilDestroyed: the host removes this component straight after.
     this.accessLogService.addAuditLog(log).subscribe({ error: (err) => console.error('Error adding audit log', err) });
@@ -416,7 +490,7 @@ export class ManualIndicatorModalComponent implements OnInit {
     const header = this.headerForm.getRawValue() as Record<string, unknown>;
     const body = (this.form.get('Body') as UntypedFormGroup).getRawValue() as Record<string, unknown>;
     const payload: SmarTrackRules = {
-      OID: 0,
+      OID: this.recordOid(),
       LockID: 0,
       LockMessage: '',
       TypeOfRule: SmarTrackRuleType.ManualIndicator,

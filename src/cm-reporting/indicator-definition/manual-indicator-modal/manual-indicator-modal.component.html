@@ -8,7 +8,7 @@
   [displayWhere]="displayWhere()"
   [saving]="saving()"
   [errors]="errors()"
-  [canDelete]="canDelete"
+  [canDelete]="canDelete()"
   [(focusInvalid)]="focusInvalid"
   (nameBlur)="onNameBlur()"
   (codeBlur)="onCodeBlur()"
@@ -19,4 +19,5 @@
   (cancelled)="onCancel()"
   (saved)="onSave()"
   (help)="onHelp()"
+  (deleted)="onDelete()"
 ></cm-manual-indicator-dialog>

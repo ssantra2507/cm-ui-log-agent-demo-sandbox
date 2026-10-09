@@ -27,7 +27,7 @@ import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-
  * Indicator Definition (STDF) landing — 15.10a.
  *
  * Only the Create ▾ menu lives here in this slice. The indicator listing (the legacy "Indicator to Edit:"
- * lookup, Delete Ind.) and opening an existing indicator arrive with 15.10b.
+ * lookup) and opening an existing indicator arrive with 15.10b; Delete Ind. is on the editor pill and the modal.
  *
  * Count / Sum / Rate / Days At Risk open an editor pill. Manual Entry opens {@link ManualIndicatorModalComponent}
  * over this pill instead; a modal left open when the pill is switched away from is stored with the pill and
