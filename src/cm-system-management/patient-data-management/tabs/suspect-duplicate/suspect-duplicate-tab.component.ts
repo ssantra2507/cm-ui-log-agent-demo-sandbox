@@ -108,6 +108,7 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
     selectedDupNumOID: 1,
     pendingMerge: [],
     pendingRemove: [],
+    lockContentionModalShown: false,
   };
 };
 
@@ -294,9 +295,16 @@ export class SuspectDuplicateTabComponent
 
   /**
    * Guards {@link showLockContentionModal} — the one-time popup, not the persistent banner (which stays
-   * reactive to `lockMessage()` for as long as the refusal does). "Only one time in one active session"
-   * means once per component lifetime, same scope as {@link hasLoadedOnce}: a re-filter attempted while
-   * still locked updates the banner again but does not re-open the popup.
+   * reactive to `lockMessage()` for as long as the refusal does): a re-filter attempted while still
+   * locked updates the banner again but does not re-open the popup.
+   *
+   * AB#1771383: this instance field alone is NOT enough to guard "once" from the reviewer's point of
+   * view — switching tabs, reopening from Favorites, or leaving the module and coming back all destroy
+   * and recreate this component, which used to reset this flag and re-pop the same already-dismissed
+   * modal on every return visit. It now round-trips through `SuspectDuplicateState.lockContentionModalShown`
+   * (`currentState()`/`applyState()`), the same persistence mechanism `lockId`/`lockMessage` already use
+   * to survive that boundary, and is reset back to `false` once the lock actually clears (`applyQueuePayload`)
+   * so a later, genuinely new contention still interrupts once.
    */
   private hasShownLockContentionModal = false;
 
@@ -659,6 +667,10 @@ export class SuspectDuplicateTabComponent
       return;
     }
 
+    // Uncontended load — clears the one-shot guard so a LATER, genuinely new lock still interrupts
+    // the reviewer once, rather than staying permanently suppressed by an earlier, already-resolved
+    // contention this same tab instance (or a restored one) once showed the modal for.
+    this.hasShownLockContentionModal = false;
     this.applyPatient(payload);
   }
 
@@ -1194,6 +1206,7 @@ export class SuspectDuplicateTabComponent
       selectedDupNumOID: this.selectedDupNumOID(),
       pendingMerge: this.pendingMerge(),
       pendingRemove: this.pendingRemove(),
+      lockContentionModalShown: this.hasShownLockContentionModal,
     };
   }
 
@@ -1213,6 +1226,9 @@ export class SuspectDuplicateTabComponent
     this.facilityNames.set(restoredOIDs.map((_, index) => restoredNames[index] ?? ''));
     this.lockId.set(this.toPositiveInt(state?.lockId));
     this.lockMessage.set(state?.lockMessage ?? '');
+    // AB#1771383: survives the pill destroy/recreate the plain instance field alone could not — see
+    // this field's own doc comment on `SuspectDuplicateState`.
+    this.hasShownLockContentionModal = !!state?.lockContentionModalShown;
     this.numberOfPatients.set(this.toPositiveInt(state?.numberOfPatients));
     this.selectedDupNumOID.set(this.toPositiveInt(state?.selectedDupNumOID) || 1);
 
