@@ -446,6 +446,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+cm-suspect-duplicate-tab {
+  cm-form-footer {
+    sympl-tertiary-button {
+      margin-right: 1rem;
+    }
+  }
+}
 
 /*
  * The field-diff highlight.

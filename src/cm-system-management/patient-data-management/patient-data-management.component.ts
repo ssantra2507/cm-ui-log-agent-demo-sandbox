@@ -346,6 +346,15 @@ export class PatientDataManagementComponent
   readonly suspectDuplicatePendingCount = signal(0);
 
   /**
+   * Shell-owned mirror of the Suspected Duplicate tab's `lockMessage`, same `(stateChange)`-sourced
+   * relationship as {@link suspectDuplicatePendingCount} above (and for the identical reason — the
+   * footer binding needs a signal, not a `ViewChild` read). `SuspectDuplicateState` already round-trips
+   * `lockMessage` across a pill destroy/recreate (tab switch, Favorites reopen, leave-module-and-return),
+   * so this mirror — and the footer's disabled state driven by it — survives those the same way.
+   */
+  readonly suspectDuplicateLockMessage = signal('');
+
+  /**
    * The Suspected Duplicate footer's three labels — legacy's `btnCancel` / `btnClear` / `btnDoReqs`.
    *
    * `Process Requests` carries the queue count in parentheses once there is one, which is the design's
@@ -1573,6 +1582,7 @@ export class PatientDataManagementComponent
     this.suspectDuplicateState = state;
     this.theData = { ...(this.theData ?? { OID: 0 }), suspectDuplicate: state };
     this.suspectDuplicatePendingCount.set((state?.pendingMerge?.length ?? 0) + (state?.pendingRemove?.length ?? 0));
+    this.suspectDuplicateLockMessage.set(state?.lockMessage ?? '');
 
     this.isDirty = this.computeIsDirty();
     this.setFormStatus();
