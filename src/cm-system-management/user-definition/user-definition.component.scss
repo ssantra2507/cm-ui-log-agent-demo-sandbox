@@ -42,10 +42,11 @@ cm-user-definition {
   /*
    * NOT a page-level scroll container: the page itself no longer scrolls. The header-field card is fixed
    * to its own content height; the tabset card below it takes the rest of the space and is where
-   * `min-height: 0` bottoms out. There is no scrollbar at `.sympl-tabs__content` either — the ONLY
-   * scrolling in this screen happens inside each tab's own `cm-access-grid`, in its fixed 18rem box
-   * (access-grid.component.scss). A tab with no grid (e.g. a tab whose content overflows the remaining
-   * space) simply clips rather than gaining a second scrollbar stacked on top of the grid's own one.
+   * `min-height: 0` bottoms out. There is no scrollbar at `.sympl-tabs__content` — that box, and
+   * `.sympl-tab--selected`, only size the available space; the one scroll owner is one level deeper, at
+   * `.sympl-tab--selected > div` (below), as a fallback for a tab whose content (e.g. the User tab's
+   * Privacy Profile/E-mail row sitting above its grids) doesn't fit even once each `cm-access-grid`'s own
+   * internal scroll (its fixed 18rem/20rem box) is accounted for.
    */
   .user-definition-content {
     flex: 1 1 auto;
@@ -404,16 +405,25 @@ cm-user-definition {
      * component into (no selector of its own to target other than this parent-scoped child combinator).
      * A flex ITEM's default `min-height` is `auto`, not `0` — meaning it refuses to shrink below its
      * content's natural height even inside a flex column that itself has `min-height: 0` — so without
-     * overriding it here, this div (and everything under it, including the tree) grew to full content
-     * height and got hard-clipped by `.sympl-tab--selected`'s own `overflow: hidden` instead of shrinking
-     * to the available space and letting the tree's own `overflow: auto` take over.
+     * overriding it here, this div (and everything under it) grew to full content height and got
+     * hard-clipped by `.sympl-tab--selected`'s own `overflow: hidden`.
+     *
+     * `overflow-y: auto`, not `hidden` — this is the ONE scroll owner at the tab level, a fallback for
+     * tabs whose content doesn't start with a grid (e.g. the User tab's Privacy Profile/E-mail row sits
+     * ABOVE the Roles/Dashboard-Access grids). Each `cm-access-grid` still scrolls internally for its own
+     * row list; this handles the case the grid's own scroll can't: when the content ABOVE/AROUND a grid
+     * pushes it (or itself) past the available height, with nothing to reveal it, since there is no
+     * second scroll opportunity otherwise. Reported live: on the User tab, the Roles/Dashboard grids were
+     * silently clipped below the fold with no way to reach them. Not "scroll within a scroll" in the
+     * normal case — this only engages when the tab's TOTAL content (not just one grid) overflows.
      */
     .sympl-tab--selected > div {
       display: flex;
       flex-direction: column;
       flex: 1 1 auto;
       min-height: 0;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     /*
@@ -482,48 +492,16 @@ cm-user-definition {
   }
 
   /*
-   * Override grid heights per tab (different content above each grid needs a different calc()).
-   * max-height must be overridden too, not just height — the grid's own default max-height (18rem/20rem)
-   * otherwise caps it regardless of how much space height's calc() reserves. AB#1772716/AB#1772723.
+   * Grid heights are each grid's own fixed default (access-grid.component.scss's 18rem,
+   * permission-access-grid.component.scss's 20rem) — NOT overridden per tab with
+   * `calc(100vh - Nrem)` against the viewport. That calc-against-viewport approach (previously here,
+   * AB#1772716/AB#1772723) is the height-arithmetic antipattern `feedback_no_height_arithmetic.md`
+   * records: it guesses how much chrome sits above/around the grid for each tab, so adding a field,
+   * changing header height, or just a narrower viewport throws the guess off — exactly what produced the
+   * User tab's clipped-with-no-scroll grids this reverts. The grid keeps its own definite height (and
+   * scrolls internally for a long row list); `.sympl-tab--selected > div`'s `overflow-y: auto` above is
+   * what now handles a tab whose total content doesn't fit.
    */
-
-  /* User tab - has Privacy Profile row above the grids */
-  cm-user-definition-user-tab {
-    cm-access-grid .access-grid__body {
-      height: calc(100vh - 35.5rem);
-      max-height: calc(100vh - 35.5rem);
-    }
-  }
-
-  /* Role context - shorter header (no Password field, no Locked Out checkbox) */
-  &.user-definition-page--role {
-    cm-user-definition-user-tab {
-      cm-access-grid .access-grid__body {
-        height: calc(100vh - 30.5rem);
-        max-height: calc(100vh - 30.5rem);
-      }
-    }
-  }
-
-  /* Facilities and Payers tabs - use permission-grid, simpler layout */
-  cm-user-definition-facilities-tab,
-  cm-user-definition-payers-tab {
-    .permission-grid__body {
-      height: calc(100vh - 29rem);
-      max-height: calc(100vh - 29rem);
-    }
-  }
-
-  /* Indicators, Worklist, E-mail Groups — same tab-chrome, same calc. Worklist was missing from this
-     group entirely, stuck at the 18rem default. AB#1772716/AB#1772723. */
-  cm-user-definition-indicators-tab,
-  cm-user-definition-worklist-tab,
-  cm-user-definition-email-groups-tab {
-    cm-access-grid .access-grid__body {
-      height: calc(100vh - 30.5rem);
-      max-height: calc(100vh - 30.5rem);
-    }
-  }
 
   /*
    * Section band and title used by all seven tab components. They live here, not in each tab, because
