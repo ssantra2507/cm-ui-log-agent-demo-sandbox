@@ -378,12 +378,19 @@ cm-app-fields-tab-v2 {
   }
 
   /**
-   * An invalid field name. Not the global `text-invalid`: that is `bodysm` and sets
-   * `display: inline-block; word-wrap: break-word`, which would shrink the name and undo the
-   * truncation above. Only the colour is borrowed.
+   * An invalid field name on an inactive row: a red border around the name, as the active row's
+   * `cm-text` gets from `form-icon-field-invalid`, with the text itself in the normal colour — the
+   * error line under the cell is what turns red, not the name. Padding/radius match that input so the
+   * box doesn't jump when the row is selected. Gated in the template on `duplicateName` or `touched`,
+   * so an untouched, still-empty new row doesn't show an empty red box.
    */
   &__value--invalid {
-    @include typography-content(bodymd, --alloy-alias-color-status-critical-strong);
+    @include typography-content(bodymd, --alloy-alias-color-text-default);
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: calc(0.5rem - 0.063rem) 0.5rem;
+    border: 0.063rem solid var(--alloy-alias-color-status-critical-strong);
+    border-radius: 0.125rem;
   }
 
   /**
