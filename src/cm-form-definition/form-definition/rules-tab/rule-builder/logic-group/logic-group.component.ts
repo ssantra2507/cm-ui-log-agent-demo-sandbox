@@ -164,14 +164,6 @@ export class LogicGroupComponent {
     this.touch(node);
   }
 
-  /** Adds a nested group, pre-seeded with one empty condition so it can never be born already failing
-   * legacy's "a group condition must have children" check. */
-  public addGroup(node: FormGroup): void {
-    const nested = this.newGroup(node);
-    (nested.get('Conditions') as FormArray).push(this.rulesTabService.buildConditionGroup());
-    this.conditionsOf(node)?.push(nested);
-    this.touch(node);
-  }
 
   public removeAt(node: FormGroup, index: number): void {
     this.conditionsOf(node)?.removeAt(index);
