@@ -112,8 +112,8 @@
                   </div>
                 </div>
 
-                <!-- Password field - User context only -->
-                @if (context() === 'U') {
+                <!-- Password field - User context only, hidden under SSO auth (UserDefinition.vb:3069-3074) -->
+                @if (context() === 'U' && !isSSOEnabled()) {
                 <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--password">
                   <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
                   <cm-password
@@ -133,8 +133,33 @@
                     }
                   </div>
                 </div>
+                }
+
+                <!-- SSO LoginId field - User context only, shown only under SSO auth (UserDefinition.vb:3075-3078) -->
+                @if (context() === 'U' && isSSOEnabled()) {
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--sso-login">
+                  <label for="userSSOLogin" class="pb-1 required">SSO LoginId</label>
+                  <cm-text
+                    id="userSSOLogin"
+                    formControlName="SSOLogin"
+                    [readonly]="isInquiryMode"
+                    [cmclass]="ssoLoginHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.ssoLogin"
+                    [maxlength]="30"
+                    autocomplete="off"
+                  ></cm-text>
+                  <div class="user-definition__grid-error">
+                    @if (ssoLoginHasError()) {
+                    <span class="text-invalid user-definition__field-invalid-info">{{
+                      validationError(headerForm.get('SSOLogin'), 'SSO Login ID')
+                    }}</span>
+                    }
+                  </div>
+                </div>
+                }
 
                 <!-- Employee field - User context only -->
+                @if (context() === 'U') {
                 <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--employee">
                   <label for="userEmployee" class="pb-1">Employee</label>
                   <cm-dictionary
@@ -167,7 +192,8 @@
                   </div>
                 </div>
 
-                <!-- Locked Out checkbox - User context only -->
+                <!-- Locked Out checkbox - User context only, hidden under SSO auth (UserDefinition.vb:3069) -->
+                @if (!isSSOEnabled()) {
                 <div class="user-definition-checkbox">
                   <input
                     type="checkbox"
@@ -177,6 +203,7 @@
                   />
                   <label for="lockedOut" class="check-box-label">Locked Out</label>
                 </div>
+                }
                 }
 
                 <!-- Action buttons -->

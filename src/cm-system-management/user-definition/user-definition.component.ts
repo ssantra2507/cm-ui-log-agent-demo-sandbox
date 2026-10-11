@@ -248,6 +248,14 @@ export class UserDefinitionComponent
    */
   protected readonly isDeactivated = signal(false);
 
+  /**
+   * Legacy's `mbSSOEnabled` (`UserDefinition.vb:3067`): `AuthenticationType = "SSO" AndAlso mContext =
+   * Context.User`. Drives the header's Password/Locked-Out <-> SSO LoginId swap (fix for AB#1775177 — the
+   * `SSOLogin` control existed in {@link getReactiveForm} and the save payload, but had no field in the
+   * template at all, under any condition, so the header never showed it for an SSO site).
+   */
+  protected readonly isSSOEnabled = signal(false);
+
   private userOID = 0;
   private copyFromOID = 0;
   /** The `dup` matrix param — see role-definition-list.component.ts's duplicateRole / user-definition-list.component.ts's duplicateUser for why this exists. */
@@ -380,6 +388,10 @@ export class UserDefinitionComponent
    */
   protected readonly isPasswordRequired = computed(() => {
     const deactivated = this.isDeactivated();
+    if (this.isSSOEnabled()) {
+      // Password is hidden entirely under SSO (`UserDefinition.vb:3072-3073`), so it is never mandatory.
+      return false;
+    }
     return this.userOID === 0 || (!deactivated && this.passwordMandatoryOnEdit());
   });
 
@@ -1406,12 +1418,31 @@ export class UserDefinitionComponent
     if (!control) {
       return;
     }
-    const required = this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit());
+    const required =
+      !this.isSSOEnabled() && (this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit()));
     const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
     if (this.passwordSecurityDefn) {
       validators.push(this.passwordLengthValidator(this.passwordSecurityDefn));
     }
     if (required) {
+      validators.unshift(Validators.required);
+    }
+    control.setValidators(validators);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Mirrors legacy's `MandatoryValidator1.SetMandatory(txtSSOLoginId, True)`, applied only while the field
+   * is shown (`UserDefinition.vb:3075-3078`) — mandatory exactly when {@link isSSOEnabled} is true, never
+   * for Role context (the control is not rendered there either).
+   */
+  private applySSOLoginMandatory(): void {
+    const control = this.headerForm?.get('SSOLogin');
+    if (!control) {
+      return;
+    }
+    const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
+    if (this.isSSOEnabled()) {
       validators.unshift(Validators.required);
     }
     control.setValidators(validators);
@@ -1440,10 +1471,15 @@ export class UserDefinitionComponent
     this.subSink.sink = this.authenticationService.getAuthType().subscribe({
       next: (authType) => {
         this.midasAuthType = authType;
+        this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
         this.applyPasswordMandatory();
+        this.applySSOLoginMandatory();
       },
       error: () => {
         this.midasAuthType = null;
+        this.isSSOEnabled.set(false);
+        this.applyPasswordMandatory();
+        this.applySSOLoginMandatory();
       },
     });
   }
@@ -1672,6 +1708,12 @@ export class UserDefinitionComponent
       return `Password must be between ${min} and ${max} characters in length`;
     }
     return this.validationError(field, 'Password');
+  }
+
+  /** SSO LoginId's own `hasError`, same shape as {@link userIdHasError} — only shown/mandatory under SSO. */
+  protected ssoLoginHasError(): boolean {
+    const field = this.headerForm?.get('SSOLogin');
+    return this.hasError(field);
   }
 
   /**
