@@ -1240,8 +1240,8 @@ export class InterfaceStatusComponent
    * Prototype shows chevron icons on interface/day rows to expand/collapse their children.
    */
   toggleRowExpansion(row: InterfaceTreeRow): void {
-    if (row.kind === 'txn') {
-      return; // Transaction rows are not expandable
+    if (row.kind === 'txn' || !row.hasChildren) {
+      return; // Transaction rows, and rows with no children, are not expandable
     }
     const expanded = this.expandedRows();
     const newSet = new Set(expanded);
