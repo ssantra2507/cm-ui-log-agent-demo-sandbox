@@ -178,20 +178,23 @@ cm-user-definition {
   }
 
   /*
-   * AB#1773987 — replaces an earlier bottom-align + fixed negative margin (broke when a sibling's error
-   * showed, and left dead space when this wrapper wrapped alone). No margin on this wrapper now; its own
-   * children align it: `&-spacer` is an invisible real `label` that reserves one label's height so top
-   * alignment lands the row on the INPUT row (zoom-safe); `&-row` centers the checkbox and button on each
-   * other. `margin-bottom: 0.75rem` is just breathing room for when this line has no field's error slot
-   * to supply the card's bottom padding (e.g. alone or with Provider) — never affects the all-one-line case.
+   * AB#1773987 — Locked Out + Deactivate button container. Combines `align-self: flex-end` to push
+   * to bottom of the flex line, plus minimal spacer (0.625rem) for fine-tuning. When on one line with
+   * labeled fields, lands near input row. When wrapped alone, minimal space impact.
    */
   .user-definition__header-side {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    margin-bottom: 0.75rem;
+    align-self: flex-end;
+
+    &-spacer-mini {
+      height: 0.625rem;
+      flex-shrink: 0;
+    }
 
     &-spacer {
+      /* Old spacer - kept for reference but not used */
       visibility: hidden;
     }
 
@@ -246,6 +249,40 @@ cm-user-definition {
       flex: 0 0 auto;
       line-height: 1;
       color: var(--alloy-comp-color-action-tertiarycta-text-default);
+    }
+  }
+
+  /*
+   * User tab checkbox group (Privacy Profile row). Groups both checkboxes together.
+   * When Network ID is shown, `[class.w-100]` forces them to wrap to their own row.
+   * When Network ID is NOT shown, they stay inline with Email.
+   */
+  .user-tab-checkbox-group {
+    display: flex;
+    flex-direction: column;
+
+    /* When Network ID is shown and .w-100 is applied, add small top margin for spacing */
+    &.w-100 .user-tab-checkbox-row {
+      margin-top: 0.5rem;
+
+      /* Only apply column-aligned width when wrapped to own row */
+      .user-definition-checkbox {
+        flex: 0 0 calc(25% - 0.75rem);
+        min-width: 0;
+      }
+    }
+  }
+
+  .user-tab-checkbox-row {
+    display: flex;
+    align-items: center;
+    /* Match Bootstrap row gutter (1.5rem = 24px, which is the default gutter-x) */
+    gap: 1.5rem;
+    flex-wrap: wrap;
+
+    /* Default: natural sizing when inline (Network ID not shown) */
+    .user-definition-checkbox {
+      flex: 0 0 auto;
     }
   }
 

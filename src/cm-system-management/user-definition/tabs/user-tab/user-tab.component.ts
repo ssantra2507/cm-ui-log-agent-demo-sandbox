@@ -44,6 +44,9 @@ export class UserDefinitionUserTabComponent extends MidasTabComponent<UserDefnRe
   /** Context: 'U' = User, 'R' = Role. Determines which content to render. */
   @Input() context: 'U' | 'R' = 'U';
 
+  /** True when site uses AD or CWUC network authentication. Used to conditionally show Network ID field. */
+  @Input() isNetworkAuthEnabled = false;
+
   /** Every active role, from `GET api/UserDefinition/lookup/Roles`. User context only. */
   @Input() roles: UserDefinitionLookupItem[] = [];
 
