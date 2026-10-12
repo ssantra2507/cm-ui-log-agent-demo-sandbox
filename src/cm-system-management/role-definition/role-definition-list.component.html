@@ -52,7 +52,7 @@
             class="role-definition-list__search"
             aria-label="Search by name or role ID"
             placeholder="Search by name or role ID"
-            [value]="searchInput()"
+            [value]="searchText()"
             (symplvalue)="onSearch($event)"
             (search)="onSearchSubmit()"
             (clear)="clearResults()"
@@ -95,9 +95,9 @@
       ></sympl-message-bar>
       }
 
-      <!-- Result count, as in the design. Total across all pages, from the server — not just this page. -->
+      <!-- Result count — shows filtered count (updates as user types in search). -->
       <div class="role-definition-list__count" [attr.data-testid]="testIds.resultCount">
-        {{ paging().TotalCases }} {{ paging().TotalCases === 1 ? 'result' : 'results' }}
+        {{ filteredRoles().length }} {{ filteredRoles().length === 1 ? 'result' : 'results' }}
       </div>
 
       <!--
@@ -167,9 +167,9 @@
               </td>
               <td [title]="row.Code">
                 @if (!row.Code || row.Code.trim() === '') {
-                  <sympl-text-badge show-icon="false" text="Disabled" badge-status="info"></sympl-text-badge>
+                <sympl-text-badge show-icon="false" text="Deactivated" badge-status="info"></sympl-text-badge>
                 } @else {
-                  {{ row.Code }}
+                {{ row.Code }}
                 }
               </td>
               <td class="role-definition-list__actions-col">
@@ -194,32 +194,18 @@
       <!--
         Numbered pager — `<< < 1 2 3 … > >>`, confirmed with RPD as the replacement for the earlier
         Prev/Next pair, matching Focus Study search (focus-search.component.html) and Role Maintenance
-        (role-maintenance.component.html). Jumps straight to the clicked page server-side via
-        the committed search's WorkID — see onPageChange / the class doc.
+        (role-maintenance.component.html). All pagination is now client-side after the bulk load.
 
         Always rendered, even with a single page — matching Focus Study search, which never gates its
         <sympl-paginator> behind a page-count check. `sympl-page-navigator` disables its own prev/next
         chrome once pageCount is 1, so a single-page result shows the pager in its natural disabled state
         instead of the section popping in once a second page of results appears.
 
-        `compact="false"` (the default): `[compact]="true"` does NOT render numbered page buttons — it
-        swaps in `sympl-page-jumper`, an editable "page input + of N" textbox instead of
-        `sympl-page-selector`'s "1 2 3 … N" buttons, which is why no numbers ever appeared even with
-        multiple pages of results.
+        `compact="false"` (the default): renders numbered page buttons (`1 2 3 … N`), not the
+        "page input + of N" textbox that `compact="true"` would show.
 
-        `|| 1` on total: with 0 results, sympl-paginator's own `calculateTotalPages` computes
-        `Math.ceil(0 / pageSize) = 0`, but `current` stays 1 — so `sympl-page-navigator`'s
-        `nextDisabled = current === pageCount` (1 === 0) is false, leaving Next/Last wrongly enabled on
-        an empty result set. Flooring total at 1 makes pageCount compute to 1, matching current, so
-        Next/Last correctly disable.
-
-        `(paging().TotalBatches || 1) * pageSize`, NOT `paging().TotalCases`: same fix as
-        user-definition-list.component.html — see that file's comment for the full explanation.
-        `sympl-paginator` derives its own page buttons as `Math.ceil(total / pageSize)`, and `TotalCases`
-        comes back from the server capped at the current page's row count (`CoreController.cs`'s
-        `SearchColumn: "Both"` branch — server-side, out of scope here), so `TotalBatches`/`PageCount`
-        (correct, unaffected) is reverse-multiplied back into a `total` the paginator's own division lands
-        on correctly.
+        `|| 1` on total: with 0 results (empty search), flooring at 1 makes the paginator compute
+        `pageCount = 1` to match `current = 1`, so Next/Last correctly disable.
       -->
       <div
         class="role-definition-list__pager d-flex"
@@ -227,9 +213,9 @@
         [attr.data-testid]="testIds.pager"
       >
         <sympl-paginator
-          [current]="paging().BatchNumber"
+          [current]="currentPage()"
           [pageSize]="pageSize"
-          [total]="(paging().TotalBatches || 1) * pageSize"
+          [total]="filteredRoles().length || 1"
           [compact]="false"
           [showTotal]="false"
           [showSizeChanger]="false"

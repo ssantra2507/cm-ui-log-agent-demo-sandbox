@@ -36,30 +36,45 @@
         <span class="text-invalid pt-1">{{ validationError(theForm.get('EMailAddress'), 'E-mail Address') }}</span>
         }
       </div>
-      <!-- Shared inline checkbox from user-definition.component.scss, same fix as the header's Locked Out. -->
-      <div class="col-auto">
-        <div class="user-definition-checkbox">
-          <input
-            type="checkbox"
-            id="canChangePassword"
-            formControlName="AllowUserToChangePassword"
-            [attr.data-testid]="testIds.canChangePassword"
-          />
-          <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
-        </div>
-        @if (hasError(theForm.get('EMailAddress'))) {
-        <div class="user-tab-reserved-error"></div>
+      @if (isNetworkAuthEnabled) {
+      <div class="col-md-3 form-icon-wrapper">
+        <label for="networkId" class="pb-1">Network ID</label>
+        <cm-text
+          id="networkId"
+          formControlName="NetworkID"
+          [readonly]="isInquiry"
+          [cmclass]="hasError(theForm.get('NetworkID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.networkId"
+        ></cm-text>
+        @if (hasError(theForm.get('NetworkID'))) {
+        <span class="text-invalid pt-1">{{ validationError(theForm.get('NetworkID'), 'Network ID') }}</span>
         }
       </div>
-      <div class="col-auto">
-        <div class="user-definition-checkbox">
-          <input
-            type="checkbox"
-            id="patientLevelSecurity"
-            formControlName="PatientLvlSecurity"
-            [attr.data-testid]="testIds.patientLevelSecurity"
-          />
-          <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+      }
+      <!--
+        Checkbox group: when Network ID is shown, force to new row via w-100 class.
+        When Network ID is NOT shown, stays on same line as Email.
+      -->
+      <div class="col-auto user-tab-checkbox-group" [class.w-100]="isNetworkAuthEnabled">
+        <div class="user-tab-checkbox-row">
+          <div class="user-definition-checkbox">
+            <input
+              type="checkbox"
+              id="canChangePassword"
+              formControlName="AllowUserToChangePassword"
+              [attr.data-testid]="testIds.canChangePassword"
+            />
+            <label for="canChangePassword" class="check-box-label">User Can Change Password</label>
+          </div>
+          <div class="user-definition-checkbox">
+            <input
+              type="checkbox"
+              id="patientLevelSecurity"
+              formControlName="PatientLvlSecurity"
+              [attr.data-testid]="testIds.patientLevelSecurity"
+            />
+            <label for="patientLevelSecurity" class="check-box-label">Enable Patient Level Security</label>
+          </div>
         </div>
         @if (hasError(theForm.get('EMailAddress'))) {
         <div class="user-tab-reserved-error"></div>

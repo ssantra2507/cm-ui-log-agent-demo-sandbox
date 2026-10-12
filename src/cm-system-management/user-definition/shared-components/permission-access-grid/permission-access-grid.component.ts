@@ -89,6 +89,11 @@ export class PermissionAccessGridComponent {
   @Input() columns: PermissionAccessColumn[] = [];
   @Input() disabled = false;
   @Input() testId = '';
+  /**
+   * Whether to use virtual scroll. Defaults to true for backward compatibility.
+   * Set to false for grids with small datasets (< 50 items) that need to flex-fill available space.
+   */
+  @Input() useVirtualScroll = true;
 
   @Input() set items(value: UserDefinitionLookupItem[]) {
     this.allItems.set(value ?? []);

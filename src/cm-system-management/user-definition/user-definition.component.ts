@@ -256,6 +256,13 @@ export class UserDefinitionComponent
    */
   protected readonly isSSOEnabled = signal(false);
 
+  /**
+   * True when the site runs AD or CWUC network authentication and this is User context. Used to conditionally
+   * show the Network ID field on the User tab (UserDefinition.vb:2830-2834, gated behind
+   * `sChk = "AD" OrElse sChk = "CWUC"`).
+   */
+  protected readonly isNetworkAuthEnabled = signal(false);
+
   private userOID = 0;
   private copyFromOID = 0;
   /** The `dup` matrix param — see role-definition-list.component.ts's duplicateRole / user-definition-list.component.ts's duplicateUser for why this exists. */
@@ -543,6 +550,7 @@ export class UserDefinitionComponent
       [UserDefinitionTabId.User]: this.fb.group({
         PrivacyProfile: [null],
         EMailAddress: ['', [cv.emailValidator(), cv.noInvalidCacheCharacters()]],
+        NetworkID: ['', [cv.noInvalidCacheCharacters()]],
         AllowUserToChangePassword: [false],
         PatientLvlSecurity: [false],
         RoleOIDs: [[] as number[]], // User context: selected roles
@@ -1237,6 +1245,7 @@ export class UserDefinitionComponent
         [UserDefinitionTabId.User]: {
           PrivacyProfile: user.PrivacyProfile?.OID ? user.PrivacyProfile : null,
           EMailAddress: user.EMailAddress,
+          NetworkID: user.NetworkID ?? '',
           AllowUserToChangePassword: user.AllowUserToChangePassword,
           PatientLvlSecurity: user.PatientLvlSecurity,
           // Context-aware: User context populates RoleOIDs from Roles, Role context populates UserOIDs from RoleUsers
@@ -1472,12 +1481,16 @@ export class UserDefinitionComponent
       next: (authType) => {
         this.midasAuthType = authType;
         this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
+        this.isNetworkAuthEnabled.set(
+          (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U'
+        );
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
       },
       error: () => {
         this.midasAuthType = null;
         this.isSSOEnabled.set(false);
+        this.isNetworkAuthEnabled.set(false);
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
       },
@@ -2128,9 +2141,10 @@ export class UserDefinitionComponent
       SSOLogin: `${header.SSOLogin ?? ''}`,
       Comments: this.prepCommentForSave(`${header.Comments ?? ''}`),
 
-      // Context-aware: User context has privacy/email/roles/dashboards, Role context has assigned users
+      // Context-aware: User context has privacy/email/NetworkID/roles/dashboards, Role context has assigned users
       PrivacyProfile: isRole ? base.PrivacyProfile ?? { OID: 0, Name: '', Code: '' } : this.term(tab1.PrivacyProfile),
       EMailAddress: isRole ? base.EMailAddress ?? '' : `${tab1.EMailAddress ?? ''}`,
+      NetworkID: isRole ? base.NetworkID ?? '' : `${tab1.NetworkID ?? ''}`,
       AllowUserToChangePassword: isRole ? false : tab1.AllowUserToChangePassword === true,
       PatientLvlSecurity: isRole ? false : tab1.PatientLvlSecurity === true,
       Roles: isRole

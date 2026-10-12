@@ -338,7 +338,8 @@ export class UserDefinitionService {
     filter: DictFilter,
     search: string,
     sortField: 'Name' | 'Code',
-    sortOrder: 1 | -1
+    sortOrder: 1 | -1,
+    pageSize?: number
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
     return this.dictionaryService
       .getDictionary(
@@ -354,8 +355,8 @@ export class UserDefinitionService {
           Input: search.trim() ? `[${search.trim()}` : '?',
           FunctionCode: MidasFunctions.DP,
           ShowDeactivatedTerms: true,
-          MaxToReturn: UserDefinitionService.LEGACY_MAX_TO_RETURN,
-          PageSize: UserDefinitionService.LEGACY_PAGE_SIZE,
+          MaxToReturn: pageSize ?? UserDefinitionService.LEGACY_MAX_TO_RETURN,
+          PageSize: pageSize ?? UserDefinitionService.LEGACY_PAGE_SIZE,
           UserOID: this.authenticationService.getUser()?.OID ?? 0,
           EpisodeOID: 0,
           Fetch: DictFetch.DefaultValue,
@@ -383,13 +384,17 @@ export class UserDefinitionService {
       .pipe(map((response) => this.toPagedUsers(response)));
   }
 
-  /** User Definition List View — {@link searchUserDefn} with the `Users` filter. */
+  /**
+   * User Definition List View — {@link searchUserDefn} with the `Users` filter.
+   * @param pageSize Optional page size override for two-phase bulk loads (defaults to LEGACY_PAGE_SIZE)
+   */
   searchUsers(
     search: string = '',
     sortField: 'Name' | 'Code' = 'Name',
-    sortOrder: 1 | -1 = 1
+    sortOrder: 1 | -1 = 1,
+    pageSize?: number
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
-    return this.searchUserDefn(DictFilter.UserDefnCheckProduct, search, sortField, sortOrder);
+    return this.searchUserDefn(DictFilter.UserDefnCheckProduct, search, sortField, sortOrder, pageSize);
   }
 
   /**
@@ -400,13 +405,15 @@ export class UserDefinitionService {
    * entirely instead of showing with a "Disabled" badge like a deactivated User does.
    * `DictFilter.UserDefnRole` is the correct Role-scoped filter — already proven the Role equivalent of
    * `UserDefnCheckProduct` by the duplicate-ID check above (AB#1775149, `:130-133`).
+   * @param pageSize Optional page size override for two-phase bulk loads (defaults to LEGACY_PAGE_SIZE)
    */
   searchRoles(
     search: string = '',
     sortField: 'Name' | 'Code' = 'Name',
-    sortOrder: 1 | -1 = 1
+    sortOrder: 1 | -1 = 1,
+    pageSize?: number
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
-    return this.searchUserDefn(DictFilter.UserDefnRole, search, sortField, sortOrder);
+    return this.searchUserDefn(DictFilter.UserDefnRole, search, sortField, sortOrder, pageSize);
   }
 
   /**
