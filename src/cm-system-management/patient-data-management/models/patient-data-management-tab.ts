@@ -118,7 +118,7 @@ export const PATIENT_DATA_MANAGEMENT_TABS: readonly PatientDataManagementTabDesc
   },
   {
     id: PatientDataManagementTabId.SuspectDuplicate,
-    label: 'Suspected Duplicate',
+    label: 'Suspected Duplicates',
     // SDUP has no inquiry sibling (there is no SDUPI), exactly like MVENC/CFAC/MG/PTDEL — see
     // `SuspectDuplicateController`'s remarks. Setting the code here is also what registers SDUP with
     // `tabToFunctionCode` in the shell (derived from this array), so the pill's sibling-tab switch
