@@ -122,10 +122,14 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
       });
 
     this.rows.set(
-      uniqueCandidates.map((c, i) => ({
-        mergeName: c.mergeName,
-        field: newDefaultWordField(c.mergeName, listName, i + 1)
-      }))
+      uniqueCandidates.map((c, i) => {
+        const field = newDefaultWordField(c.mergeName, listName, i + 1);
+        // Preserve the DisplayName from candidates (which includes quotes as legacy does)
+        if (c.displayName) {
+          field.DisplayName = c.displayName;
+        }
+        return { mergeName: c.mergeName, field };
+      })
     );
 
     // Deduplicate keyFields by FieldCode (primary key) to prevent duplicate entries from server data
