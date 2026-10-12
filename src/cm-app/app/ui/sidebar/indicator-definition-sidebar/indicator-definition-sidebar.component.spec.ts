@@ -61,6 +61,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     displayWhereOptions: [{ label: 'Before', value: 'B' } as any],
     displayWhere: 'B',
     restrictions: ['Unit A'],
+    restrictionsData: [{ IndicatorRestrictions: { OID: 1, Name: 'Unit A' } }],
     canEditRestrictions: true,
     ...overrides,
   });
@@ -130,10 +131,10 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     expect(component.settings).toBe((details as any).settings);
     expect(component.sections).toEqual([]);
     expect(component.dividedAfter).toBe(-1);
-    expect(query('indicator-definition-sidebar-title').textContent.trim()).toBe('Settings');
+    expect(query('indicator-definition-sidebar-title')?.textContent?.trim()).toBe('Settings');
     expect(query('indicator-definition-settings')).not.toBeNull();
     expect(query('indicator-definition-settings-apply')).not.toBeNull();
-    expect(query('indicator-definition-restriction-list').textContent).toContain('Unit A');
+    expect(query('indicator-definition-restriction-multiselect')).not.toBeNull();
   });
 
   it('hides optional settings sections and Apply when read-only', () => {
@@ -175,16 +176,14 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     details$.next(settingsDetails());
     render();
 
-    query('indicator-definition-sidebar-close').click();
-    query('indicator-definition-settings-cancel').click();
-    query('indicator-definition-settings-apply').click();
-    query('indicator-definition-restrictions').click();
+    query('indicator-definition-sidebar-close')?.click();
+    query('indicator-definition-settings-cancel')?.click();
+    query('indicator-definition-settings-apply')?.click();
 
     expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
       [{ type: 'close' }],
       [{ type: 'cancel' }],
       [{ type: 'apply' }],
-      [{ type: 'restrictions' }],
     ]);
   });
 

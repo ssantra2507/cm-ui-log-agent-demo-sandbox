@@ -134,23 +134,15 @@
 
         <div class="idsb-section">
           <span class="idsb-section-heading">Restriction</span>
-          @if (s.restrictions.length) {
-            <div class="idsb-tags" data-testid="indicator-definition-restriction-list">
-              @for (name of s.restrictions; track $index) {
-                <span class="idsb-tag">{{ name }}</span>
-              }
-            </div>
-          } @else {
-            <p class="idsb-help">No restrictions.</p>
-          }
-          <sympl-secondary-button
-            size="sm"
-            type="button"
-            [text]="s.readOnly ? 'View restrictions' : 'Edit restrictions'"
-            [attr.disabled]="s.canEditRestrictions ? null : true"
-            data-testid="indicator-definition-restrictions"
-            (click)="act({ type: 'restrictions' })"
-          ></sympl-secondary-button>
+          <restriction-multiselect
+            [label]="'Restriction'"
+            [initialRestrictions]="s.restrictionsData"
+            [functionCode]="s.functionCode"
+            [readonly]="s.readOnly || !s.canEditRestrictions"
+            [invalid]="false"
+            (restrictionsChanged)="onRestrictionsChanged($event)"
+            data-testid="indicator-definition-restriction-multiselect"
+          ></restriction-multiselect>
         </div>
       </div>
 
@@ -173,6 +165,9 @@
     } @else {
       <div class="idsb-body" data-testid="indicator-definition-summary">
         @for (section of sections; track $index; let i = $index) {
+          @if (i > 0 && i > dividedAfter + 1 && dividedAfter >= 0) {
+            <hr class="idsb-separator" aria-hidden="true" />
+          }
           <div class="idsb-section">
             @if (section.heading) {
               <span class="idsb-section-heading">{{ section.heading }}</span>
@@ -185,8 +180,9 @@
           </div>
           @if (i === dividedAfter) {
             <div class="idsb-divided" aria-hidden="true">
+              <span class="idsb-divided-line"></span>
               <span class="idsb-divided-symbol">÷</span>
-              <span class="idsb-divided-label">divided by</span>
+              <span class="idsb-divided-line"></span>
             </div>
           }
         }
