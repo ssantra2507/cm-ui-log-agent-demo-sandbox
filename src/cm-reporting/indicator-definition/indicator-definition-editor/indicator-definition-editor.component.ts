@@ -543,6 +543,13 @@ export class IndicatorDefinitionEditorComponent
 
     const restored = this.initializePageTracking();
     if (restored) {
+      if (this.settingsOpen() || this.summaryOpen()) {
+        this.showSidebar();
+      }
+      // The pill was switched away from before the code allocation came back: ask again.
+      if (this.isNewRecord && !`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
+        this.allocateAutoCode();
+      }
       return;
     }
 
@@ -1854,6 +1861,11 @@ export class IndicatorDefinitionEditorComponent
       lastTitle: this.lastTitle,
       codeServerError: this.codeServerError,
       titleServerError: this.titleServerError,
+      copied: this.copied(),
+      settingsOpen: this.settingsOpen(),
+      summaryOpen: this.summaryOpen(),
+      settingsApplyTried: this.settingsApplyTried(),
+      settingsDraft: this.settingsOpen() ? this.settingsDraft : null,
     };
   }
 
@@ -1903,6 +1915,13 @@ export class IndicatorDefinitionEditorComponent
       );
       this.headerConfirmed.set(stored.headerConfirmed === true);
       this.headerSubmitted = this.headerConfirmed();
+      this.copied.set(stored.copied === true);
+      // Settings needs a confirmed header (openSettings); the ngOnInit restore branch shows the sidebar.
+      const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
+      this.settingsOpen.set(settingsOpen);
+      this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);
+      this.settingsApplyTried.set(settingsOpen && stored.settingsApplyTried === true);
+      this.settingsDraft = settingsOpen ? (stored.settingsDraft ?? null) : null;
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
     } finally {

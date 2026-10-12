@@ -11,10 +11,10 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, PristineChangeEvent, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Observable, of } from 'rxjs';
-import { map, take } from 'rxjs/operators';
+import { distinctUntilChanged, filter, map, take } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -87,6 +87,8 @@ export class ManualIndicatorModalComponent implements OnInit {
   readonly oid = input(0);
   /** `true` once the indicator is saved or deleted; `false` when abandoned. */
   readonly closed = output<boolean>();
+  /** The form's dirty state, so the host can flag its pill (the footer X and logout warn on a dirty pill). */
+  readonly dirtyChange = output<boolean>();
 
   protected readonly title = `New ${indicatorTypeLabel(SmarTrackRuleType.ManualIndicator)} Indicator`;
   protected readonly typeLabel = indicatorTypeLabel(SmarTrackRuleType.ManualIndicator);
@@ -141,6 +143,14 @@ export class ManualIndicatorModalComponent implements OnInit {
   private messageRef: BsModalRef | null = null;
 
   constructor() {
+    this.form.events
+      .pipe(
+        filter((event) => event instanceof PristineChangeEvent),
+        map(() => this.form.dirty),
+        distinctUntilChanged(),
+        takeUntilDestroyed()
+      )
+      .subscribe((dirty) => this.dirtyChange.emit(dirty));
     this.destroyRef.onDestroy(() => {
       // A logout tears the landing down with nothing coming back for the code. A pill merely switched
       // away from keeps it: the host has stored it in the draft.

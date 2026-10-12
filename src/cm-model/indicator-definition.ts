@@ -71,6 +71,14 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   lastTitle?: string;
   codeServerError?: string;
   titleServerError?: string;
+  /** Copy From is one-shot; a restored pill keeps the lookup locked. */
+  copied?: boolean;
+  /** A Settings / Summary panel left open when the pill was switched away from — reopened on return. */
+  settingsOpen?: boolean;
+  summaryOpen?: boolean;
+  settingsApplyTried?: boolean;
+  /** The values Settings' Cancel reverts to. */
+  settingsDraft?: IndicatorSettingsDraft | null;
 }
 
 export interface IndicatorStoredFormValue {

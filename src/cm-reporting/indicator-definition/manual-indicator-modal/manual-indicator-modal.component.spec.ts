@@ -44,6 +44,7 @@ describe('ManualIndicatorModalComponent', () => {
   let nullNextContent: boolean;
   let shownRefs: FakeModalRef[];
   let closed: boolean[];
+  let dirtyChanges: boolean[];
 
   let indicatorService: {
     indicatorDefnNameCheck: jasmine.Spy;
@@ -76,6 +77,8 @@ describe('ManualIndicatorModalComponent', () => {
     fixture.componentRef.setInput('oid', oid);
     closed = [];
     component.closed.subscribe((saved) => closed.push(saved));
+    dirtyChanges = [];
+    component.dirtyChange.subscribe((dirty) => dirtyChanges.push(dirty));
     fixture.detectChanges();
   };
 
@@ -292,6 +295,41 @@ describe('ManualIndicatorModalComponent', () => {
     it('should allocate when the draft Code holds only whitespace', () => {
       create(draft({ formValue: { Header: { Name: 'Falls', Code: '   ', Title: '' } }, pendingAutoCode: '' }));
       expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+    });
+
+    it('should report a dirty draft so the host can flag its pill', () => {
+      create(draft());
+      expect(dirtyChanges).toEqual([true]);
+    });
+
+    it('should report nothing for a draft that was not dirty', () => {
+      create(draft({ dirty: false }));
+      expect(dirtyChanges).toEqual([]);
+    });
+  });
+
+  describe('dirtyChange', () => {
+    beforeEach(() => create());
+
+    it('should not report the allocated code as a change', () => {
+      expect(dirtyChanges).toEqual([]);
+    });
+
+    it('should report once when the form first becomes dirty', () => {
+      control('Header.Name').markAsDirty();
+      control('Body.Notes').markAsDirty();
+      expect(dirtyChanges).toEqual([true]);
+    });
+
+    it('should report dirty for a restriction added', () => {
+      call('onRestrictionAdded', { OID: 5, Name: 'Five' } as DictTerm);
+      expect(dirtyChanges).toEqual([true]);
+    });
+
+    it('should report clean again when the form is reset to pristine', () => {
+      component['form'].markAsDirty();
+      component['form'].markAsPristine();
+      expect(dirtyChanges).toEqual([true, false]);
     });
   });
 

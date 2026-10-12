@@ -34,5 +34,6 @@
     [functionCode]="functionCode"
     [draft]="manualDraft()"
     (closed)="onManualClosed()"
+    (dirtyChange)="onManualDirtyChange($event)"
   ></cm-manual-indicator-modal>
 }
