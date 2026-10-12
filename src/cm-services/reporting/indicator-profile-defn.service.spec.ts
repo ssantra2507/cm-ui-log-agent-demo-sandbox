@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import {
   CoreService as CoreApiService,
+  DictDisplayFields,
   Dictionary,
   IndicatorProfileService as IndicatorProfileApiService,
   MidasFunctions,
@@ -56,6 +57,7 @@ describe('IndicatorProfileDefnService', () => {
     Object.values(coreApiMock).forEach((spy) => spy.calls.reset());
     Object.values(dictionaryServiceMock).forEach((spy) => spy.calls.reset());
     authServiceMock.getUser.calls.reset();
+    authServiceMock.getUser.and.returnValue({ OID: 55 });
     authServiceMock.cmFunctions.getViewFromEdit.calls.reset();
     authServiceMock.cmFunctions.getViewFromEdit.and.returnValue('');
 
@@ -209,6 +211,102 @@ describe('IndicatorProfileDefnService', () => {
       );
       service.pageProfiles('next', 42, 2).subscribe();
       expect(dictionaryServiceMock.getBatch).toHaveBeenCalledWith('next', 42, 2);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // loadAllProfiles — RPTRK's `fetchReportDocumentSet` pattern: one call, no PageSize, Title/LastModified real.
+  // ---------------------------------------------------------------------------
+  describe('loadAllProfiles', () => {
+    it('should call getDictionary against IndicatorProfiles137 with DisplayFields: IndicatorProfiles and no PageSize', () => {
+      service.loadAllProfiles().subscribe();
+      const [dictionary, params] = dictionaryServiceMock.getDictionary.calls.mostRecent().args;
+      expect(dictionary).toBe(Dictionary.IndicatorProfiles137);
+      expect(params.DisplayFields).toBe(DictDisplayFields.IndicatorProfiles);
+      expect(params.PageSize).toBeUndefined();
+      expect(params.MaxToReturn).toBe(IndicatorProfileDefnService.MAX_TO_RETURN);
+    });
+
+    it('should ask for the whole set with Input empty, not a "contains" search', () => {
+      service.loadAllProfiles().subscribe();
+      const params = dictionaryServiceMock.getDictionary.calls.mostRecent().args[1];
+      expect(params.Input).toBe('');
+    });
+
+    it('should resolve UserOID from the authenticated user', () => {
+      service.loadAllProfiles().subscribe();
+      const params = dictionaryServiceMock.getDictionary.calls.mostRecent().args[1];
+      expect(params.UserOID).toBe(55);
+    });
+
+    // Same header-based parse as `searchProfiles`, plus Title/LastModified read by header name.
+    it('should parse OID/Name/Code AND Title/LastModified by header name', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Description', 'Code', 'Title', 'LastModified'],
+          Results: {
+            Dict: [
+              { OID: 1, Description: 'Risk Profile', Code: 'PROF-001', Title: 'Risk Report', LastModified: '08/15/2026' },
+              { OID: 0, Description: 'Should be dropped', Code: 'X', Title: '', LastModified: '' },
+            ],
+          },
+          NumResults: 2,
+        })
+      );
+      let result: { items: Array<{ Name: string; Code: string; Title?: string; LastModified?: string }> } | undefined;
+      service.loadAllProfiles().subscribe((r) => (result = r));
+      expect(result?.items.length).toBe(1);
+      expect(result?.items[0].Name).toBe('Risk Profile');
+      expect(result?.items[0].Code).toBe('PROF-001');
+      expect(result?.items[0].Title).toBe('Risk Report');
+      expect(result?.items[0].LastModified).toBe('08/15/2026');
+    });
+
+    // No Title/LastModified header at all (e.g. a different DisplayFields set) — blank, not a crash.
+    it('should default Title/LastModified to empty when their headers are absent', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Description', 'Code'],
+          Results: { Dict: [{ OID: 1, Description: 'Risk Profile', Code: 'PROF-001' }] },
+          NumResults: 1,
+        })
+      );
+      let result: { items: Array<{ Title?: string; LastModified?: string }> } | undefined;
+      service.loadAllProfiles().subscribe((r) => (result = r));
+      expect(result?.items[0].Title).toBe('');
+      expect(result?.items[0].LastModified).toBe('');
+    });
+
+    // A result count at the MaxToReturn cap is reported truncated — "no silent caps", same rule as searchProfiles.
+    it('should report truncated when NumResults reaches MAX_TO_RETURN', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({ ColumnHeaders: ['Description', 'Code'], Results: { Dict: [] }, NumResults: IndicatorProfileDefnService.MAX_TO_RETURN })
+      );
+      let result: { truncated: boolean } | undefined;
+      service.loadAllProfiles().subscribe((r) => (result = r));
+      expect(result?.truncated).toBeTrue();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // setDuplicateSourceName / takeDuplicateSourceName
+  // ---------------------------------------------------------------------------
+  describe('setDuplicateSourceName / takeDuplicateSourceName', () => {
+    // Take-once: reading it also clears it, so a later direct dup-route visit falls back to blank rather
+    // than reusing a stale name from an unrelated earlier Duplicate click.
+    it('should return the stashed name once, then empty on a second read', () => {
+      service.setDuplicateSourceName('Risk Profile');
+      expect(service.takeDuplicateSourceName()).toBe('Risk Profile');
+      expect(service.takeDuplicateSourceName()).toBe('');
+    });
+
+    it('should return empty when nothing was stashed', () => {
+      expect(service.takeDuplicateSourceName()).toBe('');
+    });
+
+    it('should coerce a null/undefined name to empty rather than storing it verbatim', () => {
+      service.setDuplicateSourceName(null as unknown as string);
+      expect(service.takeDuplicateSourceName()).toBe('');
     });
   });
 
