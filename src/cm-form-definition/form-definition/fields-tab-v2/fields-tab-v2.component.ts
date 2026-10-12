@@ -2543,9 +2543,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Legacy `:19491-19500`: outside RDE, a field saved in non-Draft mode (it carries a `LocationToStore`)
     // can only be deactivated. RDE is excluded because its non-mandatory DB fields always carry one.
     if (!this.isRdeForm && String(row.get('LocationToStore')?.value ?? '').trim() !== '') {
-      const modalOptions = this.formDefinitionService?.modalWindowConfig(warningMessages.nonDraftModeWarning, false, false);
-      modalOptions.ignoreBackdropClick = true;
-      this.modalService?.show(MessageComponent, modalOptions);
+      const nonDraftModalOptions = this.formDefinitionService?.modalWindowConfig(warningMessages.nonDraftModeWarning, false, false);
+      nonDraftModalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, nonDraftModalOptions);
       return;
     }
     // Legacy `:19538-19550` asks only when a container has members; any other row goes without a prompt.
