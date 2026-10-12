@@ -1744,6 +1744,16 @@ export class UserDefinitionComponent
     this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
   }
 
+  /**
+   * `cm-form-header`'s `helpDocumentKey` is left blank for this form (no static CSHID), so Help is wired
+   * dynamically instead, matching `userprompts.component.ts`'s live `getFieldHelp` pattern. `formName` is
+   * already "User Definition"/"Role Definition" (set in the constructor); the legacy form class behind
+   * both contexts is `UserDefinition` (`SystemManager/UserDefinition.vb`).
+   */
+  protected onHelp(): void {
+    this.helpService.getFieldHelp(this.formName, 'UserDefinition', 'CareMgmt');
+  }
+
   /** Pushes the sidebar Comments panel's current state. No-op while the panel is closed. */
   private pushSidebarCommentDetails(): void {
     if (!this.sidebarEnabled) return;
@@ -1919,10 +1929,7 @@ export class UserDefinitionComponent
           if (result.RequiresNoSecuritiesConfirmation) {
             this.confirmAndRetry(
               'This user does not have any securities assigned.\nIf saved, this user will not be able to\naccess any functions. Save anyway?',
-              // Pass true for BOTH confirmations - if user confirmed "no securities", don't ask about
-              // blank facilities/payers on the retry since they already understand the user has no access.
-              // The server will receive both flags and skip the facilities/payers check.
-              () => this.persist(saveAndClose, true, true)
+              () => this.persist(saveAndClose, true, confirmedBlankAccess)
             );
             return;
           }
