@@ -54,6 +54,8 @@
   &.visible {
     flex: 0 0 30%;
     opacity: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
     border-left: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
     background-color: var(--alloy-alias-color-background-light, #ffffff);
   }
@@ -217,25 +219,12 @@
   flex: 0 0 auto;
 }
 
-/* The main content's "Crosstab variables" launcher (D-2) — badge count, no inline grid (see the editor template). */
+/* The main content's "Crosstab variables" launcher (D-2) — `sympl-secondary-button`'s own [count] badge, no
+   inline grid (see the editor template). */
 .ipd-crosstab-launcher {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.ipd-crosstab-launcher__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 0.375rem;
-  border-radius: 999px;
-  background: var(--alloy-alias-color-graphic-brand, #0c6e9c);
-  color: var(--alloy-alias-color-text-on-brand, #ffffff);
-  @include typography-content('bodysm', --alloy-alias-color-text-on-brand);
-  line-height: 1.25rem;
 }
 
 /* The docked "Crosstab variables" picker — the existing add/remove grid, reused in the sidebar instead of inline. */

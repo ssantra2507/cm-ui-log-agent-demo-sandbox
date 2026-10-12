@@ -9,6 +9,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import {
   AuthenticationService,
@@ -127,6 +128,7 @@ describe('IndicatorProfileEditorComponent', () => {
     ctvModify: jasmine.createSpy('ctvModify').and.returnValue(of(0)),
     ctvClear: jasmine.createSpy('ctvClear').and.returnValue(of(true)),
     ctvValuesLookup: jasmine.createSpy('ctvValuesLookup').and.returnValue(of({ Dictionary: 1, LookupID: 'L1' })),
+    listAvailableCrosstabVariables: jasmine.createSpy('listAvailableCrosstabVariables').and.returnValue(of([])),
     deletedIndicators: jasmine.createSpy('deletedIndicators').and.returnValue(of([])),
     notifyProfileChanged: jasmine.createSpy('notifyProfileChanged'),
     // `loadProfile`'s Duplicate branch calls this unconditionally (take-once semantics) to read the landing
@@ -170,6 +172,7 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.ctvModify,
       profileServiceMock.ctvClear,
       profileServiceMock.ctvValuesLookup,
+      profileServiceMock.listAvailableCrosstabVariables,
       profileServiceMock.deletedIndicators,
       profileServiceMock.notifyProfileChanged,
       profileServiceMock.takeDuplicateSourceName,
@@ -478,6 +481,25 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.cancelReservedCode).toHaveBeenCalled();
     });
 
+    // Bug fix: a plain Open (no Duplicate) must also rebuild the session crosstab node, or
+    // `availableCrosstabVariables` stays empty forever even though the saved rows patched in correctly.
+    it('should rebuild the session crosstab node on a plain Open, not only on Duplicate', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
+      profileServiceMock.get.and.returnValue(
+        of({
+          OID: 7,
+          LockID: 1,
+          LockMessage: '',
+          Name: 'X',
+          Indicator: [{ Indicator: { OID: 5, Name: 'Falls', Code: 'F' }, LinesToSkip: '0' }],
+        })
+      );
+      component.ngOnInit();
+      expect(profileServiceMock.ctvClear).toHaveBeenCalled();
+      expect(profileServiceMock.ctvModify).toHaveBeenCalledWith(0, 5);
+      expect(profileServiceMock.listAvailableCrosstabVariables).toHaveBeenCalled();
+    });
+
     // A failed load toasts an error.
     it('should toast an error when the load fails', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '7' : null));
@@ -713,6 +735,34 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['indicators'].dirty).toBeTrue();
     });
 
+    // Bug fix: a row built here already carries its final term, so `buildIndicatorRow`'s own
+    // `valueChanges`-driven CTVModify (which only fires on a LATER change) never runs on its own — the picker's
+    // own onHide handler must call CTVModify once per picked term itself, or the session crosstab node (and so
+    // the Crosstab Variables checklist) silently never grows when indicators are added this way.
+    it('should call ctvModify for each picked term and refresh the available crosstab variables', () => {
+      const picked = [
+        { OID: 1, Name: 'Falls with Injury Count', Code: 'F1' },
+        { OID: 2, Name: 'Pressure Injury Stage 2+ Count', Code: 'P2' },
+      ];
+      modalServiceMock.show.and.returnValue({ content: { selectedData: picked }, hide: jasmine.createSpy('hide') });
+      profileServiceMock.listAvailableCrosstabVariables.calls.reset();
+      component['openAddIndicatorsPicker']();
+      modalServiceMock.onHide.next();
+      expect(profileServiceMock.ctvModify).toHaveBeenCalledWith(0, 1);
+      expect(profileServiceMock.ctvModify).toHaveBeenCalledWith(0, 2);
+      expect(profileServiceMock.listAvailableCrosstabVariables).toHaveBeenCalled();
+    });
+
+    it('should not call ctvModify or refresh when the picker closes with no selection', () => {
+      modalServiceMock.show.and.returnValue({ content: { selectedData: [] }, hide: jasmine.createSpy('hide') });
+      profileServiceMock.ctvModify.calls.reset();
+      profileServiceMock.listAvailableCrosstabVariables.calls.reset();
+      component['openAddIndicatorsPicker']();
+      modalServiceMock.onHide.next();
+      expect(profileServiceMock.ctvModify).not.toHaveBeenCalled();
+      expect(profileServiceMock.listAvailableCrosstabVariables).not.toHaveBeenCalled();
+    });
+
     it('should add nothing when the picker closes with no selection', () => {
       modalServiceMock.show.and.returnValue({ content: { selectedData: [] }, hide: jasmine.createSpy('hide') });
       component['openAddIndicatorsPicker']();
@@ -771,6 +821,154 @@ describe('IndicatorProfileEditorComponent', () => {
       component['openCrosstabPanel'](0);
       expect(component['openPanel']()).toBe('crosstab');
       expect(component['crosstabTitle']()).toBe('Values for Location');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Crosstab Variables checklist — the prototype's redesign: every variable valid for the profile's current
+  // indicators is listed up front (checkbox + "Select values"), fetched via `listAvailableCrosstabVariables`,
+  // rather than an "Add row" + per-row dictionary-lookup picker.
+  // ---------------------------------------------------------------------------
+  describe('Crosstab Variables checklist', () => {
+    const term = { OID: 9, Name: 'Risk Management:Location', Code: 'RL' };
+
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+    });
+
+    describe('onCrosstabVariableToggle', () => {
+      it('should push a row for the term and fetch its DictionaryNumber when checked', () => {
+        profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabs'].length).toBe(1);
+        expect(component['crosstabs'].at(0).get('CrosstabVariable')?.value).toEqual(term);
+        expect(profileServiceMock.ctvGet).toHaveBeenCalledWith(9);
+        expect(component['crosstabs'].at(0).get('DictionaryNumber')?.value).toBe(137);
+        expect(component['crosstabs'].dirty).toBeTrue();
+      });
+
+      it('should not push a second row when the term is already included', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabs'].length).toBe(1);
+      });
+
+      it('should remove the matching row when unchecked', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        component['onCrosstabVariableToggle'](term, false);
+        expect(component['crosstabs'].length).toBe(0);
+      });
+
+      it('should do nothing when unchecking a term with no matching row', () => {
+        component['onCrosstabVariableToggle'](term, false);
+        expect(component['crosstabs'].length).toBe(0);
+      });
+
+      it('should do nothing while read-only', () => {
+        component['readOnly'].set(true);
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabs'].length).toBe(0);
+      });
+    });
+
+    describe('onSelectCrosstabValues', () => {
+      it('should do nothing when the term has no matching row', () => {
+        modalServiceMock.show.calls.reset();
+        component['onSelectCrosstabValues'](term);
+        expect(modalServiceMock.show).not.toHaveBeenCalled();
+      });
+
+      // DICT-type variable: `ctvValuesLookup` resolves a real Dictionary — open the value picker modal
+      // directly (the prototype's one-click flow), bypassing the docked "Values for <x>" sub-panel.
+      it('should open the dictionary value picker directly for a DICT-type variable', () => {
+        profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 137 }));
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        modalServiceMock.show.and.returnValue({ content: {}, hide: jasmine.createSpy('hide') });
+        component['onSelectCrosstabValues'](term);
+        expect(profileServiceMock.ctvValuesLookup).toHaveBeenCalledWith(137, 9);
+        expect(modalServiceMock.show).toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
+        expect(component['openPanel']()).not.toBe('crosstab');
+      });
+
+      // FTX (free-text) variable: no dictionary to look up — falls back to the docked sub-panel, which carries
+      // the inline free-text entry UI the modal has no equivalent for.
+      it('should fall back to the docked crosstab panel for a free-text (FTX) variable', () => {
+        profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 0 }));
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: undefined, LookupID: undefined }));
+        modalServiceMock.show.calls.reset();
+        component['onSelectCrosstabValues'](term);
+        expect(component['openPanel']()).toBe('crosstab');
+        expect(modalServiceMock.show).not.toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
+      });
+
+      it('should toast an error when ctvValuesLookup fails', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(throwError(() => new Error('fail')));
+        component['onSelectCrosstabValues'](term);
+        expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+          'Values could not be loaded',
+          'Try again, or contact support.',
+          'error'
+        );
+      });
+
+      // The modal's own result: merged straight onto the row's `DictionaryValues`, not routed back through the
+      // docked panel's `crossTabsChange` — "Select values" shows the picker and applies the result in one step.
+      it('should merge the modal\'s selectedData onto DictionaryValues when closed (not via the X button)', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const picked = [{ OID: 101, Name: 'East Wing', Code: 'EW' }];
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: picked, isClosedByXButton: false },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
+        expect(values).toEqual([{ DictionaryValue: picked[0] }]);
+        expect(component['crosstabs'].dirty).toBeTrue();
+      });
+
+      it('should NOT merge anything when the modal was closed via its own X button', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 'IndicatorProfiles_137', LookupID: 'L9' }));
+        const picked = [{ OID: 101, Name: 'East Wing', Code: 'EW' }];
+        modalServiceMock.show.and.returnValue({
+          content: { selectedData: picked, isClosedByXButton: true },
+          hide: jasmine.createSpy('hide'),
+        });
+        component['onSelectCrosstabValues'](term);
+        modalServiceMock.onHide.next();
+        const values = (component['crosstabs'].at(0).get('DictionaryValues') as unknown as { getRawValue(): unknown }).getRawValue();
+        expect(values).toEqual([]);
+      });
+    });
+
+    describe('refreshAvailableCrosstabVariables (via rebuildCrosstabSession)', () => {
+      it('should populate availableCrosstabVariables from listAvailableCrosstabVariables', () => {
+        const terms = [term, { OID: 10, Name: 'Encounter:Unit', Code: 'EU' }];
+        profileServiceMock.listAvailableCrosstabVariables.and.returnValue(of(terms));
+        component['onCrosstabVariableToggle'](term, true);
+        component['rebuildCrosstabSession']();
+        expect(component['availableCrosstabVariables']()).toEqual(terms);
+      });
+
+      it('should drop an included row whose variable is no longer in the refreshed available set', () => {
+        component['onCrosstabVariableToggle'](term, true);
+        expect(component['crosstabs'].length).toBe(1);
+        profileServiceMock.listAvailableCrosstabVariables.and.returnValue(of([]));
+        component['rebuildCrosstabSession']();
+        expect(component['crosstabs'].length).toBe(0);
+      });
+
+      it('should clear availableCrosstabVariables when the refresh call fails', () => {
+        profileServiceMock.listAvailableCrosstabVariables.and.returnValue(throwError(() => new Error('fail')));
+        component['rebuildCrosstabSession']();
+        expect(component['availableCrosstabVariables']()).toEqual([]);
+      });
     });
   });
 

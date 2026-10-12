@@ -44,6 +44,7 @@ import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -220,6 +221,8 @@ export class IndicatorProfileEditorComponent
 
   protected readonly crosstabTitle = signal('Values for');
   protected readonly crosstabLookupID = signal('');
+  /** Every crosstab variable currently valid for the selected indicators — the checklist's full set. */
+  protected readonly availableCrosstabVariables = signal<DictTerm[]>([]);
 
   /** Delete: an existing profile, editable (`common-layout-pattern.md` §4 — a `computed()`, invoked with parens). */
   protected readonly showDeleteButton = computed(() => this.profileOIDSignal() > 0 && !this.readOnly());
@@ -702,10 +705,10 @@ export class IndicatorProfileEditorComponent
         this.loaded = true;
         this.updateMyFooter({ description: record.Name || this.newRecordLabel() });
 
-        if (copy) {
-          // `…Copy` may or may not rebuild the session node; rebuild it for the copied indicators either way.
-          this.rebuildCrosstabSession();
-        }
+        // The session crosstab node is per-SESSION, not per-record — rebuild it for this profile's indicators
+        // on every load (plain Open included), not only when `…Copy` ran. Without this, Open never populated
+        // `availableCrosstabVariables`, so the checklist stayed empty even though the saved rows had patched in.
+        this.rebuildCrosstabSession();
         this.cd?.detectChanges();
       },
       error: () => {
@@ -840,6 +843,19 @@ export class IndicatorProfileEditorComponent
       if (picked.length) {
         picked.forEach((term) => this.indicators.push(this.buildIndicatorRow({ Indicator: term })));
         this.indicators.markAsDirty();
+        // Each row's own CTVModify only fires on a LATER `Indicator` value change (`buildIndicatorRow`'s
+        // `valueChanges` subscription) — a row built here already carries its final term, so that never fires.
+        // Without this, picking indicators through this multi-select picker never rebuilt the session crosstab
+        // node, and the Crosstab Variables checklist silently never grew.
+        this.subSink.sink = from(picked)
+          .pipe(
+            concatMap((term) => this.profileService.ctvModify(0, Number(term?.OID ?? 0) || 0)),
+            toArray()
+          )
+          .subscribe({
+            next: () => this.refreshAvailableCrosstabVariables(),
+            error: () => this.refreshAvailableCrosstabVariables(),
+          });
       }
     });
   }
@@ -867,7 +883,10 @@ export class IndicatorProfileEditorComponent
     this.indicators.removeAt(index);
     this.indicators.markAsDirty();
     if (oid > 0) {
-      this.subSink.sink = this.profileService.ctvModify(oid, 0).subscribe((invalidOID) => this.removeCrosstabByOID(invalidOID));
+      this.subSink.sink = this.profileService.ctvModify(oid, 0).subscribe((invalidOID) => {
+        this.removeCrosstabByOID(invalidOID);
+        this.refreshAvailableCrosstabVariables();
+      });
     }
   }
 
@@ -890,7 +909,10 @@ export class IndicatorProfileEditorComponent
       return;
     }
     row.get('__prevOID')?.setValue(newOID, { emitEvent: false });
-    this.subSink.sink = this.profileService.ctvModify(oldOID, newOID).subscribe((invalidOID) => this.removeCrosstabByOID(invalidOID));
+    this.subSink.sink = this.profileService.ctvModify(oldOID, newOID).subscribe((invalidOID) => {
+      this.removeCrosstabByOID(invalidOID);
+      this.refreshAvailableCrosstabVariables();
+    });
   }
 
   private removeCrosstabByOID(crosstabOID: number): void {
@@ -921,7 +943,28 @@ export class IndicatorProfileEditorComponent
       from(oids).pipe(concatMap((oid) => this.profileService.ctvModify(0, oid)))
     )
       .pipe(toArray())
-      .subscribe({ error: () => undefined });
+      .subscribe({
+        next: () => this.refreshAvailableCrosstabVariables(),
+        error: () => this.refreshAvailableCrosstabVariables(),
+      });
+  }
+
+  /** Re-fetches the checklist's full set and drops any included row that fell out of it (defensive — the
+   *  single-OID removals above already cover the ordinary cases). */
+  private refreshAvailableCrosstabVariables(): void {
+    this.subSink.sink = this.profileService.listAvailableCrosstabVariables().subscribe({
+      next: (terms) => {
+        this.availableCrosstabVariables.set(terms);
+        const validOIDs = new Set(terms.map((term) => Number(term?.OID ?? 0) || 0));
+        for (let index = this.crosstabs.length - 1; index >= 0; index--) {
+          const oid = Number(this.crosstabs.at(index).get('CrosstabVariable')?.value?.OID ?? 0) || 0;
+          if (oid && !validOIDs.has(oid)) {
+            this.removeCrosstabByOID(oid);
+          }
+        }
+      },
+      error: () => this.availableCrosstabVariables.set([]),
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -945,6 +988,92 @@ export class IndicatorProfileEditorComponent
     }
     this.crosstabs.removeAt(index);
     this.crosstabs.markAsDirty();
+  }
+
+  /** Checklist checkbox toggled — checking adds a row for that variable, unchecking removes it. */
+  protected onCrosstabVariableToggle(term: DictTerm, checked: boolean): void {
+    if (this.readOnly()) {
+      return;
+    }
+    const index = this.crosstabs.controls.findIndex(
+      (row) => Number(row.get('CrosstabVariable')?.value?.OID ?? 0) === (Number(term?.OID ?? 0) || 0)
+    );
+    if (checked) {
+      if (index >= 0) {
+        return;
+      }
+      const row = this.buildCrosstabRow({ CrosstabVariable: term, DictionaryNumber: 0 });
+      this.crosstabs.push(row);
+      this.crosstabs.markAsDirty();
+      // The row already carries its final term at construction, so `buildCrosstabRow`'s own valueChanges-driven
+      // fetch (which only fires on a LATER change) never runs — fetch the DictionaryNumber here instead.
+      this.onCrosstabVariableChanged(row);
+    } else if (index >= 0) {
+      this.removeCrosstabRow(index);
+    }
+  }
+
+  /**
+   * "Select values" clicked on an included checklist item — opens the value-picker modal directly (the
+   * prototype's flow), rather than first opening the docked "Values for <x>" sub-panel and clicking its own
+   * "Select values" button a second time. Free-text (FTX) variables have no dictionary to look up, so they
+   * still fall back to the docked panel, which carries the inline free-text entry UI.
+   */
+  protected onSelectCrosstabValues(term: DictTerm): void {
+    const index = this.crosstabs.controls.findIndex(
+      (control) => Number(control.get('CrosstabVariable')?.value?.OID ?? 0) === (Number(term?.OID ?? 0) || 0)
+    );
+    if (index < 0) {
+      return;
+    }
+    const row = this.crosstabs.at(index) as UntypedFormGroup;
+    const dictionaryNumber = Number(row.get('DictionaryNumber')?.value ?? 0) || 0;
+    this.subSink.sink = this.profileService.ctvValuesLookup(dictionaryNumber, term.OID).subscribe({
+      next: (lookup) => {
+        if (!lookup?.Dictionary) {
+          this.openCrosstabPanel(index);
+          return;
+        }
+        this.openCrosstabValuesModal(row, term, lookup.Dictionary, lookup.LookupID);
+      },
+      error: () =>
+        this.toastService.genericToast('Values could not be loaded', 'Try again, or contact support.', 'error'),
+    });
+  }
+
+  /** Shows the dictionary value picker and merges the result straight onto the row's `DictionaryValues`. */
+  private openCrosstabValuesModal(row: UntypedFormGroup, term: DictTerm, dictionary: Dictionary, lookupID?: string): void {
+    const valuesArray = row.get('DictionaryValues') as UntypedFormArray;
+    const existingValues = (valuesArray.getRawValue() as Array<{ DictionaryValue: DictTerm }>)
+      .map((v) => v?.DictionaryValue)
+      .filter((v): v is DictTerm => !!v?.OID);
+
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary,
+        title: 'Select Crosstab Values',
+        lookuptitle: term?.Name || '',
+        fieldLabelText: 'Select Values',
+        ignoreList: existingValues,
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        ...(lookupID ? { addlParams: { LookupID: lookupID } } : {}),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const content = ref?.content as DictlookupSelectValueComponent;
+      if (content?.isClosedByXButton !== true) {
+        const selected = content?.selectedData ?? [];
+        valuesArray.clear();
+        selected.filter((item) => item?.OID).forEach((item) => valuesArray.push(this.fb.group({ DictionaryValue: [item] })));
+        this.crosstabs.markAsDirty();
+        this.cd?.markForCheck();
+      }
+    });
   }
 
   /**

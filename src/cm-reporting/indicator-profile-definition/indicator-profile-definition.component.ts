@@ -16,7 +16,7 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { Observable, of } from 'rxjs';
-import { skip, switchMap } from 'rxjs/operators';
+import { switchMap } from 'rxjs/operators';
 import { AccessLogAction, IndicatorProfiles, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -194,9 +194,12 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       }
     });
 
-    // An editor saved or deleted a profile — keep the list honest without a manual reload. `skip(1)` drops the
-    // BehaviorSubject's replay of an earlier change, which the initial load below already reflects.
-    this.subSink.sink = this.profileService.lastSavedProfileOID$.pipe(skip(1)).subscribe((oid) => {
+    // An editor saved or deleted a profile — keep the list honest without a manual reload. No `skip(1)`: this
+    // component is destroyed/recreated on every navigate (`shouldReuseRoute` above), so a save made while this
+    // instance didn't exist only ever reaches the next instance as the BehaviorSubject's replayed value on
+    // subscribe — skipping that replay silently drops the one reload that matters. The `oid > 0` check alone
+    // already excludes the subject's initial/unknown value, so skip(1) was never doing useful work.
+    this.subSink.sink = this.profileService.lastSavedProfileOID$.subscribe((oid) => {
       if (oid > 0) {
         this.loadList();
       }

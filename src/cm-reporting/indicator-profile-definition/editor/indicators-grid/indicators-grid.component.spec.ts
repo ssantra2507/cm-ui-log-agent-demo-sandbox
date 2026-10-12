@@ -1,4 +1,6 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { IndicatorsGridComponent } from './indicators-grid.component';
 
 /** Builds a row shaped like `IndicatorProfileEditorComponent.buildIndicatorRow`'s output. */
@@ -238,6 +240,72 @@ describe('IndicatorsGridComponent', () => {
       const event = jasmine.createSpyObj<Event>('Event', ['stopPropagation']);
       component['stop'](event);
       expect(event.stopPropagation).toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // RENDERED TEMPLATE — the indicator cell is plain text now, not `cm-dictionary`, and (unlike LabelText/
+  // LinesToSkip) carries no `stop($event)`, so a click on it bubbles to the row and opens Display properties.
+  // ---------------------------------------------------------------------------
+  describe('indicator cell (rendered)', () => {
+    let fixture: ComponentFixture<IndicatorsGridComponent>;
+    let host: IndicatorsGridComponent;
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({ imports: [IndicatorsGridComponent] }).compileComponents();
+      fixture = TestBed.createComponent(IndicatorsGridComponent);
+      host = fixture.componentInstance;
+    });
+
+    it('should render the Indicator term\'s Name as plain text, with no cm-dictionary lookup', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      fixture.detectChanges();
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__indicator-cell'));
+      expect(cell).not.toBeNull();
+      expect(cell.nativeElement.textContent).toContain('Falls');
+      expect(fixture.debugElement.query(By.css('cm-dictionary'))).toBeNull();
+    });
+
+    // The behavior fix: this cell no longer calls `stop($event)`, so the row's own (click) — onRowClick —
+    // receives the bubbled event and emits rowSelected (opens Display properties).
+    it('should emit rowSelected when the indicator cell itself is clicked', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__indicator-cell'));
+      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
+    });
+
+    // Label row path is unaffected: LabelText's cell still calls stop($event), so its click must NOT reach
+    // the row handler.
+    it('should NOT emit rowSelected when a label row\'s LabelText cell is clicked', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
+      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.rowSelected.emit).not.toHaveBeenCalled();
+    });
+
+    // The skip-column cell still calls stop($event) too — unaffected by this change.
+    it('should NOT emit rowSelected when the "No. of lines to skip" cell is clicked', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__skip-col'));
+      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(host.rowSelected.emit).not.toHaveBeenCalled();
     });
   });
 });
