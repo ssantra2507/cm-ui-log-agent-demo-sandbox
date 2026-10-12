@@ -73,6 +73,14 @@ interface DxReorderEvent {
   toIndex: number;
 }
 
+/** What an invalid rule locks for one render pass — see `rowActionLock`. */
+export interface RuleRowActionLock {
+  /** Some rule is invalid: `Add rule` and every `Duplicate row` are off. */
+  anyInvalid: boolean;
+  /** The selected rule is invalid: `Delete row` is off on every other row except its duplicate-name partner. */
+  selectedBlocked: boolean;
+}
+
 /**
  * Form Definition → **Rules** tab: a master/detail pair over `theForm.get('rulesTab')`.
  *
@@ -450,8 +458,9 @@ export class RulesTabComponent
    * row the user scrolled away from still blocks (and gets scrolled back to) rather than being missed. */
   private firstInvalidRuleIndex(): number {
     const count = this.rulesArray?.length ?? 0;
+    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
     for (let i = 0; i < count; i++) {
-      if (this.isRuleBlocked(i)) {
+      if (this.isRuleBlocked(i, responseTypes)) {
         return i;
       }
     }
@@ -489,12 +498,14 @@ export class RulesTabComponent
   /** Whether the rule at `index` can't be left/copied as-is — legacy's row-change gate fails, or an
    * Angular validator (name required/duplicate) is unsatisfied. Shared by the add-rule and copy-row
    * toast guards so both use one definition of "blocked". */
-  private isRuleBlocked(index: number): boolean {
+  private isRuleBlocked(
+    index: number,
+    responseTypes: Map<number, string> = this.rulesTabService.buildResponseTypeMap(this.criteria)
+  ): boolean {
     if (index < 0) {
       return false;
     }
     const row = this.rulesArray?.at(index) as FormGroup;
-    const responseTypes = this.rulesTabService.buildResponseTypeMap(this.criteria);
     return !!this.rulesTabService.getRowChangeBlockMessage(row, responseTypes) || !!row?.invalid;
   }
 
@@ -530,26 +541,41 @@ export class RulesTabComponent
     return Object.entries(row.controls).every(([key, control]) => key === 'Name' || !control.invalid);
   }
 
-  /** CF-021: `Delete` is the escape hatch — never disabled for an invalid row, only for a genuinely
-   * locked (system) row — so an unfixable row can always be removed. `Copy & paste` is an add path, so
-   * it too is gated only by the per-row lock; when the grid is invalid the *click* is blocked by the
-   * shared "Cannot Save Form" error toast (see `duplicateRow`), matching `Add rule`, rather than a dead menu
-   * item.
+  /**
+   * What an invalid rule locks, for the template to read once per render pass through `@let` (the scan
+   * walks every rule's raw value, so it is not repeated per row menu). The same restriction the Fields tab
+   * puts on an invalid field: `Add rule` and `Duplicate row` are off while any rule is invalid, and while
+   * the selected rule is, so is every other row's `Delete row` — the rows `refuseWhileOtherRuleBlocked`
+   * would refuse anyway. The click guards (`onAddRuleMenu`, `duplicateRow`) stay as the fallback.
+   */
+  public rowActionLock(): RuleRowActionLock {
+    return {
+      anyInvalid: this.firstInvalidRuleIndex() >= 0,
+      selectedBlocked: this.isRuleBlocked(this.selectedIndex),
+    };
+  }
+
+  /** CF-021: `Delete` is the escape hatch — never disabled for the invalid rule itself (or its
+   * duplicate-name partner), only for a genuinely locked (system) row or another row while the selected
+   * rule is invalid — so an unfixable row can always be removed. `Duplicate row` is an add path, so it is
+   * off whenever any rule is invalid, matching `Add rule` (see `rowActionLock`).
    *
    * WeakMap-cached per row FormGroup (matching the Fields tab): the signature is exactly the inputs
    * `getRowMenuItems` reads, so a row's menu array is rebuilt only when its lock state actually changes.
    */
-  public rowMenuItemsFor(row: FormGroup): Array<{}> {
+  public rowMenuItemsFor(row: FormGroup, lock: RuleRowActionLock = this.rowActionLock()): Array<{}> {
     if (!row) {
       return [];
     }
-    const rowLocked = this.isRowReadOnly(this.indexOf(row));
-    const signature = String(rowLocked);
+    const index = this.indexOf(row);
+    const rowLocked = this.isRowReadOnly(index);
+    const deleteRefused = lock.selectedBlocked && this.isRefusedWhileOtherRuleBlocked(index);
+    const signature = JSON.stringify([rowLocked, lock.anyInvalid, deleteRefused]);
     const cached = this.rowMenuCache.get(row);
     if (cached?.signature === signature) {
       return cached.items;
     }
-    const items = this.rulesTabService.getRowMenuItems(rowLocked, rowLocked);
+    const items = this.rulesTabService.getRowMenuItems(rowLocked || lock.anyInvalid, rowLocked || deleteRefused);
     this.rowMenuCache.set(row, { signature, items });
     return items;
   }
@@ -943,18 +969,24 @@ export class RulesTabComponent
    *
    * @returns `true` when the action was refused and the caller must not apply it. */
   private refuseWhileOtherRuleBlocked(index: number): boolean {
-    if (
-      this.selectedIndex < 0 ||
-      index === this.selectedIndex ||
-      !this.isRuleBlocked(this.selectedIndex) ||
-      this.isDuplicateNamePartner(this.selectedIndex, index)
-    ) {
+    if (!this.isRefusedWhileOtherRuleBlocked(index)) {
       return false;
     }
     // Interacting with a cell can also move DevExtreme's own highlight; put it back on the invalid rule.
     this.grid?.instance?.selectRows([this.rowKey(this.selectedRule)], false);
     this.blockOnInvalidRow(this.selectedIndex, true);
     return true;
+  }
+
+  /** The side-effect-free test behind `refuseWhileOtherRuleBlocked`, which the row menu also asks to
+   * disable `Delete row` up front. */
+  private isRefusedWhileOtherRuleBlocked(index: number): boolean {
+    return (
+      this.selectedIndex >= 0 &&
+      index !== this.selectedIndex &&
+      this.isRuleBlocked(this.selectedIndex) &&
+      !this.isDuplicateNamePartner(this.selectedIndex, index)
+    );
   }
 
   /** `Apply Rule` — reproduces legacy `grdRules_BeforeColUpdate`'s `APPLYRULE_COLIDX` branch
