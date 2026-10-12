@@ -525,6 +525,34 @@ describe('RulesTabService', () => {
       expect(service.buildResponseTypeMap([]).size).toBe(0);
       expect(service.buildResponseTypeMap(null as any).size).toBe(0);
     });
+
+    it('should include app-var action fields, with a criteria row winning on the same id', () => {
+      service.actionAppVarFields = [
+        { fieldId: 99, name: ':COMPLETED', responseType: 'Yes/No' },
+        { fieldId: 1, name: ':DUP', responseType: 'NUMERIC' },
+      ];
+      const map = service.buildResponseTypeMap([makeCriteria(1, 'F', 'Text')]);
+      expect(map.get(99)).toBe('YES/NO');
+      expect(map.get(1)).toBe('TEXT');
+    });
+  });
+
+  describe('actionFieldResponseType', () => {
+    it('should resolve a criteria field first', () => {
+      service.actionAppVarFields = [{ fieldId: 1, name: ':DUP', responseType: 'NUMERIC' }];
+      expect(service.actionFieldResponseType(1, [makeCriteria(1, 'F', 'Checkbox')])).toBe('CHECKBOX');
+    });
+
+    it('should fall back to an app-var field type', () => {
+      service.actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'Yes/No' }];
+      expect(service.actionFieldResponseType(99, [])).toBe('YES/NO');
+    });
+
+    it('should return empty for an unknown or zero id', () => {
+      service.actionAppVarFields = [];
+      expect(service.actionFieldResponseType(0, [])).toBe('');
+      expect(service.actionFieldResponseType(5, null as any)).toBe('');
+    });
   });
 
   describe('buildSystemFieldIdSet', () => {

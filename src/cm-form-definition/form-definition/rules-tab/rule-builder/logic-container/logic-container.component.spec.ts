@@ -65,7 +65,14 @@ describe('LogicContainerComponent', () => {
       'getSubCriteriaOptions',
       'fieldDictionaryValue',
       'resolveFieldDictionary',
+      'actionFieldResponseType',
     ]);
+    // Run the real lookup against the spy's (initially empty) app-var list, so the criteria-driven tests
+    // below exercise the actual resolution rather than a canned value.
+    (svc as any).actionAppVarFields = [];
+    svc.actionFieldResponseType.and.callFake((id, criteria) =>
+      RulesTabService.prototype.actionFieldResponseType.call(svc, id, criteria)
+    );
 
     svc.getActionsForEventType.and.returnValue([]);
     svc.getActionFieldOptions.and.returnValue([]);
@@ -340,6 +347,28 @@ describe('LogicContainerComponent', () => {
       component.rule = makeRule({ FieldIDs: [{ OID: 99, Code: '', Name: 'X' }] });
       component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
       expect(component.setValueResponseType).toBe('');
+    });
+
+    // An API app-var action field (e.g. `:COMPLETED`) is not a criteria row — its type comes from the
+    // app-var list, so a boolean app-var gets the True/False / Yes/No dropdown instead of free text.
+    it('should resolve an app-var focus field from the service app-var list', () => {
+      (svc as any).actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'Checkbox' }];
+      component.rule = makeRule({ FieldIDs: [{ OID: 99, Code: '', Name: ':COMPLETED' }] });
+      component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
+      expect(component.setValueResponseType).toBe('CHECKBOX');
+    });
+  });
+
+  describe('action field options order', () => {
+    it('should list the focus field options in ascending name order', () => {
+      svc.getActionFieldOptions.and.returnValue([
+        { key: '3', text: 'YES/NO' },
+        { key: '1', text: 'select single' },
+        { key: '2', text: 'Checkbox' },
+      ]);
+      component.rule = makeRule({});
+      component.ngOnChanges({ rule: {} as any });
+      expect(component.actionFieldOptions.map((o) => o.text)).toEqual(['Checkbox', 'select single', 'YES/NO']);
     });
   });
 
@@ -1120,7 +1149,8 @@ describe('LogicContainerComponent', () => {
 
       expect(svc.getActionFieldOptions).toHaveBeenCalledWith(RuleAction.Visible, component.criteria);
       expect(svc.toLocalFieldDict).toHaveBeenCalledWith(opts);
-      expect(component.actionFieldOptions).toBe(opts);
+      // A sorted copy, not the service's array.
+      expect(component.actionFieldOptions).toEqual(opts);
       expect(component.actionFieldDict).toBe(dict);
     });
   });

@@ -178,14 +178,11 @@ export class LogicContainerComponent implements OnChanges {
     return this.rulesTabService.isSetValueAction(this.selectedAction);
   }
 
-  /** The selected Set Value focus field's response type, resolved from the criteria. */
+  /** The selected Set Value focus field's response type — from the criteria, or from the Focus
+   * application-variable fields the API adds to the action list (see `actionFieldResponseType`). */
   public get setValueResponseType(): string {
     const fieldId = Number((this.fieldIds?.at(0)?.value as DictTerm)?.OID) || 0;
-    if (!fieldId) {
-      return '';
-    }
-    const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
-    return (row?.ResponseValidation?.Name ?? '').toUpperCase();
+    return this.rulesTabService.actionFieldResponseType(fieldId, this.criteria);
   }
 
   /** True when the Set Value focus field has a fixed value list (Checkbox, Yes/No family). */
@@ -610,8 +607,11 @@ export class LogicContainerComponent implements OnChanges {
     this.actionOptions = this.rulesTabService.getActionsForEventType(this.eventType, this.applyAlways);
   }
 
+  /** The action field picker (Fields / Focus field) lists its options in ascending name order. */
   private refreshActionFieldOptions(): void {
-    this.actionFieldOptions = this.rulesTabService.getActionFieldOptions(this.selectedAction, this.criteria);
+    this.actionFieldOptions = [...this.rulesTabService.getActionFieldOptions(this.selectedAction, this.criteria)].sort(
+      (a, b) => (a.text ?? '').localeCompare(b.text ?? '', undefined, { sensitivity: 'base', numeric: true })
+    );
     this.actionFieldDict = this.rulesTabService.toLocalFieldDict(this.actionFieldOptions);
   }
 

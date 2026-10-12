@@ -981,13 +981,38 @@ export class RulesTabService {
   // Legacy business logic — domains
   // ---------------------------------------------------------------------------------------------
 
-  /** Response-type → field-id lookup, built once per load from the Fields tab's criteria. */
+  /** Response-type → field-id lookup, built once per load from the Fields tab's criteria plus the Focus
+   * application-variable action fields ({@link actionAppVarFields}), which are action targets too but are
+   * not criteria rows. A criteria row wins over an app-var with the same id. */
   public buildResponseTypeMap(criteria: FocusCriteriaDefnCriteria[] = []): Map<number, string> {
     const map = new Map<number, string>();
+    (this.actionAppVarFields ?? []).forEach((v) => {
+      if (v?.fieldId) {
+        map.set(v.fieldId, (v.responseType ?? '').toUpperCase());
+      }
+    });
     (criteria ?? []).forEach((c) => {
       map.set(c?.FieldID, (c?.ResponseValidation?.Name ?? '').toUpperCase());
     });
     return map;
+  }
+
+  /** The upper-cased response type of an **action** target field — a criteria row's `ResponseValidation`,
+   * else a Focus application variable's `AppVarFieldType` (e.g. `:COMPLETED` is `YES/NO`). Legacy gives
+   * app-var Set Value targets the same fixed value list as a criteria field of that type
+   * (`CreateActionHashTables`, `UserFormDefinition.vb:11979-11985`); resolving from criteria alone left
+   * them typed `''`, so the value slot fell through to a free-text box. */
+  public actionFieldResponseType(fieldId: number, criteria: FocusCriteriaDefnCriteria[] = []): string {
+    const id = Number(fieldId) || 0;
+    if (!id) {
+      return '';
+    }
+    const row = (criteria ?? []).find((c) => c?.FieldID === id);
+    if (row) {
+      return (row.ResponseValidation?.Name ?? '').toUpperCase();
+    }
+    const appVar = (this.actionAppVarFields ?? []).find((v) => v?.fieldId === id);
+    return (appVar?.responseType ?? '').toUpperCase();
   }
 
   /** The set of `FieldID`s flagged `SystemField` (D-3(b) cascade input). */
