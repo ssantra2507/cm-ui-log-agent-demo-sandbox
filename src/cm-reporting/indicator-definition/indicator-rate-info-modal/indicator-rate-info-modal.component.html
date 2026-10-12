@@ -1,0 +1,48 @@
+<div class="rate-info-modal">
+  <div class="rate-info-header">
+    <h4 class="rate-info-title">{{ indicatorName }}</h4>
+    <sympl-icon name="si-x" size="md" class="rate-info-close" aria-label="Close" (click)="close()"></sympl-icon>
+  </div>
+
+  <div class="rate-info-body">
+    @if (!hasDetails) {
+      <p class="rate-info-empty">No details available for this indicator.</p>
+    } @else {
+      <div class="rate-info-fields">
+        <div class="rate-info-field">
+          <label>Code</label>
+          <input type="text" class="rate-info-input" [value]="code" disabled readonly />
+        </div>
+        <div class="rate-info-field rate-info-field--type">
+          <label>Type</label>
+          <input type="text" class="rate-info-input" [value]="ruleType" disabled readonly />
+        </div>
+        <div class="rate-info-field rate-info-field--status">
+          <label>Status</label>
+          <div class="rate-info-status" [class.rate-info-status--active]="isActive">
+            {{ isActive ? 'Active' : 'Inactive' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="rate-info-conditions">
+        <div class="rate-info-conditions-title">Conditions — If:</div>
+        @for (cond of conditions; track $index; let isLast = $last) {
+          <div class="rate-info-condition-row">
+            <cm-logic-pill [text]="cond.variable" treatment="field"></cm-logic-pill>
+            @for (badge of cond.badges; track $index) {
+              <cm-logic-pill [text]="badge" treatment="value"></cm-logic-pill>
+            }
+          </div>
+          @if (!isLast && cond.logicalOperator) {
+            <div class="rate-info-operator">{{ cond.logicalOperator }}</div>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <div class="rate-info-footer">
+    <sympl-secondary-button type="button" text="Close" (click)="close()"></sympl-secondary-button>
+  </div>
+</div>

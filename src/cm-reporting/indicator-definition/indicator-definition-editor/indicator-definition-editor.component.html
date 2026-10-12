@@ -7,6 +7,12 @@
   <div class="idd-main scrollbar">
     <div class="idd-content">
       <div class="form-area idd-header" formGroupName="Header" data-testid="indicator-definition-header">
+        @if (isInquiryMode) {
+          <div class="idd-inquiry-badge" data-testid="indicator-definition-inquiry-badge">
+            <sympl-icon class="idd-inquiry-icon" icon="si-eye" size="sm"></sympl-icon>
+            <span class="idd-inquiry-text">Read Only</span>
+          </div>
+        }
         <div class="idd-header-row">
           <div class="idd-field idd-field--name">
             <label for="indicatorName" class="idd-label required">Indicator name</label>
@@ -347,17 +353,6 @@
             <div class="idd-section-header">
               <span class="idd-section-title">Numerator / Denominator</span>
               <div class="idd-section-actions">
-                @if (!isInquiryMode) {
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Copy from existing rule"
-                    icon="si-copy"
-                    [attr.disabled]="copied() ? true : null"
-                    data-testid="indicator-definition-copy-from-open"
-                    (click)="copyFromLookup.openDictionarySearch()"
-                  ></sympl-secondary-button>
-                }
                 <sympl-secondary-button
                   size="sm"
                   type="button"
@@ -371,9 +366,6 @@
               </div>
             </div>
             <div class="idd-section">
-              @if (copiedFromName; as source) {
-                <div class="idd-copied" data-testid="indicator-definition-copied-from">Copied from {{ source }}</div>
-              }
               <div class="idd-rate">
                 <ng-container
                   [ngTemplateOutlet]="rateCard"
@@ -399,15 +391,17 @@
                 <cm-text
                   formControlName="TargetValue"
                   id="indicatorTarget"
+                  type="number"
                   class="idd-sentence-input"
                   [maxlength]="10"
                   [readonly]="isInquiryMode"
                   data-testid="indicator-definition-target"
                 ></cm-text>
-                <label for="indicatorPer" class="required">per</label>
+                <label for="indicatorPer">per</label>
                 <cm-text
                   formControlName="Factor"
                   id="indicatorPer"
+                  type="number"
                   class="idd-sentence-input"
                   [maxlength]="5"
                   [readonly]="isInquiryMode"
@@ -419,6 +413,7 @@
                 <cm-text
                   formControlName="DecimalPlc"
                   id="indicatorDecimals"
+                  type="number"
                   class="idd-sentence-input idd-sentence-input--narrow"
                   [maxlength]="1"
                   [readonly]="isInquiryMode"
@@ -474,65 +469,97 @@
     </div>
     <div class="idd-rate-card-body">
       @for (row of rows.controls; track row; let i = $index) {
-        <div class="idd-rate-row" [formGroup]="$any(row)">
-          <div class="idd-op" role="group" [attr.aria-label]="label + ' operator'">
-            @for (op of ['+', '-']; track op) {
-              <button
-                type="button"
-                class="idd-op-option"
-                [class.idd-op-option--selected]="row.get('op')?.value === op"
-                [disabled]="isInquiryMode || i === 0"
-                [attr.data-testid]="'indicator-definition-' + key + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
-                (click)="setGridOp(row, op)"
-              >
-                {{ op === '+' ? '+' : '−' }}
-              </button>
-            }
-          </div>
-          <div class="idd-rate-term">
-            <div class="form-icon-wrapper">
-              <cm-dictionary
-                formControlName="term"
-                dictionary="SmarTrackRules"
-                [filter]="'IndicatorCountSumDaysManual'"
-                [functionCode]="functionCode"
-                [readonly]="isInquiryMode"
-                [fieldLabelText]="label"
-                [lookuptitle]="label"
-                [attr.data-testid]="'indicator-definition-' + key + '-' + i"
-              ></cm-dictionary>
+        <div class="idd-rate-row row align-items-center g-2" [formGroup]="$any(row)">
+          <div class="col-auto">
+            <div class="idd-op" role="group" [attr.aria-label]="label + ' operator'">
+              @for (op of ['+', '-']; track op) {
+                <button
+                  type="button"
+                  class="idd-op-option"
+                  [class.idd-op-option--selected]="row.get('op')?.value === op"
+                  [disabled]="isInquiryMode || i === 0"
+                  [attr.data-testid]="'indicator-definition-' + key + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
+                  (click)="setGridOp(row, op)"
+                >
+                  {{ op === '+' ? '+' : '−' }}
+                </button>
+              }
             </div>
-            @if (gridRowError(row, 'term', label); as err) {
-              <div class="d-block hasTexError text-invalid">{{ err }}</div>
-            }
+          </div>
+          <div class="col">
+            <div class="idd-rate-term-field">
+              @if (isInquiryMode) {
+                <span class="idd-rate-term-name">{{ row.get('term')?.value?.Name || '--' }}</span>
+              } @else {
+                <cm-dictionary
+                  formControlName="term"
+                  dictionary="SmarTrackRules"
+                  [filter]="'IndicatorCountSumDaysManual'"
+                  [functionCode]="functionCode"
+                  [readonly]="isInquiryMode"
+                  [fieldLabelText]="label"
+                  [lookuptitle]="label"
+                  [dictionaryFilter]="selfIgnoreList"
+                  [attr.data-testid]="'indicator-definition-' + key + '-' + i"
+                ></cm-dictionary>
+              }
+              @if (gridRowError(row, 'term', label); as err) {
+                <div class="d-block hasTexError text-invalid mt-1">{{ err }}</div>
+              }
+            </div>
+          </div>
+          <div class="col-auto">
+            <sympl-tertiary-button
+              type="button"
+              icon="si-info"
+              class="idd-rate-info-btn"
+              [attr.aria-label]="'View ' + label.toLowerCase() + ' details'"
+              [attr.disabled]="termHasValue(row.get('term')?.value) ? null : true"
+              [attr.data-testid]="'indicator-definition-' + key + '-info-' + i"
+              (click)="openRateIndicatorDetails(row.get('term')?.value)"
+            ></sympl-tertiary-button>
           </div>
           <!-- Only the Numerator keeps its first row: an empty Denominator is valid for a Rate (legacy
                FormDataSave requires only a numerator), so every Denominator row can be removed. -->
           @if (!isInquiryMode && (i > 0 || !required)) {
-            <sympl-icon-button
-              icon="si-x"
-              size="sm"
-              type="button"
-              [attr.aria-label]="'Remove ' + label.toLowerCase() + ' row'"
-              [attr.data-testid]="'indicator-definition-' + key + '-remove-' + i"
-              (click)="removeGridRow(rows, i)"
-            ></sympl-icon-button>
+            <div class="col-auto">
+              <sympl-tertiary-button
+                type="button"
+                icon="si-x"
+                [attr.aria-label]="'Remove ' + label.toLowerCase() + ' row'"
+                [attr.data-testid]="'indicator-definition-' + key + '-remove-' + i"
+                (click)="removeGridRow(rows, i)"
+              ></sympl-tertiary-button>
+            </div>
           }
         </div>
       }
       @if (!isInquiryMode) {
         <div class="idd-rate-card-footer">
-          <sympl-tertiary-button
-            size="sm"
-            type="button"
-            text="+ Add indicator"
-            [attr.disabled]="canAddGridRow(rows) ? null : true"
-            [attr.data-testid]="'indicator-definition-' + key + '-add'"
-            (click)="addGridRow(rows)"
-          ></sympl-tertiary-button>
+          @if (rows.length === 0) {
+            <sympl-secondary-button
+              size="sm"
+              type="button"
+              text="Add indicator"
+              [attr.data-testid]="'indicator-definition-' + key + '-add'"
+              (click)="openIndicatorSearch(rows, label)"
+            ></sympl-secondary-button>
+          } @else {
+            <sympl-tertiary-button
+              size="sm"
+              type="button"
+              icon="si-plus"
+              text="Add indicator"
+              [attr.data-testid]="'indicator-definition-' + key + '-add'"
+              (click)="openIndicatorSearch(rows, label)"
+            ></sympl-tertiary-button>
+          }
         </div>
       }
     </div>
+    @if (key === 'numerator' && numeratorError; as err) {
+      <div class="d-block hasTexError text-invalid mt-2 px-3 pb-3" data-testid="indicator-definition-numerator-error">{{ err }}</div>
+    }
   </div>
 </ng-template>
 

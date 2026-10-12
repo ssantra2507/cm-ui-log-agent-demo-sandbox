@@ -487,6 +487,21 @@ modal-container .form-preview-modal {
   resize: none;
 }
 
+// Indicator info popup opened from the ⓘ icon on the Rate indicator page.
+// Sizing only — vertical centering uses Bootstrap's modal-dialog-centered class.
+.rate-info-dialog {
+  max-width: min(580px, 95vw);
+}
+
+.rate-info-dialog .modal-content {
+  min-height: 0;
+  height: auto;
+  max-height: 85vh;
+  overflow-y: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
 .dictionary-lookup-modal .modal-content {
   @extend .large-modal-content;
   overflow-x: hidden;
