@@ -99,6 +99,10 @@ export class OrderByModalComponent implements OnInit, OnDestroy {
     { key: '2', text: 'Descending' },
   ];
 
+  canShowYYNumberFormat(section: ReporTrackReportItem): boolean {
+    return !!section.YYNbrFormat;
+  }
+
   constructor(public bsModalRef: BsModalRef) {}
 
   ngOnInit(): void {
