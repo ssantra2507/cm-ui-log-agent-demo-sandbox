@@ -727,6 +727,21 @@ cm-user-definition {
       width: 100%;
     }
   }
+
+  /*
+   * Header row height to match the body rows' fixed 44px (access-grid.component.scss/
+   * permission-access-grid.component.scss's `virtualScrollGrid` mixin). Without this the thead row is
+   * only as tall as the "All"/Entry/Inquiry checkbox's own content, which left Alloy's `sympl-check-box`
+   * host — `vertical-align: bottom` by default (see access-grid.component.scss's AB#1773987 comment) —
+   * no spare height to be centered within even after the rule above turned it into a centered flex box;
+   * centering has nothing to do if the row is already exactly the checkbox's height. Covers every
+   * access-grid/permission-grid instance on this page (Indicators/Focus, Payers, Facilities, Roles,
+   * Dashboard Access) in one place, same reasoning as the rule above.
+   */
+  .access-grid__table thead tr,
+  .permission-grid__table thead tr {
+    height: 44px;
+  }
 }
 
 /*
