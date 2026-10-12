@@ -11,6 +11,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
 import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES, warningMessages } from 'src/cm-core/classes/constant';
+import { validationMessage } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -1282,6 +1283,31 @@ describe('FieldsTabV2Component', () => {
       copy.get('Criteria')?.setValue('Gamma');
       component.onFieldNameChange(copy);
       expect(component.isLockedByInvalidRow(other)).toBeFalse();
+    });
+
+    it('refuses Customize picked on the invalid row itself while its error is outside the panel', () => {
+      const { copy } = seedDuplicatePair();
+      const toggle = spyOn(component, 'toggleConfig');
+      component.onRowMenuSelected('Customize', copy);
+      expect(toggle).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(component.indexOf(copy));
+    });
+
+    it('refuses Duplicate picked on the invalid row itself, but still lets it be deleted', () => {
+      const { copy } = seedDuplicatePair();
+      component.onRowMenuSelected('CloneRow', copy);
+      expect(component.fieldsTab.length).toBe(3);
+      component.onRowMenuSelected('Delete', copy);
+      expect(component.fieldsTab.length).toBe(2);
+    });
+
+    it('lets Customize through on an invalid row whose error can only be in its panel', () => {
+      const [alpha] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      alpha.get('ResponseValidation')?.get('Name')?.setValue('Text');
+      alpha.get('Active')?.setErrors({ invalid: true });
+      const toggle = spyOn(component, 'toggleConfig');
+      component.onRowMenuSelected('Customize', alpha);
+      expect(toggle).toHaveBeenCalledWith(alpha);
     });
 
     it('keeps Customize row on an invalid row whose error can only be in its panel', () => {

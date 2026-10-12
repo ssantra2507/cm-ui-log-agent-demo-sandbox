@@ -1627,16 +1627,28 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * already moved its own highlight on a refused click) and its Field Name is focused. `toast` is for the
    * row-creating actions, matching `blockedByOpenPanel`; a refused click explains itself in place.
    *
+   * An invalid `target` is let through unless `action` names a row-menu item `isActionLockedByInvalidRow`
+   * disables on it (Duplicate, or Customize while the error is outside the panel); that row is then the one
+   * revealed, since its own errors are what refused the action.
+   *
    * @returns `true` when the action was refused and the caller must not apply it.
    */
-  private refuseWhileRowInvalid(target: FormGroup | null, toast: boolean): boolean {
+  private refuseWhileRowInvalid(target: FormGroup | null, toast: boolean, action?: string | number): boolean {
     this.refreshInvalidRows();
     const locking = this.lockingRows();
-    if (!locking.size || (target && locking.has(target))) {
+    if (!locking.size) {
+      return false;
+    }
+    const targetInvalid = !!target && locking.has(target);
+    if (targetInvalid && (action === undefined || !this.isActionLockedByInvalidRow(action, target))) {
       return false;
     }
     const selected = this.selectedRow();
-    const row = selected && locking.has(selected) ? selected : this.rows().find((r) => locking.has(r));
+    const row = targetInvalid
+      ? target
+      : selected && locking.has(selected)
+        ? selected
+        : this.rows().find((r) => locking.has(r));
     if (!row) {
       return false;
     }
@@ -2172,17 +2184,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * response type are fine: its error can only be in the Customizations panel, so that is where the fix is.
    */
   private lockForInvalidRow(item: ISymplContextualMenuItem, row: FormGroup): ISymplContextualMenuItem {
+    return !item?.disabled && this.isActionLockedByInvalidRow(item?.key, row) ? { ...item, disabled: true } : item;
+  }
+
+  /**
+   * Whether row-menu action `key` on `row` is locked by `lockingRows` — the one rule behind both the
+   * disabled menu item (`lockForInvalidRow`) and the click guard in `onRowMenuSelected`, so the two
+   * cannot disagree.
+   */
+  private isActionLockedByInvalidRow(key: string | number | undefined, row: FormGroup): boolean {
     const locking = this.lockingRows();
-    if (!locking.size || item?.disabled) {
-      return item;
+    if (!locking.size) {
+      return false;
     }
     const invalidRow = locking.has(row);
     const panelOnlyError = invalidRow && !row.get('Criteria')?.invalid && !row.get('ResponseValidation')?.invalid;
-    const disabled =
-      item?.key === 'CloneRow' ||
-      (item?.key === 'Customize' && !panelOnlyError) ||
-      (item?.key === 'Delete' && !invalidRow);
-    return disabled ? { ...item, disabled: true } : item;
+    return key === 'CloneRow' || (key === 'Customize' && !panelOnlyError) || (key === 'Delete' && !invalidRow);
   }
 
   /**
@@ -2215,8 +2232,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** Dispatches a quick-menu selection to the same commands the legacy tab's context menu uses. */
   public onRowMenuSelected(key: string | number, row: FormGroup): void {
     const index = this.indexOf(row);
-    // The menu already disables these on a locked row; this catches a menu opened a tick before the lock.
-    if (this.refuseWhileRowInvalid(row, false)) {
+    // The menu already disables these items; this catches a menu opened a tick before the lock, and
+    // applies the same per-action rule (`isActionLockedByInvalidRow`) to the invalid row itself.
+    if (this.refuseWhileRowInvalid(row, false, key)) {
       return;
     }
     switch (key) {
