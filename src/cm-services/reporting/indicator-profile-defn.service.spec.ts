@@ -56,6 +56,7 @@ describe('IndicatorProfileDefnService', () => {
     Object.values(coreApiMock).forEach((spy) => spy.calls.reset());
     Object.values(dictionaryServiceMock).forEach((spy) => spy.calls.reset());
     authServiceMock.getUser.calls.reset();
+    authServiceMock.getUser.and.returnValue({ OID: 55 });
     authServiceMock.cmFunctions.getViewFromEdit.calls.reset();
     authServiceMock.cmFunctions.getViewFromEdit.and.returnValue('');
 
