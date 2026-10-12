@@ -58,6 +58,27 @@ const SQL_DATA_TYPE_BY_NAME: Readonly<Record<string, SqlDataType>> = {
 /** A `ReporTrack_SQLDataType` name → its number (`String` when unknown). */
 export const sqlDataTypeFromName = (name: string): SqlDataType => SQL_DATA_TYPE_BY_NAME[name ?? ''] ?? SqlDataType.StringValue;
 
+/** Raw IRIS field types (`FILEMANDATE`, `CSQLDATETIME`, …) → numbers, as `ReportConversion.GetSQLDataType` maps them. */
+const SQL_DATA_TYPE_BY_IRIS_TYPE: Readonly<Record<string, SqlDataType>> = {
+  CHARACTER: SqlDataType.StringValue,
+  CURRENCY: SqlDataType.Numeric,
+  NUMERIC: SqlDataType.Numeric,
+  DATE: SqlDataType.Date,
+  FILEMANDATE: SqlDataType.Date,
+  DATETIME: SqlDataType.DateTime,
+  CSQLDATETIME: SqlDataType.DateTime,
+  'DATATYPE.MOMENT': SqlDataType.DateTime,
+  TIMESTAMP: SqlDataType.DateTime,
+  TIME: SqlDataType.TimeAsString,
+  MOMENT: SqlDataType.Moment,
+  INTEGER: SqlDataType.Integer,
+  ID: SqlDataType.Integer,
+};
+
+/** A data-source field's `SQLDataType` — a raw IRIS type, or an enum name — → its number (`String` when unknown). */
+export const fieldSqlDataType = (sqlDataType: string): SqlDataType =>
+  SQL_DATA_TYPE_BY_IRIS_TYPE[(sqlDataType ?? '').toUpperCase()] ?? sqlDataTypeFromName(sqlDataType);
+
 /** Field `SQLDataType` (a name) → the item's numeric `DataType` (`Reporting/ReportItem.vb:110-120`). */
 export const itemDataType = (field: ReporTrackDataSourceField): number =>
   field?.TimeAsText ? SqlDataType.TimeAsString : sqlDataTypeFromName(field?.SQLDataType ?? 'String');

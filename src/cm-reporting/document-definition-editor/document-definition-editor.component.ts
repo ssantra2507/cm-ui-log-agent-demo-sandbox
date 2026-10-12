@@ -1750,11 +1750,14 @@ export class DocumentDefinitionEditorComponent
 
   /** Format date/time (`DateTimeFormat.vb`); the `\@` switches are written server-side by D3. */
   openFormatDateTime(): void {
-    const fields = dateTimeItems(this.theData).map((i) => ({
-      mergeName: mergeFieldName(i.DisplayName ?? ''),
-      displayName: i.DisplayName ?? '',
-      dataType: i.DataType ?? 0,
-    }));
+    // One row per merge field — a field added twice is listed once (`ReporTrack.vb:2984`).
+    const fields = dateTimeItems(this.theData)
+      .map((i) => ({
+        mergeName: mergeFieldName(i.DisplayName ?? ''),
+        displayName: i.DisplayName ?? '',
+        dataType: i.DataType ?? 0,
+      }))
+      .filter((f, i, all) => all.findIndex((o) => o.mergeName.toUpperCase() === f.mergeName.toUpperCase()) === i);
     if (!fields.length) {
       this.showEditorMessage('No date or time fields are defined to this report.', [this.okButton()]);
       return;

@@ -24,6 +24,7 @@ import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrac
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { fieldSqlDataType, SqlDataType, sqlDataTypeFromName } from '../../../../services/canvas-rules';
 import { VALUE_REQUIRED_MESSAGE } from '../../../../services/criteria-tree';
 import { fieldKey, isTraversable, pickDisplayName, sortAttributes } from '../../../../services/field-tree';
 import { TraversalAttributeModalComponent } from '../../../traversal-attribute-modal/traversal-attribute-modal.component';
@@ -220,8 +221,11 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     () => this.isDictionaryLookup() && !this.isRange() && !['GreaterThan', 'NotGreaterThan', 'LessThan', 'NotLessThan', 'IsLike', 'IsNotLike'].includes(this.operator())
   );
   readonly returnsCode = computed(() => this.isDictionaryLookup() && /\.CODE$/i.test(this.fieldKeys()[this.fieldKeys().length - 1] ?? ''));
+  /** Field types arrive raw from IRIS (`FILEMANDATE`, `TIMESTAMP`, …); formula result types as enum names. */
   readonly isDateField = computed(() =>
-    /date|moment/i.test((this.isFormula() ? this.formulaResultType() : this.lastField()?.SQLDataType) ?? '')
+    [SqlDataType.Date, SqlDataType.DateTime, SqlDataType.Moment].includes(
+      this.isFormula() ? sqlDataTypeFromName(this.formulaResultType()) : fieldSqlDataType(this.lastField()?.SQLDataType ?? '')
+    )
   );
   readonly effectiveMode = computed<'report' | 'now'>(() => (this.isValueless() ? 'now' : this.mode()));
 

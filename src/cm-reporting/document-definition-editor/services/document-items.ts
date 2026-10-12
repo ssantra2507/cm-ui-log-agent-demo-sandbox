@@ -2,7 +2,7 @@ import { ReporTrackDataSourceField } from 'projects/cm-midas-api/model/reporTrac
 import { ReporTrackFormula } from 'projects/cm-midas-api/model/reporTrackFormula';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
-import { defaultCustomFormats, itemDataType, SqlDataType, sqlDataTypeFromName } from '../../report-definition-editor/services/canvas-rules';
+import { defaultCustomFormats, fieldSqlDataType, SqlDataType, sqlDataTypeFromName } from '../../report-definition-editor/services/canvas-rules';
 import {
   ExcelDataType,
   GroupTotalType,
@@ -127,7 +127,12 @@ export const addDataField = (report: ReporTrackReport, pick: DocumentFieldPick, 
     RightClickSourceSchemaTable: pick.rightClickCode ? (pick.rightClickSourceSchemaTable ?? '') : '',
     YYNbrFormat: !!pick.lastField?.YYNbrFormat,
     TimeAsText: !!pick.lastField?.TimeAsText,
-    DataType: pick.lastField ? itemDataType(pick.lastField) : SqlDataType.StringValue,
+    // Raw IRIS field types (`FILEMANDATE`, …), as the server's load-time rebuild maps them (`ReportItem.vb:110-120`).
+    DataType: !pick.lastField
+      ? SqlDataType.StringValue
+      : pick.lastField.TimeAsText
+        ? SqlDataType.TimeAsString
+        : fieldSqlDataType(pick.lastField.SQLDataType ?? 'String'),
   };
   return {
     report: { ...report, ReportItems: [...(report.ReportItems ?? []), label, data] },
