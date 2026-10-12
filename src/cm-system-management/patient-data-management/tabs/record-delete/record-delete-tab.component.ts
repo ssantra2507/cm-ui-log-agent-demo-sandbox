@@ -1342,8 +1342,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           Level: scope.level,
           // Client-composed, server-persisted display text. The server cannot re-derive it — it has no
           // access to the rendered column headers — so an empty value here permanently mis-records an
-          // irreversible deletion.
-          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText),
+          // irreversible deletion. AB#1774813: falls back to `epInfo` when the row has no display text.
+          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText, scope.epInfo),
         });
       default:
         return null;

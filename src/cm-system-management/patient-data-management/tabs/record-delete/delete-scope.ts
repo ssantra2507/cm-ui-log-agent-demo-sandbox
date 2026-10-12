@@ -404,9 +404,15 @@ export const isOmittedNode = (nodeText: string): boolean => {
  * no access to the rendered column headers — so if this is wrong or empty, the audit record is
  * permanently wrong for a deletion that cannot be undone. Single-episode deletes only; the other
  * three routines take no audit description.
+ *
+ * AB#1774813. `rowText` (`Fields[0]`) is blank for some rows (confirmed live: a Focus entry whose
+ * first column has no display value), which legacy's own `& ": " &` concatenation would reproduce
+ * verbatim as `"<header>: "` — an audit row for an unidentifiable episode. `fallbackIdentifier` (the
+ * scope's own `epInfo`, which is always a real identifying value — see {@link EpisodeSelection}) is
+ * substituted only when `rowText` is empty, so a row that does have display text is unaffected.
  */
-export const composeAuditDesc = (columnZeroHeader: string, rowText: string): string => {
-  return `${columnZeroHeader ?? ''}: ${rowText ?? ''}`;
+export const composeAuditDesc = (columnZeroHeader: string, rowText: string, fallbackIdentifier?: string): string => {
+  return `${columnZeroHeader ?? ''}: ${rowText || fallbackIdentifier || ''}`;
 };
 
 /**
