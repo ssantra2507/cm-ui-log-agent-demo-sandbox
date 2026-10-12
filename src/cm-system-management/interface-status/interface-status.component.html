@@ -391,7 +391,9 @@
                       <!-- Chevron + folder icon for interface rows in basic tree mode -->
                       @if (row.kind === 'interface' && !searchMode()) {
                       <span class="tree-chevron">
+                        @if (row.hasChildren) {
                         <sympl-icon [name]="isRowExpanded(row) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
+                        }
                       </span>
                       <span class="tree-folder">
                         <sympl-icon [name]="isRowExpanded(row) ? 'si-folder-open' : 'si-folder'"></sympl-icon>
@@ -401,7 +403,9 @@
                       <!-- Chevron + folder icon for day rows (prototype pattern) - only in search mode -->
                       @if (row.kind === 'day' && searchMode()) {
                       <span class="tree-chevron">
+                        @if (row.hasChildren) {
                         <sympl-icon [name]="isRowExpanded(row) ? 'si-chevron-down' : 'si-chevron-right'"></sympl-icon>
+                        }
                       </span>
                       <span class="tree-folder">
                         <sympl-icon [name]="isRowExpanded(row) ? 'si-folder-open' : 'si-folder'"></sympl-icon>

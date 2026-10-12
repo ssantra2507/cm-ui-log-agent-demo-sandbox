@@ -12,17 +12,16 @@ import { IDEntity, PillEntity } from 'src/cm-model/core';
 /**
  * One row of the landing grid — a term of dictionary `IndicatorProfiles_137`.
  *
- * `Title` / `LastModified` are a **provision** (`D-32`): `ProfileTitle` and `DateLastUpdate` live on
- * `IndicatorProfiles`, not on the dictionary term, so the lookup cannot fill them yet. The columns render now
- * and stay blank until the Cache change lands — no template or row-model change is needed when it does.
+ * `Title` / `LastModified` (`D-32`, landed): `ProfileTitle`/`DateLastUpdate` on `IndicatorProfiles` aren't on
+ * the dictionary term by default, but `DictLookupExecute` with `DisplayFields: IndicatorProfiles` (Cache
+ * change) returns them as the `Title`/`LastModified` columns — `IndicatorProfileDefnService.loadAllProfiles`'s
+ * `toProfileRows` reads them by header name, same convention as `Code`/`Name`.
  */
 export interface IndicatorProfileRow {
   OID: number;
   Code: string;
   Name: string;
-  /** PROVISION — empty until the lookup returns `ProfileTitle`. */
   Title?: string;
-  /** PROVISION — empty until the lookup returns `DateLastUpdate`. */
   LastModified?: string;
 }
 
@@ -42,8 +41,11 @@ export interface IndicatorProfileCTVValuesLookup {
   LookupID?: string;
 }
 
-/** Which docked panel is open on the editor. Exactly one, or none — one signal owns this (docked-sidebar-pattern). */
-export type IndicatorProfilePanel = 'settings' | 'properties' | 'crosstab' | null;
+/** Which docked panel is open on the editor. Exactly one, or none — one signal owns this (docked-sidebar-pattern).
+ * `'crosstab-list'` is the picker (the live prototype's checkbox list, built here from the existing add/remove
+ * grid rather than rebuilt) that the main content's "Crosstab variables" button opens; `'crosstab'` is the
+ * per-variable "Values for <x>" drill-down `openCrosstabPanel` switches to from a row inside it. */
+export type IndicatorProfilePanel = 'settings' | 'properties' | 'crosstab-list' | 'crosstab' | null;
 
 /** `theData` for the editor's `ModuleComponent`. */
 export interface IndicatorProfileDefinitionEntity extends IDEntity {

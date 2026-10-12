@@ -5,25 +5,22 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { TypeaheadMatch, TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { TableModule } from 'primeng/table';
 import { Observable, of } from 'rxjs';
 import { skip, switchMap } from 'rxjs/operators';
-import { AccessLogAction, DictFilter, IndicatorProfiles, MidasFunctions } from 'projects/cm-midas-api';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { AccessLogAction, IndicatorProfiles, MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import {
   MessageAction,
   MessageButtonType,
@@ -36,7 +33,6 @@ import {
   IndicatorProfileRow,
   IndicatorProfileSortField,
 } from 'src/cm-model/indicator-profile-definition';
-import { Paging } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -46,6 +42,9 @@ import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator
 
 /** CF-008: the confirm-modal cancel branch must not share the delete call's own success value. */
 const DELETE_CANCELLED = Symbol('delete-cancelled');
+
+/** Fixed page size, matching RPTRK's list (`report-document-list.component.ts`) and its "1-10 of N" range. */
+const PAGE_SIZE = 10;
 
 /**
  * SmarTrack Reporting -> **Indicator Profile Definition** — the landing page (`DINP`).
@@ -63,10 +62,13 @@ const DELETE_CANCELLED = Symbol('delete-cancelled');
  * because a specific bug was fixed there; see that file's `duplicateRole` for why the nonce is a path segment.
  *
  * ### Data
- * `IndicatorProfileDefnService.searchProfiles` -> the **existing** `DictionaryService.getDictionary`
- * (`core/dictionarylookup`) with legacy's rule-type filter, server-side search and sort, and paging via
- * `getBatch`. Loaded on page load (instruction #5b). `Title`/`Last Modified` render blank — a provision for the
- * pending Cache change (`D-32`).
+ * `IndicatorProfileDefnService.loadAllProfiles` -> the **existing** `DictionaryService.getDictionary`
+ * (`core/dictionarylookup`), with legacy's rule-type filter — one call for the whole list
+ * (`DisplayFields: IndicatorProfiles`, `MaxToReturn` high, no `PageSize`), loaded on page load (instruction
+ * #5b). Search, sort and the grid all read {@link rows}, the one computed predicate over that set, mirroring
+ * `RPTRK`'s landing list (`report-document-definition.component.ts`) rather than a server round trip per
+ * keystroke/page. `Title`/`Last Modified` are real now (`D-32`, landed) — `DictLookupExecute` with that
+ * `DisplayFields` set returns `ProfileTitle`/`DateLastUpdate` as the `Title`/`LastModified` columns.
  */
 @Component({
   selector: 'cm-app-indicator-profile-definition',
@@ -74,34 +76,58 @@ const DELETE_CANCELLED = Symbol('delete-cancelled');
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './indicator-profile-definition.component.html',
   styleUrls: ['./indicator-profile-definition.component.scss'],
-  imports: [CommonModule, FormsModule, NgxSpinnerModule, TableModule, TooltipModule, TypeaheadModule, FormHeaderComponent],
+  imports: [CommonModule, NgxSpinnerModule, TableModule, TooltipModule, FormHeaderComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorProfileDefinitionComponent extends OpenComponent<IndicatorProfileListStorageEntity> implements OnInit {
   readonly title = 'Indicator Profile Definition';
 
+  /**
+   * The whole list, loaded once (`RPTRK`/`report-document-definition.component.ts` pattern) via
+   * `IndicatorProfileDefnService.loadAllProfiles` — one `DictLookupExecute` with a high `MaxToReturn`
+   * instead of a server round trip per keystroke/page. {@link rows} is the one computed predicate search,
+   * sort AND the grid all read, so none of the three can disagree.
+   */
   protected readonly profiles = signal<IndicatorProfileRow[]>([]);
-  /** Live text in the search box — does not search by itself. */
+  /** Live text in the search box — filtering is live (no commit step; there is no server call left to defer). */
   protected readonly searchInput = signal('');
-  /** The committed search the current page was fetched with. */
-  protected readonly search = signal('');
   protected readonly sortField = signal<IndicatorProfileSortField>('Name');
   protected readonly sortOrder = signal(1);
   protected readonly loadFailed = signal(false);
+  /** "No silent caps" — the one-shot lookup stops at `MAX_TO_RETURN`, so a count at the cap means there may be more. */
   protected readonly truncated = signal(false);
-  protected readonly paging = signal<Paging>({
-    WorkID: 0,
-    BatchNumber: 1,
-    TotalBatches: 0,
-    TotalCases: 0,
-    SelectedBatch: 1,
+  /** Search is name-OR-code, matching the search box's own "Search by name or code" label. */
+  protected readonly filteredRows = computed(() => {
+    const term = this.searchInput().trim().toLowerCase();
+    if (!term) {
+      return this.profiles();
+    }
+    return this.profiles().filter(
+      (row) => (row.Name ?? '').toLowerCase().includes(term) || (row.Code ?? '').toLowerCase().includes(term)
+    );
   });
-  protected readonly pageSize = IndicatorProfileDefnService.PAGE_SIZE;
-  /** Pager is a provision (`D-12`): hidden until the Cache side actually returns more than one page. */
-  protected readonly showPager = computed(() => this.paging().TotalBatches > 1);
-  protected readonly rows = computed(() => this.profiles());
-  /** `Last Modified` offers no sort while it carries no data (`D-22`). */
+  protected readonly rows = computed(() => {
+    const field = this.sortField();
+    const order = this.sortOrder();
+    return [...this.filteredRows()].sort((a, b) => {
+      const result = `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
+      return order === -1 ? -result : result;
+    });
+  });
+  /** The "N results" line — the FILTERED count, not the fetched total (same one-predicate rule as RPTRK's list). */
+  protected readonly resultCount = computed(() => this.filteredRows().length);
+  /** `Last Modified` offers no sort while it carries no data (`D-22`) — real now `loadAllProfiles` populates it. */
   protected readonly lastModifiedSortable = computed(() => this.profiles().some((row) => !!row.LastModified));
+
+  // ---- Paging (RPTRK's `report-document-list.component.ts` split, applied inline rather than as a separate
+  // child component): the host filters/sorts, this is just the current page's slice.
+  protected readonly currentPage = signal(1);
+  protected readonly pageSize = signal(PAGE_SIZE);
+  protected readonly pageCount = computed(() => Math.ceil(this.resultCount() / this.pageSize()));
+  protected readonly pagedRows = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.rows().slice(start, start + this.pageSize());
+  });
 
   private readonly route = inject(ActivatedRoute);
   private readonly patientService = inject(PatientService);
@@ -123,6 +149,14 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
     fieldRulesService: FieldRulesService
   ) {
     super(openItemsService, modalService, router, fieldRulesService);
+    // A filter change can leave `currentPage` past the end of the (now smaller) result set — RPTRK's own
+    // `project()` clamp (`report-document-list.component.ts`), reactive here since `resultCount` is a signal.
+    effect(() => {
+      const lastPage = Math.max(1, this.pageCount());
+      if (this.currentPage() > lastPage) {
+        this.currentPage.set(lastPage);
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -146,7 +180,6 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       const stored = this.getStoredData();
       if (stored) {
         this.searchInput.set(stored.search ?? '');
-        this.search.set(stored.search ?? '');
         this.sortField.set(stored.sortField === 'Code' ? 'Code' : 'Name');
         this.sortOrder.set(stored.sortOrder === -1 ? -1 : 1);
       }
@@ -162,15 +195,15 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
     });
 
     // An editor saved or deleted a profile — keep the list honest without a manual reload. `skip(1)` drops the
-    // BehaviorSubject's replay of an earlier change, which the initial search below already reflects.
+    // BehaviorSubject's replay of an earlier change, which the initial load below already reflects.
     this.subSink.sink = this.profileService.lastSavedProfileOID$.pipe(skip(1)).subscribe((oid) => {
       if (oid > 0) {
-        this.runSearch();
+        this.loadList();
       }
     });
 
     // Instruction #5b: the grid is populated on page load, not on a later user action.
-    this.runSearch();
+    this.loadList();
   }
 
   /** `OpenComponent.ngOnDestroy` only unsubscribes — persist search/sort so a navigate-away keeps them. */
@@ -181,89 +214,44 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
 
   protected getDataToStore(): IndicatorProfileListStorageEntity {
     return {
-      search: this.search(),
+      search: this.searchInput(),
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
     } as IndicatorProfileListStorageEntity;
   }
 
   /**
-   * Live typeahead suggestions as the user types — reuses the same server-side search the grid below runs,
-   * limited to a short preview. Reads `searchInput()` fresh on every subscription, mirroring how
-   * `CommonDictionaryComponent`'s own `dictData` closes over `valueName` for its typeahead (`typeaheadAsync`
-   * re-subscribes per keystroke after the debounce).
+   * `sympl-search-box` emits `symplvalue` as a `CustomEvent`, but the same handler is reachable with a plain
+   * string or a native input event (RPTRK's own `onSearchChange`), so all three shapes are normalised. No
+   * dictionary lookup here — issue was deliberately dropped (RPTRK's landing list has none either); the term
+   * never leaves the browser, filtering the already-loaded {@link profiles} in memory.
    */
-  protected readonly profileTypeahead: Observable<IndicatorProfileRow[]> = new Observable((observer) => {
-    const term = this.searchInput().trim();
-    if (!term) {
-      observer.next([]);
-      observer.complete();
-      return undefined;
+  protected onSearchChange(event: string | CustomEvent | Event): void {
+    let value = '';
+    if (typeof event === 'string') {
+      value = event;
+    } else if ((event as CustomEvent).detail !== undefined) {
+      value = (event as CustomEvent).detail as string;
+    } else if ((event as Event).target) {
+      value = ((event as Event).target as HTMLInputElement).value;
     }
-    const subscription = this.profileService.searchProfiles(term).subscribe({
-      next: (result) => {
-        observer.next(result.items);
-        observer.complete();
-      },
-      error: () => {
-        observer.next([]);
-        observer.complete();
-      },
-    });
-    return () => subscription.unsubscribe();
-  });
-
-  /** Picking a specific suggestion identifies one exact profile — jump straight to it, like a grid-row click. */
-  protected onProfileTypeaheadSelect(event: TypeaheadMatch): void {
-    const item = event?.item as IndicatorProfileRow;
-    if (item?.OID) {
-      this.openProfile(item.OID);
-    }
+    this.searchInput.set(value ?? '');
+    this.currentPage.set(1);
+    this.saveDataToSessionStorage();
   }
 
-  /**
-   * The magnifier opens the same `DictLookupComponent` every other dictionary field in the app uses
-   * (`cm-dictionary`'s own `openDictionarySearch()`), scoped to this dictionary/filter/function code. Picking a
-   * single result jumps straight to that profile — the deep-search equivalent of a typeahead pick.
-   */
-  protected openProfileLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.IndicatorProfiles,
-        lookuptitle: 'Indicator Profiles',
-        fieldLabelText: this.title,
-        selectionMode: 'single',
-        searchSelectors: ['Code', 'Description'],
-        dictSearchBy: 'Description',
-        filter: DictFilter.IndicatorProfileDefnRuleType,
-        functionCode: this.functionCode,
-        showDeactivate: false,
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    const openedModalRef = this.modalService.show(DictLookupComponent, modalOptions);
-    const onHide = this.modalService.onHide.subscribe(() => {
-      onHide.unsubscribe();
-      const selected = openedModalRef.content?.selectedData;
-      if (selected?.length === 1 && selected[0]?.OID) {
-        this.openProfile(selected[0].OID);
-      }
-    });
-  }
-
+  /** The grid already filters live off `searchInput()` — Enter/the search-trigger button only persists state. */
   protected onSearchSubmit(): void {
-    this.search.set(this.searchInput());
-    this.runSearch();
+    this.saveDataToSessionStorage();
   }
 
   protected clearResults(): void {
     this.searchInput.set('');
-    this.search.set('');
-    this.runSearch();
+    this.currentPage.set(1);
+    this.saveDataToSessionStorage();
   }
 
-  /** A header click is a fresh server search at page 1, so the order is right across every page. */
+  /** Client-side — toggling the signal is enough, `rows()` re-sorts on the next read. */
   protected onSort(field: IndicatorProfileSortField): void {
     if (this.sortField() === field) {
       this.sortOrder.update((order) => -order);
@@ -271,7 +259,13 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       this.sortField.set(field);
       this.sortOrder.set(1);
     }
-    this.runSearch();
+    this.currentPage.set(1);
+    this.saveDataToSessionStorage();
+  }
+
+  /** `sympl-paginator` — same event RPTRK's list uses for its own `onPageChange`. */
+  protected onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    this.currentPage.set(event?.detail?.page || 1);
   }
 
   /** Opens an existing profile. The route's OID is what keys its own pill. */
@@ -295,13 +289,20 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
    * `IndicatorProfileDefnCopy` — the whole graph, not just the name (`D-14`). The nonce rides the path segment
    * (`dup-<src>-<nonce>`): a query param is stripped before the pill-route match and a matrix param does not
    * survive the footer's re-navigate — both were tried on Role Definition and both failed.
+   *
+   * `IndicatorProfileDefnCopy` blanks `Name`/`Code` on its OWN response (`D-14` — the server strips identity
+   * before handing back the graph), so the editor cannot read the source's name off that call. The landing
+   * row is the one place that still has it — stashed here (`setDuplicateSourceName`) for the editor's
+   * `applyCopyFrom` to read once, rather than a second `…Get` round trip that would also re-take the
+   * source's lock just to read a label.
    */
-  protected duplicateProfile(profileOID: number): void {
+  protected duplicateProfile(row: IndicatorProfileRow): void {
+    this.profileService.setDuplicateSourceName(row.Name);
     this.saveDataToSessionStorage();
     void this.router.navigate([
       '/reporting/indicator-profile-definition',
       this.functionCode,
-      `dup-${profileOID}-${++IndicatorProfileDefinitionComponent.duplicateNonce}`,
+      `dup-${row.OID}-${++IndicatorProfileDefinitionComponent.duplicateNonce}`,
     ]);
   }
 
@@ -416,15 +417,17 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
     );
   }
 
-  /** Runs the committed search as a fresh server-side search — always page 1. */
-  private runSearch(): void {
+  /**
+   * The whole-list load (`RPTRK`'s `loadList`/`loadReportDocumentList` pattern) — one
+   * `IndicatorProfileDefnService.loadAllProfiles` call; search, sort and the grid all read {@link rows},
+   * the one computed predicate over this set, so none of the three can disagree.
+   */
+  private loadList(): void {
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.loadFailed.set(false);
-    const sortDirection: 1 | -1 = this.sortOrder() === -1 ? -1 : 1;
-    this.subSink.sink = this.profileService.searchProfiles(this.search(), this.sortField(), sortDirection).subscribe({
-      next: ({ items, paging, truncated }) => {
+    this.subSink.sink = this.profileService.loadAllProfiles().subscribe({
+      next: ({ items, truncated }) => {
         this.profiles.set(items);
-        this.paging.set(paging);
         this.truncated.set(truncated);
         this.spinner?.hide();
       },
@@ -432,27 +435,6 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
         // "No profiles" and "the list could not be read" are different facts — announce the failure.
         this.loadFailed.set(true);
         this.profiles.set([]);
-        this.spinner?.hide();
-        this.toastService.genericToast('Profiles could not be loaded', 'Try again, or contact support.', 'error');
-      },
-    });
-  }
-
-  /** `sympl-paginator` — a provision wired to the existing `getBatch` (`D-12`). */
-  protected onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
-    const page = event?.detail?.page || 1;
-    if (page === this.paging().BatchNumber) {
-      return;
-    }
-    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.subSink.sink = this.profileService.pageProfiles('page', this.paging().WorkID, page).subscribe({
-      next: ({ items, paging, truncated }) => {
-        this.profiles.set(items);
-        this.paging.set(paging);
-        this.truncated.set(truncated);
-        this.spinner?.hide();
-      },
-      error: () => {
         this.spinner?.hide();
         this.toastService.genericToast('Profiles could not be loaded', 'Try again, or contact support.', 'error');
       },
