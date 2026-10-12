@@ -296,8 +296,18 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(editorService.isNameUnique).toHaveBeenCalledWith('MY_REPORT', 0, 'New Report');
       expect(component.confirmed()).toBeTrue();
       expect(component['theData'].Name).toBe('MY_REPORT');
+      expect(component.activePanel()).toBe('dataSources');
       expect(accessLogAddSpy).toHaveBeenCalledTimes(1);
       expect(accessLogService.addAuditLog).toHaveBeenCalled();
+    });
+
+    it('does not open the Data sources panel when the name is blank or taken', () => {
+      component.confirmName();
+      expect(component.activePanel()).toBeNull();
+      editorService.isNameUnique.and.returnValue(of(false));
+      component['theForm'].controls.Name.setValue('Taken');
+      component.confirmName();
+      expect(component.activePanel()).toBeNull();
     });
 
     it('is a no-op while a check is already in flight or once already confirmed', () => {
@@ -354,6 +364,23 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(component.hasSources()).toBeTrue();
       component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
       expect(component.sources().length).toBe(1);
+    });
+
+    it('a newly added source closes the rail panel and opens Add field', () => {
+      expect(component.activePanel()).toBe('dataSources');
+      expect(component.addFieldOpen()).toBeFalse();
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      expect(component.activePanel()).toBeNull();
+      expect(component.addFieldOpen()).toBeTrue();
+    });
+
+    it('a repeat add leaves the rail panel and Add field state unchanged', () => {
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      component.togglePanel('recordSelection');
+      component.addFieldOpen.set(false);
+      component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
+      expect(component.activePanel()).toBe('recordSelection');
+      expect(component.addFieldOpen()).toBeFalse();
     });
 
     it('onJoinToggled flips the join on the chosen source', () => {
@@ -599,7 +626,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
 
     it('does not open the schedule drawer without a data source', () => {
       component.openSchedule();
-      expect(component.activePanel()).toBeNull();
+      expect(component.activePanel()).not.toBe('schedule');
     });
 
     it('opens the schedule drawer with a snapshot, and a second click closes it', () => {

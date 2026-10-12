@@ -968,6 +968,7 @@ export class DocumentDefinitionEditorComponent
           this.submittedInvalid = false;
           this.theForm.markAsDirty();
           this.refreshDerivedState();
+          this.togglePanel('dataSources');
           if (!this.AccessLogID) {
             this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
           }
@@ -1199,6 +1200,9 @@ export class DocumentDefinitionEditorComponent
       this.includeModules = result.includeModules;
       this.includeDictionaries = result.includeDictionaries;
       this.addSources([result.dataSource]);
+      if (this.activePanel() !== 'fields') {
+        this.togglePanel('fields');
+      }
     });
   }
 
