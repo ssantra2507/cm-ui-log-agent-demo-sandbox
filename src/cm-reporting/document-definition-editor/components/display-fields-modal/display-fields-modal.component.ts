@@ -57,17 +57,97 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
   readonly selected = signal<WordField[]>([]);
   readonly atMax = computed(() => this.selected().length >= MAX_DISPLAY_FIELDS);
 
+  // Computed map of checkbox states (mergeName -> boolean) for reactive binding
+  readonly checkboxStates = computed(() => {
+    const states = new Map<string, boolean>();
+    const selectedSet = new Set<string>();
+
+    // Build set of selected field keys - normalize both merge name and display name
+    this.selected().forEach((wf) => {
+      const mergeName = mergeNameOfFieldCode(wf.FieldCode ?? '');
+      const displayName = wf.DisplayName ?? '';
+
+      // Add original versions (with underscores, mixed case)
+      if (mergeName) selectedSet.add(mergeName);
+      if (displayName) selectedSet.add(displayName);
+
+      // Add uppercase versions for case-insensitive matching
+      if (mergeName) selectedSet.add(mergeName.toUpperCase());
+      if (displayName) selectedSet.add(displayName.toUpperCase());
+
+      // Add versions with underscores replaced by spaces
+      if (mergeName) {
+        const spaced = mergeName.replace(/_/g, ' ');
+        selectedSet.add(spaced);
+        selectedSet.add(spaced.toUpperCase());
+      }
+    });
+
+    // For each row, check if it's selected by trying multiple formats
+    this.rows().forEach((row) => {
+      const mergeName = row.mergeName;
+      const displayName = row.field.DisplayName ?? '';
+
+      // Try all possible matches
+      const isSelected =
+        selectedSet.has(mergeName) ||
+        selectedSet.has(mergeName.toUpperCase()) ||
+        selectedSet.has(displayName) ||
+        selectedSet.has(displayName.toUpperCase()) ||
+        selectedSet.has(mergeName.replace(/_/g, ' ')) ||
+        selectedSet.has(mergeName.replace(/_/g, ' ').toUpperCase());
+
+      states.set(row.mergeName, isSelected);
+    });
+
+    return states;
+  });
+
   constructor(public bsModalRef: BsModalRef) {}
 
   ngOnInit(): void {
     const listName = `${this.documentName ?? ''}_KEYFIELDS`;
     // Candidate shape = `GetDefaultFields` (`ReporTrack.vb:7404-7425`); `_COL` excluded (`DocumentKeyFields.vb:111-113`).
+    // Deduplicate candidates by mergeName (case-insensitive) to prevent duplicate field entries
+    const seenCandidates = new Set<string>();
+    const uniqueCandidates = (this.candidates ?? [])
+      .filter((c) => !!c.mergeName && !c.mergeName.toUpperCase().endsWith('_COL'))
+      .filter((c) => {
+        const key = c.mergeName.toUpperCase();
+        if (seenCandidates.has(key)) {
+          return false;
+        }
+        seenCandidates.add(key);
+        return true;
+      });
+
     this.rows.set(
-      (this.candidates ?? [])
-        .filter((c) => !!c.mergeName && !c.mergeName.toUpperCase().endsWith('_COL'))
-        .map((c, i) => ({ mergeName: c.mergeName, field: newDefaultWordField(c.mergeName, listName, i + 1) }))
+      uniqueCandidates.map((c, i) => ({
+        mergeName: c.mergeName,
+        field: newDefaultWordField(c.mergeName, listName, i + 1)
+      }))
     );
-    this.selected.set((this.keyFields ?? []).map((wf) => ({ ...wf })));
+
+    // Deduplicate keyFields by FieldCode (primary key) to prevent duplicate entries from server data
+    const seenFields = new Set<string>();
+    const deduplicated = (this.keyFields ?? []).filter((wf) => {
+      const key = wf.FieldCode ?? '';
+      if (!key || seenFields.has(key)) {
+        return false;
+      }
+      seenFields.add(key);
+      return true;
+    });
+
+    // If no key fields defined, default to first 3 available fields (ReporTrack.vb:7562-7565, DocumentKeyFields.vb:229-234)
+    if (deduplicated.length === 0 && this.rows().length > 0) {
+      const defaultSelected = this.rows()
+        .slice(0, MAX_DISPLAY_FIELDS)
+        .map((row) => ({ ...row.field }));
+      this.selected.set(defaultSelected);
+    } else {
+      this.selected.set(deduplicated.map((wf) => ({ ...wf })));
+    }
   }
 
   ngOnDestroy(): void {
@@ -80,12 +160,19 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
   }
 
   isSelected(row: DisplayFieldRow): boolean {
-    return this.indexOf(row) > -1;
+    // Look up the computed state from the Map
+    return this.checkboxStates().get(row.mergeName) ?? false;
   }
 
   private indexOf(row: DisplayFieldRow): number {
     const key = row.mergeName.toUpperCase();
-    return this.selected().findIndex((wf) => mergeNameOfFieldCode(wf.FieldCode ?? '').toUpperCase() === key);
+    const displayNameKey = row.field.DisplayName?.toUpperCase() ?? '';
+    return this.selected().findIndex((wf) => {
+      const wfMergeName = mergeNameOfFieldCode(wf.FieldCode ?? '').toUpperCase();
+      const wfDisplayName = wf.DisplayName?.toUpperCase() ?? '';
+      // Match by either merge name (field code) or display name
+      return wfMergeName === key || wfDisplayName === displayNameKey;
+    });
   }
 
   onToggle(row: DisplayFieldRow, event: Event): void {

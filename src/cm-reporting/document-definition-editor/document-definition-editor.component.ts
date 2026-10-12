@@ -143,6 +143,7 @@ import {
   DocumentEpisodesChoice,
   DocumentEpisodesModalComponent,
 } from './components/document-episodes-modal/document-episodes-modal.component';
+import { mergeNameOfFieldCode } from './services/date-time-formats';
 import { documentNeedsEpisodes } from './services/letter-episodes';
 import { FunctionLinksPanelComponent } from './components/function-links-panel/function-links-panel.component';
 import { LabelOptionsModalComponent } from './components/label-options-modal/label-options-modal.component';
@@ -1076,7 +1077,11 @@ export class DocumentDefinitionEditorComponent
 
   /** Display fields (legacy Key Field Setup, `DocumentKeyFields.vb`) — Word Document only. */
   openDisplayFields(): void {
-    const candidates = mergeableItems(this.theData).map((c) => ({ mergeName: c.mergeName, displayName: c.item.DisplayName ?? '' }));
+    // Legacy shows DefaultFields in the left panel (DocumentKeyFields.vb:111-134), not current report items
+    const candidates = this.defaultFields.map((wf) => ({
+      mergeName: mergeNameOfFieldCode(wf.FieldCode ?? ''),
+      displayName: wf.DisplayName ?? '',
+    }));
     if (!candidates.length) {
       this.showEditorMessage('No fields are defined to the report.', [this.okButton()]);
       return;

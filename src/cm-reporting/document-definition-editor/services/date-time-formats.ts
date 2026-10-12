@@ -127,7 +127,7 @@ export const wordFieldCode = (mergeName: string): string => ` MERGEFIELD ${merge
 
 /** The merge name back out of a `FieldCode`. */
 export const mergeNameOfFieldCode = (fieldCode: string): string =>
-  (fieldCode ?? '').trim().replace(/^MERGEFIELD\s+/i, '').trim();
+  (fieldCode ?? '').trim().replace(/^MERGEFIELD\s+/i, '').trim().replace(/^["']|["']$/g, '');
 
 /** A default-field `WordField` exactly as `GetDefaultFields` builds it (`ReporTrack.vb:7404-7425`). */
 export const newDefaultWordField = (mergeName: string, reportName: string, order: number, format = ''): WordField => {
