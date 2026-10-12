@@ -11,7 +11,12 @@ import {
 } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
+import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
+import { Subject } from 'rxjs';
+
 import { DictTerm, SmarTrackDisplayWhere, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MANUAL_NOTES_MAX } from 'src/cm-model/indicator-definition';
 import { ManualIndicatorDialogComponent } from './manual-indicator-dialog.component';
 
@@ -62,13 +67,22 @@ describe('ManualIndicatorDialogComponent', () => {
   let component: ManualIndicatorDialogComponent;
   let fixture: ComponentFixture<ManualIndicatorDialogComponent>;
   let form: UntypedFormGroup;
+  let modalService: jasmine.SpyObj<BsModalService>;
+  let modalHide: Subject<unknown>;
+  let lookupContent: Partial<DictlookupSelectValueComponent>;
 
   const el = (testId: string): HTMLElement =>
     fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement;
 
   beforeEach(async () => {
+    modalHide = new Subject();
+    lookupContent = {};
+    modalService = jasmine.createSpyObj<BsModalService>('BsModalService', ['show']);
+    modalService.show.and.returnValue({ content: lookupContent, onHide: modalHide } as unknown as BsModalRef);
+
     await TestBed.configureTestingModule({
       imports: [ManualIndicatorDialogComponent],
+      providers: [{ provide: BsModalService, useValue: modalService }],
     })
       .overrideComponent(ManualIndicatorDialogComponent, {
         set: {
@@ -268,6 +282,96 @@ describe('ManualIndicatorDialogComponent', () => {
     }));
   });
 
+  describe('openRestrictionLookup', () => {
+    let added: DictTerm[];
+    let removed: number[];
+
+    /** Closes the lookup as Save (default) or X with the given checked set. */
+    const closeLookup = (selectedData: DictTerm[], isClosedByXButton = false): void => {
+      lookupContent.selectedData = selectedData;
+      lookupContent.isClosedByXButton = isClosedByXButton;
+      modalHide.next(null);
+    };
+
+    beforeEach(() => {
+      added = [];
+      removed = [];
+      component.restrictionAdded.subscribe((t) => added.push(t));
+      component.restrictionRemoved.subscribe((oid) => removed.push(oid));
+      fixture.componentRef.setInput('canEditRestrictions', true);
+      fixture.componentRef.setInput('restrictions', [restriction(1), restriction(null), restriction(2)]);
+    });
+
+    it('should not open when restrictions are not editable', () => {
+      fixture.componentRef.setInput('canEditRestrictions', false);
+      component['openRestrictionLookup']();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not open when read-only', () => {
+      fixture.componentRef.setInput('readOnly', true);
+      component['openRestrictionLookup']();
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should open the restriction dictionary in multiple mode with the listed OIDs pre-checked', () => {
+      component['openRestrictionLookup']();
+      const [modalType, options] = modalService.show.calls.mostRecent().args as [
+        unknown,
+        ModalOptions<DictlookupSelectValueComponent>,
+      ];
+      expect(modalType).toBe(DictlookupSelectValueComponent);
+      expect(options.initialState.dictionary).toBe(DictionaryEnum.IndicatorRestriction);
+      expect(options.initialState.selectionMode).toBe('multiple');
+      expect(options.initialState.ignoreList).toEqual([1, 2]);
+    });
+
+    it('should emit added for new terms and removed for unchecked ones on Save', () => {
+      component['openRestrictionLookup']();
+      closeLookup([
+        { OID: 2, Name: 'R2' },
+        { OID: '3' as unknown as number, Name: 'Three' },
+      ] as DictTerm[]);
+      expect(added).toEqual([{ OID: 3, Name: 'Three' } as DictTerm]);
+      expect(removed).toEqual([1]);
+    });
+
+    it('should skip terms without a real OID', () => {
+      component['openRestrictionLookup']();
+      closeLookup([{ OID: 1 }, { OID: 2 }, { OID: 0 }, { Name: 'x' }] as DictTerm[]);
+      expect(added).toEqual([]);
+      expect(removed).toEqual([]);
+    });
+
+    it("should report a removal with the row's own OID value, even when it is a string", () => {
+      fixture.componentRef.setInput('restrictions', [restriction('5' as unknown as number), restriction(2)]);
+      component['openRestrictionLookup']();
+      closeLookup([{ OID: 2 }] as DictTerm[]);
+      expect(removed).toEqual(['5' as unknown as number]);
+      expect(added).toEqual([]);
+    });
+
+    it('should remove every listed restriction when Done is clicked with nothing checked', () => {
+      component['openRestrictionLookup']();
+      closeLookup([]);
+      expect(removed).toEqual([1, 2]);
+    });
+
+    it('should ignore the duplicate string/number entries the lookup returns for pre-checked rows', () => {
+      component['openRestrictionLookup']();
+      closeLookup([{ OID: '1' as unknown as number }, { OID: 1 }, { OID: 2 }, { OID: '2' as unknown as number }] as DictTerm[]);
+      expect(added).toEqual([]);
+      expect(removed).toEqual([]);
+    });
+
+    it('should change nothing when closed with X', () => {
+      component['openRestrictionLookup']();
+      closeLookup([{ OID: 9, Name: 'Nine' }] as DictTerm[], true);
+      expect(added).toEqual([]);
+      expect(removed).toEqual([]);
+    });
+  });
+
   describe('backdrop', () => {
     let cancelled: number;
     let backdrop: HTMLElement;
@@ -462,6 +566,18 @@ describe('ManualIndicatorDialogComponent', () => {
       const lookup = fixture.debugElement.query(By.directive(StubDictionaryDirective)).injector.get(StubDictionaryDirective);
       lookup.changed.emit({ OID: 3, Name: 'Three' } as DictTerm);
       expect(added).toEqual([{ OID: 3, Name: 'Three' } as DictTerm]);
+    });
+
+    it("should point the restriction dictionary's search at the multi-select lookup", () => {
+      fixture.componentRef.setInput('canEditRestrictions', true);
+      fixture.detectChanges();
+      const dict = component['restrictionDict']() as unknown as { openDictionarySearch: (...args: unknown[]) => void };
+      expect(dict.openDictionarySearch).toBe(component['restrictionLookupFn']);
+
+      dict.openDictionarySearch(undefined, undefined, 'abc');
+      const options = modalService.show.calls.mostRecent().args[1] as ModalOptions<DictlookupSelectValueComponent>;
+      expect(modalService.show.calls.mostRecent().args[0]).toBe(DictlookupSelectValueComponent);
+      expect(options.initialState.seedValue).toBe('abc');
     });
 
     describe('restriction chips', () => {
