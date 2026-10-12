@@ -39,6 +39,7 @@ import {
   MemberOfTypes,
   RDEFormTypeWithMandatory,
   ResponseTypeLayoutDefaults,
+  validationMessage,
 } from 'src/cm-model/form-definition';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -829,6 +830,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           );
           const rows = (lookup?.Criteria ?? []).filter((row) => required.has(row?.LocationToStore));
           this.rdeRequiredPreloaded = true;
+          // AB#1773998: a type with no required DB fields has nothing to pre-load, so ask the user to pick
+          // database fields (legacy message). The emit records the pre-load so a pill restore doesn't repeat it.
+          if (!required.size) {
+            this.formDefinitionService
+              .userResponseModal(validationMessage.RDE_Select_Database_Fields, false)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe();
+            this.databaseRowsAdded.emit({ preloaded: true });
+            return;
+          }
           this.addDatabaseRows(rows, true);
         },
         error: () => this.toastService.genericToast('Required database fields could not be loaded.', '', 'error'),
@@ -2054,8 +2065,21 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     this.suppressRowEvents++;
     try {
-      this.fieldsTab?.controls?.forEach((control) => control.get('isCustomize')?.setValue(false));
-      row.get('isCustomize')?.setValue(expanded);
+      // Only rows whose flag actually changes are written (AB#1767922). Every `setValue` emits up through
+      // `fieldsTab`, and the Rules tab answers each `fieldsTab.valueChanges` with a full `getRawValue()`
+      // re-snapshot plus a change-detection pass (`RulesTabComponent.refreshCriteria`) — so clearing the
+      // flag on every row made each open/close O(rows²): seconds on KPGA's 465 fields, before the panel's
+      // first request could even leave. At most one row is open, so this is now one or two writes.
+      this.fieldsTab?.controls?.forEach((control) => {
+        const flag = control.get('isCustomize');
+        if (control !== row && flag?.value) {
+          flag.setValue(false);
+        }
+      });
+      const own = row.get('isCustomize');
+      if (own && own.value !== expanded) {
+        own.setValue(expanded);
+      }
     } finally {
       this.suppressRowEvents--;
     }

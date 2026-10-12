@@ -93,7 +93,12 @@
           [id]="'fieldsV2Name' + cell.rowIndex"
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
           [readonly]="isFieldNameLocked(cell.data)"
-          [cmclass]="cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data) ? 'form-icon-field-invalid' : ''"
+          [cmclass]="
+            cell.data?.get('Criteria')?.errors?.['duplicateName'] ||
+            (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data))
+              ? 'form-icon-field-invalid'
+              : ''
+          "
           (focusin)="onFieldNameFocus(cell.data)"
           (focusout)="onFieldNameChange(cell.data)"
           (keyPressed)="blockInvalidFieldNameKeys($event)"
@@ -104,7 +109,10 @@
         <span
           class="fields-tab-v2__value"
           [class.alloylink]="cell.data?.get('Criteria')?.valid"
-          [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
+          [class.fields-tab-v2__value--invalid]="
+            cell.data?.get('Criteria')?.errors?.['duplicateName'] ||
+            (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data))
+          "
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
           [tooltip]="cell.data?.get('Criteria')?.value"
           container="body"
@@ -120,9 +128,13 @@
            that row taller than every other one, because the error line is exactly what takes a `td` past
            its 3.375rem minimum. `UIControlComponent.runChange` calls `onTouchedFn` on every edit and
            `revealInvalidRows` marks the row touched on a save attempt, so the error still appears the
-           moment it is the user's problem: they cleared the name, or they tried to save without one. -->
+           moment it is the user's problem: they cleared the name, or they tried to save without one.
+           `duplicateName` alone is ungated, on purpose: `refreshDuplicateNames` marks every clashing row
+           touched itself (a guard would always pass), and a clash hydrated from saved data must show on
+           load rather than surface only as a failed save. Same for the two `duplicateName` bindings above. -->
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
-      <span class="fields-tab-v2__error">{{ duplicateNameMessage(cell.data) }}</span>
+      <!-- Same wording as the Rules tab's duplicate rule name (`Utilities.validationError`). -->
+      <span class="fields-tab-v2__error">Duplicate entry found</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] && isFieldNameTouched(cell.data)) {
       <!-- A disallowed character (` ~ \ | ^) — surface the real reason rather than "Required" (CF-021). -->
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] }}</span>

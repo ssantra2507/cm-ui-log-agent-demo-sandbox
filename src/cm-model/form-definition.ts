@@ -45,6 +45,9 @@ export interface FormDefinitionStorageEntity extends PillEntity {
    * lookup keys its `FocusDefnConditions` `LookupID` on `SessionID.WorkID`, and without it the server
    * returns an empty list (500 in the typeahead branch). */
   workId?: number;
+  /** Whether the pill's Access entry log (`accessLogID`) already has its exit log, so a restored pill
+   * does not post a second one. See `FormDefinitionComponent.closeAccessLog`. */
+  accessExitPosted?: boolean;
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;
@@ -594,4 +597,9 @@ export const validationMessage = {
   // eslint-disable-next-line quotes
   RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
   No_Fields_Added_Error: 'No fields have been added to the form. You must add at least one field before the definition can be saved.',
+  // AB#1773998: shown on create when the RDE type has no required DB fields (legacy `UserFormDefinition.vb:9418`
+  // wording, naming the "Add Database fields" button).
+  RDE_Select_Database_Fields:
+    'All required Field Names are missing. Click the Add Database fields button to add them to the form before saving the definition.' +
+    '<br>Any changes made to the data on this form were not saved.',
 };
