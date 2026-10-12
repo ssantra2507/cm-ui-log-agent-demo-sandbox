@@ -3,6 +3,7 @@ import {
   CoreService as CoreApiService,
   DictDisplayFields,
   Dictionary,
+  DictTerm,
   IndicatorProfileService as IndicatorProfileApiService,
   MidasFunctions,
   SortColumnDirection,
@@ -227,6 +228,14 @@ describe('IndicatorProfileDefnService', () => {
       expect(params.MaxToReturn).toBe(IndicatorProfileDefnService.MAX_TO_RETURN);
     });
 
+    // paging=false bypasses DictionaryService's own PageSize-default injection — without this, getDictionary
+    // silently caps the single call at DictLookupDefaultPageSize (e.g. 50) regardless of MaxToReturn.
+    it('should pass paging=false so DictionaryService does not inject its own default PageSize', () => {
+      service.loadAllProfiles().subscribe();
+      const paging = dictionaryServiceMock.getDictionary.calls.mostRecent().args[2];
+      expect(paging).toBe(false);
+    });
+
     it('should ask for the whole set with Input empty, not a "contains" search', () => {
       service.loadAllProfiles().subscribe();
       const params = dictionaryServiceMock.getDictionary.calls.mostRecent().args[1];
@@ -239,15 +248,17 @@ describe('IndicatorProfileDefnService', () => {
       expect(params.UserOID).toBe(55);
     });
 
-    // Same header-based parse as `searchProfiles`, plus Title/LastModified read by header name.
-    it('should parse OID/Name/Code AND Title/LastModified by header name', () => {
+    // Same header-based parse as `searchProfiles`, plus Title/LastModified read by header name. Cache's real
+    // response names the column "Last Modified" (with a space, confirmed live) — not "LastModified" — so the
+    // row key carries the same space too.
+    it('should parse OID/Name/Code AND Title/"Last Modified" by header name', () => {
       dictionaryServiceMock.getDictionary.and.returnValue(
         of({
-          ColumnHeaders: ['Description', 'Code', 'Title', 'LastModified'],
+          ColumnHeaders: ['Description', 'Code', 'Title', 'Last Modified'],
           Results: {
             Dict: [
-              { OID: 1, Description: 'Risk Profile', Code: 'PROF-001', Title: 'Risk Report', LastModified: '08/15/2026' },
-              { OID: 0, Description: 'Should be dropped', Code: 'X', Title: '', LastModified: '' },
+              { OID: 1, Description: 'Risk Profile', Code: 'PROF-001', Title: 'Risk Report', 'Last Modified': '08/15/2026' },
+              { OID: 0, Description: 'Should be dropped', Code: 'X', Title: '', 'Last Modified': '' },
             ],
           },
           NumResults: 2,
@@ -259,6 +270,23 @@ describe('IndicatorProfileDefnService', () => {
       expect(result?.items[0].Name).toBe('Risk Profile');
       expect(result?.items[0].Code).toBe('PROF-001');
       expect(result?.items[0].Title).toBe('Risk Report');
+      expect(result?.items[0].LastModified).toBe('08/15/2026');
+    });
+
+    // Regression: a literal "LastModified" header (no space) must still match — the fix tolerates either shape
+    // rather than hard-coding the space Cache happens to use today.
+    it('should also match a "LastModified" header with no space', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Description', 'Code', 'Title', 'LastModified'],
+          Results: {
+            Dict: [{ OID: 1, Description: 'Risk Profile', Code: 'PROF-001', Title: 'Risk Report', LastModified: '08/15/2026' }],
+          },
+          NumResults: 1,
+        })
+      );
+      let result: { items: Array<{ LastModified?: string }> } | undefined;
+      service.loadAllProfiles().subscribe((r) => (result = r));
       expect(result?.items[0].LastModified).toBe('08/15/2026');
     });
 
@@ -415,6 +443,102 @@ describe('IndicatorProfileDefnService', () => {
       let result: boolean | undefined;
       service.ctvClear().subscribe((r) => (result = r));
       expect(result).toBeFalse();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // listAvailableCrosstabVariables
+  // ---------------------------------------------------------------------------
+  describe('listAvailableCrosstabVariables', () => {
+    it('should call getDictionary against IndicatorProfileDefnCrosstabs with paging=false', () => {
+      service.listAvailableCrosstabVariables().subscribe();
+      const [dictionary, params, paging] = dictionaryServiceMock.getDictionary.calls.mostRecent().args;
+      expect(dictionary).toBe(Dictionary.IndicatorProfileDefnCrosstabs);
+      expect(params.Input).toBe('');
+      expect(paging).toBe(false);
+    });
+
+    // Same header-based parse as searchProfiles/loadAllProfiles: DisplayValue wins, else the header-resolved name.
+    it('should parse OID/Name/Code by header, preferring DisplayValue over the header-resolved name', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Description', 'Code'],
+          Results: {
+            Dict: [{ OID: 1, Description: 'Raw', DisplayValue: 'Risk Management:Location', Code: 'RM-LOC' }],
+          },
+          NumResults: 1,
+        })
+      );
+      let result: DictTerm[] | undefined;
+      service.listAvailableCrosstabVariables().subscribe((r) => (result = r));
+      expect(result?.[0].OID).toBe(1);
+      expect(result?.[0].Name).toBe('Risk Management:Location');
+      expect(result?.[0].Code).toBe('RM-LOC');
+    });
+
+    // No "Description" header at all — falls back to the first header column for the name, same as the others.
+    it('should fall back to the first header column when there is no "Description" header', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Name', 'Code'],
+          Results: { Dict: [{ OID: 2, Name: 'Encounter:Unit', Code: 'ENC-UNIT' }] },
+          NumResults: 1,
+        })
+      );
+      let result: DictTerm[] | undefined;
+      service.listAvailableCrosstabVariables().subscribe((r) => (result = r));
+      expect(result?.[0].Name).toBe('Encounter:Unit');
+    });
+
+    // "No silent caps"-adjacent rule carried over from the other parsers: OID<=0 rows are dropped.
+    it('should filter out rows with OID <= 0', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Description', 'Code'],
+          Results: {
+            Dict: [
+              { OID: 1, Description: 'Risk Management:Location', Code: 'RM-LOC' },
+              { OID: 0, Description: 'Should be dropped', Code: 'X' },
+            ],
+          },
+          NumResults: 2,
+        })
+      );
+      let result: DictTerm[] | undefined;
+      service.listAvailableCrosstabVariables().subscribe((r) => (result = r));
+      expect(result?.length).toBe(1);
+      expect(result?.[0].Code).toBe('RM-LOC');
+    });
+
+    // No Code header at all — Code defaults to empty rather than throwing.
+    it('should default Code to empty when there is no "Code" header', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({
+          ColumnHeaders: ['Description'],
+          Results: { Dict: [{ OID: 1, Description: 'Risk Management:Location' }] },
+          NumResults: 1,
+        })
+      );
+      let result: DictTerm[] | undefined;
+      service.listAvailableCrosstabVariables().subscribe((r) => (result = r));
+      expect(result?.[0].Code).toBe('');
+    });
+
+    // An empty/missing Results.Dict must resolve to an empty array, not throw.
+    it('should resolve to an empty array when Results.Dict is missing', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(of({ ColumnHeaders: ['Description', 'Code'] }));
+      let result: DictTerm[] | undefined;
+      expect(() => service.listAvailableCrosstabVariables().subscribe((r) => (result = r))).not.toThrow();
+      expect(result).toEqual([]);
+    });
+
+    it('should resolve to an empty array when Results.Dict is empty', () => {
+      dictionaryServiceMock.getDictionary.and.returnValue(
+        of({ ColumnHeaders: ['Description', 'Code'], Results: { Dict: [] }, NumResults: 0 })
+      );
+      let result: DictTerm[] | undefined;
+      service.listAvailableCrosstabVariables().subscribe((r) => (result = r));
+      expect(result).toEqual([]);
     });
   });
 

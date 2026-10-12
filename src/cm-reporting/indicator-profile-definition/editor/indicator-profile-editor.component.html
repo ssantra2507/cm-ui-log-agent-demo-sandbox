@@ -85,7 +85,7 @@
             diverges from that on purpose, see Divergence table).
           -->
           <div class="ipd-header-card">
-            <cm-form-header [title]="headerTitle()" [showHelp]="false" [wrapTools]="true">
+            <cm-form-header [title]="headerTitle()" [showHelp]="false" [wrapTools]="true" [useTopBarHeight]="false">
               <!-- Read-only context strip: Code + Profile title (legacy's right-hand header fields). -->
               <div titleAfter class="ipd-context d-flex align-items-center">
                 <span class="ipd-context__label">Code</span>
@@ -216,15 +216,13 @@
                 (header card, then one Indicators+Crosstab card) rather than three stacked grid sections.
               -->
               <div class="ipd-crosstab-launcher mt-3 pt-3 border-top">
-                <sympl-tertiary-button
+                <sympl-secondary-button
                   size="sm"
                   icon="si-grid"
                   text="Crosstab variables"
+                  [count]="crosstabs.length > 0 ? crosstabs.length : null"
                   (click)="openCrosstabVariablesList()"
-                ></sympl-tertiary-button>
-                @if (crosstabs.length > 0) {
-                <span class="ipd-crosstab-launcher__badge">{{ crosstabs.length }}</span>
-                }
+                ></sympl-secondary-button>
               </div>
               } @else {
               <!--
@@ -244,13 +242,13 @@
                   No indicators yet. Use <strong>Add indicator</strong> to select indicators for this profile, or
                   <strong>Add label</strong> to insert a section heading.
                 </div>
-                <sympl-tertiary-button
+                <sympl-secondary-button
                   size="sm"
                   icon="si-grid"
                   text="Crosstab variables"
                   [disabled]="true"
                   class="mt-3"
-                ></sympl-tertiary-button>
+                ></sympl-secondary-button>
               </div>
               }
             </div>
@@ -282,12 +280,11 @@
         </div>
         <cm-crosstab-grid
           [rows]="crosstabs"
+          [availableVariables]="availableCrosstabVariables()"
           [isInquiry]="readOnly()"
           [submittedInvalid]="submittedInvalid"
-          [selectedIndex]="-1"
-          (addRow)="addCrosstabRow()"
-          (removeRow)="removeCrosstabRow($event)"
-          (rowSelected)="openCrosstabPanel($event)"
+          (variableToggled)="onCrosstabVariableToggle($event.term, $event.checked)"
+          (selectValues)="onSelectCrosstabValues($event)"
         ></cm-crosstab-grid>
       </div>
       }

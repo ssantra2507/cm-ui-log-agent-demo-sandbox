@@ -46,6 +46,17 @@
   &__label-cell {
     min-width: 0;
   }
+
+  &__indicator-cell {
+    cursor: pointer;
+  }
+
+  &__indicator-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Table header band — the verified grid tokens (common-grid-pattern.md §1). */

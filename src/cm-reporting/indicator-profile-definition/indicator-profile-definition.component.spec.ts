@@ -212,13 +212,23 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(openItemsServiceMock.removeItem).not.toHaveBeenCalledWith(1);
     });
 
-    // An editor save/delete notifies via lastSavedProfileOID$ — the landing list re-loads.
-    // skip(1) drops the BehaviorSubject's replay of its initial 0, which the ngOnInit load already reflects.
+    // An editor save/delete notifies via lastSavedProfileOID$ — the landing list re-loads. No skip(1): this
+    // component can be a fresh instance subscribing after the save already happened (navigate-away/back), so
+    // the reload must fire on the BehaviorSubject's replayed value too, not just a later .next().
     it('should re-load the list when another pill reports a saved/deleted profile', () => {
       component.ngOnInit();
       profileServiceMock.loadAllProfiles.calls.reset();
       lastSavedProfileOID$.next(55);
       expect(profileServiceMock.loadAllProfiles).toHaveBeenCalled();
+    });
+
+    // Regression: a save that happened BEFORE this instance subscribed (e.g. Create -> navigate to editor,
+    // save, navigate back — a fresh landing instance per `shouldReuseRoute`) must still reload off the
+    // BehaviorSubject's replayed value. skip(1) used to swallow exactly this.
+    it('should re-load the list from a saved OID already on the subject when this instance subscribes', () => {
+      lastSavedProfileOID$.next(55);
+      component.ngOnInit();
+      expect(profileServiceMock.loadAllProfiles).toHaveBeenCalledTimes(2);
     });
 
     // A notification of OID 0 (unknown) must not trigger a reload.

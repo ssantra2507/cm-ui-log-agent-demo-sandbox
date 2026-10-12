@@ -88,23 +88,17 @@
           }
         </td>
         } @else {
+        <!-- Plain text, not `cm-dictionary`: indicators are chosen through the "Add indicator" multi-select
+             picker, never an inline per-row lookup, so there is nothing here to re-search. The row click (not
+             stopped, unlike the editable cells below) opens Display properties — legacy's own row-click intent. -->
         <td
-          class="form-icon-wrapper ipd-grid__indicator-cell text-ellipsis"
-          (click)="stop($event)"
+          class="ipd-grid__indicator-cell text-ellipsis"
           [tooltip]="row.get('Indicator')?.value?.Name"
           container="body"
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
         >
-          <cm-dictionary
-            formControlName="Indicator"
-            [dictionary]="dictionary"
-            [filter]="indicatorFilter"
-            [functionCode]="functionCode"
-            fieldLabelText="Indicator"
-            [readonly]="isInquiry"
-            [cmclass]="showError(row.get('Indicator')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          ></cm-dictionary>
+          <span class="ipd-grid__indicator-text">{{ row.get('Indicator')?.value?.Name }}</span>
           @if (showError(row.get('Indicator'))) {
           <span class="text-invalid pt-1">You must make an entry in the Indicator field before data can be saved.</span>
           }

@@ -1,72 +1,65 @@
 <div class="ipd-xtab">
-  <div class="ipd-xtab__header d-flex align-items-center pb-1">
-    <i class="si-shuffle si-sm me-2" aria-hidden="true"></i>
-    <span class="ipd-xtab__title">Crosstab Variables</span>
-    <sympl-secondary-button
-      class="ms-auto"
-      size="sm"
-      type="button"
-      icon="si-plus"
-      text="Add row"
-      [disabled]="isInquiry || rows?.invalid"
-      (click)="onAdd()"
-    ></sympl-secondary-button>
-  </div>
+  <p class="ipd-xtab__subtitle mb-2">Selected variables will be included in the report</p>
 
   @if (duplicateMessage()) {
   <span class="text-invalid d-block pb-1">{{ duplicateMessage() }}</span>
   }
 
-  <p-table [value]="rows?.controls" styleClass="p-datatable-sm ipd-xtab-table">
-    <ng-template pTemplate="header">
-      <tr>
-        <th>Crosstab Variable</th>
-        <th class="ipd-xtab__values-col">Values</th>
-        <th class="ipd-xtab__delete-col"></th>
-      </tr>
-    </ng-template>
-
-    <ng-template pTemplate="body" let-row let-index="rowIndex">
-      <tr
-        [formGroup]="asGroup(row)"
-        class="ipd-xtab__row"
-        [class.p-highlight]="index === selectedIndex"
-        (click)="onRowClick(index)"
-      >
-        <td
-          class="form-icon-wrapper text-ellipsis"
-          (click)="stop($event)"
-          [tooltip]="row.get('CrosstabVariable')?.value?.Name"
-          container="body"
-          [adaptivePosition]="false"
-          triggers="mouseenter:mouseleave"
-        >
-          <cm-dictionary
-            formControlName="CrosstabVariable"
-            [dictionary]="dictionary"
-            fieldLabelText="Crosstab Variable"
-            [readonly]="isInquiry"
-          ></cm-dictionary>
-        </td>
-        <td class="ipd-xtab__values-col">
-          <span class="ipd-xtab__summary">{{ valuesSummary(row) }}</span>
-          @if (row.get('CrosstabVariable')?.value?.OID) {
-          <sympl-icon name="si-chevron-right" size="sm" class="ms-1"></sympl-icon>
-          }
-        </td>
-        <td class="ipd-xtab__delete-col">
-          @if (!isInquiry) {
-          <sympl-icon-button icon="si-x" size="sm" aria-label="Remove row" (click)="onRemove(index, $event)">
-          </sympl-icon-button>
-          }
-        </td>
-      </tr>
-    </ng-template>
-
-    <ng-template pTemplate="emptymessage">
-      <tr>
-        <td colspan="3" class="text-center">No crosstab variables.</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  @if (!availableVariables?.length) {
+  <div class="ipd-xtab__empty text-center text-muted py-3">
+    No crosstab variables available for the selected indicators.
+  </div>
+  } @else {
+  <div class="ipd-xtab__list">
+    @for (term of availableVariables; track term.OID) {
+    <div class="ipd-xtab__item" [class.unchecked]="!isIncluded(term)">
+      <div class="d-flex align-items-start justify-content-between w-100 ipd-xtab__row">
+        <div class="d-flex align-items-start flex-grow-1 ipd-xtab__row-main">
+          <div class="ipd-xtab__checkbox-wrapper">
+            <sympl-check-box
+              [value]="isIncluded(term)"
+              [disabled]="isInquiry"
+              (symplvalue)="onToggle(term, $event)"
+            ></sympl-check-box>
+          </div>
+          <div class="ipd-xtab__content">
+            <span class="ipd-xtab__label" [tooltip]="term.Name" container="body" triggers="mouseenter:mouseleave">{{
+              term.Name
+            }}</span>
+            <div
+              class="ipd-xtab__description"
+              [class.clickable]="hasSelectedValues(term)"
+              (click)="toggleExpand(term)"
+            >
+              @if (hasSelectedValues(term)) {
+              <sympl-icon [name]="isExpanded(term) ? 'si-chevron-down si-sm' : 'si-chevron-right si-sm'" class="me-1"></sympl-icon>
+              }
+              <span>{{ summaryFor(term) }}</span>
+            </div>
+            @if (isExpanded(term) && hasSelectedValues(term)) {
+            <ul class="ipd-xtab__selected-list mb-0">
+              @for (value of selectedValuesFor(term); track value) {
+              <li [title]="value">{{ value }}</li>
+              }
+            </ul>
+            }
+          </div>
+        </div>
+        <div class="ipd-xtab__select-values-wrapper">
+          <sympl-tertiary-button
+            icon="si-search"
+            icon-position="left"
+            size="xs"
+            text="Select values"
+            type="button"
+            [disabled]="!isIncluded(term) || isInquiry"
+            (click)="onSelectValues(term)"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+    </div>
+    <sympl-separator type="horizontal"></sympl-separator>
+    }
+  </div>
+  }
 </div>

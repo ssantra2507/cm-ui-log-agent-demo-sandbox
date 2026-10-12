@@ -3,7 +3,6 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
-import { DictFilter, MidasFunctions } from 'projects/cm-midas-api';
 import { HIDDEN_INVALID_ROW_MESSAGE, hasInvalidRow, revalidateRow } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -50,9 +49,6 @@ export class IndicatorsGridComponent {
   @Output() readonly rowSelected = new EventEmitter<number>();
   @Output() readonly reordered = new EventEmitter<{ dragIndex: number; dropIndex: number }>();
 
-  readonly dictionary = 'SmarTrackRules';
-  readonly indicatorFilter = DictFilter.IndicatorProfileDefnRuleType;
-  readonly functionCode = MidasFunctions.DINP;
   readonly hiddenInvalidRowMessage = HIDDEN_INVALID_ROW_MESSAGE;
 
   /** CF-021: set when Add is refused, so a lone `required` error renders without a save attempt. */
