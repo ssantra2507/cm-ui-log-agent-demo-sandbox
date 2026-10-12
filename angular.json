@@ -196,6 +196,8 @@
               "../cm-services/claims-mgmt/**/*.spec.ts",
               "../cm-services/reporting/**/*.spec.ts",
               "../cm-reporting/report-definition-editor/**/*.spec.ts",
+              "../cm-reporting/document-definition-editor/**/*.spec.ts",
+              "../cm-reporting/report-document-definition/reportrack-views/**/*.spec.ts",
               "../cm-registration/medical-history/**/*.spec.ts",
               "../cm-registration/member-relations/**/*.spec.ts",
               "../cm-services/registration/member-relations.service.spec.ts",
