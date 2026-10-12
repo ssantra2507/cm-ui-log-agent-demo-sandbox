@@ -1,0 +1,219 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<!--
+  Indicator Profile Definition — landing page (DINP).
+
+  Layout mirrors the Role Definition list (role-definition-list.component.html), this form's structural twin:
+  the toolbar sits on the page background and only the grid carries a border. There is no footer action bar —
+  there is no form to save on this page (common-layout-pattern.md §8 Exception B: list-driven, per-row Delete).
+-->
+<div class="ipd-list-page">
+  <div class="d-flex flex-column pt-4 ipd-list-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
+      <cm-form-header [title]="title"></cm-form-header>
+
+      <div class="ipd-list__toolbar d-flex align-items-center">
+        <!--
+          A raw `<input>`, not `sympl-search-box` — ngx-bootstrap's typeahead directive manipulates the host
+          input's DOM directly (see `cm-dictionary`'s own `#typeahead` input), which a web component's shadow DOM
+          input cannot host. Same technique `cm-dictionary.component.html` uses for its own lookup field, applied
+          here directly since this control must stay free-text (substring/"contains" search), not resolve to a
+          single committed dictionary OID the way `cm-dictionary`'s value contract requires.
+
+          Typing re-queries `profileTypeahead` (debounced) for live suggestions; picking one jumps straight to
+          that profile, same as clicking its grid row. Enter commits the typed text as a server-side "contains"
+          search over the grid below — unchanged from before, so a partial term like "cardia" still works without
+          requiring an exact pick. The magnifier opens the same `DictLookupComponent` every other dictionary field
+          in the app uses, scoped to this dictionary/filter/function code; picking a result there also jumps
+          straight to that profile.
+        -->
+        <div class="ipd-list__search-wrapper">
+          <input
+            type="text"
+            id="indicatorProfileSearch"
+            class="form-control ipd-list__search-input"
+            aria-label="Search by name or code"
+            placeholder="Search by name or code"
+            autocomplete="off"
+            [ngModel]="searchInput()"
+            (ngModelChange)="searchInput.set($event)"
+            [ngModelOptions]="{ standalone: true }"
+            [typeahead]="profileTypeahead"
+            [typeaheadAsync]="true"
+            [typeaheadWaitMs]="300"
+            typeaheadOptionField="Name"
+            [typeaheadOptionsLimit]="20"
+            [typeaheadMinLength]="1"
+            [typeaheadItemTemplate]="profileTypeaheadItem"
+            (typeaheadOnSelect)="onProfileTypeaheadSelect($event)"
+            (keydown.enter)="onSearchSubmit()"
+          />
+          <button
+            type="button"
+            class="ipd-list__search-icon-btn ipd-list__search-icon-btn--clear"
+            [hidden]="!searchInput()"
+            (click)="clearResults()"
+            tabindex="-1"
+            aria-label="Clear search"
+          >
+            <i class="si-x si-xs" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="ipd-list__search-icon-btn ipd-list__search-icon-btn--lookup"
+            (click)="openProfileLookup()"
+            tabindex="-1"
+            aria-label="Open indicator profile lookup"
+          >
+            <i class="si-search si-xs" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <ng-template #profileTypeaheadItem let-model="item">
+          <div class="ipd-list__typeahead-item">
+            <span class="ipd-list__typeahead-name">{{ model.Name }}</span>
+            <span class="ipd-list__typeahead-code">{{ model.Code }}</span>
+          </div>
+        </ng-template>
+
+        <sympl-primary-button text="Create profile" icon="si-plus" class="ms-auto" (click)="createProfile()">
+        </sympl-primary-button>
+      </div>
+
+      @if (loadFailed()) {
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="error"
+        overlay="false"
+        persistent="true"
+        message="The profile list could not be loaded. Try again, or contact support."
+      ></sympl-message-bar>
+      }
+
+      <!-- Total across all pages, from the server. A count at the lookup cap is surfaced, never silent. -->
+      <div class="ipd-list__count">
+        {{ paging().TotalCases }} {{ paging().TotalCases === 1 ? 'result' : 'results' }}
+        @if (truncated()) {
+        <span class="ipd-list__count-note">
+          — the list stops at {{ paging().TotalCases }} profiles; refine the search to see the rest.
+        </span>
+        }
+      </div>
+
+      <!--
+        The wrapper bounds the table's height (scrollHeight="flex" needs a definite-height ancestor) and is where
+        the virtualScrollGrid mixin is @include-d. Virtual scroll (CF-036): until the Cache side honours PageSize
+        the lookup can return every profile in one page, so the row count is effectively unbounded. Row height is
+        pinned in the .scss to the same 40px as virtualScrollItemSize — the two must match exactly.
+      -->
+      <div class="ipd-list__grid">
+        <p-table
+          [value]="rows()"
+          [scrollable]="true"
+          scrollHeight="flex"
+          [virtualScroll]="true"
+          [virtualScrollItemSize]="40"
+          styleClass="p-datatable-sm ipd-list-grid"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <!-- Sort arrows: a plain icon floated to the trailing edge, never <p-sortIcon> (repo convention). -->
+              <th class="ipd-list__sortable ipd-list__name-col" (click)="onSort('Name')">
+                Name
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'Name',
+                    'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
+                  }"
+                ></i>
+              </th>
+              <th class="ipd-list__sortable ipd-list__code-col" (click)="onSort('Code')">
+                Code
+                <i
+                  class="si-sm float-end"
+                  [ngClass]="{
+                    'si-arrow-up-down': sortField() !== 'Code',
+                    'si-arrow-up': sortField() === 'Code' && sortOrder() === 1,
+                    'si-arrow-down': sortField() === 'Code' && sortOrder() === -1
+                  }"
+                ></i>
+              </th>
+              <!-- Title / Last Modified: PROVISION (D-32) — headers render, cells stay blank until Cache returns them. -->
+              <th class="ipd-list__title-col">Title</th>
+              <!-- No sort affordance while the column is empty (D-22): it would offer a sort that does nothing. -->
+              <th class="ipd-list__modified-col" [class.ipd-list__sortable--disabled]="!lastModifiedSortable()">
+                Last Modified
+              </th>
+              <th class="ipd-list__actions-col">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-row>
+            <tr class="ipd-list__row" (click)="openProfile(row.OID)">
+              <td
+                class="text-truncate"
+                [tooltip]="row.Name"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+              >
+                <span class="ipd-list__link">{{ row.Name }}</span>
+              </td>
+              <td class="text-truncate">{{ row.Code }}</td>
+              <td class="text-truncate">{{ row.Title }}</td>
+              <td class="text-truncate">{{ row.LastModified }}</td>
+              <!--
+                Inline icon-only buttons (open/duplicate/delete), matching the design — not `sympl-quick-menu`.
+                The whole row opens the profile, so these buttons' own clicks must not bubble to it.
+              -->
+              <td class="ipd-list__actions-col" (click)="$event.stopPropagation()">
+                <sympl-icon-button
+                  icon="si-folder-open"
+                  size="sm"
+                  aria-label="Open"
+                  (click)="openProfile(row.OID)"
+                ></sympl-icon-button>
+                <sympl-icon-button
+                  icon="si-folder-plus"
+                  size="sm"
+                  aria-label="Duplicate"
+                  (click)="duplicateProfile(row.OID)"
+                ></sympl-icon-button>
+                <sympl-icon-button
+                  icon="si-trash-2"
+                  size="sm"
+                  aria-label="Delete"
+                  (click)="deleteProfile(row)"
+                ></sympl-icon-button>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="text-center">No results found.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- PROVISION (D-12): rendered only once the server actually returns more than one page. -->
+      @if (showPager()) {
+      <div class="ipd-list__pager d-flex">
+        <sympl-paginator
+          [current]="paging().BatchNumber"
+          [pageSize]="pageSize"
+          [total]="paging().TotalCases || 1"
+          [compact]="false"
+          [showTotal]="false"
+          [showSizeChanger]="false"
+          (paginate)="onPageChange($event)"
+        ></sympl-paginator>
+      </div>
+      }
+    </div>
+  </div>
+</div>

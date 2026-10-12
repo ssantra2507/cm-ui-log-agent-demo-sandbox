@@ -1,0 +1,10 @@
+.ipd-restrictions {
+  &__delete-col {
+    width: 3rem;
+    text-align: right;
+  }
+
+  &__empty {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}

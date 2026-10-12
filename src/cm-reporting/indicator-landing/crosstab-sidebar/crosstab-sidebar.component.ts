@@ -4,8 +4,11 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
   OnDestroy,
   OnInit,
+  Output,
   HostListener,
   signal,
 } from '@angular/core';
@@ -72,6 +75,25 @@ interface SelectedIndicatorData {
   styleUrl: './crosstab-sidebar.component.scss',
 })
 export class CrosstabSidebarComponent implements OnInit, OnDestroy {
+  /**
+   * Second consumer: Indicator Profile Definition (`DINP`) reuses this panel to **define** a crosstab variable's
+   * values, where `indicator-landing` (its first consumer) uses it to pick values for a report run. All four
+   * members below are additive and default to the run-time behaviour, so `indicator-landing` is unchanged.
+   *
+   * `definitionMode` hides the run-time "include in the report" checkbox and subtitle (meaningless when
+   * defining a profile), caps a free-text value at {@link textMaxLength} (legacy `grdTextValues.MaxLength = 40`),
+   * and emits every change through {@link crossTabsChange} so the host can write it onto its own form.
+   */
+  @Input() definitionMode = false;
+  /** Header text in definition mode — legacy's live "Values for <x>" caption. */
+  @Input() valuesTitle = '';
+  /** Per-session lookup id for a values dictionary with no enum member (legacy `IndicatorCTVLookupID`). */
+  @Input() valuesLookupID = '';
+  /** Free-text value length cap in definition mode; 0 = uncapped. */
+  @Input() textMaxLength = 0;
+  /** Definition mode only: the panel's crosstabs, without the UI-only `isSelected`, after every change. */
+  @Output() crossTabsChange = new EventEmitter<Array<Omit<CrossTabFormData, 'isSelected'>>>();
+
   private subSink = new SubSink();
   private modalSubscription: Subscription | null = null;
   public showSidebar: boolean = false;
@@ -142,6 +164,14 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
 
     this.subSink.sink = this.sidebarService.crossTabCloseRequest$.subscribe(() => {
       this.closeSidebar();
+    });
+
+    // Definition mode: hand every change straight back to the host form, so nothing typed here can be lost
+    // when the panel closes or the host saves (the host's flush, legacy ValidateDependentGrid step 1).
+    this.subSink.sink = this.crossTabForm.valueChanges.subscribe(() => {
+      if (this.definitionMode) {
+        this.crossTabsChange.emit(this.getAllCrossTabsForAPI());
+      }
     });
 
     this.subSink.sink = this.sidebarService.getCrossTabDetails().subscribe((data) => {
@@ -608,6 +638,8 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
         ignoreList: this.generateIgnoreList(_index),
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
+        // Definition mode only: a values dictionary with no enum member is identified by a per-session id.
+        ...(this.valuesLookupID ? { addlParams: { LookupID: this.valuesLookupID } } : {}),
       },
       'dictionary-lookup-modal',
       false
@@ -1461,6 +1493,12 @@ export class CrosstabSidebarComponent implements OnInit, OnDestroy {
     }
 
     const trimmedValue = inputValue.trim();
+
+    if (this.definitionMode && this.textMaxLength > 0 && trimmedValue.length > this.textMaxLength) {
+      this.ftxErrorMessage[index] = `Cannot exceed ${this.textMaxLength} characters.`;
+      this.cdRef.markForCheck();
+      return;
+    }
 
     // Check for duplicates in existing entries (case-sensitive)
     const isDuplicate = currentFormData.CrossTabEntries.some(

@@ -742,6 +742,12 @@ export enum DictionaryEnum {
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
+  /** Indicator Profile Definition (DINP) "Crosstab Variable" lookup — a session-scoped pseudo-dictionary
+   *  (`^TPO("SESSION")`) the server rebuilds through `IndicatorProfileDefnCTVModify` every time the profile's
+   *  indicator list changes (legacy IndicatorProfileDefn.vb:1004, :1364, :1421). Promoted out of the commented
+   *  block below for the same reason as the entries above: `DictionaryEnum[name]` must resolve. The lookup's
+   *  `LookupID` defaults to the session server-side (`CoreController.DictionaryLookup`), as legacy keys it. */
+  IndicatorProfileDefnCrosstabs = 'IndicatorProfileDefnCrosstabs',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -749,7 +755,6 @@ export enum DictionaryEnum {
   CCMReferrals
   CCMReferralProblem
   HCMAvoidDenyDaysPayer
-  IndicatorProfileDefnCrosstabs
   FocusDefnComboDateTimeFields
   FocusDefnComputedFields
   FocusDefnDateFields
