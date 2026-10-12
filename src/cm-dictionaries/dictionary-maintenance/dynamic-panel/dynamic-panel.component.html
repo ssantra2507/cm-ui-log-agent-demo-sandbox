@@ -59,6 +59,18 @@
         }
 
         <div class="dict-maint-panel-control form-icon-wrapper">
+          @if (renderField.displayValue) {
+          <!-- Display only (`applyVersionsDictionaryName`): whatever the field's kind, the control keeps
+               the stored value for the save. -->
+          <input
+            [id]="renderField.key"
+            class="form-control form-icon-field w-100"
+            type="text"
+            readonly
+            [value]="renderField.displayValue"
+            [attr.data-testid]="'dict-maint-display-value-' + renderField.index"
+          />
+          } @else {
           @switch (renderField.kind) {
 
           <!-- Free text and the numeric family. DecimalPlaces rides along for the numeric case. -->
@@ -370,7 +382,7 @@
           >
             Unsupported field type &quot;{{ renderField.field?.FieldType }}&quot; — this term cannot be edited here.
           </span>
-          } }
+          } } }
 
           <!-- One `'grid'` row's own cells — shared by the flat and `gridExpandable` layouts (`@case
                ('grid')` above), rather than duplicated between them. `@switch` only allows `@case`/
