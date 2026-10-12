@@ -57,6 +57,28 @@
         (symplvalue)="onSize($event)"
       ></sympl-dropdown>
     </div>
+    <div class="d-flex gap-2">
+      <sympl-dropdown
+        class="font-style"
+        label="Style"
+        [options]="styleOptions"
+        [value]="fontStyleKey()"
+        [searchable]="false"
+        [disabled]="readOnly()"
+        [attr.data-testid]="testIds.style"
+        (symplvalue)="onStyle($event)"
+      ></sympl-dropdown>
+      <sympl-dropdown
+        class="font-color"
+        label="Color"
+        [options]="colorOptions()"
+        [value]="fontColorKey()"
+        [searchable]="false"
+        [disabled]="readOnly()"
+        [attr.data-testid]="testIds.color"
+        (symplvalue)="onColor($event)"
+      ></sympl-dropdown>
+    </div>
     @if (errorMessage()) {
       <p class="text-invalid popover-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
     }

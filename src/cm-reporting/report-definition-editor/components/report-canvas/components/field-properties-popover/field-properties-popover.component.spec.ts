@@ -1,7 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
 import { FieldPropertiesPopoverComponent } from './field-properties-popover.component';
-import { ReportItemType } from '../../../../services/report-canvas-data';
+import { ARGB_BLACK, FontStyleFlag, ReportItemType } from '../../../../services/report-canvas-data';
+
+// eslint-disable-next-line no-bitwise
+const ARGB_DARK_GRAY = ARGB_BLACK | 0xa9a9a9;
+// eslint-disable-next-line no-bitwise
+const ARGB_NAVY = ARGB_BLACK | 0x000080;
+// eslint-disable-next-line no-bitwise
+const ARGB_RED = ARGB_BLACK | 0xff0000;
+// eslint-disable-next-line no-bitwise
+const ARGB_BLUE = ARGB_BLACK | 0x0000ff;
 
 describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-properties dialog)', () => {
   let fixture: ComponentFixture<FieldPropertiesPopoverComponent>;
@@ -60,7 +69,7 @@ describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-
     expect(keys).toContain(13);
   });
 
-  it('is dirty only once family, size or display name differ from the item', () => {
+  it('is dirty only once family, size, style, color or display name differ from the item', () => {
     expect(component.dirty()).toBeFalse();
     component.onFamily(detail('Verdana'));
     expect(component.dirty()).toBeTrue();
@@ -108,14 +117,15 @@ describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-
     expect(component.errorMessage()).toBe('Choose a font and a size greater than zero.');
   });
 
-  it('applies Font/FontSize, and DisplayName only when the item shows it', () => {
+  it('applies Font/FontSize/FontStyle/FontColor, and DisplayName only when the item shows it', () => {
+    /** apply() always emits all four font properties; DisplayName is added for Label/FreeText only */
     const applied: Array<Partial<ReporTrackReportItem>> = [];
     component.applied.subscribe((p) => applied.push(p));
     component.onFamily(detail('Verdana'));
     component.onSize(detail(14));
     component.onDisplayName(detail('New Name'));
     component.apply();
-    expect(applied).toEqual([{ Font: 'Verdana', FontSize: 14, DisplayName: 'New Name' }]);
+    expect(applied).toEqual([{ Font: 'Verdana', FontSize: 14, FontStyle: FontStyleFlag.Regular, FontColor: ARGB_BLACK, DisplayName: 'New Name' }]);
   });
 
   it('omits DisplayName from the patch for a non-Label/FreeText item', () => {
@@ -127,11 +137,16 @@ describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-
     expect(applied[0].DisplayName).toBeUndefined();
   });
 
-  it('re-seeds display name, family and size when a different item is shown', () => {
+  it('re-seeds display name, family, size, style and color when a different item is shown', () => {
+    /** Changing item resets all font signals to the new item's values */
     component.onFamily(detail('Verdana'));
+    component.onStyle(detail('bold'));
+    component.onColor(detail('red'));
     fixture.componentRef.setInput('item', data);
     fixture.detectChanges();
     expect(component.family()).toBe(data.Font);
+    expect(component.style()).toBe(FontStyleFlag.Regular);
+    expect(component.color()).toBe(ARGB_BLACK);
     expect(component.dirty()).toBeFalse();
   });
 
@@ -155,12 +170,209 @@ describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-
     outside.remove();
   });
 
+  describe('styleOptions (static) and fontStyleKey()', () => {
+    it('styleOptions has exactly 4 entries: Regular, Bold, Italic, Bold italic', () => {
+      /** The style dropdown offers the same four options as layout-settings-modal */
+      const keys = component.styleOptions.map((o) => o.key);
+      expect(keys).toEqual(['regular', 'bold', 'italic', 'bold-italic']);
+      expect(component.styleOptions.map((o) => o.text)).toEqual(['Regular', 'Bold', 'Italic', 'Bold italic']);
+    });
+
+    it('fontStyleKey() returns "regular" when FontStyle is 0 or absent', () => {
+      /** Items with no FontStyle default to Regular */
+      component = create({ ...label, FontStyle: undefined });
+      expect(component.fontStyleKey()).toBe('regular');
+      component = create({ ...label, FontStyle: FontStyleFlag.Regular });
+      expect(component.fontStyleKey()).toBe('regular');
+    });
+
+    it('fontStyleKey() returns "bold" when only Bold is set', () => {
+      component = create({ ...label, FontStyle: FontStyleFlag.Bold });
+      expect(component.fontStyleKey()).toBe('bold');
+    });
+
+    it('fontStyleKey() returns "italic" when only Italic is set', () => {
+      component = create({ ...label, FontStyle: FontStyleFlag.Italic });
+      expect(component.fontStyleKey()).toBe('italic');
+    });
+
+    it('fontStyleKey() returns "bold-italic" when both Bold and Italic are set', () => {
+      // eslint-disable-next-line no-bitwise
+      component = create({ ...label, FontStyle: FontStyleFlag.Bold | FontStyleFlag.Italic });
+      expect(component.fontStyleKey()).toBe('bold-italic');
+    });
+
+    it('fontStyleKey() maps Bold+Underline to "bold" (Underline is not in the offered dropdown)', () => {
+      /** Underline/Strikeout bits are preserved in apply() but the dropdown only shows Bold/Italic */
+      // eslint-disable-next-line no-bitwise
+      component = create({ ...label, FontStyle: FontStyleFlag.Bold | FontStyleFlag.Underline });
+      expect(component.fontStyleKey()).toBe('bold');
+    });
+  });
+
+  describe('onStyle()', () => {
+    it('sets style to Bold when "bold" is selected', () => {
+      component.onStyle(detail('bold'));
+      expect(component.style()).toBe(FontStyleFlag.Bold);
+    });
+
+    it('sets style to Italic when "italic" is selected', () => {
+      component.onStyle(detail('italic'));
+      expect(component.style()).toBe(FontStyleFlag.Italic);
+    });
+
+    it('sets style to Bold|Italic when "bold-italic" is selected', () => {
+      component.onStyle(detail('bold-italic'));
+      // eslint-disable-next-line no-bitwise
+      expect(component.style()).toBe(FontStyleFlag.Bold | FontStyleFlag.Italic);
+    });
+
+    it('sets style back to Regular when "regular" is selected', () => {
+      component.onStyle(detail('bold'));
+      component.onStyle(detail('regular'));
+      expect(component.style()).toBe(FontStyleFlag.Regular);
+    });
+
+    it('ignores an unknown style key and leaves style unchanged', () => {
+      component.onStyle(detail('bold'));
+      component.onStyle(detail('strikeout')); // not an offered key
+      expect(component.style()).toBe(FontStyleFlag.Bold);
+    });
+
+    it('makes dirty() true when style differs from the item', () => {
+      expect(component.dirty()).toBeFalse();
+      component.onStyle(detail('bold'));
+      expect(component.dirty()).toBeTrue();
+    });
+
+    it('does not make dirty() true when style is set back to the item value', () => {
+      component.onStyle(detail('bold'));
+      component.onStyle(detail('regular')); // back to the default
+      expect(component.dirty()).toBeFalse();
+    });
+  });
+
+  describe('colorOptions() and fontColorKey()', () => {
+    it('colorOptions() has 5 named entries when the stored color is in the list', () => {
+      /** No Custom entry when color is a recognised named ARGB */
+      component = create({ ...label, FontColor: ARGB_BLACK });
+      expect(component.colorOptions().length).toBe(5);
+      const keys = component.colorOptions().map((o) => o.key);
+      expect(keys).toEqual(['black', 'dark-gray', 'navy', 'red', 'blue']);
+    });
+
+    it('colorOptions() appends a Custom entry when the stored color is not in the named list', () => {
+      /** A report item with an arbitrary ARGB color gets a Custom fallback option */
+      component = create({ ...label, FontColor: 0x12345678 });
+      expect(component.colorOptions().length).toBe(6);
+      expect(component.colorOptions().at(-1)!.key).toBe('custom');
+    });
+
+    it('fontColorKey() returns "black" for ARGB_BLACK', () => {
+      component = create({ ...label, FontColor: ARGB_BLACK });
+      expect(component.fontColorKey()).toBe('black');
+    });
+
+    it('fontColorKey() returns the correct key for each named color', () => {
+      component = create({ ...label, FontColor: ARGB_DARK_GRAY });
+      expect(component.fontColorKey()).toBe('dark-gray');
+      component = create({ ...label, FontColor: ARGB_NAVY });
+      expect(component.fontColorKey()).toBe('navy');
+      component = create({ ...label, FontColor: ARGB_RED });
+      expect(component.fontColorKey()).toBe('red');
+      component = create({ ...label, FontColor: ARGB_BLUE });
+      expect(component.fontColorKey()).toBe('blue');
+    });
+
+    it('fontColorKey() returns "custom" for an unrecognised ARGB value', () => {
+      component = create({ ...label, FontColor: 0x12345678 });
+      expect(component.fontColorKey()).toBe('custom');
+    });
+
+    it('fontColorKey() returns "black" when FontColor is absent (defaults to ARGB_BLACK)', () => {
+      component = create({ ...label, FontColor: undefined });
+      expect(component.fontColorKey()).toBe('black');
+    });
+  });
+
+  describe('onColor()', () => {
+    it('sets color to Red when "red" is selected', () => {
+      component.onColor(detail('red'));
+      expect(component.color()).toBe(ARGB_RED);
+    });
+
+    it('sets color to each named color correctly', () => {
+      component.onColor(detail('dark-gray'));
+      expect(component.color()).toBe(ARGB_DARK_GRAY);
+      component.onColor(detail('navy'));
+      expect(component.color()).toBe(ARGB_NAVY);
+      component.onColor(detail('blue'));
+      expect(component.color()).toBe(ARGB_BLUE);
+      component.onColor(detail('black'));
+      expect(component.color()).toBe(ARGB_BLACK);
+    });
+
+    it('ignores an unknown color key (including "custom") and leaves color unchanged', () => {
+      /** "custom" is displayed as a fallback but is not selectable — it has no ARGB in FONT_COLOR_OPTIONS */
+      component = create({ ...label, FontColor: ARGB_RED });
+      component.onColor(detail('custom'));
+      expect(component.color()).toBe(ARGB_RED);
+      component.onColor(detail('unknown-key'));
+      expect(component.color()).toBe(ARGB_RED);
+    });
+
+    it('makes dirty() true when color differs from the item', () => {
+      component = create({ ...label, FontColor: ARGB_BLACK });
+      expect(component.dirty()).toBeFalse();
+      component.onColor(detail('red'));
+      expect(component.dirty()).toBeTrue();
+    });
+
+    it('does not make dirty() true when color is set back to the item value', () => {
+      component = create({ ...label, FontColor: ARGB_BLACK });
+      component.onColor(detail('red'));
+      component.onColor(detail('black')); // back to the item value
+      expect(component.dirty()).toBeFalse();
+    });
+  });
+
+  describe('apply() includes FontStyle and FontColor in the patch', () => {
+    it('emits FontStyle and FontColor even when they have not been changed', () => {
+      /** Every apply() always includes all four font properties in the patch */
+      component = create({ ...label, FontStyle: FontStyleFlag.Bold, FontColor: ARGB_NAVY });
+      const applied: Array<Partial<ReporTrackReportItem>> = [];
+      component.applied.subscribe((p) => applied.push(p));
+      component.onFamily(detail('Verdana')); // make dirty via family only
+      component.apply();
+      expect(applied[0].FontStyle).toBe(FontStyleFlag.Bold);
+      expect(applied[0].FontColor).toBe(ARGB_NAVY);
+    });
+
+    it('emits the updated FontStyle when style was changed before applying', () => {
+      const applied: Array<Partial<ReporTrackReportItem>> = [];
+      component.applied.subscribe((p) => applied.push(p));
+      component.onStyle(detail('italic'));
+      component.apply();
+      expect(applied[0].FontStyle).toBe(FontStyleFlag.Italic);
+    });
+
+    it('emits the updated FontColor when color was changed before applying', () => {
+      const applied: Array<Partial<ReporTrackReportItem>> = [];
+      component.applied.subscribe((p) => applied.push(p));
+      component.onColor(detail('red'));
+      component.apply();
+      expect(applied[0].FontColor).toBe(ARGB_RED);
+    });
+  });
+
   describe('branch coverage', () => {
-    it('seeds defaults for an item with no font, size or display name', () => {
+    it('seeds defaults for an item with no font, size, style, color or display name', () => {
       component = create({ OID: 9, Type: ReportItemType.Label });
       expect(component.displayName()).toBe('');
       expect(component.family()).toBe('');
       expect(component.size()).toBe(10);
+      expect(component.style()).toBe(FontStyleFlag.Regular);
+      expect(component.color()).toBe(ARGB_BLACK);
       expect(component.dirty()).toBeFalse();
     });
 
@@ -201,12 +413,13 @@ describe('FieldPropertiesPopoverComponent (anchored overlay, replaces the field-
       expect(component.errorMessage()).toBe('Display name cannot contain \\');
     });
 
-    it('a size change alone is enough to apply', () => {
+    it('a size change alone is enough to apply — patch includes all four font properties', () => {
+      /** Updated: apply() now always includes FontStyle and FontColor */
       const applied: Array<Partial<ReporTrackReportItem>> = [];
       component.applied.subscribe((p) => applied.push(p));
       component.onSize(detail('14'));
       component.apply();
-      expect(applied).toEqual([{ Font: 'Arial', FontSize: 14, DisplayName: 'Name' }]);
+      expect(applied[0]).toEqual({ Font: 'Arial', FontSize: 14, FontStyle: FontStyleFlag.Regular, FontColor: ARGB_BLACK, DisplayName: 'Name' });
     });
 
     it('a click inside the popover does not close it', () => {
