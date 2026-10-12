@@ -343,6 +343,54 @@ describe('LogicContainerComponent', () => {
     });
   });
 
+  describe('NUMERIC Set Value input rules', () => {
+    const useResponseType = (name: string): void => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: name } } as any];
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+    };
+
+    // Simulates typing/pasting `data` into an input already holding `current`, caret at the end.
+    const isBlocked = (data: string, current = ''): boolean => {
+      const input = document.createElement('input');
+      input.value = current;
+      input.setSelectionRange(current.length, current.length);
+      const event = new InputEvent('beforeinput', { data, cancelable: true });
+      Object.defineProperty(event, 'target', { value: input });
+      component.onSetValueBeforeInput(event);
+      return event.defaultPrevented;
+    };
+
+    it('should block letters, e/E/+, a repeated - or . and pasted non-numeric text', () => {
+      useResponseType('Numeric');
+      expect(['a', 'e', '+'].every((d) => isBlocked(d))).toBeTrue();
+      expect(isBlocked('-', '-')).toBeTrue();
+      expect(isBlocked('.', '1.5')).toBeTrue();
+      expect(isBlocked('1e5')).toBeTrue();
+    });
+
+    it('should allow digits, a leading minus and a single decimal point', () => {
+      useResponseType('Numeric');
+      expect(isBlocked('1') || isBlocked('-') || isBlocked('.', '12')).toBeFalse();
+    });
+
+    it('should flag a value ending in - or . as invalidNumber, but not a complete number', () => {
+      useResponseType('Numeric');
+      const value = component.actionGroup.get('Value')!;
+      value.setValue('-');
+      expect(value.hasError('invalidNumber')).toBeTrue();
+      value.setValue('-5');
+      expect(value.hasError('invalidNumber')).toBeFalse();
+    });
+
+    it('should leave a non-NUMERIC focus field unrestricted', () => {
+      useResponseType('Text');
+      component.actionGroup.get('Value')!.setValue('-');
+      expect(isBlocked('e')).toBeFalse();
+      expect(component.actionGroup.get('Value')!.hasError('invalidNumber')).toBeFalse();
+    });
+  });
+
   describe('setValueHasFixedOptions getter', () => {
     it('should delegate to service with the resolved response type', () => {
       component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });

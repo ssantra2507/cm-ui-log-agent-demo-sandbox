@@ -92,6 +92,10 @@ export class LogicContainerComponent implements OnChanges {
     }
     if (changes?.rule) {
       this.watchEventType();
+      // NUMERIC Set Value can't end in `-` or `.` (onSetValueBeforeInput already limits input to a partial number)
+      this.actionGroup?.get('Value')?.addValidators((c) =>
+        this.setValueResponseType === 'NUMERIC' && /[-.]$/.test(c.value) ? { invalidNumber: true } : null
+      );
     }
   }
 
@@ -186,6 +190,15 @@ export class LogicContainerComponent implements OnChanges {
     }
     const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
     return (row?.ResponseValidation?.Name ?? '').toUpperCase();
+  }
+
+  /** NUMERIC Set Value: reject typed/pasted input that wouldn't leave a valid (partial) number. */
+  public onSetValueBeforeInput(event: InputEvent): void {
+    const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
+    const next = value.slice(0, selectionStart) + (event.data ?? '') + value.slice(selectionEnd);
+    if (this.setValueResponseType === 'NUMERIC' && !/^-?\d*\.?\d*$/.test(next)) {
+      event.preventDefault();
+    }
   }
 
   /** True when the Set Value focus field has a fixed value list (Checkbox, Yes/No family). */

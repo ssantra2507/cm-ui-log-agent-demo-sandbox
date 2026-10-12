@@ -261,6 +261,7 @@
                 <cm-text
                   type="text"
                   formControlName="Value"
+                  (beforeinput)="onSetValueBeforeInput($any($event))"
                   [attr.data-testid]="testIds.value"
                   maxlength="240"
                   [showMaxLengthError]="false"
