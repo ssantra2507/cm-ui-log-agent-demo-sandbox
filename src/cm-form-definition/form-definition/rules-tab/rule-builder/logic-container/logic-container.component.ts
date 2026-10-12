@@ -13,7 +13,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { merge, Observable, Subscription } from 'rxjs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
@@ -92,12 +92,14 @@ export class LogicContainerComponent implements OnChanges {
     }
     if (changes?.rule) {
       this.watchEventType();
-      // NUMERIC Set Value can't end in `-` or `.` (onSetValueBeforeInput already limits input to a partial number)
-      this.actionGroup?.get('Value')?.addValidators((c) =>
-        this.setValueResponseType === 'NUMERIC' && /[-.]$/.test(c.value) ? { invalidNumber: true } : null
-      );
+      this.actionGroup?.get('Value')?.addValidators(this.numericValueValidator);
     }
   }
+
+  /** NUMERIC Set Value can't end in `-` or `.` (onSetValueBeforeInput already limits input to a partial number).
+   * A stable reference, so repeated `addValidators` calls on the same control are de-duplicated. */
+  private readonly numericValueValidator: ValidatorFn = (c) =>
+    this.setValueResponseType === 'NUMERIC' && /[-.]$/.test(c.value) ? { invalidNumber: true } : null;
 
   /**
    * Keep the Action dropdown's domain in step with the rule's `EventType` (Apply Rule) and `Apply Always`.

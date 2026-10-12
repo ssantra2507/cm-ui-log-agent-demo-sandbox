@@ -383,6 +383,15 @@ describe('LogicContainerComponent', () => {
       expect(value.hasError('invalidNumber')).toBeFalse();
     });
 
+    it('should not stack validators when the same rule is bound again', () => {
+      useResponseType('Numeric');
+      const value = component.actionGroup.get('Value')!;
+      const spy = spyOn(value, 'addValidators').and.callThrough();
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      expect(spy.calls.argsFor(0)).toEqual(spy.calls.argsFor(1));
+    });
+
     it('should leave a non-NUMERIC focus field unrestricted', () => {
       useResponseType('Text');
       component.actionGroup.get('Value')!.setValue('-');
