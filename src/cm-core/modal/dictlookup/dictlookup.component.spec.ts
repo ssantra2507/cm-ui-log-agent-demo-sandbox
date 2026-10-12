@@ -1324,6 +1324,61 @@ describe('DictLookupComponent', () => {
     });
   });
 
+  describe('pinTerms (leadingTerms / trailingTerms)', () => {
+    const page = (CurrentPage: number, PageCount: number) => ({
+      Title: 'Terms',
+      ColumnHeaders: ['Description', 'Code'],
+      ColumnWidths: [200, 100],
+      Results: { Dict: [{ OID: '1', Description: 'ALPHA', Code: 'A1' }, { OID: '2', Description: 'BETA', Code: 'B2' }] },
+      PageCount,
+      NumResults: 2,
+      WorkID: 1,
+      CurrentPage,
+    });
+
+    beforeEach(() => {
+      component.localDataSearch = false;
+      component.columnDefs = [];
+      component.leadingTerms = [{ OID: 2, Name: 'BETA' }] as any;
+      component.trailingTerms = [{ OID: 9, Name: 'ZULU' }] as any;
+    });
+
+    it('should lead with the leading terms and close with the trailing ones on a single page, without repeats', () => {
+      mockDictionaryService.getDictionary.and.returnValue(of(page(1, 1) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['BETA', 'ALPHA', 'ZULU']);
+    });
+
+    it('should put the leading terms only on the first page and the trailing only on the last', () => {
+      mockDictionaryService.getDictionary.and.returnValue(of(page(1, 3) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['BETA', 'ALPHA']);
+
+      mockDictionaryService.getDictionary.and.returnValue(of(page(2, 3) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA']);
+
+      mockDictionaryService.getDictionary.and.returnValue(of(page(3, 3) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'ZULU']);
+    });
+
+    it('should drop pinned terms that fail the current search', () => {
+      component.dictBeginsWith = 'z';
+      mockDictionaryService.getDictionary.and.returnValue(of(page(1, 1) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'ZULU']);
+    });
+
+    it('should leave the page unchanged when no terms are pinned', () => {
+      component.leadingTerms = [];
+      component.trailingTerms = [];
+      mockDictionaryService.getDictionary.and.returnValue(of(page(1, 1) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'BETA']);
+    });
+  });
+
   describe('loadDictionaryData - CareManagementDocFunctions', () => {
     it('should strip the Entry/Inquiry suffix for display and save the original name', () => {
       mockDictionaryService.getDictionary.and.returnValue(
