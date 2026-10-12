@@ -1916,6 +1916,47 @@ describe('RulesTabComponent', () => {
       expect(gridInstance.selectRows).not.toHaveBeenCalled();
     });
 
+    // Verifies the invalid rule locks Add rule and Duplicate row everywhere, and Delete on every other row.
+    it('should disable Add rule and Duplicate row, and Delete on other rules, while a rule is invalid', () => {
+      expect(component.rowActionLock()).toEqual({ anyInvalid: true, selectedBlocked: true });
+
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, true);
+      component.rowMenuItemsFor(invalidRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies the menus re-enable once the invalid rule is fixed (the cache signature carries the lock).
+    it('should re-enable Duplicate row and Delete once the invalid rule is fixed', () => {
+      component.rowMenuItemsFor(validRow);
+      invalidRow.get('Name')!.setValue('Fixed');
+      invalidRow.get('Name')!.setErrors(null);
+
+      expect(component.rowActionLock()).toEqual({ anyInvalid: false, selectedBlocked: false });
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledTimes(2);
+      expect(svc.getRowMenuItems.calls.mostRecent().args).toEqual([false, false]);
+    });
+
+    // Verifies a duplicate-name partner keeps Delete: either side of the pair may be removed.
+    it("should keep Delete on the selected rule's duplicate-name partner", () => {
+      validRow.get('Name')!.setValue('Same');
+      invalidRow.get('Name')!.setValue('Same');
+      invalidRow.get('Name')!.setErrors({ duplicate: true });
+
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies the Add rule button itself is rendered disabled.
+    it('should render the Add rule button disabled', () => {
+      // Through the row-change gate: rendering revalidates the form, which drops a hand-set error.
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalidRow ? 'Incomplete' : null));
+      fixture.detectChanges();
+      const button: HTMLElement = fixture.nativeElement.querySelector('#addRuleBtn');
+      expect(button.hasAttribute('disabled')).toBeTrue();
+    });
+
     // Verifies a selected rule blocked only by a row-change message (form still valid) also refuses.
     it('should refuse when the selected rule is blocked by a row-change message', () => {
       invalidRow.get('Name')!.setErrors(null);

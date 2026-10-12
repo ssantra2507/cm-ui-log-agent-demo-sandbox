@@ -120,6 +120,9 @@ const CONFIG_REQUIRED_RESPONSE_TYPES = new Set([
 /** A row FormGroup once `rowKey` has stamped it. See `GRID_ROW_KEY`. */
 type KeyedRow = FormGroup & { [GRID_ROW_KEY]?: number };
 
+/** `lockingRows` when nothing is invalid. One shared instance, so the computed settles on it. */
+const NO_ROWS: ReadonlySet<FormGroup> = new Set();
+
 /**
  * Source of the stamped keys. Module-level and never reset, so keys stay unique across a pill switch
  * that rebuilds this component against the same `theForm`, and across the two tabs coexisting.
@@ -369,6 +372,37 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /** Live subscriptions behind `panelInvalid`, one set at a time — only one panel can be open. */
   private panelValiditySub: Subscription | null = null;
+
+  /**
+   * The rows that were INVALID when `refreshInvalidRows` last ran. A snapshot because row validity is not
+   * a signal and `lockingRows` is read by per-row cell bindings on every pass. Refreshed on the discrete
+   * row events `publishTabValidity` already runs on (a name commit, a response-type pick, add / duplicate /
+   * delete, hydration), on every edit in the open panel, and before any guard that acts on it.
+   */
+  private readonly invalidRows = signal<ReadonlySet<FormGroup>>(NO_ROWS);
+
+  /**
+   * The rows holding a validation error (a duplicate or missing name, a missing response type, an
+   * unresolved Customizations panel). While there are any, every *other* row is locked — not selectable,
+   * editable, draggable or deletable — and Add Row, Duplicate row and Customize row are off: the restriction
+   * the Rules tab puts on an invalid rule. These rows stay editable and deletable, since that is how the
+   * error gets resolved; a duplicate name is an error on both of its rows, so either side can be fixed.
+   *
+   * Visible rows only: a hidden deactivated row cannot be reached to fix, so it must not lock the grid.
+   */
+  private readonly lockingRows = computed<ReadonlySet<FormGroup>>(() => {
+    const invalid = this.invalidRows();
+    const open = this.openConfigRow();
+    const openInvalid = !!open && this.panelInvalid();
+    if (!invalid.size && !openInvalid) {
+      return NO_ROWS;
+    }
+    const locking = new Set(this.rows().filter((row) => invalid.has(row)));
+    if (openInvalid) {
+      locking.add(open);
+    }
+    return locking.size ? locking : NO_ROWS;
+  });
 
   private readonly rowMenuCache = new WeakMap<FormGroup, { signature: string; items: ISymplContextualMenuItem[] }>();
 
@@ -1567,6 +1601,72 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private publishTabValidity(): void {
     const status = this.fieldsTab?.status;
     this.fieldTabService?.tabvalid?.next(status !== 'VALID' && status !== 'DISABLED');
+    this.refreshInvalidRows();
+  }
+
+  /** Re-take the `invalidRows` snapshot, writing the signal only when the membership actually changed. */
+  private refreshInvalidRows(): void {
+    const invalid = this.isInquiryMode()
+      ? []
+      : ((this.fieldsTab?.controls ?? []) as FormGroup[]).filter((row) => row.invalid);
+    const current = this.invalidRows();
+    if (invalid.length !== current.size || invalid.some((row) => !current.has(row))) {
+      this.invalidRows.set(invalid.length ? new Set(invalid) : NO_ROWS);
+    }
+  }
+
+  /** Whether `row` is locked because a *different* row holds a validation error — see `lockingRows`. */
+  public isLockedByInvalidRow(row: FormGroup | null | undefined): boolean {
+    const locking = this.lockingRows();
+    return locking.size > 0 && !!row && !locking.has(row);
+  }
+
+  /**
+   * Refuse an action because a row holds a validation error, and take the user to that row: the selected
+   * row when it is one of them, else the first. Its errors are shown, it is re-selected (the grid has
+   * already moved its own highlight on a refused click) and its Field Name is focused. `toast` is for the
+   * row-creating actions, matching `blockedByOpenPanel`; a refused click explains itself in place.
+   *
+   * An invalid `target` is let through unless `action` names a row-menu item `isActionLockedByInvalidRow`
+   * disables on it (Duplicate, or Customize while the error is outside the panel); that row is then the one
+   * revealed, since its own errors are what refused the action.
+   *
+   * @returns `true` when the action was refused and the caller must not apply it.
+   */
+  private refuseWhileRowInvalid(target: FormGroup | null, toast: boolean, action?: string | number): boolean {
+    this.refreshInvalidRows();
+    const locking = this.lockingRows();
+    if (!locking.size) {
+      return false;
+    }
+    const targetInvalid = !!target && locking.has(target);
+    if (targetInvalid && (action === undefined || !this.isActionLockedByInvalidRow(action, target))) {
+      return false;
+    }
+    const selected = this.selectedRow();
+    const row = targetInvalid
+      ? target
+      : selected && locking.has(selected)
+        ? selected
+        : this.rows().find((r) => locking.has(r));
+    if (!row) {
+      return false;
+    }
+    this.markInvalidLeavesTouched(row);
+    this.selectedRow.set(row);
+    const key = this.rowKey(row);
+    this.grid?.instance?.selectRows?.([key], false);
+    // Repainted so `onRowPrepared` applies the `.invalid-row` tint to a row that has only now been touched.
+    const rowIndex = this.grid?.instance?.getRowIndexByKey?.(key) ?? -1;
+    if (rowIndex >= 0) {
+      this.grid?.instance?.repaintRows?.([rowIndex]);
+    }
+    this.detectChanges();
+    this.scheduleRevealAndFocus(row);
+    if (toast) {
+      setTimeout(() => showProblemsFoundToast(this.toastService, countInlineErrors(this.host?.nativeElement)));
+    }
+    return true;
   }
 
   /** Clear the per-row edited flags once the parent has applied the changes. */
@@ -1756,7 +1856,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   public isRowReadOnly(row: FormGroup): boolean {
-    return this.isRowLocked(row) || this.isConfigOpen(row);
+    return this.isRowLocked(row) || this.isConfigOpen(row) || this.isLockedByInvalidRow(row);
   }
 
   /** Field name is fixed for system fields, RDE facility fields and inquiry mode. */
@@ -1809,9 +1909,16 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * Single-row selection drives the row highlight *and* which row shows editors, so the cell templates
    * have to be re-evaluated: the row being left goes back to plain text and the row being entered
    * grows its editors.
+   *
+   * Moving onto another row is refused while a row holds a validation error (see `lockingRows`), the
+   * Fields-tab counterpart of the Rules tab's `onRowClick` guard.
    */
   public onSelectionChanged(event: { selectedRowsData?: FormGroup[] }): void {
-    this.selectedRow.set(event?.selectedRowsData?.[0] ?? null);
+    const target = event?.selectedRowsData?.[0] ?? null;
+    if (target && this.refuseWhileRowInvalid(target, false)) {
+      return;
+    }
+    this.selectedRow.set(target);
     this.detectChanges();
   }
 
@@ -1945,7 +2052,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     this.panelValiditySub = row.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.panelValueInvalid.set(this.isPanelInvalid(row)));
+      .subscribe(() => {
+        this.panelValueInvalid.set(this.isPanelInvalid(row));
+        // A panel edit is not one of `publishTabValidity`'s row events, but it can make the row valid.
+        this.refreshInvalidRows();
+      });
     // `skip(1)`: `inlineError` is a `BehaviorSubject`, so subscribing replays whatever the last comment
     // control anywhere on the screen left behind. Only emissions raised while *this* panel is open —
     // i.e. by its own text areas — are ours to act on.
@@ -2051,17 +2162,44 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         this.isRdeForm,
         this.rdeFormMandatoryFields,
         this.fieldsTab,
-        // D-21: RDE deletes in non-draft too, as legacy; FD / ESD unchanged.
-        this.isDraft() || this.isRdeForm,
+        // Legacy never gates Delete on Draft mode: a row saved to ^DD is refused inside `deleteRow`
+        // (legacy `:19491-19500`) with its explanation, and an unsaved row (e.g. a duplicate) deletes.
+        true,
       ) as ISymplContextualMenuItem[]) ?? [];
     const rdeDbRow = this.isRdeDbRow(row);
     const rdeRequired = this.isRdeForm && this.isRdeRequiredRow(row);
     const renamed = items
       // D-22: no Duplicate on an RDE DB row. D-20: no Delete on an RDE required row.
       .filter((item) => !(rdeDbRow && item?.key === 'CloneRow') && !(rdeRequired && item?.key === 'Delete'))
-      .map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item));
+      .map((item) => (item?.key === 'CloneRow' ? { ...item, text: 'Duplicate row' } : item))
+      .map((item) => this.lockForInvalidRow(item, row));
     this.rowMenuCache.set(row, { signature, items: renamed });
     return renamed;
+  }
+
+  /**
+   * The row-menu restriction while a row holds a validation error (see `lockingRows`), matching the Rules
+   * tab: Duplicate row is off on every row, and Delete row on every row but the invalid ones — deleting
+   * one is how its error goes away. Customize row is off too, except on an invalid row whose name and
+   * response type are fine: its error can only be in the Customizations panel, so that is where the fix is.
+   */
+  private lockForInvalidRow(item: ISymplContextualMenuItem, row: FormGroup): ISymplContextualMenuItem {
+    return !item?.disabled && this.isActionLockedByInvalidRow(item?.key, row) ? { ...item, disabled: true } : item;
+  }
+
+  /**
+   * Whether row-menu action `key` on `row` is locked by `lockingRows` — the one rule behind both the
+   * disabled menu item (`lockForInvalidRow`) and the click guard in `onRowMenuSelected`, so the two
+   * cannot disagree.
+   */
+  private isActionLockedByInvalidRow(key: string | number | undefined, row: FormGroup): boolean {
+    const locking = this.lockingRows();
+    if (!locking.size) {
+      return false;
+    }
+    const invalidRow = locking.has(row);
+    const panelOnlyError = invalidRow && !row.get('Criteria')?.invalid && !row.get('ResponseValidation')?.invalid;
+    return key === 'CloneRow' || (key === 'Customize' && !panelOnlyError) || (key === 'Delete' && !invalidRow);
   }
 
   /**
@@ -2083,12 +2221,22 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       this.isInquiryMode(),
       this.fieldTabService?.formType,
       this.openConfigRow()?.status ?? '',
+      // `lockForInvalidRow`'s inputs.
+      this.lockingRows().size > 0,
+      this.lockingRows().has(row),
+      !!row.get('Criteria')?.invalid,
+      !!row.get('ResponseValidation')?.invalid,
     ]);
   }
 
   /** Dispatches a quick-menu selection to the same commands the legacy tab's context menu uses. */
   public onRowMenuSelected(key: string | number, row: FormGroup): void {
     const index = this.indexOf(row);
+    // The menu already disables these items; this catches a menu opened a tick before the lock, and
+    // applies the same per-action rule (`isActionLockedByInvalidRow`) to the invalid row itself.
+    if (this.refuseWhileRowInvalid(row, false, key)) {
+      return;
+    }
     switch (key) {
       case 'CloneRow':
         this.duplicateRow(index);
@@ -2110,6 +2258,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // moved selection, no republished validity. Covers all four callers: the three shell subjects
     // (`initShellActions`) and the empty-state Add Row button.
     if (this.blockedByOpenPanel()) {
+      return;
+    }
+    // A row with a validation error: the shell's Add Row is already disabled on `tabvalid`, so this is the
+    // fallback for a subject fired regardless.
+    if (this.refuseWhileRowInvalid(null, true)) {
       return;
     }
     // The panel survived the guard above, so it is clean — and a clean panel has nothing left to hold the
@@ -2190,6 +2343,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Before the `source.invalid` branch: an open panel elsewhere blocks the duplicate regardless of
     // whether the row being duplicated is itself clean.
     if (this.blockedByOpenPanel()) {
+      return;
+    }
+    // Any row with a validation error, the source included: the menu item is already disabled for it.
+    if (this.refuseWhileRowInvalid(null, true)) {
       return;
     }
 
@@ -2383,6 +2540,19 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     if (this.isRdeForm && this.blockDeleteUsedInRules(row)) {
       return;
     }
+    // Legacy `:19491-19500`: outside RDE, a field saved in non-Draft mode (it carries a `LocationToStore`)
+    // can only be deactivated. RDE is excluded because its non-mandatory DB fields always carry one.
+    if (!this.isRdeForm && String(row.get('LocationToStore')?.value ?? '').trim() !== '') {
+      const modalOptions = this.formDefinitionService?.modalWindowConfig(warningMessages.nonDraftModeWarning, false, false);
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, modalOptions);
+      return;
+    }
+    // Legacy `:19538-19550` asks only when a container has members; any other row goes without a prompt.
+    if (!this.memberRowsOf(row).length) {
+      this.removeRowAndChildren(index);
+      return;
+    }
     const message = warningMessages.warningStart + row.get('Criteria')?.value + warningMessages.responseDeleteWarning;
     const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     modalOptions.ignoreBackdropClick = true;
@@ -2413,9 +2583,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
     };
     add(row);
-    (this.fieldsTab?.controls ?? [])
-      .filter((c) => !!name && c.get('MemberOf')?.get('Name')?.value === name)
-      .forEach(add);
+    this.memberRowsOf(row).forEach(add);
     const ruleNames = this.rulesTabService.getRulesUsingFields(this.rulesTabService.toRulesPayload(rulesArray), ids);
     if (!ruleNames.length) {
       return false;
@@ -2429,20 +2597,40 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * The rows that name `row` as their container. Membership is by name (`MemberOf.Name`), but while a
+   * copy shares its source's name (the user removed the " Copy" suffix) the name no longer says which
+   * of the two is the container, so fall back to `MemberOf.OID` against the row's own `FieldID`.
+   * Otherwise deleting the duplicate would also delete — and first confirm deleting — the original's members.
+   */
+  private memberRowsOf(row: AbstractControl | null | undefined): AbstractControl[] {
+    const name = String(row?.get('Criteria')?.value ?? '');
+    const controls = this.fieldsTab?.controls ?? [];
+    if (!name) {
+      return [];
+    }
+    const nameIsShared = controls.some((c) => c !== row && String(c.get('Criteria')?.value ?? '') === name);
+    const id = String(row?.get('FieldID')?.value ?? '');
+    return controls.filter(
+      (c) =>
+        c !== row &&
+        c.get('MemberOf')?.get('Name')?.value === name &&
+        (!nameIsShared || (!!id && String(c.get('MemberOf')?.get('OID')?.value ?? '') === id))
+    );
+  }
+
+  /**
    * Remove a row plus its members. Children are resolved from the FormArray, never from rendered
    * rows, so this stays correct for rows the grid has virtualised away.
    */
   private removeRowAndChildren(index: number): void {
-    const name = this.fieldsTab?.at(index)?.get('Criteria')?.value;
+    const members = this.memberRowsOf(this.fieldsTab?.at(index));
     this.releaseRemovedDbRow(this.fieldsTab?.at(index));
     this.fieldsTab.removeAt(index);
-    if (name) {
-      for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
-        if (this.fieldsTab.at(i)?.get('MemberOf')?.get('Name')?.value === name) {
-          // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
-          this.releaseRemovedDbRow(this.fieldsTab.at(i));
-          this.fieldsTab.removeAt(i);
-        }
+    for (let i = this.fieldsTab.length - 1; i >= 0; i--) {
+      if (members.includes(this.fieldsTab.at(i))) {
+        // An RDE grid's predefined members go with it, and are released too (legacy `:19590-19598`).
+        this.releaseRemovedDbRow(this.fieldsTab.at(i));
+        this.fieldsTab.removeAt(i);
       }
     }
     this.selectedRow.set(null);

@@ -1,4 +1,6 @@
 <form [formGroup]="theForm">
+  <!-- Read once per render: Add rule and the row menus all ask, and the scan walks every rule. -->
+  @let actionLock = rowActionLock();
   <div class="focus-container pb-1 pt-2">
     <div class="container-width rules-tab-wrapper" [ngClass]="parentDisabled ? 'readonly' : ''">
       <div class="rules-tab-split">
@@ -11,7 +13,7 @@
               type="button"
               text="Add rule"
               icon="si-plus"
-              [attr.disabled]="parentDisabled ? true : null"
+              [attr.disabled]="parentDisabled || actionLock.anyInvalid ? true : null"
               (click)="onAddRuleClick()"
               [attr.data-testid]="testIds.addRuleBtn"
             ></sympl-secondary-button>
@@ -235,7 +237,7 @@
             <div *dxTemplate="let cell of 'actionsCell'" class="rules-tab__cell rules-tab__actions rules-tab__cell-main">
               <sympl-quick-menu
                 [id]="'ruleRowMenu' + cell.rowIndex"
-                [items]="rowMenuItemsFor(cell.data)"
+                [items]="rowMenuItemsFor(cell.data, actionLock)"
                 aria-label="Row actions"
                 (selected)="onRowMenuSelected($event.detail, cell.data)"
                 [attr.data-testid]="testIds.rowActions"
