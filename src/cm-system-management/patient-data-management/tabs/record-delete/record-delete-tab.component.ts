@@ -54,6 +54,7 @@ import {
   RecordTreeSelection,
   checkAllowDelete,
   composeAuditDesc,
+  isFutureConcurrentReviewSelection,
   resolveAuditGlobal,
   resolveDeleteScope,
   sanitizeDeleteScope,
@@ -67,6 +68,8 @@ import {
   DELETE_TRANSPORT_ERROR_MESSAGE,
   DETAILS_LOAD_ERROR_HEADER,
   DETAILS_LOAD_ERROR_MESSAGE,
+  FUTURE_CONCURRENT_REVIEW_MESSAGE,
+  FUTURE_CONCURRENT_REVIEW_TITLE,
   IGNORED_HOME_ROUTE,
   IGNORED_OPEN_ITEM_ROUTE,
   NOTHING_SELECTED_DESCRIPTION,
@@ -927,6 +930,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   onOpenEpisodeRequested(selection: EpisodeSelection): void {
     if (!selection) {
+      return;
+    }
+
+    // AB#1774830. Neither `isRowOpenDisabled` (Focus/secured) nor the function-code resolution below
+    // know about this rule — it lives outside `goToEpisode` entirely (Patient Explorer's grid template,
+    // Review History's own handler), so it has to be checked here, ahead of them, rather than folded
+    // into either. See {@link isFutureConcurrentReviewSelection}.
+    if (isFutureConcurrentReviewSelection(selection)) {
+      this.openMessage(FUTURE_CONCURRENT_REVIEW_TITLE, FUTURE_CONCURRENT_REVIEW_MESSAGE, MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]);
       return;
     }
 
