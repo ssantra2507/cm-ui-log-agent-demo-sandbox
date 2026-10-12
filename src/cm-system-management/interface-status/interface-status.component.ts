@@ -265,6 +265,21 @@ export class InterfaceStatusComponent
         if (filters.has('unprocessed') && color === '') return true;
         return filters.has(color);
       });
+
+      // A day's `hasChildren` was computed against its unfiltered Txns — once a status filter
+      // removes every txn under a day, that day must lose its caret too, or it expands to nothing.
+      const dayChildCount = new Map<string, number>();
+      let currentDayKey = '';
+      for (const row of allRows) {
+        if (row.kind === 'day') {
+          currentDayKey = row.key;
+        } else if (row.kind === 'txn') {
+          dayChildCount.set(currentDayKey, (dayChildCount.get(currentDayKey) ?? 0) + 1);
+        }
+      }
+      allRows = allRows.map(row =>
+        row.kind === 'day' ? { ...row, hasChildren: (dayChildCount.get(row.key) ?? 0) > 0 } : row
+      );
     }
 
     // Apply expansion filtering (hide children of collapsed DAY rows)
@@ -1240,8 +1255,8 @@ export class InterfaceStatusComponent
    * Prototype shows chevron icons on interface/day rows to expand/collapse their children.
    */
   toggleRowExpansion(row: InterfaceTreeRow): void {
-    if (row.kind === 'txn') {
-      return; // Transaction rows are not expandable
+    if (row.kind === 'txn' || !row.hasChildren) {
+      return; // Transaction rows, and rows with no children, are not expandable
     }
     const expanded = this.expandedRows();
     const newSet = new Set(expanded);

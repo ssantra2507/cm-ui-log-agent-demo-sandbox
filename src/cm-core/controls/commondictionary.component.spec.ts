@@ -20,12 +20,19 @@ describe('CommonDictionaryComponent', () => {
   let mockDictionaryService: jasmine.SpyObj<DictionaryService>;
 
   beforeEach(() => {
-    mockDictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary', 'updateFavoriteList']);
+    mockDictionaryService = jasmine.createSpyObj('DictionaryService', [
+      'getDictionary',
+      'updateFavoriteList',
+      'getFavoritesSearchFallbackTerm',
+    ]);
     mockDictionaryService.getDictionary.and.returnValue(of({
       ColumnHeaders: ['Name'],
       ColumnWidths: [100],
       Results: { Dict: [] }
     } as DictLookupResults));
+    // AB#1774799. Defaults to "no fallback term" so every pre-existing test keeps exercising the
+    // plain, single-search path unless a test opts into the fallback explicitly.
+    mockDictionaryService.getFavoritesSearchFallbackTerm.and.returnValue(null);
 
     TestBed.configureTestingModule({
       declarations: [TestDictionaryComponent],

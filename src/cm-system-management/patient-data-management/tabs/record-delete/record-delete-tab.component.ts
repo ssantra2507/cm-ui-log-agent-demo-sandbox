@@ -54,6 +54,7 @@ import {
   RecordTreeSelection,
   checkAllowDelete,
   composeAuditDesc,
+  isFutureConcurrentReviewSelection,
   resolveAuditGlobal,
   resolveDeleteScope,
   sanitizeDeleteScope,
@@ -67,6 +68,8 @@ import {
   DELETE_TRANSPORT_ERROR_MESSAGE,
   DETAILS_LOAD_ERROR_HEADER,
   DETAILS_LOAD_ERROR_MESSAGE,
+  FUTURE_CONCURRENT_REVIEW_MESSAGE,
+  FUTURE_CONCURRENT_REVIEW_TITLE,
   IGNORED_HOME_ROUTE,
   IGNORED_OPEN_ITEM_ROUTE,
   NOTHING_SELECTED_DESCRIPTION,
@@ -504,8 +507,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     }
 
     const onHide = this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
-      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ]);
 
     const confirmSubscription = onHide?.subscribe(() => {
@@ -930,6 +933,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return;
     }
 
+    // AB#1774830. Neither `isRowOpenDisabled` (Focus/secured) nor the function-code resolution below
+    // know about this rule — it lives outside `goToEpisode` entirely (Patient Explorer's grid template,
+    // Review History's own handler), so it has to be checked here, ahead of them, rather than folded
+    // into either. See {@link isFutureConcurrentReviewSelection}.
+    if (isFutureConcurrentReviewSelection(selection)) {
+      this.openMessage(FUTURE_CONCURRENT_REVIEW_TITLE, FUTURE_CONCURRENT_REVIEW_MESSAGE, MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]);
+      return;
+    }
+
     const midasUser = this.authenticationService.getUser();
     let functionCode: MidasFunctions | null = null;
 
@@ -1191,8 +1205,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   private confirmThenDelete(scope: DeleteScope, message: string): void {
     const onHide = this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.warning, [
-      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ]);
 
     const confirmSubscription = onHide?.subscribe(() => {
@@ -1328,8 +1342,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           Level: scope.level,
           // Client-composed, server-persisted display text. The server cannot re-derive it — it has no
           // access to the rendered column headers — so an empty value here permanently mis-records an
-          // irreversible deletion.
-          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText),
+          // irreversible deletion. AB#1774813: falls back to `epInfo` when the row has no display text.
+          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText, scope.epInfo),
         });
       default:
         return null;

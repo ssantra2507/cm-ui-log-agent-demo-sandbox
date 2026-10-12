@@ -51,6 +51,14 @@ export class AccessGridComponent {
   /** Column heading over the item names, e.g. "Indicator". */
   @Input() itemLabel = '';
 
+  /**
+   * Column heading override, when it must differ from {@link itemLabel} (e.g. the prototype's "Indicator
+   * Restrictions" vs. the singular "Indicator" `itemLabel` still needs for the "No {itemLabel}s defined."
+   * empty-state copy, AB#1773987 Issue 2). Falls back to `itemLabel` when unset, so every other
+   * `cm-access-grid` consumer is unaffected.
+   */
+  @Input() columnHeader = '';
+
   /** Placeholder for the search box. */
   @Input() searchPlaceholder = 'Search';
 

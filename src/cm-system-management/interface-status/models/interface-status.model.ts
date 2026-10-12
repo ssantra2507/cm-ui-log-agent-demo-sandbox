@@ -82,6 +82,13 @@ export interface InterfaceTreeRow {
    * Shows as "N transactions" on the interface header.
    */
   txnCount?: number;
+  /**
+   * True when this row has at least one child row (an interface with a `Days` entry, or a day with
+   * a `Txns` entry). Gates the expand caret — legacy's `ExpandAll()` has nothing to say about this
+   * since it never has empty nodes, but a childless interface/day here must not render a caret that
+   * expands to nothing.
+   */
+  hasChildren?: boolean;
 }
 
 /** A `cm-staticdropdown` option. */
@@ -205,6 +212,7 @@ export const flattenInterfaceTree = (interfaces: InterfaceNode[] | null | undefi
       text: `INTERFACE ${node}`,
       node,
       txnCount,
+      hasChildren: (intfc?.Days ?? []).length > 0,
     });
 
     (intfc?.Days ?? []).forEach((day, j) => {
@@ -218,6 +226,7 @@ export const flattenInterfaceTree = (interfaces: InterfaceNode[] | null | undefi
         key: `i-${i}-d-${j}`,
         text: dayText,
         node,
+        hasChildren: (day?.Txns ?? []).length > 0,
       });
 
       (day?.Txns ?? []).forEach((txn, k) => {

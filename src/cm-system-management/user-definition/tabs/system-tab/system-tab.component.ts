@@ -120,9 +120,10 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
   /**
    * The rendered tree, for its `visibleSecurityOIDs()`. Optional on purpose: the tree is not rendered for a
    * password-only administrator, and every read goes through {@link treeSecurityOIDs}, which treats a missing
-   * tree as an empty set rather than throwing.
+   * tree as an empty set rather than throwing. Public so the parent component can access `getSecurity(oid)` to
+   * read SubLevelSecurity values when building the save payload.
    */
-  @ViewChild(SystemSecurityTreeComponent) private tree?: SystemSecurityTreeComponent;
+  @ViewChild(SystemSecurityTreeComponent) public tree?: SystemSecurityTreeComponent;
 
   /**
    * Rule 3 — a revoke inside the tree clears System Manager.
