@@ -1716,7 +1716,7 @@ export class IndicatorDefinitionEditorComponent
           return;
         }
         if (result?.NeedsConfirmation) {
-          this.askYesNo(result.ConfirmationMessage || MSG.deleteConfirm).subscribe((yes) => {
+          this.subSink.sink = this.askYesNo(result.ConfirmationMessage || MSG.deleteConfirm).subscribe((yes) => {
             if (yes) {
               this.deleteIndicator(true);
             }
