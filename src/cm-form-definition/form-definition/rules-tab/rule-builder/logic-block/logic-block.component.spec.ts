@@ -1194,6 +1194,23 @@ describe('LogicBlockComponent', () => {
       expect(component.valueLeadingTerms).toBe(component.valueLeadingTerms);
     });
 
+    it('should not rebuild the terms on repeat reads of the same criteria', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE', beginEnd)]);
+      component.valueLeadingTerms;
+      component.valueTrailingTerms;
+      component.valueLeadingTerms;
+      expect(svc.getBeginEndTerms).toHaveBeenCalledTimes(1);
+    });
+
+    it('should rebuild the terms when the field gets a new Begin With list', () => {
+      const row = makeCriteria(7, 'Event Type', 'SELECT SINGLE', beginEnd);
+      svc.getConditionFieldDomain.and.callFake(() => [row]);
+      expect(component.valueLeadingTerms.map((t) => t.Name)).toEqual(['Fall']);
+
+      row.SubCriteriaBeginWith = [{ SubCriteriaBeginWith: { OID: 12, Code: '', Name: 'Burn' } }];
+      expect(component.valueLeadingTerms.map((t) => t.Name)).toEqual(['Burn']);
+    });
+
     it('should pin nothing for a field not using Begin/End', () => {
       svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE')]);
       expect(component.valueLeadingTerms).toEqual([]);

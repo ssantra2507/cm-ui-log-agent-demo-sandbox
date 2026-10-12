@@ -1370,6 +1370,19 @@ describe('DictLookupComponent', () => {
       expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'ZULU']);
     });
 
+    it('should keep code-less pinned terms under Search by Code, matching them on Name', () => {
+      component.dictSearchBy = 'Code';
+      component.leadingTerms = [{ OID: 8, Code: '', Name: 'YANKEE' }] as any;
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'ZULU' }] as any;
+      mockDictionaryService.getDictionary.and.returnValue(of(page(1, 1) as any));
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['YANKEE', 'ALPHA', 'BETA', 'ZULU']);
+
+      component.dictBeginsWith = 'z';
+      component.loadDictionaryData({});
+      expect(component.rowData.map((r) => r.Name)).toEqual(['ALPHA', 'BETA', 'ZULU']);
+    });
+
     it('should leave the page unchanged when no terms are pinned', () => {
       component.leadingTerms = [];
       component.trailingTerms = [];

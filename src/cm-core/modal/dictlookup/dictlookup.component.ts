@@ -420,7 +420,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     const searchByCode = this.logicalName(this.dictSearchBy) === 'Code';
     const beginsWith = this.dictBeginsWith?.trim().toLocaleUpperCase() ?? '';
     const contains = this.dictContains?.trim().toLocaleUpperCase() ?? '';
-    const display = String((searchByCode ? term?.Code : term?.Name) ?? term?.Name ?? '')
+    // `||`, not `??`: a term with an empty Code (e.g. a Begin/End term built with `Code: ''`) falls back to its
+    // Name, as a term with no Code does, instead of reading as blank and dropping out under Search by Code.
+    const display = String((searchByCode ? term?.Code : term?.Name) || term?.Name || '')
       .trim()
       .toLocaleUpperCase();
     if (!display) {

@@ -686,20 +686,40 @@ export class LogicBlockComponent implements OnChanges {
     };
   }
 
-  /** Memo for {@link valueBeginEndTerms}, keyed on the terms themselves, so the `[leadingTerms]` /
-   * `[trailingTerms]` bindings keep one reference while the field's terms are unchanged. */
-  private beginEndCache?: { key: string; value: { begin: DictTerm[]; end: DictTerm[] } };
+  /** Memo for {@link valueBeginEndTerms}, so the `[leadingTerms]` / `[trailingTerms]` bindings keep one
+   * reference while the field's terms are unchanged. Keyed on references, not content: the field-domain
+   * rows are the criteria objects themselves (`getConditionFieldDomain` filters, it doesn't copy), and they
+   * are only replaced by `RulesTabService.setCriteria`, so a changed term always arrives as a new array. */
+  private beginEndCache?: {
+    fieldId: number;
+    mode: unknown;
+    begin: unknown;
+    end: unknown;
+    value: { begin: DictTerm[]; end: DictTerm[] };
+  };
 
   /** The condition field's `Begin With` / `End With` terms when its Customize row uses `Begin/End`
    * ({@link RulesTabService.getBeginEndTerms}). Empty for the "Current User and Role" system field. */
   private get valueBeginEndTerms(): { begin: DictTerm[]; end: DictTerm[] } {
-    const value = this.isUserRoleField
-      ? { begin: [], end: [] }
-      : this.rulesTabService.getBeginEndTerms(this.effectiveFieldId, this.conditionFields);
-    const key = JSON.stringify(value);
-    if (this.beginEndCache?.key !== key) {
-      this.beginEndCache = { key, value };
+    const fieldId = this.isUserRoleField ? 0 : this.effectiveFieldId;
+    const row = fieldId ? this.conditionFields.find((c) => Number(c?.FieldID) === fieldId) : undefined;
+    const cache = this.beginEndCache;
+    if (
+      cache &&
+      cache.fieldId === fieldId &&
+      cache.mode === row?.DictTermsToUse &&
+      cache.begin === row?.SubCriteriaBeginWith &&
+      cache.end === row?.SubCriteriaEndWith
+    ) {
+      return cache.value;
     }
+    this.beginEndCache = {
+      fieldId,
+      mode: row?.DictTermsToUse,
+      begin: row?.SubCriteriaBeginWith,
+      end: row?.SubCriteriaEndWith,
+      value: this.rulesTabService.getBeginEndTerms(fieldId, row ? [row] : []),
+    };
     return this.beginEndCache.value;
   }
 
