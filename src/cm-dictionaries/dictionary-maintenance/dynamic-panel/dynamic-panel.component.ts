@@ -55,6 +55,9 @@ const DICTIONARY_KEY_BY_ID: Map<string, string> = Object.keys(DictionaryEnum).re
   return map.has(id) ? map : map.set(id, key);
 }, new Map<string, string>());
 
+/** PrivacyProfile's two min-chars fields, gated by the "Lookup By Name" checkbox (`isNameLookupMinCharsLocked`). */
+const NAME_LOOKUP_MIN_CHARS_KEYS = ['MinCharsForLastnameLookup', 'MinCharsForFirstnameLookup'];
+
 /**
  * The Dictionary Maintenance dynamic field panel — legacy `pnlFields` (DictMaintenance.vb), a
  * 640x394 scrollable panel built at runtime from the server's BaseField array.
@@ -421,6 +424,26 @@ export class DynamicPanelComponent {
     return this.arrayFor(renderField)?.at(index) as UntypedFormControl;
   }
 
+  /**
+   * isNameLookupMinCharsLocked keeps PrivacyProfile's two "Minimum Characters Required for … Name Lookup"
+   * boxes disabled on load unless "Patient Lookup -> Lookup By Name" in the Care Management tree loaded
+   * checked (`checklistItems`' server snapshot). Otherwise they enable once that checkbox is changed and
+   * stay enabled — keyed on the control's own `dirty` flag (set by `applyChecklistLeafState`), not its
+   * value, so unchecking it again does not re-disable them.
+   */
+  isNameLookupMinCharsLocked(renderField: DictMaintRenderField): boolean {
+    if (!NAME_LOOKUP_MIN_CHARS_KEYS.includes(renderField.structuredKey ?? '')) {
+      return false;
+    }
+    const checklist = this.renderFields().find((rf) => rf.kind === 'checklist' && this.showChecklistBlockHeading(rf));
+    const index =
+      checklist?.checklistItems?.findIndex((item) => /patient\s*lookup/i.test(item.group) && /lookup\s*by\s*name/i.test(item.label)) ?? -1;
+    if (!checklist || index < 0) {
+      return true;
+    }
+    return !checklist.checklistItems?.[index]?.checked && !this.checklistControl(checklist, index)?.dirty;
+  }
+
   /** checklistBranchLabel strips the "Block List" suffix `DICT_CHECKLIST_FIELD_MAP`'s own label carries
    * (e.g. "Care Management Block List:") down to the tree root name legacy itself shows ("Care
    * Management") — the branch node renders this instead of the raw field label. */
@@ -516,9 +539,33 @@ export class DynamicPanelComponent {
     if (!match) {
       return;
     }
-    const control = this.checklistControl(renderField, Number(match[1]));
+    const index = Number(match[1]);
+    const control = this.checklistControl(renderField, index);
     control?.setValue(!!link.isSelected);
     control?.markAsDirty();
+
+    const item = renderField.checklistItems?.[index];
+    if (
+      this.showChecklistBlockHeading(renderField) &&
+      item &&
+      /patient\s*lookup/i.test(item.group) &&
+      /lookup\s*by\s*number/i.test(item.label)
+    ) {
+      this.resetNameLookupMinChars();
+    }
+  }
+
+  /** resetNameLookupMinChars puts PrivacyProfile's min-chars pair back to legacy's defaults — Last Name 2,
+   * First Name 0 — whenever "Patient Lookup -> Lookup By Number" is changed. */
+  private resetNameLookupMinChars(): void {
+    const defaults: Record<string, string> = { MinCharsForLastnameLookup: '2', MinCharsForFirstnameLookup: '0' };
+    this.renderFields()
+      .filter((rf) => rf.structuredKey && rf.structuredKey in defaults)
+      .forEach((rf) => {
+        const control = this.control(rf);
+        control?.setValue(defaults[rf.structuredKey as string]);
+        control?.markAsDirty();
+      });
   }
 
   /**
