@@ -1017,6 +1017,7 @@ export class ReportDefinitionEditorComponent
           this.confirmed.set(true);
           this.theForm.markAsDirty();
           this.refreshDerivedState();
+          this.togglePanel('dataSources');
           if (!this.AccessLogID) {
             this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
           }
@@ -1542,6 +1543,10 @@ export class ReportDefinitionEditorComponent
     }
     this.theData = { ...this.theData, DataSources: after };
     this.markDefinitionChanged();
+    this.closePanel();
+    this.addFieldOpen.set(true);
+    this.applyAddFieldStateToCanvas(true);
+    this.saveDataToSessionStorage();
   }
 
   /** Inner ⇄ outer; at most one outer (`ReporTrack.vb:5345-5381`). */

@@ -91,6 +91,8 @@ export class FunctionLinksPanelComponent {
   });
   /** One control per focus row, keyed `FocusRow.key`, created on first render. */
   private readonly focusControls = new Map<string, UntypedFormControl>();
+  /** Stored FocusOID each control was last seeded from; a re-seed happens only when it changes. */
+  private readonly seededFocusOids = new Map<string, number>();
 
   readonly linkedCount = computed(() => (this.functions() ?? []).length);
 
@@ -123,13 +125,15 @@ export class FunctionLinksPanelComponent {
   /** The row's Focus Name control, seeded from the stored FocusOID / FocusName (`ReportName.vb:620-640`). */
   focusControl(row: FocusRow): UntypedFormControl {
     const stored: DictTermItem | null = row.fn.FocusOID ? { OID: row.fn.FocusOID, Name: row.fn.FocusName ?? '' } : null;
+    const storedOid = Number(stored?.OID ?? 0);
     let control = this.focusControls.get(row.key);
     if (!control) {
       control = new UntypedFormControl(stored);
       this.focusControls.set(row.key, control);
-    } else if (stored && Number((control.value as DictTermItem)?.OID ?? 0) !== Number(stored.OID)) {
+    } else if (stored && storedOid !== this.seededFocusOids.get(row.key)) {
       control.setValue(stored, { emitEvent: false });
     }
+    this.seededFocusOids.set(row.key, storedOid);
     if (this.readOnly() && control.enabled) {
       control.disable({ emitEvent: false });
     }

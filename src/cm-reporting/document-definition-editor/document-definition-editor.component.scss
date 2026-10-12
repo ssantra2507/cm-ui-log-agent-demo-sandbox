@@ -117,7 +117,7 @@
 
 .editor-card {
   height: max(420px, calc(100vh - 380px));
-  overflow: hidden;
+  overflow: visible; // Special fields menu drops below the strip; hidden clips it at the card edge
 
   // Body + inline Fields panel side by side, filling the card under the strip.
   .editor-canvas {
@@ -274,7 +274,7 @@
     display: block;
     height: 100%;
 
-    // Drawer's 3.4rem bottom padding lifts its divider above the editor footer's; 1rem lines the two dividers up.
+    // Drawer's 3.4rem bottom padding lifts its divider above the editor footer's; 0.5rem (the footer's py-2) lines the two dividers up.
     // Footer's own 1rem side padding moves onto the buttons row so the divider runs edge to edge.
     // `.schedule-sidebar-container` is needed to out-rank the drawer's own scoped selector (schedule-report.component.scss:241).
     ::ng-deep .schedule-sidebar-container .sidebar-footer {
@@ -282,7 +282,7 @@
     }
 
     ::ng-deep .schedule-sidebar-container .sidebar-footer .footer-actions {
-      padding: 1rem;
+      padding: 0.5rem 1rem;
     }
   }
 }
