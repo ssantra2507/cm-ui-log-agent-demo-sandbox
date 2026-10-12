@@ -368,6 +368,24 @@ describe('applyDictionaryCascades', () => {
     });
   });
 
+  describe('Versions_514', () => {
+    it('makes Dictionary Number and End Date read-only and leaves Start Date editable', (done) => {
+      const fields: DictMaintRenderField[] = [
+        renderField(0, 'Dictionary Number'),
+        renderField(1, 'Start Date'),
+        renderField(2, 'End Date'),
+      ];
+
+      applyDictionaryCascades(Dictionary.Versions514, fields, coreService).subscribe(() => {
+        expect(fields[0].field.ReadOnly).toBe(true);
+        expect(fields[1].field.ReadOnly).toBeFalsy();
+        expect(fields[2].field.ReadOnly).toBe(true);
+        expect(coreService.getSiteParameter).not.toHaveBeenCalled();
+        done();
+      });
+    });
+  });
+
   describe('an unmapped dictionary', () => {
     it('resolves without mutating any field', (done) => {
       const fields: DictMaintRenderField[] = [renderField(0, 'Payer Name')];

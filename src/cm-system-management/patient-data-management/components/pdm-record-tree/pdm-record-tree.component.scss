@@ -263,7 +263,7 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
  *
  * Excludes `.indicator-col`/`.open-col` (`:not(...)` below) — those two are icon-only with a
  * permanently blank header (see their own rules) and never carry text to truncate. Squeeze either
- * column's already-tiny 32px width further — which the pane's own width does the moment the Favorites
+ * column's already-tiny width further — which the pane's own width does the moment the Favorites
  * rail opens and narrows it — and `text-overflow: ellipsis` on an empty cell paints a stray "…" dot in
  * the corner even though there is no text overflowing, because the ellipsis glyph is a paint decision
  * made from the box's overflow state, not from whether there is content to elide. Reported live: an
@@ -273,7 +273,7 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
  * AB#1774804. Plain `<table>` auto layout treats a `<td>`'s `width`/`min-width`/`max-width` as a hint,
  * not a constraint — once the `white-space: nowrap` data columns below need more room than the pane
  * has, the browser takes the shortfall from whichever column has no content holding it open, which is
- * exactly `.indicator-col`/`.open-col`. `table-layout: fixed` makes their declared 32px authoritative
+ * exactly `.indicator-col`/`.open-col`. `table-layout: fixed` makes their declared width authoritative
  * instead, so the open-record icon button (`pdm-record-tree.component.html`'s `sympl-icon-button`) never
  * renders wider than the cell it's in and spills over the grid's border/scrollbar. Patient Explorer's
  * equivalent grid gets the same guarantee from `[resizableColumns]="true"` (`pt-explorer.component.html`);
@@ -297,11 +297,20 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
   text-align: center;
 }
 
-/* Same fixed width as `.indicator-col` — both are icon-only, and matching keeps the grid's right edge tidy. */
+/*
+ * AB#1774804 (reopened). `table-layout: fixed` above stopped the browser from squeezing this column
+ * below its declared width, but 32px with no horizontal padding still left the icon button flush
+ * against the pane's own right edge — exactly where the pane's `overflow: auto` vertical scrollbar
+ * (`.record-episodes-pane`) sits, so the button rendered visually under/behind the scrollbar track.
+ * Widened and padded so the icon has clearance on both sides regardless of whether a given row's
+ * height happens to put it next to the scrollbar.
+ */
 .open-col {
-  width: 32px;
-  min-width: 32px;
-  max-width: 32px;
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+  padding-left: 8px;
+  padding-right: 8px;
   text-align: center;
 }
 

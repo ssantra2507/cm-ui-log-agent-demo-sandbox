@@ -686,9 +686,10 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
     expect(component.refusalMessage()).toBe(deletionFailedMessage(UNKNOWN_FAILURE_REASON));
   });
 
-  it('writes the failure audit row before it opens the dialog', () => {
-    // D-6 / CF-008: the audit row is the durable half of this outcome, the modal is not. Ordering matters
-    // because the modal is what a teardown can interrupt.
+  it('writes no audit row at all on a failed/refused delete — only on success', () => {
+    // Per explicit product direction (superseding legacy's own entry+exit pairing): the access-log API
+    // is invoked only once the delete API itself reports success. A failed or refused attempt shows
+    // the dialog and leaves no access-log entry.
     mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: 'nope', IsRefusal: true }));
 
     const order: string[] = [];
@@ -703,7 +704,7 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
 
     performDelete();
 
-    expect(order).toEqual(['audit', 'modal']);
+    expect(order).toEqual(['modal']);
   });
 
   it('reads Succeeded, not Message — an empty Message is how every PatDel* routine reports success', () => {

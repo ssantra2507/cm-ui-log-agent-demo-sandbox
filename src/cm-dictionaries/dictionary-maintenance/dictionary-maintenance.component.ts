@@ -83,6 +83,10 @@ import {
   buildPayerVersionSavePayload,
   collectStructuredPayload,
   applyLabelOverrides,
+  applyVersionsDictionaryName,
+  isVersionsEndDateField,
+  isVersionsStartDateField,
+  versionsEndDateFor,
   descriptionFieldIndexFor,
   descriptionMaxLengthFor,
   finalizeStructuredPayload,
@@ -1705,6 +1709,7 @@ export class DictionaryMaintenanceComponent
     renderFields = attachMissingFieldMetadata(dictNum, renderFields, structuredResponse);
     renderFields = hideConfiguredFields(dictNum, renderFields);
     renderFields = applyLabelOverrides(dictNum, renderFields);
+    renderFields = applyVersionsDictionaryName(dictNum, renderFields);
     const lockMessage = response.LockMessage ?? '';
 
     // The cascades mutate Mandatory/ReadOnly/Values/options, so they run *before* the form is built —
@@ -1754,6 +1759,7 @@ export class DictionaryMaintenanceComponent
         this.showRecordLockedModal(lockMessage);
       }
       this.watchNpiDuplicate(state);
+      this.watchVersionsEndDate(state);
       // Watch sidebar form changes to update the pill's isDirty flag for Save icon display
       this.watchSidebarFormChanges(state);
 
@@ -2358,6 +2364,32 @@ export class DictionaryMaintenanceComponent
    * template blur binding to hook: debounced `valueChanges` is the equivalent for a control the
    * template never names directly. A no-op for every other dictionary.
    */
+  /**
+   * watchVersionsEndDate — Versions_514's Add Term only: typing a Start Date fills the (read-only) End
+   * Date with one year less a day (`versionsEndDateFor`). Edit Term keeps the term's stored End Date.
+   */
+  private watchVersionsEndDate(state: DictMaintSidebarFields): void {
+    if (this.dictDefn?.DictNum !== 'Versions_514' || !this.isNew) {
+      return;
+    }
+
+    const startField = state.renderFields.find(isVersionsStartDateField);
+    const endField = state.renderFields.find(isVersionsEndDateField);
+    const startControl = startField ? state.form.get(startField.key) : null;
+    const endControl = endField ? state.form.get(endField.key) : null;
+    if (!startControl || !endControl) {
+      return;
+    }
+
+    this.subSink.sink = startControl.valueChanges.pipe(distinctUntilChanged()).subscribe((value: string) => {
+      if (this.sidebarFields !== state) {
+        return;
+      }
+      endControl.setValue(versionsEndDateFor(value));
+      endControl.markAsDirty();
+    });
+  }
+
   private watchNpiDuplicate(state: DictMaintSidebarFields): void {
     if (this.dictDefn?.DictNum !== 'Providers_1') {
       return;

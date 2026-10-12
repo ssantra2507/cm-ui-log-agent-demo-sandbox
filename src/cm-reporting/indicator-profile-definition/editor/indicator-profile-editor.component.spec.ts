@@ -129,6 +129,9 @@ describe('IndicatorProfileEditorComponent', () => {
     ctvValuesLookup: jasmine.createSpy('ctvValuesLookup').and.returnValue(of({ Dictionary: 1, LookupID: 'L1' })),
     deletedIndicators: jasmine.createSpy('deletedIndicators').and.returnValue(of([])),
     notifyProfileChanged: jasmine.createSpy('notifyProfileChanged'),
+    // `loadProfile`'s Duplicate branch calls this unconditionally (take-once semantics) to read the landing
+    // row's name for `applyCopyFrom`'s "Copy of <source>" label, since `…Copy`'s own response has it blanked.
+    takeDuplicateSourceName: jasmine.createSpy('takeDuplicateSourceName').and.returnValue(''),
     lastSavedProfileOID$: new BehaviorSubject<number>(0),
   };
 
@@ -169,6 +172,7 @@ describe('IndicatorProfileEditorComponent', () => {
       profileServiceMock.ctvValuesLookup,
       profileServiceMock.deletedIndicators,
       profileServiceMock.notifyProfileChanged,
+      profileServiceMock.takeDuplicateSourceName,
     ].forEach((spy) => spy.calls.reset());
 
     paramMapGet.and.returnValue(null);
@@ -183,6 +187,7 @@ describe('IndicatorProfileEditorComponent', () => {
     profileServiceMock.delete.and.returnValue(of(true));
     profileServiceMock.releaseLock.and.returnValue(of(true));
     profileServiceMock.deletedIndicators.and.returnValue(of([]));
+    profileServiceMock.takeDuplicateSourceName.and.returnValue('');
 
     // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
     // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
@@ -416,14 +421,17 @@ describe('IndicatorProfileEditorComponent', () => {
     });
 
     // Duplicate: the source's whole graph is merged in, with Name pre-filled "Copy of <source>" (D-14/D-31).
+    // `…Copy`'s own response has Name/Code already blanked (the real server contract) — the source's name
+    // comes from `takeDuplicateSourceName()` instead, stashed by the landing row's own Duplicate click.
     it('should merge the copy source in with a "Copy of <source>" Name on duplicate', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
       profileServiceMock.get.and.returnValue(of(null));
+      profileServiceMock.takeDuplicateSourceName.and.returnValue('Risk Indicator Profile');
       profileServiceMock.copy.and.returnValue(
         of({
           OID: 0,
-          Name: 'Risk Indicator Profile',
-          Code: 'SRC-001',
+          Name: '',
+          Code: '',
           Indicator: [{ Indicator: { OID: 1, Name: 'Falls', Code: 'F' }, LinesToSkip: '0' }],
         })
       );
@@ -431,6 +439,18 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['theForm'].get('Name')?.value).toBe('Copy of Risk Indicator Profile');
       expect(component['theForm'].get('Code')?.value).toBe('PROF-100'); // the reserved code, not the source's
       expect(component['indicators'].length).toBe(1);
+    });
+
+    // Defensive fallback: if the landing's stashed name is somehow empty (e.g. a direct dup-route visit with
+    // no Duplicate click in between) but the copy response itself still carries a Name, that is used instead
+    // of leaving "Copy of " with nothing after it.
+    it('should fall back to the copy response\'s own Name when nothing was stashed', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
+      profileServiceMock.get.and.returnValue(of(null));
+      profileServiceMock.takeDuplicateSourceName.and.returnValue('');
+      profileServiceMock.copy.and.returnValue(of({ OID: 0, Name: 'Fallback Name', Code: '' }));
+      component.ngOnInit();
+      expect(component['theForm'].get('Name')?.value).toBe('Copy of Fallback Name');
     });
 
     // Existing profile that no longer exists server-side — legacy dereferences and throws; this announces it.
@@ -516,6 +536,93 @@ describe('IndicatorProfileEditorComponent', () => {
     });
   });
 
+  // ---------------------------------------------------------------------------
+  // codeEditable — corrected 2026-10-12: Code is editable in the inline header too, except read-only mode or
+  // a live Copy From (route-level Duplicate, or an inline draft pick).
+  // ---------------------------------------------------------------------------
+  describe('codeEditable', () => {
+    it('should be editable for a plain new record (no Copy From)', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      expect(component['codeEditable']()).toBeTrue();
+    });
+
+    it('should be locked for a Duplicate launched from the route (copyFromOID already set)', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
+      component.ngOnInit();
+      expect(component['codeEditable']()).toBeFalse();
+    });
+
+    it('should be locked once an inline Copy From draft is picked, and editable again once cleared', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      component['onCopyFromDraftChange']({ OID: 42, Name: 'Source', Code: 'SRC' });
+      expect(component['codeEditable']()).toBeFalse();
+      component['onCopyFromDraftChange'](emptyTerm());
+      expect(component['codeEditable']()).toBeTrue();
+    });
+
+    it('should be locked while the form is read-only', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component.ngOnInit();
+      component['readOnly'].set(true);
+      expect(component['codeEditable']()).toBeFalse();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Editing Code away from its auto-assigned reservation frees that reservation (`txtCode_Validated`).
+  // ---------------------------------------------------------------------------
+  describe('Code edited away from the reservation', () => {
+    it('should cancel the stale reservation when the user types a different Code', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      profileServiceMock.reserveCode.and.returnValue(of('PROF-100'));
+      component.ngOnInit();
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-100');
+      component['theForm'].get('Code')?.setValue('PROF-999');
+      expect(profileServiceMock.cancelReservedCode).toHaveBeenCalledWith('PROF-100');
+      expect(component['reservedCode']).toBe('');
+    });
+
+    it('should not cancel anything when Code is set back to the same reserved value', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      profileServiceMock.reserveCode.and.returnValue(of('PROF-100'));
+      component.ngOnInit();
+      profileServiceMock.cancelReservedCode.calls.reset();
+      component['theForm'].get('Code')?.setValue('PROF-100');
+      expect(profileServiceMock.cancelReservedCode).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // applyProfileDetail — the "Indicator profile detail" modal's result, including the now-editable Code.
+  // ---------------------------------------------------------------------------
+  describe('applyProfileDetail', () => {
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['theForm'].get('Code')?.setValue('PROF-001');
+    });
+
+    it('should apply an edited Code from the modal result and mark it dirty', () => {
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '', copyFrom: null });
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-777');
+      expect(component['theForm'].get('Code')?.dirty).toBeTrue();
+    });
+
+    it('should leave Code untouched when the modal result repeats the current value', () => {
+      component['theForm'].get('Code')?.markAsPristine();
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-001', title: '', copyFrom: null });
+      expect(component['theForm'].get('Code')?.dirty).toBeFalse();
+    });
+
+    it('should not apply anything while read-only', () => {
+      component['readOnly'].set(true);
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '', copyFrom: null });
+      expect(component['theForm'].get('Code')?.value).toBe('PROF-001');
+    });
+  });
+
   describe('openHelp', () => {
     it('should load the help topic', () => {
       component['openHelp']();
@@ -562,6 +669,62 @@ describe('IndicatorProfileEditorComponent', () => {
       component['readOnly'].set(true);
       component['removeIndicatorRow'](0);
       expect(component['indicators'].length).toBe(1);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // openAddIndicatorsPicker — legacy `grdIndicators.AllowMultipleSelectInLookup = True`: "Add indicator"
+  // opens the dictionary picker in multi-select mode, not a blank row with an inline per-row lookup.
+  // ---------------------------------------------------------------------------
+  describe('openAddIndicatorsPicker', () => {
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+    });
+
+    it('should open the picker in multiple-selection mode against SmarTrackRules_136', () => {
+      component['openAddIndicatorsPicker']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.dictionary).toBe('SmarTrackRules_136');
+      expect(options.initialState.selectionMode).toBe('multiple');
+    });
+
+    // Already-added real indicators are excluded from the picker's own results.
+    it('should ignore already-added indicator OIDs, but not a label row (which has none)', () => {
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 5, Name: 'Falls', Code: 'F' });
+      component['addLabelRow']();
+      component['openAddIndicatorsPicker']();
+      const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.ignoreList).toEqual([5]);
+    });
+
+    it('should push one row per picked term and mark the array dirty', () => {
+      const picked = [
+        { OID: 1, Name: 'Falls with Injury Count', Code: 'F1' },
+        { OID: 2, Name: 'Pressure Injury Stage 2+ Count', Code: 'P2' },
+      ];
+      modalServiceMock.show.and.returnValue({ content: { selectedData: picked }, hide: jasmine.createSpy('hide') });
+      component['openAddIndicatorsPicker']();
+      modalServiceMock.onHide.next();
+      expect(component['indicators'].length).toBe(2);
+      expect(component['indicators'].at(0).get('Indicator')?.value).toEqual(picked[0]);
+      expect(component['indicators'].at(1).get('Indicator')?.value).toEqual(picked[1]);
+      expect(component['indicators'].dirty).toBeTrue();
+    });
+
+    it('should add nothing when the picker closes with no selection', () => {
+      modalServiceMock.show.and.returnValue({ content: { selectedData: [] }, hide: jasmine.createSpy('hide') });
+      component['openAddIndicatorsPicker']();
+      modalServiceMock.onHide.next();
+      expect(component['indicators'].length).toBe(0);
+    });
+
+    it('should not open the picker when read-only', () => {
+      component['readOnly'].set(true);
+      modalServiceMock.show.calls.reset();
+      component['openAddIndicatorsPicker']();
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
   });
 

@@ -3,7 +3,7 @@ import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
-import { DictMaintRenderField } from './dictionary-maintenance.model';
+import { DictMaintRenderField, isVersionsEndDateField } from './dictionary-maintenance.model';
 
 /**
  * Dictionary Maintenance — the two rule sets that need a service to answer, shared by the two
@@ -169,7 +169,8 @@ const applyFacilityCascade = (renderFields: DictMaintRenderField[]): void => {
  *  - `Employees_7`'s `FieldTypeConstants.NameAllowUNKNOWN` description format check — the target
  *    CMValidators has no name-format validator, so inventing one would add a rule legacy users never
  *    see on any other screen. The save-time status cross-check *is* implemented, on Screen C.
- *  - `Versions_514` — the whole versioned path; the `isVersioned` flag refuses the save instead.
+ *  - `Versions_514` — the whole versioned path; the `isVersioned` flag refuses the save instead. Only
+ *    Dictionary Number and End Date are made read-only here.
  * @param dictionary the dictionary being maintained
  * @param renderFields the dynamic panel descriptors, mutated in place
  * @param coreService supplies the two site parameters
@@ -229,6 +230,13 @@ export const applyDictionaryCascades = (
           return null as void;
         })
       );
+
+    case Dictionary.Versions514:
+      // A version's master dictionary and End Date are not user-editable. Matched on the server's own
+      // label, not `renderField.label`, which `applyLabelOverrides` may already have renamed.
+      setFieldReadOnlyWhere(fields, (renderField) => /^dictionary\s*number:?$/i.test(renderField.field?.Label?.trim() ?? ''));
+      setFieldReadOnlyWhere(fields, isVersionsEndDateField);
+      return of(null);
 
     case Dictionary.URLs701:
       setFieldMandatory(fields, 0);
