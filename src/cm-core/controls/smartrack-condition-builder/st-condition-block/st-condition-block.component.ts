@@ -21,10 +21,10 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { decodeValues, emptyValueEntry, isCheckboxSet, isDateLike, isLikeRow, modeOfRow, StValueMode } from '../condition-adapter';
 import { SmartrackLogicTreeHost } from '../smartrack-logic-tree-host';
 import { messageHtml, StConditionMessages } from '../smartrack-condition-builder.messages';
-import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SMARTRACK_CONDITION_SOURCE } from '../smartrack-condition-source';
 import { StConditionBlockTestIds } from '../smartrack-condition-builder.testids';
 
