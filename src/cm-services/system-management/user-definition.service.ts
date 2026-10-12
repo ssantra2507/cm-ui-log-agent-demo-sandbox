@@ -368,7 +368,7 @@ export class UserDefinitionService {
           // the same contract), and per the comment above, Cache only searches ONE index without "Both"
           // — so '' silently stops matching on User ID/Code, not just Name. Must revert to 'Both' once
           // the investigation concludes, regardless of outcome.
-          SearchColumn: '',
+          SearchColumn: search.trim() ? 'Both' : '',
         },
         true
       )
