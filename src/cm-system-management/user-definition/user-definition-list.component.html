@@ -12,7 +12,7 @@
 <div class="user-definition-list-page" [attr.data-testid]="testIds.root">
   <div class="d-flex flex-column pt-4 user-definition-list-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
-      <cm-form-header [title]="title" [showHelp]="true" helpDocumentKey=""></cm-form-header>
+      <cm-form-header [title]="title" [showHelp]="true" helpDocumentKey="" (helpRequested)="onHelp()"></cm-form-header>
 
       <div class="user-definition-list__toolbar d-flex align-items-center">
         <!--
@@ -55,6 +55,7 @@
             [value]="searchInput()"
             (symplvalue)="onSearch($event)"
             (search)="onSearchSubmit()"
+            (clear)="clearResults()"
             [attr.data-testid]="testIds.search"
           ></sympl-search-box>
           <i class="si-search si-xs user-definition-list__search-icon" aria-hidden="true"></i>
@@ -164,7 +165,13 @@
               <td [title]="row.Name" class="text-truncate">
                 <span class="user-definition-list__link">{{ row.Name }}</span>
               </td>
-              <td [title]="row.Code">{{ row.Code }}</td>
+              <td [title]="row.Code">
+                @if (!row.Code || row.Code.trim() === '') {
+                  <sympl-text-badge show-icon="false" text="Disabled" badge-status="info"></sympl-text-badge>
+                } @else {
+                  {{ row.Code }}
+                }
+              </td>
               <td class="user-definition-list__actions-col">
                 <sympl-tertiary-button
                   text="Duplicate"

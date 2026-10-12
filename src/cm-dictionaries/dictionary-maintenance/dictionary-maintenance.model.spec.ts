@@ -20,6 +20,8 @@ import {
   buildBlankStructuredResponse,
   hideConfiguredFields,
   applyLabelOverrides,
+  applyVersionsDictionaryName,
+  versionsEndDateFor,
   injectStructuredGrids,
   injectStructuredChecklists,
   addGridRow,
@@ -1089,6 +1091,46 @@ describe('dictionary-maintenance.model', () => {
         const fields = [{ label: 'Something Else:' } as any];
         const [result] = applyLabelOverrides('Agency_513' as any, fields);
         expect(result.label).toBe('Something Else:');
+      });
+
+      it('applyVersionsDictionaryName should show DRG and set the stored value to 20 (Edit)', () => {
+        const numberField = { label: 'Dictionary:', field: { Label: 'Dictionary Number', Values: [{ Name: '7' }] } } as any;
+        const endDate = { label: 'End Date:', field: { Label: 'End Date' } } as any;
+        const [result, other] = applyVersionsDictionaryName('Versions_514' as any, [numberField, endDate]);
+        expect(result.displayValue).toBe('DRG');
+        expect(result.field.Values).toEqual([{ Name: '20' }]);
+        expect(other).toBe(endDate);
+      });
+
+      it('applyVersionsDictionaryName should fill 20 when the field is empty (Add)', () => {
+        const numberField = { label: 'Dictionary:', field: { Label: 'Dictionary Number', Values: [] } } as any;
+        const [result] = applyVersionsDictionaryName('Versions_514' as any, [numberField]);
+        expect(result.displayValue).toBe('DRG');
+        expect(result.field.Values).toEqual([{ Name: '20' }]);
+      });
+
+      it('applyVersionsDictionaryName should be a no-op for other dictionaries', () => {
+        const fields = [{ label: 'Dictionary Number:', field: { Label: 'Dictionary Number' } } as any];
+        expect(applyVersionsDictionaryName('Agency_513' as any, fields)).toBe(fields);
+      });
+
+      it('versionsEndDateFor should return one year less a day from the start date', () => {
+        expect(versionsEndDateFor('10/01/2020')).toBe('09/30/2021');
+        expect(versionsEndDateFor('1/1/2024')).toBe('12/31/2024');
+        expect(versionsEndDateFor('03/01/2023')).toBe('02/29/2024');
+      });
+
+      it('versionsEndDateFor should return blank for a blank or invalid start date', () => {
+        expect(versionsEndDateFor('')).toBe('');
+        expect(versionsEndDateFor('13/45/2020')).toBe('');
+        expect(versionsEndDateFor(null)).toBe('');
+      });
+
+      it('should rename Versions_514 "Dictionary Number" to "Dictionary"', () => {
+        const fields = [{ label: 'Dictionary Number:' } as any, { label: 'End Date:' } as any];
+        const [dictionary, endDate] = applyLabelOverrides('Versions_514' as any, fields);
+        expect(dictionary.label).toBe('Dictionary:');
+        expect(endDate.label).toBe('End Date:');
       });
     });
   });

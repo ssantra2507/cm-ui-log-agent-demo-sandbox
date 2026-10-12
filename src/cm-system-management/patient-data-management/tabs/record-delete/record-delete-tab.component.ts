@@ -54,6 +54,7 @@ import {
   RecordTreeSelection,
   checkAllowDelete,
   composeAuditDesc,
+  isFutureConcurrentReviewSelection,
   resolveAuditGlobal,
   resolveDeleteScope,
   sanitizeDeleteScope,
@@ -67,6 +68,8 @@ import {
   DELETE_TRANSPORT_ERROR_MESSAGE,
   DETAILS_LOAD_ERROR_HEADER,
   DETAILS_LOAD_ERROR_MESSAGE,
+  FUTURE_CONCURRENT_REVIEW_MESSAGE,
+  FUTURE_CONCURRENT_REVIEW_TITLE,
   IGNORED_HOME_ROUTE,
   IGNORED_OPEN_ITEM_ROUTE,
   NOTHING_SELECTED_DESCRIPTION,
@@ -317,7 +320,12 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   readonly nodeHasNoEpisodeList = signal(false);
   /** True between the confirm and the response, so a double-click cannot delete twice. */
   readonly deleting = signal(false);
-  /** Legacy's `iNumberOfDeletions` — see {@link entryAccessLogID}. */
+  /**
+   * Legacy's `iNumberOfDeletions` (`PatDelete.vb:230`, `:257`). No longer gates anything on this
+   * screen — the access-log call is now success-only regardless of how many deletions preceded it in
+   * this pill (see {@link logDeleteOutcome}) — but kept as a simple count of deletions this pill has
+   * performed, persisted across a pill round-trip for the same reason any other view state is.
+   */
   readonly deletionCount = signal(0);
 
   /**
@@ -504,8 +512,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     }
 
     const onHide = this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
-      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ]);
 
     const confirmSubscription = onHide?.subscribe(() => {
@@ -522,9 +530,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * by the user rather than only as a side effect of a delete succeeding.
    *
    * `deletionCount` is preserved across the reset for the same reason `onDeleteSucceeded` preserves it:
-   * it gates entry-log ownership for the rest of this pill's life, unrelated to whether the user is
-   * looking at a patient right now. The session lock is released unconditionally — cheap and always
-   * safe, since the server routine is session-keyed and a no-op when nothing is held.
+   * it is a running count for this pill's whole life, unrelated to whether the user is looking at a
+   * patient right now. The session lock is released unconditionally — cheap and always safe, since the
+   * server routine is session-keyed and a no-op when nothing is held.
    */
   private performClearPatient(): void {
     const patientOID = this.patientOID();
@@ -930,6 +938,17 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return;
     }
 
+    // AB#1774830. Neither `isRowOpenDisabled` (Focus/secured) nor the function-code resolution below
+    // know about this rule — it lives outside `goToEpisode` entirely (Patient Explorer's grid template,
+    // Review History's own handler), so it has to be checked here, ahead of them, rather than folded
+    // into either. See {@link isFutureConcurrentReviewSelection}.
+    if (isFutureConcurrentReviewSelection(selection)) {
+      this.openMessage(FUTURE_CONCURRENT_REVIEW_TITLE, FUTURE_CONCURRENT_REVIEW_MESSAGE, MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]);
+      return;
+    }
+
     const midasUser = this.authenticationService.getUser();
     let functionCode: MidasFunctions | null = null;
 
@@ -1191,8 +1210,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   private confirmThenDelete(scope: DeleteScope, message: string): void {
     const onHide = this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.warning, [
-      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ]);
 
     const confirmSubscription = onHide?.subscribe(() => {
@@ -1214,16 +1233,19 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * - **`EpInfo` is a string**, and can be a composite subscript (`'67,1,2,'`). Coercing it to a number
    *   truncates it to `67` and irreversibly deletes a different record.
    *
-   * The audit entry is written **before** the delete (legacy `:227-239` et al) and the delete is
-   * chained off it, so an audit failure aborts rather than leaving an unrecorded permanent deletion.
+   * **Access-log timing, per explicit product direction (superseding the entry/exit pairing legacy's
+   * own `DeleteNode()` uses, and this screen used to reproduce):** the access-log API is invoked **only**
+   * once the delete API itself has reported success — never before the delete, and never on a failed or
+   * refused attempt. There is no pre-delete "entry" log and no failure-path audit row; a failed delete
+   * is surfaced to the user but leaves no access-log entry at all. See {@link logDeleteOutcome}.
    *
    * **CF-034 — the delete request is deliberately NOT on `subSink`.** `subSink` is unsubscribed by
    * `MidasTabComponent.ngOnDestroy`, and this tab is destroyed by an ordinary tab switch, not only by
    * leaving the shell. A delete parked on `subSink` therefore had its subscription torn down mid-flight
    * whenever the user switched tabs after confirming — and the request had already reached IRIS, so the
-   * record was gone while `logDeleteOutcome(…, true)` never ran. That is CF-034's exact symptom (a
-   * permanent change with no audit row) on the one screen where the change cannot be undone, and it also
-   * skipped the `error` path's `releaseSessionLock()`, stranding the lock the merge tabs share.
+   * record was gone while `logDeleteOutcome()` never ran. That is CF-034's exact symptom (a permanent
+   * change with no audit row) on the one screen where the change cannot be undone, and it also skipped
+   * the `error` path's `releaseSessionLock()`, stranding the lock the merge tabs share.
    *
    * The exit audit post at {@link logDeleteOutcome} and {@link releaseSessionLock} are off `subSink` for
    * the same reason, so the whole tail of this operation now survives teardown. What the flag
@@ -1235,63 +1257,52 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.deleting.set(true);
     this.cd.detectChanges();
 
-    this.withEntryAccessLog(scope, (accessLogID) => {
-      const request = this.deleteRequestFor(scope);
-      if (!request) {
+    const request = this.deleteRequestFor(scope);
+    if (!request) {
+      this.deleting.set(false);
+      this.cd.detectChanges();
+      return;
+    }
+
+    this.deletionCount.update((count) => count + 1);
+
+    request.subscribe({
+      next: (result) => {
         this.deleting.set(false);
-        this.cd.detectChanges();
-        return;
-      }
-
-      // Legacy `PatDelete.vb:256-257` increments **here** — after the entry log is settled, before the
-      // `PatDel*` call, and *unconditionally*: "increment counter so subsequent deletions will have an
-      // Entry access log created." The counter is not a success tally, it is a "has this pill already
-      // used its one free entry log" flag, and a failed attempt consumes it just as a successful one
-      // does. Incrementing only on success (where this used to live) meant a failed first attempt left
-      // the count at 0, so the second attempt wrote a *second* entry log — two entry rows for one pill,
-      // with the first attempt's exit row already pointing at the first. Same dispatch point as legacy,
-      // same semantics.
-      this.deletionCount.update((count) => count + 1);
-
-      request.subscribe({
-        next: (result) => {
-          this.deleting.set(false);
-          // CF-008 / D-6: `Succeeded` only. Every `PatDel*` routine signals success with an EMPTY
-          // string, so a `!Message` test would read failure as success.
-          if (result?.Succeeded) {
-            this.onDeleteSucceeded(scope, accessLogID);
-          } else {
-            const reason = result?.Message || UNKNOWN_FAILURE_REASON;
-            // Legacy has TWO failure presentations, not one, and picking the wrong one misinforms the
-            // user about whose problem it is. A *refusal* is shown bare — `PatDelete.vb:188-192` puts
-            // `PatMergeLock`'s "patient is in use by …" text straight into the dialog — while
-            // "Deletion failed. / Reason: … / Notify Midas+ Support of this problem." is reserved for a
-            // `PatDel*` routine that actually ran and returned a reason (`:281-285`). `IsRefusal` is the
-            // server's discriminator (`RecordDeleteResult.IsRefusal`); without honouring it, an everyday
-            // "another user has this patient open" told the user to report a product fault.
-            const message = result?.IsRefusal ? reason : deletionFailedMessage(reason);
-            this.refusalMessage.set(message);
-            // Audit before UI, always: the row is the durable part of this outcome and the modal is not.
-            this.logDeleteOutcome(scope, accessLogID, false);
-            if (!this.viewDestroyed) {
-              this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.error);
-            }
+        // CF-008 / D-6: `Succeeded` only. Every `PatDel*` routine signals success with an EMPTY
+        // string, so a `!Message` test would read failure as success.
+        if (result?.Succeeded) {
+          this.onDeleteSucceeded(scope);
+        } else {
+          const reason = result?.Message || UNKNOWN_FAILURE_REASON;
+          // Legacy has TWO failure presentations, not one, and picking the wrong one misinforms the
+          // user about whose problem it is. A *refusal* is shown bare — `PatDelete.vb:188-192` puts
+          // `PatMergeLock`'s "patient is in use by …" text straight into the dialog — while
+          // "Deletion failed. / Reason: … / Notify Midas+ Support of this problem." is reserved for a
+          // `PatDel*` routine that actually ran and returned a reason (`:281-285`). `IsRefusal` is the
+          // server's discriminator (`RecordDeleteResult.IsRefusal`); without honouring it, an everyday
+          // "another user has this patient open" told the user to report a product fault.
+          const message = result?.IsRefusal ? reason : deletionFailedMessage(reason);
+          this.refusalMessage.set(message);
+          // No access-log call here, per the explicit "only on success" direction above — a failed or
+          // refused delete leaves no audit row.
+          if (!this.viewDestroyed) {
+            this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.error);
           }
-          this.syncView();
-        },
-        error: (err) => {
-          this.deleting.set(false);
-          console.error('Unable to complete the delete', err);
-          this.logDeleteOutcome(scope, accessLogID, false);
-          this.refusalMessage.set(DELETE_TRANSPORT_ERROR_MESSAGE);
-          this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
-          // Safety net: the server's `finally` releases the lock, but a request that never reached it
-          // (or whose response was lost) may have left it held. Runs even after teardown — that is
-          // precisely the case where nothing else will release it.
-          this.releaseSessionLock();
-          this.syncView();
-        },
-      });
+        }
+        this.syncView();
+      },
+      error: (err) => {
+        this.deleting.set(false);
+        console.error('Unable to complete the delete', err);
+        this.refusalMessage.set(DELETE_TRANSPORT_ERROR_MESSAGE);
+        this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
+        // Safety net: the server's `finally` releases the lock, but a request that never reached it
+        // (or whose response was lost) may have left it held. Runs even after teardown — that is
+        // precisely the case where nothing else will release it.
+        this.releaseSessionLock();
+        this.syncView();
+      },
     });
   }
 
@@ -1328,8 +1339,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           Level: scope.level,
           // Client-composed, server-persisted display text. The server cannot re-derive it — it has no
           // access to the rendered column headers — so an empty value here permanently mis-records an
-          // irreversible deletion.
-          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText),
+          // irreversible deletion. AB#1774813: falls back to `epInfo` when the row has no display text.
+          AuditDesc: composeAuditDesc(scope.columnZeroHeader, scope.rowText, scope.epInfo),
         });
       default:
         return null;
@@ -1341,80 +1352,35 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   // ---------------------------------------------------------------------------
 
   /**
-   * Resolves the entry access-log id this deletion's exit log will point at, then runs `proceed`.
+   * The post-delete audit log — invoked **only** on a successful delete, per explicit product
+   * direction superseding legacy's own entry+exit pairing (`PatDelete.vb`'s `DeleteNode()` writes an
+   * "Access" entry log before every delete and an "Access"-or-"Delete" exit log after; this screen now
+   * writes neither on a failed/refused attempt, and writes exactly one row — `Action: Delete`,
+   * `DataSaved: true` — on success).
    *
-   * Legacy `PatDelete.vb:227-230`: *"Initial Entry log is created in PatDelete_load"* — so the **first**
-   * deletion in the pill reuses the shell's own entry log ({@link entryAccessLogID}) and only
-   * `iNumberOfDeletions > 0` writes a fresh one. Reproduced exactly, with `deletionCount` persisted so
-   * a pill round-trip cannot reset the counter and silently drop an entry log.
+   * OIDs: both `PatientOID`/`EncounterOID` zero for a whole-patient delete (the patient is gone, so an
+   * OID pointing at it would dangle), `EncounterOID` zero for a whole-encounter delete (same reason),
+   * otherwise both carried from the scope. `DataDeletedUsingFunction` is set by
+   * `setAccessLogAction(Delete, …)`; legacy does not set it, and it is kept as this codebase's
+   * delete-audit convention.
    *
-   * An audit **write failure aborts the delete**, matching legacy — there the exception propagates
-   * before the `PatDel*` call is reached. A permanent deletion with no audit record is strictly worse
-   * than a deletion that did not happen.
+   * Not routed through `subSink`: the record has already been deleted, and a teardown that cancelled
+   * the POST would lose the audit trail for a change that did happen.
    */
-  private withEntryAccessLog(scope: DeleteScope, proceed: (accessLogID: number) => void): void {
-    if (this.deletionCount() === 0 || !this.isLoggedIn()) {
-      proceed(this.entryAccessLogID);
-      return;
-    }
-
-    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
-    accessLog.FunctionCode = MidasFunctions.PTDEL;
-    accessLog.PatientOID = scope.patOID;
-    accessLog.EncounterOID = scope.encOID;
-    accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
-    accessLog.DataSaved = false;
-    accessLog.EntryLog = true;
-    accessLog.OID = 0;
-
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe({
-      next: (accessLogID) => proceed(Number(accessLogID) > 0 ? Number(accessLogID) : this.entryAccessLogID),
-      error: (err) => {
-        console.error('Unable to write the delete entry audit log; the delete was not attempted', err);
-        this.deleting.set(false);
-        this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
-        this.cd.detectChanges();
-      },
-    });
-  }
-
-  /**
-   * The exit audit log — legacy `:231-256` (failure) and `:240-255` (success), per routine.
-   *
-   * Three field sets, and the differences are legacy's:
-   *
-   * - **failure** → `Action = Access`, `DataSaved = false`, both OIDs from the scope.
-   * - **success, non-patient** → `Action = Delete`, `DataSaved = true`, `EncounterOID = 0` when the
-   *   scope was a whole encounter (`MENC`) because the encounter itself no longer exists.
-   * - **success, patient** → `Action = Delete` with **both** OIDs `0`; the patient is gone, so an OID
-   *   pointing at it would dangle.
-   *
-   * `OID` carries the entry log's id on every one of them, which is what chains exit to entry.
-   * `DataDeletedUsingFunction` is set by `setAccessLogAction(Delete, …)`; legacy does not set it, and it
-   * is kept as this codebase's delete-audit convention.
-   *
-   * Not routed through `subSink`: the record has already been earned by a completed (or definitively
-   * failed) delete, and a teardown that cancelled the POST would lose the audit trail for a change that
-   * did happen.
-   */
-  private logDeleteOutcome(scope: DeleteScope, entryAccessLogID: number, succeeded: boolean): void {
+  private logDeleteOutcome(scope: DeleteScope): void {
     if (!this.isLoggedIn()) {
       return;
     }
 
     const isPatientScope = scope.kind === 'patient';
-    const action = succeeded ? AccessLogAction.Delete : AccessLogAction.Access;
-    const accessLog = this.accessLogService.setAccessLogAction(action, entryAccessLogID, GetDefaultAccessLog());
+    const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Delete, 0, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.PTDEL;
     accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
-    accessLog.OID = !succeeded ? entryAccessLogID : 0;
-    accessLog.EntryLog = !succeeded ? false : true;
-    accessLog.DataSaved = succeeded;
+    accessLog.OID = 0;
+    accessLog.EntryLog = true;
+    accessLog.DataSaved = true;
 
-    if (!succeeded) {
-      accessLog.PatientOID = scope.patOID;
-      accessLog.EncounterOID = scope.encOID;
-    } else if (isPatientScope) {
+    if (isPatientScope) {
       accessLog.PatientOID = 0;
       accessLog.EncounterOID = 0;
     } else {
@@ -1454,10 +1420,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    *   cascades server-side (deleting an encounter removes its episodes), so a locally-pruned tree would
    *   keep offering records that no longer exist.
    */
-  private onDeleteSucceeded(scope: DeleteScope, entryAccessLogID: number): void {
-    // First, unconditionally, and off `subSink`: the exit audit row for a deletion that has already
+  private onDeleteSucceeded(scope: DeleteScope): void {
+    // First, unconditionally, and off `subSink`: the audit row for a deletion that has already
     // happened. Everything after this point is view state.
-    this.logDeleteOutcome(scope, entryAccessLogID, true);
+    this.logDeleteOutcome(scope);
 
     if (this.viewDestroyed) {
       // The delete landed after the tab was torn down (CF-034's window). The audit row is written and
@@ -1467,8 +1433,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return;
     }
 
-    // NB: `deletionCount` is **not** incremented here — `performDelete` already did, at legacy's own
-    // dispatch point (`PatDelete.vb:256-257`). See the note there.
+    // NB: `deletionCount` is **not** incremented here — `performDelete` already did.
     this.refusalMessage.set('');
     this.restoredScope.set(null);
 
@@ -1478,8 +1443,7 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     if (scope.kind === 'patient') {
       const deletionCount = this.deletionCount();
       this.applyState(emptyRecordDeleteState());
-      // Preserved across the reset: it gates the entry-log branch above, and a reset that zeroed it
-      // would make the next deletion in this pill reuse an entry log it no longer owns.
+      // Preserved across the reset — it is a running count for this pill's whole life, not view state.
       this.deletionCount.set(deletionCount);
       this.tree.set(null);
       this.details.set(null);

@@ -16,6 +16,7 @@ import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { PillEntity } from 'src/cm-model/core';
 import { Paging } from 'src/cm-model/public-api';
 import { UserDefinitionLookupItem } from 'src/cm-model/user-definition';
@@ -106,6 +107,7 @@ export class RoleDefinitionListComponent
   private readonly spinner = inject(NgxSpinnerService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly userDefinitionService = inject(UserDefinitionService);
+  private readonly helpService = inject(HelpService);
 
   private functionCode: MidasFunctions = MidasFunctions.ROLEDF;
 
@@ -196,6 +198,15 @@ export class RoleDefinitionListComponent
       sortField: this.sortField(),
       sortOrder: this.sortOrder(),
     } as RoleDefinitionListStorageEntity;
+  }
+
+  /**
+   * `cm-form-header`'s `helpDocumentKey` is left blank here (no static CSHID), so Help is wired
+   * dynamically via `HelpService.getFieldHelp`, matching the live pattern in `userprompts.component.ts`.
+   * `Function` = the readable function name, `Form` = the legacy VB.NET form class (`UserDefinition.vb`).
+   */
+  protected onHelp(): void {
+    this.helpService.getFieldHelp('Role Definition', 'UserDefinition', 'CareMgmt');
   }
 
   /** Tracks what is typed; does not search. Searching only happens on {@link onSearchSubmit}. */

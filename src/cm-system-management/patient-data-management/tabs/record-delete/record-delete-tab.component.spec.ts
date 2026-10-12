@@ -686,9 +686,10 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
     expect(component.refusalMessage()).toBe(deletionFailedMessage(UNKNOWN_FAILURE_REASON));
   });
 
-  it('writes the failure audit row before it opens the dialog', () => {
-    // D-6 / CF-008: the audit row is the durable half of this outcome, the modal is not. Ordering matters
-    // because the modal is what a teardown can interrupt.
+  it('writes no audit row at all on a failed/refused delete — only on success', () => {
+    // Per explicit product direction (superseding legacy's own entry+exit pairing): the access-log API
+    // is invoked only once the delete API itself reports success. A failed or refused attempt shows
+    // the dialog and leaves no access-log entry.
     mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: 'nope', IsRefusal: true }));
 
     const order: string[] = [];
@@ -703,7 +704,7 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
 
     performDelete();
 
-    expect(order).toEqual(['audit', 'modal']);
+    expect(order).toEqual(['modal']);
   });
 
   it('reads Succeeded, not Message — an empty Message is how every PatDel* routine reports success', () => {
@@ -1022,14 +1023,23 @@ describe('RecordDeleteTabComponent — CF-008 confirmation read-back', () => {
     expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
   });
 
-  it('offers No as the primary (default-focused) button, matching legacy’s Button2 default', () => {
+  it('offers No as secondary and Yes as primary, matching every sibling Patient Data Management tab', () => {
+    // AB#1774826. `message.component.html:23-36` renders `buttonType` as a pure style choice
+    // (`sympl-primary-button` vs `sympl-secondary-button`) with no autofocus tied to either —
+    // neither button carries `autofocus`/`cdkFocusInitial`, and both render `type="button"`, so
+    // nothing here makes stray-Enter behavior depend on `buttonType`. This no longer asserts a
+    // "default-focused" claim the component never actually implemented; it asserts the one thing
+    // that is real: Record Delete's Yes/No styling now matches Change Encounter Facility, Move
+    // Encounter, Merge Patient, Suspect Duplicate and Merge Encounter's own Clear/Delete confirms
+    // (all `No: secondary`, `Yes: primary`) instead of being the sole outlier.
     component.requestDelete();
 
     const buttons = mockBsModalService.show.calls.mostRecent().args[1].initialState.responseButtons;
     expect(buttons.map((button) => button.value)).toEqual(['no', 'yes']);
-    // The button that does nothing is the one a stray Enter press hits.
     expect(buttons[0].text).toBe('No');
-    expect(buttons[0].buttonType).toBe(MessageButtonType.primary);
+    expect(buttons[0].buttonType).toBe(MessageButtonType.secondary);
+    expect(buttons[1].text).toBe('Yes');
+    expect(buttons[1].buttonType).toBe(MessageButtonType.primary);
   });
 
   it('issues NO delete and writes NO audit row when the answer is No', () => {

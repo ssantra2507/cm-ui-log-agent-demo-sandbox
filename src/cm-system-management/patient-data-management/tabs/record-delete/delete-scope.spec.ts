@@ -74,6 +74,7 @@ function episodeRow(overrides: Partial<EpisodeSelection> = {}): EpisodeSelection
     canDelete: true,
     isSecured: false,
     isInquiryOnly: false,
+    reviewDate: '',
     ...overrides,
   };
 }

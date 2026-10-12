@@ -123,13 +123,20 @@ export class UserDefinitionService {
   }
 
   /**
-   * Checks if a User ID is already in use by another user. Used for inline validation to provide immediate
-   * feedback rather than failing the save. Returns true if the User ID exists (is taken), false if available.
+   * Checks if a User ID (or, in Role context, a Role ID) is already in use. Used for inline validation to
+   * provide immediate feedback rather than failing the save. Returns true if the ID exists (is taken), false
+   * if available.
    *
-   * @param userId The User ID to check (will be trimmed and upper-cased server-side to match legacy)
-   * @param excludeOID The OID of the current user being edited (to exclude from the check). Pass 0 for new users.
+   * AB#1775149 — `context` is required because legacy switches the duplicate-lookup's dictionary filter at
+   * runtime depending on context (`UserDefinition.vb:3085-3089`: `DictFilter.UserDefnRole` for Role,
+   * `DictFilter.UserDefnCheckProduct` for User). Omitting it always checked the User-scoped slice, so a
+   * colliding Role ID never surfaced as a duplicate.
+   *
+   * @param userId The User ID / Role ID to check (will be trimmed and upper-cased server-side to match legacy)
+   * @param excludeOID The OID of the current record being edited (to exclude from the check). Pass 0 for new records.
+   * @param context 'U' for User Definition, 'R' for Role Definition. Defaults to 'U'.
    */
-  checkUserIdExists(userId: string, excludeOID: number = 0): Observable<boolean> {
+  checkUserIdExists(userId: string, excludeOID: number = 0, context: 'U' | 'R' = 'U'): Observable<boolean> {
     const basePath = this.config.basePath || '';
     return this.http
       .get<{ exists: boolean; oid: number }>(
@@ -137,7 +144,8 @@ export class UserDefinitionService {
         {
           params: {
             userId: userId ?? '',
-            excludeOID: excludeOID.toString()
+            excludeOID: excludeOID.toString(),
+            context
           }
         }
       )
@@ -384,13 +392,21 @@ export class UserDefinitionService {
     return this.searchUserDefn(DictFilter.UserDefnCheckProduct, search, sortField, sortOrder);
   }
 
-  /** Role Definition List View — {@link searchUserDefn} with the `Roles` filter. */
+  /**
+   * Role Definition List View — {@link searchUserDefn} with the Role-scoped filter.
+   *
+   * AB#1776180 — `DictFilter.UserDefnActiveRoles` is active-only server-side and excludes deactivated
+   * roles even with `ShowDeactivatedTerms: true` set, so a deactivated role vanished from the list
+   * entirely instead of showing with a "Disabled" badge like a deactivated User does.
+   * `DictFilter.UserDefnRole` is the correct Role-scoped filter — already proven the Role equivalent of
+   * `UserDefnCheckProduct` by the duplicate-ID check above (AB#1775149, `:130-133`).
+   */
   searchRoles(
     search: string = '',
     sortField: 'Name' | 'Code' = 'Name',
     sortOrder: 1 | -1 = 1
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
-    return this.searchUserDefn(DictFilter.UserDefnActiveRoles, search, sortField, sortOrder);
+    return this.searchUserDefn(DictFilter.UserDefnRole, search, sortField, sortOrder);
   }
 
   /**

@@ -104,20 +104,25 @@ cm-user-definition {
     .form-area {
       flex: 0 0 auto;
       overflow: visible;
+      padding-bottom: 0.625rem;
     }
   }
 
   /*
-   * Outer header layout (AB#1770342). All 7 items are direct children, plain `flex-wrap`, no grouping —
-   * flex-wrap reacts to this card's own width (shrinks when the Favorites rail opens), unlike a `@media`
-   * breakpoint which only matches the viewport.
+   * Outer header layout (AB#1770342). Direct children, plain `flex-wrap`, no grouping wrapper — reacts to
+   * the card's own width (Favorites rail), unlike a `@media` breakpoint. A grouping wrapper around
+   * Provider + `.header-side` was tried (AB#1773987) and reverted: the prototype shows Provider sizing
+   * independently, so forcing them to pair wrapped Provider down too early.
+   *
+   * `align-items: flex-start` (AB#1773987, was `flex-end` + margin-bottom): every field's label is the same
+   * height, so top-aligning keeps labels level regardless of wrapped line or error state below.
    */
   .user-definition__header-grid {
     display: flex;
     flex-wrap: wrap;
     column-gap: 0.75rem;
     row-gap: 0.5rem;
-    align-items: flex-end;
+    align-items: flex-start;
   }
 
   /* Field (label + input + error), one flex item; min/max per field match the old grid's `minmax()` range. */
@@ -152,45 +157,49 @@ cm-user-definition {
   }
 
   /*
-   * Error slot - always present (even empty) so error text never shifts the input above it. Each field is
-   * its own flex column (AB#1770342), so `align-items: flex-end` on the outer row only bottom-aligns to
-   * whichever field's column is tallest — if any one error grows past this slot's reserved size, that one
-   * field grows while its siblings don't, misaligning their labels/inputs (AB#1771641).
-   *
-   * `height` (not `min-height`) is deliberate — `min-height` is only a floor, so the *empty* slot (no
-   * content, nothing but the floor) and a *filled* slot rendered at genuinely different heights, which is
-   * what moved Name's label/input up relative to its siblings the moment its error appeared (AB#1771641
-   * 2nd follow-up — the first `--name`/`--userId` fix only stopped *wrapping* overflow, it never fixed
-   * this baseline height mismatch, which exists even for a single-line message).
-   *
-   * `2rem`, not `1.5rem` — live-measured (`getBoundingClientRect`) at exactly `.field-invalid-info`'s own
-   * natural rendered height (4px top padding + 20px line-height + 8px bottom padding = 32px). The first
-   * version of this fix used `1.5rem` + `overflow: visible`, relying on the message spilling *past* the
-   * slot's box without growing it — that kept the label/input row aligned, but the spilled bottom padding
-   * then had nothing of its own to push the header card's bottom edge down, so the message rendered
-   * flush against the card border with no breathing room below it (3rd follow-up). Sizing the slot to the
-   * message's actual height removes the overflow entirely — the content fits inside its own reserved
-   * box, so the card's existing `padding: 0.5rem 0` bottom padding (`.user-definition__header-card`
-   * above) applies normally below it, matching the breathing room above.
+   * `cm-dictionary` floats its own search/clear button, correct only when its host box is exactly as wide
+   * as the `<input>`. Left to blockify implicitly, that width went ambiguous at some zoom levels, floating
+   * Provider's search icon outside its input border. Stating `display`/`width` removes the ambiguity.
+   */
+  .user-definition__grid-field cm-dictionary {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  /*
+   * Error slot - height tracks its own content (AB#1773987): empty when valid, as tall as the message
+   * when shown. The old fixed `2rem` (AB#1771641) was needed only under the old `align-items: flex-end`;
+   * now that `.header-grid` top-aligns, it just left dead space on every valid field.
    */
   .user-definition__grid-error {
     display: flex;
     flex-direction: column;
-    height: 2rem;
-    flex-shrink: 0;
-    overflow: visible;
   }
 
   /*
-   * `align-items: flex-end` aligns every item's bottom to the tallest (a field, whose error slot sits
-   * below the input) — this margin offsets that so Locked Out/Deactivate land flush with the input instead.
-   * Must match `.user-definition__grid-error`'s own `height` above (2rem, not the error slot's older
-   * 1.5rem) — AB#1771641 3rd correction: this fell out of sync when the slot grew to fit the message's
-   * real rendered height, dropping Locked Out/Deactivate 0.5rem below the input row.
+   * AB#1773987 — replaces an earlier bottom-align + fixed negative margin (broke when a sibling's error
+   * showed, and left dead space when this wrapper wrapped alone). No margin on this wrapper now; its own
+   * children align it: `&-spacer` is an invisible real `label` that reserves one label's height so top
+   * alignment lands the row on the INPUT row (zoom-safe); `&-row` centers the checkbox and button on each
+   * other. `margin-bottom: 0.75rem` is just breathing room for when this line has no field's error slot
+   * to supply the card's bottom padding (e.g. alone or with Provider) — never affects the all-one-line case.
    */
-  .user-definition__header-grid > .user-definition-checkbox,
-  .user-definition__header-grid > .user-definition__header-actions {
-    margin-bottom: 2rem;
+  .user-definition__header-side {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    margin-bottom: 0.75rem;
+
+    &-spacer {
+      visibility: hidden;
+    }
+
+    &-row {
+      display: flex;
+      align-items: center;
+      flex: 1 1 auto;
+    }
   }
 
   /*
@@ -717,6 +726,21 @@ cm-user-definition {
       justify-content: center;
       width: 100%;
     }
+  }
+
+  /*
+   * Header row height to match the body rows' fixed 44px (access-grid.component.scss/
+   * permission-access-grid.component.scss's `virtualScrollGrid` mixin). Without this the thead row is
+   * only as tall as the "All"/Entry/Inquiry checkbox's own content, which left Alloy's `sympl-check-box`
+   * host — `vertical-align: bottom` by default (see access-grid.component.scss's AB#1773987 comment) —
+   * no spare height to be centered within even after the rule above turned it into a centered flex box;
+   * centering has nothing to do if the row is already exactly the checkbox's height. Covers every
+   * access-grid/permission-grid instance on this page (Indicators/Focus, Payers, Facilities, Roles,
+   * Dashboard Access) in one place, same reasoning as the rule above.
+   */
+  .access-grid__table thead tr,
+  .permission-grid__table thead tr {
+    height: 44px;
   }
 }
 
