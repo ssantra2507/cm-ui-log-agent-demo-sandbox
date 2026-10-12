@@ -120,6 +120,7 @@ export interface IndicatorSettingsSidebarDetails {
   displayWhereOptions: ISymplRadioGroupOption[];
   displayWhere: string;
   restrictions: string[];
+  restrictionsData: SmarTrackRulesIndicatorRestrictions[];
   canEditRestrictions: boolean;
 }
 
@@ -138,7 +139,8 @@ export type IndicatorDefinitionSidebarAction =
   | { type: 'cancel' }
   | { type: 'close' }
   | { type: 'restrictions' }
-  | { type: 'displayWhere'; value: string };
+  | { type: 'displayWhere'; value: string }
+  | { type: 'restrictionsChanged'; value: SmarTrackRulesIndicatorRestrictions[] };
 
 /** What the landing's Manual Entry draft stores to resume the checks where they left off. */
 export interface IndicatorHeaderState {

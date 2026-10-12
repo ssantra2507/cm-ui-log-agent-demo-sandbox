@@ -1,23 +1,30 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
-import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictTerm, MidasFunctions, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
+import { MidasFunctions, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+
+export interface RestrictionItem {
+  OID: number;
+  Name: string;
+  Category: string;
+}
 
 /**
- * Indicator Restrictions (legacy `IndicatorRestrictions` popup of `IndicatorRuleDefn.vb`).
+ * Indicator Restrictions multi-select modal (prototype pattern).
  *
- * A single-column list of `IndicatorRestriction` terms. No server call: OK hands the array back to the
- * editor through `value`, which carries it into `SmarTrackRules.IndicatorRestrictions`; Close discards
- * (`value` stays `null`). For a Rate only the Rate's own restrictions are edited — the component
- * indicators' restrictions are never merged in (BL-12).
+ * Displays all available restrictions in a searchable grid with checkboxes for multi-selection.
+ * Supports filtering by Name or Category with simple search.
  */
 @Component({
   selector: 'cm-indicator-restrictions-modal',
   standalone: true,
   templateUrl: './indicator-restrictions-modal.component.html',
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  styleUrl: './indicator-restrictions-modal.component.scss',
+  imports: [CommonModule, FormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorRestrictionsModalComponent implements OnInit {
@@ -30,53 +37,85 @@ export class IndicatorRestrictionsModalComponent implements OnInit {
   /** The result: the edited array on OK, `null` on Close. */
   value: SmarTrackRulesIndicatorRestrictions[] | null = null;
 
-  readonly rows = new FormArray<FormControl<DictTerm | null>>([]);
   private readonly bsModalRef = inject(BsModalRef);
+  private readonly dictionaryService = inject(DictionaryService);
 
-  get title(): string {
-    return `Indicator Restrictions - ${this.indicatorName ?? ''}`;
-  }
+  // All available restrictions from dictionary
+  allItems: RestrictionItem[] = [];
+
+  // Filtered items based on search criteria
+  public filteredItems: RestrictionItem[] = [];
+
+  // Currently selected restriction OIDs
+  public selectedOIDs = new Set<number>();
+
+  // Single search text
+  public searchText = '';
 
   ngOnInit(): void {
-    (this.restrictions ?? [])
-      .map((r) => r?.IndicatorRestrictions)
-      .filter((term) => (term?.OID ?? 0) > 0)
-      .forEach((term) => this.rows.push(new FormControl<DictTerm | null>({ ...term })));
-    if (!this.rows.length) {
-      this.addRow();
+    // Pre-select existing restrictions
+    (this.restrictions ?? []).forEach((r) => {
+      if (r?.IndicatorRestrictions?.OID) {
+        this.selectedOIDs.add(r.IndicatorRestrictions.OID);
+      }
+    });
+
+    // Load all available restrictions from dictionary
+    this.loadRestrictions();
+  }
+
+  private loadRestrictions(): void {
+    this.dictionaryService
+      .getDictionary(DictionaryEnum.IndicatorRestriction, { FunctionCode: this.functionCode, MaxToReturn: 10000 }, false)
+      .subscribe((result) => {
+        const parsedTerms = Dictionaries.parseDictionary(result);
+        this.allItems = parsedTerms.map((term: { OID: number; Name?: string; Category?: string }) => ({
+          OID: term.OID,
+          Name: term.Name ?? '',
+          Category: term.Category ?? '',
+        }));
+        this.applyFilters();
+      });
+  }
+
+  public applyFilters(): void {
+    if (!this.searchText) {
+      this.filteredItems = [...this.allItems];
+      return;
     }
-    if (this.readOnly) {
-      this.rows.disable();
+
+    const search = this.searchText.toLowerCase();
+    this.filteredItems = this.allItems.filter(
+      (item) =>
+        item.Name.toLowerCase().includes(search) || item.Category.toLowerCase().includes(search),
+    );
+  }
+
+  public isSelected(oid: number): boolean {
+    return this.selectedOIDs.has(oid);
+  }
+
+  public toggleItem(item: RestrictionItem): void {
+    if (this.readOnly) return;
+
+    if (this.selectedOIDs.has(item.OID)) {
+      this.selectedOIDs.delete(item.OID);
+    } else {
+      this.selectedOIDs.add(item.OID);
     }
   }
 
-  /** A new row only once every existing row holds a term (no stacked blank rows). */
-  get canAdd(): boolean {
-    return !this.readOnly && this.rows.controls.every((c) => (c.value?.OID ?? 0) > 0);
-  }
-
-  addRow(): void {
-    this.rows.push(new FormControl<DictTerm | null>(null));
-  }
-
-  removeRow(index: number): void {
-    this.rows.removeAt(index);
-    if (!this.rows.length) {
-      this.addRow();
-    }
-  }
-
-  ok(): void {
-    const seen = new Set<number>();
-    this.value = this.rows.controls
-      .map((c) => c.value)
-      .filter((term): term is DictTerm => (term?.OID ?? 0) > 0)
-      .filter((term) => !seen.has(term.OID) && !!seen.add(term.OID))
-      .map((term) => ({ IndicatorRestrictions: { OID: term.OID, Name: term.Name ?? '' } }));
+  public ok(): void {
+    this.value = Array.from(this.selectedOIDs)
+      .map((oid) => this.allItems.find((item) => item.OID === oid))
+      .filter((item): item is RestrictionItem => !!item)
+      .map((item) => ({
+        IndicatorRestrictions: { OID: item.OID, Name: item.Name },
+      }));
     this.bsModalRef.hide();
   }
 
-  close(): void {
+  public close(): void {
     this.value = null;
     this.bsModalRef.hide();
   }

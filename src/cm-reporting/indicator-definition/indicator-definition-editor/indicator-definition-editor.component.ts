@@ -49,7 +49,9 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { describeTree, fromFlat } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
 import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
@@ -88,7 +90,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
+import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
 const REGISTRANT_TABLE_OID = 103;
@@ -306,6 +308,12 @@ export class IndicatorDefinitionEditorComponent
   private sidebarShown = false;
 
   private oid = 0;
+
+  /** DictTerm array containing only the current indicator — used to exclude it from numerator/denominator lookups. */
+  protected get selfIgnoreList(): { OID: number; Name: string; Code: string }[] {
+    if (!this.oid) return [];
+    return [{ OID: this.oid, Name: this.header('Name')?.value || '', Code: '' }];
+  }
   private isNewRecord = true;
   private nonce = 0;
   private pendingAutoCode = '';
@@ -409,7 +417,7 @@ export class IndicatorDefinitionEditorComponent
         TargetTable: [null, [termRequired]],
         SumVariable: [null, [termRequired]],
         DaysAtRiskVariable: [null, [termRequired]],
-        Numerator: this.fb.array([]),
+        Numerator: this.fb.array([], [this.numeratorValidator()]),
         Denominator: this.fb.array([]),
         TargetValue: ['', [Validators.maxLength(10), cv.noInvalidCacheCharacters()]],
         Factor: ['100', [Validators.required, Validators.maxLength(5), this.positiveNumber()]],
@@ -421,6 +429,7 @@ export class IndicatorDefinitionEditorComponent
         DefaultFunction: [null],
         DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
         DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
+        Notes: ['', [Validators.maxLength(1000)]],
         Active: [true],
       }),
     });
@@ -484,6 +493,15 @@ export class IndicatorDefinitionEditorComponent
         return null;
       }
       return /^\d*\.?\d+$/.test(value) && Number(value) > 0 ? null : { customPattern: MSG.per };
+    };
+  }
+
+  /** Rate numerator must have at least one valid indicator. */
+  private numeratorValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const array = control as UntypedFormArray;
+      const hasValidTerm = array.controls.some((row) => hasTerm(row.get('term')?.value));
+      return hasValidTerm ? null : { customPattern: MSG.noNumerator };
     };
   }
 
@@ -846,9 +864,6 @@ export class IndicatorDefinitionEditorComponent
         control.disable({ emitEvent: false });
       }
     }
-    if (this.ruleType() === SmarTrackRuleType.Rate && this.numeratorRows.length === 0) {
-      this.numeratorRows.push(this.newGridRow());
-    }
     this.conditionsControlSync();
   }
 
@@ -1065,11 +1080,63 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     array.push(this.newGridRow());
+    array.updateValueAndValidity();
     this.theForm.markAsDirty();
+  }
+
+  /** Opens the multi-select indicator search modal matching the prototype "Add indicators" popup. */
+  protected openIndicatorSearch(array: UntypedFormArray, label: string): void {
+    if (this.isInquiryMode) return;
+
+    const existingIndicators = array.controls
+      .map((row) => {
+        const term = row.get('term')?.value;
+        return term?.OID ? { OID: term.OID, Name: term.Name || '', Code: term.Code || '' } : null;
+      })
+      .filter((item): item is { OID: number; Name: string; Code: string } => item !== null && item.OID != null);
+
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary: DictionaryEnum.SmarTrackRules as Dictionary,
+        lookuptitle: label,
+        fieldLabelText: `Add indicators — ${label}`,
+        selectionMode: 'multiple' as 'single' | 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        dictSearchBy: 'Description',
+        ignoreList: [...existingIndicators, ...this.selfIgnoreList],
+        filter: 'IndicatorCountSumDaysManual' as DictFilter,
+        functionCode: this.functionCode as MidasFunctions,
+      },
+      'dictionary-lookup-modal',
+      false,
+    );
+
+    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+
+    ref.onHide?.pipe(take(1)).subscribe(() => {
+      if (ref.content && !ref.content.isClosedByXButton) {
+        const selected = ref.content?.selectedData ?? [];
+        if (selected.length) {
+          const existingOids = array.controls
+            .map((row) => (row.get('term')?.value as DictTerm | null)?.OID)
+            .filter((oid): oid is number => oid != null);
+
+          for (const term of selected) {
+            if (!existingOids.includes(term.OID)) {
+              array.push(this.newGridRow('+', term));
+            }
+          }
+
+          array.updateValueAndValidity();
+          this.theForm.markAsDirty();
+        }
+      }
+    });
   }
 
   protected removeGridRow(array: UntypedFormArray, index: number): void {
     array.removeAt(index);
+    array.updateValueAndValidity();
     this.theForm.markAsDirty();
   }
 
@@ -1094,6 +1161,34 @@ export class IndicatorDefinitionEditorComponent
       : '';
   }
 
+  protected termHasValue(term: DictTerm | null | undefined): boolean {
+    return hasTerm(term);
+  }
+
+  protected openRateIndicatorDetails(term: DictTerm | null | undefined): void {
+    if (!hasTerm(term)) {
+      return;
+    }
+    const name = term.Name ?? '';
+    const code = term.Code ?? '';
+    this.indicatorService.indicatorDefnCopy(term.OID).pipe(
+      take(1),
+      catchError(() => of(null)),
+    ).subscribe((data) => {
+      const modalOptions = Utilities.getModalOptions<IndicatorRateInfoModalComponent>(
+        {
+          indicatorName: name,
+          indicatorCode: code,
+          indicatorData: data ?? null,
+          functionCode: this.functionCode,
+        },
+        'modal-dialog-centered rate-info-dialog',
+        false
+      );
+      this.modalService.show(IndicatorRateInfoModalComponent, modalOptions);
+    });
+  }
+
   protected bodyError(name: string, label: string): string {
     const control = this.body(name);
     if (!control || control.valid || control.disabled) {
@@ -1102,6 +1197,18 @@ export class IndicatorDefinitionEditorComponent
     return control.touched || this.submittedInvalid
       ? `${Utilities.validationError(control, label, true) || ''}`
       : '';
+  }
+
+  protected get numeratorError(): string {
+    const control = this.numeratorRows;
+    if (!control || control.valid || control.disabled) {
+      return '';
+    }
+    // Show error after form submission attempt
+    if (this.submittedInvalid && control.hasError('customPattern')) {
+      return control.getError('customPattern') as string;
+    }
+    return '';
   }
 
   // ---------------------------------------------------------------------------
@@ -1136,34 +1243,13 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
-  // Restrictions modal
+  // Restrictions multi-select handler
   // ---------------------------------------------------------------------------
 
-  protected openRestrictions(): void {
-    if (!this.canEditRestrictions) {
-      return;
-    }
-    const modalRef = this.modalService.show(
-      IndicatorRestrictionsModalComponent,
-      Utilities.getModalOptions<IndicatorRestrictionsModalComponent>(
-        {
-          indicatorName: `${this.header('Name')?.value ?? ''}`,
-          restrictions: this.restrictions(),
-          functionCode: this.functionCode,
-          readOnly: this.isInquiryMode,
-        },
-        'modal-dialog-centered'
-      )
-    );
-    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
-      const value = modalRef.content?.value;
-      if (value) {
-        this.restrictions.set(value);
-        this.theForm.markAsDirty();
-        this.refreshSidebar();
-        this.cd?.detectChanges();
-      }
-    });
+  protected onRestrictionsChanged(restrictions: SmarTrackRulesIndicatorRestrictions[]): void {
+    this.restrictions.set(restrictions);
+    this.theForm.markAsDirty();
+    this.cd?.detectChanges();
   }
 
   // ---------------------------------------------------------------------------
@@ -1332,6 +1418,16 @@ export class IndicatorDefinitionEditorComponent
       case 'displayWhere':
         this.setDisplayWhere(action.value as SmarTrackDisplayWhere);
         break;
+      case 'restrictionsChanged':
+        this.onRestrictionsChanged(action.value as SmarTrackRulesIndicatorRestrictions[]);
+        break;
+    }
+  }
+
+  /** Opens the Settings panel to show restrictions. */
+  private openRestrictions(): void {
+    if (!this.settingsOpen()) {
+      this.openSettings();
     }
   }
 
@@ -1381,6 +1477,7 @@ export class IndicatorDefinitionEditorComponent
       displayWhereOptions: this.displayWhereOptions,
       displayWhere: this.displayWhere(),
       restrictions: this.restrictions().map((r) => `${r?.IndicatorRestrictions?.Name ?? ''}`),
+      restrictionsData: this.restrictions(),
       canEditRestrictions: this.canEditRestrictions,
     };
     return { view: 'settings', title: 'Settings', settings };
@@ -1395,7 +1492,11 @@ export class IndicatorDefinitionEditorComponent
         sections: [{ heading: '', lines: this.conditionSummary(), emptyText: 'No conditions yet.' }],
       };
     }
-    const benchmark = `${this.body('TargetValue')?.value || '—'} per ${this.body('Factor')?.value || '—'} cases`;
+    const targetValue = this.body('TargetValue')?.value || '—';
+    const factor = this.body('Factor')?.value || '—';
+    const decimalPlc = this.body('DecimalPlc')?.value || '—';
+    const decimalText = `${decimalPlc} decimal place${String(decimalPlc) === '1' ? '' : 's'}`;
+    const benchmarkLine = `${targetValue} per ${factor} cases · ${decimalText}`;
     return {
       view: 'summary',
       title: 'Rate summary',
@@ -1403,7 +1504,7 @@ export class IndicatorDefinitionEditorComponent
       sections: [
         { heading: 'Numerator', lines: this.rateSummary(this.numeratorRows), emptyText: 'No numerator selected.' },
         { heading: 'Denominator', lines: this.rateSummary(this.denominatorRows), emptyText: 'No denominator selected.' },
-        { heading: 'Benchmark', lines: [benchmark], emptyText: '' },
+        { heading: 'Benchmark', lines: [benchmarkLine], emptyText: '' },
       ],
     };
   }
@@ -1453,17 +1554,21 @@ export class IndicatorDefinitionEditorComponent
     }
 
     this.beforeSave();
+
+    // Mark numerator array as touched for Rate indicators to show validation errors
+    if (this.ruleType() === SmarTrackRuleType.Rate) {
+      this.numeratorRows.markAsTouched();
+      this.numeratorRows.updateValueAndValidity();
+    }
+
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
+      this.submittedInvalid = true;
       this.processInvalidSave(this.tabsEnum, false);
       builder?.revealErrors();
       this.revealSettingsIfInvalid();
       this.focusInvalidField = true;
-      return;
-    }
-    if (this.ruleType() === SmarTrackRuleType.Rate && !this.numeratorRows.controls.some((r) => hasTerm(r.get('term')?.value))) {
-      this.saveInFlight.set(false);
-      this.showOk('Indicator Definition', MSG.noNumerator, MessageIcon.warning);
+      this.cd?.detectChanges();
       return;
     }
     this.submittedInvalid = false;
