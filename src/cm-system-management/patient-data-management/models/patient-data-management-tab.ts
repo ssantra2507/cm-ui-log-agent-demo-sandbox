@@ -573,11 +573,10 @@ export interface RecordDeleteState {
   /** The inline refusal currently displayed, `''` when none. */
   refusalMessage: string;
   /**
-   * How many deletions this pill has performed.
-   *
-   * Legacy's `iNumberOfDeletions` (`PatDelete.vb:230`, `:257`): the *first* deletion reuses the entry
-   * access log the form's load already wrote, and every subsequent one writes a fresh entry log of its
-   * own. Persisted so a pill round-trip cannot reset the counter and silently drop an entry log.
+   * How many deletions this pill has performed. Legacy's `iNumberOfDeletions` (`PatDelete.vb:230`,
+   * `:257`) gated which deletions wrote their own entry access log; this screen's access-log call is
+   * now success-only and doesn't branch on this count (see `RecordDeleteTabComponent.logDeleteOutcome`),
+   * so it is kept only as a running count, persisted across a pill round-trip like any other view state.
    */
   deletionCount: number;
 }
