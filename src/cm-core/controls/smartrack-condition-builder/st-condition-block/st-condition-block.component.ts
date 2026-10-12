@@ -9,19 +9,27 @@ import {
   OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subscription } from 'rxjs';
+import { TableModule } from 'primeng/table';
+import { take } from 'rxjs/operators';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
-import { DictTerm, MidasFunctions, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
+import { DictFilter, DictTerm, Dictionary, MidasFunctions, SmarTrackRulesQualifyingConditions, SmarTrackVariableType } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { decodeValues, isCheckboxSet, isDateLike, isLikeRow, modeOfRow, StValueMode } from '../condition-adapter';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
+import { decodeValues, emptyValueEntry, isCheckboxSet, isDateLike, isLikeRow, modeOfRow, StValueMode } from '../condition-adapter';
 import { SmartrackLogicTreeHost } from '../smartrack-logic-tree-host';
-import { StConditionMessages } from '../smartrack-condition-builder.messages';
+import { messageHtml, StConditionMessages } from '../smartrack-condition-builder.messages';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SMARTRACK_CONDITION_SOURCE } from '../smartrack-condition-source';
 import { StConditionBlockTestIds } from '../smartrack-condition-builder.testids';
+
+const FIELD_CHANGE_OK = 'ok';
+const FIELD_CHANGE_CANCEL = 'cancel';
 
 /**
  * One SmarTrack condition (the leaf body `cm-logic-tree` renders through the builder's `leafTemplate`).
@@ -34,7 +42,7 @@ import { StConditionBlockTestIds } from '../smartrack-condition-builder.testids'
 @Component({
   standalone: true,
   selector: 'cm-st-condition-block',
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, TableModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './st-condition-block.component.html',
   styleUrls: ['./st-condition-block.component.scss'],
@@ -68,6 +76,7 @@ export class StConditionBlockComponent implements OnInit {
   private readonly source = inject(SMARTRACK_CONDITION_SOURCE);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cd = inject(ChangeDetectorRef);
+  private readonly modalService = inject(BsModalService);
   private fieldRequest: Subscription | null = null;
 
   ngOnInit(): void {
@@ -75,6 +84,9 @@ export class StConditionBlockComponent implements OnInit {
       ?.get('Field')
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((term: DictTerm) => this.onFieldChosen(term));
+    this.refreshSelectedValues();
+    this.dateDraft.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((v) => this.onDateDrafted(v));
+    this.node?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshSelectedValues());
     // A loaded definition arrives with its row already set
     this.resolveValueDictionary();
   }
@@ -95,9 +107,9 @@ export class StConditionBlockComponent implements OnInit {
     return this.node?.get('Values') as FormArray<FormGroup>;
   }
 
-  /** The Module:Field picker locks once a field is chosen (legacy disables `cboFields` after Validated). */
+  /** The Module:Field picker stays editable after a pick (re-picking reloads the condition); it locks only while loading. */
   get fieldLocked(): boolean {
-    return this.readOnly || this.loading || !!this.row;
+    return this.readOnly || this.loading;
   }
 
   get isDate(): boolean {
@@ -116,9 +128,9 @@ export class StConditionBlockComponent implements OnInit {
     return this.row?.ConditionType === SmarTrackVariableType.SetOfCodes;
   }
 
-  /** The values grid shows for Has / Does Not Have, never for dates (D-18) or Is Not Entered. */
+  /** The values grid shows for Has / Does Not Have, never for Is Not Entered. */
   get showValues(): boolean {
-    return !!this.row && !this.isDate && this.mode !== 'missing';
+    return !!this.row && this.mode !== 'missing';
   }
 
   /** Tracking-list dictionaries filter with `SmarTrackDefnFilter` / "6" and hide deactivated terms. */
@@ -130,24 +142,158 @@ export class StConditionBlockComponent implements OnInit {
     return this.row?.IsTrackingListCondition ? '6' : '';
   }
 
+  /** Rebuilt only when the row changes, so the dropdown is not handed a fresh array every change-detection pass. */
   get modeOptions(): ISymplRadioGroupOption[] {
     const row = this.row;
-    const options: ISymplRadioGroupOption[] = [{ key: 'has', text: 'Has value' }];
-    if (row && !isDateLike(row) && !isLikeRow(row)) {
-      options.push({ key: 'not', text: 'Does not have value' });
+    if (this.modeOptionsFor !== row || !this.modeOptionsCache) {
+      const options: ISymplRadioGroupOption[] = [{ key: 'has', text: 'Has value' }];
+      if (row && !isLikeRow(row)) {
+        options.push({ key: 'not', text: 'Does not have value' }, { key: 'missing', text: 'Is not entered' });
+      }
+      this.modeOptionsFor = row;
+      this.modeOptionsCache = options;
     }
-    if (row && !isLikeRow(row)) {
-      options.push({ key: 'missing', text: 'Is not entered' });
-    }
-    return options;
+    return this.modeOptionsCache;
   }
 
-  /** Legacy caption above the values grid: Of / Or / Nor. */
-  captionFor(index: number): string {
-    if (index === 0) {
-      return this.isLike ? 'Is like' : 'Of';
+  private modeOptionsFor: SmarTrackRulesQualifyingConditions | null | undefined;
+  private modeOptionsCache: ISymplRadioGroupOption[] | null = null;
+
+  /** Dictionary and set-of-codes values are picked in a multi-select lookup and listed, not typed row by row. */
+  get usesPicker(): boolean {
+    return (
+      this.showValues &&
+      !this.isElapsed &&
+      ((this.isDictionary && !!this.valueDictionaryKey) || (this.isSet && this.setOptions.length > 0))
+    );
+  }
+
+  /** Date conditions list their values in the same table; a date picked here is added to it and the box clears. */
+  get usesDateList(): boolean {
+    return this.showValues && !this.isElapsed && this.isDate;
+  }
+
+  /** The table shows for every condition whose values are picked rather than typed row by row. */
+  get usesValueTable(): boolean {
+    return this.usesPicker || this.usesDateList;
+  }
+
+  /** The date being picked, before it joins the table. */
+  readonly dateDraft = new FormControl<string>('');
+
+  /** A typed date emits as it is keyed; only a complete `mm/dd/yyyy` joins the table. */
+  private onDateDrafted(value: string | null): void {
+    if (!this.usesDateList || this.readOnly || !/^\d{1,2}\/\d{1,2}\/\d{4}(\s.*)?$/.test(`${value ?? ''}`.trim())) {
+      return;
     }
-    return this.mode === 'not' ? 'Nor' : 'Or';
+    this.addSelected([{ Name: `${value}`.trim() } as DictTerm]);
+    this.dateDraft.setValue('', { emitEvent: false });
+  }
+
+  /**
+   * The chosen values, with their index in the `Values` array. Cached and rebuilt only when the form value
+   * changes: a getter returning a fresh array each change-detection pass makes `p-table` re-create every row
+   * (and its remove button) between mouse-down and mouse-up, so the click is lost.
+   */
+  selectedValues: Array<{ index: number; text: string; term: DictTerm | null; sortKey: string | number }> = [];
+
+  private refreshSelectedValues(): void {
+    this.selectedValues = (this.values?.controls ?? [])
+      .map((entry, index) => {
+        const raw = entry.getRawValue() as { text: string; term: DictTerm | null };
+        const text = this.isDictionary ? `${raw.term?.Name ?? ''}` : `${raw.text ?? ''}`.trim();
+        // Dates sort chronologically, not as `mm/dd/yyyy` strings
+        const time = this.isDate ? Date.parse(text) : NaN;
+        return { index, text, term: raw.term, sortKey: Number.isNaN(time) ? text.toLowerCase() : time };
+      })
+      .filter((v) => !!v.text);
+  }
+
+  /** Joins the listed values: Has value matches any of them (OR); Does not have value excludes all of them (AND). */
+  get valueConnective(): string {
+    return this.mode === 'not' ? 'AND' : 'OR';
+  }
+
+  get selectedSummary(): string {
+    const count = this.selectedValues.length;
+    return count ? `${count} selected` : '';
+  }
+
+  /** Opens the multi-select lookup; values already chosen show checked and locked, as in the crosstab sidebar. */
+  openValuePicker(): void {
+    const row = this.row;
+    if (this.readOnly || !row || !this.usesPicker) {
+      return;
+    }
+    const chosen = this.selectedValues;
+    const setTerms: DictTerm[] = this.setOptions.map((o, i) => ({ OID: i + 1, Code: '', Name: o.text }));
+    const common = {
+      // As on every other lookup, the heading is the label of the field being filled: here the condition's Module:Field.
+      fieldLabelText: row.Variable?.Name || 'Value',
+      selectionMode: 'multiple' as const,
+    };
+    // A dictionary names itself (the server's `GetFileName`, e.g. "ICD Diagnoses"), as legacy's lookup does; only the local set-of-codes list needs a title.
+    const options = this.isSet
+      ? {
+          ...common,
+          title: 'Select values',
+          lookuptitle: 'Select values',
+          searchSelectors: ['Description'],
+          localDataSearch: true,
+          showCodeColumn: false,
+          data: {
+            Title: 'Select values',
+            Results: setTerms,
+            ColumnHeaders: ['Name'],
+            ColumnWidths: [100],
+            PageCount: 0,
+            NumResults: setTerms.length,
+            CurrentPage: 1,
+            WorkID: null,
+          },
+          ignoreList: chosen.map((v) => setTerms.find((t) => t.Name === v.text)).filter((t) => !!t),
+        }
+      : {
+          ...common,
+          dictionary: DictionaryEnum[this.valueDictionaryKey as keyof typeof DictionaryEnum] as unknown as Dictionary,
+          filter: this.valueDictionaryFilter as DictFilter,
+          filterParameter: this.valueDictionaryFilterParameter,
+          functionCode: this.functionCode,
+          showDeactivate: !row.IsTrackingListCondition,
+          addlParams: { LookupID: row.DictLookupID },
+          ignoreList: chosen.map((v) => v.term).filter((t) => !!t),
+        };
+    const ref = this.modalService.show(
+      DictlookupSelectValueComponent,
+      Utilities.getModalOptions<DictlookupSelectValueComponent>(options, 'dictionary-lookup-modal', false)
+    );
+    ref.onHidden?.pipe(take(1)).subscribe(() => {
+      if (ref.content?.isClosedByXButton === false) {
+        this.addSelected(ref.content.selectedData ?? []);
+      }
+    });
+  }
+
+  /**
+   * The summary box only opens the lookup (it is not `readonly`, which `cm-text` styles as disabled): Enter / Space open it,
+   * typing and deleting are swallowed, and Tab, Escape and Ctrl/Cmd shortcuts keep their native behaviour.
+   */
+  onPickerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.openValuePicker();
+    } else if (!event.ctrlKey && !event.metaKey && (event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete')) {
+      event.preventDefault();
+    }
+  }
+
+  removeSelected(index: number): void {
+    if (this.readOnly) {
+      return;
+    }
+    this.values.removeAt(index);
+    this.node.updateValueAndValidity();
+    this.node.markAsDirty();
   }
 
   get isLike(): boolean {
@@ -158,9 +304,14 @@ export class StConditionBlockComponent implements OnInit {
     return (this.row?.SetItems ?? []).map((s) => ({ key: s.ExternalValue ?? '', text: s.ExternalValue ?? '' }));
   }
 
+  /** Text and numeric entry (free text, range, is-like) take exactly one value; only elapsed rows repeat. */
+  get isSingleValue(): boolean {
+    return !this.isElapsed && !this.isDictionary && !this.isSet && !this.isDate;
+  }
+
   /** CF-021: a new value row only after the last one is filled and valid. */
   get canAddValue(): boolean {
-    if (this.readOnly || !this.showValues) {
+    if (this.readOnly || !this.showValues || this.isSingleValue) {
       return false;
     }
     if (this.isSet && this.values.length >= this.setOptions.length) {
@@ -204,15 +355,24 @@ export class StConditionBlockComponent implements OnInit {
   // Mutators
   // -------------------------------------------------------------------------------------------
 
+  /** The Condition dropdown (`cm-staticdropdown`): the detail is the picked option or its key. */
+  onConditionChange(event: CustomEvent): void {
+    const detail = event?.detail as unknown;
+    const key = detail && typeof detail === 'object' ? (detail as { key?: string }).key : detail;
+    if (key) {
+      this.onModeChange(new CustomEvent<string>('change', { detail: `${key}` }));
+    }
+  }
+
   onModeChange(event: CustomEvent<string>): void {
     const mode = (event?.detail as StValueMode) || 'has';
-    if (this.readOnly || mode === this.mode) {
+    if (!this.row || this.readOnly || mode === this.mode) {
       return;
     }
     this.node.get('ValueMode')?.setValue(mode);
     if (mode === 'missing') {
       this.values.clear();
-    } else if (this.values.length === 0 && !this.isDate) {
+    } else if (this.values.length === 0) {
       this.values.push(this.host.newValueEntry(this.row));
     }
     this.node.updateValueAndValidity();
@@ -249,6 +409,28 @@ export class StConditionBlockComponent implements OnInit {
     this.node.updateValueAndValidity();
   }
 
+  private addSelected(terms: DictTerm[]): void {
+    // The untouched blank row a new condition starts with gives way to the picked values
+    for (let i = this.values.length - 1; i >= 0; i--) {
+      if (this.isEmptyEntry(this.values.at(i))) {
+        this.values.removeAt(i);
+      }
+    }
+    const have = new Set(this.selectedValues.map((v) => v.text.toUpperCase()));
+    terms.forEach((t) => {
+      const name = `${t?.Name ?? ''}`;
+      if (!name || have.has(name.toUpperCase())) {
+        return;
+      }
+      have.add(name.toUpperCase());
+      const term = this.isDictionary ? { OID: t.OID ?? 0, Name: name } : null;
+      this.values.push(this.host.newValueEntry(this.row, { ...emptyValueEntry(), text: name, term }));
+    });
+    this.node.updateValueAndValidity();
+    this.node.markAsDirty();
+    this.cd.markForCheck();
+  }
+
   /** Elapsed: the attribute validator reads its row siblings, so a days/hours edit re-runs it. */
   revalidateRow(index: number): void {
     this.values.at(index)?.get('attr')?.updateValueAndValidity();
@@ -260,7 +442,53 @@ export class StConditionBlockComponent implements OnInit {
 
   private onFieldChosen(term: DictTerm): void {
     const oid = term?.OID ?? 0;
-    if (this.row || !(oid > 0)) {
+    const currentOid = this.row?.Variable?.OID ?? 0;
+    // Re-picking the same field is a no-op; a different one (or none) replaces the row and its values.
+    if (oid === currentOid || (!(oid > 0) && !this.row)) {
+      return;
+    }
+    if (!this.host.hasValues(this.node)) {
+      this.applyField(term);
+      return;
+    }
+    const ref = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: this.messages.changeFieldTitle,
+          message: messageHtml(this.messages.changeField),
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'Cancel', value: FIELD_CHANGE_CANCEL, buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'OK', value: FIELD_CHANGE_OK, buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      )
+    );
+    // CF-008: closing the dialog any way but OK counts as Cancel and puts the previous field back.
+    ref.onHidden?.pipe(take(1)).subscribe(() => {
+      if (ref.content?.value === FIELD_CHANGE_OK) {
+        this.applyField(term);
+      } else {
+        this.node.get('Field')?.setValue(this.row?.Variable ?? null, { emitEvent: false });
+      }
+      this.cd.markForCheck();
+    });
+  }
+
+  private applyField(term: DictTerm): void {
+    const oid = term?.OID ?? 0;
+    if (!(oid > 0)) {
+      this.fieldRequest?.unsubscribe();
+      this.loading = false;
+      this.node.get('Row')?.setValue(null);
+      this.node.get('ValueMode')?.setValue('has');
+      this.values.clear();
+      this.node.updateValueAndValidity();
+      this.node.markAsDirty();
+      this.resolveValueDictionary();
+      this.cd.markForCheck();
       return;
     }
     this.loading = true;
@@ -285,7 +513,7 @@ export class StConditionBlockComponent implements OnInit {
           const decoded = decodeValues(seeded);
           if (decoded.length) {
             decoded.forEach((v) => this.values.push(this.host.newValueEntry(seeded, v)));
-          } else if (!isDateLike(seeded)) {
+          } else {
             this.values.push(this.host.newValueEntry(seeded));
           }
           // A checkbox (Y/N set) starts with its one row; the D-21 validator then asks for Yes or No.
@@ -299,7 +527,7 @@ export class StConditionBlockComponent implements OnInit {
         },
         error: () => {
           this.loading = false;
-          this.node.get('Field')?.setValue(null, { emitEvent: false });
+          this.node.get('Field')?.setValue(this.row?.Variable ?? null, { emitEvent: false });
           this.cd.markForCheck();
         },
       });

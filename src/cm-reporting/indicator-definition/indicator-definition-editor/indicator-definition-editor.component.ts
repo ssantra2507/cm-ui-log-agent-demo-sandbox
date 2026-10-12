@@ -27,7 +27,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, Observable, of } from 'rxjs';
+import { EMPTY, Observable, of, timer } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 
 import {
@@ -99,6 +99,7 @@ const ENCOUNTER_TABLE_OID = 116;
 /** Legacy messages, verbatim (D-8). */
 const MSG = {
   nameDuplicate: 'A term already exists with this name.\n\nProceed?',
+  nameDuplicateHint: 'A term already exists with this name.',
   codeDuplicate: (holder: string) => `This code is already assigned to ${holder}.`,
   codeReserved: 'Codes of form "...:nnn..." are reserved for system rules. Use another pattern for your code.',
   titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
@@ -314,12 +315,14 @@ export class IndicatorDefinitionEditorComponent
     if (!this.oid) return [];
     return [{ OID: this.oid, Name: this.header('Name')?.value || '', Code: '' }];
   }
-  private isNewRecord = true;
+  protected isNewRecord = true;
   private nonce = 0;
   private pendingAutoCode = '';
   private baseRecord: SmarTrackRules = {};
   /** Last header values a check accepted (legacy `msDescText` & co.) — a revert target and a re-check guard. */
   private lastName = '';
+  /** The name an inline "already exists" note was raised for on blur; the note drops as soon as the name changes. */
+  private duplicateName = '';
   private lastCode = '';
   private lastTitle = '';
   private codeServerError = '';
@@ -391,7 +394,18 @@ export class IndicatorDefinitionEditorComponent
     const cv = this.customValidators;
     return this.fb.group({
       Header: this.fb.group({
-        Name: ['', [Validators.required, Validators.maxLength(65), cv.noInvalidCacheCharacters()]],
+        Name: [
+          '',
+          [
+            Validators.required,
+            Validators.maxLength(65),
+            cv.noInvalidCacheCharacters(),
+            (control) =>
+              this.duplicateName && `${control.value ?? ''}`.trim() === this.duplicateName
+                ? { customPattern: MSG.nameDuplicateHint }
+                : null,
+          ],
+        ],
         Code: [
           '',
           [
@@ -587,6 +601,24 @@ export class IndicatorDefinitionEditorComponent
     }
 
     this.allocateAutoCode();
+    // An untouched new indicator is not dirty, so Cancel / the pill X leave without the Unsaved Changes prompt.
+    this.resetPristine();
+  }
+
+  /**
+   * The cm-text controls report their programmatic writes (initial blank, auto code) as user edits, and do so
+   * after the view renders — so the reset is deferred a tick. It only applies while nothing has been typed.
+   */
+  private resetPristine(): void {
+    this.subSink.sink = timer(0).subscribe(() => {
+      const typed = ['Name', 'Title'].some((name) => `${this.header(name)?.value ?? ''}`.trim() !== '');
+      if (typed || this.headerConfirmed() || !this.theForm) {
+        return;
+      }
+      this.theForm.markAsPristine();
+      this.theForm.markAsUntouched();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    });
   }
 
   /** Returns true when the pill was restored from session storage. */
@@ -666,9 +698,9 @@ export class IndicatorDefinitionEditorComponent
         }
         this.pendingAutoCode = value;
         this.header('Code')?.setValue(value);
-        this.header('Code')?.markAsPristine();
         this.lastCode = '';
         this.cd?.detectChanges();
+        this.resetPristine();
       });
   }
 
@@ -691,7 +723,7 @@ export class IndicatorDefinitionEditorComponent
   // ---------------------------------------------------------------------------
 
   protected onNameBlur(): void {
-    this.subSink.sink = this.checkName().subscribe(() => this.afterHeaderCheck());
+    this.subSink.sink = this.checkName(false).subscribe(() => this.afterHeaderCheck());
   }
 
   protected onCodeBlur(): void {
@@ -732,13 +764,19 @@ export class IndicatorDefinitionEditorComponent
     this.cd?.detectChanges();
   }
 
-  /** Name: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`). */
-  private checkName(): Observable<boolean> {
+  /**
+   * Name: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`). The popup is only raised when
+   * `prompt` is true (Confirm / Save); on blur a duplicate is just flagged inline.
+   */
+  private checkName(prompt = true): Observable<boolean> {
     const control = this.header('Name');
     const name = `${control?.value ?? ''}`.trim();
     if (name !== `${control?.value ?? ''}`) {
       control.setValue(name);
     }
+    // Drop the previous duplicate flag first so it can't mask the other validators or block the Confirm prompt.
+    this.duplicateName = '';
+    control.updateValueAndValidity();
     if (!name || control.invalid) {
       return of(false);
     }
@@ -747,8 +785,23 @@ export class IndicatorDefinitionEditorComponent
     }
     return this.indicatorService.indicatorDefnNameCheck(name, this.oid).pipe(
       catchError(() => of('')),
-      switchMap((duplicate) => (`${duplicate ?? ''}` ? this.askYesNo(MSG.nameDuplicate) : of(true))),
+      switchMap((duplicate) => {
+        if (!`${duplicate ?? ''}`) {
+          return of(true);
+        }
+        if (!prompt) {
+          // blur: show it as a regular field error; the popup waits for Confirm
+          this.duplicateName = name;
+          control.updateValueAndValidity();
+          control.markAsTouched();
+          return of(null);
+        }
+        return this.askYesNo(MSG.nameDuplicate);
+      }),
       map((accepted) => {
+        if (accepted === null) {
+          return false;
+        }
         if (accepted) {
           this.lastName = name;
           if (!`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
@@ -867,8 +920,7 @@ export class IndicatorDefinitionEditorComponent
     this.conditionsControlSync();
   }
 
-  protected onMonitorChange(event: Event): void {
-    const value = ((event as CustomEvent<string>)?.detail as SmarTrackMonitorType) ?? null;
+  protected onMonitorChange(value: SmarTrackMonitorType | null): void {
     if (!value || value === this.monitor()) {
       return;
     }
@@ -1425,7 +1477,7 @@ export class IndicatorDefinitionEditorComponent
   }
 
   /** Opens the Settings panel to show restrictions. */
-  private openRestrictions(): void {
+  protected openRestrictions(): void {
     if (!this.settingsOpen()) {
       this.openSettings();
     }

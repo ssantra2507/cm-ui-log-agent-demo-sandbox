@@ -5,14 +5,45 @@
   width: 100%;
 }
 
+.st-cb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .st-cb-field {
-  max-width: 480px;
+  flex: 1 1 200px;
+  min-width: 200px;
+}
+
+.st-cb-condition {
+  flex: 1 1 200px;
+  min-width: 200px;
+}
+
+.st-cb-label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.req_field::before {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  padding-right: 0.313rem;
 }
 
 .st-cb-values {
+  flex: 1 1 200px;
+  min-width: 200px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+
+  .st-cb-label {
+    margin-bottom: 0;
+  }
 }
 
 .st-cb-value-row {
@@ -20,10 +51,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.st-cb-caption {
-  min-width: 48px;
 }
 
 .st-cb-value-cell {
@@ -38,7 +65,6 @@
 
 .st-cb-row-error {
   flex-basis: 100%;
-  padding-left: 56px;
 }
 
 .st-cb-hint {
@@ -50,4 +76,39 @@
   border: 0;
   padding: 4px;
   cursor: pointer;
+}
+
+.st-cb-selected {
+  max-width: 640px;
+}
+
+// Value text takes the link colour, as in the prototype.
+.st-cb-selected-value {
+  color: var(--alloy-comp-color-action-link-text-default);
+}
+
+// Connective column: narrow, muted, uppercase, so it reads as a joiner rather than data.
+.st-cb-selected-op {
+  width: 56px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// Legacy sets "Of" at the left edge, with the "Or"s indented under it.
+.st-cb-selected-op.st-cb-selected-op-first {
+  text-align: left;
+}
+
+.st-cb-selected-action {
+  width: 64px;
+}
+
+// The summary box only opens the lookup; cm-text's own clear (×) would sit on top of the search button.
+.st-cb-picker ::ng-deep cm-text .fa-times {
+  display: none;
 }

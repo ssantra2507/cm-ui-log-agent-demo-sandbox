@@ -192,3 +192,18 @@
     cursor: default;
   }
 }
+
+/* notInMenu: NOT is a badge above the leaf body and an item in our own kebab menu. */
+.cm-lt-not-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--alloy-alias-color-status-critical-strong);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-status-critical-subtle);
+  color: var(--alloy-alias-color-status-critical-strong);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  font-weight: 600;
+  line-height: 22px;
+}
