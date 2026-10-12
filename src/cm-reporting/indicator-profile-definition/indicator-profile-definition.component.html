@@ -12,69 +12,31 @@
     <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <cm-form-header [title]="title"></cm-form-header>
 
-      <div class="ipd-list__toolbar d-flex align-items-center">
+      <div class="ipd-list__toolbar d-flex align-items-center list-toolbar">
         <!--
-          A raw `<input>`, not `sympl-search-box` — ngx-bootstrap's typeahead directive manipulates the host
-          input's DOM directly (see `cm-dictionary`'s own `#typeahead` input), which a web component's shadow DOM
-          input cannot host. Same technique `cm-dictionary.component.html` uses for its own lookup field, applied
-          here directly since this control must stay free-text (substring/"contains" search), not resolve to a
-          single committed dictionary OID the way `cm-dictionary`'s value contract requires.
-
-          Typing re-queries `profileTypeahead` (debounced) for live suggestions; picking one jumps straight to
-          that profile, same as clicking its grid row. Enter commits the typed text as a server-side "contains"
-          search over the grid below — unchanged from before, so a partial term like "cardia" still works without
-          requiring an exact pick. The magnifier opens the same `DictLookupComponent` every other dictionary field
-          in the app uses, scoped to this dictionary/filter/function code; picking a result there also jumps
-          straight to that profile.
+          `sympl-search-box`, matching RPTRK's own landing list (`report-document-definition.component.html`)
+          exactly — no typeahead/suggestion dropdown and no dictionary-lookup modal on the magnifier. Filtering
+          is live over the already-loaded in-memory list (RPTRK's one-load, filter-everywhere pattern); the
+          overlay search-trigger button and Enter both just call `onSearchSubmit()`, which only persists state —
+          the grid is already filtered by the time either fires.
         -->
-        <div class="ipd-list__search-wrapper">
-          <input
-            type="text"
-            id="indicatorProfileSearch"
-            class="form-control ipd-list__search-input"
-            aria-label="Search by name or code"
+        <div class="search-wrapper">
+          <sympl-search-box
+            label="Search by name or code"
             placeholder="Search by name or code"
-            autocomplete="off"
-            [ngModel]="searchInput()"
-            (ngModelChange)="searchInput.set($event)"
-            [ngModelOptions]="{ standalone: true }"
-            [typeahead]="profileTypeahead"
-            [typeaheadAsync]="true"
-            [typeaheadWaitMs]="300"
-            typeaheadOptionField="Name"
-            [typeaheadOptionsLimit]="20"
-            [typeaheadMinLength]="1"
-            [typeaheadItemTemplate]="profileTypeaheadItem"
-            (typeaheadOnSelect)="onProfileTypeaheadSelect($event)"
-            (keydown.enter)="onSearchSubmit()"
-          />
+            [value]="searchInput()"
+            (symplvalue)="onSearchChange($event)"
+            (search)="onSearchSubmit()"
+            (clear)="clearResults()"
+            class="global-search-box"
+          ></sympl-search-box>
           <button
             type="button"
-            class="ipd-list__search-icon-btn ipd-list__search-icon-btn--clear"
-            [hidden]="!searchInput()"
-            (click)="clearResults()"
-            tabindex="-1"
-            aria-label="Clear search"
-          >
-            <i class="si-x si-xs" aria-hidden="true"></i>
-          </button>
-          <button
-            type="button"
-            class="ipd-list__search-icon-btn ipd-list__search-icon-btn--lookup"
-            (click)="openProfileLookup()"
-            tabindex="-1"
-            aria-label="Open indicator profile lookup"
-          >
-            <i class="si-search si-xs" aria-hidden="true"></i>
-          </button>
+            class="fa fa-search form-icon search-trigger"
+            aria-label="Search by name or code"
+            (click)="onSearchSubmit()"
+          ></button>
         </div>
-
-        <ng-template #profileTypeaheadItem let-model="item">
-          <div class="ipd-list__typeahead-item">
-            <span class="ipd-list__typeahead-name">{{ model.Name }}</span>
-            <span class="ipd-list__typeahead-code">{{ model.Code }}</span>
-          </div>
-        </ng-template>
 
         <sympl-primary-button text="Create profile" icon="si-plus" class="ms-auto" (click)="createProfile()">
         </sympl-primary-button>
@@ -91,29 +53,25 @@
       ></sympl-message-bar>
       }
 
-      <!-- Total across all pages, from the server. A count at the lookup cap is surfaced, never silent. -->
+      <!-- The FILTERED count (RPTRK's "N results" rule) — the same predicate the grid renders, so the two can
+           never disagree. A count at the one-shot lookup's cap is surfaced, never silent. -->
       <div class="ipd-list__count">
-        {{ paging().TotalCases }} {{ paging().TotalCases === 1 ? 'result' : 'results' }}
+        {{ resultCount() }} {{ resultCount() === 1 ? 'result' : 'results' }}
         @if (truncated()) {
         <span class="ipd-list__count-note">
-          — the list stops at {{ paging().TotalCases }} profiles; refine the search to see the rest.
+          — the list stops at {{ resultCount() }} profiles; refine the search to see the rest.
         </span>
         }
       </div>
 
       <!--
-        The wrapper bounds the table's height (scrollHeight="flex" needs a definite-height ancestor) and is where
-        the virtualScrollGrid mixin is @include-d. Virtual scroll (CF-036): until the Cache side honours PageSize
-        the lookup can return every profile in one page, so the row count is effectively unbounded. Row height is
-        pinned in the .scss to the same 40px as virtualScrollItemSize — the two must match exactly.
+        `loadAllProfiles` asks for the whole list in one call (no `PageSize`), but the GRID still paginates —
+        RPTRK's split (`report-document-list.component.ts`: host filters, grid sorts+pages) applied inline here
+        rather than as a separate component. `pagedRows()` is the current page's slice; no more virtual scroll.
       -->
       <div class="ipd-list__grid">
         <p-table
-          [value]="rows()"
-          [scrollable]="true"
-          scrollHeight="flex"
-          [virtualScroll]="true"
-          [virtualScrollItemSize]="40"
+          [value]="pagedRows()"
           styleClass="p-datatable-sm ipd-list-grid"
         >
           <ng-template pTemplate="header">
@@ -141,7 +99,7 @@
                   }"
                 ></i>
               </th>
-              <!-- Title / Last Modified: PROVISION (D-32) — headers render, cells stay blank until Cache returns them. -->
+              <!-- Title / Last Modified (D-32, landed): `loadAllProfiles`'s `DisplayFields: IndicatorProfiles` now returns both. -->
               <th class="ipd-list__title-col">Title</th>
               <!-- No sort affordance while the column is empty (D-22): it would offer a sort that does nothing. -->
               <th class="ipd-list__modified-col" [class.ipd-list__sortable--disabled]="!lastModifiedSortable()">
@@ -166,28 +124,42 @@
               <td class="text-truncate">{{ row.Title }}</td>
               <td class="text-truncate">{{ row.LastModified }}</td>
               <!--
-                Inline icon-only buttons (open/duplicate/delete), matching the design — not `sympl-quick-menu`.
-                The whole row opens the profile, so these buttons' own clicks must not bubble to it.
+                Four inline buttons, matching RPTRK's row actions exactly (`report-document-list.component.html`)
+                — `sympl-tertiary-button` with a tooltip, not `sympl-icon-button` and not `sympl-quick-menu`. The
+                whole row opens the profile, so these buttons' own clicks must not bubble to it.
               -->
               <td class="ipd-list__actions-col" (click)="$event.stopPropagation()">
-                <sympl-icon-button
+                <sympl-tertiary-button
+                  type="button"
                   icon="si-folder-open"
                   size="sm"
                   aria-label="Open"
+                  tooltip="Open"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
                   (click)="openProfile(row.OID)"
-                ></sympl-icon-button>
-                <sympl-icon-button
-                  icon="si-folder-plus"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  type="button"
+                  icon="si-copy-plus"
                   size="sm"
                   aria-label="Duplicate"
-                  (click)="duplicateProfile(row.OID)"
-                ></sympl-icon-button>
-                <sympl-icon-button
-                  icon="si-trash-2"
+                  tooltip="Duplicate"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
+                  (click)="duplicateProfile(row)"
+                ></sympl-tertiary-button>
+                <sympl-tertiary-button
+                  class="action-delete"
+                  type="button"
+                  icon="si-trash"
                   size="sm"
                   aria-label="Delete"
+                  tooltip="Delete"
+                  container="body"
+                  triggers="mouseenter:mouseleave"
                   (click)="deleteProfile(row)"
-                ></sympl-icon-button>
+                ></sympl-tertiary-button>
               </td>
             </tr>
           </ng-template>
@@ -198,22 +170,22 @@
             </tr>
           </ng-template>
         </p-table>
-      </div>
 
-      <!-- PROVISION (D-12): rendered only once the server actually returns more than one page. -->
-      @if (showPager()) {
-      <div class="ipd-list__pager d-flex">
-        <sympl-paginator
-          [current]="paging().BatchNumber"
-          [pageSize]="pageSize"
-          [total]="paging().TotalCases || 1"
-          [compact]="false"
-          [showTotal]="false"
-          [showSizeChanger]="false"
-          (paginate)="onPageChange($event)"
-        ></sympl-paginator>
+        <!-- Inside the SAME bordered box as the table, not floating below it outside the border — the
+             pager is part of this grid's own layout, matching RPTRK's containment exactly. Numbered page
+             selector plus the "1-10 of N" record range, not the compact page-jumper. -->
+        @if (pageCount() > 0) {
+        <div class="ipd-list__pager">
+          <sympl-paginator
+            [current]="currentPage()"
+            [pageSize]="pageSize()"
+            [total]="resultCount()"
+            [showTotal]="true"
+            (paginate)="onPageChange($event)"
+          ></sympl-paginator>
+        </div>
+        }
       </div>
-      }
     </div>
   </div>
 </div>

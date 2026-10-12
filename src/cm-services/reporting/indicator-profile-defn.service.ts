@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import {
   CoreService as CoreApiService,
+  DictDisplayFields,
   DictFetch,
   DictFilter,
   Dictionary,
@@ -57,6 +58,25 @@ export class IndicatorProfileDefnService {
   /** Emits the OID of a profile that was just saved or deleted (0 = unknown). The landing grid re-runs its search. */
   private readonly profileChanged = new BehaviorSubject<number>(0);
   readonly lastSavedProfileOID$: Observable<number> = this.profileChanged.asObservable();
+
+  /**
+   * The landing row's Name, stashed across the Duplicate navigation so the editor's pill/header can read
+   * "Copy of <source>" — `IndicatorProfileDefnCopy` blanks `Name`/`Code` on its own response, so the editor
+   * has no other way to know the source's name without a second `…Get` that would also re-take its lock.
+   * Take-once: read and cleared together, so a later direct dup-route visit (no landing click in between)
+   * falls back to blank rather than reusing a stale name.
+   */
+  private pendingDuplicateSourceName = '';
+
+  setDuplicateSourceName(name: string): void {
+    this.pendingDuplicateSourceName = `${name ?? ''}`;
+  }
+
+  takeDuplicateSourceName(): string {
+    const name = this.pendingDuplicateSourceName;
+    this.pendingDuplicateSourceName = '';
+    return name;
+  }
 
   /**
    * Legacy's own `frmExpandedDLU` paging numbers for a dictionary picker (`MaxToReturn` 10000, `PageSize` 500),
@@ -117,6 +137,35 @@ export class IndicatorProfileDefnService {
     page: number = 0
   ): Observable<{ items: IndicatorProfileRow[]; paging: Paging; truncated: boolean }> {
     return this.dictionaryService.getBatch(direction, workID, page).pipe(map((response) => this.toPagedProfiles(response)));
+  }
+
+  /**
+   * The whole list in one call — the `RPTRK`/`report-document-definition.component.ts` landing-list pattern
+   * (`fetchReportDocumentSet`): one `DictLookupExecute` with a high `MaxToReturn` and no `PageSize`, so search,
+   * sort and paging all become the component's job over an in-memory array instead of a server round trip per
+   * keystroke/page. `DisplayFields: IndicatorProfiles` (D-32, now real — Cache returns `ProfileTitle`/
+   * `DateLastUpdate` for this display-fields set) is what `toProfileRows` reads `Title`/`LastModified` from;
+   * the plain `DictionaryService.getDictionary` default (`toPagedProfiles`) still gets blank cells, which is why
+   * this is a new method rather than a parameter on the old one.
+   */
+  loadAllProfiles(): Observable<{ items: IndicatorProfileRow[]; truncated: boolean }> {
+    return this.dictionaryService
+      .getDictionary(
+        Dictionary.IndicatorProfiles137,
+        {
+          Filter: DictFilter.IndicatorProfileDefnRuleType,
+          Input: '',
+          DisplayFields: DictDisplayFields.IndicatorProfiles,
+          FunctionCode: MidasFunctions.DINP,
+          ShowDeactivatedTerms: true,
+          MaxToReturn: IndicatorProfileDefnService.MAX_TO_RETURN,
+          UserOID: this.authenticationService.getUser()?.OID ?? 0,
+          EpisodeOID: 0,
+          Fetch: DictFetch.DefaultValue,
+        },
+        true
+      )
+      .pipe(map((response) => this.toProfileRows(response)));
   }
 
   // ---------------------------------------------------------------------------
@@ -278,6 +327,41 @@ export class IndicatorProfileDefnService {
         SelectedBatch: response?.CurrentPage ?? 1,
       },
       // "No silent caps": the lookup stops at MaxToReturn, so a count at the cap means there may be more.
+      truncated: numResults >= IndicatorProfileDefnService.MAX_TO_RETURN,
+    };
+  }
+
+  /**
+   * Same `Results.Dict` parse as `toPagedProfiles`, plus `Title`/`LastModified` — real now that
+   * `DisplayFields: IndicatorProfiles` is requested (`DictLookupExecute`/`ServerMethods.DictLookupExecute`
+   * with `DictNum IndicatorProfiles` returns `OID / DisplayValue / Name / Code / Title / LastModified`, per the
+   * Cache team). Matched by header name, same `.toUpperCase()` convention as the existing `CODE`/`DESCRIPTION`
+   * lookups here, so a header-casing change on the Cache side doesn't silently blank the column again.
+   */
+  private toProfileRows(response: DictLookupResults): { items: IndicatorProfileRow[]; truncated: boolean } {
+    const headers: string[] = response?.ColumnHeaders ?? [];
+    const rows = (response?.Results?.Dict ?? []) as unknown as Record<string, string>[];
+    const nameIndex = headers.findIndex((header) => header?.toUpperCase() === 'DESCRIPTION');
+    const nameHeader = headers[nameIndex >= 0 ? nameIndex : 0];
+    const codeHeader = headers.find((header) => header?.toUpperCase() === 'CODE');
+    const titleHeader = headers.find((header) => header?.toUpperCase() === 'TITLE');
+    const lastModifiedHeader = headers.find((header) => header?.toUpperCase() === 'LASTMODIFIED');
+
+    const items = rows
+      .map(
+        (row): IndicatorProfileRow => ({
+          OID: Number(row?.OID ?? 0) || 0,
+          Code: codeHeader ? String(row?.[codeHeader] ?? '') : '',
+          Name: String(row?.DisplayValue ?? (nameHeader ? row?.[nameHeader] ?? '' : '')).trim(),
+          Title: titleHeader ? String(row?.[titleHeader] ?? '') : '',
+          LastModified: lastModifiedHeader ? String(row?.[lastModifiedHeader] ?? '') : '',
+        })
+      )
+      .filter((item) => item.OID > 0);
+
+    const numResults = response?.NumResults ?? items.length;
+    return {
+      items,
       truncated: numResults >= IndicatorProfileDefnService.MAX_TO_RETURN,
     };
   }

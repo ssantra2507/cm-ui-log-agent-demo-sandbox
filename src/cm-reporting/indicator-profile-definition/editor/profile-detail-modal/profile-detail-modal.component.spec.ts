@@ -239,7 +239,7 @@ describe('ProfileDetailModalComponent', () => {
   // ---------------------------------------------------------------------------
   describe('close', () => {
     it('should clear the result and hide the modal', () => {
-      component.result = { name: 'x', title: '', copyFrom: null };
+      component.result = { name: 'x', code: '', title: '', copyFrom: null };
       component['close']();
       expect(component.result).toBeNull();
       expect(modalRefMock.hide).toHaveBeenCalled();
@@ -266,6 +266,50 @@ describe('ProfileDetailModalComponent', () => {
       component['form'].get('CopyFrom')?.setValue({ OID: 0, Name: '', Code: '' });
       component['onApply']();
       expect(component.result?.copyFrom).toBeNull();
+    });
+
+    // The edited Code is carried back in the result, same as Name/Title.
+    it('should include the edited Code in the result', () => {
+      component.name = 'Existing Profile';
+      component.code = 'PROF-001';
+      component.ngOnInit();
+      component['form'].get('Code')?.setValue('PROF-999');
+      component['onApply']();
+      expect(component.result?.code).toBe('PROF-999');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // codeEditable — corrected 2026-10-12: Code is editable except while inquiry or a Copy From is picked.
+  // ---------------------------------------------------------------------------
+  describe('codeEditable', () => {
+    it('should be editable by default (not inquiry, no Copy From picked)', () => {
+      component.name = 'Existing Profile';
+      component.isInquiry = false;
+      component.ngOnInit();
+      expect(component['codeEditable']()).toBeTrue();
+    });
+
+    it('should be locked while the modal is in inquiry mode', () => {
+      component.name = 'Existing Profile';
+      component.isInquiry = true;
+      component.ngOnInit();
+      expect(component['codeEditable']()).toBeFalse();
+    });
+
+    it('should be locked while a real Copy From term is picked', () => {
+      component.name = 'Existing Profile';
+      component.ngOnInit();
+      component['form'].get('CopyFrom')?.setValue({ OID: 42, Name: 'Source Profile', Code: 'PROF-042' });
+      expect(component['codeEditable']()).toBeFalse();
+    });
+
+    it('should be editable again once Copy From is cleared back to a zero-OID term', () => {
+      component.name = 'Existing Profile';
+      component.ngOnInit();
+      component['form'].get('CopyFrom')?.setValue({ OID: 42, Name: 'Source Profile', Code: 'PROF-042' });
+      component['form'].get('CopyFrom')?.setValue({ OID: 0, Name: '', Code: '' });
+      expect(component['codeEditable']()).toBeTrue();
     });
   });
 });

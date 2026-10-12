@@ -31,7 +31,7 @@
               </div>
               <div class="ipd-inline-header__field">
                 <label for="ipdInlineCode">Code</label>
-                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="true" placeholder="Assigned on save"></cm-text>
+                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()" placeholder="Assigned on save"></cm-text>
               </div>
               <div class="ipd-inline-header__field">
                 <label for="ipdInlineTitle">Profile title</label>
@@ -78,54 +78,62 @@
             </div>
           </div>
           } @else {
-          <cm-form-header [title]="headerTitle()" [showHelp]="false" [wrapTools]="true">
-            <!-- Read-only context strip: Code + Profile title (legacy's right-hand header fields). -->
-            <div titleAfter class="ipd-context d-flex align-items-center">
-              <span class="ipd-context__label">Code</span>
-              <span class="ipd-context__value">{{ headerCode() || 'Assigned on save' }}</span>
-              <span class="ipd-context__divider" aria-hidden="true"></span>
-              <span class="ipd-context__label">Profile title</span>
-              <span class="ipd-context__value">{{ headerProfileTitle() || 'Not set' }}</span>
-            </div>
+          <!--
+            The live prototype cards the confirmed header the same way as the inline (unconfirmed) one above —
+            its own bordered box, separate from the Indicators/Crosstab card below (not the general
+            common-layout-pattern.md convention of a title left outside the white card; this form's prototype
+            diverges from that on purpose, see Divergence table).
+          -->
+          <div class="ipd-header-card">
+            <cm-form-header [title]="headerTitle()" [showHelp]="false" [wrapTools]="true">
+              <!-- Read-only context strip: Code + Profile title (legacy's right-hand header fields). -->
+              <div titleAfter class="ipd-context d-flex align-items-center">
+                <span class="ipd-context__label">Code</span>
+                <span class="ipd-context__value">{{ headerCode() || 'Assigned on save' }}</span>
+                <span class="ipd-context__divider" aria-hidden="true"></span>
+                <span class="ipd-context__label">Profile title</span>
+                <span class="ipd-context__value">{{ headerProfileTitle() || 'Not set' }}</span>
+              </div>
 
-            <sympl-tertiary-button
-              toolsEnd
-              icon="si-pencil"
-              text="Indicator profile detail"
-              class="mirror-sympl-tools-menu"
-              (click)="openProfileDetail()"
-            ></sympl-tertiary-button>
-            <sympl-tertiary-button
-              toolsEnd
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="openHelp()"
-            ></sympl-tertiary-button>
-            @if (showDeleteButton()) {
-            <sympl-tertiary-button
-              toolsEnd
-              icon="si-trash-2"
-              text="Delete"
-              class="mirror-sympl-tools-menu"
-              [hidden]="readOnly()"
-              (click)="deleteProfile()"
-            ></sympl-tertiary-button>
-            }
-            <span toolsEnd class="ipd-settings-tool position-relative">
               <sympl-tertiary-button
-                icon="si-settings"
-                text="Settings"
+                toolsEnd
+                icon="si-pencil"
+                text="Indicator profile detail"
                 class="mirror-sympl-tools-menu"
-                aria-label="Open profile settings"
-                (click)="toggleSettings()"
+                (click)="openProfileDetail()"
               ></sympl-tertiary-button>
-              <!-- D-19: legacy's "Co&mments+" — content exists in Comments / Confidentiality. -->
-              @if (hasSettingsContent()) {
-              <span class="ipd-settings-tool__dot" title="Comments or confidentiality set"></span>
+              <sympl-tertiary-button
+                toolsEnd
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="openHelp()"
+              ></sympl-tertiary-button>
+              @if (showDeleteButton()) {
+              <sympl-tertiary-button
+                toolsEnd
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                [hidden]="readOnly()"
+                (click)="deleteProfile()"
+              ></sympl-tertiary-button>
               }
-            </span>
-          </cm-form-header>
+              <span toolsEnd class="ipd-settings-tool position-relative">
+                <sympl-tertiary-button
+                  icon="si-settings"
+                  text="Settings"
+                  class="mirror-sympl-tools-menu"
+                  aria-label="Open profile settings"
+                  (click)="toggleSettings()"
+                ></sympl-tertiary-button>
+                <!-- D-19: legacy's "Co&mments+" — content exists in Comments / Confidentiality. -->
+                @if (hasSettingsContent()) {
+                <span class="ipd-settings-tool__dot" title="Comments or confidentiality set"></span>
+                }
+              </span>
+            </cm-form-header>
+          </div>
           }
 
           @if (nameInvalid() && submittedInvalid) {
@@ -149,29 +157,74 @@
           <div class="container-fluid no-padding alloybody form-background ipd-editor-card">
             <div class="col-12 form-area px-4 py-3">
               @if (headerConfirmed()) {
+              @if (indicators.length > 0) {
               <cm-indicators-grid
                 [rows]="indicators"
                 [isInquiry]="readOnly()"
                 [submittedInvalid]="submittedInvalid"
                 [selectedIndex]="selectedIndicatorIndex()"
                 [arrayError]="indicatorArrayError()"
-                (addIndicator)="addIndicatorRow()"
+                (addIndicator)="openAddIndicatorsPicker()"
                 (addLabel)="addLabelRow()"
                 (removeRow)="removeIndicatorRow($event)"
                 (rowSelected)="openDisplayProperties($event)"
                 (reordered)="onIndicatorsReordered()"
               ></cm-indicators-grid>
+              } @else {
+              <!--
+                No rows yet: the same placeholder look as the unconfirmed state below, not the grid's own
+                column-header chrome (legacy's `grdIndicators` shows no headers on an empty, pre-add grid
+                either) — but active, since the record is confirmed. The grid itself only mounts once there is
+                at least one row to show.
+              -->
+              <div class="ipd-grid-placeholder ipd-grid-placeholder--active">
+                <div class="d-flex align-items-center pb-1">
+                  <span class="ipd-grid-placeholder__title required">Indicators</span>
+                  <div class="ms-auto d-flex gap-2">
+                    <sympl-tertiary-button
+                      size="sm"
+                      icon="si-tag"
+                      text="Add label"
+                      [disabled]="readOnly()"
+                      (click)="addLabelRow()"
+                    ></sympl-tertiary-button>
+                    <sympl-secondary-button
+                      size="sm"
+                      icon="si-plus"
+                      text="Add indicator"
+                      [disabled]="readOnly()"
+                      (click)="openAddIndicatorsPicker()"
+                    ></sympl-secondary-button>
+                  </div>
+                </div>
+                @if (indicatorArrayError() === 'noIndicators') {
+                <span class="text-invalid d-block pb-1">
+                  A response is required in the indicator field. At least one indicator must be entered.
+                </span>
+                }
+                <div class="ipd-grid-placeholder__empty">
+                  No indicators yet. Use <strong>Add indicator</strong> to select indicators for this profile, or
+                  <strong>Add label</strong> to insert a section heading.
+                </div>
+              </div>
+              }
 
-              <div class="pt-4">
-                <cm-crosstab-grid
-                  [rows]="crosstabs"
-                  [isInquiry]="readOnly()"
-                  [submittedInvalid]="submittedInvalid"
-                  [selectedIndex]="selectedCrosstabIndex()"
-                  (addRow)="addCrosstabRow()"
-                  (removeRow)="removeCrosstabRow($event)"
-                  (rowSelected)="openCrosstabPanel($event)"
-                ></cm-crosstab-grid>
+              <!--
+                D-2: the live prototype never shows Crosstab Variables as an inline grid — it's always this one
+                button (badged with the picked count), opening the picker in the docked sidebar. Same single
+                card as Indicators, divided by the border below, matching the prototype's two-box layout
+                (header card, then one Indicators+Crosstab card) rather than three stacked grid sections.
+              -->
+              <div class="ipd-crosstab-launcher mt-3 pt-3 border-top">
+                <sympl-tertiary-button
+                  size="sm"
+                  icon="si-grid"
+                  text="Crosstab variables"
+                  (click)="openCrosstabVariablesList()"
+                ></sympl-tertiary-button>
+                @if (crosstabs.length > 0) {
+                <span class="ipd-crosstab-launcher__badge">{{ crosstabs.length }}</span>
+                }
               </div>
               } @else {
               <!--
@@ -219,6 +272,24 @@
         (addRestriction)="addRestrictionRow()"
         (removeRestriction)="removeRestrictionRow($event)"
       ></cm-ipd-settings-panel>
+      }
+      @case ('crosstab-list') {
+      <!-- The "Crosstab variables" button's picker — the existing add/remove grid, docked instead of inline. -->
+      <div class="ipd-crosstab-list-panel">
+        <div class="d-flex align-items-center justify-content-between ipd-crosstab-list-panel__header">
+          <span class="ipd-crosstab-list-panel__title">Crosstab variables</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closePanel()"></button>
+        </div>
+        <cm-crosstab-grid
+          [rows]="crosstabs"
+          [isInquiry]="readOnly()"
+          [submittedInvalid]="submittedInvalid"
+          [selectedIndex]="-1"
+          (addRow)="addCrosstabRow()"
+          (removeRow)="removeCrosstabRow($event)"
+          (rowSelected)="openCrosstabPanel($event)"
+        ></cm-crosstab-grid>
+      </div>
       }
       @case ('properties') {
       @if (panelRow()) {

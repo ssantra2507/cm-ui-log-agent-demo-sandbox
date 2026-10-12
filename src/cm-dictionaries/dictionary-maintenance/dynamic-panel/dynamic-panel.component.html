@@ -76,7 +76,7 @@
             [id]="renderField.key"
             [formControl]="control(renderField)"
             [maxlength]="getNumericFieldMaxlength(renderField)"
-            [readonly]="isInquiry || renderField.field?.ReadOnly"
+            [readonly]="isInquiry || renderField.field?.ReadOnly || isNameLookupMinCharsLocked(renderField)"
             [cmclass]="control(renderField)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             type="text"
             inputmode="numeric"
