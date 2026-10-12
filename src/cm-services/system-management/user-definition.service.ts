@@ -392,13 +392,21 @@ export class UserDefinitionService {
     return this.searchUserDefn(DictFilter.UserDefnCheckProduct, search, sortField, sortOrder);
   }
 
-  /** Role Definition List View — {@link searchUserDefn} with the `Roles` filter. */
+  /**
+   * Role Definition List View — {@link searchUserDefn} with the Role-scoped filter.
+   *
+   * AB#1776180 — `DictFilter.UserDefnActiveRoles` is active-only server-side and excludes deactivated
+   * roles even with `ShowDeactivatedTerms: true` set, so a deactivated role vanished from the list
+   * entirely instead of showing with a "Disabled" badge like a deactivated User does.
+   * `DictFilter.UserDefnRole` is the correct Role-scoped filter — already proven the Role equivalent of
+   * `UserDefnCheckProduct` by the duplicate-ID check above (AB#1775149, `:130-133`).
+   */
   searchRoles(
     search: string = '',
     sortField: 'Name' | 'Code' = 'Name',
     sortOrder: 1 | -1 = 1
   ): Observable<{ items: UserDefinitionLookupItem[]; paging: Paging }> {
-    return this.searchUserDefn(DictFilter.UserDefnActiveRoles, search, sortField, sortOrder);
+    return this.searchUserDefn(DictFilter.UserDefnRole, search, sortField, sortOrder);
   }
 
   /**
