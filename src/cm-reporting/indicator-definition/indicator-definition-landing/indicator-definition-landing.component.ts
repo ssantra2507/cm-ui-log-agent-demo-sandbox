@@ -20,14 +20,14 @@ import {
 } from 'src/cm-model/indicator-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { OpenitemsService } from 'src/cm-services/public-api';
+import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
 import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-indicator-modal.component';
 
 /**
  * Indicator Definition (STDF) landing — 15.10a.
  *
  * Only the Create ▾ menu lives here in this slice. The indicator listing (the legacy "Indicator to Edit:"
- * lookup, Delete Ind.) and opening an existing indicator arrive with 15.10b.
+ * lookup) and opening an existing indicator arrive with 15.10b; Delete Ind. is on the editor pill and the modal.
  *
  * Count / Sum / Rate / Days At Risk open an editor pill. Manual Entry opens {@link ManualIndicatorModalComponent}
  * over this pill instead; a modal left open when the pill is switched away from is stored with the pill and
@@ -40,6 +40,8 @@ import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-
   templateUrl: './indicator-definition-landing.component.html',
   imports: [CommonModule, FormHeaderComponent, ManualIndicatorModalComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  // A browser refresh destroys the page without a navigation, so the open modal's draft is flushed here too.
+  host: { '(window:pagehide)': 'persistState()' },
 })
 export class IndicatorDefinitionLandingComponent
   extends OpenComponent<IndicatorDefinitionLandingStorageEntity>
@@ -57,6 +59,9 @@ export class IndicatorDefinitionLandingComponent
   private readonly manualModal = viewChild(ManualIndicatorModalComponent);
   private readonly route = inject(ActivatedRoute);
   private readonly patientService = inject(PatientService);
+  private readonly authenticationService = inject(AuthenticationService);
+  /** Set once the pill is closing: its state is purged and must not be written back. */
+  private closing = false;
 
   /**
    * Per-click nonce for a new editor pill. Static so it survives this component being recreated, and
@@ -110,8 +115,16 @@ export class IndicatorDefinitionLandingComponent
   }
 
   override ngOnDestroy(): void {
-    this.saveDataToSessionStorage();
+    this.persistState();
     super.ngOnDestroy();
+  }
+
+  /** Skipped once the pill is closing and when the user is logging out, as the other settings screens do. */
+  protected persistState(): void {
+    if (this.closing || !this.authenticationService.isUserLoggedIn()) {
+      return;
+    }
+    this.saveDataToSessionStorage();
   }
 
   protected getDataToStore(): IndicatorDefinitionLandingStorageEntity {
@@ -135,7 +148,13 @@ export class IndicatorDefinitionLandingComponent
   protected onManualClosed(): void {
     this.manualOpen.set(false);
     this.manualDraft.set(null);
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     this.saveDataToSessionStorage();
+  }
+
+  /** The pill carries the modal's dirty state, so the footer X and logout prompt for it like any form pill. */
+  protected onManualDirtyChange(dirty: boolean): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, dirty);
   }
 
   private openManual(): void {
@@ -154,10 +173,10 @@ export class IndicatorDefinitionLandingComponent
   }
 
   private closePage(): void {
+    this.closing = true;
     this.manualOpen.set(false);
     this.manualDraft.set(null);
-    this.saveDataToSessionStorage();
-    this.openItemsService.removeItem(this.footerItemIndex);
+    this.purgeSelf();
     void this.router.navigate(['/home']);
   }
 }

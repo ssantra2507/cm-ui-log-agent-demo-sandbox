@@ -131,12 +131,13 @@
           </div>
         </div>
 
-        <!-- Restriction: pick one at a time; each pick becomes a chip -->
+        <!-- Restriction: typeahead picks one; the search icon opens the multi-select lookup. Each pick becomes a chip -->
         <div class="manual-indicator-section pb-3">
           <span class="heading-xsmall d-block mb-2">Restriction</span>
           <label class="pb-1 d-block">Restriction</label>
           <div class="form-icon-wrapper">
             <cm-dictionary
+              #restrictionDict
               [formControl]="restrictionPicker"
               dictionary="IndicatorRestriction"
               [functionCode]="functionCode()"

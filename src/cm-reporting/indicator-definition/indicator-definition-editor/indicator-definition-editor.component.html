@@ -116,8 +116,9 @@
               text="Delete"
               icon="si-trash"
               class="idd-tool--critical"
-              disabled="true"
+              [attr.disabled]="canDelete ? null : true"
               data-testid="indicator-definition-delete"
+              (click)="onDelete()"
             ></sympl-tertiary-button>
             <span class="idd-tool-divider"></span>
             <sympl-tertiary-button

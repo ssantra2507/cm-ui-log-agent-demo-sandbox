@@ -112,6 +112,8 @@ const MSG = {
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
+  /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
+  deleteConfirm: 'Delete this indicator and all of its summary data?',
 };
 
 const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
@@ -559,6 +561,13 @@ export class IndicatorDefinitionEditorComponent
 
     const restored = this.initializePageTracking();
     if (restored) {
+      if (this.settingsOpen() || this.summaryOpen()) {
+        this.showSidebar();
+      }
+      // The pill was switched away from before the code allocation came back: ask again.
+      if (this.isNewRecord && !`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
+        this.allocateAutoCode();
+      }
       return;
     }
 
@@ -1528,7 +1537,7 @@ export class IndicatorDefinitionEditorComponent
       if (!headerOk) {
         this.saveInFlight.set(false);
         this.beforeSave();
-        this.processInvalidSave(this.tabsEnum);
+        this.processInvalidSave(this.tabsEnum, false);
         this.conditionBuilder()?.revealErrors();
         this.focusInvalidField = true;
         return;
@@ -1555,7 +1564,7 @@ export class IndicatorDefinitionEditorComponent
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
       this.submittedInvalid = true;
-      this.processInvalidSave(this.tabsEnum);
+      this.processInvalidSave(this.tabsEnum, false);
       builder?.revealErrors();
       this.revealSettingsIfInvalid();
       this.focusInvalidField = true;
@@ -1784,6 +1793,82 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
+  // Delete Ind.
+  // ---------------------------------------------------------------------------
+
+  /** Only a saved indicator can be deleted; a new one shows Delete disabled (legacy `btnDeleteRule.Enabled`). */
+  protected get canDelete(): boolean {
+    return this.oid > 0 && !this.isInquiryMode && !this.saveInFlight();
+  }
+
+  protected onDelete(): void {
+    // A disabled Alloy button can still raise `click`.
+    if (!this.canDelete) {
+      return;
+    }
+    this.deleteIndicator(false);
+  }
+
+  /**
+   * `SmarTrackDefnDelete` handshake (legacy `btnDeleteRule_Click`, `:2483-2516`): CannotBeProcessed stops,
+   * NeedsConfirmation re-posts on Yes. The server decides which types confirm (a Rate does not), and that a
+   * deleted Sum takes the Rates using it along.
+   */
+  private deleteIndicator(confirmed: boolean): void {
+    this.saveInFlight.set(true);
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorDefnDelete(this.oid, confirmed).subscribe({
+      next: (result: SmarTrackRulesSaveResponse) => {
+        this.spinner?.hide();
+        this.saveInFlight.set(false);
+        if (result?.CannotBeProcessed) {
+          if (result.ConfirmationMessage) {
+            this.showOk('Indicator Definition', result.ConfirmationMessage, MessageIcon.warning);
+          }
+          return;
+        }
+        if (result?.NeedsConfirmation) {
+          this.subSink.sink = this.askYesNo(result.ConfirmationMessage || MSG.deleteConfirm).subscribe((yes) => {
+            if (yes) {
+              this.deleteIndicator(true);
+            }
+          });
+          return;
+        }
+        this.afterDelete(`${result?.ConfirmationMessage ?? ''}`);
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.saveInFlight.set(false);
+        this.toastService.genericToast('Indicator could not be deleted', 'Try again.', 'error');
+      },
+    });
+  }
+
+  /** Legacy closes the form once the indicator is gone, after showing any message the server returned. */
+  private afterDelete(message: string): void {
+    // Scenario 100: the DELETE audit row.
+    this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, { ...this.baseRecord, OID: this.oid });
+    const close = (): void => {
+      this.toastService.genericToast('Indicator deleted', '', 'success');
+      this.theForm.markAsPristine();
+      this.cleanupPage(0);
+      void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+    };
+    if (!message) {
+      close();
+      return;
+    }
+    this.showUserMessage(
+      'Indicator Definition',
+      message,
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      close
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // Cancel and messages
   // ---------------------------------------------------------------------------
 
@@ -1881,6 +1966,11 @@ export class IndicatorDefinitionEditorComponent
       lastTitle: this.lastTitle,
       codeServerError: this.codeServerError,
       titleServerError: this.titleServerError,
+      copied: this.copied(),
+      settingsOpen: this.settingsOpen(),
+      summaryOpen: this.summaryOpen(),
+      settingsApplyTried: this.settingsApplyTried(),
+      settingsDraft: this.settingsOpen() ? this.settingsDraft : null,
     };
   }
 
@@ -1930,6 +2020,13 @@ export class IndicatorDefinitionEditorComponent
       );
       this.headerConfirmed.set(stored.headerConfirmed === true);
       this.headerSubmitted = this.headerConfirmed();
+      this.copied.set(stored.copied === true);
+      // Settings needs a confirmed header (openSettings); the ngOnInit restore branch shows the sidebar.
+      const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
+      this.settingsOpen.set(settingsOpen);
+      this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);
+      this.settingsApplyTried.set(settingsOpen && stored.settingsApplyTried === true);
+      this.settingsDraft = settingsOpen ? (stored.settingsDraft ?? null) : null;
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
     } finally {
