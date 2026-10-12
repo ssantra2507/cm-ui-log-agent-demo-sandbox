@@ -55,6 +55,7 @@
             [value]="searchInput()"
             (symplvalue)="onSearch($event)"
             (search)="onSearchSubmit()"
+            (clear)="clearResults()"
             [attr.data-testid]="testIds.search"
           ></sympl-search-box>
           <i class="si-search si-xs role-definition-list__search-icon" aria-hidden="true"></i>

@@ -90,4 +90,12 @@
   &__check-col ::ng-deep sympl-check-box {
     justify-content: flex-start;
   }
+
+  // AB#1773987 Issue 1: Alloy's own sympl-checkbox.css sets `vertical-align: bottom` on the host, which
+  // the header `<th>` never overrides, so the "All" checkbox sits bottom-aligned in its line box instead
+  // of centered against the plain-text header beside it. The body `<td>` doesn't show this because its
+  // explicit 44px row height masks it; the header has no equivalent, so it needs its own override.
+  thead &__check-col ::ng-deep sympl-check-box {
+    vertical-align: middle;
+  }
 }
