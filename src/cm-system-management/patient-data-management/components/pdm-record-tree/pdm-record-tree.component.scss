@@ -269,7 +269,19 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
  * made from the box's overflow state, not from whether there is content to elide. Reported live: an
  * orange-ish dot appearing at the foot of this grid specifically when Favorites opens.
  */
+/*
+ * AB#1774804. Plain `<table>` auto layout treats a `<td>`'s `width`/`min-width`/`max-width` as a hint,
+ * not a constraint — once the `white-space: nowrap` data columns below need more room than the pane
+ * has, the browser takes the shortfall from whichever column has no content holding it open, which is
+ * exactly `.indicator-col`/`.open-col`. `table-layout: fixed` makes their declared 32px authoritative
+ * instead, so the open-record icon button (`pdm-record-tree.component.html`'s `sympl-icon-button`) never
+ * renders wider than the cell it's in and spills over the grid's border/scrollbar. Patient Explorer's
+ * equivalent grid gets the same guarantee from `[resizableColumns]="true"` (`pt-explorer.component.html`);
+ * this screen doesn't use column resizing, so the narrower CSS-only fix is applied directly.
+ */
 .record-episodes-pane ::ng-deep .record-delete-episodes-grid {
+  table-layout: fixed;
+
   td:not(.indicator-col):not(.open-col),
   th:not(.indicator-col):not(.open-col) {
     white-space: nowrap;

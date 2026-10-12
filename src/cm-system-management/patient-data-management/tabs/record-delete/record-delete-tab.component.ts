@@ -507,8 +507,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     }
 
     const onHide = this.openMessage(CLEAR_CONFIRM_TITLE, CLEAR_CONFIRM_MESSAGE, MessageIcon.warning, [
-      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ]);
 
     const confirmSubscription = onHide?.subscribe(() => {
@@ -1205,8 +1205,8 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   private confirmThenDelete(scope: DeleteScope, message: string): void {
     const onHide = this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.warning, [
-      { text: 'No', value: 'no', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
     ]);
 
     const confirmSubscription = onHide?.subscribe(() => {
