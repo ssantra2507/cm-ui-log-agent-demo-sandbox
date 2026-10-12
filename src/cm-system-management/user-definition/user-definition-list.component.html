@@ -164,7 +164,13 @@
               <td [title]="row.Name" class="text-truncate">
                 <span class="user-definition-list__link">{{ row.Name }}</span>
               </td>
-              <td [title]="row.Code">{{ row.Code }}</td>
+              <td [title]="row.Code">
+                @if (!row.Code || row.Code.trim() === '') {
+                  <sympl-text-badge show-icon="false" text="Disabled" badge-status="info"></sympl-text-badge>
+                } @else {
+                  {{ row.Code }}
+                }
+              </td>
               <td class="user-definition-list__actions-col">
                 <sympl-tertiary-button
                   text="Duplicate"
