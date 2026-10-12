@@ -1339,6 +1339,118 @@ describe('FormDefinitionComponent', () => {
 
       expect(stage).not.toHaveBeenCalled();
     });
+
+    // AB#1767922: the endpoint reads a handful of properties; the full definition was ~861 KB for KPGA.
+    describe('condition-dictionary staging (AB#1767922)', () => {
+      let stage: jasmine.Spy;
+      const fieldRow = (fieldId: number, name: string) =>
+        new FormGroup({
+          FieldID: new FormControl(fieldId),
+          Criteria: new FormControl(name),
+          ResponseValidation: new FormControl({ OID: 7, Name: 'Dictionary', Code: 'D' }),
+          MemberOf: new FormControl({ OID: 0, Name: '' }),
+          DictionaryNumber: new FormControl('None'),
+          MidicDictionary: new FormControl({ OID: 12, Name: 'Colours', Code: 'C' }),
+          Prompt: new FormControl('a long prompt the server never reads'),
+        });
+
+      beforeEach(() => {
+        component.isRDE = false;
+        component.fieldTabService.workId = 55;
+        (component.theForm.get('fieldsTab') as FormArray).push(fieldRow(1, 'COLOUR'));
+        stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(55));
+        spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}) as any);
+      });
+
+      it('should send only the properties BuildConditionDict reads', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        const body = stage.calls.mostRecent().args[0] as FocusCriteriaDefn;
+        expect(body.WorkID).toBe(55);
+        expect('QualifyingCriteria' in body).toBeFalse();
+        expect('Rules' in body).toBeFalse();
+        const row = body.Criteria.find((c) => c.FieldID === 1) as any;
+        expect(row).toEqual({
+          FieldID: 1,
+          Criteria: 'COLOUR',
+          ResponseValidation: { OID: 7, Name: 'Dictionary' },
+          MemberOf: { OID: 0 },
+          DictionaryNumber: 'None',
+          MidicDictionary: { OID: 12 },
+        });
+      });
+
+      it('should not resend an unchanged payload on a later Rules visit', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+        component.tabSelect({ detail: { name: 'Fields' } });
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(1);
+      });
+
+      it('should re-stage once the Fields tab has changed', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+        (component.theForm.get('fieldsTab') as FormArray).push(fieldRow(2, 'SHAPE'));
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(2);
+      });
+
+      it('should re-stage an unchanged payload once the published WorkID was cleared (reload / other pill)', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+        component.rulesTabService.setCondDictWorkId(0);
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(2);
+      });
+
+      it('should not send a second request while the same payload is still in flight', () => {
+        stage.and.returnValue(new Observable<number>(() => undefined));
+        component.tabSelect({ detail: { name: 'Rules' } });
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(1);
+      });
+
+      it('should send the same payload again after a failed staging', fakeAsync(() => {
+        stage.and.returnValue(new Observable<number>((s) => s.error('cache busy')));
+        component['stageCondDict']({ WorkID: 55, Criteria: [] } as FocusCriteriaDefn);
+        // Let the one delayed retry fail too, so the staging is given up on.
+        tick(1500);
+        stage.and.returnValue(of(55));
+        component['stageCondDict']({ WorkID: 55, Criteria: [] } as FocusCriteriaDefn);
+        flush();
+
+        expect(stage).toHaveBeenCalledTimes(2);
+        expect(component.rulesTabService.condDictWorkId()).toBe(55);
+      }));
+
+      it('should stage only once for RDE on entering Rules (no FD/RDE race on the same WorkID)', () => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDR;
+
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(1);
+        expect(stage.calls.mostRecent().args[0].Origin).toBe(FocusDefnCriteriaOrigin.RiskManagement);
+      });
+
+      it('should stage when the Fields tab finishes loading on a pill restored onto Rules', () => {
+        component.activeIndex = 'Rules';
+
+        component.onFieldsLoaded();
+
+        expect(stage).toHaveBeenCalledTimes(1);
+      });
+
+      it('should not stage when the Fields tab finishes loading on any other tab', () => {
+        component.activeIndex = 'Fields';
+
+        component.onFieldsLoaded();
+
+        expect(stage).not.toHaveBeenCalled();
+      });
+    });
   });
 
   // ====== showAddRow ======
@@ -5206,14 +5318,30 @@ describe('FormDefinitionComponent', () => {
       component.functionCode = MidasFunctions.FD;
     });
 
-    it('should publish condDictWorkId when buildUserFormDefnCondDict succeeds', async () => {
-      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
-      spyOn(rulesTabService, 'setCondDictWorkId');
+    // AB#1767922: staging a large definition on load put ~861 KB on the upload and blanked the screen.
+    it('should not stage the condition dictionary on load when Rules is not the active tab', async () => {
+      component.activeIndex = 'Fields';
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
       spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
       spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
 
       await component['loadData'](minResponse());
 
+      expect(stage).not.toHaveBeenCalled();
+      expect(rulesTabService.condDictWorkId()).toBe(0);
+    });
+
+    it('should re-stage on load when a Save & continue lands on the Rules tab', async () => {
+      component.activeIndex = 'Rules';
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
+      spyOn(rulesTabService, 'setCondDictWorkId').and.callThrough();
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+
+      await component['loadData'](minResponse());
+
+      expect(stage).toHaveBeenCalledTimes(1);
+      expect(stage).toHaveBeenCalledWith(jasmine.objectContaining({ WorkID: 42 }));
       expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(99);
     });
 
@@ -5244,6 +5372,8 @@ describe('FormDefinitionComponent', () => {
       spyOn(rulesTabService, 'setCondDictWorkId');
       spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
       spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+      // Staging only runs on load when the load lands on Rules (Save & continue made there).
+      component.activeIndex = 'Rules';
 
       void component['loadData'](minResponse());
       tick(1499);

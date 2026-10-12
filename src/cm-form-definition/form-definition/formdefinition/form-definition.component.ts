@@ -12,7 +12,7 @@ import {
   ViewRef,
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { EMPTY, delay, forkJoin, mergeMap, of, retry, switchMap, take, tap } from 'rxjs';
+import { EMPTY, Subscription, delay, forkJoin, mergeMap, of, retry, switchMap, take, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -283,6 +283,15 @@ export class FormDefinitionComponent
    * defer to this flag; only `onFieldsLoaded` clears it.
    */
   private awaitingFieldsLoad = false;
+  /**
+   * The `BuildUserFormDefnCondDict` body last sent, as JSON (AB#1767922). The endpoint only (re)writes the
+   * session's `FocusDefnConditions.<SessionID>.<WorkID>` dictionary from that body and echoes the WorkID,
+   * so an identical body stages an identical dictionary and is not resent. `loadData` clears it, and its
+   * `clearSupplementalFields` zeroes `condDictWorkId`, so a save or reload always re-stages.
+   */
+  private stagedCondDictKey: string | null = null;
+  /** The staging request in flight, if any — a newer body supersedes it. */
+  private condDictStaging: Subscription | undefined;
   /**
    * True when this mount is a **restore** of a pill that already existed, false on its first mount.
    *
@@ -557,7 +566,7 @@ export class FormDefinitionComponent
   /**
    * Seeds the Rules-tab condition-field picker for a **new** Focus Definition.
    *
-   * An existing definition gets its work-copy handle from the GET, staged in `loadData` via
+   * An existing definition gets its work-copy handle from the GET, staged on entering Rules via
    * `buildUserFormDefnCondDict` and published to `RulesTabService.condDictWorkId`. A new definition
    * skips `loadData` entirely, so that signal stays 0 and the picker's `SessionID.WorkID` lookup never
    * fires. Legacy opens a new definition with `Server.UserFormDefnNew`, which creates the session
@@ -617,10 +626,13 @@ export class FormDefinitionComponent
   /**
    * (Re)stages the Rules-tab condition-field domain from the definition **as it is now** — legacy
    * `CreateConditionObj` → `Server.UserFormDefnBuildCondDict`, which runs on every Criteria→Rules tab
-   * switch. `loadData` stages it once from the GET, but a new definition never goes through `loadData`,
-   * and fields added since (e.g. `Copy fields from`) are missing from a load-time staging. Without this a
-   * new definition's `Field name` picker lacks its type's Database Appvar fields (`ENCOUNTER:…`,
-   * `PROCESS:…`, `PATIENT:…`) until a saved definition happens to have been opened in the same session.
+   * switch. It is staged only here, never on page load (AB#1767922): only the Rules tab's `Field name`
+   * picker reads it, and a load-time staging of a large definition (KPGA, 465 fields) put ~861 KB on the
+   * upload, stalled every request queued behind it and left the screen blank. Staging from the live form
+   * also picks up fields added since the last save (e.g. `Copy fields from`), and without it a new
+   * definition's picker lacks its type's Database Appvar fields (`ENCOUNTER:…`, `PROCESS:…`, `PATIENT:…`).
+   * RDE stages through `rebuildRdeCondDict` instead, which every caller runs alongside this — two
+   * stagings of the same WorkID would race, and the RDE one carries the file-number override.
    * No-op until the work-copy's WorkID is known.
    */
   private stageRulesConditionFields(): void {
@@ -632,18 +644,91 @@ export class FormDefinitionComponent
       ...this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, []),
       WorkID: workId,
     };
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(definition).subscribe(
-      (stagedWorkId) => this.rulesTabService.setCondDictWorkId(stagedWorkId),
-      () => {
-        /* Staging failure keeps the previous condition-field domain; do not block the tab. */
-      }
-    );
+    if (!this.rdeCondDictOrigin()) {
+      this.stageCondDict(definition);
+    }
     this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(definition).subscribe(
       (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
       () => {
         /* No comparison fields degrades to the criteria-only picker. */
       }
     );
+  }
+
+  /**
+   * Stages the `FocusDefnConditions` dictionary and publishes the WorkID it was staged under, unless the
+   * same body is already staged (or on its way) for that WorkID — see {@link stagedCondDictKey}.
+   */
+  private stageCondDict(definition: FocusCriteriaDefn): void {
+    const workId = Number(definition?.WorkID) || 0;
+    if (!workId) {
+      return;
+    }
+    const body = this.condDictBody(definition);
+    const key = JSON.stringify(body);
+    const inFlight = !!this.condDictStaging && !this.condDictStaging.closed;
+    if (key === this.stagedCondDictKey && (inFlight || this.rulesTabService.condDictWorkId() === workId)) {
+      return;
+    }
+    this.condDictStaging?.unsubscribe();
+    this.stagedCondDictKey = key;
+    this.condDictStaging = this.formDefinitionService
+      .buildUserFormDefnCondDict(body)
+      .pipe(retry(POST_SAVE_CACHE_RETRY))
+      .subscribe(
+        (staged) => this.rulesTabService.setCondDictWorkId(staged || workId),
+        () => {
+          // Nothing was staged, so the next Rules visit must try again. A failure keeps the previous
+          // condition-field domain; do not block the tab.
+          this.stagedCondDictKey = null;
+        }
+      );
+    this.subSink.sink = this.condDictStaging;
+  }
+
+  /**
+   * The only parts of a definition `BuildUserFormDefnCondDict` reads (`FocusController.BuildConditionDict`).
+   * Same `FocusCriteriaDefn` contract, but a few KB instead of the whole definition. Absent values are
+   * omitted rather than sent as `undefined`, exactly as they were in the full body.
+   */
+  private condDictBody(definition: FocusCriteriaDefn): FocusCriteriaDefn {
+    const defined = <T extends object>(value: T): T =>
+      Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+    return defined({
+      WorkID: definition?.WorkID,
+      Origin: definition?.Origin,
+      Type: definition?.Type,
+      Name: definition?.Name,
+      StandardFileNumber: definition?.StandardFileNumber,
+      Criteria: (definition?.Criteria ?? []).map((crit) =>
+        defined({
+          FieldID: crit?.FieldID,
+          Criteria: crit?.Criteria,
+          ResponseValidation: crit?.ResponseValidation
+            ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
+            : undefined,
+          MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
+          DictionaryNumber: crit?.DictionaryNumber,
+          MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
+        })
+      ),
+    } as FocusCriteriaDefn);
+  }
+
+  /** The RDE origin `rebuildRdeCondDict` stages under, or `undefined` when this is not an RDE definition. */
+  private rdeCondDictOrigin(): FocusDefnCriteriaOrigin | undefined {
+    return this.isRDE ? this.rdeOriginForCode(this.functionCode) : undefined;
+  }
+
+  /**
+   * Stages the condition dictionary when the Rules tab is already the active one, for the paths that land
+   * there without a `tabSelect` — a pill restored onto Rules, a Save & continue made on Rules.
+   */
+  private stageCondDictIfOnRules(): void {
+    if (this.activeIndex === 'Rules') {
+      this.stageRulesConditionFields();
+      this.rebuildRdeCondDict();
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -1182,19 +1267,11 @@ export class FormDefinitionComponent
     this.type = response.Type;
     this.fieldTabService.formType = this.type;
     this.fieldTabService.workId = response?.WorkID;
-        // here so the picker's `SessionID.WorkID` lookup key always matches the staged dictionary.
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(response).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
-      (workId) => {
-     this.rulesTabService.setCondDictWorkId(workId);
-        // Publish the *staged* WorkID to the shared Rules-tab signal. The field-name picker's
-        // `condDictLookupID` computed reads this so its `SessionID.WorkID` lookup only fires once the
-        // server has actually staged the `FocusDefnConditions` dictionary.
-
-      },
-      () => {
-        /* Staging failure degrades to an empty condition-field picker; do not block loading the definition. */
-      }
-    );
+    // The condition dictionary is NOT staged here (AB#1767922) — that happens on entering the Rules tab
+    // (`stageRulesConditionFields`). A save or reload may hand back a new work-copy, so forget the last
+    // staging; `clearSupplementalFields` below also zeroes `condDictWorkId`. A Save & continue made on
+    // Rules stays on Rules with no `tabSelect`, so it re-stages straight away (after the clear, below).
+    this.stagedCondDictKey = null;
     // The definition's function code (FD / ESD / RDE…) — the Rules-tab condition field lookup passes it as
     // `FunctionCode` so the server returns the type-appropriate `FocusDefnConditions` field list (legacy).
     this.fieldTabService.functionCode = this.functionCode;
@@ -1224,6 +1301,8 @@ export class FormDefinitionComponent
       );
     }
     this.seatRdeRulesState();
+    // Save & continue made on Rules: the picker needs the dictionary again now, not on the next tab switch.
+    this.stageCondDictIfOnRules();
 
     this.rulesTabData = response?.Rules;
     // System-owned definitions are read-only wholesale; the Rules tab needs the flag to lock every rule
@@ -2226,7 +2305,9 @@ export class FormDefinitionComponent
         // loses its `.WorkID` and the server returns an empty list (500).
         this.fieldTabService.workId = storedData?.workId;
         this.fieldTabService.functionCode = this.functionCode;
-        this.rulesTabService.setCondDictWorkId(storedData?.workId);
+        // The condition dictionary is staged on entering Rules, so this pill may never have staged one:
+        // hold the picker until it is (`stageCondDictIfOnRules` / `tabSelect`), never a dangling WorkID.
+        this.rulesTabService.setCondDictWorkId(0);
         this.fieldsTabData = storedData?.Criteria ?? [];
         // Re-seat the Rules tab: this restore path skips `loadData`, so without this the tab's `theModel`
         // (`rulesTabData`) stays undefined and it reopens empty even though the Fields tab repopulates.
@@ -2444,7 +2525,8 @@ export class FormDefinitionComponent
               this.formDefinitionService.formNameRef = storedData?.existingName;
               this.openItemsService.newPageStatus = storedData?.newFormStatus;
               this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
-              this.rulesTabService.setCondDictWorkId(storedData?.workId);
+              // Staged on entering Rules, not restored (see `assignFormValue`).
+              this.rulesTabService.setCondDictWorkId(0);
               this.fieldsTabData = storedData?.Criteria ?? [];
               this.restoreRulesFromStorage(storedData);
               if (this.theData) {
@@ -2488,7 +2570,8 @@ export class FormDefinitionComponent
       // Re-seat the Rules-tab lookup's shared state — this path also skips `loadData` (see `assignFormValue`).
       this.fieldTabService.workId = storedData?.workId;
       this.fieldTabService.functionCode = storedData?.functionCode;
-      this.rulesTabService.setCondDictWorkId(storedData?.workId);
+      // Staged on entering Rules, not restored (see `assignFormValue`).
+      this.rulesTabService.setCondDictWorkId(0);
       this.encounterOID = storedData?.encounterOID;
       this.patientOID = storedData?.patientOID;
       this.episodeOID = storedData?.episodeOID;
@@ -2722,7 +2805,7 @@ export class FormDefinitionComponent
    * change. The WebAPI applies the 11 / 36 / 40 file-number override. FD / ESD are unchanged.
    */
   private rebuildRdeCondDict(): void {
-    const origin = this.isRDE ? this.rdeOriginForCode(this.functionCode) : undefined;
+    const origin = this.rdeCondDictOrigin();
     const workId = Number(this.fieldTabService?.workId) || 0;
     if (!origin || !workId) {
       return;
@@ -2740,12 +2823,7 @@ export class FormDefinitionComponent
       ...(type ? { Type: type } : {}),
       Criteria: this.theForm?.get('fieldsTab')?.getRawValue() ?? [],
     };
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(body).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
-      (staged) => this.rulesTabService.setCondDictWorkId(staged || workId),
-      () => {
-        /* A failed rebuild leaves the previous dictionary in place; do not block the Rules tab. */
-      }
-    );
+    this.stageCondDict(body);
   }
 
   /**
@@ -2939,6 +3017,8 @@ export class FormDefinitionComponent
     if (this.pendingRdePreloadWorkId) {
       this.preloadRequiredDbRows(this.pendingRdePreloadWorkId);
     }
+    // A pill restored onto Rules never passes through `tabSelect`; the fields it stages are on the form now.
+    this.stageCondDictIfOnRules();
     if (!this.awaitingFieldsLoad) {
       return;
     }
