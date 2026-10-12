@@ -39,12 +39,12 @@ import {
   MidasFunctions,
   SmarTrackCompileCrossTab,
 } from 'projects/cm-midas-api';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FormFooterComponent, FormHeaderComponent } from 'src/cm-core/layout/public_api';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -193,7 +193,23 @@ export class IndicatorProfileEditorComponent
   protected readonly headerConfirmed = signal(true);
   /** Copy From picked in the *inline* (unconfirmed) header — applied on Confirm, not on pick. */
   protected readonly copyFromDraft = signal<DictTerm | null>(null);
-  readonly copyFromDictionary = DictionaryEnum.IndicatorProfiles;
+  /**
+   * The *inline* (unconfirmed) header's own `Code` editability. `Code` is editable, not permanently read-only
+   * (`MaintenanceBaseForm.vb:479` — unconditionally made writable once a description exists, for both new and
+   * existing records, as long as the form isn't read-only). The ONE case legacy keeps it locked is a live Copy
+   * From pick (`dicCopyFrom_Validated`, `:1476-1479`, "can edit entire form except Code" while a source is being
+   * copied in) — the inline header's own draft, or the route's `copyFromOID` for a Duplicate launched before
+   * Confirm (this template branch only renders pre-Confirm, so `copyFromOID` reading stale after Confirm is
+   * moot). The confirmed/compact header's own re-edit path is `profile-detail-modal`'s own `codeEditable()`.
+   */
+  protected readonly codeEditable = computed(() => !this.readOnly() && !this.copyFromDraft()?.OID && this.copyFromOID === 0);
+  // `cm-dictionary`'s own `[dictionary]` input is the DictionaryEnum KEY name (CommonDictionaryComponent does
+  // `dictionaryList[this.dictionary]`, i.e. `DictionaryEnum['IndicatorProfiles']`, to resolve the actual
+  // `IndicatorProfiles_137` string the server needs) — passing `DictionaryEnum.IndicatorProfiles` itself hands
+  // it that resolved VALUE as the key, which has no match and 500s. The literal key is what every other
+  // dictionary field in this file (`indicators-grid`'s `dictionary = 'SmarTrackRules'`,
+  // `profile-detail-modal`'s `dictionary = 'IndicatorProfiles'`) already uses.
+  readonly copyFromDictionary = 'IndicatorProfiles';
   readonly copyFromFilter = DictFilter.IndicatorProfileDefnRuleType;
   protected readonly lockMessage = signal('');
   protected readonly saveInFlight = signal(false);
@@ -519,6 +535,18 @@ export class IndicatorProfileEditorComponent
 
     this.subSink.sink = this.theForm.valueChanges.subscribe(() => this.formTick.update((n) => n + 1));
 
+    // `txtCode_Validated` (`MaintenanceBaseForm.vb:542-554`): editing Code away from the auto-assigned value
+    // frees that reservation server-side. Legacy's own comment calls repeated cancels harmless ("does not
+    // decrement the value... multiple unassigns will therefore just do this several times"), so a plain
+    // `valueChanges` (vs. legacy's blur/Validated timing) is a safe, simpler equivalent.
+    this.subSink.sink = this.theForm.get('Code')?.valueChanges.subscribe((value) => {
+      if (this.reservedCode && `${value ?? ''}` !== this.reservedCode) {
+        const stale = this.reservedCode;
+        this.reservedCode = '';
+        this.profileService.cancelReservedCode(stale).subscribe({ error: () => undefined });
+      }
+    });
+
     // The crosstab panel's own X / close goes through the shared status — follow a true -> false transition
     // only (a subscription replays the current value, which must not close a panel a pill restore reopened).
     this.subSink.sink = this.sidebarCommentService.getCrossTabSidebarStatus().subscribe((status) => {
@@ -662,7 +690,7 @@ export class IndicatorProfileEditorComponent
         }
 
         const blank: IndicatorProfiles = profile ?? { OID: 0, LockID: this.lockId, LockMessage: '' };
-        const record = copy ? this.applyCopyFrom(blank, copy) : { ...blank };
+        const record = copy ? this.applyCopyFrom(blank, copy, this.profileService.takeDuplicateSourceName()) : { ...blank };
         if (this.isNewRecord) {
           record.Code = this.reservedCode;
         }
@@ -731,14 +759,20 @@ export class IndicatorProfileEditorComponent
    * mismeasured 100 (`D-13`'s same pattern: the prototype's own lengths are not authoritative). Still editable
    * before Confirm, so the user can overwrite it. `DateLastUpdate`/`UpdateBy` are server-set on save and never
    * sent (legacy sends them empty).
+   *
+   * `sourceName` is the source's name from BEFORE the copy — `…Copy`'s own response has already blanked
+   * `source.Name` by the time it gets here, so a caller that only has the (blanked) copy response must pass
+   * the name in separately (`loadProfile`'s route-based Duplicate reads it off
+   * `IndicatorProfileDefnService.takeDuplicateSourceName`; `runCopyFrom`'s inline Copy From field already has
+   * the un-blanked `DictTerm.Name` to pass).
    */
-  private applyCopyFrom(blank: IndicatorProfiles, source: IndicatorProfiles): IndicatorProfiles {
+  private applyCopyFrom(blank: IndicatorProfiles, source: IndicatorProfiles, sourceName: string = ''): IndicatorProfiles {
     return {
       ...source,
       OID: blank.OID ?? 0,
       LockID: blank.LockID ?? 0,
       LockMessage: blank.LockMessage ?? '',
-      Name: `Copy of ${source.Name ?? ''}`.trim().slice(0, 80),
+      Name: `Copy of ${sourceName || source.Name || ''}`.trim().slice(0, 80),
       Code: '',
       DateLastUpdate: undefined,
       UpdateBy: undefined,
@@ -766,6 +800,48 @@ export class IndicatorProfileEditorComponent
     }
     this.indicators.push(this.buildIndicatorRow({ Indicator: emptyTerm() }));
     this.indicators.markAsDirty();
+  }
+
+  /**
+   * "Add indicator" (legacy `grdIndicators.AllowMultipleSelectInLookup = True`, `:425`) — the grid's own Add
+   * opens the dictionary picker in multi-select mode, not a blank row with an inline per-row lookup; one row is
+   * pushed per term picked. `ignoreList` keeps an already-added indicator out of the picker's results.
+   */
+  protected openAddIndicatorsPicker(): void {
+    if (this.readOnly()) {
+      return;
+    }
+    const ignoreList = this.indicators.controls
+      .filter((row) => row.get('__isLabel')?.value !== true)
+      .map((row) => Number(row.get('Indicator')?.value?.OID ?? 0))
+      .filter((oid) => oid > 0);
+    const ref = this.modalService.show(
+      DictLookupComponent,
+      Utilities.getModalOptions<DictLookupComponent>(
+        {
+          // `DictLookupComponent.dictionary` (the modal) is the `Dictionary` string-literal type itself
+          // (`'SmarTrackRules_136'`) — a different contract than `cm-dictionary`'s own `[dictionary]` input
+          // (a `DictionaryEnum` KEY name, resolved internally), which is what `indicators-grid`'s inline
+          // per-row picker and this form's own Copy From field use instead.
+          dictionary: 'SmarTrackRules_136' as Dictionary,
+          filter: DictFilter.IndicatorProfileDefnRuleType,
+          selectionMode: 'multiple',
+          lookuptitle: 'Indicators',
+          fieldLabelText: 'Add indicators',
+          functionCode: this.functionCode,
+          ignoreList,
+        },
+        'dictionary-lookup-modal'
+      )
+    );
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
+      if (picked.length) {
+        picked.forEach((term) => this.indicators.push(this.buildIndicatorRow({ Indicator: term })));
+        this.indicators.markAsDirty();
+      }
+    });
   }
 
   /** "Insert Label" (legacy context menu, :1250-1266): a row with no term, only display text. */
@@ -1035,6 +1111,21 @@ export class IndicatorProfileEditorComponent
     this.openPanel.set('properties');
   }
 
+  /**
+   * The main content's "Crosstab variables" button (D-2) — the live prototype's checklist, built here from the
+   * existing add/remove grid rather than rebuilt. Toggled, like Settings; closing it from a row's "Select
+   * values" (`openCrosstabPanel`) exits to the main content, not back to this list — same single-level depth
+   * the panel already had before this list existed.
+   */
+  protected openCrosstabVariablesList(): void {
+    if (this.openPanel() === 'crosstab-list') {
+      this.closePanel();
+      return;
+    }
+    this.panelRow.set(null);
+    this.openPanel.set('crosstab-list');
+  }
+
   protected closePanel(): void {
     this.openPanel.set(null);
     this.panelRow.set(null);
@@ -1103,6 +1194,8 @@ export class IndicatorProfileEditorComponent
       this.openDisplayProperties(pending.index);
     } else if (pending.panel === 'crosstab' && pending.index >= 0 && pending.index < this.crosstabs.length) {
       this.openCrosstabPanel(pending.index);
+    } else if (pending.panel === 'crosstab-list') {
+      this.openCrosstabVariablesList();
     }
   }
 
@@ -1177,6 +1270,12 @@ export class IndicatorProfileEditorComponent
       this.theForm.get('ProfileTitle')?.setValue(result.title);
       this.theForm.get('ProfileTitle')?.markAsDirty();
     }
+    // The modal's own Code edit — `theForm.get('Code')`'s own valueChanges subscription (ngOnInit) frees any
+    // stale reservation this triggers, same as an inline-header edit.
+    if (result.code !== this.theForm.get('Code')?.value) {
+      this.theForm.get('Code')?.setValue(result.code);
+      this.theForm.get('Code')?.markAsDirty();
+    }
     if (result.copyFrom?.OID) {
       this.confirmCopyFrom(result.copyFrom);
     }
@@ -1213,7 +1312,7 @@ export class IndicatorProfileEditorComponent
         const name = `${this.theForm.get('Name')?.value ?? ''}`;
         const code = `${this.theForm.get('Code')?.value ?? ''}`;
         const merged: IndicatorProfiles = {
-          ...this.applyCopyFrom({ OID: this.profileOID, LockID: this.lockId, LockMessage: '' }, copy),
+          ...this.applyCopyFrom({ OID: this.profileOID, LockID: this.lockId, LockMessage: '' }, copy, source.Name),
           Name: name,
           Code: code,
         };

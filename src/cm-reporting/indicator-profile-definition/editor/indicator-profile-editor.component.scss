@@ -83,8 +83,12 @@
   border-radius: 4px;
   background-color: var(--alloy-alias-color-background-light, #ffffff);
 
+  // module-form.scss's shared `.form-area` adds its own border; `.ipd-editor-card` above already supplies
+  // the card's one border, so the inner one is dropped here (component-level override, not a common change —
+  // same pattern as critical-care/support-monitors-tab and blood-bank/general-tab).
   .form-area {
     overflow: visible;
+    border: none;
   }
 
 }
@@ -93,6 +97,13 @@
 .ipd-grid-placeholder {
   opacity: 0.5;
   pointer-events: none;
+
+  /* The confirmed-but-empty state (indicators.length === 0) reuses this same placeholder look, but it's a
+   * real, usable record — Add label/Add indicator are enabled, not just visually un-greyed. */
+  &--active {
+    opacity: 1;
+    pointer-events: auto;
+  }
 
   &__title {
     @include typography-content('headingxs', --alloy-alias-color-text-strong);
@@ -151,6 +162,25 @@
   }
 }
 
+/* The confirmed header's own card — same box as `.ipd-inline-header` above, so Confirm swaps the fields inside
+ * an unchanged box rather than the box itself appearing/disappearing. */
+.ipd-header-card {
+  display: block;
+  margin-bottom: 1rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-light, #ffffff);
+
+  // cm-form-header's own internal markup (not ours to template) applies `.form-top-bar`
+  // (module-form.scss) whenever `useTopBarHeight` is true (its default) — a tinted band that reads as a
+  // second surface inside this card's own white background. Pierced and scoped to just this card
+  // (component-level override, not a change to the shared cm-form-header/module-form.scss).
+  :host ::ng-deep & .form-top-bar {
+    background: transparent;
+  }
+}
+
 .ipd-context {
   gap: 0.5rem;
   margin-left: 1.5rem;
@@ -185,6 +215,40 @@
 
 .ipd-editor__footer {
   flex: 0 0 auto;
+}
+
+/* The main content's "Crosstab variables" launcher (D-2) — badge count, no inline grid (see the editor template). */
+.ipd-crosstab-launcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ipd-crosstab-launcher__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--alloy-alias-color-graphic-brand, #0c6e9c);
+  color: var(--alloy-alias-color-text-on-brand, #ffffff);
+  @include typography-content('bodysm', --alloy-alias-color-text-on-brand);
+  line-height: 1.25rem;
+}
+
+/* The docked "Crosstab variables" picker — the existing add/remove grid, reused in the sidebar instead of inline. */
+.ipd-crosstab-list-panel {
+  padding: 1rem 1.5rem;
+
+  &__header {
+    margin-bottom: 1rem;
+  }
+
+  &__title {
+    @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  }
 }
 
 /*

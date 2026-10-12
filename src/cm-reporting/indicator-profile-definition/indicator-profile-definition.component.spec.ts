@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { TypeaheadMatch } from 'ngx-bootstrap/typeahead';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
@@ -13,19 +12,11 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
 import { IndicatorProfileRow } from 'src/cm-model/indicator-profile-definition';
-import { Paging } from 'src/cm-model/public-api';
 import { IndicatorProfileDefinitionComponent } from './indicator-profile-definition.component';
 
 describe('IndicatorProfileDefinitionComponent', () => {
   let component: IndicatorProfileDefinitionComponent;
   let fixture: ComponentFixture<IndicatorProfileDefinitionComponent>;
-
-  const emptyPaging: Paging = { WorkID: 0, BatchNumber: 1, TotalBatches: 0, TotalCases: 0, SelectedBatch: 1 };
-  const samplePage = (items: IndicatorProfileRow[] = [], paging: Paging = emptyPaging, truncated = false) => ({
-    items,
-    paging,
-    truncated,
-  });
 
   let pillCloseEvent: Subject<{ id: number; closeDirtyForm?: boolean }>;
   let lastSavedProfileOID$: BehaviorSubject<number>;
@@ -67,16 +58,13 @@ describe('IndicatorProfileDefinitionComponent', () => {
     // The real `<ngx-spinner>` in the template calls this itself on ngOnInit — its instance is created as part
     // of initial view creation, independent of fixture.detectChanges(), so this must be mocked even though no
     // test here interacts with the spinner's own subscription.
-    // ngx-spinner's own NgxSpinnerComponent.initObservable() reads `spinner.show` directly off whatever this
-    // emits (Object.assign(this.spinner, spinner); if (spinner.show) {...}) — a null emission throws
-    // "Cannot read properties of null (reading 'show')" during the component's own lifecycle, not a null-safe read.
     getSpinner: jasmine.createSpy('getSpinner').and.returnValue(of({ show: false })),
   };
   const toastServiceMock = { genericToast: jasmine.createSpy('genericToast') };
 
   const profileServiceMock = {
-    searchProfiles: jasmine.createSpy('searchProfiles').and.returnValue(of(samplePage())),
-    pageProfiles: jasmine.createSpy('pageProfiles').and.returnValue(of(samplePage())),
+    loadAllProfiles: jasmine.createSpy('loadAllProfiles').and.returnValue(of({ items: [], truncated: false })),
+    setDuplicateSourceName: jasmine.createSpy('setDuplicateSourceName'),
     get: jasmine.createSpy('get').and.returnValue(of(null)),
     delete: jasmine.createSpy('delete').and.returnValue(of(true)),
     releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
@@ -114,8 +102,8 @@ describe('IndicatorProfileDefinitionComponent', () => {
       spinnerServiceMock.show,
       spinnerServiceMock.hide,
       toastServiceMock.genericToast,
-      profileServiceMock.searchProfiles,
-      profileServiceMock.pageProfiles,
+      profileServiceMock.loadAllProfiles,
+      profileServiceMock.setDuplicateSourceName,
       profileServiceMock.get,
       profileServiceMock.delete,
       profileServiceMock.releaseLock,
@@ -129,8 +117,7 @@ describe('IndicatorProfileDefinitionComponent', () => {
     openItemsServiceMock.accessArray = [];
     modalServiceMock.show.and.returnValue({ content: {} });
     routeMock.snapshot.paramMap.get.and.returnValue(null);
-    profileServiceMock.searchProfiles.and.returnValue(of(samplePage()));
-    profileServiceMock.pageProfiles.and.returnValue(of(samplePage()));
+    profileServiceMock.loadAllProfiles.and.returnValue(of({ items: [], truncated: false }));
     profileServiceMock.get.and.returnValue(of(null));
     profileServiceMock.delete.and.returnValue(of(true));
     profileServiceMock.releaseLock.and.returnValue(of(true));
@@ -182,21 +169,19 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['functionCode']).toBe(MidasFunctions.DINP);
     });
 
-    // Fresh pill (not restored from storage) — runs the initial search unconditionally (instruction #5b).
-    it('should run the initial search on a fresh pill', () => {
+    // Fresh pill (not restored from storage) — runs the initial load unconditionally (instruction #5b).
+    it('should run the initial load on a fresh pill', () => {
       openItemsServiceMock.getItemIndexByProp.and.returnValue(-1); // forces a brand-new pill, not a restore
       component.ngOnInit();
-      expect(profileServiceMock.searchProfiles).toHaveBeenCalled();
+      expect(profileServiceMock.loadAllProfiles).toHaveBeenCalled();
     });
 
-    // A restored pill (an existing pill matched by route/componentKey) rehydrates search/sort from storage
-    // before running the search, so the restored page reflects what the user left behind.
-    it('should restore search/sortField/sortOrder from storage on a restored pill', () => {
+    // A restored pill (an existing pill matched by route/componentKey) rehydrates search/sort from storage.
+    it('should restore searchInput/sortField/sortOrder from storage on a restored pill', () => {
       openItemsServiceMock.getItemIndexByProp.and.returnValue(1); // an existing pill is found -> fromStorage=true
       spyOn(component, 'getStoredData').and.returnValue({ search: 'cardia', sortField: 'Code', sortOrder: -1 } as never);
       component.ngOnInit();
       expect(component['searchInput']()).toBe('cardia');
-      expect(component['search']()).toBe('cardia');
       expect(component['sortField']()).toBe('Code');
       expect(component['sortOrder']()).toBe(-1);
     });
@@ -206,7 +191,7 @@ describe('IndicatorProfileDefinitionComponent', () => {
       openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
       spyOn(component, 'getStoredData').and.returnValue(null as never);
       component.ngOnInit();
-      expect(component['search']()).toBe('');
+      expect(component['searchInput']()).toBe('');
       expect(component['sortField']()).toBe('Name');
     });
 
@@ -227,21 +212,46 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(openItemsServiceMock.removeItem).not.toHaveBeenCalledWith(1);
     });
 
-    // An editor save/delete notifies via lastSavedProfileOID$ — the landing list re-runs its search.
-    // skip(1) drops the BehaviorSubject's replay of its initial 0, which the ngOnInit search already reflects.
-    it('should re-run the search when another pill reports a saved/deleted profile', () => {
+    // An editor save/delete notifies via lastSavedProfileOID$ — the landing list re-loads.
+    // skip(1) drops the BehaviorSubject's replay of its initial 0, which the ngOnInit load already reflects.
+    it('should re-load the list when another pill reports a saved/deleted profile', () => {
       component.ngOnInit();
-      profileServiceMock.searchProfiles.calls.reset();
+      profileServiceMock.loadAllProfiles.calls.reset();
       lastSavedProfileOID$.next(55);
-      expect(profileServiceMock.searchProfiles).toHaveBeenCalled();
+      expect(profileServiceMock.loadAllProfiles).toHaveBeenCalled();
     });
 
     // A notification of OID 0 (unknown) must not trigger a reload.
-    it('should not re-run the search when the saved OID is 0', () => {
+    it('should not re-load the list when the saved OID is 0', () => {
       component.ngOnInit();
-      profileServiceMock.searchProfiles.calls.reset();
+      profileServiceMock.loadAllProfiles.calls.reset();
       lastSavedProfileOID$.next(0);
-      expect(profileServiceMock.searchProfiles).not.toHaveBeenCalled();
+      expect(profileServiceMock.loadAllProfiles).not.toHaveBeenCalled();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // loadList (via ngOnInit)
+  // ---------------------------------------------------------------------------
+  describe('loadList', () => {
+    it('should populate profiles and truncated on a successful load', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items: [sampleRow], truncated: true }));
+      component.ngOnInit();
+      expect(component['profiles']()).toEqual([sampleRow]);
+      expect(component['truncated']()).toBeTrue();
+    });
+
+    // "No profiles" and "the list could not be read" are different facts — a failed load announces itself.
+    it('should set loadFailed, clear profiles, and toast an error when the load fails', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(throwError(() => new Error('fail')));
+      component.ngOnInit();
+      expect(component['loadFailed']()).toBeTrue();
+      expect(component['profiles']()).toEqual([]);
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Profiles could not be loaded',
+        'Try again, or contact support.',
+        'error'
+      );
     });
   });
 
@@ -249,8 +259,8 @@ describe('IndicatorProfileDefinitionComponent', () => {
   // getDataToStore / pill restore
   // ---------------------------------------------------------------------------
   describe('getDataToStore', () => {
-    it('should report the committed search, sortField, and sortOrder', () => {
-      component['search'].set('cardia');
+    it('should report searchInput, sortField, and sortOrder', () => {
+      component['searchInput'].set('cardia');
       component['sortField'].set('Code');
       component['sortOrder'].set(-1);
       expect(component['getDataToStore']()).toEqual({ search: 'cardia', sortField: 'Code', sortOrder: -1 });
@@ -258,102 +268,52 @@ describe('IndicatorProfileDefinitionComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Search bar: profileTypeahead / onProfileTypeaheadSelect / openProfileLookup / onSearchSubmit / clearResults
+  // Search bar: onSearchChange / onSearchSubmit / clearResults — all client-side, in-memory now (RPTRK pattern)
   // ---------------------------------------------------------------------------
-  describe('profileTypeahead', () => {
-    // Empty typed text short-circuits to no suggestions, without calling the server.
-    it('should emit an empty array without calling the server when searchInput is empty', (done) => {
-      component['searchInput'].set('');
-      component['profileTypeahead'].subscribe((rows) => {
-        expect(rows).toEqual([]);
-        expect(profileServiceMock.searchProfiles).not.toHaveBeenCalled();
-        done();
-      });
+  describe('onSearchChange', () => {
+    // `sympl-search-box` emits a plain string.
+    it('should accept a plain string and reset to page 1', () => {
+      component['currentPage'].set(3);
+      component['onSearchChange']('anchana');
+      expect(component['searchInput']()).toBe('anchana');
+      expect(component['currentPage']()).toBe(1);
     });
 
-    // Non-empty typed text runs the server-side search and emits its items.
-    it('should emit the server search results when searchInput has text', (done) => {
-      profileServiceMock.searchProfiles.and.returnValue(of(samplePage([sampleRow])));
-      component['searchInput'].set('risk');
-      component['profileTypeahead'].subscribe((rows) => {
-        expect(rows).toEqual([sampleRow]);
-        done();
-      });
+    // `sympl-search-box` emits `symplvalue` as a `CustomEvent` with the text in `detail`.
+    it('should accept a CustomEvent with a string detail', () => {
+      component['onSearchChange']({ detail: 'risk' } as unknown as CustomEvent);
+      expect(component['searchInput']()).toBe('risk');
     });
 
-    // A failed search resolves to an empty suggestion list rather than erroring the typeahead.
-    it('should emit an empty array when the server search errors', (done) => {
-      profileServiceMock.searchProfiles.and.returnValue(throwError(() => new Error('fail')));
-      component['searchInput'].set('risk');
-      component['profileTypeahead'].subscribe((rows) => {
-        expect(rows).toEqual([]);
-        done();
-      });
-    });
-  });
-
-  describe('onProfileTypeaheadSelect', () => {
-    // Picking a suggestion with a real OID jumps straight to that profile.
-    it('should navigate to the picked profile', () => {
-      component.ngOnInit();
-      component['onProfileTypeaheadSelect']({ item: sampleRow } as unknown as TypeaheadMatch);
-      expect(routerMock.navigate).toHaveBeenCalledWith([`/reporting/indicator-profile-definition/DINP/10`]);
-    });
-
-    // A match with no OID (defensive — should not occur from real data) must not navigate.
-    it('should not navigate when the matched item has no OID', () => {
-      component.ngOnInit();
-      routerMock.navigate.calls.reset();
-      component['onProfileTypeaheadSelect']({ item: { OID: 0 } } as unknown as TypeaheadMatch);
-      expect(routerMock.navigate).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('openProfileLookup', () => {
-    // Picking exactly one result from the full lookup dialog jumps straight to that profile.
-    it('should navigate to the single selected profile when the lookup dialog closes with one pick', () => {
-      component.ngOnInit();
-      modalServiceMock.show.and.returnValue({ content: { selectedData: [sampleRow] } });
-      component['openProfileLookup']();
-      modalServiceMock.onHide.next();
-      expect(routerMock.navigate).toHaveBeenCalledWith([`/reporting/indicator-profile-definition/DINP/10`]);
-    });
-
-    // Closing the dialog with no selection must not navigate.
-    it('should not navigate when the lookup dialog closes with no selection', () => {
-      component.ngOnInit();
-      routerMock.navigate.calls.reset();
-      modalServiceMock.show.and.returnValue({ content: { selectedData: [] } });
-      component['openProfileLookup']();
-      modalServiceMock.onHide.next();
-      expect(routerMock.navigate).not.toHaveBeenCalled();
+    // Defensively reachable with a native input Event too.
+    it('should accept a native Event, reading target.value', () => {
+      const target = { value: 'defensive' } as HTMLInputElement;
+      component['onSearchChange']({ target } as unknown as Event);
+      expect(component['searchInput']()).toBe('defensive');
     });
   });
 
   describe('onSearchSubmit', () => {
-    // Enter commits the typed text as the server-side search and re-runs it at page 1.
-    it('should commit searchInput as the search and run a fresh search', () => {
+    // The grid already filters live off searchInput() — Enter/the search-trigger only persists state.
+    it('should not call the server — it only persists state', () => {
       component['searchInput'].set('cardia');
       component['onSearchSubmit']();
-      expect(component['search']()).toBe('cardia');
-      expect(profileServiceMock.searchProfiles).toHaveBeenCalledWith('cardia', 'Name', 1);
+      expect(profileServiceMock.loadAllProfiles).not.toHaveBeenCalled();
     });
   });
 
   describe('clearResults', () => {
-    it('should clear both searchInput and search, then re-run the search', () => {
+    it('should clear searchInput and reset to page 1', () => {
       component['searchInput'].set('cardia');
-      component['search'].set('cardia');
-      profileServiceMock.searchProfiles.calls.reset();
+      component['currentPage'].set(3);
       component['clearResults']();
       expect(component['searchInput']()).toBe('');
-      expect(component['search']()).toBe('');
-      expect(profileServiceMock.searchProfiles).toHaveBeenCalledWith('', 'Name', 1);
+      expect(component['currentPage']()).toBe(1);
     });
   });
 
   // ---------------------------------------------------------------------------
-  // onSort
+  // onSort — client-side now, no server round trip
   // ---------------------------------------------------------------------------
   describe('onSort', () => {
     // Clicking the already-sorted column reverses direction.
@@ -364,13 +324,15 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['sortOrder']()).toBe(-1);
     });
 
-    // Clicking a different column switches to it, ascending.
-    it('should switch to a new field ascending when sorting a different column', () => {
+    // Clicking a different column switches to it, ascending, and resets to page 1.
+    it('should switch to a new field ascending and reset to page 1 when sorting a different column', () => {
       component['sortField'].set('Name');
       component['sortOrder'].set(-1);
+      component['currentPage'].set(3);
       component['onSort']('Code');
       expect(component['sortField']()).toBe('Code');
       expect(component['sortOrder']()).toBe(1);
+      expect(component['currentPage']()).toBe(1);
     });
   });
 
@@ -397,9 +359,17 @@ describe('IndicatorProfileDefinitionComponent', () => {
   });
 
   describe('duplicateProfile', () => {
+    // The pill/header "Copy of <source>" label depends on this — `…Copy`'s own response blanks Name/Code,
+    // so the landing row is the only place left with the source's real name.
+    it('should stash the source row\'s Name for the editor to read', () => {
+      component.ngOnInit();
+      component['duplicateProfile'](sampleRow);
+      expect(profileServiceMock.setDuplicateSourceName).toHaveBeenCalledWith(sampleRow.Name);
+    });
+
     it('should navigate with a "dup-<source>-<nonce>" path segment naming the source profile', () => {
       component.ngOnInit();
-      component['duplicateProfile'](77);
+      component['duplicateProfile']({ ...sampleRow, OID: 77 });
       const args = routerMock.navigate.calls.mostRecent().args[0] as string[];
       expect(args[2]).toMatch(/^dup-77-\d+$/);
     });
@@ -467,52 +437,84 @@ describe('IndicatorProfileDefinitionComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // onPageChange
+  // onPageChange — client-side pagination (RPTRK's own grid, no server round trip)
   // ---------------------------------------------------------------------------
   describe('onPageChange', () => {
-    // Clicking the already-current page is a no-op.
-    it('should do nothing when the requested page matches the current page', () => {
-      component['paging'].set({ ...emptyPaging, BatchNumber: 1 });
-      component['onPageChange']({ detail: { page: 1 } } as unknown as CustomEvent);
-      expect(profileServiceMock.pageProfiles).not.toHaveBeenCalled();
+    it('should set currentPage from the paginate event', () => {
+      component['onPageChange']({ detail: { page: 3 } } as unknown as CustomEvent);
+      expect(component['currentPage']()).toBe(3);
     });
 
-    // A different page fetches via the existing getBatch wrapper.
-    it('should fetch the requested page when it differs from the current page', () => {
-      component['paging'].set({ ...emptyPaging, BatchNumber: 1, WorkID: 42 });
-      component['onPageChange']({ detail: { page: 2 } } as unknown as CustomEvent);
-      expect(profileServiceMock.pageProfiles).toHaveBeenCalledWith('page', 42, 2);
-    });
-
-    // No detail.page at all defaults to page 1 — which, if already on page 1, is a no-op.
-    it('should default the requested page to 1 when no page is given in the event', () => {
-      component['paging'].set({ ...emptyPaging, BatchNumber: 2 });
+    // No detail.page at all defaults to page 1.
+    it('should default to page 1 when no page is given in the event', () => {
+      component['currentPage'].set(2);
       component['onPageChange']({ detail: {} } as unknown as CustomEvent);
-      expect(profileServiceMock.pageProfiles).toHaveBeenCalledWith('page', 0, 1);
-    });
-
-    // A failed page fetch toasts an error without crashing.
-    it('should toast an error when the page fetch fails', () => {
-      profileServiceMock.pageProfiles.and.returnValue(throwError(() => new Error('fail')));
-      component['paging'].set({ ...emptyPaging, BatchNumber: 1 });
-      component['onPageChange']({ detail: { page: 2 } } as unknown as CustomEvent);
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
-        'Profiles could not be loaded',
-        'Try again, or contact support.',
-        'error'
-      );
+      expect(component['currentPage']()).toBe(1);
     });
   });
 
   // ---------------------------------------------------------------------------
-  // Computed signals
+  // Computed signals — filteredRows / rows / resultCount / pageCount / pagedRows / lastModifiedSortable
   // ---------------------------------------------------------------------------
   describe('computed signals', () => {
-    it('showPager should be false with one page and true with more than one', () => {
-      component['paging'].set({ ...emptyPaging, TotalBatches: 1 });
-      expect(component['showPager']()).toBeFalse();
-      component['paging'].set({ ...emptyPaging, TotalBatches: 2 });
-      expect(component['showPager']()).toBeTrue();
+    const rowA: IndicatorProfileRow = { OID: 1, Code: 'C1', Name: 'Alpha', Title: '', LastModified: '' };
+    const rowB: IndicatorProfileRow = { OID: 2, Code: 'C2', Name: 'Beta', Title: '', LastModified: '' };
+    const rowC: IndicatorProfileRow = { OID: 3, Code: 'C3', Name: 'Gamma Alpha', Title: '', LastModified: '' };
+
+    beforeEach(() => {
+      component['profiles'].set([rowA, rowB, rowC]);
+    });
+
+    // Search is name-OR-code, matching the search box's own "Search by name or code" label.
+    it('filteredRows should match on Name OR Code, case-insensitively', () => {
+      component['searchInput'].set('alpha');
+      expect(component['filteredRows']()).toEqual([rowA, rowC]);
+    });
+
+    it('filteredRows should return every row when searchInput is empty', () => {
+      component['searchInput'].set('');
+      expect(component['filteredRows']()).toEqual([rowA, rowB, rowC]);
+    });
+
+    it('rows should sort filteredRows by the active sortField/sortOrder', () => {
+      component['sortField'].set('Name');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['Alpha', 'Beta', 'Gamma Alpha']);
+      component['sortOrder'].set(-1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['Gamma Alpha', 'Beta', 'Alpha']);
+    });
+
+    // The "N results" line is the FILTERED count, not the fetched total.
+    it('resultCount should reflect the filtered set, not the full fetched set', () => {
+      component['searchInput'].set('alpha');
+      expect(component['resultCount']()).toBe(2);
+    });
+
+    it('pageCount should be the ceiling of resultCount over pageSize', () => {
+      component['pageSize'].set(2);
+      expect(component['pageCount']()).toBe(2); // 3 rows / 2 per page
+    });
+
+    it('pagedRows should return only the current page\'s slice', () => {
+      component['pageSize'].set(2);
+      component['sortField'].set('Name');
+      component['sortOrder'].set(1);
+      component['currentPage'].set(1);
+      expect(component['pagedRows']().map((r) => r.Name)).toEqual(['Alpha', 'Beta']);
+      component['currentPage'].set(2);
+      expect(component['pagedRows']().map((r) => r.Name)).toEqual(['Gamma Alpha']);
+    });
+
+    // A filter change that shrinks the result set below the current page clamps back (the constructor's effect).
+    // `TestBed.flushEffects()` runs the constructor's `effect()` synchronously without touching lifecycle hooks
+    // (`fixture.detectChanges()` would also run `ngOnInit`, re-loading `profiles` from the mocked empty default).
+    it('should clamp currentPage back when a filter shrinks the result set', () => {
+      component['pageSize'].set(1);
+      component['searchInput'].set('nonexistent-term');
+      component['currentPage'].set(3);
+      TestBed.flushEffects();
+      expect(component['currentPage']()).toBe(1);
+      expect(component['pageCount']()).toBe(0);
     });
 
     it('lastModifiedSortable should be false when no row carries LastModified and true when one does', () => {

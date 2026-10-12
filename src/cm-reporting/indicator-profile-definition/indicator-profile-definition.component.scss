@@ -1,18 +1,13 @@
-@use 'src/cm-app/commonmixins' as *;
-
 /*
- * Indicator Profile Definition landing page. The flex/height chain is copied from
- * role-definition-list.component.scss (this form's twin) and every link is load-bearing: the title and the
- * toolbar stay put while only the grid body scrolls, which needs an unbroken `flex: 1 1 auto; min-height: 0`
- * chain from the host down to the grid. No `calc(100dvh - …)` guesswork — the bound comes from the layout's
- * content wrapper, picked up with `height: 100%`.
+ * Indicator Profile Definition landing page. Paginated now (RPTRK's own grid, max `PAGE_SIZE` rows), so the
+ * PAGE scrolls if content overflows — RPTRK's own `.maintenance-container` (`overflow-y: auto`) — rather
+ * than a bounded grid with its own internal (virtual) scroll.
  */
 :host {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  overflow: hidden;
 }
 
 .ipd-list-page {
@@ -27,16 +22,55 @@
 .ipd-list-content {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
 
   .padding-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
     padding-left: 3.5rem !important;
     padding-right: 3.5rem !important;
     padding-bottom: 0.75rem;
   }
+}
+
+// The search box, byte-for-byte RPTRK's own (`report-document-definition.component.scss`) — same classes,
+// same overlay-button technique, so this screen reads identically to that one (issue: "maintain the same
+// style and font").
+.search-wrapper {
+  position: relative;
+  max-width: 20rem;
+  width: 100%;
+  min-width: 18rem;
+}
+
+::ng-deep sympl-search-box {
+  width: 100%;
+
+  input {
+    padding-right: 3.5rem !important;
+  }
+
+  .sympl-search-box {
+    padding-right: 1rem !important;
+  }
+
+  .sympl-search-box--action-button {
+    right: 1.75rem;
+  }
+}
+
+button.search-trigger {
+  position: absolute;
+  right: 0.5rem;
+  // Anchored to the input's vertical centre, measured from the BOTTOM of the wrapper (RPTRK's exact rule) —
+  // the label sitting above the input means `top: 50%` centres against label+input together, pushing the
+  // icon visibly high. That was the actual misalignment bug here, not a missing style.
+  bottom: 1.0625rem;
+  transform: translateY(50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  z-index: 5;
+  pointer-events: auto;
 }
 
 .ipd-list {
@@ -47,79 +81,30 @@
     padding-bottom: 0.75rem;
   }
 
-  &__search-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 21rem;
-  }
-
-  &__search-input {
-    display: block;
-    width: 100%;
-    padding-right: 3.5rem !important;
-    border-radius: 0.25rem;
-  }
-
-  /*
-   * Both the clear "x" and the lookup magnifier are plain buttons overlaid on the input's right padding —
-   * same technique `cm-dictionary.component.html` uses for its own `.form-icon`/`.form-icon-sub-x` buttons,
-   * applied here since this is a raw `<input>`, not that component.
-   */
-  &__search-icon-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 1;
-    border: none;
-    background: transparent;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-
-    &::before {
-      background-color: var(--alloy-alias-color-text-subtle, #5b6770) !important;
-    }
-
-    &--clear {
-      right: 1.75rem;
-    }
-
-    &--lookup {
-      right: 0.625rem;
-    }
-  }
-
-  &__typeahead-item {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  &__typeahead-code {
-    color: var(--alloy-alias-color-text-subtle, #5b6770);
-  }
-
   &__count {
     flex: 0 0 auto;
     padding-bottom: 0.5rem;
     color: var(--alloy-alias-color-text-subtle, #5b6770);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   &__count-note {
     color: var(--alloy-alias-color-text-default);
   }
 
+  // No more flex-grow/overflow-hidden sizing — paginated now (RPTRK's own grid), so the content is at most
+  // `PAGE_SIZE` rows and the box sizes to it instead of claiming the rest of the page's height.
   &__grid {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
     border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
     border-radius: 2px;
     background-color: var(--alloy-alias-color-background-light, #ffffff);
+  }
+
+  // Inside the grid's own bordered box (not a sibling floating below it, outside the border) — a divider
+  // line reads this as the table's own footer area, same as a card's footer strip elsewhere in the app.
+  &__pager {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
   }
 
   &__sortable {
@@ -151,22 +136,12 @@
     width: 14%;
   }
 
+  // Same as RPTRK's `.actions-col`/`th.actions-col` (`report-document-list.component.scss`): the column
+  // right-aligns the buttons, but the header caption opts out and sits at the cell's left edge.
   &__actions-col {
-    width: 7rem;
-    text-align: center;
-    display: flex;
-    gap: 0.25rem;
-    justify-content: center;
-
-    /*
-     * Icon-only `sympl-icon-button`s render an empty `.sympl-icon-button__label` div (the component's own
-     * source — an empty `text` still renders the label element, just with no content). `display: none`
-     * removes the label's box entirely rather than leaving a zero-width phantom (same technique
-     * `pdm-record-tree.component.scss`'s `.open-record-btn` uses).
-     */
-    ::ng-deep .sympl-icon-button__label {
-      display: none;
-    }
+    width: 9rem;
+    text-align: right;
+    white-space: nowrap;
   }
 
   .text-truncate {
@@ -176,23 +151,24 @@
   &__link {
     color: var(--alloy-alias-color-text-primary-default);
   }
+}
 
-  &__pager {
-    flex: 0 0 auto;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
+th.ipd-list__actions-col {
+  text-align: left;
+}
+
+// Delete is the destructive action of the three — tinted from the existing danger alias, no new token
+// (RPTRK's own `.action-delete`, `report-document-list.component.scss`).
+sympl-tertiary-button.action-delete {
+  --alloy-alias-color-graphic-brand: var(--alloy-alias-color-graphic-danger, #da1e28);
+
+  ::ng-deep button {
+    color: var(--alloy-alias-color-graphic-danger, #da1e28);
   }
 }
 
-/*
- * CF-036: virtual scroll positions every row at `n * virtualScrollItemSize` by arithmetic, never by
- * measurement, so the rendered row height is pinned to exactly the 40px the template passes. The mixin's
- * box-shadow is the only row divider on this grid — do not add a border-bottom here.
- */
-.ipd-list__grid {
-  @include virtualScrollGrid('ipd-list-grid', 40px);
-}
-
+// Real pagination now (RPTRK's own grid, not virtual scroll) — `pagedRows()` is already at most `PAGE_SIZE`
+// rows, so there is nothing left for a measurement-free virtual scroll to buy.
 ::ng-deep .ipd-list-grid {
   .p-datatable-tbody > tr > td {
     height: 40px;
