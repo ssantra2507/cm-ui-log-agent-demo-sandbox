@@ -1,5 +1,7 @@
+import moment from 'moment';
 import { PatExplorerDetailsRecord, PatExplorerNode } from 'projects/cm-midas-api';
 import {
+  CONCURRENT_REVIEW_GLOBAL_PREFIX,
   CONFIRM_SUFFIX,
   DISCHARGE_NODE_NAME,
   DISCHARGE_REFUSAL,
@@ -137,6 +139,13 @@ export interface EpisodeSelection {
   /** Drives D-3's pre-click indicator. Has no tree-node counterpart. */
   isSecured: boolean;
   isInquiryOnly: boolean;
+  /**
+   * AB#1774830. `Fields[<index of 'Review Date' in ColumnHeaders>]`, or `''` when the row's grid has no
+   * such column. Only meaningful for an HCM Concurrent Review episode ({@link CONCURRENT_REVIEW_GLOBAL_PREFIX}) —
+   * carried for every row regardless, same as {@link rowText}/{@link columnZeroHeader}, since this is a
+   * generic mapper and the caller is what knows which episode type it's looking at.
+   */
+  reviewDate: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -324,6 +333,7 @@ export const episodeSelectionFromRecord = (
 ): EpisodeSelection => {
   const fields = Array.isArray(record.Fields) ? record.Fields : [];
   const headers = Array.isArray(columnHeaders) ? columnHeaders : [];
+  const reviewDateIndex = headers.indexOf('Review Date');
   return {
     rowText: fields[0] ?? '',
     columnZeroHeader: headers[0] ?? '',
@@ -338,7 +348,24 @@ export const episodeSelectionFromRecord = (
     canDelete: record.CanDelete === true,
     isSecured: record.IsSecured === true,
     isInquiryOnly: record.IsInquiryOnly === true,
+    reviewDate: reviewDateIndex >= 0 ? fields[reviewDateIndex] ?? '' : '',
   };
+};
+
+/**
+ * AB#1774830. True for an HCM Concurrent Review episode ({@link CONCURRENT_REVIEW_GLOBAL_PREFIX})
+ * whose Review Date is in the future — mirrors `pt-explorer.component.ts`'s own
+ * `isFutureConcurrentReview`, which Patient Explorer's grid uses to disable the row outright
+ * (`pSelectableRowDisabled`). Record Delete's "Open this record" is a click-triggered action rather
+ * than a row-select, so the equivalent here blocks the *navigation* and shows the same warning
+ * Concurrent Review Entry's own Review History dropdown shows for the same rule
+ * (`concurrent-review-entry.component.ts`'s `showNewMessage`), rather than disabling the row silently.
+ */
+export const isFutureConcurrentReviewSelection = (selection: EpisodeSelection): boolean => {
+  if (!selection?.global?.startsWith(CONCURRENT_REVIEW_GLOBAL_PREFIX) || !selection.reviewDate) {
+    return false;
+  }
+  return moment(selection.reviewDate).isAfter(moment());
 };
 
 // ---------------------------------------------------------------------------
@@ -377,9 +404,15 @@ export const isOmittedNode = (nodeText: string): boolean => {
  * no access to the rendered column headers — so if this is wrong or empty, the audit record is
  * permanently wrong for a deletion that cannot be undone. Single-episode deletes only; the other
  * three routines take no audit description.
+ *
+ * AB#1774813. `rowText` (`Fields[0]`) is blank for some rows (confirmed live: a Focus entry whose
+ * first column has no display value), which legacy's own `& ": " &` concatenation would reproduce
+ * verbatim as `"<header>: "` — an audit row for an unidentifiable episode. `fallbackIdentifier` (the
+ * scope's own `epInfo`, which is always a real identifying value — see {@link EpisodeSelection}) is
+ * substituted only when `rowText` is empty, so a row that does have display text is unaffected.
  */
-export const composeAuditDesc = (columnZeroHeader: string, rowText: string): string => {
-  return `${columnZeroHeader ?? ''}: ${rowText ?? ''}`;
+export const composeAuditDesc = (columnZeroHeader: string, rowText: string, fallbackIdentifier?: string): string => {
+  return `${columnZeroHeader ?? ''}: ${rowText || fallbackIdentifier || ''}`;
 };
 
 /**
