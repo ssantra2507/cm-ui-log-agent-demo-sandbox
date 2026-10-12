@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { BaseField, BaseFieldTypes, Dictionary, DictMaint, DictTerm } from 'projects/cm-midas-api';
+import moment from 'moment';
 import { Observable } from 'rxjs';
 import {
   DictTermRef,
@@ -372,6 +373,11 @@ export interface DictMaintRenderField {
   field: BaseField;
   options: { key: string; text: string }[];
   hasControl: boolean;
+  /**
+   * Read-only text shown in place of the control's own value — display only, the control still holds
+   * (and saves) the real value. Set by `applyVersionsDictionaryName`.
+   */
+  displayValue?: string;
   /**
    * Repeating fields only, and filled by `addDynamicControls` rather than by `buildRenderFields`: the
    * row validator comes from the injected `CMValidators`, and the values are read *after* the cascades
@@ -2413,6 +2419,8 @@ const DICT_LABEL_OVERRIDES: Partial<Record<Dictionary, { labelPattern: RegExp; n
     { labelPattern: /^pre-?cert\s*required\?:?$/i, newLabel: 'Precert required' },
     { labelPattern: /^restrict\s*to\s*facilities:?$/i, newLabel: 'Restrict to Facility' },
   ],
+  // The version's master dictionary is stored as its number (e.g. 20 for DRG); it reads as "Dictionary".
+  Versions_514: [{ labelPattern: /^dictionary\s*number:?$/i, newLabel: 'Dictionary' }],
 };
 
 /**
@@ -2431,6 +2439,49 @@ export const applyLabelOverrides = (dictNum: Dictionary, renderFields: DictMaint
     const match = overrides.find((o) => o.labelPattern.test(renderField.label));
     return match ? { ...renderField, label: `${match.newLabel}:` } : renderField;
   });
+};
+
+/** Versions_514's terms all belong to DRG: "Dictionary Number" always saves 20 and reads as "DRG". */
+const VERSIONS_DICTIONARY_NUMBER = '20';
+const VERSIONS_DICTIONARY_NAME = 'DRG';
+
+/**
+ * applyVersionsDictionaryName fixes Versions_514's "Dictionary Number" for Add and Edit alike: the field's
+ * value is set to 20 before the form is built (so the control, and therefore the save, carry 20) and the
+ * panel shows "DRG" in its place. A no-op for every other dictionary.
+ */
+export const applyVersionsDictionaryName = (
+  dictNum: Dictionary,
+  renderFields: DictMaintRenderField[]
+): DictMaintRenderField[] => {
+  if (dictNum !== 'Versions_514') {
+    return renderFields;
+  }
+
+  return renderFields.map((renderField) =>
+    /^dictionary\s*number:?$/i.test(renderField.field?.Label?.trim() ?? '')
+      ? {
+          ...renderField,
+          field: { ...renderField.field, Values: [{ Name: VERSIONS_DICTIONARY_NUMBER }] },
+          displayValue: VERSIONS_DICTIONARY_NAME,
+        }
+      : renderField
+  );
+};
+
+/** Versions_514's server labels for the version's date range. */
+export const isVersionsStartDateField = (renderField: DictMaintRenderField): boolean =>
+  /^start\s*date:?$/i.test(renderField.field?.Label?.trim() ?? '');
+export const isVersionsEndDateField = (renderField: DictMaintRenderField): boolean =>
+  /^end\s*date:?$/i.test(renderField.field?.Label?.trim() ?? '');
+
+/**
+ * versionsEndDateFor — a Versions_514 version runs one year less a day from its Start Date
+ * (10/01/2020 → 09/30/2021). '' for a blank or invalid start date.
+ */
+export const versionsEndDateFor = (startDate: string): string => {
+  const start = moment(String(startDate ?? '').trim(), ['MM/DD/YYYY', 'M/D/YYYY'], true);
+  return start.isValid() ? start.clone().add(1, 'year').subtract(1, 'day').format('MM/DD/YYYY') : '';
 };
 
 /* ----------------------------------------------------------------------------------------------
