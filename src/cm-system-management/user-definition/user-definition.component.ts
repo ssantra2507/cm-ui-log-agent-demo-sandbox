@@ -31,7 +31,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 
-import { AccessLogAction, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasAuthType, MidasFunctions, SecurityDefn } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -248,6 +248,14 @@ export class UserDefinitionComponent
    */
   protected readonly isDeactivated = signal(false);
 
+  /**
+   * Legacy's `mbSSOEnabled` (`UserDefinition.vb:3067`): `AuthenticationType = "SSO" AndAlso mContext =
+   * Context.User`. Drives the header's Password/Locked-Out <-> SSO LoginId swap (fix for AB#1775177 — the
+   * `SSOLogin` control existed in {@link getReactiveForm} and the save payload, but had no field in the
+   * template at all, under any condition, so the header never showed it for an SSO site).
+   */
+  protected readonly isSSOEnabled = signal(false);
+
   private userOID = 0;
   private copyFromOID = 0;
   /** The `dup` matrix param — see role-definition-list.component.ts's duplicateRole / user-definition-list.component.ts's duplicateUser for why this exists. */
@@ -299,6 +307,14 @@ export class UserDefinitionComponent
    * reach User Definition.
    */
   private passwordSecurityDefn: SecurityDefn | null = null;
+
+  /**
+   * The site's configured network authentication mode (`AuthController.GetAuthType`, wrapping
+   * `SiteParameterGet("NETWORK AUTHENTICATION IN USE")`). Fetched once per `ngOnInit`, same pattern as
+   * {@link passwordSecurityDefn} — needed by {@link passwordMandatoryOnEdit} to port legacy's AD/CWUC
+   * password-mandatory relaxation (`UserDefinition.vb:3318-3328`).
+   */
+  private midasAuthType: MidasAuthType | null = null;
 
   /**
    * True only while this record has never been saved. `UserDefnGet(0)` allocates a real, non-zero OID for
@@ -360,14 +376,23 @@ export class UserDefinitionComponent
   protected readonly deactivateButtonText = computed(() => `Deactivate ${this.context() === 'U' ? 'user' : 'role'}`);
 
   /**
-   * Password is mandatory on create, optional on edit — per the engg-task and legacy's
-   * `applyPasswordMandatory` logic (:821). `computed()` so the label's `required` class updates when the
-   * record loads. Reads `isDeactivated()` as a reactivity anchor the same way `pageTitle` does, since
-   * `userOID` itself is a plain field.
+   * Password is mandatory on create, always. On edit it's mandatory too, **unless** the site runs AD/CWUC
+   * network authentication and this user has a `NetworkID` (SSO-managed account) — the direct port of
+   * legacy's `SetMandatory(txtPassword, objUserDefn.NetworkID = String.Empty)` gated behind
+   * `sChk = "AD" OrElse sChk = "CWUC"` (`UserDefinition.vb:3318-3328`). See {@link passwordMandatoryOnEdit}
+   * (fix for AB#1775140 — an earlier version of this computed dropped the AD/CWUC precondition and made
+   * every edit optional, for every site). Deactivating an existing record (clearing UserID+Password
+   * together) must stay exempt — see the `!isDeactivated()` guard, `:2262-2269`.
+   * `computed()` so the label's `required` class updates when the record loads. Reads `isDeactivated()` as
+   * a reactivity anchor the same way `pageTitle` does, since `userOID` itself is a plain field.
    */
   protected readonly isPasswordRequired = computed(() => {
-    this.isDeactivated();
-    return this.userOID === 0;
+    const deactivated = this.isDeactivated();
+    if (this.isSSOEnabled()) {
+      // Password is hidden entirely under SSO (`UserDefinition.vb:3072-3073`), so it is never mandatory.
+      return false;
+    }
+    return this.userOID === 0 || (!deactivated && this.passwordMandatoryOnEdit());
   });
 
   /**
@@ -703,6 +728,7 @@ export class UserDefinitionComponent
 
     this.loadSecureCommentSettings();
     this.loadPasswordSecurityDefn();
+    this.loadMidasAuthType();
     this.registerForSidebarComments();
     this.subscribeToFormChanges();
 
@@ -1368,11 +1394,14 @@ export class UserDefinitionComponent
   }
 
   /**
-   * Design-directed divergence from legacy's own rule (`SetMandatory(txtPassword, objUserDefn.NetworkID =
-   * String.Empty)`, UserDefinition.vb:3324 — mandatory only when `NetworkID` is blank): the target spec
-   * (`## Target Outcome`, Header fields) calls for Password mandatory on **create** and optional on
-   * **edit**, full stop, regardless of `NetworkID`/SSO. The create/edit split comes from `userOID`, not a
-   * record, since deactivating an existing record must stay optional rather than flip back to mandatory.
+   * Password is mandatory on **create**, always, and mandatory on **edit** too unless the site runs
+   * AD/CWUC network authentication and this user has a `NetworkID` — a direct port of legacy's
+   * `SetMandatory(txtPassword, objUserDefn.NetworkID = String.Empty)` gated behind
+   * `sChk = "AD" OrElse sChk = "CWUC"` (`UserDefinition.vb:3318-3328`). See
+   * {@link passwordMandatoryOnEdit}. (Fix for AB#1775140 — an earlier version of this method generalized
+   * that conditional relaxation into "always optional on edit," for every site/user, dropping the
+   * AD/CWUC+NetworkID precondition entirely.) Deactivating an existing record (clearing UserID+Password
+   * together, `:2262-2269`) must stay exempt from this, via the `!isDeactivated()` guard.
    *
    * Role context never renders this control (template: `@if (context() === 'U')`) and never sends it
    * (`buildPayload` always posts `Password: ''` for a Role) — roles have no password, so this logic runs
@@ -1389,7 +1418,8 @@ export class UserDefinitionComponent
     if (!control) {
       return;
     }
-    const required = this.userOID === 0;
+    const required =
+      !this.isSSOEnabled() && (this.userOID === 0 || (!this.isDeactivated() && this.passwordMandatoryOnEdit()));
     const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
     if (this.passwordSecurityDefn) {
       validators.push(this.passwordLengthValidator(this.passwordSecurityDefn));
@@ -1399,6 +1429,59 @@ export class UserDefinitionComponent
     }
     control.setValidators(validators);
     control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Mirrors legacy's `MandatoryValidator1.SetMandatory(txtSSOLoginId, True)`, applied only while the field
+   * is shown (`UserDefinition.vb:3075-3078`) — mandatory exactly when {@link isSSOEnabled} is true, never
+   * for Role context (the control is not rendered there either).
+   */
+  private applySSOLoginMandatory(): void {
+    const control = this.headerForm?.get('SSOLogin');
+    if (!control) {
+      return;
+    }
+    const validators: ValidatorFn[] = [this.customValidators.noInvalidCacheCharacters()];
+    if (this.isSSOEnabled()) {
+      validators.unshift(Validators.required);
+    }
+    control.setValidators(validators);
+    control.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Legacy's AD/CWUC password-mandatory relaxation, ported verbatim (`UserDefinition.vb:3318-3328`):
+   * mandatory is skipped only for a site running AD/CWUC network authentication **and** a user whose
+   * `NetworkID` is populated (an SSO-managed account that doesn't carry a local password at all). Every
+   * other combination — standard auth, or AD/CWUC auth but a user with no `NetworkID` — keeps Password
+   * mandatory on edit, same as legacy's unconditional `SetMandatory(txtPassword, True)` default
+   * (`:2765`).
+   */
+  private passwordMandatoryOnEdit(): boolean {
+    const isNetworkAuth = this.midasAuthType === MidasAuthType.AD || this.midasAuthType === MidasAuthType.CWUC;
+    const hasNetworkId = !!this.loadedUser?.NetworkID;
+    return !(isNetworkAuth && hasNetworkId);
+  }
+
+  /**
+   * Fetches the site's network authentication mode once per record visit, mirroring
+   * {@link loadPasswordSecurityDefn}. Needed by {@link passwordMandatoryOnEdit} (fix for AB#1775140).
+   */
+  private loadMidasAuthType(): void {
+    this.subSink.sink = this.authenticationService.getAuthType().subscribe({
+      next: (authType) => {
+        this.midasAuthType = authType;
+        this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
+        this.applyPasswordMandatory();
+        this.applySSOLoginMandatory();
+      },
+      error: () => {
+        this.midasAuthType = null;
+        this.isSSOEnabled.set(false);
+        this.applyPasswordMandatory();
+        this.applySSOLoginMandatory();
+      },
+    });
   }
 
   /**
@@ -1459,7 +1542,7 @@ export class UserDefinitionComponent
         switchMap(() => {
           // Read the current userOID at execution time, not at validator creation time
           const currentOID = this.userOID;
-          return this.userDefinitionService.checkUserIdExists(userId, currentOID).pipe(
+          return this.userDefinitionService.checkUserIdExists(userId, currentOID, this.context()).pipe(
             map((exists) => (exists ? { userIdTaken: true } : null)),
             catchError(() => of(null)) // On error, don't block the form
           );
@@ -1627,18 +1710,53 @@ export class UserDefinitionComponent
     return this.validationError(field, 'Password');
   }
 
-  /** One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security. */
+  /** SSO LoginId's own `hasError`, same shape as {@link userIdHasError} — only shown/mandatory under SSO. */
+  protected ssoLoginHasError(): boolean {
+    const field = this.headerForm?.get('SSOLogin');
+    return this.hasError(field);
+  }
+
+  /**
+   * One `getSecureComment` + one `ESCM` check, mirroring `loadSecureCommentSettings` on system-security.
+   *
+   * `getSecureComment` is a real HTTP call (uncached on the first hit of a session —
+   * `CoreService.commentsCache`) so `secureComments` can still be `false` after the user has already
+   * opened the Comments panel. Re-pushing the details here (AB#1775179) closes that window: if the panel
+   * is already open when this resolves, the panel's `[secure]`/`[override]` inputs get refreshed instead
+   * of staying frozen on the stale snapshot taken at toggle-time (see {@link pushSidebarCommentDetails}).
+   */
   private loadSecureCommentSettings(): void {
     this.secureOverride =
       this.authenticationService?.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false, true, false) ?? false;
     this.subSink.sink = this.coreService?.getSecureComment('UserDefn.Comments').subscribe({
-      next: (response) => (this.secureComments = response?.Secured ?? false),
-      error: () => (this.secureComments = false),
+      next: (response) => {
+        this.secureComments = response?.Secured ?? false;
+        this.pushSidebarCommentDetails();
+      },
+      error: () => {
+        this.secureComments = false;
+        this.pushSidebarCommentDetails();
+      },
     });
   }
 
   protected toggleCommentSidebar(): void {
     this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+  }
+
+  /** Pushes the sidebar Comments panel's current state. No-op while the panel is closed. */
+  private pushSidebarCommentDetails(): void {
+    if (!this.sidebarEnabled) return;
+    this.sidebarCommentService.setCommentDetails({
+      id: 'sidebarComment',
+      label: 'Comments',
+      commentsData: this.headerForm?.get('Comments')?.value,
+      isSecure: this.secureComments,
+      overrideSecure: this.secureOverride,
+      inSidebar: true,
+      showNewCommentLabel: true,
+      isInquiryMode: this.isInquiryMode,
+    });
   }
 
   private registerForSidebarComments(): void {
@@ -1647,18 +1765,7 @@ export class UserDefinitionComponent
       .pipe(
         map((status: boolean) => {
           this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
-            this.sidebarCommentService.setCommentDetails({
-              id: 'sidebarComment',
-              label: 'Comments',
-              commentsData: this.headerForm?.get('Comments')?.value,
-              isSecure: this.secureComments,
-              overrideSecure: this.secureOverride,
-              inSidebar: true,
-              showNewCommentLabel: true,
-              isInquiryMode: this.isInquiryMode,
-            });
-          }
+          this.pushSidebarCommentDetails();
         })
       )
       .subscribe();
@@ -2012,7 +2119,7 @@ export class UserDefinitionComponent
       Provider: this.term(header.Provider),
       LockedOut: header.LockedOut === true,
       SSOLogin: `${header.SSOLogin ?? ''}`,
-      Comments: this.stripCommentStagingMarker(`${header.Comments ?? ''}`),
+      Comments: this.prepCommentForSave(`${header.Comments ?? ''}`),
 
       // Context-aware: User context has privacy/email/roles/dashboards, Role context has assigned users
       PrivacyProfile: isRole ? base.PrivacyProfile ?? { OID: 0, Name: '', Code: '' } : this.term(tab1.PrivacyProfile),
@@ -2159,19 +2266,6 @@ export class UserDefinitionComponent
   private lookupDashboard(items: UserDefinitionLookupItem[], oid: number): { OID: number; Name: string } {
     const item = items.find((candidate) => candidate.OID === oid);
     return { OID: oid, Name: item?.Name ?? '' };
-  }
-
-  /**
-   * cm-comment's `updateValues()` writes a charCode(4)-prefixed staging value onto the bound control to
-   * signal an uncommitted new comment (see comment.component.ts's own `updateValues` doc). Stripped before
-   * the payload reaches the server, the same pre-save step
-   * system-security.component.ts's `buildConfidentialityStatementPayload` documents.
-   */
-  private stripCommentStagingMarker(text: string): string {
-    if (text.charCodeAt(0) === 4) {
-      return text.split('\n').slice(1).join('\n');
-    }
-    return text;
   }
 
   private term(value: unknown): DictTermRef {
@@ -2423,11 +2517,11 @@ export class UserDefinitionComponent
 
   /**
    * `Comments` is deliberately put back as the RAW control value, overriding the payload's stripped one.
-   * {@link buildPayload} exists for the save path, where {@link stripCommentStagingMarker} must remove
-   * cm-comment's charCode(4) staging line — but session storage is not a save: storing the stripped text
-   * means a pill round-trip hands the panel an uncommitted new comment that no longer looks new, merging it
-   * into the old-comment block and losing its header. Avoidable-denied has the same split — it stores the
-   * raw form value and calls `prepCommentForSave` only at save time.
+   * {@link buildPayload} exists for the save path, where the inherited {@link prepCommentForSave} must
+   * remove cm-comment's charCode(4) staging line — but session storage is not a save: storing the stripped
+   * text means a pill round-trip hands the panel an uncommitted new comment that no longer looks new,
+   * merging it into the old-comment block and losing its header. Avoidable-denied has the same split — it
+   * stores the raw form value and calls `prepCommentForSave` only at save time.
    */
   protected override getDataToStore(): UserDefinitionStorageEntity {
     return {

@@ -112,8 +112,8 @@
                   </div>
                 </div>
 
-                <!-- Password field - User context only -->
-                @if (context() === 'U') {
+                <!-- Password field - User context only, hidden under SSO auth (UserDefinition.vb:3069-3074) -->
+                @if (context() === 'U' && !isSSOEnabled()) {
                 <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--password">
                   <label for="userPassword" [class.required]="isPasswordRequired()" class="pb-1">Password</label>
                   <cm-password
@@ -133,8 +133,33 @@
                     }
                   </div>
                 </div>
+                }
 
-                <!-- Employee field - User context only -->
+                <!-- SSO LoginId field - User context only, shown only under SSO auth (UserDefinition.vb:3075-3078) -->
+                @if (context() === 'U' && isSSOEnabled()) {
+                <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--sso-login">
+                  <label for="userSSOLogin" class="pb-1 required">SSO LoginId</label>
+                  <cm-text
+                    id="userSSOLogin"
+                    formControlName="SSOLogin"
+                    [readonly]="isInquiryMode"
+                    [cmclass]="ssoLoginHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    [attr.data-testid]="testIds.ssoLogin"
+                    [maxlength]="30"
+                    autocomplete="off"
+                  ></cm-text>
+                  <div class="user-definition__grid-error">
+                    @if (ssoLoginHasError()) {
+                    <span class="text-invalid user-definition__field-invalid-info">{{
+                      validationError(headerForm.get('SSOLogin'), 'SSO Login ID')
+                    }}</span>
+                    }
+                  </div>
+                </div>
+                }
+
+                <!-- Employee field - User context only. No error slot (AB#1773987): never shows a validation message. -->
+                @if (context() === 'U') {
                 <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--employee">
                   <label for="userEmployee" class="pb-1">Employee</label>
                   <cm-dictionary
@@ -146,12 +171,11 @@
                     [placeholder]="'Search employee...'"
                     [attr.data-testid]="testIds.employee"
                   ></cm-dictionary>
-                  <div class="user-definition__grid-error">
-                    <!-- No validation errors for Employee -->
-                  </div>
                 </div>
+                }
 
-                <!-- Provider field - User context only -->
+                <!-- Provider field - User context only. No error slot (AB#1773987): never shows a validation message. -->
+                @if (context() === 'U') {
                 <div class="user-definition__grid-field form-icon-wrapper user-definition__grid-field--provider">
                   <label for="userProvider" class="pb-1">Provider</label>
                   <cm-dictionary
@@ -162,35 +186,47 @@
                     [readonly]="isInquiryMode"
                     [attr.data-testid]="testIds.provider"
                   ></cm-dictionary>
-                  <div class="user-definition__grid-error">
-                    <!-- No validation errors for Provider -->
-                  </div>
-                </div>
-
-                <!-- Locked Out checkbox - User context only -->
-                <div class="user-definition-checkbox">
-                  <input
-                    type="checkbox"
-                    id="lockedOut"
-                    formControlName="LockedOut"
-                    [attr.data-testid]="testIds.lockedOut"
-                  />
-                  <label for="lockedOut" class="check-box-label">Locked Out</label>
                 </div>
                 }
 
-                <!-- Action buttons -->
-                <div class="user-definition__header-actions">
-                  @if (showDeactivate()) {
-                  <sympl-tertiary-button
-                    [text]="deactivateButtonText()"
-                    icon="si-ban"
-                    size="sm"
-                    [disabled]="isDeactivated() || isInquiryMode"
-                    (click)="onDeactivate()"
-                    [attr.data-testid]="testIds.deactivate"
-                  ></sympl-tertiary-button>
-                  }
+                <!--
+                  AB#1773987: Locked Out + Deactivate are ONE flex item, top-aligned via `.header-grid`'s
+                  `align-items: flex-start` plus the invisible label-spacer below (lands them on the INPUT
+                  row, zoom-safe, no magic number). NOT grouped with Provider — the prototype shows Provider
+                  sizing independently (sometimes staying up top alone); forcing the pairing wrapped Provider
+                  down early. Trade-off: when this wraps alone, the spacer still costs one label's height of
+                  blank space above it (no CSS way to detect "alone on my line" to skip it).
+                -->
+                <div class="user-definition__header-side">
+                  <label class="pb-1 user-definition__header-side-spacer" aria-hidden="true">&nbsp;</label>
+                  <div class="user-definition__header-side-row">
+                    <!-- Locked Out checkbox - User context only, hidden under SSO auth (UserDefinition.vb:3069) -->
+                    @if (context() === 'U' && !isSSOEnabled()) {
+                    <div class="user-definition-checkbox">
+                      <input
+                        type="checkbox"
+                        id="lockedOut"
+                        formControlName="LockedOut"
+                        [attr.data-testid]="testIds.lockedOut"
+                      />
+                      <label for="lockedOut" class="check-box-label">Locked Out</label>
+                    </div>
+                    }
+
+                    <!-- Action buttons -->
+                    <div class="user-definition__header-actions">
+                      @if (showDeactivate()) {
+                      <sympl-tertiary-button
+                        [text]="deactivateButtonText()"
+                        icon="si-ban"
+                        size="sm"
+                        [disabled]="isDeactivated() || isInquiryMode"
+                        (click)="onDeactivate()"
+                        [attr.data-testid]="testIds.deactivate"
+                      ></sympl-tertiary-button>
+                      }
+                    </div>
+                  </div>
                 </div>
             </div>
           </div>
