@@ -536,8 +536,17 @@ cm-core-grid-comment {
 .indicator-support-service-modal,
 .infection-details-modal,
 .license-info-modal,
-.send-message-modal {
+.send-message-modal,
+.indicator-profile-detail-modal {
   @extend .modal-dialog-align-center;
+}
+
+/* SmarTrack Reporting -> Indicator Profile Definition, the "Profile detail" dialog (Description / Code / Title). */
+.indicator-profile-detail-modal {
+  .modal-content {
+    width: 32rem;
+    min-width: 32rem;
+  }
 }
 
 /* System Management -> Files and Interfaces -> Dictionary Data Load, the per-row upload dialog. */

@@ -1,0 +1,208 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/*
+ * Indicator Profile Definition landing page. The flex/height chain is copied from
+ * role-definition-list.component.scss (this form's twin) and every link is load-bearing: the title and the
+ * toolbar stay put while only the grid body scrolls, which needs an unbroken `flex: 1 1 auto; min-height: 0`
+ * chain from the host down to the grid. No `calc(100dvh - …)` guesswork — the bound comes from the layout's
+ * content wrapper, picked up with `height: 100%`.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ipd-list-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.ipd-list-content {
+  flex: 1 1 auto;
+  min-height: 0;
+
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-left: 3.5rem !important;
+    padding-right: 3.5rem !important;
+    padding-bottom: 0.75rem;
+  }
+}
+
+.ipd-list {
+  &__toolbar {
+    flex: 0 0 auto;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  &__search-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 21rem;
+  }
+
+  &__search-input {
+    display: block;
+    width: 100%;
+    padding-right: 3.5rem !important;
+    border-radius: 0.25rem;
+  }
+
+  /*
+   * Both the clear "x" and the lookup magnifier are plain buttons overlaid on the input's right padding —
+   * same technique `cm-dictionary.component.html` uses for its own `.form-icon`/`.form-icon-sub-x` buttons,
+   * applied here since this is a raw `<input>`, not that component.
+   */
+  &__search-icon-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    border: none;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+
+    &::before {
+      background-color: var(--alloy-alias-color-text-subtle, #5b6770) !important;
+    }
+
+    &--clear {
+      right: 1.75rem;
+    }
+
+    &--lookup {
+      right: 0.625rem;
+    }
+  }
+
+  &__typeahead-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__typeahead-code {
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+  }
+
+  &__count {
+    flex: 0 0 auto;
+    padding-bottom: 0.5rem;
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+    font-size: 0.8125rem;
+  }
+
+  &__count-note {
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+    border-radius: 2px;
+    background-color: var(--alloy-alias-color-background-light, #ffffff);
+  }
+
+  &__sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  &__sortable--disabled {
+    cursor: default;
+  }
+
+  &__row {
+    cursor: pointer;
+  }
+
+  &__name-col {
+    width: 40%;
+  }
+
+  &__code-col {
+    width: 12%;
+  }
+
+  &__title-col {
+    width: 22%;
+  }
+
+  &__modified-col {
+    width: 14%;
+  }
+
+  &__actions-col {
+    width: 7rem;
+    text-align: center;
+    display: flex;
+    gap: 0.25rem;
+    justify-content: center;
+
+    /*
+     * Icon-only `sympl-icon-button`s render an empty `.sympl-icon-button__label` div (the component's own
+     * source — an empty `text` still renders the label element, just with no content). `display: none`
+     * removes the label's box entirely rather than leaving a zero-width phantom (same technique
+     * `pdm-record-tree.component.scss`'s `.open-record-btn` uses).
+     */
+    ::ng-deep .sympl-icon-button__label {
+      display: none;
+    }
+  }
+
+  .text-truncate {
+    max-width: 0;
+  }
+
+  &__link {
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+
+  &__pager {
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+}
+
+/*
+ * CF-036: virtual scroll positions every row at `n * virtualScrollItemSize` by arithmetic, never by
+ * measurement, so the rendered row height is pinned to exactly the 40px the template passes. The mixin's
+ * box-shadow is the only row divider on this grid — do not add a border-bottom here.
+ */
+.ipd-list__grid {
+  @include virtualScrollGrid('ipd-list-grid', 40px);
+}
+
+::ng-deep .ipd-list-grid {
+  .p-datatable-tbody > tr > td {
+    height: 40px;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+
+  .p-datatable-tbody > tr:hover > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+  }
+}
