@@ -62,6 +62,17 @@
   schedule-report {
     display: block;
     height: 100%;
+
+    // Drawer's 3.4rem bottom padding lifts its divider above the editor footer's; 0.5rem (the footer's py-2) lines the two dividers up.
+    // `.schedule-sidebar-container` is needed to out-rank the drawer's own scoped selector (schedule-report.component.scss:241).
+    // Footer's own 1rem side padding moves onto the buttons row so the divider runs edge to edge.
+    ::ng-deep .schedule-sidebar-container .sidebar-footer {
+      padding-inline: 0;
+    }
+
+    ::ng-deep .schedule-sidebar-container .sidebar-footer .footer-actions {
+      padding: 0.5rem 1rem;
+    }
   }
 }
 
@@ -220,7 +231,7 @@
 // to cm-form-footer's own `position-absolute` / `width: 100vw` band (user-report-definition.component.scss).
 cm-form-footer {
   display: block;
-  margin: 1rem -3.5rem 1.5rem;
+  margin: 1rem -3.5rem 0;
 
   ::ng-deep .global-actions.position-absolute {
     position: static !important;

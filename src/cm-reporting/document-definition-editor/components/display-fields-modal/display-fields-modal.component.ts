@@ -206,6 +206,14 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
     this.selected.update((list) => [...list, { ...row.field }]);
   }
 
+  /** Clicking the field name toggles its checkbox, as the checkbox's own label did. */
+  onLabelClick(row: DisplayFieldRow): void {
+    if (this.readOnly || (this.atMax() && !this.isSelected(row))) {
+      return;
+    }
+    this.onToggle(row, new CustomEvent('symplvalue', { detail: !this.isSelected(row) }));
+  }
+
   onCaption(index: number, event: Event): void {
     const caption = String((event as CustomEvent<string>).detail ?? '');
     this.selected.update((list) => list.map((wf, i) => (i === index ? { ...wf, DocumentListCaption: caption } : wf)));

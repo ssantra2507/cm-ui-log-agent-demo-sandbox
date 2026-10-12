@@ -194,7 +194,7 @@ export class FieldNavigatorComponent {
       TraversalAttributeModalComponent,
       Utilities.getModalOptions<TraversalAttributeModalComponent>(
         { sourceName: source.DisplayName ?? '', baseField: field },
-        'rde-traversal-dialog'
+        'modal-dialog-centered rde-traversal-dialog'
       )
     );
     ref.content?.confirmed

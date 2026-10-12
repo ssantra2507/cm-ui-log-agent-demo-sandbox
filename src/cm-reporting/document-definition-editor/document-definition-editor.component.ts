@@ -969,6 +969,7 @@ export class DocumentDefinitionEditorComponent
           this.submittedInvalid = false;
           this.theForm.markAsDirty();
           this.refreshDerivedState();
+          this.togglePanel('dataSources');
           if (!this.AccessLogID) {
             this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
           }
@@ -1014,7 +1015,7 @@ export class DocumentDefinitionEditorComponent
           secureOverride: this.secureOverride,
           readOnly: this.readOnly(),
         },
-        'modal-lg more-report-data-dialog'
+        'modal-lg modal-dialog-centered more-report-data-dialog'
       )
     );
     ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((applied: MoreReportDataValues) => {
@@ -1090,7 +1091,7 @@ export class DocumentDefinitionEditorComponent
       DisplayFieldsModalComponent,
       Utilities.getModalOptions<DisplayFieldsModalComponent>(
         { documentName: this.theData?.Name ?? '', candidates, keyFields: this.keyFields, readOnly: this.readOnly() },
-        'modal-lg dde-display-fields-dialog'
+        'modal-lg modal-dialog-centered dde-display-fields-dialog'
       )
     );
     ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((fields: WordField[]) => {
@@ -1204,6 +1205,9 @@ export class DocumentDefinitionEditorComponent
       this.includeModules = result.includeModules;
       this.includeDictionaries = result.includeDictionaries;
       this.addSources([result.dataSource]);
+      if (this.activePanel() !== 'fields') {
+        this.togglePanel('fields');
+      }
     });
   }
 
@@ -1450,7 +1454,7 @@ export class DocumentDefinitionEditorComponent
             trees: this.sourceTreeList(),
             reportHasSources: (this.theData?.DataSources ?? []).length > 0,
           },
-          'modal-lg rde-formula-builder-dialog'
+          'modal-lg modal-dialog-centered rde-formula-builder-dialog'
         )
       );
       ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((oid: number) => {
@@ -1599,7 +1603,7 @@ export class DocumentDefinitionEditorComponent
       OrderByModalComponent,
       Utilities.getModalOptions<OrderByModalComponent>(
         { report: this.theData, trees: this.sourceTreeList(), readOnly: this.readOnly(), tempOid: this.tempOidFactory, sortOnly: true },
-        'modal-lg rde-order-by-dialog'
+        'modal-lg modal-dialog-centered rde-order-by-dialog'
       )
     );
     ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((report: ReporTrackReport) => {
@@ -1638,7 +1642,7 @@ export class DocumentDefinitionEditorComponent
           findUsage: (n: number) => this.findMergeFields(promptMergePrefix(n)),
           goTo: (hit: MergeFieldHit) => void this.bridgeCall('rtd:selectField', { name: '', subDocument: hit.subDocument, index: hit.index }),
         },
-        'dde-user-prompts-dialog'
+        'modal-dialog-centered dde-user-prompts-dialog'
       )
     );
     ref.content?.saved
@@ -1764,7 +1768,7 @@ export class DocumentDefinitionEditorComponent
       FormatDateTimeModalComponent,
       Utilities.getModalOptions<FormatDateTimeModalComponent>(
         { fields, defaultFields: this.defaultFields, documentName: this.theData?.Name ?? '', readOnly: this.readOnly() },
-        'modal-lg dde-format-date-time-dialog'
+        'modal-lg modal-dialog-centered dde-format-date-time-dialog'
       )
     );
     ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((list: WordField[]) => {
@@ -1781,7 +1785,7 @@ export class DocumentDefinitionEditorComponent
       LabelOptionsModalComponent,
       Utilities.getModalOptions<LabelOptionsModalComponent>(
         { chosenLabel: this.extras.ChosenLabel ?? null, readOnly: this.readOnly() },
-        'modal-lg dde-label-options-dialog'
+        'modal-lg modal-dialog-centered dde-label-options-dialog'
       )
     );
     ref.content?.applied?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((label: ReporTrackDocumentLabel) => {
@@ -1806,7 +1810,7 @@ export class DocumentDefinitionEditorComponent
           width: this.extras.EnvelopeWidth ?? 0,
           readOnly: this.readOnly(),
         },
-        'modal-lg dde-envelope-options-dialog'
+        'modal-lg modal-dialog-centered dde-envelope-options-dialog'
       )
     );
     ref.content?.applied
@@ -1886,7 +1890,7 @@ export class DocumentDefinitionEditorComponent
       let entered: string | null = null;
       const ref = this.modalService.show(
         PasswordEntryModalComponent,
-        Utilities.getModalOptions<PasswordEntryModalComponent>({ title, prompt, errorText }, 'dde-password-dialog')
+        Utilities.getModalOptions<PasswordEntryModalComponent>({ title, prompt, errorText }, 'modal-dialog-centered dde-password-dialog')
       );
       ref.content?.entered?.pipe(take(1)).subscribe((value: string) => (entered = value));
       ref.onHidden?.pipe(take(1)).subscribe(() => resolve(entered));
@@ -2010,7 +2014,7 @@ export class DocumentDefinitionEditorComponent
             parameters: this.parameters(),
             initialSnapshot: { documentFunction: functionList[0].key },
           },
-          'dde-document-episodes-dialog'
+          'modal-dialog-centered dde-document-episodes-dialog'
         )
       );
       ref.content?.confirmed?.pipe(take(1)).subscribe((value: DocumentEpisodesChoice) => (chosen = value));

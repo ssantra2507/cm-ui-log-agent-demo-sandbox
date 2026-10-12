@@ -218,22 +218,31 @@
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  padding: 0.375rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   background: transparent;
   border: none;
   text-align: left;
-  font-size: var(--alloy-alias-type-bodysm-size);
+  // Explicitly use Lato (the app's default font) — bodymd tokens may inherit monospace from the
+  // parent band's field preview, so pin the font explicitly to match Excel Data Type dropdown.
+  font-family: 'Lato', sans-serif !important;
+  font-size: var(--alloy-alias-type-bodymd-size, 0.875rem);
+  line-height: var(--alloy-alias-type-bodymd-line-height, 1.5);
+  color: var(--alloy-alias-color-text-default);
   cursor: pointer;
   white-space: nowrap;
 
+  // Light-green hover/focus — matches the toolbar's pressed state and action-active elsewhere.
   &:hover,
   &:focus {
-    background: var(--alloy-alias-color-background-interactive-hover, rgba(0, 0, 0, 0.04));
+    background: var(--alloy-alias-color-background-secondary-subtle);
+    color: var(--alloy-alias-color-text-default);
     outline: none;
   }
 
   &.selected {
     font-weight: 600;
+    background: var(--alloy-alias-color-background-secondary-subtle);
+    color: var(--alloy-alias-color-text-default);
   }
 
   .dropdown-item-spacer {

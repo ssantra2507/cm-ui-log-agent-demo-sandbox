@@ -99,6 +99,10 @@ export class OrderByModalComponent implements OnInit, OnDestroy {
     { key: '2', text: 'Descending' },
   ];
 
+  canShowYYNumberFormat(section: ReporTrackReportItem): boolean {
+    return !!section.YYNbrFormat;
+  }
+
   constructor(public bsModalRef: BsModalRef) {}
 
   ngOnInit(): void {
@@ -132,7 +136,7 @@ export class OrderByModalComponent implements OnInit, OnDestroy {
       TraversalAttributeModalComponent,
       Utilities.getModalOptions<TraversalAttributeModalComponent>(
         { sourceName: selection.source.DisplayName ?? '', baseField: selection.field },
-        'rde-traversal-dialog'
+        'modal-dialog-centered rde-traversal-dialog'
       )
     );
     ref.content?.confirmed

@@ -148,7 +148,7 @@ export class LabelOptionsModalComponent implements OnInit, OnDestroy {
           existingNames: this.products().flatMap((p) => (p.Labels ?? []).map((l) => l.Name ?? '')),
           readOnly: this.readOnly,
         },
-        'modal-lg dde-label-information-dialog'
+        'modal-lg modal-dialog-centered dde-label-information-dialog'
       )
     );
     ref.content?.saved?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((saved: ReporTrackDocumentLabel) => this.saveCustom(saved));

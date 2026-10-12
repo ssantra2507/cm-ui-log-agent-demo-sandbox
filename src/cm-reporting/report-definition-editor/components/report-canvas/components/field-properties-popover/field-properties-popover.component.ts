@@ -13,7 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
 import { ReporTrackReportItem } from 'projects/cm-midas-api/model/reporTrackReportItem';
-import { ReportItemType } from '../../../../services/report-canvas-data';
+import { ARGB_BLACK, argbToHex, FontStyleFlag, hasFontStyle, ReportItemType } from '../../../../services/report-canvas-data';
 
 /** `data-testid` constants. */
 export const FieldPropertiesPopoverTestIds = {
@@ -22,6 +22,8 @@ export const FieldPropertiesPopoverTestIds = {
   displayName: 'rde-field-properties-display-name',
   family: 'rde-field-properties-family',
   size: 'rde-field-properties-size',
+  style: 'rde-field-properties-style',
+  color: 'rde-field-properties-color',
   error: 'rde-field-properties-error',
   cancel: 'rde-field-properties-cancel',
   apply: 'rde-field-properties-apply',
@@ -30,6 +32,28 @@ export const FieldPropertiesPopoverTestIds = {
 /** The prototype's lists (`ReportCanvas.tsx` FONT_FAMILIES / FONT_SIZES); an item's stored value is always kept. */
 const FONT_FAMILIES = ['Arial', 'Courier New', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
 const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24];
+
+/** Mirrors `layout-settings-modal.component.ts` FONT_STYLE_OPTIONS — Bold/Italic bitmask only (Underline/Strikeout not offered). */
+const FONT_STYLE_OPTIONS = [
+  { key: 'regular',     text: 'Regular',     value: FontStyleFlag.Regular },
+  { key: 'bold',        text: 'Bold',        value: FontStyleFlag.Bold },
+  { key: 'italic',      text: 'Italic',      value: FontStyleFlag.Italic },
+  // eslint-disable-next-line no-bitwise
+  { key: 'bold-italic', text: 'Bold italic', value: FontStyleFlag.Bold | FontStyleFlag.Italic },
+] as const;
+
+/** Mirrors `layout-settings-modal.component.ts` FONT_COLOR_OPTIONS. */
+const FONT_COLOR_OPTIONS = [
+  { key: 'black',     text: 'Black',     argb: ARGB_BLACK },
+  // eslint-disable-next-line no-bitwise
+  { key: 'dark-gray', text: 'Dark gray', argb: ARGB_BLACK | 0xa9a9a9 },
+  // eslint-disable-next-line no-bitwise
+  { key: 'navy',      text: 'Navy',      argb: ARGB_BLACK | 0x000080 },
+  // eslint-disable-next-line no-bitwise
+  { key: 'red',       text: 'Red',       argb: ARGB_BLACK | 0xff0000 },
+  // eslint-disable-next-line no-bitwise
+  { key: 'blue',      text: 'Blue',      argb: ARGB_BLACK | 0x0000ff },
+] as const;
 
 const POPOVER_WIDTH_PX = 272;
 const GAP_PX = 6;
@@ -71,6 +95,8 @@ export class FieldPropertiesPopoverComponent {
   readonly displayName = signal('');
   readonly family = signal('');
   readonly size = signal(10);
+  readonly style = signal(FontStyleFlag.Regular);
+  readonly color = signal(ARGB_BLACK);
   readonly errorMessage = signal('');
 
   readonly showDisplayName = computed(
@@ -104,12 +130,43 @@ export class FieldPropertiesPopoverComponent {
     return sizes.map((value) => ({ key: value, text: String(value) }));
   });
 
+  readonly styleOptions: ISymplDropdownOption[] = FONT_STYLE_OPTIONS.map((o) => ({ key: o.key, text: o.text }));
+
+  readonly colorOptions = computed<ISymplDropdownOption[]>(() => {
+    const c = this.color();
+    const isCustom = !FONT_COLOR_OPTIONS.some((o) => o.argb === c);
+    const options: ISymplDropdownOption[] = FONT_COLOR_OPTIONS.map((o) => ({ key: o.key, text: o.text }));
+    if (isCustom) {
+      options.push({ key: 'custom', text: `Custom (${argbToHex(c)})` });
+    }
+    return options;
+  });
+
+  /** Resolves the current `FontStyle` bitmask back to a dropdown key (Bold+Italic wins over individual flags). */
+  readonly fontStyleKey = computed<string>(() => {
+    const s = this.style();
+    const bold = hasFontStyle(s, FontStyleFlag.Bold);
+    const italic = hasFontStyle(s, FontStyleFlag.Italic);
+    if (bold && italic) return 'bold-italic';
+    if (bold) return 'bold';
+    if (italic) return 'italic';
+    return 'regular';
+  });
+
+  /** Resolves the current `FontColor` ARGB value back to a named dropdown key, or `'custom'`. */
+  readonly fontColorKey = computed<string>(() => {
+    const found = FONT_COLOR_OPTIONS.find((o) => o.argb === this.color());
+    return found ? found.key : 'custom';
+  });
+
   /** Apply is enabled only once something differs from the item. */
   readonly dirty = computed(() => {
     const i = this.item() ?? {};
     return (
       this.family() !== (i.Font ?? '') ||
       this.size() !== (i.FontSize ?? 10) ||
+      this.style() !== (i.FontStyle ?? FontStyleFlag.Regular) ||
+      this.color() !== (i.FontColor ?? ARGB_BLACK) ||
       (this.showDisplayName() && this.displayName() !== (i.DisplayName ?? ''))
     );
   });
@@ -131,6 +188,8 @@ export class FieldPropertiesPopoverComponent {
       this.displayName.set(i.DisplayName ?? '');
       this.family.set(i.Font ?? '');
       this.size.set(i.FontSize ?? 10);
+      this.style.set(i.FontStyle ?? FontStyleFlag.Regular);
+      this.color.set(i.FontColor ?? ARGB_BLACK);
       this.errorMessage.set('');
     });
   }
@@ -164,6 +223,22 @@ export class FieldPropertiesPopoverComponent {
     }
   }
 
+  onStyle(event: Event): void {
+    const key = this.detail<string>(event);
+    const option = FONT_STYLE_OPTIONS.find((o) => o.key === key);
+    if (option !== undefined) {
+      this.style.set(option.value);
+    }
+  }
+
+  onColor(event: Event): void {
+    const key = this.detail<string>(event);
+    const option = FONT_COLOR_OPTIONS.find((o) => o.key === key);
+    if (option !== undefined) {
+      this.color.set(option.argb);
+    }
+  }
+
   /** Same checks the dialog made: no `~ ^ \` in a display name; a font and a positive size. */
   apply(): void {
     if (this.readOnly() || !this.dirty()) {
@@ -178,7 +253,12 @@ export class FieldPropertiesPopoverComponent {
       this.errorMessage.set('Choose a font and a size greater than zero.');
       return;
     }
-    const patch: Partial<ReporTrackReportItem> = { Font: this.family().trim(), FontSize: this.size() };
+    const patch: Partial<ReporTrackReportItem> = {
+      Font: this.family().trim(),
+      FontSize: this.size(),
+      FontStyle: this.style(),
+      FontColor: this.color(),
+    };
     if (this.showDisplayName()) {
       patch.DisplayName = this.displayName();
     }

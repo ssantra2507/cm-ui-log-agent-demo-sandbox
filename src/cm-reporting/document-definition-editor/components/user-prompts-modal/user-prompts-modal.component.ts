@@ -147,7 +147,7 @@ export class UserPromptsModalComponent implements OnInit, OnDestroy {
   private showUsage(promptLabel: string, hits: MergeFieldHit[]): void {
     const ref = this.modalService.show(
       PromptUsageDialogComponent,
-      Utilities.getModalOptions<PromptUsageDialogComponent>({ promptLabel, hits }, 'modal-md dde-prompt-usage-dialog')
+      Utilities.getModalOptions<PromptUsageDialogComponent>({ promptLabel, hits }, 'modal-md modal-dialog-centered dde-prompt-usage-dialog')
     );
     ref.content?.goTo?.pipe(take(1), takeUntilDestroyed(this.destroyRef))?.subscribe((hit: MergeFieldHit) => {
       this.goTo(hit);

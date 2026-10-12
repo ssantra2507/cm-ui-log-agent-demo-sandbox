@@ -6,6 +6,25 @@
   width: 1100px;
 }
 
+// Base .modal-content forces min-height: 490px (cm-core/styles/modal.scss:73), leaving a gap under Cancel/Apply.
+::ng-deep .rde-order-by-dialog .modal-content {
+  min-height: unset;
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+// Make the dialog body scrollable when content exceeds 80% viewport height
+::ng-deep .rde-order-by-dialog .modal-body {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+// Alloy's xs tertiary button pads 0.25rem 0.75rem; the up/down/remove icon buttons are square.
+::ng-deep #rdeOrderByScreen .sympl-tertiary-button--xs {
+  padding: 0.25rem;
+}
+
 #rdeOrderByScreen {
   display: flex;
   flex-direction: column;

@@ -39,13 +39,15 @@
                 [attr.data-testid]="testIds.direction + '-' + i"
                 (symplvalue)="onDirection(section, $event)"
               ></sympl-radio-group>
-              <sympl-check-box
-                label="Use YY-#### ordering"
-                [value]="!!section.SortAsYYNbr"
-                [disabled]="readOnly"
-                [attr.data-testid]="testIds.yyNumber + '-' + i"
-                (symplvalue)="onYyNumber(section, $event)"
-              ></sympl-check-box>
+              @if (canShowYYNumberFormat(section)) {
+                <sympl-check-box
+                  label="Use YY-#### ordering"
+                  [value]="!!section.SortAsYYNbr"
+                  [disabled]="readOnly"
+                  [attr.data-testid]="testIds.yyNumber + '-' + i"
+                  (symplvalue)="onYyNumber(section, $event)"
+                ></sympl-check-box>
+              }
             </div>
           </li>
         } @empty {
