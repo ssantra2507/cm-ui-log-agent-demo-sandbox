@@ -102,6 +102,35 @@ describe('Navigation', () => {
         jasmine.any(Array)
       );
     });
+
+    it('should close the calling modal once the User Fields Definition message is dismissed', () => {
+      const onHiddenSubject = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => onHiddenSubject, configurable: true });
+      const mockContent = { formclosed: false, value: '' };
+      modalService.show.and.returnValue({ content: mockContent } as unknown as BsModalRef);
+      const callingModal = jasmine.createSpyObj<BsModalRef>('BsModalRef', ['hide']);
+      navigation.modalRef = callingModal;
+
+      navigation.showFormIsLockedMessage({ Result: 'User fields definition is being modified.' } as UIUXLockStatus);
+      expect(callingModal.hide).not.toHaveBeenCalled();
+
+      mockContent.formclosed = true;
+      mockContent.value = 'OK';
+      onHiddenSubject.next();
+      expect(callingModal.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('should leave the calling modal open for the regular Form is Locked message', () => {
+      const onHiddenSubject = new Subject<void>();
+      Object.defineProperty(modalService, 'onHidden', { get: () => onHiddenSubject, configurable: true });
+      modalService.show.and.returnValue({ content: { formclosed: true, value: 'Cancel' } } as unknown as BsModalRef);
+      const callingModal = jasmine.createSpyObj<BsModalRef>('BsModalRef', ['hide']);
+      navigation.modalRef = callingModal;
+
+      navigation.showFormIsLockedMessage({ Result: 'Form is locked by another user' } as UIUXLockStatus);
+      onHiddenSubject.next();
+      expect(callingModal.hide).not.toHaveBeenCalled();
+    });
   });
 
   describe('openMessage', () => {

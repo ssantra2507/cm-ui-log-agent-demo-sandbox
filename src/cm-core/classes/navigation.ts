@@ -592,6 +592,20 @@ export class Navigation {
    * @param lockStatus is the lock status of the resource
    */
   showFormIsLockedMessage(lockStatus: UIUXLockStatus) {
+    if (LockingService.isUserFieldsDefinitionLock(lockStatus.Result)) {
+      // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+      this.openMessage('Midas', lockStatus.Result + ' Data cannot be entered at this time.', MessageIcon.warning, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
+      // Nothing can be opened, so dismissing the message also closes the modal navigation came from (e.g. Patient Explorer).
+      const ufdSubscriber = this.modalService.onHidden.subscribe(() => {
+        if (this.messageRef?.content?.formclosed) {
+          ufdSubscriber.unsubscribe();
+          this.close();
+        }
+      });
+      return;
+    }
     this.openMessage('Form is Locked', lockStatus.Result, MessageIcon.warning, [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
       { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
