@@ -1,6 +1,6 @@
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { ReportAutoViewResults } from 'src/cm-services/reporting/reporting.service';
-import { ReportItemType } from './report-canvas-data';
+import { ReportItemType, SectionName } from './report-canvas-data';
 
 /**
  * Export / Auto view / Compile rules (§6 Phase 12) — legacy `SQLReporting/ReporTrack.vb`, `Reporting/DelimiterAsk.vb`
@@ -13,6 +13,28 @@ export const COMPILE_OUTPUT_DEVICE: Readonly<Record<CompileOutput, string>> = {
   gen: 'Standard Window',
   excel: 'Excel',
   text: 'File',
+};
+
+// System-managed email/fax routing fields excluded from the Details field count (ReporTrack.vb:8588-8595).
+const SYSTEM_FIELD_PREFIXES = [
+  'EMailSend_', 'FaxSend_', 'FaxSendTo_',
+  'SendFormat_', 'SendFormatEMail_', 'SendFormatFax_', 'SendFormatFaxTo_',
+];
+
+/** `CheckFields()` port (ReporTrack.vb:8584-8605): true when the Details section has at least one SqlDataField
+ *  or FormulaField that is not a system routing field. */
+export const hasDetailField = (report: ReporTrackReport): boolean => {
+  const items = report?.ReportItems ?? [];
+  const details = items.find(
+    (i) => i.Type === ReportItemType.Section && i.SectionName === SectionName.Details
+  );
+  if (!details) return false;
+  return items.some(
+    (i) =>
+      i.ContainerReportItemOID === details.OID &&
+      (i.Type === ReportItemType.SqlDataField || i.Type === ReportItemType.FormulaField) &&
+      !SYSTEM_FIELD_PREFIXES.some((pfx) => (i.DisplayName ?? '').startsWith(pfx))
+  );
 };
 
 /**

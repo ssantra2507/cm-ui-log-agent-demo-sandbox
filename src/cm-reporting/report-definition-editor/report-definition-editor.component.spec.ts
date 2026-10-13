@@ -1001,6 +1001,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     let setItem: jasmine.Spy;
 
     const withCriteria = (): void => component['setParameters']([dataCriterion(1)]);
+    const withDetailField = (): void => {
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+        ],
+      };
+    };
     const openedUrl = (): string => windowOpen.calls.mostRecent().args[0] as string;
     const storedRequest = (): { OutputDevice: string; Delimiter?: string } =>
       JSON.parse(setItem.calls.mostRecent().args[1] as string);
@@ -1008,6 +1017,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     beforeEach(() => {
       confirmReport();
       addSource(patientDs);
+      withDetailField();
       windowOpen = spyOn(window, 'open');
       setItem = spyOn(localStorage, 'setItem');
     });
@@ -1015,6 +1025,29 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     it('requestCompile is a no-op before the name is confirmed', () => {
       component.confirmed.set(false);
       component.requestCompile('gen');
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('requestCompile("gen") shows a modal and blocks compile when the canvas has no data fields', () => {
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      withCriteria();
+      component.requestCompile('gen');
+      expect(lastModal()).toBe(MessageComponent);
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('requestCompile("excel") is not blocked by the no-fields guard (only Report path is in scope)', () => {
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      withCriteria();
+      component.requestCompile('excel');
+      expect(windowOpen).toHaveBeenCalled();
+    });
+
+    it('requestPreview shows a modal and blocks compile when the canvas has no data fields', () => {
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      withCriteria();
+      component.requestPreview();
+      expect(lastModal()).toBe(MessageComponent);
       expect(windowOpen).not.toHaveBeenCalled();
     });
 
@@ -1778,6 +1811,13 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       beforeEach(() => {
         addSource(patientDs);
         component['setParameters']([dataCriterion(1)]);
+        component['theData'] = {
+          ...component['theData'],
+          ReportItems: [
+            { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+            { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+          ],
+        };
         windowOpen = spyOn(window, 'open');
         spyOn(localStorage, 'setItem');
       });
