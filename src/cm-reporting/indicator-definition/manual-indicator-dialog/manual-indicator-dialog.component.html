@@ -166,7 +166,7 @@
                       class="si si-x manual-indicator-restriction-remove"
                       role="button"
                       tabindex="0"
-                      aria-label="Remove restriction"
+                      [attr.aria-label]="'Remove ' + (row.IndicatorRestrictions?.Name ?? 'restriction')"
                       [attr.data-testid]="'indicator-definition-restriction-remove-' + i"
                       (click)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
                       (keydown.enter)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
