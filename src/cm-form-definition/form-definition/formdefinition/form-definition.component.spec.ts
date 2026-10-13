@@ -620,7 +620,7 @@ describe('FormDefinitionComponent', () => {
   });
   it('Should call getDefinitionName - FD', () => {
     component.getDefinitionName('FD');
-    expect(component.formTitle).toEqual('Focus Study Definition');
+    expect(component.formTitle).toEqual('Focus Definition');
   });
 
   it('Sould call togglePanel - expandFeild & isTabDevice = true', () => {
@@ -1878,7 +1878,7 @@ describe('FormDefinitionComponent', () => {
   // must fall to the default branch rather than resolving as a Focus Definition.
   it('Should call getDefinitionName - FDI falls through to the default branch', () => {
     expect(component.getDefinitionName('FDI')).toBe('');
-    expect(component.formTitle).not.toEqual('Focus Study Definition');
+    expect(component.formTitle).not.toEqual('Focus Definition');
   });
 
   it('Should call getDefinitionName - default returns empty', () => {

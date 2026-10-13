@@ -107,11 +107,11 @@ describe('FocuslookupComponent', () => {
   });
 
   describe('ngOnInit', () => {
-    it('should set title for Focus Study Definition', () => {
-      component.cmFunction = { FunctionCode: MidasFunctions.FD, DisplayName: 'Focus Study Definition' } as any;
+    it('should set title for Focus Definition', () => {
+      component.cmFunction = { FunctionCode: MidasFunctions.FD, DisplayName: 'Focus Definition' } as any;
       component.uiFunctionCode = 'ANGFE';
       component.ngOnInit();
-      expect(component.title).toBe('Focus Study Definition');
+      expect(component.title).toBe('Focus Definition');
     });
 
     it('should default title to Focus lookup', () => {
@@ -213,8 +213,8 @@ describe('FocuslookupComponent', () => {
   });
 
   describe('goNext', () => {
-    it('should navigate for Focus Study Definition', fakeAsync(() => {
-      component.cmFunction = { FunctionCode: MidasFunctions.FD, DisplayName: 'Focus Study Definition' } as any;
+    it('should navigate for Focus Definition', fakeAsync(() => {
+      component.cmFunction = { FunctionCode: MidasFunctions.FD, DisplayName: 'Focus Definition' } as any;
       spyOn(component.nv, 'navigate').and.callFake(() => null);
 
       component.goNext({ OID: '100' });
