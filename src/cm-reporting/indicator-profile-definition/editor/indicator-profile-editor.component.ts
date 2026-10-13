@@ -28,6 +28,7 @@ import { ToastrService } from 'ngx-toastr';
 import { concat, forkJoin, from, of } from 'rxjs';
 import { concatMap, toArray } from 'rxjs/operators';
 import {
+  AccessLog,
   AccessLogAction,
   DictFilter,
   DictTerm,
@@ -50,6 +51,7 @@ import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CrossTabFormData } from 'src/cm-model/crosstab-form';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import {
   IndicatorProfileDefinitionEntity,
   IndicatorProfileDefinitionStorageEntity,
@@ -69,6 +71,7 @@ import {
 } from 'src/cm-services/public-api';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
 import { CrosstabSidebarComponent } from '../../indicator-landing/crosstab-sidebar/crosstab-sidebar.component';
+import { CrosstabFreeTextModalComponent } from './crosstab-free-text-modal/crosstab-free-text-modal.component';
 import { CrosstabGridComponent } from './crosstab-grid/crosstab-grid.component';
 import { DisplayPropertiesPanelComponent } from './display-properties-panel/display-properties-panel.component';
 import {
@@ -650,7 +653,7 @@ export class IndicatorProfileEditorComponent
 
     if (!fromStorage) {
       // Access on first open only; a pill restore is not a new access.
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.postIndicatorProfileAccessLog(AccessLogAction.Access, this.theData);
     }
 
     // CF-005: the pill "X" runs the same path as Cancel.
@@ -1016,8 +1019,8 @@ export class IndicatorProfileEditorComponent
   /**
    * "Select values" clicked on an included checklist item — opens the value-picker modal directly (the
    * prototype's flow), rather than first opening the docked "Values for <x>" sub-panel and clicking its own
-   * "Select values" button a second time. Free-text (FTX) variables have no dictionary to look up, so they
-   * still fall back to the docked panel, which carries the inline free-text entry UI.
+   * "Select values" button a second time. Free-text (FTX) variables have no dictionary to look up, so they get
+   * their own one-shot free-text modal instead of the dictionary picker — same direct-popup pattern either way.
    */
   protected onSelectCrosstabValues(term: DictTerm): void {
     const index = this.crosstabs.controls.findIndex(
@@ -1031,13 +1034,50 @@ export class IndicatorProfileEditorComponent
     this.subSink.sink = this.profileService.ctvValuesLookup(dictionaryNumber, term.OID).subscribe({
       next: (lookup) => {
         if (!lookup?.Dictionary) {
-          this.openCrosstabPanel(index);
+          this.openCrosstabFreeTextModal(row, term);
           return;
         }
         this.openCrosstabValuesModal(row, term, lookup.Dictionary, lookup.LookupID);
       },
       error: () =>
         this.toastService.genericToast('Values could not be loaded', 'Try again, or contact support.', 'error'),
+    });
+  }
+
+  /** Shows the free-text entry modal and merges the result straight onto the row's `TextValues`. */
+  private openCrosstabFreeTextModal(row: UntypedFormGroup, term: DictTerm): void {
+    const valuesArray = row.get('TextValues') as UntypedFormArray;
+    const existingValues = (valuesArray.getRawValue() as Array<{ TextValue: string }>)
+      .map((v) => v?.TextValue)
+      .filter((v): v is string => !!v);
+
+    const modalOptions = Utilities.getModalOptions<CrosstabFreeTextModalComponent>(
+      {
+        variableName: term?.Name || '',
+        initialValues: existingValues,
+        maxLength: TEXT_VALUE_MAX_LENGTH,
+        isInquiry: this.readOnly(),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const ref = this.modalService.show(CrosstabFreeTextModalComponent, modalOptions);
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const result = (ref?.content as CrosstabFreeTextModalComponent)?.result;
+      if (result) {
+        const cv = this.customValidators;
+        valuesArray.clear();
+        result.forEach((text) =>
+          valuesArray.push(
+            this.fb.group({
+              TextValue: [text, [cv.noInvalidCacheCharacters(), Validators.maxLength(TEXT_VALUE_MAX_LENGTH)]],
+            })
+          )
+        );
+        this.crosstabs.markAsDirty();
+        this.cd?.markForCheck();
+      }
     });
   }
 
@@ -1197,12 +1237,40 @@ export class IndicatorProfileEditorComponent
   // Profile Restrictions (Settings panel)
   // ---------------------------------------------------------------------------
 
-  protected addRestrictionRow(): void {
+  /**
+   * "Add" (prototype's Settings panel) opens the dictionary picker in multi-select mode, not a blank row
+   * with an inline per-row lookup — matching "Add indicator"'s own fix (`openAddIndicatorsPicker`). One row
+   * is pushed per term picked; `ignoreList` keeps an already-added restriction out of the picker's results.
+   */
+  protected openAddRestrictionsPicker(): void {
     if (this.readOnly()) {
       return;
     }
-    this.restrictions.push(this.buildRestrictionRow({ IndicatorRestrictions: emptyTerm() }));
-    this.restrictions.markAsDirty();
+    const ignoreList = this.restrictions.controls
+      .map((row) => Number(row.get('IndicatorRestrictions')?.value?.OID ?? 0))
+      .filter((oid) => oid > 0);
+    const ref = this.modalService.show(
+      DictLookupComponent,
+      Utilities.getModalOptions<DictLookupComponent>(
+        {
+          dictionary: 'IndicatorRestriction_605' as Dictionary,
+          selectionMode: 'multiple',
+          lookuptitle: 'Profile Restrictions',
+          fieldLabelText: 'Add profile restrictions',
+          functionCode: this.functionCode,
+          ignoreList,
+        },
+        'dictionary-lookup-modal'
+      )
+    );
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const picked = (ref?.content as DictLookupComponent)?.selectedData ?? [];
+      if (picked.length) {
+        picked.forEach((term) => this.restrictions.push(this.buildRestrictionRow({ IndicatorRestrictions: term })));
+        this.restrictions.markAsDirty();
+      }
+    });
   }
 
   protected removeRestrictionRow(index: number): void {
@@ -1471,8 +1539,45 @@ export class IndicatorProfileEditorComponent
   /** CF-034 / audit matrix: Create vs. Modify comes from the route, not the (possibly allocated) OID. */
   protected override logAccessOnSave(theData: IndicatorProfileDefinitionEntity): AccessLogAction {
     const action = this.isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
-    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    this.postIndicatorProfileAccessLog(action, theData);
     return action;
+  }
+
+  /**
+   * Posts this profile's audit-log entry directly, bypassing the base class's shared, stateful
+   * `accessLogAdd()`/`this.AccessLogID` tracking — the same technique
+   * `change-encounter-facility-tab.component.ts`'s own `logModify()` uses. That shared mechanism treats a
+   * non-zero `AccessLogID` as "close this existing row" by default
+   * (`AccessLogService.setAccessLogAction`'s `getCreateAccessLog`/`getModifyAccessLog` branches set
+   * `EntryLog = false` whenever an OID is passed), and `accessLogAdd` remembers the FIRST row's ID for the
+   * rest of the page's life — so Access, then Create, then Modify kept collapsing into that one shared row
+   * instead of each becoming its own entry. Building a fresh `AccessLog` (never `this.accessLog`) and always
+   * passing `OID = 0`/forcing `EntryLog = true` makes every post unconditionally a new row, for every action,
+   * with no dependency on call order or prior state.
+   */
+  private postIndicatorProfileAccessLog(action: AccessLogAction, theData: IndicatorProfileDefinitionEntity): void {
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+    const accessLog: AccessLog = this.accesslogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
+    // DINP is a non-patient dictionary-term record (modulecomponent.ts's own DINP branch, same zeroing).
+    accessLog.FunctionCode = this.functionCode;
+    accessLog.GenericID = theData?.profile?.Code ?? '';
+    accessLog.EncounterOID = 0;
+    accessLog.PatientOID = 0;
+    accessLog.EmployeeOID = 0;
+    accessLog.IncorrectPatientOID = 0;
+    accessLog.NonPatientName = null;
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
+
+    if (accessLog.Action === null) {
+      return;
+    }
+
+    this.accesslogService.addAuditLog(accessLog).subscribe({
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   protected onSave(saveAndClose: boolean | null): void {
@@ -1820,7 +1925,7 @@ export class IndicatorProfileEditorComponent
         this.spinner?.hide();
         // Legacy: DataDeletedUsingFunction on the exit log.
         this.AccessLogSaved = true;
-        this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, this.theData);
+        this.postIndicatorProfileAccessLog(AccessLogAction.Delete, this.theData);
         this.profileService.notifyProfileChanged(this.profileOID);
         this.toastService.genericToast('Profile deleted', `${this.theForm.get('Name')?.value ?? ''} was deleted.`, 'success');
         this.theForm.markAsPristine();

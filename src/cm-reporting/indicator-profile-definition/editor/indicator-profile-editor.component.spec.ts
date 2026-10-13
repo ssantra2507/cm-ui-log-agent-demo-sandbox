@@ -6,10 +6,11 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
+import { CrosstabFreeTextModalComponent } from './crosstab-free-text-modal/crosstab-free-text-modal.component';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import {
   AuthenticationService,
@@ -193,6 +194,8 @@ describe('IndicatorProfileEditorComponent', () => {
     profileServiceMock.takeDuplicateSourceName.and.returnValue('');
     // These three are overridden with non-default return values by individual tests further down (the
     // Crosstab Variables checklist describe block) and were never restored here — under randomized test
+    // order, that override could leak into an unrelated earlier-defined test, making it fail only
+    // depending on run order/seed.
     // order, that override could leak into an unrelated earlier-defined test (e.g. "should open the crosstab
     // panel once a variable is picked"), making it fail only depending on run order/seed.
     profileServiceMock.ctvGet.and.returnValue(of(null));
@@ -899,15 +902,16 @@ describe('IndicatorProfileEditorComponent', () => {
         expect(component['openPanel']()).not.toBe('crosstab');
       });
 
-      // FTX (free-text) variable: no dictionary to look up — falls back to the docked sub-panel, which carries
-      // the inline free-text entry UI the modal has no equivalent for.
-      it('should fall back to the docked crosstab panel for a free-text (FTX) variable', () => {
+      // FTX (free-text) variable: no dictionary to look up — opens the dedicated free-text modal directly
+      // (same one-click pattern as the DICT case), not the old docked "Values for <x>" sub-panel.
+      it('should open the free-text modal directly for a free-text (FTX) variable', () => {
         profileServiceMock.ctvGet.and.returnValue(of({ DictionaryNumber: 0 }));
         component['onCrosstabVariableToggle'](term, true);
         profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: undefined, LookupID: undefined }));
         modalServiceMock.show.calls.reset();
         component['onSelectCrosstabValues'](term);
-        expect(component['openPanel']()).toBe('crosstab');
+        expect(component['openPanel']()).not.toBe('crosstab');
+        expect(modalServiceMock.show).toHaveBeenCalledWith(CrosstabFreeTextModalComponent, jasmine.anything());
         expect(modalServiceMock.show).not.toHaveBeenCalledWith(DictlookupSelectValueComponent, jasmine.anything());
       });
 
@@ -988,17 +992,158 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
-    it('should add and remove a restriction row', () => {
-      component['addRestrictionRow']();
-      expect(component['restrictions'].length).toBe(1);
+    it('should remove a restriction row', () => {
+      component['restrictions'].push(
+        component['buildRestrictionRow']({ IndicatorRestrictions: { OID: 1, Name: 'Risk Management', Code: 'RM' } })
+      );
       component['removeRestrictionRow'](0);
       expect(component['restrictions'].length).toBe(0);
     });
 
-    it('should not add or remove a row when read-only', () => {
+    it('should not remove a row when read-only', () => {
+      component['restrictions'].push(
+        component['buildRestrictionRow']({ IndicatorRestrictions: { OID: 1, Name: 'Risk Management', Code: 'RM' } })
+      );
       component['readOnly'].set(true);
-      component['addRestrictionRow']();
-      expect(component['restrictions'].length).toBe(0);
+      component['removeRestrictionRow'](0);
+      expect(component['restrictions'].length).toBe(1);
+    });
+
+    // "Add" (Settings panel) opens the dictionary picker in multi-select mode, not a blank row with an
+    // inline per-row lookup — same fix as "Add indicator"'s own `openAddIndicatorsPicker`.
+    describe('openAddRestrictionsPicker', () => {
+      it('should open the picker in multiple-selection mode against IndicatorRestriction_605', () => {
+        component['openAddRestrictionsPicker']();
+        const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+        expect(options.initialState.dictionary).toBe('IndicatorRestriction_605');
+        expect(options.initialState.selectionMode).toBe('multiple');
+      });
+
+      it('should ignore already-added restriction OIDs', () => {
+        component['restrictions'].push(
+          component['buildRestrictionRow']({ IndicatorRestrictions: { OID: 7, Name: 'Risk Management', Code: 'RM' } })
+        );
+        component['openAddRestrictionsPicker']();
+        const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+        expect(options.initialState.ignoreList).toEqual([7]);
+      });
+
+      it('should push one row per picked term and mark the array dirty', () => {
+        const picked = [
+          { OID: 1, Name: 'Risk Management', Code: 'RM' },
+          { OID: 2, Name: 'Encounter', Code: 'ENC' },
+        ];
+        modalServiceMock.show.and.returnValue({ content: { selectedData: picked }, hide: jasmine.createSpy('hide') });
+        component['openAddRestrictionsPicker']();
+        modalServiceMock.onHide.next();
+        expect(component['restrictions'].length).toBe(2);
+        expect(component['restrictions'].at(0).get('IndicatorRestrictions')?.value).toEqual(picked[0]);
+        expect(component['restrictions'].at(1).get('IndicatorRestrictions')?.value).toEqual(picked[1]);
+        expect(component['restrictions'].dirty).toBeTrue();
+      });
+
+      it('should add nothing when the picker closes with no selection', () => {
+        modalServiceMock.show.and.returnValue({ content: { selectedData: [] }, hide: jasmine.createSpy('hide') });
+        component['openAddRestrictionsPicker']();
+        modalServiceMock.onHide.next();
+        expect(component['restrictions'].length).toBe(0);
+      });
+
+      it('should not open the picker when read-only', () => {
+        component['readOnly'].set(true);
+        modalServiceMock.show.calls.reset();
+        component['openAddRestrictionsPicker']();
+        expect(modalServiceMock.show).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // postIndicatorProfileAccessLog — bypasses the base class's shared, stateful `accessLogAdd()`/
+  // `this.AccessLogID` tracking (which collapsed Access/Create/Modify into one shared row) by building a
+  // fresh AccessLog and always forcing EntryLog=true/OID=0, matching
+  // `change-encounter-facility-tab.component.ts`'s own `logModify()` technique.
+  // ---------------------------------------------------------------------------
+  describe('postIndicatorProfileAccessLog', () => {
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      accessLogServiceMock.setAccessLogAction.calls.reset();
+      accessLogServiceMock.addAuditLog.calls.reset();
+      accessLogServiceMock.setAccessLogAction.and.callFake((action: AccessLogAction, oid: number, log: AccessLog) => ({
+        ...log,
+        Action: action,
+      }));
+    });
+
+    it('should build a fresh AccessLog, never the shared this.accessLog, and pass OID=0', () => {
+      component['postIndicatorProfileAccessLog'](AccessLogAction.Access, { profile: { Code: 'PROF-1' } } as never);
+      const [action, oid, log] = accessLogServiceMock.setAccessLogAction.calls.mostRecent().args;
+      expect(action).toBe(AccessLogAction.Access);
+      expect(oid).toBe(0);
+      expect(log).not.toBe(component['accessLog']);
+    });
+
+    it('should force EntryLog=true and OID=0 on the posted log regardless of action', () => {
+      component['postIndicatorProfileAccessLog'](AccessLogAction.Modify, { profile: { Code: 'PROF-1' } } as never);
+      const posted = accessLogServiceMock.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+      expect(posted.EntryLog).toBeTrue();
+      expect(posted.OID).toBe(0);
+    });
+
+    it('should zero Patient/Encounter/Employee OIDs and set GenericID from the profile Code (DINP is non-patient)', () => {
+      component['postIndicatorProfileAccessLog'](AccessLogAction.Create, { profile: { Code: 'PROF-99' } } as never);
+      const posted = accessLogServiceMock.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+      expect(posted.GenericID).toBe('PROF-99');
+      expect(posted.PatientOID).toBe(0);
+      expect(posted.EncounterOID).toBe(0);
+      expect(posted.EmployeeOID).toBe(0);
+      expect(posted.NonPatientName).toBeNull();
+    });
+
+    it('should not post when the user is not logged in', () => {
+      authServiceMock.isUserLoggedIn.and.returnValue(false);
+      authServiceMock.loggedIn = false;
+      component['postIndicatorProfileAccessLog'](AccessLogAction.Access, { profile: { Code: 'PROF-1' } } as never);
+      expect(accessLogServiceMock.addAuditLog).not.toHaveBeenCalled();
+      authServiceMock.loggedIn = true;
+    });
+
+    it('should not post when setAccessLogAction resolves a null Action', () => {
+      accessLogServiceMock.setAccessLogAction.and.returnValue({ Action: null });
+      component['postIndicatorProfileAccessLog'](AccessLogAction.Access, { profile: { Code: 'PROF-1' } } as never);
+      expect(accessLogServiceMock.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    // Integration — the three call sites that replaced the old shared accessLogAdd() calls.
+    it('logAccessOnSave should post Create for a new record and Modify for an existing one', () => {
+      component['isNewRecord'] = true;
+      component['logAccessOnSave']({ profile: { Code: 'PROF-1' } } as never);
+      expect(accessLogServiceMock.setAccessLogAction.calls.mostRecent().args[0]).toBe(AccessLogAction.Create);
+
+      component['isNewRecord'] = false;
+      component['logAccessOnSave']({ profile: { Code: 'PROF-1' } } as never);
+      expect(accessLogServiceMock.setAccessLogAction.calls.mostRecent().args[0]).toBe(AccessLogAction.Modify);
+    });
+
+    it('ngOnInit should post Access on a fresh (non-restored) open', () => {
+      accessLogServiceMock.setAccessLogAction.calls.reset();
+      paramMapGet.and.returnValue(null);
+      (component['getOrInitializePill'] as jasmine.Spy).and.returnValue(false);
+      component.ngOnInit();
+      expect(accessLogServiceMock.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
+    });
+
+    it('ngOnInit should NOT post Access when restored from a pill (fromStorage)', () => {
+      (component['getOrInitializePill'] as jasmine.Spy).and.returnValue(true);
+      (component.getStoredData as jasmine.Spy).and.returnValue(null as never);
+      accessLogServiceMock.setAccessLogAction.calls.reset();
+      component.ngOnInit();
+      expect(accessLogServiceMock.setAccessLogAction).not.toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        jasmine.any(Number),
+        jasmine.any(Object)
+      );
     });
   });
 
@@ -1167,7 +1312,9 @@ describe('IndicatorProfileEditorComponent', () => {
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       component['addCrosstabRow'](); // left empty — must be dropped from the payload
-      component['addRestrictionRow'](); // left empty — must be dropped from the payload
+      component['restrictions'].push(
+        component['buildRestrictionRow']({ IndicatorRestrictions: { OID: 0, Name: '', Code: '' } })
+      ); // left empty — must be dropped from the payload
       // An empty crosstab row gates the save behind the cascade-delete confirm (saveForm's own warning) —
       // drive it to "Yes" so the save actually reaches persist().
       modalServiceMock.show.and.returnValue({ content: { value: 'yes' }, hide: jasmine.createSpy('hide') });

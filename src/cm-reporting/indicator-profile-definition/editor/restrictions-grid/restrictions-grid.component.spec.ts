@@ -32,6 +32,37 @@ describe('RestrictionsGridComponent', () => {
     });
   });
 
+  // The browse field's own text (prototype's "Browse to select…" field) — comma-joined restriction names.
+  describe('summaryText', () => {
+    it('should return an empty string when there are no rows', () => {
+      component.rows = new UntypedFormArray([]);
+      expect(component['summaryText']()).toBe('');
+    });
+
+    it('should return a single row\'s Name with no comma', () => {
+      component.rows = new UntypedFormArray([
+        new UntypedFormGroup({ IndicatorRestrictions: new UntypedFormControl({ OID: 1, Name: 'Risk Management' }) }),
+      ]);
+      expect(component['summaryText']()).toBe('Risk Management');
+    });
+
+    it('should comma-join multiple rows\' Names in row order', () => {
+      component.rows = new UntypedFormArray([
+        new UntypedFormGroup({ IndicatorRestrictions: new UntypedFormControl({ OID: 1, Name: 'Risk Management' }) }),
+        new UntypedFormGroup({ IndicatorRestrictions: new UntypedFormControl({ OID: 2, Name: 'Encounter' }) }),
+      ]);
+      expect(component['summaryText']()).toBe('Risk Management, Encounter');
+    });
+
+    it('should filter out a row with a blank/missing Name', () => {
+      component.rows = new UntypedFormArray([
+        new UntypedFormGroup({ IndicatorRestrictions: new UntypedFormControl({ OID: 1, Name: 'Risk Management' }) }),
+        new UntypedFormGroup({ IndicatorRestrictions: new UntypedFormControl({ OID: 0, Name: '' }) }),
+      ]);
+      expect(component['summaryText']()).toBe('Risk Management');
+    });
+  });
+
   describe('duplicateMessage', () => {
     // The array-level duplicates validator (noDuplicateTerms) has not fired.
     it('should return an empty string when rows has no duplicates error', () => {
