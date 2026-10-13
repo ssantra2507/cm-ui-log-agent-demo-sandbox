@@ -128,6 +128,7 @@ import {
   COMPILE_OUTPUT_DEVICE,
   CompileOutput,
   definitionFileName,
+  hasDetailField,
   hasSelectionCriteria,
   NO_CRITERIA_WARNING,
 } from './services/compile-rules';
@@ -1997,6 +1998,13 @@ export class ReportDefinitionEditorComponent
     if (!this.confirmed() || !this.theData?.Name) {
       return;
     }
+    if (output === 'gen' && !hasDetailField(this.theData)) {
+      this.showEditorMessage(
+        'The report must contain at least one field. Operation aborted.',
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+      return;
+    }
     if (output !== 'text') {
       // Add facility enforcement validation before confirming criteria
       this.validateFacilityEnforcement(() =>
@@ -2049,6 +2057,13 @@ export class ReportDefinitionEditorComponent
    */
   requestPreview(): void {
     if (!this.confirmed() || !this.theData?.Name) {
+      return;
+    }
+    if (!hasDetailField(this.theData)) {
+      this.showEditorMessage(
+        'The report must contain at least one field. Operation aborted.',
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       return;
     }
     const ref = this.modalService.show(
