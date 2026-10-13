@@ -155,13 +155,13 @@
           } @else if (isRange()) {
             <div class="row g-2">
               <div class="col-md-6 form-icon-wrapper">
-                <sympl-text-field label="Value 1" placeholder="Enter value… (e.g. t-90)" required [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)"></sympl-text-field>
+                <sympl-text-field label="Value 1" placeholder="Enter value… (e.g. t-90)" required [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)" (symplBlur)="onValueBlur('value1')"></sympl-text-field>
                 @if (valueError('value1')) {
                   <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value1') }}</span>
                 }
               </div>
               <div class="col-md-6 form-icon-wrapper">
-                <sympl-text-field label="Value 2" placeholder="Enter value… (e.g. t)" required [value]="value2()" [disabled]="readOnly" [attr.data-testid]="testIds.value2" (symplvalue)="onText('value2', $event)"></sympl-text-field>
+                <sympl-text-field label="Value 2" placeholder="Enter value… (e.g. t)" required [value]="value2()" [disabled]="readOnly" [attr.data-testid]="testIds.value2" (symplvalue)="onText('value2', $event)" (symplBlur)="onValueBlur('value2')"></sympl-text-field>
                 @if (valueError('value2')) {
                   <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value2') }}</span>
                 }
@@ -170,7 +170,7 @@
           } @else if (isList()) {
             @for (value of listValues(); track $index; let i = $index) {
               <div class="d-flex align-items-end gap-2 pb-2 form-icon-wrapper">
-                <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)"></sympl-text-field>
+                <sympl-text-field class="flex-grow-1" placeholder="Enter value…" [attr.aria-label]="'Value ' + (i + 1)" [value]="value" [disabled]="readOnly" [attr.data-testid]="testIds.listValue + '-' + i" (symplvalue)="onListText(i, $event)" (symplBlur)="onListBlur(i)"></sympl-text-field>
                 @if (!readOnly) {
                   <sympl-icon-button icon="si-trash" size="sm" [attr.aria-label]="'Remove value ' + (i + 1)" (click)="removeListValue(i)"></sympl-icon-button>
                 }
@@ -184,7 +184,7 @@
             }
           } @else {
             <div class="form-icon-wrapper">
-              <sympl-text-field placeholder="Enter value… (e.g. t-90)" aria-label="Value" [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)"></sympl-text-field>
+              <sympl-text-field placeholder="Enter value… (e.g. t-90)" aria-label="Value" [value]="value1()" [disabled]="readOnly" [attr.data-testid]="testIds.value1" (symplvalue)="onText('value1', $event)" (symplBlur)="onValueBlur('value1')"></sympl-text-field>
               @if (valueError('value1')) {
                 <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{ valueError('value1') }}</span>
               }
