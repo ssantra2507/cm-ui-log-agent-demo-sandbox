@@ -757,10 +757,19 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           if (!this.recordTree?.selectNodeByKey(nodeKey)) {
             this.pendingRowReselect = -1;
             // The node is gone (deleted here, or by another session). Drop the stale scope rather than
-            // leaving a description on screen for a record that no longer exists — then fall back to the
-            // default node, so the pane is populated instead of stranded on an empty state.
+            // leaving a description on screen for a record that no longer exists.
             this.clearSelection();
-            this.recordTree?.selectDefaultNode();
+            // Land on the deleted node's own parent, not the patient root — the user was working inside
+            // that branch of the tree and a post-delete jump all the way back to the top is disorienting.
+            // `parentKeyOf` reuses the same positional-key scheme `expandAncestorsOf` already relies on,
+            // so the parent folder (still present — only the one node under it was deleted) resolves
+            // correctly even though sibling positions after the deleted node may have shifted.
+            const parentKey = this.parentKeyOf(nodeKey);
+            if (!parentKey || !this.recordTree?.selectNodeByKey(parentKey)) {
+              // No parent to land on (a top-level folder with no patient root above it, or the parent
+              // itself is also gone) — only then fall back to the default node.
+              this.recordTree?.selectDefaultNode();
+            }
             this.emitState();
           }
         } else {
@@ -798,6 +807,22 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
         this.cd.detectChanges();
       },
     });
+  }
+
+  /**
+   * The owning folder's key for a positional node key — `'n-0-3-1'` → `'n-0-3'` — the same prefix scheme
+   * `PdmRecordTreeComponent.expandAncestorsOf` already relies on. A top-level folder (`'n-0'`, exactly
+   * two segments) has no folder-level parent of its own; its parent is the whole-patient root, whose key
+   * (`'n-patient'`) is deliberately outside this prefix chain (see `PdmRecordTreeComponent.toPatientRootNode`).
+   * `''` for a key with no recoverable parent at all (empty/malformed), so the caller falls back to
+   * {@link PdmRecordTreeComponent.selectDefaultNode}.
+   */
+  private parentKeyOf(key: string): string {
+    const parts = key.split('-');
+    if (parts.length < 2) {
+      return '';
+    }
+    return parts.length === 2 ? 'n-patient' : parts.slice(0, -1).join('-');
   }
 
   /** A tree node was selected in the child pane. */
@@ -1459,6 +1484,11 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     this.selectedRowIndex.set(-1);
     this.source.set(this.selectedNodeKey() ? 'tree' : 'none');
     this.details.set(null);
+    // Captured fresh off the live tree, not left to whatever `restoredExpandedKeys` happened to hold
+    // (which is only ever populated by a pill restore, `applyState`) — `loadTree`'s `reselect: true`
+    // branch applies this snapshot after the refetch, so without this the tree would collapse to just
+    // the reselected node's ancestor chain on every in-session delete.
+    this.restoredExpandedKeys = this.recordTree?.getExpandedKeys() ?? [];
     this.emitState();
     this.deleteSucceeded.emit();
     this.loadTree(patientOID, { reselect: true });
