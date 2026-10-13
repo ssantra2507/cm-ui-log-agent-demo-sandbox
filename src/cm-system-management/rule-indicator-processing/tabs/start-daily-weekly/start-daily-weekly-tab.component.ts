@@ -39,7 +39,11 @@ import {
   REQUIRED_MESSAGE,
   RIP_EMPTY_JOBS_MESSAGE,
   START_LABELS,
-  TOAST_JOB_STARTED,
+  TOAST_JOB_STARTED_HEADER,
+  TOAST_JOB_STARTED_MESSAGE,
+  TOAST_UNABLE_TO_LOAD,
+  TOAST_UNABLE_TO_START,
+  TOAST_UNABLE_TO_STOP,
 } from '../../models/rule-indicator-processing.constants';
 import { ripMonthsBackValidator } from '../../models/rule-indicator-processing.validation';
 import { openRipDialog, showRipMessage } from '../../shared/rip-dialogs';
@@ -122,7 +126,7 @@ export class StartDailyWeeklyTabComponent implements OnInit {
           this.loading.set(true);
           return this.service.status().pipe(
             catchError((err: unknown) => {
-              this.toastService.genericToast('Error', processingErrorText(err, 'The job status could not be loaded.'), 'error');
+              this.toastService.genericToast(TOAST_UNABLE_TO_LOAD, processingErrorText(err, 'The job status could not be loaded.'), 'error');
               return of(null);
             })
           );
@@ -204,7 +208,7 @@ export class StartDailyWeeklyTabComponent implements OnInit {
             ? EMPTY
             : this.service.startJob(payload).pipe(
                 tap((message) => {
-                  this.toastService.genericToast(TOAST_JOB_STARTED, '', 'success');
+                  this.toastService.genericToast(TOAST_JOB_STARTED_HEADER, TOAST_JOB_STARTED_MESSAGE, 'success');
                   this.jobStarted.emit();
                   if (message?.trim()) {
                     showRipMessage(this.modalService, CONFIRM_START_JOB_TITLE, message, MessageIcon.warning).subscribe();
@@ -219,7 +223,7 @@ export class StartDailyWeeklyTabComponent implements OnInit {
       )
       .subscribe({
         error: (err: unknown) =>
-          this.toastService.genericToast('Error', processingErrorText(err, 'The job could not be started.'), 'error'),
+          this.toastService.genericToast(TOAST_UNABLE_TO_START, processingErrorText(err, 'The job could not be started.'), 'error'),
       });
   }
 
@@ -248,7 +252,7 @@ export class StartDailyWeeklyTabComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        error: (err: unknown) => this.toastService.genericToast('Error', processingErrorText(err, 'The job could not be stopped.'), 'error'),
+        error: (err: unknown) => this.toastService.genericToast(TOAST_UNABLE_TO_STOP, processingErrorText(err, 'The job could not be stopped.'), 'error'),
       });
   }
 

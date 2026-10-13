@@ -15,12 +15,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { PopoverModule } from 'ngx-bootstrap/popover';
 import { EMPTY, merge } from 'rxjs';
 import { finalize, switchMap, tap } from 'rxjs/operators';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { SmarTrackProcessRequest } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { LookupKey, RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
 import {
   coerceProcessState,
@@ -38,18 +40,19 @@ import {
 } from '../../models/rule-indicator-processing-tab';
 import {
   buildRailGroups,
-  CONFIRM_PROCESS_TITLE,
+  confirmActionTitle,
   confirmProcessMessage,
   PROCESS_GRIDS,
   PROCESS_OPTION_LABELS,
-  RIP_GROUP_CAPTIONS,
   RIP_INDICATOR_BASED_TOOLTIP,
   RIP_NOTE_FOCUS_PAIRING,
   RIP_NOTE_FOCUS_STUDY_RULES,
   SECTION_SWITCH_TITLE,
   sectionSwitchMessage,
   TermGridSpec,
-  TOAST_PROCESS_SUBMITTED,
+  TOAST_PROCESS_SUBMITTED_HEADER,
+  TOAST_PROCESS_SUBMITTED_MESSAGE,
+  TOAST_UNABLE_TO_PROCESS,
 } from '../../models/rule-indicator-processing.constants';
 import {
   isSelectionFailure,
@@ -73,19 +76,27 @@ import { addLookedUpTerms, surfaceSelectionFailure, touchAllRows } from '../tab-
  * emits nothing. The tab restores from its state alone, so it is correct whether `sympl-tabs` keeps it
  * mounted or not.
  *
- * Drafts are retained per option (T0.12) and only the selected option is submitted (D-15) — for a
- * same-section rail switch, which still carries drafts across silently. Read-only is per group (T0.14):
- * an option whose group is view-only shows its grids disabled with no Add / Remove / Process.
+ * Drafts are retained per option (T0.12); a same-section rail switch still carries them across silently.
+ * Read-only is per group (T0.14): an option whose group is view-only shows its grids disabled with no
+ * Add / Remove / Process.
+ *
+ * Process submits every option of the active section at once (user feedback — D-15's original single-
+ * option scope silently dropped rows added to a sibling option, e.g. Worklists *and* Focus Entries both
+ * filled in, then Process clicked while on Worklists left Focus unsent), the same `toSectionProcessPayload`
+ * machinery D-63's cross-section Process already used — see `onProcess()`.
  *
  * Crossing from WORKLIST RULES to INDICATORS (or back) is different (D-63, user feedback): if the section
  * being left holds any draft rows anywhere in it, `selectOption()` asks Cancel / Discard changes / Process
- * instead of carrying them across — see `crossSectionSwitch()`.
+ * instead of carrying them across. That same gate — `confirmLeaveSection()`, public — is also what the
+ * shell calls for the page's footer Cancel and for switching to a different top-level tab while this one
+ * holds drafts (user feedback: those two paths used to carry drafts across, or close/switch silently,
+ * instead of asking).
  */
 @Component({
   selector: 'cm-rip-process-tab',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CmCoreModule, TooltipModule, RipOptionRailComponent, RipTermGridComponent, RipNoteComponent],
+  imports: [CommonModule, CmCoreModule, TooltipModule, RipOptionRailComponent, RipTermGridComponent, RipNoteComponent, PopoverModule],
   templateUrl: './process-tab.component.html',
   styleUrls: ['../rip-tab.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -178,7 +189,7 @@ export class ProcessTabComponent implements OnInit {
    * Rail selection. The legacy `BeforeSelectionChanged` gate (L5006-5059, T12) runs first: an incomplete
    * row on the option being left blocks the switch. Drafts are kept either way within one section
    * (T0.12, no discard prompt) — crossing a section boundary (WORKLIST RULES ↔ INDICATORS) is gated
-   * separately by `crossSectionSwitch()` (D-63), which this defers to instead when the groups differ.
+   * separately by `confirmLeaveSection()` (D-63), which this defers to instead when the groups differ.
    */
   selectOption(option: ProcessOption, skipGate = false): boolean {
     if (option === this.selectedOption()) {
@@ -187,7 +198,10 @@ export class ProcessTabComponent implements OnInit {
     if (!skipGate && !this.isReadOnly()) {
       const currentGroup = groupOfOption(this.selectedOption());
       if (currentGroup !== groupOfOption(option)) {
-        return this.crossSectionSwitch(option, currentGroup);
+        return this.confirmLeaveSection(() => {
+          this.selectedOption.set(option);
+          this.emitState();
+        });
       }
       const result = this.validateOption(this.selectedOption());
       if (!result.ok) {
@@ -206,18 +220,22 @@ export class ProcessTabComponent implements OnInit {
   }
 
   /**
-   * D-63 — the cross-section rail click. Synchronous and silent when the section being left is empty
-   * (same as any other switch, T0.12); otherwise every option of that section is validated first (not
-   * just the one on screen, since Process below would need to send all of them) — a failure jumps to and
-   * surfaces the first bad option, exactly like the single-option gate, and the switch does not happen.
-   * Only once every option of the section is clean does the Cancel / Discard changes / Process dialog
-   * appear. Cancel leaves everything untouched; Discard changes clears the whole section then switches;
-   * Process sends every non-empty option of the section in one call then switches on success.
+   * D-63, generalized (user feedback): every path that leaves the active section with draft rows still in
+   * it — the cross-section rail click, the page footer's Cancel, and switching to a different top-level
+   * tab — shows the identical Cancel / Discard Changes / Process dialog naming the options that hold rows,
+   * instead of each path inventing (or skipping) its own prompt. Synchronous and silent when the section
+   * is clean (`onLeave` runs immediately, `true` returned); otherwise every option of the section is
+   * validated first (not just the one on screen, since Process would need to send all of them) — a
+   * failure jumps to and surfaces the first bad option, and `onLeave` never runs. Only once every option
+   * is clean does the dialog appear: Cancel leaves everything untouched; Discard Changes clears the whole
+   * section then runs `onLeave`; Process sends every non-empty option in one call and runs `onLeave` only
+   * on success. `false` is returned whenever the gate didn't let the caller's action through synchronously
+   * (blocked by an invalid row, or still waiting on the dialog) — the caller must not also proceed itself.
    */
-  private crossSectionSwitch(target: ProcessOption, group: RipGroup): boolean {
+  confirmLeaveSection(onLeave: () => void): boolean {
+    const group = groupOfOption(this.selectedOption());
     if (!this.sectionHasDrafts(group)) {
-      this.selectedOption.set(target);
-      this.emitState();
+      onLeave();
       return true;
     }
     const failure = this.validateSection(group);
@@ -230,7 +248,8 @@ export class ProcessTabComponent implements OnInit {
       this.surfaceFailure(failure.option, failure.result);
       return false;
     }
-    openRipDialog(this.modalService, SECTION_SWITCH_TITLE, sectionSwitchMessage(RIP_GROUP_CAPTIONS[group], 'Process'), MessageIcon.warning, [
+    const draftOptionLabels = this.sectionOptionsWithDrafts(group).map((option) => PROCESS_OPTION_LABELS[option]);
+    openRipDialog(this.modalService, SECTION_SWITCH_TITLE, sectionSwitchMessage(draftOptionLabels, 'Process'), MessageIcon.warning, [
       { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
       { text: 'Discard Changes', value: 'discard', role: 'confirm', type: MessageButtonType.secondary },
       { text: 'Process', value: 'process', role: 'confirm', type: MessageButtonType.primary },
@@ -239,10 +258,21 @@ export class ProcessTabComponent implements OnInit {
       .subscribe((choice) => {
         if (choice === 'discard') {
           this.discardSection(group);
-          this.selectedOption.set(target);
+          onLeave();
           this.emitState();
         } else if (choice === 'process') {
-          this.processSection(group, target);
+          const payload = this.service.toSectionProcessPayload(this.buildState(), group);
+          this.busy.set(true);
+          this.submitSection$(group, payload, onLeave)
+            .pipe(finalize(() => this.busy.set(false)), takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              error: (err: unknown) =>
+                this.toastService.genericToast(
+                  TOAST_UNABLE_TO_PROCESS,
+                  processingErrorText(err, 'The process request could not be submitted.'),
+                  'error'
+                ),
+            });
         }
       });
     return false;
@@ -317,48 +347,46 @@ export class ProcessTabComponent implements OnInit {
   }
 
   /**
-   * Footer `Process`: legacy all-rows gate (T0.10) → Confirm Process → `POST process` with only this option's
-   * lists. Success effects run inside `tap()` in the `switchMap`; a cancelled confirm returns `EMPTY`
-   * (CF-008). Nothing is sent while any row fails.
+   * Footer `Process`: legacy all-rows gate (T0.10), extended to every option of the active section (not
+   * just the on-screen one, user feedback) → Confirm Process, naming every option that holds rows → `POST
+   * process` with the whole section's lists (`toSectionProcessPayload`, the same builder D-63's
+   * cross-section Process already uses). A cancelled confirm returns `EMPTY` (CF-008). Nothing is sent
+   * while any row in the section fails — the first bad option is surfaced, same as the cross-section gate.
    */
   onProcess(): void {
-    const option = this.selectedOption();
-    if (this.isReadOnly() || this.busy() || !this.hasRows()) {
+    if (this.isReadOnly() || this.busy()) {
       return;
     }
-    const result = this.validateOption(option);
-    if (!result.ok) {
-      this.surfaceFailure(option, result);
+    const group = groupOfOption(this.selectedOption());
+    const sectionOptions = this.sectionOptionsWithDrafts(group);
+    if (!sectionOptions.length) {
       return;
     }
-    const payload = this.service.toProcessPayload(this.buildState());
+    const failure = this.validateSection(group);
+    if (failure) {
+      this.touchSection(group);
+      if (failure.option !== this.selectedOption()) {
+        this.selectedOption.set(failure.option);
+        this.emitState();
+      }
+      this.surfaceFailure(failure.option, failure.result);
+      return;
+    }
+    const payload = this.service.toSectionProcessPayload(this.buildState(), group);
+    const optionLabels = sectionOptions.map((option) => PROCESS_OPTION_LABELS[option]);
     this.busy.set(true);
-    openRipDialog(this.modalService, CONFIRM_PROCESS_TITLE, confirmProcessMessage(this.runMode()), MessageIcon.info, [
+    openRipDialog(this.modalService, confirmActionTitle(group, 'Process'), confirmProcessMessage(optionLabels), MessageIcon.info, [
       { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
       { text: 'Process', value: 'process', role: 'confirm', type: MessageButtonType.primary },
     ])
       .pipe(
-        switchMap((choice) =>
-          choice !== 'process'
-            ? EMPTY
-            : this.service.process(payload).pipe(
-                tap((message) => {
-                  this.toastService.genericToast(TOAST_PROCESS_SUBMITTED, '', 'success');
-                  PROCESS_GRIDS[option].forEach((_, index) => this.gridArray(option, index)?.clear());
-                  this.emitState();
-                  this.processSucceeded.emit();
-                  if (message?.trim()) {
-                    showRipMessage(this.modalService, CONFIRM_PROCESS_TITLE, message, MessageIcon.info).subscribe();
-                  }
-                })
-              )
-        ),
+        switchMap((choice) => (choice !== 'process' ? EMPTY : this.submitSection$(group, payload))),
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         error: (err: unknown) =>
-          this.toastService.genericToast('Error', processingErrorText(err, 'The process request could not be submitted.'), 'error'),
+          this.toastService.genericToast(TOAST_UNABLE_TO_PROCESS, processingErrorText(err, 'The process request could not be submitted.'), 'error'),
       });
   }
 
@@ -392,7 +420,13 @@ export class ProcessTabComponent implements OnInit {
   }
 
   private sectionHasDrafts(group: RipGroup): boolean {
-    return this.sectionOptions(group).some((option) =>
+    return this.sectionOptionsWithDrafts(group).length > 0;
+  }
+
+  /** The section's options that actually hold draft rows (user feedback — the Unsaved Changes dialog names
+   * these, not the group as a whole). */
+  private sectionOptionsWithDrafts(group: RipGroup): ProcessOption[] {
+    return this.sectionOptions(group).filter((option) =>
       PROCESS_GRIDS[option].some((_, index) => (this.gridArray(option, index)?.length ?? 0) > 0)
     );
   }
@@ -421,35 +455,25 @@ export class ProcessTabComponent implements OnInit {
   }
 
   /**
-   * D-63's Process: every option of the section was already validated by `crossSectionSwitch()`, so this
-   * builds and sends them all in one call (`toSectionProcessPayload`, unlike the ordinary footer Process's
-   * single-option D-15 scope) and, on success, clears the whole section and lands on the clicked option.
-   * The user's own "Process" click in the Cancel / Discard changes / Process dialog is the confirm — no
-   * second Confirm Process dialog on top of it.
+   * The shared `POST process` tail for a whole section (`onProcess()` and `confirmLeaveSection()`'s own
+   * Process branch above): send, toast, clear every option of `group`, run `afterDiscard` (default:
+   * nothing further), then emit state and the success output. Ordering matters — `afterDiscard` must run
+   * before `emitState()` so a landing-option change (D-63's Process) is reflected in the state that goes
+   * out.
    */
-  private processSection(group: RipGroup, target: ProcessOption): void {
-    const payload = this.service.toSectionProcessPayload(this.buildState(), group);
-    this.busy.set(true);
-    this.service
-      .process(payload)
-      .pipe(
-        tap((message) => {
-          this.toastService.genericToast(TOAST_PROCESS_SUBMITTED, '', 'success');
-          this.discardSection(group);
-          this.selectedOption.set(target);
-          this.emitState();
-          this.processSucceeded.emit();
-          if (message?.trim()) {
-            showRipMessage(this.modalService, CONFIRM_PROCESS_TITLE, message, MessageIcon.info).subscribe();
-          }
-        }),
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        error: (err: unknown) =>
-          this.toastService.genericToast('Error', processingErrorText(err, 'The process request could not be submitted.'), 'error'),
-      });
+  private submitSection$(group: RipGroup, payload: SmarTrackProcessRequest, afterDiscard: () => void = () => {}) {
+    return this.service.process(payload).pipe(
+      tap((message) => {
+        this.toastService.genericToast(TOAST_PROCESS_SUBMITTED_HEADER, TOAST_PROCESS_SUBMITTED_MESSAGE, 'success');
+        this.discardSection(group);
+        afterDiscard();
+        this.emitState();
+        this.processSucceeded.emit();
+        if (message?.trim()) {
+          showRipMessage(this.modalService, confirmActionTitle(group, 'Process'), message, MessageIcon.info).subscribe();
+        }
+      })
+    );
   }
 
   private buildState(): ProcessState {

@@ -236,8 +236,10 @@ export const runTonightCaveat = (name: string): string =>
 export const duplicateTermMessage = (names: string[]): string =>
   `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} already in the list.`;
 
-/** Months Back integer errors (BR-12: 0 allowed on the grids; T0.5: 1-99 on Start). */
-export const MONTHS_BACK_GRID_INVALID = 'Enter a whole number from 0 to 99.';
+/** Months Back integer errors — BR-12's grid rule is `NonNegativeInteger`, no upper bound (user feedback:
+ * the "0 to 99" wording wrongly implied a cap that was never part of this rule); T0.5's unrelated Start
+ * Daily/Weekly control still caps at 99. */
+export const MONTHS_BACK_GRID_INVALID = 'Enter a non-negative integer.';
 export const MONTHS_BACK_START_INVALID = 'Enter a whole number from 1 to 99.';
 export const REQUIRED_MESSAGE = 'Required';
 
@@ -247,9 +249,27 @@ export const RIP_WARNING_TITLE = 'Midas';
 // Confirms, results, toasts
 // ---------------------------------------------------------------------------
 
-export const CONFIRM_PROCESS_TITLE = 'Confirm Process';
-export const confirmProcessMessage = (runMode: 'NOW' | 'LATER'): string =>
-  `Submit the selected entries for processing (${runMode === 'NOW' ? 'Run Now' : 'Run Tonight'})?`;
+/**
+ * User feedback: Process used to submit only the on-screen option, silently dropping rows added to a
+ * sibling option of the same section (e.g. filling in both Worklists and Focus Entries, then clicking
+ * Process while on Worklists, left Focus's rows unsent). It now sends every option of the active section
+ * at once (`toSectionProcessPayload`), so the confirm names every one of them instead of claiming a single
+ * run mode that may no longer be uniform across the batch — each option's own Run choice still governs
+ * its own rows server-side. Modify Job Queue mirrors the same gate (`confirmModifyMessage` below).
+ */
+export const confirmProcessMessage = (optionLabels: string[]): string =>
+  `Submit the entries from ${optionLabels.join(', ')} for processing?`;
+export const confirmModifyMessage = (optionLabels: string[]): string =>
+  `Submit the entries from ${optionLabels.join(', ')} for modifying?`;
+
+/**
+ * User feedback: the title named only the action ("Confirm Process"), not which section's rows it covers.
+ * `group` is the section actually being submitted (always a single one — see `sectionSwitchMessage`'s own
+ * doc — never a mix of WORKLIST RULES and INDICATORS at once); `action` is the tab's own verb, "Process"
+ * or "Modify".
+ */
+export const confirmActionTitle = (group: RipGroup, action: 'Process' | 'Modify'): string =>
+  `Confirm ${group === 'Indicators' ? 'Indicator' : 'Worklist Rules'} ${action}`;
 
 /**
  * D-63 — the cross-section rail switch (user feedback): moving from a WORKLIST RULES option to an
@@ -257,11 +277,12 @@ export const confirmProcessMessage = (runMode: 'NOW' | 'LATER'): string =>
  * options, not just the one on screen) asks what to do with them, instead of silently carrying them
  * across the way a same-section switch still does (T0.12). `actionLabel` is the tab's own primary action
  * verb — "Process" on the Process tab, "Modify" on Modify Job Queue — so the one message/dialog shape
- * reads naturally on both.
+ * reads naturally on both. `optionLabels` names the specific option(s) that actually hold drafts (user
+ * feedback — the group caption, e.g. "WORKLIST RULES", didn't say which of its options had changes).
  */
 export const SECTION_SWITCH_TITLE = 'Unsaved Changes';
-export const sectionSwitchMessage = (sectionCaption: string, actionLabel: string): string =>
-  `You have unprocessed entries under ${sectionCaption}.\nDiscard the changes, or ${actionLabel} them before continuing?`;
+export const sectionSwitchMessage = (optionLabels: string[], actionLabel: string): string =>
+  `You have unprocessed entries under ${optionLabels.join(', ')}.\nDiscard the changes, or ${actionLabel} them before continuing?`;
 
 /** T0.9 (D-14/D-29): destructive confirm. BR-4/BR-5 text, never "cannot be undone". */
 export const CONFIRM_DELETE_TITLE = 'Delete Entries';
@@ -278,12 +299,30 @@ export const CONFIRM_STOP_TITLE = 'Stop Job';
 export const confirmStopMessage = (jobType: string): string =>
   `Are you sure you want to stop ${jobType}?\n\nThe job stops while compiling data; some indicators may already be processed.`;
 
-/** Design (D-32). */
-export const TOAST_PROCESS_SUBMITTED = 'Process request submitted';
-export const TOAST_QUEUE_MODIFIED = 'Job queue modified';
-export const TOAST_JOB_STARTED = 'Job started';
-export const TOAST_JOB_STOPPED = 'Job stopped';
-export const entriesClearedToast = (count: number): string => `${count} ${count === 1 ? 'entry' : 'entries'} cleared`;
+/**
+ * Design (D-32) wording, split into the header + descriptive-message shape every other toast in the app
+ * uses (System Security, Patient Data Management's merge/move/delete tabs — user feedback: a single flat
+ * sentence as the header, with no secondary line, read differently from the rest of the app).
+ */
+export const TOAST_PROCESS_SUBMITTED_HEADER = 'Process Success!';
+export const TOAST_PROCESS_SUBMITTED_MESSAGE = 'The process request has been submitted.';
+export const TOAST_QUEUE_MODIFIED_HEADER = 'Modify Success!';
+export const TOAST_QUEUE_MODIFIED_MESSAGE = 'The job queue has been modified.';
+export const TOAST_JOB_STARTED_HEADER = 'Start Success!';
+export const TOAST_JOB_STARTED_MESSAGE = 'The job has been started.';
+export const TOAST_JOB_STOPPED_HEADER = 'Stop Success!';
+export const TOAST_JOB_STOPPED_MESSAGE = 'The job has been stopped.';
+export const DELETE_SUCCEEDED_HEADER = 'Delete Success!';
+export const entriesClearedToast = (count: number): string => `${count} ${count === 1 ? 'entry' : 'entries'} cleared.`;
+
+/** "Unable to …" error-toast headers, matching the same sibling convention (a bare "Error" title didn't
+ * say what failed). */
+export const TOAST_UNABLE_TO_LOAD = 'Unable to load';
+export const TOAST_UNABLE_TO_PROCESS = 'Unable to process';
+export const TOAST_UNABLE_TO_MODIFY = 'Unable to modify';
+export const TOAST_UNABLE_TO_START = 'Unable to start';
+export const TOAST_UNABLE_TO_STOP = 'Unable to stop';
+export const TOAST_UNABLE_TO_DELETE = 'Unable to delete';
 
 // ---------------------------------------------------------------------------
 // Delete Entries callouts (T10)

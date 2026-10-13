@@ -132,7 +132,7 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
     expect(dialogs[0]).toContain('Start Weekly Update job now?');
     expect(dialogs[0]).toContain('This processes everything in the job queue, including items set to Run Tonight');
     expect(api.startJob).toHaveBeenCalledWith({ StartOption: 'W', StartMonthsBack: '4' });
-    expect(toast.genericToast).toHaveBeenCalledWith('Job started', '', 'success');
+    expect(toast.genericToast).toHaveBeenCalledWith('Start Success!', 'The job has been started.', 'success');
     expect(api.status).not.toHaveBeenCalled();
     tick(START_JOB_STATUS_REFRESH_MS);
     expect(api.status).toHaveBeenCalledTimes(1);

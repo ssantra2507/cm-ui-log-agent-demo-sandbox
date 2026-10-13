@@ -16,7 +16,7 @@ import { DictRef } from '../models/rule-indicator-processing-tab';
 import { duplicateTermMessage, runTonightCaveat, systemIndicatorWarning, TermGridSpec } from '../models/rule-indicator-processing.constants';
 import { SelectionFailure } from '../models/rule-indicator-processing.validation';
 import { showRipMessage } from '../shared/rip-dialogs';
-import { buildTermRow, newRowFromPrevious, rowsFromArray, TermRowArray } from '../shared/term-grid/term-row-form';
+import { buildTermRow, newRowFromPrevious, rowsFromArray, TermRowArray, TermRowGroup } from '../shared/term-grid/term-row-form';
 import { openTermLookup, processingErrorText } from '../shared/term-lookup';
 
 /** Title of the legacy-message dialogs (add-time checks). */
@@ -164,21 +164,24 @@ export interface SurfaceFailureContext {
 }
 
 /**
- * Surfaces a failed action gate (T12, CF-001): the failing cell is touched so its inline error renders, and
- * that cell is focused. Nothing is sent and nothing is cleared.
+ * Surfaces a failed action gate (T12, CF-001): the failing cell is touched and dirtied so its inline error
+ * renders (the term-grid's `Required` message needs both), and that cell is focused. Nothing is sent and
+ * nothing is cleared.
  *
  * A blank mandatory cell (`reason: 'mandatory'`) no longer opens a blocking dialog (user feedback) — the
- * inline "Required" error the `markAsTouched()`/`revalidateRow()` above already produces, on every grid in
- * every tab that runs this gate (Process, Modify Job Queue), is the only signal now, and the cell is
- * focused immediately rather than waiting on a dialog close. A format / order error (`reason: 'invalid'` —
- * an unparsable date, a bad Months Back, a start after end) still opens the shared Unresolved-errors modal:
- * that is a different kind of failure than a simple blank-field miss, and was not part of this feedback.
+ * inline "Required" error the `markAsTouched()`/`markAsDirty()`/`revalidateRow()` above already produces, on
+ * every grid in every tab that runs this gate (Process, Modify Job Queue), is the only signal now, and the
+ * cell is focused immediately rather than waiting on a dialog close. A format / order error (`reason:
+ * 'invalid'` — an unparsable date, a bad Months Back, a start after end) still opens the shared
+ * Unresolved-errors modal: that is a different kind of failure than a simple blank-field miss, and was not
+ * part of this feedback.
  */
 export const surfaceSelectionFailure = (ctx: SurfaceFailureContext): void => {
   const { result } = ctx;
   const row = ctx.array?.at(result.rowIndex);
   if (row) {
     row.controls[result.control].markAsTouched();
+    row.controls[result.control].markAsDirty();
     revalidateRow(row);
   }
   const cellId = `${ctx.gridTestId}-${result.control === 'monthsBack' ? 'months' : result.control}-${result.rowIndex}`;
@@ -191,19 +194,32 @@ export const surfaceSelectionFailure = (ctx: SurfaceFailureContext): void => {
   (ref?.onHidden ?? ctx.modalService?.onHidden)?.pipe(take(1)).subscribe(focusCell);
 };
 
+/** Marks a row's data cells dirty (`markAsTouched()` alone — what `revalidateRow` already does — isn't
+ * enough: the inline `Required` message only renders once a cell is both touched *and* dirty, so a row
+ * just added via `+ Add` and never typed into stays quiet). The term cell carries no such message. */
+const markRowDirty = (row: TermRowGroup): void => {
+  row.controls.start.markAsDirty();
+  row.controls.end.markAsDirty();
+  row.controls.monthsBack.markAsDirty();
+};
+
 /**
- * Touches and revalidates every row of every given grid array, so every blank mandatory (or otherwise
- * invalid) cell shows its own inline error at once — not just the first row `validateSelection` happens to
- * find (user feedback: only the first row's "Required" was rendering). `validateSelection` itself still
- * only needs to find the FIRST failure, to decide whether the gate blocks and which cell
+ * Touches, dirties and revalidates every row of every given grid array, so every blank mandatory (or
+ * otherwise invalid) cell shows its own inline error at once — not just the first row `validateSelection`
+ * happens to find (user feedback: only the first row's "Required" was rendering). `validateSelection` itself
+ * still only needs to find the FIRST failure, to decide whether the gate blocks and which cell
  * `surfaceSelectionFailure` above should focus; this is the separate, independent sweep that reveals every
  * other row's own missing/invalid fields in the same pass, across every grid of the option/row being left
  * (Process, Modify Job Queue — the two tabs with a selection gate at all; Delete Entries has no mandatory
- * sub-fields to miss, and Start Daily/Weekly's `monthsBack` is a single control, not a grid of rows).
- * `revalidateRow` already calls `markAllAsTouched()` on each row, so this needs no extra touch step.
+ * sub-fields to miss, and Start Daily/Weekly's `monthsBack` is a single control, not a grid of rows). This
+ * is also what surfaces the message when the user switches between Worklist Rules options (D-63) — the
+ * forced, whole-section sweep is deliberately not gated on the user having actually edited the cell.
  */
 export const touchAllRows = (arrays: ReadonlyArray<TermRowArray | undefined>): void => {
   for (const array of arrays) {
-    array?.controls.forEach((row) => revalidateRow(row));
+    array?.controls.forEach((row) => {
+      markRowDirty(row);
+      revalidateRow(row);
+    });
   }
 };

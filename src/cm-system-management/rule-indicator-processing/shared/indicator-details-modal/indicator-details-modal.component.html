@@ -25,25 +25,29 @@
     } @else if (failed()) {
       <div class="text-invalid py-3" data-testid="indicator-details-error">The indicator details could not be loaded.</div>
     } @else {
-      @if (description()) {
-        <div class="pb-3">
-          <div class="indicator-details__label pb-1">Description</div>
-          <div class="indicator-details__instructions" data-testid="indicator-details-description">{{ description() }}</div>
+      <div class="pb-3">
+        <div class="indicator-details__label pb-1">Description</div>
+        <div class="indicator-details__instructions" data-testid="indicator-details-description">
+          @if (description()) {
+            {{ description() }}
+          } @else {
+            --
+          }
         </div>
-      }
+      </div>
 
       <div class="indicator-details__grid pb-3">
         <div>
           <div class="indicator-details__label">Monitor</div>
-          <div>{{ general().monitor }}</div>
+          <div class="indicator-details__label__value">{{ general().monitor }}</div>
         </div>
         <div>
           <div class="indicator-details__label">Sample Rate</div>
-          <div>{{ general().sampleRate }}</div>
+          <div class="indicator-details__label__value">{{ general().sampleRate }}</div>
         </div>
         <div>
           <div class="indicator-details__label">Reference Date</div>
-          <div>{{ general().referenceDate }}</div>
+          <div class="indicator-details__label__value">{{ general().referenceDate }}</div>
         </div>
       </div>
 

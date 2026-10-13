@@ -15,6 +15,7 @@
   &__title {
     font-size: 1rem;
     font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
   }
 
   &__meta {
@@ -31,7 +32,18 @@
   &__label {
     font-size: 0.75rem;
     font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+    padding-bottom: 0.25rem;
+  }
+
+  &__primary__label {
+    font-size: 0.6825rem;
+    font-weight: 600;
     color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__label__value {
+    font-size: 0.7625rem;
   }
 
   &__grid {
@@ -41,16 +53,17 @@
   }
 
   &__instructions {
-    background: var(--alloy-alias-color-background-light);
+    background-color: var(--alloy-alias-color-background-subtle);
     border-radius: 0.25rem;
     padding: 0.5rem 0.75rem;
     white-space: pre-wrap;
   }
 
   &__operator {
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     padding: 0.5rem 0 0.25rem;
+    color: var(--alloy-alias-color-text-subtle);
   }
 
   &__condition {
@@ -63,7 +76,7 @@
     border: 1px solid var(--alloy-alias-color-border-midtone);
     border-radius: 0.375rem;
     padding: 0.125rem 0.5rem;
-    background: var(--alloy-alias-color-background-light);
+    background: var(--alloy-alias-color-background-subtle);
 
     &--field {
       background: var(--alloy-alias-color-status-info-subtle);
@@ -75,4 +88,14 @@
     padding: 0.75rem 1.5rem;
     border-top: 1px solid var(--alloy-alias-color-border-midtone);
   }
+}
+
+sympl-check-box {
+  margin-left: -1.7rem;
+}
+::ng-deep .sympl-checkbox__label {
+  padding-top: 0 !important;
+}
+::ng-deep sympl-segment.sympl-tab {
+  padding: 0px;
 }

@@ -63,14 +63,19 @@ export const dateOrderMessages = (
   return { start: dateNotAfterMessage(formatLegacyDate(endDate)), end: dateNotBeforeMessage(formatLegacyDate(startDate)) };
 };
 
-/** Months Back is an integer within `[min, 99]` (grids: 0 — BR-12; Start: 1 — T0.5). Blank is not valid. */
-export const isValidMonthsBack = (text: string, min: number): boolean => {
+/**
+ * Months Back is an integer `>= min`, with no upper bound (grids: 0 — BR-12's legacy rule name is
+ * literally `NonNegativeInteger`, no cap). `max` defaults to `99` only for Start Daily/Weekly's own
+ * single control (T0.5, a distinct, unrelated rule) — explicitly overridden to `Infinity` for the schedule
+ * grids (user feedback: those were wrongly capped at 99, copied from Start's rule). Blank is not valid.
+ */
+export const isValidMonthsBack = (text: string, min: number, max = 99): boolean => {
   const value = (text ?? '').trim();
-  if (!INTEGER_TEXT.test(value) || value.length > 2) {
+  if (!INTEGER_TEXT.test(value)) {
     return false;
   }
   const n = Number(value);
-  return n >= min && n <= 99;
+  return n >= min && n <= max;
 };
 
 /** Row group validator: legacy date order. Error key `dateOrder` carries both cells' messages. */
@@ -85,15 +90,16 @@ export const ripDateOrderValidator =
     return messages ? { dateOrder: messages } : null;
   };
 
-/** Months Back control validator (`min` 0 on the schedule grids). Blank is left to `Validators.required`. */
+/** Months Back control validator (`min` 0 on the schedule grids, `max` `Infinity` there too — see
+ * `isValidMonthsBack`). Blank is left to `Validators.required`. */
 export const ripMonthsBackValidator =
-  (min: number): ValidatorFn =>
+  (min: number, max = 99): ValidatorFn =>
   (control: AbstractControl): ValidationErrors | null => {
     const value = (control.value as string) ?? '';
     if (`${value}`.trim() === '') {
       return null;
     }
-    return isValidMonthsBack(`${value}`, min) ? null : { monthsBack: true };
+    return isValidMonthsBack(`${value}`, min, max) ? null : { monthsBack: true };
   };
 
 /** The cell that failed, so the caller can surface it inline and focus it (CF-001). */
@@ -139,7 +145,7 @@ export const validateSelection = (grids: SelectionGrid[], monthsBackMin = 0): Se
         if ((row.monthsBack ?? '').trim() === '') {
           return { ok: false, reason: 'mandatory', field: MONTHS_BACK_LABEL, gridIndex, rowIndex, control: 'monthsBack' };
         }
-        if (!isValidMonthsBack(row.monthsBack, monthsBackMin)) {
+        if (!isValidMonthsBack(row.monthsBack, monthsBackMin, Infinity)) {
           return { ok: false, reason: 'invalid', field: MONTHS_BACK_LABEL, gridIndex, rowIndex, control: 'monthsBack' };
         }
         continue;

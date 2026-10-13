@@ -96,6 +96,13 @@ type LaunchCode = 'STP' | 'STPW';
  * legacy (`CreateAccessLog(False, True)`, L4754-4756 / L4822-4824 / L4966-4968), one exit log with
  * `DataSaved = True` after the first successful action.
  */
+
+/** The shared "leaving the active section with unprocessed rows/edits" gate `ProcessTabComponent` and
+ * `JobQueueTabComponent` both expose — see `sectionLeaveGate()`. */
+interface SectionLeaveGate {
+  confirmLeaveSection(onLeave: () => void): boolean;
+}
+
 @Component({
   selector: 'cm-rule-indicator-processing',
   standalone: true,
@@ -464,26 +471,10 @@ export class RuleIndicatorProcessingComponent
     }
   });
 
-  readonly footerDisabled = computed(() => {
-    switch (this.activeTabId()) {
-      case RuleIndicatorProcessingTabId.Process: {
-        const tab = this.processTab();
-        return !tab || !tab.hasRows() || tab.busy();
-      }
-      case RuleIndicatorProcessingTabId.JobQueue: {
-        const tab = this.jobQueueTab();
-        return !tab || !tab.hasEdits() || tab.busy() || !tab.loaded();
-      }
-      case RuleIndicatorProcessingTabId.DeleteEntries: {
-        const tab = this.deleteTab();
-        return !tab || !tab.rowCount() || tab.busy();
-      }
-      case RuleIndicatorProcessingTabId.StartDailyWeekly:
-        return this.startTab()?.busy() ?? false;
-      default:
-        return true;
-    }
-  });
+  /** User feedback: Process / Modify / Delete / Start Job / Update Status stay clickable regardless of
+   * row/edit state or an in-flight request — each tab's own `onProcess()`/`onModify()`/`onDelete()`/
+   * `onStartJob()` already no-ops on an empty selection or while `busy()`, so this is UI-only. */
+  readonly footerDisabled = computed(() => false);
 
   /** Delete Entries' Delete is the one destructive primary action on this page (PDM Record Delete). */
   readonly footerDestructive = computed(() => this.activeTabId() === RuleIndicatorProcessingTabId.DeleteEntries);
@@ -507,7 +498,13 @@ export class RuleIndicatorProcessingComponent
     }
   }
 
-  /** Tab switching never prompts and never gates — drafts stay in their tab (T0.12). */
+  /**
+   * Tab switching never prompts and never gates (T0.12, user feedback reaffirmed — a prior change gated
+   * leaving Process / Modify Job Queue here too, but the state should just carry across silently like
+   * Delete Entries' always has, not interrupt the switch with the Unsaved Changes popup). The footer
+   * Cancel / pill-X close gate (`closeShell()`, `sectionLeaveGate()`) is unaffected — that still asks,
+   * since closing the page is a different action than moving between its tabs.
+   */
   override onTabSelect(event): void {
     super.onTabSelect(event);
     const name: string = event?.detail?.name ?? '';
@@ -515,9 +512,30 @@ export class RuleIndicatorProcessingComponent
     if (!tab || tab.id === this.activeTabId()) {
       return;
     }
+    this.commitTabSelect(tab);
+  }
+
+  private commitTabSelect(tab: RuleIndicatorProcessingTabDescriptor): void {
     this.activeTabId.set(tab.id);
     this.selectedTab = tab.label;
     this.updateMyFooter({ description: tab.label });
+  }
+
+  /** Process and Modify Job Queue both expose the identical `confirmLeaveSection()` gate (D-63,
+   * generalized); `closeShell()`'s footer-Cancel / pill-X gate (the only caller — tab switching itself
+   * never gates, see `onTabSelect()`) uses this to pick whichever one is mounted for the given tab, or
+   * `undefined` for Delete Entries / Start Daily-Weekly (no such gate) or a not-yet-mounted tab (the
+   * `focusSiblingCode()` fallback case) — the caller falls back to its own generic handling in that
+   * case. */
+  private sectionLeaveGate(id: RuleIndicatorProcessingTabId | null): SectionLeaveGate | undefined {
+    switch (id) {
+      case RuleIndicatorProcessingTabId.Process:
+        return this.processTab();
+      case RuleIndicatorProcessingTabId.JobQueue:
+        return this.jobQueueTab();
+      default:
+        return undefined;
+    }
   }
 
   /** Programmatic tab switch: the same path a click takes, via the `#cmAlloyTabs` strip. */
@@ -526,9 +544,7 @@ export class RuleIndicatorProcessingComponent
     if (!tab || tab.id === this.activeTabId()) {
       return;
     }
-    this.activeTabId.set(tab.id);
-    this.selectedTab = tab.label;
-    this.updateMyFooter({ description: tab.label });
+    this.commitTabSelect(tab);
     this.setActiveTab();
   }
 
@@ -677,13 +693,23 @@ export class RuleIndicatorProcessingComponent
   }
 
   /**
-   * The one gate every close goes through (footer Cancel, pill X). Two or more dirty tabs get the multi-tab
-   * warning naming them; one dirty tab gets the base Unsaved-Changes modal naming it; otherwise the page just
-   * closes (`cancelForm` → `leavePage` → `cleanupPage`).
+   * The one gate every close goes through (footer Cancel, pill X). Process or Modify Job Queue alone
+   * dirty defers to its own `confirmLeaveSection()` (user feedback — the generic single-tab modal below
+   * only ever named the tab, not which option(s) under it actually hold rows/edits, and offered a plain
+   * "Save Changes" instead of "Process"/"Modify"), falling back to that generic modal when the tab isn't
+   * mounted (same "before the tab exists" fallback `focusSiblingCode()` uses); two or more dirty tabs get
+   * the multi-tab warning naming them; one other dirty tab gets the base Unsaved-Changes modal naming it;
+   * otherwise the page just closes (`cancelForm` → `leavePage` → `cleanupPage`).
    */
   private closeShell(closeDirtyForm: boolean): void {
     if (!closeDirtyForm) {
-      const names = this.dirtyTabIds().map((id) => this.tabLabel(id));
+      const dirty = this.dirtyTabIds();
+      const gatedTab = dirty.length === 1 ? this.sectionLeaveGate(dirty[0]) : undefined;
+      if (gatedTab) {
+        gatedTab.confirmLeaveSection(() => this.cancelForm(this.theForm, this.theData, this.accessLog, true));
+        return;
+      }
+      const names = dirty.map((id) => this.tabLabel(id));
       if (names.length > 1) {
         this.confirmMultiTabUnsavedChanges(names);
         return;

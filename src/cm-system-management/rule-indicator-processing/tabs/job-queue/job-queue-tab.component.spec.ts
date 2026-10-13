@@ -121,6 +121,16 @@ describe('JobQueueTabComponent (T9)', () => {
     expect(api.loadRules).toHaveBeenCalledTimes(2);
   });
 
+  it('shows a Tonight-processed Focus entry after the stale re-read (user feedback)', () => {
+    create({ active: true });
+    expect(names('Focus')).toEqual(['F']);
+    // Process queued a new Focus entry for tonight while this tab sat inactive.
+    queue = { ...server(), Focus: [...server().Focus, { Focus: { OID: 20, Name: 'Overnight' }, StartDate: '06/01/2026', EndDate: '06/30/2026' }] };
+    activate(false, true);
+    activate(true, true);
+    expect(names('Focus')).toEqual(['F', 'Overnight']);
+  });
+
   it('renders each list in server order, unsorted (BR-2)', () => {
     create({ active: true });
     expect(names('Worklists')).toEqual(['B', 'A']);
@@ -149,6 +159,7 @@ describe('JobQueueTabComponent (T9)', () => {
     queue = { ...server(), Worklists: [{ Worklist: { OID: 99, Name: 'Z' }, StartDate: '05/01/2026', EndDate: '05/31/2026' }] };
     let succeeded = 0;
     component.modifySucceeded.subscribe(() => succeeded++);
+    dialogValue = 'modify';
     component.onModify();
 
     expect(api.loadRules).toHaveBeenCalledTimes(3); // first activation, re-fetch before Modify, refresh after
@@ -161,7 +172,7 @@ describe('JobQueueTabComponent (T9)', () => {
     expect(body.Processing.IndTrack).toEqual(queue.IndTrack);
     expect(body.Processing.WorklistRunFlag).toBe('LATER');
     expect(body.Processing.IndProfRunFlag).toBe('LATER');
-    expect(toast.genericToast).toHaveBeenCalledWith('Job queue modified', '', 'success');
+    expect(toast.genericToast).toHaveBeenCalledWith('Modify Success!', 'The job queue has been modified.', 'success');
     expect(component.editedOptions()).toEqual([]);
     expect(succeeded).toBe(1);
   });
@@ -179,6 +190,7 @@ describe('JobQueueTabComponent (T9)', () => {
     expect(monthsBackControl.hasError('required')).toBeTrue();
 
     component.gridArray('ScheduleWeekly', 1).at(0).patchValue({ monthsBack: '0' });
+    dialogValue = 'modify';
     component.onModify();
     expect(api.process).toHaveBeenCalledTimes(1);
     expect(api.process.calls.mostRecent().args[0].Processing.ScheduledWeeklyProfiles[0].MonthsBack).toBe(0);
@@ -189,6 +201,33 @@ describe('JobQueueTabComponent (T9)', () => {
     create({ active: true });
     component.onModify();
     expect(api.process).not.toHaveBeenCalled();
+  });
+
+  describe('Confirm Modify (user feedback — mirrors the Process tab)', () => {
+    it('names the edited WORKLIST RULES option, titled "Confirm Worklist Rules Modify", and Cancel sends nothing', () => {
+      create({ active: true });
+      component.selectOption('Focus');
+      component.gridArray('Focus', 0).at(0).patchValue({ end: '03/30/2026' });
+      dialogValue = 'cancel';
+      component.onModify();
+      expect(dialogs[0]).toBe('Submit the entries from Focus Entries for modifying?');
+      const options = modalService.show.calls.mostRecent().args[1] as { initialState?: { title?: string } };
+      expect(options.initialState?.title).toBe('Confirm Worklist Rules Modify');
+      expect(api.process).not.toHaveBeenCalled();
+      expect(component.editedOptions()).toEqual(['Focus']);
+    });
+
+    it('titles the dialog "Confirm Indicator Modify" for an INDICATORS option', () => {
+      create({ active: true });
+      component.selectOption('RunTonight');
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('RunTonight', 0).push(buildTermRow(cv, 'month', { term: { OID: 8, Code: 'I', Name: 'I' }, start: '03/2026', end: '04/2026', monthsBack: '' }));
+      dialogValue = 'modify';
+      component.onModify();
+      const options = modalService.show.calls.mostRecent().args[1] as { initialState?: { title?: string } };
+      expect(options.initialState?.title).toBe('Confirm Indicator Modify');
+      expect(api.process).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('cross-section switch (D-63, user feedback)', () => {
@@ -223,7 +262,7 @@ describe('JobQueueTabComponent (T9)', () => {
       expect(component.editedOptions()).toEqual(['Focus']);
       expect(api.process).not.toHaveBeenCalled();
       expect(dialogs.length).toBe(1);
-      expect(dialogs[0]).toContain('WORKLIST RULES');
+      expect(dialogs[0]).toContain('Focus Entries');
       const options = modalService.show.calls.mostRecent().args[1] as { initialState?: { responseButtons?: unknown[] } };
       expect(options.initialState?.responseButtons?.length).toBe(3);
     });
@@ -257,7 +296,7 @@ describe('JobQueueTabComponent (T9)', () => {
       expect(body.Processing.Focus[0].EndDate).toBe('04/15/2026');
       expect(component.editedOptions()).toEqual([]);
       expect(component.selectedOption()).toBe('RunTonight');
-      expect(toast.genericToast).toHaveBeenCalledWith('Job queue modified', '', 'success');
+      expect(toast.genericToast).toHaveBeenCalledWith('Modify Success!', 'The job queue has been modified.', 'success');
       expect(succeeded).toBe(1);
     });
   });

@@ -17,7 +17,6 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { merge } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { HIDDEN_INVALID_ROW_MESSAGE } from 'src/cm-core/classes/grid-messages';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictRef } from '../../models/rule-indicator-processing-tab';
 import {
@@ -37,9 +36,13 @@ type DateCell = 'start' | 'end';
  *
  * A flat, always-editable `p-table` rather than `cm-app-grid`'s expandable rows: each row carries at most two
  * editable cells next to a read-only term, which is the prototype's inline layout (directional) and
- * legacy's flat `MGrid`. CF-021 applies as its "Add-only half": `+ Add` is gated on the **whole array**'s
- * validity, with a TS guard behind the binding (a disabled Alloy button still fires `click`); Remove is never
- * disabled except in read-only mode — it is the escape hatch from an unfixable row.
+ * legacy's flat `MGrid`. `+ Add` is never disabled by row validity (user feedback — a blank just-added row
+ * instantly blocked further Adds with no visible per-field cause); each required date/month cell shows its
+ * own inline `Required` message once it is touched *and* dirty (see `cellError()`), so a row the user just
+ * added and hasn't gotten to yet stays quiet, while a forced sweep (tab switch, Process/Modify) in
+ * `tab-actions.ts` still surfaces every unresolved cell at once. `addLookedUpTerms` still raises the shared
+ * "Unresolved errors" modal if Add is clicked while a row is invalid. Remove is never disabled except in
+ * read-only mode — it is the escape hatch from an unfixable row.
  *
  * The term column is filled only from the lookup and is never typed, so it has no `cm-dictionary` (and no
  * CF-011 header risk); each `cm-date` sits in a `td.form-icon-wrapper` (CF-012). Long term names truncate
@@ -68,7 +71,6 @@ export class RipTermGridComponent {
   readonly details = output<DictRef>();
 
   readonly emptyMessage = RIP_EMPTY_GRID_MESSAGE;
-  readonly hiddenInvalidRowMessage = HIDDEN_INVALID_ROW_MESSAGE;
   readonly requiredMessage = REQUIRED_MESSAGE;
   readonly monthsBackInvalid = MONTHS_BACK_GRID_INVALID;
 
@@ -101,12 +103,6 @@ export class RipTermGridComponent {
     return 1 + dataColumns + (this.readOnly() ? 0 : 1);
   });
 
-  /** CF-021: `+ Add` is blocked while any row of the array is invalid. */
-  readonly addBlocked = computed(() => {
-    this.revision();
-    return !!this.rows()?.invalid;
-  });
-
   constructor() {
     const destroyRef = inject(DestroyRef);
     toObservable(this.rows)
@@ -123,7 +119,6 @@ export class RipTermGridComponent {
   }
 
   onAdd(): void {
-    // TS guard behind the [disabled] binding (CF-021): the host revalidates and explains the block.
     if (this.readOnly()) {
       return;
     }
@@ -155,14 +150,18 @@ export class RipTermGridComponent {
     return edited === cell ? messages[cell] : '';
   }
 
-  /** Inline `Required` after a gate or a blocked Add touched the cell (CF-001); format errors show at once. */
+  /** Inline `Required` shows only once the cell is both touched and dirty — a row just added via `+ Add`
+   * (untouched, pristine) stays quiet until the user actually interacts with it; a forced sweep (switching
+   * between Worklist Rules options, an attempted Process/Modify — see `touchAllRows`/`surfaceSelectionFailure`
+   * in `tab-actions.ts`) marks both flags so the message surfaces there too. Format errors show at once
+   * regardless, since those only exist once a value has been entered. */
   cellError(row: TermRowGroup, cell: DateCell | 'monthsBack'): string {
     const control = row.controls[cell];
     if (!control?.errors) {
       return '';
     }
     if (control.hasError('required')) {
-      return control.touched ? this.requiredMessage : '';
+      return control.touched && control.dirty ? this.requiredMessage : '';
     }
     if (cell === 'monthsBack') {
       return this.monthsBackInvalid;

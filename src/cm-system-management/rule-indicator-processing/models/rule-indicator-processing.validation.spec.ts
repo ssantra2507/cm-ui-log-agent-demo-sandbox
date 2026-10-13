@@ -89,13 +89,21 @@ describe('rule-indicator-processing validation (T12)', () => {
   });
 
   describe('Months Back (BR-12 / T0.5)', () => {
-    it('accepts 0 on the grids and rejects blank, negative, decimals and > 99', () => {
+    it('accepts 0 and rejects blank, negative and decimals (default max 99)', () => {
       expect(isValidMonthsBack('0', 0)).toBeTrue();
       expect(isValidMonthsBack('99', 0)).toBeTrue();
       expect(isValidMonthsBack('', 0)).toBeFalse();
       expect(isValidMonthsBack('-1', 0)).toBeFalse();
       expect(isValidMonthsBack('1.5', 0)).toBeFalse();
       expect(isValidMonthsBack('100', 0)).toBeFalse();
+    });
+
+    it('the schedule grids have no upper bound (user feedback — BR-12 is NonNegativeInteger, not 0-99)', () => {
+      expect(isValidMonthsBack('100', 0, Infinity)).toBeTrue();
+      expect(isValidMonthsBack('9999', 0, Infinity)).toBeTrue();
+      expect(isValidMonthsBack('-1', 0, Infinity)).toBeFalse();
+      expect(ripMonthsBackValidator(0, Infinity)(new FormControl('500'))).toBeNull();
+      expect(ripMonthsBackValidator(0, Infinity)(new FormControl('-1'))).toEqual({ monthsBack: true });
     });
 
     it('requires 1-99 on Start', () => {

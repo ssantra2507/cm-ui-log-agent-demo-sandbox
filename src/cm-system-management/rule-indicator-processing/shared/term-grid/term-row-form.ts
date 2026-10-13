@@ -18,7 +18,9 @@ export type TermRowArray = FormArray<TermRowGroup>;
  * Builds one row. Validators follow the grid kind — every cell is mandatory (legacy `.resx` piece 19):
  * - `date`: `required` + `dateSyntaxValidator()`; `month`: `required` + `monthYearValidator()` (D-25,
  *   codebase standard), plus the row-level legacy date-order validator.
- * - `monthsBack`: `required` + integer 0..99 (BR-12, T0.5).
+ * - `monthsBack`: `required` + non-negative integer, no upper bound (BR-12 — legacy's rule name is
+ *   literally `NonNegativeInteger`; unlike Start Daily/Weekly's own single control, T0.5, which does cap
+ *   at 99).
  * - `none` (Delete grids): the term only.
  *
  * `disabled` rows are created disabled, so a row pushed after load is never editable in read-only mode
@@ -31,7 +33,7 @@ export const buildTermRow = (cv: CMValidators, kind: TermGridKind, row: DraftRow
       : kind === 'month'
         ? [Validators.required, cv.monthYearValidator()]
         : [];
-  const monthsBackValidators: ValidatorFn[] = kind === 'monthsBack' ? [Validators.required, ripMonthsBackValidator(0)] : [];
+  const monthsBackValidators: ValidatorFn[] = kind === 'monthsBack' ? [Validators.required, ripMonthsBackValidator(0, Infinity)] : [];
   const group = new FormGroup<TermRowControls>(
     {
       term: new FormControl<DictRef>(row.term, { nonNullable: true }),

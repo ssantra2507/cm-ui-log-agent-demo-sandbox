@@ -209,22 +209,45 @@ describe('ProcessTabComponent (T8)', () => {
       component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
     };
 
-    it('posts only the selected option, toasts, clears that option and keeps the other drafts (T0.12)', () => {
+    it('posts every option of the section with rows, names them in the confirm, clears all of them (user feedback)', () => {
       create();
       fillWorklistsAndFocus();
       let succeeded = 0;
       component.processSucceeded.subscribe(() => succeeded++);
+      expect(dialogs[0]).toBeUndefined();
       component.onProcess();
+      expect(dialogs[0].title).toBe('Confirm Worklist Rules Process');
+      expect(dialogs[0].message).toBe('Submit the entries from Worklists, Focus Entries for processing?');
       expect(api.process).toHaveBeenCalledTimes(1);
       const body = api.process.calls.mostRecent().args[0];
       expect(body.FunctionCode).toBe(MidasFunctions.STPW);
       expect(body.Processing.Worklists.length).toBe(1);
-      expect(body.Processing.Focus).toBeUndefined();
-      expect(dialogs[0].message).toContain('(Run Tonight)?');
-      expect(toast.genericToast).toHaveBeenCalledWith('Process request submitted', '', 'success');
+      expect(body.Processing.Focus.length).toBe(1);
+      expect(toast.genericToast).toHaveBeenCalledWith('Process Success!', 'The process request has been submitted.', 'success');
       expect(component.gridArray('Worklists', 0).length).toBe(0);
-      expect(component.gridArray('Focus', 0).length).toBe(1);
+      expect(component.gridArray('Focus', 0).length).toBe(0);
       expect(succeeded).toBe(1);
+    });
+
+    it('only names and sends the options that actually hold rows, not the whole section', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.selectOption('Focus', true);
+      component.onProcess();
+      expect(dialogs[0].message).toBe('Submit the entries from Focus Entries for processing?');
+      const body = api.process.calls.mostRecent().args[0];
+      expect(body.Processing.Worklists).toEqual([]);
+      expect(body.Processing.Focus.length).toBe(1);
+    });
+
+    it('titles the dialog "Confirm Indicator Process" for the INDICATORS section (user feedback)', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.selectOption('IndicatorSummaries', true);
+      component.gridArray('IndicatorSummaries', 0).push(buildTermRow(cv, 'month', { term: term(4), start: '01/2026', end: '02/2026', monthsBack: '' }));
+      component.onProcess();
+      expect(dialogs[0].title).toBe('Confirm Indicator Process');
     });
 
     it('sends nothing when the confirm is cancelled (CF-008)', () => {
@@ -307,7 +330,7 @@ describe('ProcessTabComponent (T8)', () => {
       expect(component.gridArray('Worklists', 0).length).toBe(1);
       expect(api.process).not.toHaveBeenCalled();
       expect(dialogs.length).toBe(1);
-      expect(dialogs[0].message).toContain('WORKLIST RULES');
+      expect(dialogs[0].message).toContain('Worklists');
       const options = modalService.show.calls.mostRecent().args[1] as { initialState?: { responseButtons?: unknown[] } };
       expect(options.initialState?.responseButtons?.length).toBe(3);
     });
@@ -342,8 +365,63 @@ describe('ProcessTabComponent (T8)', () => {
       expect(component.gridArray('Worklists', 0).length).toBe(0);
       expect(component.gridArray('Focus', 0).length).toBe(0);
       expect(component.selectedOption()).toBe('IndicatorSummaries');
-      expect(toast.genericToast).toHaveBeenCalledWith('Process request submitted', '', 'success');
+      expect(toast.genericToast).toHaveBeenCalledWith('Process Success!', 'The process request has been submitted.', 'success');
       expect(succeeded).toBe(1);
+    });
+  });
+
+  describe('confirmLeaveSection (shared leave gate, user feedback)', () => {
+    // The public entry point the shell now calls for the page footer's Cancel and for switching to a
+    // different top-level tab, in addition to the cross-section rail switch above — same gate, caller
+    // supplies what "leave" means.
+
+    it('runs onLeave immediately and returns true when the section is clean', () => {
+      create();
+      const onLeave = jasmine.createSpy('onLeave');
+      expect(component.confirmLeaveSection(onLeave)).toBeTrue();
+      expect(onLeave).toHaveBeenCalledTimes(1);
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('Cancel leaves everything untouched and never runs onLeave', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      const onLeave = jasmine.createSpy('onLeave');
+      dialogValue = 'cancel';
+      expect(component.confirmLeaveSection(onLeave)).toBeFalse();
+      expect(onLeave).not.toHaveBeenCalled();
+      expect(api.process).not.toHaveBeenCalled();
+      expect(component.gridArray('Worklists', 0).length).toBe(1);
+    });
+
+    it('Process sends every option of the section with rows, then runs onLeave on success', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      component.gridArray('Focus', 0).push(buildTermRow(cv, 'date', { term: term(2), start: '03/01/2026', end: '03/31/2026', monthsBack: '' }));
+      const onLeave = jasmine.createSpy('onLeave');
+      dialogValue = 'process';
+      expect(component.confirmLeaveSection(onLeave)).toBeFalse();
+      expect(dialogs[0].message).toContain('Worklists, Focus Entries');
+      const body = api.process.calls.mostRecent().args[0];
+      expect(body.Processing.Worklists.length).toBe(1);
+      expect(body.Processing.Focus.length).toBe(1);
+      expect(component.gridArray('Worklists', 0).length).toBe(0);
+      expect(component.gridArray('Focus', 0).length).toBe(0);
+      expect(onLeave).toHaveBeenCalledTimes(1);
+    });
+
+    it('Discard Changes clears every option of the section, then runs onLeave', () => {
+      create();
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray('Worklists', 0).push(buildTermRow(cv, 'date', { term: term(1), start: '09/01/2026', end: '09/30/2026', monthsBack: '' }));
+      const onLeave = jasmine.createSpy('onLeave');
+      dialogValue = 'discard';
+      expect(component.confirmLeaveSection(onLeave)).toBeFalse();
+      expect(component.gridArray('Worklists', 0).length).toBe(0);
+      expect(api.process).not.toHaveBeenCalled();
+      expect(onLeave).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of, Subject, Subscription } from 'rxjs';
+import { EMPTY, of, Subject, Subscription } from 'rxjs';
 import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -37,14 +37,18 @@ import {
 } from '../../models/rule-indicator-processing-tab';
 import {
   buildRailGroups,
+  confirmActionTitle,
+  confirmModifyMessage,
   QUEUE_GRIDS,
   QUEUE_OPTION_LABELS,
-  RIP_GROUP_CAPTIONS,
   ripDefaultScheduleHint,
   SECTION_SWITCH_TITLE,
   sectionSwitchMessage,
   TermGridSpec,
-  TOAST_QUEUE_MODIFIED,
+  TOAST_QUEUE_MODIFIED_HEADER,
+  TOAST_QUEUE_MODIFIED_MESSAGE,
+  TOAST_UNABLE_TO_LOAD,
+  TOAST_UNABLE_TO_MODIFY,
 } from '../../models/rule-indicator-processing.constants';
 import { isSelectionFailure, SelectionValidationResult, validateSelection } from '../../models/rule-indicator-processing.validation';
 import { RipNoteComponent } from '../../shared/note/note.component';
@@ -69,9 +73,15 @@ import { addLookedUpTerms, surfaceSelectionFailure, touchAllRows } from '../tab-
  * - **Modify** re-fetches the queue immediately before sending and merges only the edited options into it
  *   (no page lock, T0.13 — the fresh copy limits lost updates), with every run flag `LATER` (T0.4).
  *
+ * Footer `Modify` asks Confirm Worklist Rules Modify / Confirm Indicator Modify first, naming every
+ * edited option (user feedback — mirroring the Process tab's own Confirm dialog, which this tab used to
+ * lack entirely).
+ *
  * Crossing from WORKLIST RULES to INDICATORS (or back) is different (D-63, user feedback): if the section
  * being left has any edited option, `selectOption()` asks Cancel / Discard changes / Modify instead of
- * carrying the edits across — see `crossSectionSwitch()`.
+ * carrying the edits across. That same gate — `confirmLeaveSection()`, public — is also what the shell
+ * calls for the page's footer Cancel and for switching to a different top-level tab while this one holds
+ * edits (user feedback: those two paths used to carry edits across, or close/switch silently).
  */
 @Component({
   selector: 'cm-rip-job-queue-tab',
@@ -147,7 +157,7 @@ export class JobQueueTabComponent implements OnInit {
           this.loading.set(true);
           return this.service.loadQueue().pipe(
             catchError((err: unknown) => {
-              this.toastService.genericToast('Error', processingErrorText(err, 'The job queue could not be loaded.'), 'error');
+              this.toastService.genericToast(TOAST_UNABLE_TO_LOAD, processingErrorText(err, 'The job queue could not be loaded.'), 'error');
               return of(null);
             })
           );
@@ -222,7 +232,10 @@ export class JobQueueTabComponent implements OnInit {
     if (!skipGate) {
       const currentGroup = groupOfOption(current);
       if (currentGroup !== groupOfOption(option)) {
-        return this.crossSectionSwitch(option, currentGroup);
+        return this.confirmLeaveSection(() => {
+          this.selectedOption.set(option);
+          this.emitState();
+        });
       }
       if (this.editedOptions().includes(current)) {
         const result = this.validateOption(current);
@@ -242,21 +255,25 @@ export class JobQueueTabComponent implements OnInit {
   }
 
   /**
-   * D-63 — the cross-section rail click, Modify Job Queue's side. Synchronous and silent when the section
-   * being left has no edited option (same as any other switch); otherwise every edited option of that
-   * section is validated first — a failure jumps to and surfaces the first bad one, exactly like the
-   * single-option gate, and the switch does not happen. Only once every edited option of the section is
-   * clean does the Cancel / Discard changes / Modify dialog appear. Cancel leaves everything untouched;
-   * Discard changes reverts the section's edited options back to the last-fetched queue, same as any
-   * option that was never edited (`overlayQueue()`'s own technique); Modify sends every edited option of
-   * the section in one call (`toModifyPayload` already merges whatever `editedOptions` holds — this just
-   * scopes that set to the section, leaving an edit in the other section, if any, untouched).
+   * D-63, generalized (user feedback): every path that leaves the active section with an edited option
+   * still in it — the cross-section rail click, the page footer's Cancel, and switching to a different
+   * top-level tab — shows the identical Cancel / Discard Changes / Modify dialog naming the edited
+   * options, instead of each path inventing (or skipping) its own prompt. Synchronous and silent when the
+   * section has no edited option (`onLeave` runs immediately, `true` returned); otherwise every edited
+   * option of that section is validated first — a failure jumps to and surfaces the first bad one, and
+   * `onLeave` never runs. Only once every edited option is clean does the dialog appear: Cancel leaves
+   * everything untouched; Discard Changes reverts the section's edited options back to the last-fetched
+   * queue (same as any option that was never edited, `overlayQueue()`'s own technique) then runs `onLeave`;
+   * Modify sends every edited option of the section in one call (`toModifyPayload` already merges whatever
+   * `editedOptions` holds — this just scopes that set to the section, leaving an edit in the other section,
+   * if any, untouched) and runs `onLeave` only on success. `false` is returned whenever the gate didn't let
+   * the caller's action through synchronously (blocked by an invalid row, or still waiting on the dialog).
    */
-  private crossSectionSwitch(target: QueueOption, group: RipGroup): boolean {
+  confirmLeaveSection(onLeave: () => void): boolean {
+    const group = groupOfOption(this.selectedOption());
     const edited = this.editedOptions().filter((option) => groupOfOption(option) === group);
     if (!edited.length) {
-      this.selectedOption.set(target);
-      this.emitState();
+      onLeave();
       return true;
     }
     for (const option of edited) {
@@ -271,7 +288,8 @@ export class JobQueueTabComponent implements OnInit {
         return false;
       }
     }
-    openRipDialog(this.modalService, SECTION_SWITCH_TITLE, sectionSwitchMessage(RIP_GROUP_CAPTIONS[group], 'Modify'), MessageIcon.warning, [
+    const editedOptionLabels = edited.map((option) => QUEUE_OPTION_LABELS[option]);
+    openRipDialog(this.modalService, SECTION_SWITCH_TITLE, sectionSwitchMessage(editedOptionLabels, 'Modify'), MessageIcon.warning, [
       { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
       { text: 'Discard Changes', value: 'discard', role: 'confirm', type: MessageButtonType.secondary },
       { text: 'Modify', value: 'modify', role: 'confirm', type: MessageButtonType.primary },
@@ -280,10 +298,17 @@ export class JobQueueTabComponent implements OnInit {
       .subscribe((choice) => {
         if (choice === 'discard') {
           this.discardOptions(edited);
-          this.selectedOption.set(target);
+          onLeave();
           this.emitState();
         } else if (choice === 'modify') {
-          this.modifySection(edited, target);
+          this.busy.set(true);
+          this.submitEditedOptions$(edited, onLeave)
+            .pipe(finalize(() => this.busy.set(false)), takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => this.refresh(),
+              error: (err: unknown) =>
+                this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error'),
+            });
         }
       });
     return false;
@@ -333,9 +358,11 @@ export class JobQueueTabComponent implements OnInit {
   }
 
   /**
-   * Footer `Modify`: gate every edited option → re-fetch `loadrules` → merge (`toModifyPayload`) → `POST
-   * process` (MODIFY). On success the drafts are cleared and the queue is re-read, so the grids show the
-   * server's processing order (BR-2).
+   * Footer `Modify`: gate every edited option → Confirm Worklist Rules Modify / Confirm Indicator Modify,
+   * naming them (user feedback — mirroring the Process tab's own Confirm dialog) → re-fetch `loadrules` →
+   * merge (`toModifyPayload`) → `POST process` (MODIFY). On success the drafts are cleared and the queue
+   * is re-read, so the grids show the server's processing order (BR-2). A cancelled confirm sends nothing
+   * (CF-008).
    */
   onModify(): void {
     if (this.isReadOnly() || this.busy() || !this.hasEdits()) {
@@ -354,28 +381,22 @@ export class JobQueueTabComponent implements OnInit {
         return;
       }
     }
-    const state = this.buildState();
+    const group = groupOfOption(this.selectedOption());
+    const optionLabels = ordered.map((option) => QUEUE_OPTION_LABELS[option]);
     this.busy.set(true);
-    this.service
-      .loadQueue()
+    openRipDialog(this.modalService, confirmActionTitle(group, 'Modify'), confirmModifyMessage(optionLabels), MessageIcon.info, [
+      { text: 'Cancel', value: 'cancel', role: 'cancel', type: MessageButtonType.tertiary },
+      { text: 'Modify', value: 'modify', role: 'confirm', type: MessageButtonType.primary },
+    ])
       .pipe(
-        switchMap((fresh) => this.service.process(this.service.toModifyPayload(fresh, state))),
-        tap((message) => {
-          this.toastService.genericToast(TOAST_QUEUE_MODIFIED, '', 'success');
-          this.editedOptions.set([]);
-          this.emitState();
-          this.modifySucceeded.emit();
-          if (message?.trim()) {
-            showRipMessage(this.modalService, QUEUE_OPTION_LABELS[this.selectedOption()], message, MessageIcon.info).subscribe();
-          }
-        }),
+        switchMap((choice) => (choice !== 'modify' ? EMPTY : this.submitEditedOptions$(ordered))),
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: () => this.refresh(),
         error: (err: unknown) =>
-          this.toastService.genericToast('Error', processingErrorText(err, 'The job queue could not be modified.'), 'error'),
+          this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error'),
       });
   }
 
@@ -458,37 +479,28 @@ export class JobQueueTabComponent implements OnInit {
   }
 
   /**
-   * D-63's Modify: every option of `edited` was already validated by `crossSectionSwitch()`, so this
-   * sends exactly that set in one call — `toModifyPayload` already merges whatever `editedOptions` holds
-   * (`onModify()`'s own existing behaviour), this just scopes the set passed to it to the section being
-   * left, so an edit in the other section (if any) is left alone. On success, lands on the clicked option.
+   * The shared `POST process` (Modify) tail for `onModify()` and `confirmLeaveSection()`'s own Modify
+   * branch above: re-fetch-and-merge (`toModifyPayload` — every option in `edited` is already validated
+   * by the caller), toast, drop `edited` from `editedOptions`, run `afterDrop` (default: nothing further),
+   * then emit state and the success output. Ordering matters — `afterDrop` must run before `emitState()`
+   * so a landing-option change (D-63's Modify) is reflected in the state that goes out.
    */
-  private modifySection(edited: QueueOption[], target: QueueOption): void {
+  private submitEditedOptions$(edited: QueueOption[], afterDrop: () => void = () => {}) {
     const state = this.buildState();
     state.editedOptions = edited;
-    this.busy.set(true);
-    this.service
-      .loadQueue()
-      .pipe(
-        switchMap((fresh) => this.service.process(this.service.toModifyPayload(fresh, state))),
-        tap((message) => {
-          this.toastService.genericToast(TOAST_QUEUE_MODIFIED, '', 'success');
-          this.editedOptions.update((list) => list.filter((option) => !edited.includes(option)));
-          this.selectedOption.set(target);
-          this.emitState();
-          this.modifySucceeded.emit();
-          if (message?.trim()) {
-            showRipMessage(this.modalService, QUEUE_OPTION_LABELS[target], message, MessageIcon.info).subscribe();
-          }
-        }),
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe({
-        next: () => this.refresh(),
-        error: (err: unknown) =>
-          this.toastService.genericToast('Error', processingErrorText(err, 'The job queue could not be modified.'), 'error'),
-      });
+    return this.service.loadQueue().pipe(
+      switchMap((fresh) => this.service.process(this.service.toModifyPayload(fresh, state))),
+      tap((message) => {
+        this.toastService.genericToast(TOAST_QUEUE_MODIFIED_HEADER, TOAST_QUEUE_MODIFIED_MESSAGE, 'success');
+        this.editedOptions.update((list) => list.filter((option) => !edited.includes(option)));
+        afterDrop();
+        this.emitState();
+        this.modifySucceeded.emit();
+        if (message?.trim()) {
+          showRipMessage(this.modalService, QUEUE_OPTION_LABELS[this.selectedOption()], message, MessageIcon.info).subscribe();
+        }
+      })
+    );
   }
 
   private buildState(): JobQueueState {

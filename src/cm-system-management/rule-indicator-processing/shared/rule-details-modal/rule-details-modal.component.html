@@ -30,50 +30,55 @@
           <div class="rule-details__grid pt-3">
             <div>
               <div class="rule-details__label">Monitor</div>
-              <div>{{ general().monitor }}</div>
+              <div class="indicator-details__label__value">{{ general().monitor }}</div>
             </div>
             @if (general().targetLabel) {
               <div>
                 <div class="rule-details__label">{{ general().targetLabel }}</div>
-                <div>{{ general().target }}</div>
+                <div class="indicator-details__label__value">{{ general().target }}</div>
               </div>
             }
             <div>
               <div class="rule-details__label">Sample Rate</div>
-              <div>{{ general().sampleRate }}</div>
+              <div class="indicator-details__label__value">{{ general().sampleRate }}</div>
             </div>
             <div>
               <div class="rule-details__label">Reference Date</div>
-              <div>{{ general().referenceDate }}</div>
+              <div class="indicator-details__label__value">{{ general().referenceDate }}</div>
             </div>
             @if (general().focus) {
               <div>
                 <div class="rule-details__label">Focus</div>
-                <div>{{ general().focus }}</div>
+                <div class="indicator-details__label__value">{{ general().focus }}</div>
               </div>
             }
             @if (isWorklistRule()) {
               <div>
                 <div class="rule-details__label">Title</div>
-                <div>{{ general().title }}</div>
+                <div class="indicator-details__label__value">{{ general().title }}</div>
               </div>
               <div>
                 <div class="rule-details__label">Follow-up Days</div>
-                <div>{{ general().followupDays }}</div>
+                <div class="indicator-details__label__value">{{ general().followupDays }}</div>
               </div>
               <div>
                 <div class="rule-details__label">Follow-up Attribute</div>
-                <div>{{ general().followupAttribute }}</div>
+                <div class="indicator-details__label__value">{{ general().followupAttribute }}</div>
               </div>
             }
           </div>
 
-          @if (general().instructions) {
+          
             <div class="pt-3">
-              <div class="rule-details__label">Worklist Instructions</div>
-              <div class="rule-details__instructions">{{ general().instructions }}</div>
+              <div class="rule-details__label pb-1">Worklist Instructions</div>
+              <div class="rule-details__instructions">
+                @if (general().instructions) {
+                  {{ general().instructions }}
+                } @else {
+                  --
+                }
+              </div>
             </div>
-          }
 
           <div class="pt-3">
             <div class="rule-details__label">Conditions</div>
@@ -98,34 +103,34 @@
         @if (isWorklistRule()) {
           <sympl-tab name="Assignment" [selected]="activeTab() === 'Assignment'">
             <div class="pt-3">
-              <div class="rule-details__label pb-2">PRIMARY ASSIGNEE</div>
+              <div class="rule-details__primary__label pb-2">PRIMARY ASSIGNEE</div>
               <div class="rule-details__grid">
                 <div>
                   <div class="rule-details__label">Assign To</div>
-                  <div>{{ assignment().assignTo }}</div>
+                  <div class="indicator-details__label__value">{{ assignment().assignTo }}</div>
                 </div>
                 <div>
                   <div class="rule-details__label">Send E-mail</div>
-                  <div>{{ assignment().sendEmail }}</div>
-                </div>
-                <div>
-                  <div class="rule-details__label">Provider Assign To</div>
-                  <div>{{ assignment().providerAssignTo }}</div>
-                </div>
-                <div>
-                  <div class="rule-details__label">Provider Send E-mail</div>
-                  <div>{{ assignment().providerSendEmail }}</div>
+                  <div class="indicator-details__label__value">{{ assignment().sendEmail }}</div>
                 </div>
                 <div>
                   <div class="rule-details__label">Access Function</div>
-                  <div>{{ assignment().accessFunction }}</div>
+                  <div class="indicator-details__label__value">{{ assignment().accessFunction }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Provider Assign To</div>
+                  <div class="indicator-details__label__value">{{ assignment().providerAssignTo }}</div>
+                </div>
+                <div>
+                  <div class="rule-details__label">Provider Send E-mail</div>
+                  <div class="indicator-details__label__value">{{ assignment().providerSendEmail }}</div>
                 </div>
                 <div>
                   <div class="rule-details__label">Virtual Worklist Target</div>
-                  <div>{{ assignment().virtualWorklist }}</div>
+                  <div class="indicator-details__label__value">{{ assignment().virtualWorklist }}</div>
                 </div>
               </div>
-              <div class="pt-3 d-flex flex-column gap-1">
+              <div class="pt-4 rule-details__grid">
                 <sympl-check-box label="Appear more than once" [value]="assignment().appearMoreThanOnce" disabled="true"></sympl-check-box>
                 <sympl-check-box
                   label="Remove entries that no longer qualify"
@@ -134,7 +139,7 @@
                 ></sympl-check-box>
                 <sympl-check-box label="Auto-complete worklist entries" [value]="assignment().autoComplete" disabled="true"></sympl-check-box>
               </div>
-              <div class="rule-details__label pt-3 pb-1">OTHER E-MAIL RECIPIENTS</div>
+              <div class="rule-details__primary__label pt-3 pb-1">OTHER E-MAIL RECIPIENTS</div>
               <div class="common-grid">
                 <p-table [value]="assignment().recipients" styleClass="p-datatable-sm color-table">
                   <ng-template pTemplate="header">

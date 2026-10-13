@@ -34,7 +34,9 @@ import {
   DELETE_CALLOUTS,
   DELETE_FOCUS_NOTE,
   DELETE_GRIDS,
+  DELETE_SUCCEEDED_HEADER,
   entriesClearedToast,
+  TOAST_UNABLE_TO_DELETE,
   WORKLIST_OPTION_LABELS,
 } from '../../models/rule-indicator-processing.constants';
 import { RipNoteComponent } from '../../shared/note/note.component';
@@ -195,7 +197,7 @@ export class DeleteEntriesTabComponent implements OnInit {
                   if (message?.trim()) {
                     showRipMessage(this.modalService, CONFIRM_DELETE_TITLE, message, MessageIcon.info).subscribe();
                   } else {
-                    this.toastService.genericToast(entriesClearedToast(rows.length), '', 'success');
+                    this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
                   }
                 })
               )
@@ -205,7 +207,7 @@ export class DeleteEntriesTabComponent implements OnInit {
       )
       .subscribe({
         error: (err: unknown) =>
-          this.toastService.genericToast('Error', processingErrorText(err, 'The entries could not be deleted.'), 'error'),
+          this.toastService.genericToast(TOAST_UNABLE_TO_DELETE, processingErrorText(err, 'The entries could not be deleted.'), 'error'),
       });
   }
 

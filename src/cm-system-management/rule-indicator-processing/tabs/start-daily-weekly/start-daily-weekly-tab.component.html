@@ -10,15 +10,15 @@
     <div class="rip-start__status d-flex" data-testid="rip-start-status">
       <div class="rip-start__status-wide">
         <div class="rip-start__label">{{ labels.lastCompleted }}</div>
-        <div data-testid="rip-start-last-completed">{{ status()?.CurrentJobStatus || '—' }}</div>
+        <div data-testid="rip-start__label__value">{{ status()?.CurrentJobStatus || '—' }}</div>
       </div>
       <div class="rip-start__status-col">
         <div class="rip-start__label">{{ labels.dailyCompleted }}</div>
-        <div data-testid="rip-start-daily">{{ status()?.DailyNewStatus || '—' }}</div>
+        <div data-testid="rip-start__label__value">{{ status()?.DailyNewStatus || '—' }}</div>
       </div>
       <div class="rip-start__status-col">
         <div class="rip-start__label">{{ labels.weeklyCompleted }}</div>
-        <div data-testid="rip-start-weekly">{{ status()?.WeeklyStatus || '—' }}</div>
+        <div data-testid="rip-start__label__value">{{ status()?.WeeklyStatus || '—' }}</div>
       </div>
     </div>
 

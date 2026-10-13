@@ -130,14 +130,14 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     create(withRows('Focus', [1, 2]));
     api.deleteItems.and.returnValue(of(''));
     component.onDelete();
-    expect(toast.genericToast).toHaveBeenCalledWith('2 entries cleared', '', 'success');
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
   });
 
   it('surfaces a 400 body through the error toast and keeps the rows', () => {
     create(withRows('Worklists', [1]));
     api.deleteItems.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400, error: 'DeleteItems must contain at least one rule.' })));
     component.onDelete();
-    expect(toast.genericToast).toHaveBeenCalledWith('Error', 'DeleteItems must contain at least one rule.', 'error');
+    expect(toast.genericToast).toHaveBeenCalledWith('Unable to delete', 'DeleteItems must contain at least one rule.', 'error');
     expect(component.rowCount()).toBe(1);
   });
 

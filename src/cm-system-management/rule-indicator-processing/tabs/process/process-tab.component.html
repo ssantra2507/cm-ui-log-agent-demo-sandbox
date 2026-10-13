@@ -1,7 +1,7 @@
 <!--
   Process tab: grouped rail on the left, the selected option on the right. The Process action itself
-  renders in the shell's one page-level footer, which reads `footerLabels` / `isReadOnly()` / `hasRows()` /
-  `busy()` straight off this component and calls `onProcess()` — see rule-indicator-processing.component.ts.
+  renders in the shell's one page-level footer, which reads `footerLabels()` straight off this component
+  and calls `onProcess()` (never disabled, user feedback) — see rule-indicator-processing.component.ts.
   Native form-check radios for Run: sympl-radio-group's per-option `disabled` is deprecated, and
   Indicator-based Rules needs Tonight disabled (D-6).
 -->
@@ -51,22 +51,22 @@
             (change)="onRunModeChange('LATER')"
             data-testid="rip-process-run-tonight"
           />
-          <label class="form-check-label lh-lg pt-0 ps-2" for="rip-process-run-tonight">Tonight</label>
+          <label class="form-check-label lh-lg pt-0 ps-2" for="rip-process-run-tonight">Tonight
+            @if (isIndicatorBased()) {
+              <sympl-icon
+                name="si-info-square"
+                size="sm"
+                class="ms-1"
+                [popover]="indicatorBasedTooltip"
+                triggers="mouseenter:mouseleave"
+                placement="right"
+                container="body"
+                [adaptivePosition]="true"
+                data-testid="rip-process-run-info"
+              ></sympl-icon>
+            }
+          </label>
         </div>
-        @if (isIndicatorBased()) {
-          <span
-            class="rip-run__info"
-            [tooltip]="indicatorBasedTooltip"
-            placement="bottom"
-            container="body"
-            triggers="mouseenter:mouseleave focus:blur"
-            tabindex="0"
-            [attr.aria-label]="indicatorBasedTooltip"
-            data-testid="rip-process-run-info"
-          >
-            <sympl-icon name="si-info" size="sm"></sympl-icon>
-          </span>
-        }
       </div>
 
       @for (spec of grids(); track spec.caption + spec.termLabel; let gi = $index) {
