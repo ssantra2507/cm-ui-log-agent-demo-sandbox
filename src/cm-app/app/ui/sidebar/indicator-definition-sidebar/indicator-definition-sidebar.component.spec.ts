@@ -14,6 +14,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { IndicatorDefinitionSidebarDetails, IndicatorSettingsSidebarDetails } from 'src/cm-model/indicator-definition';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { IndicatorDefinitionSidebarComponent } from './indicator-definition-sidebar.component';
+import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-check.directive';
 
 @Directive({
   selector: 'cm-dictionary[formControlName], cm-text[formControlName]',
@@ -105,7 +106,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     })
       .overrideComponent(IndicatorDefinitionSidebarComponent, {
         set: {
-          imports: [CommonModule, ReactiveFormsModule, StubValueAccessorDirective],
+          imports: [CommonModule, ReactiveFormsModule, StubValueAccessorDirective, TruncationCheckDirective],
           schemas: [CUSTOM_ELEMENTS_SCHEMA],
         },
       })
@@ -252,6 +253,27 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       expect(group.querySelectorAll('.idsb-rule-row').length).toBe(2);
       expect(group.querySelectorAll('.idsb-chip-not').length).toBe(2);
       expect(group.querySelector('.idsb-rule-connector--inner').textContent.trim()).toBe('Or');
+    });
+
+    it('adds a tooltip only to a chip whose text is cut off', async () => {
+      const longField = 'Injury severity '.repeat(30).trim();
+      fixture.nativeElement.style.display = 'block';
+      fixture.nativeElement.style.width = '400px';
+      details$.next(
+        ruleDetails([{ kind: 'condition', index: 0, condition: leaf({ field: longField, values: ['ICU'] }) }])
+      );
+      render();
+      await fixture.whenStable();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      render();
+
+      const card = query('indicator-definition-rule-summary-item-0');
+      const field = card.querySelector('.idsb-chip--field');
+      const tooltips = Array.from(card.querySelectorAll('sympl-tooltip'));
+      expect(field.getBoundingClientRect().width).toBeLessThanOrEqual(card.getBoundingClientRect().width / 2);
+      expect(tooltips.length).toBe(1);
+      expect(field.contains(tooltips[0])).toBeTrue();
+      expect(tooltips[0].getAttribute('text') ?? (tooltips[0] as any).text).toBe(`Encounter: ${longField}`);
     });
 
     it('shows the empty state without conditions', () => {

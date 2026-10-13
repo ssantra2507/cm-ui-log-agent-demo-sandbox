@@ -212,6 +212,7 @@
               "../cm-services/core/field-tab.service.spec.ts",
               "../cm-core/layout/listing-page/listing-page.component.spec.ts",
               "../cm-core/classes/navigation.spec.ts",
+              "../cm-core/directives/truncation-check.directive.spec.ts",
               "../cm-model/classes/care-management-functions.spec.ts",
               "../cm-services/core/focus.service.spec.ts",
               "../cm-services/core/form-definition.service.spec.ts",

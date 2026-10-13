@@ -176,7 +176,6 @@
 }
 
 .idsb-rule-group {
-  overflow: hidden;
   background-color: var(--alloy-alias-color-background-default);
   border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 0.25rem;
@@ -228,14 +227,12 @@
 .idsb-chip {
   display: inline-flex;
   align-items: center;
-  max-width: 13.75rem;
+  min-width: 0;
+  max-width: 50%;
   padding: 0.188rem 0.5rem;
-  overflow: hidden;
   font-size: 0.75rem;
   line-height: 1rem;
   color: var(--alloy-alias-color-text-default);
-  text-overflow: ellipsis;
-  white-space: nowrap;
   background-color: var(--alloy-alias-color-background-subtle);
   border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 0.5rem;
@@ -257,6 +254,13 @@
     background-color: transparent;
     border: 1px dashed var(--alloy-alias-color-border-default);
   }
+}
+
+.idsb-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .idsb-chip-not {

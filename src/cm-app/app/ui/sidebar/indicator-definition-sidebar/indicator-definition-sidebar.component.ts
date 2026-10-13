@@ -13,11 +13,12 @@ import {
 } from 'src/cm-model/indicator-definition';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { SubSink } from 'subsink';
+import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-check.directive';
 
 @Component({
   selector: 'cm-app-indicator-definition-sidebar',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, RestrictionMultiselectComponent],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, RestrictionMultiselectComponent, TruncationCheckDirective],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-definition-sidebar.component.html',
   styleUrl: './indicator-definition-sidebar.component.scss',

@@ -257,19 +257,34 @@
     <span class="idsb-chip-not">NOT</span>
   }
   @if (c.field) {
-    <span class="idsb-chip idsb-chip--field">{{ prefix ? prefix + ': ' : '' }}{{ c.field }}</span>
+    <ng-container
+      [ngTemplateOutlet]="chip"
+      [ngTemplateOutletContext]="{ $implicit: (prefix ? prefix + ': ' : '') + c.field, modifier: 'idsb-chip--field' }"
+    ></ng-container>
   } @else {
     <span class="idsb-chip idsb-chip--placeholder">field name</span>
   }
-  <span class="idsb-chip idsb-chip--verb">{{ c.verb }}</span>
+  <ng-container
+    [ngTemplateOutlet]="chip"
+    [ngTemplateOutletContext]="{ $implicit: c.verb, modifier: 'idsb-chip--verb' }"
+  ></ng-container>
   @if (c.expectsValues) {
     @for (value of c.values; track $index; let k = $index) {
       @if (k > 0) {
         <span class="idsb-chip-or">or</span>
       }
-      <span class="idsb-chip">{{ value }}</span>
+      <ng-container [ngTemplateOutlet]="chip" [ngTemplateOutletContext]="{ $implicit: value, modifier: '' }"></ng-container>
     } @empty {
       <span class="idsb-chip idsb-chip--placeholder">value</span>
     }
   }
+</ng-template>
+
+<ng-template #chip let-text let-modifier="modifier">
+  <span class="idsb-chip" [ngClass]="modifier">
+    <span class="idsb-chip-text" #check="truncation" [appTruncationCheck]="text">{{ text }}</span>
+    @if (check.truncated()) {
+      <sympl-tooltip direction="top" [distance]="2" [text]="text"></sympl-tooltip>
+    }
+  </span>
 </ng-template>
