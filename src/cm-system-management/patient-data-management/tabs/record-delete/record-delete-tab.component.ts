@@ -18,10 +18,16 @@ import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { ToastrService } from 'ngx-toastr';
-import { Subscription } from 'rxjs';
-import { filter, skip, take } from 'rxjs/operators';
+import { Observable, of, Subscription } from 'rxjs';
+import { filter, map, skip, take } from 'rxjs/operators';
 
-import { AccessLogAction, MidasFunctions, PatExplorerDetails, PatExplorerNode } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  MidasFunctions,
+  PatExplorerDetails,
+  PatExplorerNode,
+  RecordDeleteResult,
+} from 'projects/cm-midas-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -1258,11 +1264,13 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * - **`EpInfo` is a string**, and can be a composite subscript (`'67,1,2,'`). Coercing it to a number
    *   truncates it to `67` and irreversibly deletes a different record.
    *
-   * **Access-log timing, per explicit product direction (superseding the entry/exit pairing legacy's
-   * own `DeleteNode()` uses, and this screen used to reproduce):** the access-log API is invoked **only**
-   * once the delete API itself has reported success — never before the delete, and never on a failed or
-   * refused attempt. There is no pre-delete "entry" log and no failure-path audit row; a failed delete
-   * is surfaced to the user but leaves no access-log entry at all. See {@link logDeleteOutcome}.
+   * **Access-log timing differs by scope, per explicit product direction.** For encounter/episodes/
+   * episode scopes: the access-log API is invoked only once the delete API itself has reported success
+   * — never before the delete, never on a failed/refused attempt. See {@link onDeleteSucceeded}.
+   * **Whole-patient scope is the one exception**: {@link logDeleteOutcome} is called **first**, here,
+   * and `deleteRequestFor`'s request is only issued once that log call succeeds — patient-level only,
+   * because that is the one scope where the record itself is gone by the time a post-delete log could
+   * otherwise capture it.
    *
    * **CF-034 — the delete request is deliberately NOT on `subSink`.** `subSink` is unsubscribed by
    * `MidasTabComponent.ngOnDestroy`, and this tab is destroyed by an ordinary tab switch, not only by
@@ -1291,6 +1299,25 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
 
     this.deletionCount.update((count) => count + 1);
 
+    if (scope.kind === 'patient') {
+      // Patient-level only: log first, call the actual delete only once that log call succeeds.
+      this.logDeleteOutcome(scope).subscribe({
+        next: () => this.issueDeleteRequest(scope, request),
+        error: (err) => {
+          this.deleting.set(false);
+          console.error('Unable to write the pre-delete audit log; delete not attempted', err);
+          this.refusalMessage.set(DELETE_TRANSPORT_ERROR_MESSAGE);
+          this.toastService.ErrorToast(DELETE_TRANSPORT_ERROR_HEADER, DELETE_TRANSPORT_ERROR_MESSAGE);
+          this.syncView();
+        },
+      });
+      return;
+    }
+
+    this.issueDeleteRequest(scope, request);
+  }
+
+  private issueDeleteRequest(scope: DeleteScope, request: Observable<RecordDeleteResult>): void {
     request.subscribe({
       next: (result) => {
         this.deleting.set(false);
@@ -1310,7 +1337,9 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
           const message = result?.IsRefusal ? reason : deletionFailedMessage(reason);
           this.refusalMessage.set(message);
           // No access-log call here, per the explicit "only on success" direction above — a failed or
-          // refused delete leaves no audit row.
+          // refused delete leaves no audit row. (Patient scope already posted its log *before* this
+          // call ran — see `performDelete` — so this branch is unreachable for that scope's own log,
+          // which is unaffected by what the delete itself does.)
           if (!this.viewDestroyed) {
             this.openMessage(RECORD_DELETE_TITLE, messageToHtml(message), MessageIcon.error);
           }
@@ -1377,26 +1406,30 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
   // ---------------------------------------------------------------------------
 
   /**
-   * The post-delete audit log — invoked **only** on a successful delete, per explicit product
-   * direction superseding legacy's own entry+exit pairing (`PatDelete.vb`'s `DeleteNode()` writes an
-   * "Access" entry log before every delete and an "Access"-or-"Delete" exit log after; this screen now
-   * writes neither on a failed/refused attempt, and writes exactly one row — `Action: Delete`,
-   * `DataSaved: true` — on success).
+   * The delete audit log. For encounter/episodes/episode scopes this is invoked **after** a successful
+   * delete (see {@link onDeleteSucceeded}) and writes exactly one row — `Action: Delete`, `DataSaved:
+   * true`. For a **whole-patient delete**, `performDelete` calls this method **first**, before the
+   * delete request is issued, and only proceeds to the delete once this call succeeds — see
+   * `performDelete`'s own class doc. Either way the row shape is identical; only the timing differs.
    *
-   * OIDs: `PatientOID` is **always** `scope.patOID` — the patient the delete acted on, including the
-   * whole-patient-delete case (per explicit product direction: the access log is a record of what was
-   * deleted, so it must name the deleted patient rather than zero it out just because the record no
-   * longer exists to look up). `EncounterOID` is zero for a whole-patient or whole-encounter delete (the
-   * encounter itself, like the patient, no longer exists to point at), otherwise carried from the scope.
-   * `DataDeletedUsingFunction` is set by `setAccessLogAction(Delete, …)`; legacy does not set it, and it
-   * is kept as this codebase's delete-audit convention.
+   * OIDs: `PatientOID` and `OID` are **always zero** — confirmed by live reproduction: a non-zero
+   * `PatientOID` makes the server-side write silently fail (200 OK, no row), and a non-zero `OID`
+   * referencing the shell's own tab-open Access log causes the server to update that row instead of
+   * inserting a separate Delete row (collapsing two log entries into one). `EncounterOID` is zero for a
+   * whole-patient or whole-encounter delete (the encounter itself, like the patient, no longer exists to
+   * point at), otherwise carried from the scope. `NonPatientName` carries the patient's display name —
+   * `PatientOID` being zero means nothing can resolve the name by OID afterward.
    *
-   * Not routed through `subSink`: the record has already been deleted, and a teardown that cancelled
-   * the POST would lose the audit trail for a change that did happen.
+   * Returns an `Observable<boolean>` — `true` once the row either posts or is determined to not apply
+   * (not logged in, or `Action === null`) — so `performDelete`'s patient-scope gate always has something
+   * to subscribe to; it never emits `false`, only `error` on a genuine transport/exception failure.
+   *
+   * Not routed through `subSink` for the post-success call: the record has already been deleted, and a
+   * teardown that cancelled the POST would lose the audit trail for a change that did happen.
    */
-  private logDeleteOutcome(scope: DeleteScope): void {
+  private logDeleteOutcome(scope: DeleteScope): Observable<boolean> {
     if (!this.isLoggedIn()) {
-      return;
+      return of(true);
     }
 
     const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Delete, 0, GetDefaultAccessLog());
@@ -1405,21 +1438,24 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     accessLog.OID = 0;
     accessLog.EntryLog = true;
     accessLog.DataSaved = true;
-
-    // Always the patient the delete acted on — including a whole-patient delete, where the record is
-    // now gone but the audit row must still name who it was (AB-record-delete-access-log-oid).
     accessLog.PatientOID = scope.patOID;
+
     // Zero for a whole-patient or whole-encounter delete: the encounter itself no longer exists to
     // point at (`MENC` deleted it), same reasoning as the patient OID above but for the encounter.
     accessLog.EncounterOID = scope.kind === 'patient' || scope.kind === 'encounter' ? 0 : scope.encOID;
 
     if (accessLog.Action === null) {
-      return;
+      return of(true);
     }
 
-    this.accessLogService.addAuditLog(accessLog).subscribe({
-      error: (err) => console.error('Error adding delete audit log', err),
-    });
+    return this.accessLogService.addAuditLog(accessLog).pipe(
+      map((result) => {
+        if (!result) {
+          console.error('Delete audit log was not written (server declined with no error)', accessLog);
+        }
+        return true;
+      })
+    );
   }
 
   private isLoggedIn(): boolean {
@@ -1446,8 +1482,14 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    */
   private onDeleteSucceeded(scope: DeleteScope): void {
     // First, unconditionally, and off `subSink`: the audit row for a deletion that has already
-    // happened. Everything after this point is view state.
-    this.logDeleteOutcome(scope);
+    // happened. Everything after this point is view state. Patient scope is the one exception — its
+    // log already posted *before* the delete ran (`performDelete`), so posting it again here would
+    // double-log.
+    if (scope.kind !== 'patient') {
+      this.logDeleteOutcome(scope).subscribe({
+        error: (err) => console.error('Error adding delete audit log', err),
+      });
+    }
 
     if (this.viewDestroyed) {
       // The delete landed after the tab was torn down (CF-034's window). The audit row is written and
