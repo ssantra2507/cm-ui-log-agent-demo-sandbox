@@ -145,10 +145,12 @@ export class ModifyPatientTrackingComponent
    *  the button's `[disabled]` by hand: `theForm.disable()` cannot reach a button (CF-014). */
   readonly canRemoveRow = computed(() => this.ruleLoaded() && !this.inquiry());
 
-  /** D-7, user-directed: the Rule field is disabled while there are unsaved changes (legacy instead
-   *  made it read-only PERMANENTLY after the first load, `:275`). Switching rules while clean must
-   *  `cancel()` the old scratch and release the old lock BEFORE loading the new rule. */
-  readonly ruleFieldDisabled = computed(() => this.formDirty() || this.inquiry());
+  /** D-7, revised 2026-10-13 per product confirmation: the Rule field is NEVER disabled for
+   *  dirtiness — only locked-record inquiry mode disables it (legacy instead made it read-only
+   *  PERMANENTLY after the first load, `:275`; the earlier "disable while dirty" design is
+   *  superseded). Switching rules while edits are staged is CONFIRMED via a modal
+   *  (`confirmSwitchRuleWithUnsavedChanges`), not prevented by disabling the field. */
+  readonly ruleFieldDisabled = computed(() => this.inquiry());
 
   /** Empty-state split (D-15). Before a rule is picked the body stays blank with NO message — a
    *  "no records" line there reads as "this rule has no patients" when no rule has been chosen. */
@@ -161,6 +163,30 @@ export class ModifyPatientTrackingComponent
    */
   private readonly inquiry = signal(false);
   private readonly formDirty = signal(false);
+
+  /** The rule the CURRENTLY staged edits belong to — set whenever `loadRule()` succeeds, cleared in
+   *  `clearList()`. Needed because `theForm.get('Rule')` cannot be used for this once the Rule field
+   *  is no longer disabled while dirty: by the time `onRuleChanged()` sees a dirty form, the control
+   *  already holds the NEW selection (the `(changed)` event fires after the value is set), not the
+   *  rule the staged edits are actually against. */
+  private loadedRule: DictTerm | null = null;
+
+  /** Set only for the "Save Changes" branch of `confirmSwitchRuleWithUnsavedChanges` — the rule to
+   *  load once `saveForm()`'s own post-save reload fires, INSTEAD of re-loading the rule it just
+   *  saved. `saveForm()` clears it (success or error) so an unrelated plain Save never reads a stale
+   *  value. */
+  private pendingRuleSwitch: DictTerm | null = null;
+
+  /** `cm-dictionary.writeValue()` (`dictionary.component.ts:146,174-176`) emits `(changed)` based on
+   *  its OWN old-vs-new OID check, run EVERY time Angular's forms module calls `writeValue()` —
+   *  which happens on every `setValue()`/`patchValue()`, `{emitEvent: false}` or not. `emitEvent`
+   *  only suppresses the FormControl's own `valueChanges`/`statusChanges`; it does nothing to the
+   *  `ControlValueAccessor` callback the `(changed)` output is wired through. Every programmatic
+   *  `setValue()` on the Rule control in this component MUST set this flag first (and clear it
+   *  right after), or it re-enters `onRuleChanged()` synchronously — this is exactly how a Save was
+   *  re-opening the Unsaved-Changes modal a second time: restoring the control to the previous rule
+   *  before saving fired `(changed)` while `formDirty()` was still true. */
+  private suppressRuleChangedEvent = false;
 
   /** At most one armed patient lookup at a time. `patientService.patientLookupDetails` is an
    *  app-wide `BehaviorSubject`, so two live subscriptions both receive one selection. */
@@ -261,8 +287,10 @@ export class ModifyPatientTrackingComponent
       if (stored?.SelectedRule?.OID) {
         // Re-GET rather than restoring rows from storage: the ^TPO scratch did NOT survive the pill
         // switch, so restored rows would be a stale mirror of nothing and no lock would be held.
+        this.suppressRuleChangedEvent = true;
         this.theForm.get('Rule').setValue(stored.SelectedRule, { emitEvent: false });
-        this.loadRule(stored.SelectedRule.OID);
+        this.suppressRuleChangedEvent = false;
+        this.loadRule(stored.SelectedRule);
       }
     }
   }
@@ -324,45 +352,138 @@ export class ModifyPatientTrackingComponent
 
   /** The only entry point to a data load — legacy `dicRule_Validated` (`PatTrackMod.vb:420-438`).
    *
-   *  Reset pristine/pill-dirty FIRST, synchronously, before anything async. `onRuleChanged` only ever
-   *  fires while the form is already clean — `ruleFieldDisabled()` disables the Rule field the moment
-   *  the form goes dirty (D-7), so this handler cannot run mid-edit. Picking a value nonetheless marks
-   *  `theForm` dirty on its own (ordinary reactive-forms behaviour on user interaction), and
-   *  `ModuleComponent.ngDoCheck()` (`modulecomponent.ts:366-370`) latches the pill dirty the instant it
-   *  sees that — it never un-latches on its own. Resetting here, before the `await`/subscribe below,
-   *  means Angular's own change-detection cycle for this event never observes `theForm.dirty === true`
-   *  at all, so the pill never flashes dirty in the first place. Resetting again inside `loadRule()`'s
-   *  success handler (after the async GET) is defense-in-depth for the D-7 rule-switch branch below,
-   *  which does real async work before `loadRule()` runs. */
+   *  D-7, revised 2026-10-13 per product confirmation: the Rule field is NEVER disabled for
+   *  dirtiness, so this handler can now fire mid-edit. Branches on `formDirty()`:
+   *  - **Clean** — reset the Rule control's own interaction-dirty noise SYNCHRONOUSLY, before
+   *    anything async. Picking a value marks `theForm` dirty on its own (ordinary reactive-forms
+   *    behaviour on user interaction), and `ModuleComponent.ngDoCheck()` (`modulecomponent.ts:366-370`)
+   *    latches the pill dirty the instant it sees that — it never un-latches on its own. Resetting
+   *    here, before Angular's change-detection cycle for this event runs, means `ngDoCheck` never
+   *    observes `theForm.dirty === true` at all, so the pill never flashes dirty for a plain
+   *    rule pick.
+   *  - **Dirty** — do NOT touch pristine/dirty state here (that would erase the genuine staged
+   *    edits' dirty flag via `FormGroup._updatePristine`'s children-only recompute). The dropdown
+   *    must NOT visibly show the new selection while the modal is pending a decision — it already
+   *    does, because `cm-dictionary` emits `(changed)` AFTER its own value is set, so the UI has
+   *    already flipped to `newRule` by the time this handler runs. Revert it to `this.loadedRule`
+   *    (the rule the staged edits are actually against) immediately, synchronously, BEFORE opening
+   *    the modal, so the field reads correctly for the entire time the user is deciding. Each modal
+   *    outcome then re-commits to whichever rule it resolves to (Cancel: stays reverted; Discard/Save:
+   *    `loadRule()`'s own success handler sets the control forward to `newRule` once it actually
+   *    loads — see that method).
+   *
+   *  Guarded by `suppressRuleChangedEvent` — see that field's doc comment. Every programmatic
+   *  `setValue()` this component makes on the Rule control re-enters here synchronously unless the
+   *  caller set the flag first; without this check, restoring the control's value (the revert below,
+   *  Cancel's own revert, the Save-Changes rule switch, the storage-restore branch in `ngOnInit`)
+   *  would each run the whole dirty/clean decision tree again on a value the user never picked. */
   public onRuleChanged(): void {
+    if (this.suppressRuleChangedEvent) {
+      return;
+    }
+
+    const newRule: DictTerm = this.theForm.get('Rule')?.value;
+
+    if (this.formDirty()) {
+      const previousRule = this.loadedRule;
+      this.suppressRuleChangedEvent = true;
+      this.theForm.get('Rule')?.setValue(previousRule ?? null, { emitEvent: false });
+      this.suppressRuleChangedEvent = false;
+      this.cd.markForCheck();
+
+      this.confirmSwitchRuleWithUnsavedChanges(previousRule, newRule);
+      return;
+    }
+
     this.theForm.markAsPristine();
     this.formDirty.set(false);
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
 
-    const rule: DictTerm = this.theForm.get('Rule')?.value;
-    if (!rule?.OID) {
+    if (!newRule?.OID) {
       this.clearList();
       return;
     }
 
     // D-7: switching rules must discard the previous rule's scratch and release its lock FIRST.
-    // Reachable only while the form is clean (`ruleFieldDisabled`), so no unsaved work is lost here.
     if (this.ruleLoaded() && this.theData?.LockID > 0) {
-      const previousLockId = this.theData.LockID;
-      this.subSink.sink = this.trackingService.cancel().subscribe({
-        next: () => {
-          this.cleanupLockOnly(previousLockId);
-          this.loadRule(rule.OID);
-        },
-        error: () => {
-          this.cleanupLockOnly(previousLockId);
-          this.loadRule(rule.OID);
-        },
-      });
+      this.cancelCurrentRuleThenLoad(newRule);
       return;
     }
 
-    this.loadRule(rule.OID);
+    this.loadRule(newRule);
+  }
+
+  /** Cancels the currently-loaded rule's `^TPO` scratch and releases its lock, then loads `newRule`.
+   *  Shared by the clean D-7 switch (`onRuleChanged`) and the dirty "Discard Changes" branch
+   *  (`switchRuleDiscardingChanges`) — both are the same sequence, just reached with a different
+   *  starting dirty state. */
+  private cancelCurrentRuleThenLoad(newRule: DictTerm): void {
+    const previousLockId = this.theData?.LockID ?? 0;
+    this.subSink.sink = this.trackingService.cancel().subscribe({
+      next: () => {
+        this.cleanupLockOnly(previousLockId);
+        this.loadRule(newRule);
+      },
+      error: () => {
+        this.cleanupLockOnly(previousLockId);
+        this.loadRule(newRule);
+      },
+    });
+  }
+
+  /** The product-confirmed modal for picking a different Rule while edits are staged — same
+   *  three-button shape as `ModuleComponent.cancelForm()`'s "Unsaved Changes" modal
+   *  (`modulecomponent.ts:960-977`), scoped to switching rules rather than leaving the page. */
+  private confirmSwitchRuleWithUnsavedChanges(previousRule: DictTerm | null, newRule: DictTerm): void {
+    const subscription = this.openMessage(
+      this.messages.unsavedChangesTitle,
+      this.messages.unsavedChangesRuleSwitchMessage,
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+        {
+          text: 'Discard Changes',
+          value: 'Discard',
+          buttonType: MessageButtonType.secondary,
+          action: MessageAction.save,
+        },
+        { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
+    )?.subscribe(() => {
+      subscription?.unsubscribe();
+      const choice = this.messageRef?.content?.value;
+      if (choice === 'Save' && previousRule) {
+        this.switchRuleSavingChanges(newRule);
+      } else if (choice === 'Discard') {
+        this.switchRuleDiscardingChanges(newRule);
+      } else {
+        // Cancel — the dropdown was already reverted to `previousRule` BEFORE this modal opened
+        // (`onRuleChanged`'s dirty branch), so there is nothing left to undo. Repeated here anyway,
+        // guarded the same way, as cheap insurance against anything re-dirtying the control value
+        // between then and now. Nothing else changes: the form stays exactly as dirty as it was.
+        this.suppressRuleChangedEvent = true;
+        this.theForm.get('Rule')?.setValue(previousRule ?? null, { emitEvent: false });
+        this.suppressRuleChangedEvent = false;
+        this.cd.markForCheck();
+      }
+    });
+  }
+
+  private switchRuleDiscardingChanges(newRule: DictTerm): void {
+    this.theForm.markAsPristine();
+    this.formDirty.set(false);
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.cancelCurrentRuleThenLoad(newRule);
+  }
+
+  /** `saveForm()` reads the Rule control's CURRENT value to decide which rule to save against — and
+   *  the control already shows `previousRule` by the time this runs (`onRuleChanged`'s dirty branch
+   *  reverted it before the modal ever opened), so nothing further needs setting here. Just queue
+   *  the real destination for `saveForm()`'s own post-save reload to pick up (`loadRule()`'s success
+   *  handler then advances the control to `newRule`) instead of re-loading the rule it just saved. */
+  private switchRuleSavingChanges(newRule: DictTerm): void {
+    this.pendingRuleSwitch = newRule;
+    this.saveForm(false);
   }
 
   /** Add Patient — legacy `btnAddPatient_Click` (`PatTrackMod.vb:370-418`).
@@ -458,7 +579,7 @@ export class ModifyPatientTrackingComponent
       return;
     }
 
-    const ruleOID: number = this.theForm.get('Rule')?.value?.OID ?? 0;
+    const rule: DictTerm = this.theForm.get('Rule')?.value;
     const lockID: number = this.theData?.LockID ?? 0;
     this.saveClicked = true;
     this.cleanUpForm();
@@ -470,7 +591,7 @@ export class ModifyPatientTrackingComponent
     this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
     this.afterAccessLoggedSave(AccessLogAction.Modify);
 
-    this.subSink.sink = this.trackingService.save(ruleOID, lockID).subscribe({
+    this.subSink.sink = this.trackingService.save(rule?.OID ?? 0, lockID).subscribe({
       next: (result) => {
         this.saveClicked = false;
 
@@ -479,6 +600,7 @@ export class ModifyPatientTrackingComponent
         // "non-empty => surface it and do NOT treat the save as successful".
         if (result) {
           this.toastService.ErrorToast('Unable to save', String(result));
+          this.pendingRuleSwitch = null;
           this.cd.markForCheck();
           return;
         }
@@ -489,6 +611,7 @@ export class ModifyPatientTrackingComponent
         this.discarded = true;
         this.theForm.markAsPristine();
         this.formDirty.set(false);
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         this.submittedInvalid = false;
 
         // CF-004 — the 4th argument must be passed explicitly, or `undefined !== null` suppresses the
@@ -498,13 +621,19 @@ export class ModifyPatientTrackingComponent
         if (!saveAndClose) {
           // D-13 / Q1 — a plain Save leaves ^TPO consumed and the lock released while the form stays
           // open. Re-GET to re-stage and re-acquire, so a second Save cannot commit a partial list.
+          // `pendingRuleSwitch` (set only by `switchRuleSavingChanges`) takes priority over `rule`
+          // itself: a "Save Changes" rule switch has already saved `rule` and must now land on the
+          // NEW rule the user actually picked, not re-load the one it just saved.
+          const nextRule = this.pendingRuleSwitch ?? rule;
+          this.pendingRuleSwitch = null;
           this.ruleLoaded.set(false);
-          this.loadRule(ruleOID);
+          this.loadRule(nextRule);
         }
         this.cd.markForCheck();
       },
       error: (err) => {
         this.saveClicked = false;
+        this.pendingRuleSwitch = null;
         this.handleError(err, 'Unable to save the patient tracking list.');
         this.cd.markForCheck();
       },
@@ -584,15 +713,26 @@ export class ModifyPatientTrackingComponent
     });
   }
 
-  private loadRule(ruleOID: number): void {
+  private loadRule(rule: DictTerm): void {
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    this.subSink.sink = this.trackingService.load(ruleOID).subscribe({
+    this.subSink.sink = this.trackingService.load(rule.OID).subscribe({
       next: (data) => {
         this.spinner.hide();
         this.theData = data ?? ({ LockID: 0 } as ModifyPatientTracking);
         this.rows.set(this.theData.Patients ?? []);
         this.ruleLoaded.set(true);
+        this.loadedRule = rule;
         this.discarded = false;
+
+        // Guarantee the dropdown's displayed value always matches what actually loaded, regardless
+        // of what it showed before this call. Covers every caller uniformly: the dirty "Discard
+        // Changes"/"Save Changes" branches deliberately leave the control on the PREVIOUS rule while
+        // their own async work runs (so it never shows `newRule` until this load actually succeeds —
+        // see `onRuleChanged`'s dirty branch), and this is where it finally advances. A no-op
+        // (`tChanged` false, no re-emit) for every other caller, which already shows `rule`.
+        this.suppressRuleChangedEvent = true;
+        this.theForm.get('Rule')?.setValue(rule, { emitEvent: false });
+        this.suppressRuleChangedEvent = false;
 
         // Gate on "a rule WAS selected AND LockID is 0", never on LockID alone: 0 is also the
         // before-any-rule-is-picked state, and gating on it alone fires a spurious locked-record
@@ -610,13 +750,14 @@ export class ModifyPatientTrackingComponent
           this.theForm.enable({ emitEvent: false });
         }
 
-        // Legacy `ResetFormButtons` (`:431`): the dictionary pick dirties the base form, and a
-        // freshly-loaded form must NOT be dirty — otherwise closing prompts "SAVE? yes/no/cancel".
-        // `markAsPristine()` alone is not enough: `ModuleComponent.ngDoCheck()` (`modulecomponent.ts:366-370`)
-        // already caught `theForm.dirty === true` on an earlier tick (set synchronously by the
-        // `cm-dictionary` value change, before this async load resolved) and latched the pill's
-        // `isDirty` flag — `ngDoCheck` only ever sets it to `true`, never back to `false`. The pill
-        // flag has to be cleared explicitly, same as `support-services-entry.component.ts:276`.
+        // Legacy `ResetFormButtons` (`:431`): a freshly-loaded form must NOT be dirty — otherwise
+        // closing prompts "SAVE? yes/no/cancel". `markAsPristine()` alone is not enough:
+        // `ModuleComponent.ngDoCheck()` (`modulecomponent.ts:366-370`) only ever LATCHES the pill
+        // dirty from `theForm.dirty`, never un-latches it, so the pill flag needs clearing
+        // explicitly too, same as `support-services-entry.component.ts:276`. Defense-in-depth here —
+        // the clean path in `onRuleChanged()` already resets both before this GET even starts; this
+        // covers the dirty "Discard Changes" path (`switchRuleDiscardingChanges`), the storage-restore
+        // branch, and belt-and-suspenders for everything else that reaches `loadRule()`.
         this.theForm.markAsPristine();
         this.formDirty.set(false);
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -692,6 +833,8 @@ export class ModifyPatientTrackingComponent
     this.rows.set([]);
     this.ruleLoaded.set(false);
     this.theData = { LockID: 0 } as ModifyPatientTracking;
+    this.loadedRule = null;
+    this.pendingRuleSwitch = null;
     this.inquiry.set(false);
     this.isInquiryMode = false;
     this.theForm.enable({ emitEvent: false });

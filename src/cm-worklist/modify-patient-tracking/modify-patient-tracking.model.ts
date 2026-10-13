@@ -39,4 +39,14 @@ export const MODIFY_PATIENT_TRACKING_MESSAGES = {
   /** Raised when Save is pressed with no rule selected (D-6 / CF-001). */
   noRuleTitle: 'Cannot Save Form',
   noRuleMessage: 'Select a rule before saving.',
+
+  /**
+   * D-7 (revised 2026-10-13, product-confirmed): the Rule field is never disabled for dirtiness.
+   * Picking a different rule while edits are staged shows this modal instead — same three-button
+   * shape as `ModuleComponent.cancelForm()`'s own "Unsaved Changes" modal (`modulecomponent.ts:960-977`),
+   * scoped to switching rules rather than leaving the page.
+   */
+  unsavedChangesTitle: 'Unsaved Changes',
+  unsavedChangesRuleSwitchMessage:
+    'You have unsaved changes to this rule\'s patient list. Would you like to save your changes before switching to a different rule?',
 } as const;
