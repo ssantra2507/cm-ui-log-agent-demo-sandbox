@@ -754,5 +754,10 @@ export class DictionaryService {
     { newLabel: 'Merge', legacyTerm: 'Patient/Encounter Merge' },
     // Confirmed by this file's own SD override comment, above.
     { newLabel: 'Security Parameters', legacyTerm: 'System Security Parameters' },
+    // AB#1777995. Confirmed by `care-management-functions.ts`'s own CFAC override comment
+    // ("CFAC's is 'Change Encounter Facility'") and by the legacy Help manuals, which document the
+    // module as "Change Facility" — 'Encounter'/'Encounter Facility' have no substring match against
+    // the legacy caption, so they returned empty despite 'Change'/'Facility' already working.
+    { newLabel: 'Change Encounter Facility', legacyTerm: 'Change Facility' },
   ];
 }
