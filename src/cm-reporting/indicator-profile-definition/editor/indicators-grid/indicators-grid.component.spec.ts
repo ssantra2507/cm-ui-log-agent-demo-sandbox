@@ -281,9 +281,21 @@ describe('IndicatorsGridComponent', () => {
       expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
     });
 
-    // Label row path is unaffected: LabelText's cell still calls stop($event), so its click must NOT reach
-    // the row handler.
-    it('should NOT emit rowSelected when a label row\'s LabelText cell is clicked', () => {
+    // Label cell is plain text too (prototype's bold "New Label" default), not an inline cm-text input —
+    // editing moved to the Display properties panel, same as the indicator cell's own fix.
+    it('should render the label cell as plain text (no cm-text), falling back to "New Label" when blank', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+
+      const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
+      expect(cell).not.toBeNull();
+      expect(cell.nativeElement.textContent).toContain('New Label');
+      expect(cell.query(By.css('cm-text'))).toBeNull();
+    });
+
+    // Label row path matches the indicator cell's own fix: the label cell is plain text with no
+    // stop($event), so its click bubbles to the row handler and opens Display properties too.
+    it('should emit rowSelected when a label row\'s label cell is clicked', () => {
       host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
       fixture.detectChanges();
       spyOn(host.rowSelected, 'emit');
@@ -292,7 +304,7 @@ describe('IndicatorsGridComponent', () => {
       cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       fixture.detectChanges();
 
-      expect(host.rowSelected.emit).not.toHaveBeenCalled();
+      expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
     });
 
     // The skip-column cell still calls stop($event) too — unaffected by this change.
