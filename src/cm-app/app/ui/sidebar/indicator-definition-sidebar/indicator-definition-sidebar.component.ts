@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
+import { SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { RestrictionMultiselectComponent } from 'src/cm-core/controls/restriction-multiselect/restriction-multiselect.component';
 import {
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
@@ -15,7 +17,7 @@ import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-indicator-definition-sidebar',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, RestrictionMultiselectComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './indicator-definition-sidebar.component.html',
   styleUrl: './indicator-definition-sidebar.component.scss',
@@ -63,6 +65,10 @@ export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
 
   onDisplayWhereChange(event: Event): void {
     this.act({ type: 'displayWhere', value: `${(event as CustomEvent<string>)?.detail ?? ''}` });
+  }
+
+  onRestrictionsChanged(restrictions: SmarTrackRulesIndicatorRestrictions[]): void {
+    this.act({ type: 'restrictionsChanged', value: restrictions });
   }
 
   fieldError(name: string, label: string): string {

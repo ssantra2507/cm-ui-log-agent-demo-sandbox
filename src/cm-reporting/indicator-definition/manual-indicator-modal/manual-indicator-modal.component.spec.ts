@@ -44,12 +44,14 @@ describe('ManualIndicatorModalComponent', () => {
   let nullNextContent: boolean;
   let shownRefs: FakeModalRef[];
   let closed: boolean[];
+  let dirtyChanges: boolean[];
 
   let indicatorService: {
     indicatorDefnNameCheck: jasmine.Spy;
     indicatorDefnCodeCheck: jasmine.Spy;
     indicatorDefnTitleCheck: jasmine.Spy;
     indicatorDefnSet: jasmine.Spy;
+    indicatorDefnDelete: jasmine.Spy;
   };
   let dictionaryService: { getAutoAssignCode: jasmine.Spy; cancelAutoAssignCode: jasmine.Spy };
   let modalService: { show: jasmine.Spy };
@@ -67,13 +69,16 @@ describe('ManualIndicatorModalComponent', () => {
     control('Header.Name').setValue(name);
   };
 
-  const create = (draft: ManualIndicatorDraft | null = null): void => {
+  const create = (draft: ManualIndicatorDraft | null = null, oid = 0): void => {
     fixture = TestBed.createComponent(ManualIndicatorModalComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('functionCode', MidasFunctions.STDF);
     fixture.componentRef.setInput('draft', draft);
+    fixture.componentRef.setInput('oid', oid);
     closed = [];
     component.closed.subscribe((saved) => closed.push(saved));
+    dirtyChanges = [];
+    component.dirtyChange.subscribe((dirty) => dirtyChanges.push(dirty));
     fixture.detectChanges();
   };
 
@@ -101,6 +106,7 @@ describe('ManualIndicatorModalComponent', () => {
       indicatorDefnCodeCheck: jasmine.createSpy('indicatorDefnCodeCheck').and.returnValue(of('')),
       indicatorDefnTitleCheck: jasmine.createSpy('indicatorDefnTitleCheck').and.returnValue(of(false)),
       indicatorDefnSet: jasmine.createSpy('indicatorDefnSet').and.returnValue(of({ OID: 42 })),
+      indicatorDefnDelete: jasmine.createSpy('indicatorDefnDelete').and.returnValue(of({ OID: 42 })),
     };
     dictionaryService = {
       getAutoAssignCode: jasmine.createSpy('getAutoAssignCode').and.returnValue(of('IND-001')),
@@ -182,7 +188,7 @@ describe('ManualIndicatorModalComponent', () => {
     });
 
     it('should offer Delete disabled, as a new indicator cannot be deleted', () => {
-      expect(component['canDelete']).toBeFalse();
+      expect(component['canDelete']()).toBeFalse();
     });
 
     it('should open the Indicator Definition help topic', () => {
@@ -289,6 +295,41 @@ describe('ManualIndicatorModalComponent', () => {
     it('should allocate when the draft Code holds only whitespace', () => {
       create(draft({ formValue: { Header: { Name: 'Falls', Code: '   ', Title: '' } }, pendingAutoCode: '' }));
       expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+    });
+
+    it('should report a dirty draft so the host can flag its pill', () => {
+      create(draft());
+      expect(dirtyChanges).toEqual([true]);
+    });
+
+    it('should report nothing for a draft that was not dirty', () => {
+      create(draft({ dirty: false }));
+      expect(dirtyChanges).toEqual([]);
+    });
+  });
+
+  describe('dirtyChange', () => {
+    beforeEach(() => create());
+
+    it('should not report the allocated code as a change', () => {
+      expect(dirtyChanges).toEqual([]);
+    });
+
+    it('should report once when the form first becomes dirty', () => {
+      control('Header.Name').markAsDirty();
+      control('Body.Notes').markAsDirty();
+      expect(dirtyChanges).toEqual([true]);
+    });
+
+    it('should report dirty for a restriction added', () => {
+      call('onRestrictionAdded', { OID: 5, Name: 'Five' } as DictTerm);
+      expect(dirtyChanges).toEqual([true]);
+    });
+
+    it('should report clean again when the form is reset to pristine', () => {
+      component['form'].markAsDirty();
+      component['form'].markAsPristine();
+      expect(dirtyChanges).toEqual([true, false]);
     });
   });
 
@@ -868,6 +909,135 @@ describe('ManualIndicatorModalComponent', () => {
         expect(closed).toEqual([]);
         expect(control('Header.Name').value).toBe('Falls rate');
       });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // DELETE
+  // ---------------------------------------------------------------------------
+
+  describe('delete', () => {
+    const name = 'Falls';
+
+    beforeEach(() => {
+      create({ formValue: { Header: { Name: name, Code: 'IND-042', Title: '' } } }, 42);
+    });
+
+    it('should offer Delete for a saved indicator', () => {
+      expect(component['canDelete']()).toBeTrue();
+    });
+
+    it('should not offer Delete while a request is in flight', () => {
+      component['saving'].set(true);
+      expect(component['canDelete']()).toBeFalse();
+    });
+
+    it('should take the OID from a restored draft', () => {
+      create({ oid: 77 });
+      expect(component['canDelete']()).toBeTrue();
+      expect(component.snapshot().oid).toBe(77);
+    });
+
+    it('should not allocate a code for a saved indicator', () => {
+      expect(dictionaryService.getAutoAssignCode).not.toHaveBeenCalled();
+    });
+
+    it('should save an edited indicator under its own OID and audit an UPDATE', () => {
+      call('onSave');
+      expect((indicatorService.indicatorDefnSet.calls.mostRecent().args[0] as SmarTrackRules).OID).toBe(42);
+      expect(accessLogService.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Modify, 0, jasmine.any(Object));
+    });
+
+    it('should ignore Delete for a new indicator', () => {
+      create();
+      call('onDelete');
+      expect(indicatorService.indicatorDefnDelete).not.toHaveBeenCalled();
+    });
+
+    it('should delete after the user confirms, audit, toast and close (Scenario 80)', () => {
+      indicatorService.indicatorDefnDelete.and.returnValues(
+        of({ NeedsConfirmation: true, ConfirmationMessage: 'Delete all summary data?' }),
+        of({ OID: 42 })
+      );
+      answers = ['yes'];
+      call('onDelete');
+
+      expect(lastShown().title).toBe('Midas');
+      expect(lastShown().message).toContain('Delete all summary data?');
+      expect(lastShown().buttons).toEqual(['yes', 'no']);
+      expect(indicatorService.indicatorDefnDelete.calls.allArgs()).toEqual([
+        [42, false],
+        [42, true],
+      ]);
+      expect(toastService.genericToast).toHaveBeenCalledWith('Indicator deleted', '', 'success');
+      expect(closed).toEqual([true]);
+      const log = accessLogService.addAuditLog.calls.mostRecent().args[0] as AccessLog;
+      expect(log.Action).toBe(AccessLogAction.Delete);
+      expect(log.OID).toBe(42);
+      expect(log.FocusName).toBe(name);
+      expect(log.EntryLog).toBeTrue();
+    });
+
+    it('should keep the indicator when the user says No (Scenario 81)', () => {
+      indicatorService.indicatorDefnDelete.and.returnValue(
+        of({ NeedsConfirmation: true, ConfirmationMessage: 'Delete all summary data?' })
+      );
+      answers = ['no'];
+      call('onDelete');
+      expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledTimes(1);
+      expect(closed).toEqual([]);
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(component['saving']()).toBeFalse();
+    });
+
+    it('should still ask when the server asks to confirm without a message', () => {
+      indicatorService.indicatorDefnDelete.and.returnValue(of({ NeedsConfirmation: true }));
+      answers = ['no'];
+      call('onDelete');
+      expect(lastShown().message).toContain('Delete this indicator');
+    });
+
+    it('should delete straight away when the server needs no confirmation', () => {
+      call('onDelete');
+      expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledOnceWith(42, false);
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(closed).toEqual([true]);
+    });
+
+    it('should show an informational message before closing', () => {
+      indicatorService.indicatorDefnDelete.and.returnValue(of({ OID: 42, ConfirmationMessage: 'Rates removed too.' }));
+      answers = ['ok'];
+      call('onDelete');
+      expect(lastShown().message).toContain('Rates removed too.');
+      expect(closed).toEqual([true]);
+    });
+
+    it('should stop and explain when the indicator cannot be deleted', () => {
+      indicatorService.indicatorDefnDelete.and.returnValue(of({ CannotBeProcessed: true, ConfirmationMessage: 'In use.' }));
+      call('onDelete');
+      expect(lastShown().message).toContain('In use.');
+      expect(closed).toEqual([]);
+      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should stop silently when it cannot be deleted and there is no message', () => {
+      indicatorService.indicatorDefnDelete.and.returnValue(of({ CannotBeProcessed: true }));
+      call('onDelete');
+      expect(modalService.show).not.toHaveBeenCalled();
+      expect(closed).toEqual([]);
+    });
+
+    it('should report a failed request and stay open', () => {
+      indicatorService.indicatorDefnDelete.and.returnValue(throwError(() => new Error('500')));
+      call('onDelete');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Indicator could not be deleted', 'Try again.', 'error');
+      expect(closed).toEqual([]);
+      expect(component['saving']()).toBeFalse();
+    });
+
+    it('should delete when the dialog reports it', () => {
+      fixture.nativeElement.querySelector('cm-manual-indicator-dialog').dispatchEvent(new CustomEvent('deleted'));
+      expect(indicatorService.indicatorDefnDelete).toHaveBeenCalledWith(42, false);
     });
   });
 

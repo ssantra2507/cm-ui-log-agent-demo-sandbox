@@ -118,6 +118,8 @@ export class DictlookupSelectValueComponent
   public functionCode: MidasFunctions;
   /** localDataSearch boolean to tell control to look at local data instead of database data */
   public localDataSearch: boolean;
+  /** false for lists that have no codes (e.g. a set of codes), so the Code column is not an empty gap */
+  public showCodeColumn: boolean = true;
   /** when using local data, this JSON object is passed into the control with title and result attributes */
   public data: DictLookupResults;
   /** addlParams object is the default additional parameters object which can include things like contextdate and payer */

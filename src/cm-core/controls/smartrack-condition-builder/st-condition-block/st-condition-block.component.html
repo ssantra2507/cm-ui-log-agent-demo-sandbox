@@ -1,58 +1,91 @@
 <div class="st-cb" [formGroup]="node">
-  <!-- Module:Field -->
-  <div class="st-cb-field">
-    <div class="form-icon-wrapper">
-      <cm-dictionary
-        formControlName="Field"
-        dictionary="SmarTrackQualVars"
-        filter="SmarTrackDefnIndicatorDictionaries"
-        filterParameter="2044"
-        [functionCode]="functionCode"
-        [readonly]="fieldLocked"
-        [attr.data-testid]="testIds.field + path"
-        fieldLabelText="Module:Field"
-        lookuptitle="Module:Field"
-        placeholder="Select a field"
-        [cmclass]="fieldError ? 'form-icon-field-invalid' : 'form-icon-field'"
-      ></cm-dictionary>
+  <div class="st-cb-head">
+    <!-- Module:Field -->
+    <div class="st-cb-field">
+      <label class="st-cb-label req_field">Field name</label>
+      <div class="form-icon-wrapper">
+        <cm-dictionary
+          formControlName="Field"
+          dictionary="SmarTrackQualVars"
+          filter="SmarTrackDefnIndicatorDictionaries"
+          filterParameter="2044"
+          [functionCode]="functionCode"
+          [readonly]="fieldLocked"
+          [attr.data-testid]="testIds.field + path"
+          fieldLabelText="Field name"
+          lookuptitle="Qualifying Variables"
+          placeholder="Search fields"
+          [cmclass]="fieldError ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-dictionary>
+      </div>
+      @if (fieldError) {
+        <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ fieldError }}</span>
+      }
+      @if (loading) {
+        <span class="st-cb-hint">Loading field...</span>
+      }
     </div>
-    @if (fieldError) {
-      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ fieldError }}</span>
-    }
-    @if (loading) {
-      <span class="st-cb-hint">Loading field...</span>
-    }
-  </div>
 
-  @if (row) {
-    <!-- Value mode -->
-    <div class="st-cb-mode">
-      <sympl-radio-group
-        inline="true"
-        [options]="modeOptions"
-        [value]="mode"
-        [attr.disabled]="readOnly ? true : null"
+    <!-- Value mode (legacy rdoValueMode) -->
+    <div class="st-cb-condition">
+      <label class="st-cb-label req_field">Condition</label>
+      <cm-staticdropdown
+        [optionList]="$any(modeOptions)"
+        [value]="row ? mode : null"
+        [Isdisabled]="readOnly || !row ? true : null"
+        [showClear]="false"
+        placeholder="Select condition"
         [attr.data-testid]="testIds.valueMode + path"
-        (symplvalue)="onModeChange($event)"
-      ></sympl-radio-group>
+        (dropdownValueChanged)="onConditionChange($event)"
+      ></cm-staticdropdown>
     </div>
 
-    @if (isDate && mode !== 'missing') {
-      <span class="st-cb-hint">{{ messages.dateNoValue }}</span>
-    }
-
-    @if (showValues) {
+    @if (usesPicker) {
+      <!-- Dictionary / set-of-codes values: a lookup that multi-selects, the chosen values listed below the row -->
+      <div class="st-cb-values">
+        <label class="st-cb-label req_field">Value</label>
+        <div class="form-icon-wrapper st-cb-picker">
+          <cm-text
+            type="text"
+            placeholder="Select values"
+            [value]="selectedSummary"
+            [attr.data-testid]="testIds.valuePicker + path"
+            cmclass="form-icon-field"
+            (click)="openValuePicker()"
+            (keydown)="onPickerKeydown($event)"
+            (paste)="$event.preventDefault()"
+          ></cm-text>
+          <button
+            type="button"
+            class="fa fa-search form-icon mt-n4"
+            aria-label="Select values"
+            [disabled]="readOnly"
+            [attr.data-testid]="testIds.valuePickerBtn + path"
+            (click)="openValuePicker()"
+          ></button>
+        </div>
+      </div>
+    } @else if (usesDateList) {
+      <!-- Dates: pick one at a time; each joins the table below, as the multi-select lookup's values do -->
+      <div class="st-cb-values">
+        <label class="st-cb-label req_field">Value</label>
+        <cm-date
+          [formControl]="dateDraft"
+          [readonly]="readOnly"
+          [attr.data-testid]="testIds.valueText + path"
+        ></cm-date>
+      </div>
+    } @else if (row && showValues) {
       <div class="st-cb-values" formArrayName="Values">
         @if (isElapsed) {
           <div class="d-flex gap-2 small fw-bold" [attr.data-testid]="testIds.valueCaption + path + '-header'">
             <span>Operator</span><span>Days</span><span>Hours</span>
           </div>
-        } @else if (!isSet && !isDictionary) {
-          <div class="small fw-bold">Value</div>
+        } @else {
+          <label class="st-cb-label req_field">Value</label>
         }
         @for (entry of values.controls; track entry; let i = $index) {
           <div class="st-cb-value-row" [formGroupName]="i">
-            <span class="st-cb-caption" [attr.data-testid]="testIds.valueCaption + path + '-' + i">{{ captionFor(i) }}</span>
 
             @if (isElapsed) {
               <div class="st-cb-elapsed">
@@ -134,7 +167,7 @@
               </div>
             }
 
-            @if (!readOnly) {
+            @if (!readOnly && !isSingleValue) {
               <button
                 type="button"
                 class="st-cb-icon-btn"
@@ -154,7 +187,7 @@
           </div>
         }
 
-        @if (!readOnly) {
+        @if (!readOnly && isElapsed) {
           <div>
             <sympl-secondary-button
               size="sm"
@@ -168,8 +201,61 @@
           </div>
         }
       </div>
+    } @else {
+      <div class="st-cb-values">
+        <label class="st-cb-label">Value</label>
+        <cm-text type="text" placeholder="Enter value" [disabled]="true" cmclass="form-icon-field"></cm-text>
+      </div>
     }
+  </div>
 
+  @if (row && usesValueTable && selectedValues.length) {
+    <div class="st-cb-selected">
+      <p-table #valuesTable [value]="selectedValues" dataKey="index">
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="st-cb-selected-op"></th>
+            <th pSortableColumn="sortKey">
+              Value
+              <i
+                class="si-sm float-end"
+                [ngClass]="{
+                  'si-arrow-up-down': valuesTable.sortField !== 'sortKey' || !valuesTable.sortOrder,
+                  'si-arrow-up': valuesTable.sortField === 'sortKey' && valuesTable.sortOrder === 1,
+                  'si-arrow-down': valuesTable.sortField === 'sortKey' && valuesTable.sortOrder === -1
+                }"
+              ></i>
+            </th>
+            <th></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-v let-rowIndex="rowIndex">
+          <tr [attr.data-testid]="testIds.selectedValue + path + '-' + v.index">
+            <!-- Legacy listed the values as "Of ... Or ...": any one matches under Has value, none may match under Does not have value. -->
+            <td class="st-cb-selected-op" [class.st-cb-selected-op-first]="rowIndex === 0" [attr.data-testid]="testIds.selectedOperator + path + '-' + v.index">
+              {{ rowIndex === 0 ? 'Of' : valueConnective }}
+            </td>
+            <td class="st-cb-selected-value">{{ v.text }}</td>
+            <td class="st-cb-selected-action">
+              @if (!readOnly) {
+                <button
+                  type="button"
+                  class="st-cb-icon-btn"
+                  aria-label="Remove value"
+                  [attr.data-testid]="testIds.removeSelectedBtn + path + '-' + v.index"
+                  (click)="removeSelected(v.index)"
+                >
+                  <i class="si-x si-sm"></i>
+                </button>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+
+  @if (row) {
     @if (leafError) {
       <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.error + path">{{ leafError }}</span>
     }

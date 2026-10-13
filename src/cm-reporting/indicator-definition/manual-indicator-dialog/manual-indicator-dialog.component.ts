@@ -4,17 +4,20 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   effect,
   inject,
   input,
   model,
   output,
+  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
-import { merge, switchMap } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { merge, switchMap, take } from 'rxjs';
 
 import {
   DictTerm,
@@ -22,8 +25,12 @@ import {
   SmarTrackDisplayWhere,
   SmarTrackRulesIndicatorRestrictions,
 } from 'projects/cm-midas-api';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MANUAL_NOTES_MAX, ManualIndicatorErrors } from 'src/cm-model/indicator-definition';
 
 /**
@@ -83,13 +90,28 @@ export class ManualIndicatorDialogComponent {
   protected readonly typeDisplay = new FormControl<string>('');
   /** The inline restriction lookup; cleared after each pick. */
   protected readonly restrictionPicker = new FormControl<DictTerm | null>(null);
+  /** The restriction `cm-dictionary`, whose search icon is pointed at the multi-select lookup. */
+  private readonly restrictionDict = viewChild<DictionaryComponent>('restrictionDict');
+  /** Same signature as `DictionaryComponent.openDictionarySearch`, which the search icon calls. */
+  private readonly restrictionLookupFn = (_index?: unknown, _item?: unknown, seed?: string): void =>
+    this.openRestrictionLookup(seed);
 
   /** A backdrop click only cancels when the press also started on the backdrop (not a drag out of the dialog). */
   private backdropPressed = false;
   private readonly cd = inject(ChangeDetectorRef);
+  private readonly modalService = inject(BsModalService);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     effect(() => this.typeDisplay.setValue(this.typeLabel()));
+    // Multi-select restriction dictionary: as `FormlyDictionaryComponent` does for `multiple` fields, swap the
+    // control's search for the checkbox lookup. The typeahead stays single-pick.
+    effect(() => {
+      const dict = this.restrictionDict();
+      if (dict && dict.openDictionarySearch !== this.restrictionLookupFn) {
+        dict.openDictionarySearch = this.restrictionLookupFn;
+      }
+    });
     // The host patches its controls programmatically (auto-assigned code, pill restore): repaint on those.
     toObservable(this.form)
       .pipe(
@@ -115,6 +137,49 @@ export class ManualIndicatorDialogComponent {
     this.restrictionAdded.emit(term);
     // Deferred: the lookup is still inside its own value setter while it emits `changed`.
     queueMicrotask(() => this.restrictionPicker.setValue(null));
+  }
+
+  /**
+   * The restriction dictionary's search icon: the multi-select lookup. Listed restrictions start checked; on Save
+   * new terms are reported as added and unchecked ones as removed.
+   */
+  protected openRestrictionLookup(seed?: string): void {
+    if (this.readOnly() || !this.canEditRestrictions()) {
+      return;
+    }
+    // OIDs can arrive as numbers or strings, so compare as numbers but report removals with the row's own value:
+    // the host matches them with `!==`.
+    const listed = this.restrictions()
+      .map((row) => row?.IndicatorRestrictions?.OID)
+      .filter((oid) => Number(oid ?? 0) > 0);
+    const current = listed.map(Number);
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary: DictionaryEnum.IndicatorRestriction,
+        title: 'Restriction',
+        lookuptitle: 'Restriction',
+        fieldLabelText: 'Restriction',
+        seedValue: seed || null,
+        functionCode: this.functionCode(),
+        ignoreList: [...current],
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    modalRef.onHide.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (modalRef.content?.isClosedByXButton !== false) {
+        return;
+      }
+      const picked = (modalRef.content.selectedData ?? []).filter((term) => Number(term?.OID ?? 0) > 0);
+      const pickedOids = new Set(picked.map((term) => Number(term.OID)));
+      picked
+        .filter((term) => !current.includes(Number(term.OID)))
+        .forEach((term) => this.restrictionAdded.emit({ ...term, OID: Number(term.OID) }));
+      listed.filter((oid) => !pickedOids.has(Number(oid))).forEach((oid) => this.restrictionRemoved.emit(oid));
+    });
   }
 
   /** A disabled Alloy button can still raise `click`; Delete only reports intent when it is offered. */

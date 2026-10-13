@@ -1,0 +1,139 @@
+/* ViewEncapsulation.None — styles scoped by class names, not Angular attribute selectors. */
+
+.rate-info-dialog.modal-dialog {
+  max-width: 36rem;
+
+  .modal-content {
+    height: auto;
+    min-height: auto;
+  }
+}
+
+.rate-info-modal {
+  display: flex;
+  flex-direction: column;
+}
+
+.rate-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.rate-info-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong);
+  margin: 0;
+}
+
+.rate-info-close {
+  cursor: pointer;
+  color: var(--alloy-alias-color-icon-default);
+
+  &:hover {
+    color: var(--alloy-alias-color-icon-hover);
+  }
+}
+
+.rate-info-body {
+  padding: 1rem 1.25rem;
+}
+
+.rate-info-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem 1.25rem;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.rate-info-empty {
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-subtle);
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+/* ── Code / Type / Status row ── */
+
+.rate-info-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-subtle);
+    margin-bottom: 0.375rem;
+  }
+}
+
+.rate-info-field {
+  flex: 0 0 auto;
+}
+
+.rate-info-field--status {
+  margin-left: auto;
+  text-align: right;
+}
+
+.rate-info-input {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.375rem;
+  min-width: 6rem;
+}
+
+.rate-info-field--type .rate-info-input {
+  min-width: 17rem;
+}
+
+.rate-info-status {
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-subtle);
+
+  &--active {
+    color: var(--alloy-alias-color-status-success-default);
+  }
+}
+
+/* ── Conditions ── */
+
+.rate-info-conditions {
+  margin-top: 0.25rem;
+}
+
+.rate-info-conditions-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong);
+  margin-bottom: 0.75rem;
+}
+
+.rate-info-condition-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  background-color: var(--alloy-alias-color-background-light);
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.375rem;
+}
+
+.rate-info-operator {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong);
+  padding: 0.375rem 0;
+}

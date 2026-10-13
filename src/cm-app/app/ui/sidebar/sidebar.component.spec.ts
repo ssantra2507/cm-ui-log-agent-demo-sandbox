@@ -1602,7 +1602,6 @@ describe('SidebarComponent', () => {
 
     it('does not reschedule while Comments hold an invalid character', () => {
       component.rescheduleReviewForm.get('Comments').setValue('bad ^ comment');
-      fixture.detectChanges();
 
       component.saveRescheduleReview();
 

@@ -108,7 +108,7 @@ const hasVariable = (row: SmarTrackRulesQualifyingConditions): boolean => !!row?
 export const isGroupRow = (row: SmarTrackRulesQualifyingConditions): boolean =>
   !!row?.GroupName && !hasVariable(row);
 
-/** D-18: a Date (and, defensively, CombinedDateTime) condition takes no values and no "Does not". */
+/** A Date (and CombinedDateTime) condition takes a date value, entered through a date picker (legacy `ColStyle.Date`). */
 export const isDateLike = (row: SmarTrackRulesQualifyingConditions): boolean =>
   row?.ConditionType === SmarTrackVariableType.Date || row?.ConditionType === SmarTrackVariableType.CombinedDateTime;
 
@@ -177,7 +177,7 @@ export const decodeValues = (row: SmarTrackRulesQualifyingConditions): StValueEn
   return out;
 };
 
-const isEmptyEntry = (row: SmarTrackRulesQualifyingConditions, e: StValueEntry): boolean => {
+export const isEmptyEntry = (row: SmarTrackRulesQualifyingConditions, e: StValueEntry): boolean => {
   if (row?.ElapsedCombo) {
     // The operator defaults to `=`, so an untouched row is told apart by its empty Days and Hours
     return !`${e?.days ?? ''}`.trim() && !`${e?.hours ?? ''}`.trim();
@@ -194,7 +194,7 @@ export const encodeValues = (
   mode: StValueMode,
   values: StValueEntry[]
 ): SmarTrackRulesQualifyingConditionsCondition[] => {
-  if (mode === 'missing' || isDateLike(row)) {
+  if (mode === 'missing') {
     return [];
   }
   const like = isLikeRow(row);
@@ -316,7 +316,7 @@ const leafToRow = (
   ContainedBy: containedBy,
   NotCondition: allowNot ? !!leaf.not : false,
   CheckIfDataMissing: leaf.mode === 'missing',
-  UnlessCondition: leaf.mode === 'not' && !isDateLike(leaf.row) && !isLikeRow(leaf.row),
+  UnlessCondition: leaf.mode === 'not' && !isLikeRow(leaf.row),
   ConditionValues: encodeValues(leaf.row, leaf.mode, leaf.values),
 });
 
@@ -397,9 +397,6 @@ const summarizeLeaf = (leaf: StLeafData): StSummaryCondition => {
   const base = { not: !!leaf.not, field: leaf.row?.Variable?.Name ?? '' };
   if (leaf.mode === 'missing') {
     return { ...base, verb: 'is not entered', values: [], expectsValues: false };
-  }
-  if (isDateLike(leaf.row)) {
-    return { ...base, verb: 'has a value', values: [], expectsValues: false };
   }
   const verb = leaf.mode === 'not' ? 'does not have a value of' : isLikeRow(leaf.row) ? 'is like' : 'has a value of';
   const values = (leaf.values ?? []).filter((v) => !isEmptyEntry(leaf.row, v)).map((v) => valueText(leaf.row, v));

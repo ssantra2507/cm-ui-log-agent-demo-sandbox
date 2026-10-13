@@ -63,6 +63,11 @@ export class SmartrackConditionBuilderComponent {
   /** Logic (AND/OR/Custom) is meaningful from this many conditions (D-22: 2). */
   readonly logicMinConditions = input<number>(2);
   readonly showActions = input<boolean>(true);
+  /**
+   * Focus Study Definition style: no AND / OR / Custom radio. The tree is always fully editable (connective per
+   * sibling set, groups, NOT, reorder / move), and the saved rows are the same flat legacy shape.
+   */
+  readonly alwaysCustom = input<boolean>(false);
 
   /** `true` when every condition, value and group name is valid (and no async check is pending). */
   readonly validityChange = output<boolean>();
@@ -79,9 +84,12 @@ export class SmartrackConditionBuilderComponent {
   /** Transient radio value while the leave-Custom prompt is open (`null` = follow `logicMode`). */
   readonly radioValue = signal<StLogicMode | null>(null);
   readonly shownLogic = computed(() => this.radioValue() ?? this.logicMode());
-  readonly isCustom = computed(() => this.logicMode() === 'Custom');
+  readonly isCustom = computed(() => this.alwaysCustom() || this.logicMode() === 'Custom');
   readonly logicDisabled = computed(() => this.readOnly() || this.count() < this.logicMinConditions());
-  readonly showToolbar = computed(() => this.showActions() || this.count() > 0 || this.isCustom());
+  readonly showToolbar = computed(() =>
+    this.alwaysCustom() ? this.showActions() : this.showActions() || this.count() > 0 || this.isCustom()
+  );
+  readonly showEmptyState = computed(() => this.count() === 0 && (this.alwaysCustom() || !this.isCustom()));
   readonly logicOptions: ISymplRadioGroupOption[] = [
     { key: ST_AND, text: 'AND' },
     { key: ST_OR, text: 'OR' },
@@ -194,14 +202,9 @@ export class SmartrackConditionBuilderComponent {
     this.emit(true);
   }
 
-  /** CF-021 (Add-only half): a new condition only once the last one has its field chosen and is valid. */
+  /** CF-021 (Add-only half): a new condition only once every existing one has its field chosen, a value, and is valid. */
   canAddCondition(): boolean {
-    const conditions = this.root()?.get('Conditions') as FormArray | null;
-    const last = conditions?.length ? conditions.at(conditions.length - 1) : null;
-    if (!last?.get('Field')) {
-      return true;
-    }
-    return !!last.get('Row')?.value && !last.invalid && !last.pending;
+    return this.host.canAddCondition();
   }
 
   addCondition(): void {
@@ -254,7 +257,7 @@ export class SmartrackConditionBuilderComponent {
   private rebuild(rows: SmarTrackRulesQualifyingConditions[]): void {
     const tree = fromFlat(rows);
     const root = this.host.buildRoot(tree);
-    this.logicMode.set(tree.mode);
+    this.logicMode.set(this.alwaysCustom() ? 'Custom' : tree.mode);
     if (this.readOnly()) {
       root.disable({ emitEvent: false });
     }
@@ -262,11 +265,20 @@ export class SmartrackConditionBuilderComponent {
     this.rootSubscription = new Subscription();
     this.rootSubscription.add(
       root.valueChanges.subscribe(() => {
+        this.host.invalidateCompleteness();
         this.host.revalidateGroupNames();
         this.emit(true);
+        // The tree is OnPush: Duplicate / Add condition depend on completeness, which a value edit changes
+        this.repaintTree();
       })
     );
-    this.rootSubscription.add(root.statusChanges.subscribe(() => this.reportValidity()));
+    this.rootSubscription.add(
+      root.statusChanges.subscribe(() => {
+        this.host.invalidateCompleteness();
+        this.reportValidity();
+        this.repaintTree();
+      })
+    );
     this.root.set(root);
     this.count.set(conditionCount(tree));
     this.lastEmittedJson = JSON.stringify(toFlat(tree));
@@ -288,6 +300,7 @@ export class SmartrackConditionBuilderComponent {
     const root = this.root();
     this.count.set(this.host.allLeaves(root).length);
     if (
+      !this.alwaysCustom() &&
       this.count() < this.logicMinConditions() &&
       this.logicMode() === 'Custom' &&
       !this.hasGroups() &&

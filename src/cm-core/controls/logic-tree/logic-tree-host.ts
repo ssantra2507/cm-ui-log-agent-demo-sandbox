@@ -23,6 +23,10 @@ export interface LogicTreeHost {
   /** The message that blocks collapsing / completing a group, or `''` when the group is complete. */
   groupProblem(node: FormGroup): string;
   canMove?(moved: FormGroup, target: FormGroup, targetDepth: number): boolean;
+  /** Optional: false while a leaf is still missing something mandatory (Duplicate stays disabled until then). */
+  leafComplete?(node: FormGroup): boolean;
+  /** Optional: false while any existing condition is incomplete (no further condition may be added). */
+  canAddCondition?(): boolean;
   /** Optional repaint signal: bump it when a blocked save re-expands groups (the tree is OnPush). */
   revealErrorsTick?: Signal<number>;
 }

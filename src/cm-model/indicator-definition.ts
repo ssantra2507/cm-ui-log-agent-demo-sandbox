@@ -72,12 +72,16 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   lastTitle?: string;
   codeServerError?: string;
   titleServerError?: string;
+  /** Copy From is one-shot; a restored pill keeps the lookup locked. */
+  copied?: boolean;
+  /** A Settings / Summary panel left open when the pill was switched away from — reopened on return. */
   settingsOpen?: boolean;
+  summaryOpen?: boolean;
   settingsApplyTried?: boolean;
+  /** The values Settings' Cancel reverts to. */
   settingsDraft?: IndicatorSettingsDraft | null;
   settingsTouched?: string[];
   settingsDirty?: string[];
-  summaryOpen?: boolean;
 }
 
 export interface IndicatorHeaderValues {
@@ -125,6 +129,7 @@ export interface IndicatorSettingsSidebarDetails {
   displayWhereOptions: ISymplRadioGroupOption[];
   displayWhere: string;
   restrictions: string[];
+  restrictionsData: SmarTrackRulesIndicatorRestrictions[];
   canEditRestrictions: boolean;
 }
 
@@ -145,6 +150,7 @@ export type IndicatorDefinitionSidebarAction =
   | { type: 'close' }
   | { type: 'restrictions' }
   | { type: 'displayWhere'; value: string }
+  | { type: 'restrictionsChanged'; value: SmarTrackRulesIndicatorRestrictions[] }
   | { type: 'navigate'; index: number };
 
 /** What the landing's Manual Entry draft stores to resume the checks where they left off. */
@@ -159,6 +165,8 @@ export interface IndicatorHeaderState {
 
 /** A Manual Entry modal left open when its landing pill was switched away from — reopened on return. */
 export interface ManualIndicatorDraft extends IndicatorHeaderState {
+  /** The saved indicator the modal had open; 0 (or absent) for a new one. */
+  oid?: number;
   formValue?: Record<string, unknown>;
   restrictions?: SmarTrackRulesIndicatorRestrictions[];
   displayWhere?: SmarTrackDisplayWhere;

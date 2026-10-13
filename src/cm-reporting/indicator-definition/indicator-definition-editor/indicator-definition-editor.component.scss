@@ -15,25 +15,40 @@
   .idd-header {
     margin-bottom: 1rem;
     padding: 1rem 1.25rem 0.5rem;
+    position: relative;
+  }
+
+  .idd-inquiry-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    margin-bottom: 0.75rem;
+    background-color: var(--alloy-alias-color-background-neutral-subtle);
+    border: 1px solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .idd-inquiry-icon {
+    color: var(--alloy-alias-color-icon-info);
+  }
+
+  .idd-inquiry-text {
+    line-height: 1;
   }
 
   .idd-header-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.75rem;
   }
 
   .idd-header--confirmed {
     padding: 1rem 1.25rem;
-
-    .idd-header-row {
-      align-items: center;
-    }
-
-    .idd-tools {
-      padding-top: 0;
-    }
   }
 
   .idd-heading {
@@ -94,6 +109,21 @@
     color: var(--alloy-alias-color-text-subtle);
   }
 
+  // Header labels: bold, with the required asterisk after the text
+  .idd-header .idd-label {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+
+    &.required::before {
+      content: none;
+    }
+
+    &.required::after {
+      content: ' *';
+      color: var(--alloy-alias-color-status-critical-strong);
+    }
+  }
+
   .idd-field-meta {
     display: flex;
     justify-content: space-between;
@@ -115,7 +145,6 @@
   }
 
   .idd-type {
-    padding-top: 1.75rem;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
@@ -125,18 +154,14 @@
   .idd-confirm {
     display: flex;
     gap: 0.5rem;
-    padding-top: 1.25rem;
   }
 
-  .idd-spacer {
-    flex: 1 1 auto;
-  }
 
   .idd-tools {
     display: flex;
+    margin-left: auto;
     align-items: center;
     gap: 0.25rem;
-    padding-top: 1.25rem;
   }
 
   .idd-tool-divider {
@@ -285,6 +310,9 @@
   }
 
   .idd-rate-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: 0.75rem 1rem;
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
   }
@@ -300,27 +328,41 @@
   }
 
   .idd-rate-card-footer {
-    padding-top: 0.25rem;
+    padding-top: 0.5rem;
+  }
+
+  .idd-rate-term-field {
+    max-width: 32rem;
+  }
+
+  .idd-rate-term-name {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+    line-height: 1.5;
+  }
+
+  .idd-rate-info-btn {
+    align-self: center;
   }
 
   .idd-rate-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
+    padding: 0.5rem 0;
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
 
-  .idd-rate-term {
-    flex: 1 1 auto;
-    min-width: 0;
+    &:last-of-type {
+      border-bottom: 0;
+    }
   }
 
   .idd-op {
     display: inline-flex;
-    flex: 0 0 auto;
     overflow: hidden;
     border: 0.063rem solid var(--alloy-alias-color-border-default);
     border-radius: 0.25rem;
+    align-self: center;
   }
 
   .idd-op-option {
@@ -383,10 +425,29 @@
   }
 
   .idd-sentence-input {
-    width: 4rem;
+    width: 5.5rem;
 
     &--narrow {
-      width: 3.5rem;
+      width: 4.5rem;
+    }
+
+    // Number inputs: hide the cm-text clear (X) button so it doesn't overlap
+    // the native spinner arrows.
+    &[type='number'] button.fa-times {
+      display: none !important;
+    }
+
+    // Ensure native number spinner arrows are always visible and properly sized.
+    input[type='number'] {
+      appearance: auto;
+      padding-right: 0.25rem;
+
+      &::-webkit-inner-spin-button,
+      &::-webkit-outer-spin-button {
+        opacity: 1;
+        height: 1.5rem;
+        cursor: pointer;
+      }
     }
   }
 
@@ -400,4 +461,5 @@
     align-items: flex-start;
     gap: 1.5rem;
   }
+
 }

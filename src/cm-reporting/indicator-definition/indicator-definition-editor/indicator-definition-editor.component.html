@@ -19,6 +19,7 @@
               <cm-text
                 formControlName="Name"
                 id="indicatorName"
+                placeholder="New indicator name"
                 [maxlength]="65"
                 [showMaxLengthError]="false"
                 [readonly]="isInquiryMode"
@@ -61,7 +62,7 @@
             <span class="idd-divider"></span>
 
             <div class="idd-field idd-field--title">
-              <label for="indicatorTitle" class="idd-label">Title</label>
+              <label for="indicatorTitle" class="idd-label">Indicator title</label>
               <cm-text
                 formControlName="Title"
                 id="indicatorTitle"
@@ -97,6 +98,7 @@
                 (click)="onCancel()"
               ></sympl-secondary-button>
             </div>
+            <span class="idd-tool-divider"></span>
           } @else {
             <div class="idd-heading" data-testid="indicator-definition-heading">
               <span class="idd-heading-name" data-testid="indicator-definition-heading-name">{{ headerName }}</span>
@@ -122,8 +124,6 @@
             </div>
           }
 
-          <span class="idd-spacer"></span>
-
           <div class="idd-tools">
             @if (headerConfirmed()) {
               <sympl-tertiary-button
@@ -142,364 +142,364 @@
               data-testid="indicator-definition-help"
               (click)="openHelp()"
             ></sympl-tertiary-button>
-            <span class="idd-tool-divider"></span>
-            <sympl-tertiary-button
-              type="button"
-              text="Delete"
-              icon="si-trash"
-              class="idd-tool--critical"
-              disabled="true"
-              data-testid="indicator-definition-delete"
-            ></sympl-tertiary-button>
-            <span class="idd-tool-divider"></span>
-            <sympl-tertiary-button
-              type="button"
-              text="Settings"
-              icon="si-settings"
-              [class.idd-tool--invalid]="submittedInvalid && settingsInvalid"
-              [attr.disabled]="headerConfirmed() ? null : true"
-              data-testid="indicator-definition-settings-open"
-              (click)="toggleSettings()"
-            ></sympl-tertiary-button>
-            @if (shows('Active')) {
+            @if (headerConfirmed() || !isNewRecord) {
               <span class="idd-tool-divider"></span>
               <sympl-tertiary-button
                 type="button"
-                [text]="isActive ? 'Deactivate' : 'Activate'"
-                [icon]="isActive ? 'si-pause' : 'si-play'"
-                [attr.disabled]="headerConfirmed() && !isInquiryMode ? null : true"
-                data-testid="indicator-definition-active"
-                (click)="toggleActive()"
+                text="Delete"
+                icon="si-trash"
+                class="idd-tool--critical"
+                [attr.disabled]="canDelete ? null : true"
+                data-testid="indicator-definition-delete"
+                (click)="onDelete()"
               ></sympl-tertiary-button>
+              <span class="idd-tool-divider"></span>
+              <sympl-tertiary-button
+                type="button"
+                text="Settings"
+                icon="si-settings"
+                [class.idd-tool--invalid]="submittedInvalid && settingsInvalid"
+                [attr.disabled]="headerConfirmed() ? null : true"
+                data-testid="indicator-definition-settings-open"
+                (click)="toggleSettings()"
+              ></sympl-tertiary-button>
+              @if (shows('Active')) {
+                <span class="idd-tool-divider"></span>
+                <sympl-tertiary-button
+                  type="button"
+                  [text]="isActive ? 'Deactivate' : 'Activate'"
+                  [icon]="isActive ? 'si-pause' : 'si-play'"
+                  [attr.disabled]="headerConfirmed() && !isInquiryMode ? null : true"
+                  data-testid="indicator-definition-active"
+                  (click)="toggleActive()"
+                ></sympl-tertiary-button>
+              }
             }
           </div>
         </div>
       </div>
 
-      <div
-        class="idd-body"
-        formGroupName="Body"
-        [class.idd-body--locked]="!headerConfirmed()"
-        [attr.inert]="headerConfirmed() ? null : ''"
-        data-testid="indicator-definition-body"
-      >
-        <div class="form-area">
+      @if (headerConfirmed()) {
+        <div class="idd-body" formGroupName="Body" data-testid="indicator-definition-body">
+          <div class="form-area">
 
-          @if (shows('MonitorType')) {
-            <div class="idd-section">
-              <span class="idd-section-title required">Monitor/count level</span>
-              <sympl-radio-group
-                inline="true"
-                [options]="monitorOptions"
-                [value]="monitor()"
-                [attr.disabled]="isInquiryMode || !headerConfirmed() ? true : null"
-                data-testid="indicator-definition-monitor"
-                (symplvalue)="onMonitorChange($event)"
-              ></sympl-radio-group>
-              <div class="idd-help" [class.idd-help--warning]="!monitor()" data-testid="indicator-definition-monitor-help">
-                {{ monitorHelp() }}
-              </div>
-              @if (bodyError('MonitorType', 'Monitor/count level'); as err) {
-                <div class="d-block hasTexError text-invalid">{{ err }}</div>
-              }
-              @if (isModuleMonitor()) {
-                <div class="idd-lookup idd-lookup--module">
-                  <label class="idd-label required">{{ moduleLabel() }}</label>
-                  <div class="form-icon-wrapper">
-                    <cm-dictionary
-                      formControlName="TargetTable"
-                      dictionary="SmarTrackTables"
-                      [filter]="moduleFilter()"
-                      filterParameter="1"
-                      [functionCode]="functionCode"
-                      [readonly]="isInquiryMode"
-                      [fieldLabelText]="moduleLabel()"
-                      [lookuptitle]="moduleLabel()"
-                      data-testid="indicator-definition-module"
-                      (changed)="onModuleChange($event)"
-                    ></cm-dictionary>
-                  </div>
-                  @if (bodyError('TargetTable', moduleLabel()); as err) {
-                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
-                  }
-                </div>
-              }
-            </div>
-          }
-
-          @if (shows('SumVariable')) {
-            <div class="idd-section">
-              <div class="idd-lookup idd-lookup--wide">
-                <label class="idd-label required">Sum field</label>
-                <div class="form-icon-wrapper">
-                  <cm-dictionary
-                    formControlName="SumVariable"
-                    dictionary="SmarTrackSumVariables"
-                    filter="SmarTrackDefnIndicatorDictionaries"
-                    filterParameter="2046"
-                    [functionCode]="functionCode"
-                    [readonly]="isInquiryMode"
-                    fieldLabelText="Sum field"
-                    lookuptitle="Sum field"
-                    data-testid="indicator-definition-sum"
-                    (changed)="onSumChange($event)"
-                  ></cm-dictionary>
-                </div>
-                @if (bodyError('SumVariable', 'Sum field'); as err) {
-                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
-                }
-              </div>
-            </div>
-          }
-
-          @if (shows('DaysAtRiskVariable')) {
-            <div class="idd-section">
-              <div class="idd-lookup idd-lookup--wide">
-                <label class="idd-label required">Days field</label>
-                <div class="form-icon-wrapper">
-                  <cm-dictionary
-                    formControlName="DaysAtRiskVariable"
-                    dictionary="SmarTrackQualVars"
-                    [filter]="'SmarTrackDefnDaysAtRisk'"
-                    [functionCode]="functionCode"
-                    [readonly]="isInquiryMode"
-                    fieldLabelText="Days field"
-                    lookuptitle="Days field"
-                    data-testid="indicator-definition-days"
-                    (changed)="onDaysChange($event)"
-                  ></cm-dictionary>
-                </div>
-                @if (bodyError('DaysAtRiskVariable', 'Days field'); as err) {
-                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
-                }
-              </div>
-            </div>
-          }
-
-          @if (shows('Conditions')) {
-            <div class="idd-section-header">
-              <span class="idd-section-title">Conditions</span>
-              <div class="idd-section-actions">
-                <sympl-secondary-button
-                  size="sm"
-                  type="button"
-                  text="View summary"
-                  icon="si-align-left"
-                  [class.idd-tool--active]="summaryOpen()"
-                  [attr.disabled]="settingsOpen() ? true : null"
-                  data-testid="indicator-definition-view-summary"
-                  (click)="toggleSummary()"
-                ></sympl-secondary-button>
-                @if (!isInquiryMode) {
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Add grouping"
-                    icon="si-plus"
-                    [attr.disabled]="builder.canAddGroup() ? null : true"
-                    data-testid="indicator-definition-add-group"
-                    (click)="builder.addGroup()"
-                  ></sympl-secondary-button>
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Add condition"
-                    icon="si-plus"
-                    [attr.disabled]="builder.canAddCondition() ? null : true"
-                    data-testid="indicator-definition-add-condition"
-                    (click)="builder.addCondition()"
-                  ></sympl-secondary-button>
-                }
-              </div>
-            </div>
-            <div class="idd-section idd-section--conditions">
-              @if (copiedFromName; as source) {
-                <div class="idd-copied" data-testid="indicator-definition-copied-from">Copied from {{ source }}</div>
-              }
-              <cm-st-condition-builder
-                #builder
-                [conditions]="conditions()"
-                (conditionsChange)="onConditionsChange($event)"
-                [functionCode]="functionCode"
-                [readOnly]="isInquiryMode || !headerConfirmed()"
-                [showActions]="false"
-                [submittedInvalid]="submittedInvalid"
-                (validityChange)="onConditionsValidity($event)"
-                (edited)="onConditionsEdited()"
-                data-testid="indicator-definition-conditions"
-              >
-                <div stEmptyState class="idd-empty" data-testid="indicator-definition-conditions-empty">
-                  <p class="idd-empty-text">
-                    No conditions yet. Copy conditions from an existing rule, or start a new one from scratch.
-                  </p>
-                  @if (!isInquiryMode) {
-                    <div class="idd-empty-actions">
-                      <sympl-secondary-button
-                        type="button"
-                        text="Copy from existing rule"
-                        [attr.disabled]="copied() ? true : null"
-                        data-testid="indicator-definition-copy-from-open"
-                        (click)="copyFromLookup.openDictionarySearch()"
-                      ></sympl-secondary-button>
-                      <sympl-secondary-button
-                        type="button"
-                        text="+ Add new condition"
-                        [attr.disabled]="builder.canAddCondition() ? null : true"
-                        data-testid="indicator-definition-add-first-condition"
-                        (click)="builder.addCondition()"
-                      ></sympl-secondary-button>
+            @if (shows('MonitorType')) {
+              <div class="idd-section">
+                <span class="idd-section-title required">Monitor/count level</span>
+                <!-- Native radios in the app's shared `mirror-sympl-radio-group` row (as the User Fields radio uses): the
+                     Alloy group's label sits off-centre against its circle under the global label rule -->
+                <div class="d-flex flex-wrap gap-4" role="radiogroup" data-testid="indicator-definition-monitor">
+                  @for (option of monitorOptions; track option.key) {
+                    <div class="mirror-sympl-radio-group align-items-center">
+                      <input
+                        type="radio"
+                        name="idd-monitor"
+                        [id]="'idd-monitor-' + option.key"
+                        [value]="option.key"
+                        [checked]="monitor() === option.key"
+                        [disabled]="isInquiryMode"
+                        (change)="onMonitorChange($any(option.key))"
+                      />
+                      <label class="pt-0 mb-0" [for]="'idd-monitor-' + option.key">{{ option.text }}</label>
                     </div>
                   }
                 </div>
-              </cm-st-condition-builder>
-              @if (conditionsError; as err) {
-                <div class="d-block hasTexError text-invalid">{{ err }}</div>
-              }
-              @if (!isInquiryMode && builder.count() > 0) {
-                <div class="idd-section-footer">
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Add grouping"
-                    icon="si-plus"
-                    [attr.disabled]="builder.canAddGroup() ? null : true"
-                    data-testid="indicator-definition-add-group-bottom"
-                    (click)="builder.addGroup()"
-                  ></sympl-secondary-button>
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Add condition"
-                    icon="si-plus"
-                    [attr.disabled]="builder.canAddCondition() ? null : true"
-                    data-testid="indicator-definition-add-condition-bottom"
-                    (click)="builder.addCondition()"
-                  ></sympl-secondary-button>
+                <div class="idd-help" [class.idd-help--warning]="!monitor()" data-testid="indicator-definition-monitor-help">
+                  {{ monitorHelp() }}
                 </div>
-              }
-            </div>
-          }
-
-          @if (shows('Numerator')) {
-            <div class="idd-section-header">
-              <span class="idd-section-title">Numerator / Denominator</span>
-              <div class="idd-section-actions">
-                @if (!isInquiryMode) {
-                  <sympl-secondary-button
-                    size="sm"
-                    type="button"
-                    text="Copy from existing rule"
-                    icon="si-copy"
-                    [attr.disabled]="copied() ? true : null"
-                    data-testid="indicator-definition-copy-from-open"
-                    (click)="copyFromLookup.openDictionarySearch()"
-                  ></sympl-secondary-button>
+                @if (bodyError('MonitorType', 'Monitor/count level'); as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
                 }
-                <sympl-secondary-button
-                  size="sm"
-                  type="button"
-                  text="View summary"
-                  icon="si-align-left"
-                  [class.idd-tool--active]="summaryOpen()"
-                  [attr.disabled]="settingsOpen() ? true : null"
-                  data-testid="indicator-definition-view-summary"
-                  (click)="toggleSummary()"
-                ></sympl-secondary-button>
+                @if (isModuleMonitor()) {
+                  <div class="idd-lookup idd-lookup--module">
+                    <label class="idd-label required">{{ moduleLabel() }}</label>
+                    <div class="form-icon-wrapper">
+                      <cm-dictionary
+                        formControlName="TargetTable"
+                        dictionary="SmarTrackTables"
+                        [filter]="moduleFilter()"
+                        filterParameter="1"
+                        [functionCode]="functionCode"
+                        [readonly]="isInquiryMode"
+                        [fieldLabelText]="moduleLabel()"
+                        [lookuptitle]="moduleLabel()"
+                        data-testid="indicator-definition-module"
+                        (changed)="onModuleChange($event)"
+                      ></cm-dictionary>
+                    </div>
+                    @if (bodyError('TargetTable', moduleLabel()); as err) {
+                      <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                    }
+                  </div>
+                }
               </div>
-            </div>
-            <div class="idd-section">
-              @if (copiedFromName; as source) {
-                <div class="idd-copied" data-testid="indicator-definition-copied-from">Copied from {{ source }}</div>
-              }
-              <div class="idd-rate">
-                <ng-container
-                  [ngTemplateOutlet]="rateCard"
-                  [ngTemplateOutletContext]="{ rows: numeratorRows, label: 'Numerator', key: 'numerator', required: true }"
-                ></ng-container>
-                <div class="idd-rate-divider" aria-hidden="true">
-                  <span class="idd-rate-divider-symbol">÷</span>
-                  <span class="idd-rate-divider-label">divided by</span>
+            }
+
+            @if (shows('SumVariable')) {
+              <div class="idd-section">
+                <div class="idd-lookup idd-lookup--wide">
+                  <label class="idd-label required">Sum field</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="SumVariable"
+                      dictionary="SmarTrackSumVariables"
+                      filter="SmarTrackDefnIndicatorDictionaries"
+                      filterParameter="2046"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Sum field"
+                      lookuptitle="Sum field"
+                      data-testid="indicator-definition-sum"
+                      (changed)="onSumChange($event)"
+                    ></cm-dictionary>
+                  </div>
+                  @if (bodyError('SumVariable', 'Sum field'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
                 </div>
-                <ng-container
-                  [ngTemplateOutlet]="rateCard"
-                  [ngTemplateOutletContext]="{ rows: denominatorRows, label: 'Denominator', key: 'denominator', required: false }"
-                ></ng-container>
               </div>
-            </div>
+            }
 
-            <div class="idd-section-header">
-              <span class="idd-section-title">Benchmark</span>
-            </div>
-            <div class="idd-section">
-              <div class="idd-sentence">
-                <label for="indicatorTarget">Compare to benchmark of</label>
-                <cm-text
-                  formControlName="TargetValue"
-                  id="indicatorTarget"
-                  class="idd-sentence-input"
-                  [maxlength]="10"
-                  [readonly]="isInquiryMode"
-                  data-testid="indicator-definition-target"
-                ></cm-text>
-                <label for="indicatorPer" class="required">per</label>
-                <cm-text
-                  formControlName="Factor"
-                  id="indicatorPer"
-                  class="idd-sentence-input"
-                  [maxlength]="5"
-                  [readonly]="isInquiryMode"
-                  data-testid="indicator-definition-per"
-                ></cm-text>
-                <span>cases.</span>
-                <span class="idd-sentence-dot" aria-hidden="true">·</span>
-                <label for="indicatorDecimals">Decimal places</label>
-                <cm-text
-                  formControlName="DecimalPlc"
-                  id="indicatorDecimals"
-                  class="idd-sentence-input idd-sentence-input--narrow"
-                  [maxlength]="1"
-                  [readonly]="isInquiryMode"
-                  data-testid="indicator-definition-decimals"
-                ></cm-text>
+            @if (shows('DaysAtRiskVariable')) {
+              <div class="idd-section">
+                <div class="idd-lookup idd-lookup--wide">
+                  <label class="idd-label required">Days field</label>
+                  <div class="form-icon-wrapper">
+                    <cm-dictionary
+                      formControlName="DaysAtRiskVariable"
+                      dictionary="SmarTrackQualVars"
+                      [filter]="'SmarTrackDefnDaysAtRisk'"
+                      [functionCode]="functionCode"
+                      [readonly]="isInquiryMode"
+                      fieldLabelText="Days field"
+                      lookuptitle="Qualifying Variables"
+                      [removeCode]="true"
+                      data-testid="indicator-definition-days"
+                      (changed)="onDaysChange($event)"
+                    ></cm-dictionary>
+                  </div>
+                  @if (bodyError('DaysAtRiskVariable', 'Days field'); as err) {
+                    <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                  }
+                </div>
               </div>
-              @if (bodyError('TargetValue', 'Benchmark'); as err) {
-                <div class="d-block hasTexError text-invalid">{{ err }}</div>
-              }
-              @if (bodyError('Factor', 'Per'); as err) {
-                <div class="d-block hasTexError text-invalid">{{ err }}</div>
-              }
-              @if (bodyError('DecimalPlc', 'Decimal places'); as err) {
-                <div class="d-block hasTexError text-invalid">{{ err }}</div>
-              }
-            </div>
-          }
+            }
 
-          @if (ruleType() === RuleType.ManualIndicator) {
-            <div class="idd-section-header">
-              <span class="idd-section-title">Display symbol</span>
-            </div>
-            <div class="idd-section">
-              <ng-container [ngTemplateOutlet]="displaySymbol"></ng-container>
-            </div>
-          }
-        </div>
+            @if (shows('Conditions')) {
+              <div class="idd-section-header">
+                <span class="idd-section-title">Conditions</span>
+                <div class="idd-section-actions">
+                  <sympl-secondary-button
+                    size="sm"
+                    type="button"
+                    text="View summary"
+                    icon="si-align-left"
+                    [class.idd-tool--active]="summaryOpen()"
+                    [attr.disabled]="settingsOpen() ? true : null"
+                    data-testid="indicator-definition-view-summary"
+                    (click)="toggleSummary()"
+                  ></sympl-secondary-button>
+                  @if (!isInquiryMode) {
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="Add grouping"
+                      icon="si-plus"
+                      [attr.disabled]="builder.canAddGroup() ? null : true"
+                      data-testid="indicator-definition-add-group"
+                      (click)="builder.addGroup()"
+                    ></sympl-secondary-button>
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="Add condition"
+                      icon="si-plus"
+                      [attr.disabled]="builder.canAddCondition() ? null : true"
+                      data-testid="indicator-definition-add-condition"
+                      (click)="builder.addCondition()"
+                    ></sympl-secondary-button>
+                  }
+                </div>
+              </div>
+              <div class="idd-section idd-section--conditions">
+                @if (copiedFromName; as source) {
+                  <div class="idd-copied" data-testid="indicator-definition-copied-from">Copied from {{ source }}</div>
+                }
+                <cm-st-condition-builder
+                  #builder
+                  [conditions]="conditions()"
+                  (conditionsChange)="onConditionsChange($event)"
+                  [functionCode]="functionCode"
+                  [readOnly]="isInquiryMode"
+                  [showActions]="false"
+                  [alwaysCustom]="true"
+                  [submittedInvalid]="submittedInvalid"
+                  (validityChange)="onConditionsValidity($event)"
+                  (edited)="onConditionsEdited()"
+                  data-testid="indicator-definition-conditions"
+                >
+                  <div stEmptyState class="idd-empty" data-testid="indicator-definition-conditions-empty">
+                    <p class="idd-empty-text">
+                      No conditions yet. Copy conditions from an existing rule, or start a new one from scratch.
+                    </p>
+                    @if (!isInquiryMode) {
+                      <div class="idd-empty-actions">
+                        <sympl-secondary-button
+                          type="button"
+                          text="Copy from existing rule"
+                          [attr.disabled]="copied() ? true : null"
+                          data-testid="indicator-definition-copy-from-open"
+                          (click)="copyFromLookup.openDictionarySearch()"
+                        ></sympl-secondary-button>
+                        <sympl-secondary-button
+                          type="button"
+                          text="+ Add new condition"
+                          [attr.disabled]="builder.canAddCondition() ? null : true"
+                          data-testid="indicator-definition-add-first-condition"
+                          (click)="builder.addCondition()"
+                        ></sympl-secondary-button>
+                      </div>
+                    }
+                  </div>
+                </cm-st-condition-builder>
+                @if (conditionsError; as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+                @if (!isInquiryMode && builder.count() > 0) {
+                  <div class="idd-section-footer">
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="Add grouping"
+                      icon="si-plus"
+                      [attr.disabled]="builder.canAddGroup() ? null : true"
+                      data-testid="indicator-definition-add-group-bottom"
+                      (click)="builder.addGroup()"
+                    ></sympl-secondary-button>
+                    <sympl-secondary-button
+                      size="sm"
+                      type="button"
+                      text="Add condition"
+                      icon="si-plus"
+                      [attr.disabled]="builder.canAddCondition() ? null : true"
+                      data-testid="indicator-definition-add-condition-bottom"
+                      (click)="builder.addCondition()"
+                    ></sympl-secondary-button>
+                  </div>
+                }
+              </div>
+            }
 
-        <div class="d-none" aria-hidden="true">
-          <cm-dictionary
-            #copyFromLookup
-            formControlName="CopyFrom"
-            dictionary="SmarTrackRules"
-            [filter]="'SmarTrackDefnFilter'"
-            [filterParameter]="copyFromParam()"
-            [functionCode]="functionCode"
-            [readonly]="isInquiryMode || copied()"
-            fieldLabelText="Copy from existing rule"
-            lookuptitle="Copy from existing rule"
-            data-testid="indicator-definition-copy-from"
-            (changed)="onCopyFromChange($event)"
-          ></cm-dictionary>
+            @if (shows('Numerator')) {
+              <div class="idd-section-header">
+                <span class="idd-section-title">Numerator / Denominator</span>
+                <div class="idd-section-actions">
+                  <sympl-secondary-button
+                    size="sm"
+                    type="button"
+                    text="View summary"
+                    icon="si-align-left"
+                    [class.idd-tool--active]="summaryOpen()"
+                    [attr.disabled]="settingsOpen() ? true : null"
+                    data-testid="indicator-definition-view-summary"
+                    (click)="toggleSummary()"
+                  ></sympl-secondary-button>
+                </div>
+              </div>
+              <div class="idd-section">
+                <div class="idd-rate">
+                  <ng-container
+                    [ngTemplateOutlet]="rateCard"
+                    [ngTemplateOutletContext]="{ rows: numeratorRows, label: 'Numerator', key: 'numerator', required: true }"
+                  ></ng-container>
+                  <div class="idd-rate-divider" aria-hidden="true">
+                    <span class="idd-rate-divider-symbol">÷</span>
+                    <span class="idd-rate-divider-label">divided by</span>
+                  </div>
+                  <ng-container
+                    [ngTemplateOutlet]="rateCard"
+                    [ngTemplateOutletContext]="{ rows: denominatorRows, label: 'Denominator', key: 'denominator', required: false }"
+                  ></ng-container>
+                </div>
+              </div>
+
+              <div class="idd-section-header">
+                <span class="idd-section-title">Benchmark</span>
+              </div>
+              <div class="idd-section">
+                <div class="idd-sentence">
+                  <label for="indicatorTarget">Compare to benchmark of</label>
+                  <cm-text
+                    formControlName="TargetValue"
+                    id="indicatorTarget"
+                    type="number"
+                    class="idd-sentence-input"
+                    [maxlength]="10"
+                    [readonly]="isInquiryMode"
+                    data-testid="indicator-definition-target"
+                  ></cm-text>
+                  <label for="indicatorPer">per</label>
+                  <cm-text
+                    formControlName="Factor"
+                    id="indicatorPer"
+                    type="number"
+                    class="idd-sentence-input"
+                    [maxlength]="5"
+                    [readonly]="isInquiryMode"
+                    data-testid="indicator-definition-per"
+                  ></cm-text>
+                  <span>cases.</span>
+                  <span class="idd-sentence-dot" aria-hidden="true">·</span>
+                  <label for="indicatorDecimals">Decimal places</label>
+                  <cm-text
+                    formControlName="DecimalPlc"
+                    id="indicatorDecimals"
+                    type="number"
+                    class="idd-sentence-input idd-sentence-input--narrow"
+                    [maxlength]="1"
+                    [readonly]="isInquiryMode"
+                    data-testid="indicator-definition-decimals"
+                  ></cm-text>
+                </div>
+                @if (bodyError('TargetValue', 'Benchmark'); as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+                @if (bodyError('Factor', 'Per'); as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+                @if (bodyError('DecimalPlc', 'Decimal places'); as err) {
+                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                }
+              </div>
+            }
+
+            @if (ruleType() === RuleType.ManualIndicator) {
+              <div class="idd-section-header">
+                <span class="idd-section-title">Display symbol</span>
+              </div>
+              <div class="idd-section">
+                <ng-container [ngTemplateOutlet]="displaySymbol"></ng-container>
+              </div>
+            }
+          </div>
+
+          <div class="d-none" aria-hidden="true">
+            <cm-dictionary
+              #copyFromLookup
+              formControlName="CopyFrom"
+              dictionary="SmarTrackRules"
+              [filter]="'SmarTrackDefnFilter'"
+              [filterParameter]="copyFromParam()"
+              [functionCode]="functionCode"
+              [readonly]="isInquiryMode || copied()"
+              fieldLabelText="Copy from existing rule"
+              lookuptitle="Copy from existing rule"
+              data-testid="indicator-definition-copy-from"
+              (changed)="onCopyFromChange($event)"
+            ></cm-dictionary>
+          </div>
         </div>
-      </div>
+      }
     </div>
   </div>
 </div>
@@ -511,65 +511,97 @@
     </div>
     <div class="idd-rate-card-body">
       @for (row of rows.controls; track row; let i = $index) {
-        <div class="idd-rate-row" [formGroup]="$any(row)">
-          <div class="idd-op" role="group" [attr.aria-label]="label + ' operator'">
-            @for (op of ['+', '-']; track op) {
-              <button
-                type="button"
-                class="idd-op-option"
-                [class.idd-op-option--selected]="row.get('op')?.value === op"
-                [disabled]="isInquiryMode || i === 0"
-                [attr.data-testid]="'indicator-definition-' + key + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
-                (click)="setGridOp(row, op)"
-              >
-                {{ op === '+' ? '+' : '−' }}
-              </button>
-            }
-          </div>
-          <div class="idd-rate-term">
-            <div class="form-icon-wrapper">
-              <cm-dictionary
-                formControlName="term"
-                dictionary="SmarTrackRules"
-                [filter]="'IndicatorCountSumDaysManual'"
-                [functionCode]="functionCode"
-                [readonly]="isInquiryMode"
-                [fieldLabelText]="label"
-                [lookuptitle]="label"
-                [attr.data-testid]="'indicator-definition-' + key + '-' + i"
-              ></cm-dictionary>
+        <div class="idd-rate-row row align-items-center g-2" [formGroup]="$any(row)">
+          <div class="col-auto">
+            <div class="idd-op" role="group" [attr.aria-label]="label + ' operator'">
+              @for (op of ['+', '-']; track op) {
+                <button
+                  type="button"
+                  class="idd-op-option"
+                  [class.idd-op-option--selected]="row.get('op')?.value === op"
+                  [disabled]="isInquiryMode || i === 0"
+                  [attr.data-testid]="'indicator-definition-' + key + '-op-' + i + '-' + (op === '+' ? 'plus' : 'minus')"
+                  (click)="setGridOp(row, op)"
+                >
+                  {{ op === '+' ? '+' : '−' }}
+                </button>
+              }
             </div>
-            @if (gridRowError(row, 'term', label); as err) {
-              <div class="d-block hasTexError text-invalid">{{ err }}</div>
-            }
+          </div>
+          <div class="col">
+            <div class="idd-rate-term-field">
+              @if (isInquiryMode) {
+                <span class="idd-rate-term-name">{{ row.get('term')?.value?.Name || '--' }}</span>
+              } @else {
+                <cm-dictionary
+                  formControlName="term"
+                  dictionary="SmarTrackRules"
+                  [filter]="'IndicatorCountSumDaysManual'"
+                  [functionCode]="functionCode"
+                  [readonly]="isInquiryMode"
+                  [fieldLabelText]="label"
+                  [lookuptitle]="label"
+                  [dictionaryFilter]="selfIgnoreList"
+                  [attr.data-testid]="'indicator-definition-' + key + '-' + i"
+                ></cm-dictionary>
+              }
+              @if (gridRowError(row, 'term', label); as err) {
+                <div class="d-block hasTexError text-invalid mt-1">{{ err }}</div>
+              }
+            </div>
+          </div>
+          <div class="col-auto">
+            <sympl-tertiary-button
+              type="button"
+              icon="si-info"
+              class="idd-rate-info-btn"
+              [attr.aria-label]="'View ' + label.toLowerCase() + ' details'"
+              [attr.disabled]="termHasValue(row.get('term')?.value) ? null : true"
+              [attr.data-testid]="'indicator-definition-' + key + '-info-' + i"
+              (click)="openRateIndicatorDetails(row.get('term')?.value)"
+            ></sympl-tertiary-button>
           </div>
           <!-- Only the Numerator keeps its first row: an empty Denominator is valid for a Rate (legacy
                FormDataSave requires only a numerator), so every Denominator row can be removed. -->
           @if (!isInquiryMode && (i > 0 || !required)) {
-            <sympl-icon-button
-              icon="si-x"
-              size="sm"
-              type="button"
-              [attr.aria-label]="'Remove ' + label.toLowerCase() + ' row'"
-              [attr.data-testid]="'indicator-definition-' + key + '-remove-' + i"
-              (click)="removeGridRow(rows, i)"
-            ></sympl-icon-button>
+            <div class="col-auto">
+              <sympl-tertiary-button
+                type="button"
+                icon="si-x"
+                [attr.aria-label]="'Remove ' + label.toLowerCase() + ' row'"
+                [attr.data-testid]="'indicator-definition-' + key + '-remove-' + i"
+                (click)="removeGridRow(rows, i)"
+              ></sympl-tertiary-button>
+            </div>
           }
         </div>
       }
       @if (!isInquiryMode) {
         <div class="idd-rate-card-footer">
-          <sympl-tertiary-button
-            size="sm"
-            type="button"
-            text="+ Add indicator"
-            [attr.disabled]="canAddGridRow(rows) ? null : true"
-            [attr.data-testid]="'indicator-definition-' + key + '-add'"
-            (click)="addGridRow(rows)"
-          ></sympl-tertiary-button>
+          @if (rows.length === 0) {
+            <sympl-secondary-button
+              size="sm"
+              type="button"
+              text="Add indicator"
+              [attr.data-testid]="'indicator-definition-' + key + '-add'"
+              (click)="openIndicatorSearch(rows, label)"
+            ></sympl-secondary-button>
+          } @else {
+            <sympl-tertiary-button
+              size="sm"
+              type="button"
+              icon="si-plus"
+              text="Add indicator"
+              [attr.data-testid]="'indicator-definition-' + key + '-add'"
+              (click)="openIndicatorSearch(rows, label)"
+            ></sympl-tertiary-button>
+          }
         </div>
       }
     </div>
+    @if (key === 'numerator' && numeratorError; as err) {
+      <div class="d-block hasTexError text-invalid mt-2 px-3 pb-3" data-testid="indicator-definition-numerator-error">{{ err }}</div>
+    }
   </div>
 </ng-template>
 

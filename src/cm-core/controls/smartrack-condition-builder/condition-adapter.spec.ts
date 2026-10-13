@@ -96,17 +96,21 @@ describe('condition-adapter', () => {
       ]);
     });
 
-    it('takes no values for Is Not Entered or a date field', () => {
+    it('takes no values for Is Not Entered, but shows a date field its values', () => {
       const summary = summarizeTree(
         fromFlat([
           row(SmarTrackVariableType.FreeText, { ...variable(1, 'Unit'), CheckIfDataMissing: true }),
-          row(SmarTrackVariableType.Date, { ...variable(2, 'Admit date') }),
+          row(SmarTrackVariableType.Date, {
+            ...variable(2, 'Admit date'),
+            UnlessCondition: true,
+            ConditionValues: [{ Value: { OID: 0, Name: '01/02/2026' } }],
+          }),
         ])
       );
 
-      expect(summary.items.map((i: any) => [i.condition.verb, i.condition.expectsValues])).toEqual([
-        ['is not entered', false],
-        ['has a value', false],
+      expect(summary.items.map((i: any) => [i.condition.verb, i.condition.values, i.condition.expectsValues])).toEqual([
+        ['is not entered', [], false],
+        ['does not have a value of', ['01/02/2026'], true],
       ]);
     });
 

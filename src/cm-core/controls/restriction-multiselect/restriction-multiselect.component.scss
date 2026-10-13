@@ -1,0 +1,92 @@
+@use 'src/cm-app/commonmixins.scss' as *;
+
+.restriction-multiselect {
+  .field-label {
+    color: var(--alloy-alias-color-text-strong, #2d4460);
+    font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+    font-size: var(--alloy-alias-type-bodysm-size, 12px);
+    font-weight: 700;
+    line-height: var(--alloy-alias-type-bodysm-height, 16px);
+    display: block;
+    margin-bottom: 4px;
+    padding-top: 0;
+
+    &.required {
+      padding-left: 10px;
+    }
+  }
+
+  // Browse input - override readonly styling
+  .form-icon-field {
+    cursor: pointer !important;
+    background-color: #fff !important;
+
+    &:read-only {
+      background-color: #fff !important;
+      opacity: 1 !important;
+    }
+
+    &:disabled {
+      cursor: not-allowed !important;
+      background-color: #e9ecef !important;
+    }
+  }
+
+  .count-text {
+    color: var(--alloy-alias-color-text-midtone, #464749);
+    font-family: var(--alloy-alias-type-bodysm-font, Lato, sans-serif);
+    font-size: var(--alloy-alias-type-bodysm-size, 12px);
+    font-weight: 400;
+    line-height: var(--alloy-alias-type-bodysm-height, 16px);
+    text-align: right;
+    margin-top: 0.25rem;
+    padding-right: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .restrictions-list {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: calc(100dvh - 590px);
+    overflow-y: auto;
+  }
+
+  .restriction-card {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    @include border(--alloy-alias-color-border-subtle);
+    border-radius: 0.375rem;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    gap: 0.5rem;
+
+    .restriction-name {
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+      font-feature-settings: 'liga' off;
+      font-family: var(--alloy-alias-type-bodymd-font, Lato, sans-serif);
+      font-size: var(--alloy-alias-type-bodymd-size, 14px);
+      font-weight: var(--alloy-alias-type-bodymd-weight, 400);
+      line-height: var(--alloy-alias-type-bodymd-height, 20px);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .remove-icon {
+      color: var(--alloy-alias-color-text-midtone, #6c757d);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: color 0.15s ease;
+      flex-shrink: 0;
+
+      &:hover {
+        color: var(--alloy-alias-color-text-danger, #dc3545);
+      }
+    }
+  }
+}

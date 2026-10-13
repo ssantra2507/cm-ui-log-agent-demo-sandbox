@@ -27,7 +27,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { EMPTY, Observable, of } from 'rxjs';
+import { EMPTY, Observable, of, timer } from 'rxjs';
 import { catchError, map, switchMap, take } from 'rxjs/operators';
 
 import {
@@ -49,7 +49,9 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { fromFlat, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
 import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
@@ -90,7 +92,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
-import { IndicatorRestrictionsModalComponent } from '../indicator-restrictions-modal/indicator-restrictions-modal.component';
+import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
 const REGISTRANT_TABLE_OID = 103;
@@ -99,6 +101,7 @@ const ENCOUNTER_TABLE_OID = 116;
 /** Legacy messages, verbatim (D-8). */
 const MSG = {
   nameDuplicate: 'A term already exists with this name.\n\nProceed?',
+  nameDuplicateHint: 'A term already exists with this name.',
   codeDuplicate: (holder: string) => `This code is already assigned to ${holder}.`,
   codeReserved: 'Codes of form "...:nnn..." are reserved for system rules. Use another pattern for your code.',
   titleDuplicate: 'This indicator title already exists. Duplicate indicator titles are not allowed.',
@@ -112,6 +115,8 @@ const MSG = {
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
+  /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
+  deleteConfirm: 'Delete this indicator and all of its summary data?',
 };
 
 const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
@@ -308,12 +313,20 @@ export class IndicatorDefinitionEditorComponent
   private detailsOpen = false;
 
   private oid = 0;
-  private isNewRecord = true;
+
+  /** DictTerm array containing only the current indicator — used to exclude it from numerator/denominator lookups. */
+  protected get selfIgnoreList(): { OID: number; Name: string; Code: string }[] {
+    if (!this.oid) return [];
+    return [{ OID: this.oid, Name: this.header('Name')?.value || '', Code: '' }];
+  }
+  protected isNewRecord = true;
   private nonce = 0;
   private pendingAutoCode = '';
   private baseRecord: SmarTrackRules = {};
   /** Last header values a check accepted (legacy `msDescText` & co.) — a revert target and a re-check guard. */
   private lastName = '';
+  /** The name an inline "already exists" note was raised for on blur; the note drops as soon as the name changes. */
+  private duplicateName = '';
   private lastCode = '';
   private lastTitle = '';
   private codeServerError = '';
@@ -385,7 +398,18 @@ export class IndicatorDefinitionEditorComponent
     const cv = this.customValidators;
     return this.fb.group({
       Header: this.fb.group({
-        Name: ['', [Validators.required, Validators.maxLength(65), cv.noInvalidCacheCharacters()]],
+        Name: [
+          '',
+          [
+            Validators.required,
+            Validators.maxLength(65),
+            cv.noInvalidCacheCharacters(),
+            (control) =>
+              this.duplicateName && `${control.value ?? ''}`.trim() === this.duplicateName
+                ? { customPattern: MSG.nameDuplicateHint }
+                : null,
+          ],
+        ],
         Code: [
           '',
           [
@@ -411,7 +435,7 @@ export class IndicatorDefinitionEditorComponent
         TargetTable: [null, [termRequired]],
         SumVariable: [null, [termRequired]],
         DaysAtRiskVariable: [null, [termRequired]],
-        Numerator: this.fb.array([]),
+        Numerator: this.fb.array([], [this.numeratorValidator()]),
         Denominator: this.fb.array([]),
         TargetValue: ['', [Validators.maxLength(10), cv.noInvalidCacheCharacters()]],
         Factor: ['100', [Validators.required, Validators.maxLength(5), this.positiveNumber()]],
@@ -423,6 +447,7 @@ export class IndicatorDefinitionEditorComponent
         DefaultFunction: [null],
         DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
         DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
+        Notes: ['', [Validators.maxLength(1000)]],
         Active: [true],
       }),
     });
@@ -489,6 +514,15 @@ export class IndicatorDefinitionEditorComponent
     };
   }
 
+  /** Rate numerator must have at least one valid indicator. */
+  private numeratorValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const array = control as UntypedFormArray;
+      const hasValidTerm = array.controls.some((row) => hasTerm(row.get('term')?.value));
+      return hasValidTerm ? null : { customPattern: MSG.noNumerator };
+    };
+  }
+
   /** D-19 (≥ 1 condition) plus the builder's own row validity. */
   private conditionsValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -548,6 +582,10 @@ export class IndicatorDefinitionEditorComponent
       if (this.settingsOpen() || this.summaryOpen()) {
         this.showSidebar();
       }
+      // The pill was switched away from before the code allocation came back: ask again.
+      if (this.isNewRecord && !`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
+        this.allocateAutoCode();
+      }
       return;
     }
 
@@ -567,6 +605,24 @@ export class IndicatorDefinitionEditorComponent
     }
 
     this.allocateAutoCode();
+    // An untouched new indicator is not dirty, so Cancel / the pill X leave without the Unsaved Changes prompt.
+    this.resetPristine();
+  }
+
+  /**
+   * The cm-text controls report their programmatic writes (initial blank, auto code) as user edits, and do so
+   * after the view renders — so the reset is deferred a tick. It only applies while nothing has been typed.
+   */
+  private resetPristine(): void {
+    this.subSink.sink = timer(0).subscribe(() => {
+      const typed = ['Name', 'Title'].some((name) => `${this.header(name)?.value ?? ''}`.trim() !== '');
+      if (typed || this.headerConfirmed() || !this.theForm) {
+        return;
+      }
+      this.theForm.markAsPristine();
+      this.theForm.markAsUntouched();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+    });
   }
 
   /** Returns true when the pill was restored from session storage. */
@@ -646,9 +702,9 @@ export class IndicatorDefinitionEditorComponent
         }
         this.pendingAutoCode = value;
         this.header('Code')?.setValue(value);
-        this.header('Code')?.markAsPristine();
         this.lastCode = '';
         this.cd?.detectChanges();
+        this.resetPristine();
       });
   }
 
@@ -671,7 +727,7 @@ export class IndicatorDefinitionEditorComponent
   // ---------------------------------------------------------------------------
 
   protected onNameBlur(): void {
-    this.subSink.sink = this.checkName().subscribe(() => this.afterHeaderCheck());
+    this.subSink.sink = this.checkName(false).subscribe(() => this.afterHeaderCheck());
   }
 
   protected onCodeBlur(): void {
@@ -715,13 +771,19 @@ export class IndicatorDefinitionEditorComponent
     this.cd?.detectChanges();
   }
 
-  /** Name: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`). */
-  private checkName(): Observable<boolean> {
+  /**
+   * Name: soft duplicate — Yes/No, No reverts (legacy `dicDesc_Validating`). The popup is only raised when
+   * `prompt` is true (Confirm / Save); on blur a duplicate is just flagged inline.
+   */
+  private checkName(prompt = true): Observable<boolean> {
     const control = this.header('Name');
     const name = `${control?.value ?? ''}`.trim();
     if (name !== `${control?.value ?? ''}`) {
       control.setValue(name);
     }
+    // Drop the previous duplicate flag first so it can't mask the other validators or block the Confirm prompt.
+    this.duplicateName = '';
+    control.updateValueAndValidity();
     if (!name || control.invalid) {
       return of(false);
     }
@@ -730,8 +792,23 @@ export class IndicatorDefinitionEditorComponent
     }
     return this.indicatorService.indicatorDefnNameCheck(name, this.oid).pipe(
       catchError(() => of('')),
-      switchMap((duplicate) => (`${duplicate ?? ''}` ? this.askYesNo(MSG.nameDuplicate) : of(true))),
+      switchMap((duplicate) => {
+        if (!`${duplicate ?? ''}`) {
+          return of(true);
+        }
+        if (!prompt) {
+          // blur: show it as a regular field error; the popup waits for Confirm
+          this.duplicateName = name;
+          control.updateValueAndValidity();
+          control.markAsTouched();
+          return of(null);
+        }
+        return this.askYesNo(MSG.nameDuplicate);
+      }),
       map((accepted) => {
+        if (accepted === null) {
+          return false;
+        }
         if (accepted) {
           this.lastName = name;
           if (!`${this.header('Code')?.value ?? ''}`.trim() && !this.pendingAutoCode) {
@@ -847,14 +924,10 @@ export class IndicatorDefinitionEditorComponent
         control.disable({ emitEvent: false });
       }
     }
-    if (this.ruleType() === SmarTrackRuleType.Rate && this.numeratorRows.length === 0) {
-      this.numeratorRows.push(this.newGridRow());
-    }
     this.conditionsControlSync();
   }
 
-  protected onMonitorChange(event: Event): void {
-    const value = ((event as CustomEvent<string>)?.detail as SmarTrackMonitorType) ?? null;
+  protected onMonitorChange(value: SmarTrackMonitorType | null): void {
     if (!value || value === this.monitor()) {
       return;
     }
@@ -1066,11 +1139,63 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     array.push(this.newGridRow());
+    array.updateValueAndValidity();
     this.theForm.markAsDirty();
+  }
+
+  /** Opens the multi-select indicator search modal matching the prototype "Add indicators" popup. */
+  protected openIndicatorSearch(array: UntypedFormArray, label: string): void {
+    if (this.isInquiryMode) return;
+
+    const existingIndicators = array.controls
+      .map((row) => {
+        const term = row.get('term')?.value;
+        return term?.OID ? { OID: term.OID, Name: term.Name || '', Code: term.Code || '' } : null;
+      })
+      .filter((item): item is { OID: number; Name: string; Code: string } => item !== null && item.OID != null);
+
+    const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
+      {
+        dictionary: DictionaryEnum.SmarTrackRules as Dictionary,
+        lookuptitle: label,
+        fieldLabelText: `Add indicators — ${label}`,
+        selectionMode: 'multiple' as 'single' | 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        dictSearchBy: 'Description',
+        ignoreList: [...existingIndicators, ...this.selfIgnoreList],
+        filter: 'IndicatorCountSumDaysManual' as DictFilter,
+        functionCode: this.functionCode as MidasFunctions,
+      },
+      'dictionary-lookup-modal',
+      false,
+    );
+
+    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+
+    ref.onHide?.pipe(take(1)).subscribe(() => {
+      if (ref.content && !ref.content.isClosedByXButton) {
+        const selected = ref.content?.selectedData ?? [];
+        if (selected.length) {
+          const existingOids = array.controls
+            .map((row) => (row.get('term')?.value as DictTerm | null)?.OID)
+            .filter((oid): oid is number => oid != null);
+
+          for (const term of selected) {
+            if (!existingOids.includes(term.OID)) {
+              array.push(this.newGridRow('+', term));
+            }
+          }
+
+          array.updateValueAndValidity();
+          this.theForm.markAsDirty();
+        }
+      }
+    });
   }
 
   protected removeGridRow(array: UntypedFormArray, index: number): void {
     array.removeAt(index);
+    array.updateValueAndValidity();
     this.theForm.markAsDirty();
   }
 
@@ -1095,6 +1220,34 @@ export class IndicatorDefinitionEditorComponent
       : '';
   }
 
+  protected termHasValue(term: DictTerm | null | undefined): boolean {
+    return hasTerm(term);
+  }
+
+  protected openRateIndicatorDetails(term: DictTerm | null | undefined): void {
+    if (!hasTerm(term)) {
+      return;
+    }
+    const name = term.Name ?? '';
+    const code = term.Code ?? '';
+    this.indicatorService.indicatorDefnCopy(term.OID).pipe(
+      take(1),
+      catchError(() => of(null)),
+    ).subscribe((data) => {
+      const modalOptions = Utilities.getModalOptions<IndicatorRateInfoModalComponent>(
+        {
+          indicatorName: name,
+          indicatorCode: code,
+          indicatorData: data ?? null,
+          functionCode: this.functionCode,
+        },
+        'modal-dialog-centered rate-info-dialog',
+        false
+      );
+      this.modalService.show(IndicatorRateInfoModalComponent, modalOptions);
+    });
+  }
+
   protected bodyError(name: string, label: string): string {
     const control = this.body(name);
     if (!control || control.valid || control.disabled) {
@@ -1103,6 +1256,18 @@ export class IndicatorDefinitionEditorComponent
     return control.touched || this.submittedInvalid
       ? `${Utilities.validationError(control, label, true) || ''}`
       : '';
+  }
+
+  protected get numeratorError(): string {
+    const control = this.numeratorRows;
+    if (!control || control.valid || control.disabled) {
+      return '';
+    }
+    // Show error after form submission attempt
+    if (this.submittedInvalid && control.hasError('customPattern')) {
+      return control.getError('customPattern') as string;
+    }
+    return '';
   }
 
   // ---------------------------------------------------------------------------
@@ -1137,34 +1302,13 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
-  // Restrictions modal
+  // Restrictions multi-select handler
   // ---------------------------------------------------------------------------
 
-  protected openRestrictions(): void {
-    if (!this.canEditRestrictions) {
-      return;
-    }
-    const modalRef = this.modalService.show(
-      IndicatorRestrictionsModalComponent,
-      Utilities.getModalOptions<IndicatorRestrictionsModalComponent>(
-        {
-          indicatorName: `${this.header('Name')?.value ?? ''}`,
-          restrictions: this.restrictions(),
-          functionCode: this.functionCode,
-          readOnly: this.isInquiryMode,
-        },
-        'modal-dialog-centered'
-      )
-    );
-    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
-      const value = modalRef.content?.value;
-      if (value) {
-        this.restrictions.set(value);
-        this.theForm.markAsDirty();
-        this.refreshSidebar();
-        this.cd?.detectChanges();
-      }
-    });
+  protected onRestrictionsChanged(restrictions: SmarTrackRulesIndicatorRestrictions[]): void {
+    this.restrictions.set(restrictions);
+    this.theForm.markAsDirty();
+    this.cd?.detectChanges();
   }
 
   // ---------------------------------------------------------------------------
@@ -1417,6 +1561,16 @@ export class IndicatorDefinitionEditorComponent
       case 'navigate':
         this.conditionBuilder()?.reveal(action.index);
         break;
+      case 'restrictionsChanged':
+        this.onRestrictionsChanged(action.value as SmarTrackRulesIndicatorRestrictions[]);
+        break;
+    }
+  }
+
+  /** Opens the Settings panel to show restrictions. */
+  protected openRestrictions(): void {
+    if (!this.settingsOpen()) {
+      this.openSettings();
     }
   }
 
@@ -1466,6 +1620,7 @@ export class IndicatorDefinitionEditorComponent
       displayWhereOptions: this.displayWhereOptions,
       displayWhere: this.displayWhere(),
       restrictions: this.restrictions().map((r) => `${r?.IndicatorRestrictions?.Name ?? ''}`),
+      restrictionsData: this.restrictions(),
       canEditRestrictions: this.canEditRestrictions,
     };
     return { view: 'settings', title: 'Settings', settings };
@@ -1475,7 +1630,11 @@ export class IndicatorDefinitionEditorComponent
     if (this.ruleType() !== SmarTrackRuleType.Rate) {
       return { view: 'rule', title: 'Rule summary', fieldPrefix: this.monitorLevelLabel(), summary: this.ruleSummary() };
     }
-    const benchmark = `${this.body('TargetValue')?.value || '—'} per ${this.body('Factor')?.value || '—'} cases`;
+    const targetValue = this.body('TargetValue')?.value || '—';
+    const factor = this.body('Factor')?.value || '—';
+    const decimalPlc = this.body('DecimalPlc')?.value || '—';
+    const decimalText = `${decimalPlc} decimal place${String(decimalPlc) === '1' ? '' : 's'}`;
+    const benchmarkLine = `${targetValue} per ${factor} cases · ${decimalText}`;
     return {
       view: 'summary',
       title: 'Rate summary',
@@ -1483,7 +1642,7 @@ export class IndicatorDefinitionEditorComponent
       sections: [
         { heading: 'Numerator', lines: this.rateSummary(this.numeratorRows), emptyText: 'No numerator selected.' },
         { heading: 'Denominator', lines: this.rateSummary(this.denominatorRows), emptyText: 'No denominator selected.' },
-        { heading: 'Benchmark', lines: [benchmark], emptyText: '' },
+        { heading: 'Benchmark', lines: [benchmarkLine], emptyText: '' },
       ],
     };
   }
@@ -1516,7 +1675,7 @@ export class IndicatorDefinitionEditorComponent
       if (!headerOk) {
         this.saveInFlight.set(false);
         this.beforeSave();
-        this.processInvalidSave(this.tabsEnum);
+        this.processInvalidSave(this.tabsEnum, false);
         this.conditionBuilder()?.revealErrors();
         this.focusInvalidField = true;
         if (this.headerConfirmed()) {
@@ -1536,17 +1695,21 @@ export class IndicatorDefinitionEditorComponent
     }
 
     this.beforeSave();
+
+    // Mark numerator array as touched for Rate indicators to show validation errors
+    if (this.ruleType() === SmarTrackRuleType.Rate) {
+      this.numeratorRows.markAsTouched();
+      this.numeratorRows.updateValueAndValidity();
+    }
+
     if (!this.theForm.valid) {
       this.saveInFlight.set(false);
-      this.processInvalidSave(this.tabsEnum);
+      this.submittedInvalid = true;
+      this.processInvalidSave(this.tabsEnum, false);
       builder?.revealErrors();
       this.revealSettingsIfInvalid();
       this.focusInvalidField = true;
-      return;
-    }
-    if (this.ruleType() === SmarTrackRuleType.Rate && !this.numeratorRows.controls.some((r) => hasTerm(r.get('term')?.value))) {
-      this.saveInFlight.set(false);
-      this.showOk('Indicator Definition', MSG.noNumerator, MessageIcon.warning);
+      this.cd?.detectChanges();
       return;
     }
     this.submittedInvalid = false;
@@ -1771,6 +1934,82 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
+  // Delete Ind.
+  // ---------------------------------------------------------------------------
+
+  /** Only a saved indicator can be deleted; a new one shows Delete disabled (legacy `btnDeleteRule.Enabled`). */
+  protected get canDelete(): boolean {
+    return this.oid > 0 && !this.isInquiryMode && !this.saveInFlight();
+  }
+
+  protected onDelete(): void {
+    // A disabled Alloy button can still raise `click`.
+    if (!this.canDelete) {
+      return;
+    }
+    this.deleteIndicator(false);
+  }
+
+  /**
+   * `SmarTrackDefnDelete` handshake (legacy `btnDeleteRule_Click`, `:2483-2516`): CannotBeProcessed stops,
+   * NeedsConfirmation re-posts on Yes. The server decides which types confirm (a Rate does not), and that a
+   * deleted Sum takes the Rates using it along.
+   */
+  private deleteIndicator(confirmed: boolean): void {
+    this.saveInFlight.set(true);
+    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.subSink.sink = this.indicatorService.indicatorDefnDelete(this.oid, confirmed).subscribe({
+      next: (result: SmarTrackRulesSaveResponse) => {
+        this.spinner?.hide();
+        this.saveInFlight.set(false);
+        if (result?.CannotBeProcessed) {
+          if (result.ConfirmationMessage) {
+            this.showOk('Indicator Definition', result.ConfirmationMessage, MessageIcon.warning);
+          }
+          return;
+        }
+        if (result?.NeedsConfirmation) {
+          this.subSink.sink = this.askYesNo(result.ConfirmationMessage || MSG.deleteConfirm).subscribe((yes) => {
+            if (yes) {
+              this.deleteIndicator(true);
+            }
+          });
+          return;
+        }
+        this.afterDelete(`${result?.ConfirmationMessage ?? ''}`);
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.saveInFlight.set(false);
+        this.toastService.genericToast('Indicator could not be deleted', 'Try again.', 'error');
+      },
+    });
+  }
+
+  /** Legacy closes the form once the indicator is gone, after showing any message the server returned. */
+  private afterDelete(message: string): void {
+    // Scenario 100: the DELETE audit row.
+    this.accessLogAdd(AccessLogAction.Delete, this.accessLog, this.functionCode, { ...this.baseRecord, OID: this.oid });
+    const close = (): void => {
+      this.toastService.genericToast('Indicator deleted', '', 'success');
+      this.theForm.markAsPristine();
+      this.cleanupPage(0);
+      void this.router.navigate([`${this.moduleFunction.DefaultRoute}${this.functionCode}`]);
+    };
+    if (!message) {
+      close();
+      return;
+    }
+    this.showUserMessage(
+      'Indicator Definition',
+      message,
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'ok', buttonType: MessageButtonType.primary, action: MessageAction.close }],
+      close
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // Cancel and messages
   // ---------------------------------------------------------------------------
 
@@ -1868,12 +2107,13 @@ export class IndicatorDefinitionEditorComponent
       lastTitle: this.lastTitle,
       codeServerError: this.codeServerError,
       titleServerError: this.titleServerError,
+      copied: this.copied(),
       settingsOpen: this.settingsOpen(),
+      summaryOpen: this.summaryOpen(),
       settingsApplyTried: this.settingsApplyTried(),
-      settingsDraft: this.settingsDraft,
+      settingsDraft: this.settingsOpen() ? this.settingsDraft : null,
       settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.touched),
       settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.dirty),
-      summaryOpen: this.summaryOpen(),
     };
   }
 
@@ -1923,6 +2163,13 @@ export class IndicatorDefinitionEditorComponent
       );
       this.headerConfirmed.set(stored.headerConfirmed === true);
       this.headerSubmitted = this.headerConfirmed();
+      this.copied.set(stored.copied === true);
+      // Settings needs a confirmed header (openSettings); the ngOnInit restore branch shows the sidebar.
+      const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
+      this.settingsOpen.set(settingsOpen);
+      this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);
+      this.settingsApplyTried.set(settingsOpen && stored.settingsApplyTried === true);
+      this.settingsDraft = settingsOpen ? (stored.settingsDraft ?? null) : null;
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
       this.commitHeader();
@@ -1930,14 +2177,6 @@ export class IndicatorDefinitionEditorComponent
       (stored.settingsDirty ?? []).forEach((name) => this.body(name)?.markAsDirty());
     } finally {
       this.patching = false;
-    }
-
-    if (this.headerConfirmed() && stored.settingsOpen) {
-      this.settingsDraft = stored.settingsDraft ?? null;
-      this.settingsApplyTried.set(stored.settingsApplyTried === true);
-      this.settingsOpen.set(true);
-    } else if (stored.summaryOpen) {
-      this.summaryOpen.set(true);
     }
   }
 }
