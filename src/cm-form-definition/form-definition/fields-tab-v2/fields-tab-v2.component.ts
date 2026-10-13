@@ -444,6 +444,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       showDragIcons: false,
       handle: '.fields-tab-v2__drag-handle',
       dropFeedbackMode: 'push',
+      // Custom drag image. Without this DevExtreme deep-clones the whole row for the floating preview,
+      // and the cloned Alloy web components (`cm-staticdropdown`, `sympl-quick-menu`) re-hydrate inside
+      // the clone, doubling every dropdown and the ellipsis menu. Same fix as the Rules tab.
+      dragTemplate: this.dragTemplate,
       onDragStart: this.onDragStart,
       onReorder: this.onReorder,
     };
@@ -1815,6 +1819,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       event.rowElement?.classList?.add('invalid-row');
     }
   }
+
+  /**
+   * The floating drag image: a name chip instead of DevExtreme's full row clone, so no live cell control
+   * (dropdown, quick menu) is duplicated mid-drag. Mirrors `RulesTabComponent.dragTemplate`.
+   */
+  public dragTemplate = (dragInfo: { itemData?: FormGroup }): HTMLElement => {
+    const name = (dragInfo?.itemData?.get?.('Criteria')?.value as string)?.trim() || 'Field';
+    const preview = document.createElement('div');
+    preview.className = 'fields-tab-v2__drag-preview';
+    const grip = document.createElement('i');
+    grip.className = 'si-grip-vertical si-sm';
+    grip.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = name;
+    preview.appendChild(grip);
+    preview.appendChild(label);
+    return preview;
+  };
 
   /**
    * A system field must not be draggable even though the grid allows reordering generally, and neither
