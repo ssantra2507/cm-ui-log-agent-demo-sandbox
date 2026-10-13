@@ -109,6 +109,9 @@ export class RecordSelectionPanelComponent {
   readonly renameDraft = signal('');
   readonly renameError = signal('');
 
+  /** An Apply attempt was rejected and is still showing its error — the outer editor's Save must not look past it. */
+  readonly hasPendingEdit = computed(() => !!this.renaming() && !!this.renameError());
+
   /** Drag state (native HTML5 drag, as `formula-builder-modal`). */
   readonly dragging = signal<ReporTrackReportParameter | null>(null);
   readonly dropTarget = signal<DropTarget | null>(null);
@@ -243,7 +246,10 @@ export class RecordSelectionPanelComponent {
 
   onRenameDraft(event: Event): void {
     const detail = (event as CustomEvent<string>).detail;
-    this.renameDraft.set(typeof detail === 'string' ? detail : '');
+    const value = typeof detail === 'string' ? detail : '';
+    this.renameDraft.set(value);
+    const error = groupNameError(value);
+    this.renameError.set(error);
   }
 
   commitRename(): void {

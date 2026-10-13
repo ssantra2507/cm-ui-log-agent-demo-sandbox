@@ -24,6 +24,7 @@ import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrac
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { fieldSqlDataType, SqlDataType, sqlDataTypeFromName } from '../../../../services/canvas-rules';
 import { VALUE_REQUIRED_MESSAGE } from '../../../../services/criteria-tree';
 import { fieldKey, isTraversable, pickDisplayName, sortAttributes } from '../../../../services/field-tree';
@@ -119,6 +120,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   private reportingService = inject(ReportingService);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private toastService = inject(ToastNotificationService);
 
   readonly testIds = CriterionModalTestIds;
 
@@ -556,13 +558,13 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
       if (index === 0 && !list.some((v) => v.trim())) {
         return 'Required';
       }
-      return INVALID_CACHE_CHARACTERS.test(item) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+      return item.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
     }
     const text = this[target]();
     if (!text.trim()) {
       return 'Required';
     }
-    return INVALID_CACHE_CHARACTERS.test(text) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+    return text.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
   }
 
   /** Dictionary-term value error, under the chosen-values list. */
@@ -608,6 +610,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     // Value errors show on the field itself; only the rest go to the dialog-level line.
     this.errorMessage.set(this.hasValueError() ? '' : error);
     if (error) {
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
     const original = this.parameter;

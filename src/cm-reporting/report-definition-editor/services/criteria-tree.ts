@@ -263,12 +263,57 @@ export const dropEmptyGroups = (parameters: readonly ReporTrackReportParameter[]
   return list;
 };
 
-/** Group-name rule (`ParameterGrouping.vb:718-752`): non-blank, none of `@ . , !`. Returns the message or `''`. */
+/** Characters a group name or criterion value may not contain, same repo-wide rule as `noInvalidCacheCharacters`. */
+export const GROUP_NAME_INVALID_CHARS = ['^', '~', '\\'];
+
+/**
+ * Group-name rule: non-blank, none of the Cache-reserved characters `~ ^ \` — the same repo-wide rule as
+ * `noInvalidCacheCharacters` (`cm-core/classes/validators.ts`), used e.g. by Concurrent Review Comments. Message
+ * style matches `noInvalidCacheCharactersErrMsg` — "Cannot contain x" / "x or y" / "x, y, or z" — listing only the
+ * invalid characters actually present. Returns the message or `''`.
+ */
 export const groupNameError = (name: string): string => {
   if (!(name ?? '').trim()) {
-    return 'Invalid description.\nThe label cannot be blank';
+    return 'The label cannot be blank';
   }
-  return /[@.,!]/.test(name) ? 'Invalid description.\nThe invalid characters are: @ . , !' : '';
+  const found = GROUP_NAME_INVALID_CHARS.filter((char) => name.includes(char));
+  if (!found.length) {
+    return '';
+  }
+  const message =
+    found.length === 1
+      ? found[0]
+      : `${found.slice(0, -1).join(', ')}${found.length > 2 ? ',' : ''} or ${found[found.length - 1]}`;
+  return `Cannot contain ${message}`;
+};
+
+/**
+ * Save-gate sweep of the whole record-selection tree for the Cache-reserved characters `~ ^ \` — group names
+ * (`groupNameError`) and criterion values (`PredicateValues`), since each is edited and validated in its own
+ * dialog, but a tree built or edited before that validation existed can still carry one through to Save.
+ * Returns `''` when the tree is clean, else the same "Cannot contain …" message a dialog would have shown.
+ */
+export const recordSelectionCacheError = (parameters: readonly ReporTrackReportParameter[]): string => {
+  for (const parameter of parameters ?? []) {
+    if (isGroup(parameter)) {
+      const error = groupNameError(parameter.DisplayName ?? '');
+      if (error && error !== 'The label cannot be blank') {
+        return error;
+      }
+    }
+    for (const term of parameter.PredicateValues ?? []) {
+      const text = (parameter.PredicateValuesIsCode ? term?.Code : term?.Name) ?? '';
+      const found = GROUP_NAME_INVALID_CHARS.filter((char) => text.includes(char));
+      if (found.length) {
+        const message =
+          found.length === 1
+            ? found[0]
+            : `${found.slice(0, -1).join(', ')}${found.length > 2 ? ',' : ''} or ${found[found.length - 1]}`;
+        return `Cannot contain ${message}`;
+      }
+    }
+  }
+  return '';
 };
 
 /** A value as shown: `Code` when `PredicateValuesIsCode`, else `Name` (`ReportParameter.vb:435-468`). */
