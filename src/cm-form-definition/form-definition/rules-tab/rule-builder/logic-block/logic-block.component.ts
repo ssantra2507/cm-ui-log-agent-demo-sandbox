@@ -651,6 +651,88 @@ export class LogicBlockComponent implements OnChanges {
     return no ? `${this.authService.getSessionId()}.${no}` : '';
   }
 
+  /** The condition field's SubCriteria terms — the subset of its dictionary picked under the Customize
+   * row's Single/Multi-Select `Selected` option. Empty for the "Current User and Role" system field, which
+   * always searches its live users/roles dictionary. */
+  public get valueSubCriteriaOptions(): RuleOption[] {
+    if (this.isUserRoleField) {
+      return [];
+    }
+    return this.rulesTabService.getSubCriteriaOptions(this.effectiveFieldId, this.conditionFields);
+  }
+
+  /** Legacy's `CondObj.UseSubCriteriaList` (`UserFormDefinition.vb:12355-12373` SELECT MULTIPLE,
+   * :12507-12523 SELECT SINGLE / DROP DOWN SINGLE SELECT): when the field declares SubCriteria, the Value
+   * picker is a LOCAL list of exactly those terms (`dicCondValue.UseLocalDataSource = True` /
+   * `DictDataSource = CondObj.DictDataValueSource`, :14189-14223, :14264-14306), so a condition can only
+   * test a value the field itself offers. With none declared it stays the live lookup on the whole
+   * dictionary ({@link valueDictionary}). Mirrors the Set Value side's `setValueUsesSubCriteriaList`. */
+  public get valueUsesSubCriteriaList(): boolean {
+    return this.valueKind === 'dictlookup' && this.valueSubCriteriaOptions.length > 0;
+  }
+
+  /** The SubCriteria terms wrapped as a synthetic lookup result for `cm-dictionarylocal`. The terms carry
+   * their real dictionary `OID`s, so a pick writes a genuine `DictionaryTerm` through
+   * {@link onDictLookupValueChange}, the same slot the live lookup writes. */
+  public get valueSubCriteriaDict(): DictLookupAndLookupResults {
+    const options = this.valueSubCriteriaOptions;
+    return {
+      Results: {
+        Title: 'FieldValues',
+        ColumnHeaders: ['Name'],
+        NumResults: options.length,
+        Results: options.map((o) => ({ OID: Number(o.key) || 0, Code: '', Name: o.text })),
+      },
+    };
+  }
+
+  /** Memo for {@link valueBeginEndTerms}, so the `[leadingTerms]` / `[trailingTerms]` bindings keep one
+   * reference while the field's terms are unchanged. Keyed on references, not content: the field-domain
+   * rows are the criteria objects themselves (`getConditionFieldDomain` filters, it doesn't copy), and they
+   * are only replaced by `RulesTabService.setCriteria`, so a changed term always arrives as a new array. */
+  private beginEndCache?: {
+    fieldId: number;
+    mode: unknown;
+    begin: unknown;
+    end: unknown;
+    value: { begin: DictTerm[]; end: DictTerm[] };
+  };
+
+  /** The condition field's `Begin With` / `End With` terms when its Customize row uses `Begin/End`
+   * ({@link RulesTabService.getBeginEndTerms}). Empty for the "Current User and Role" system field. */
+  private get valueBeginEndTerms(): { begin: DictTerm[]; end: DictTerm[] } {
+    const fieldId = this.isUserRoleField ? 0 : this.effectiveFieldId;
+    const row = fieldId ? this.conditionFields.find((c) => Number(c?.FieldID) === fieldId) : undefined;
+    const cache = this.beginEndCache;
+    if (
+      cache &&
+      cache.fieldId === fieldId &&
+      cache.mode === row?.DictTermsToUse &&
+      cache.begin === row?.SubCriteriaBeginWith &&
+      cache.end === row?.SubCriteriaEndWith
+    ) {
+      return cache.value;
+    }
+    this.beginEndCache = {
+      fieldId,
+      mode: row?.DictTermsToUse,
+      begin: row?.SubCriteriaBeginWith,
+      end: row?.SubCriteriaEndWith,
+      value: this.rulesTabService.getBeginEndTerms(fieldId, row ? [row] : []),
+    };
+    return this.beginEndCache.value;
+  }
+
+  /** Terms the live Value lookup shows first: the field's `Begin With` terms. */
+  public get valueLeadingTerms(): DictTerm[] {
+    return this.valueBeginEndTerms.begin;
+  }
+
+  /** Terms the live Value lookup shows last: the field's `End With` terms. */
+  public get valueTrailingTerms(): DictTerm[] {
+    return this.valueBeginEndTerms.end;
+  }
+
   /** Which editor the value slot renders — the target's `PositionConditionControls`. `IsValue === false`
    * (legacy `rbField`) forces the field-comparison editor regardless of response type. The "Current User
    * and Role" system field carries no local customization list, so it too resolves to the live dictionary

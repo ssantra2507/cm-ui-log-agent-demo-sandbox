@@ -22,6 +22,7 @@
     (onRowCollapsing)="onRowCollapsing($event)"
     (onRowCollapsed)="onRowCollapsed($event)"
     (onRowPrepared)="onRowPrepared($event)"
+    (onContentReady)="resyncRowLockAfterRender()"
   >
 
     <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
@@ -93,7 +94,12 @@
           [id]="'fieldsV2Name' + cell.rowIndex"
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
           [readonly]="isFieldNameLocked(cell.data)"
-          [cmclass]="cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data) ? 'form-icon-field-invalid' : ''"
+          [cmclass]="
+            cell.data?.get('Criteria')?.errors?.['duplicateName'] ||
+            (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data))
+              ? 'form-icon-field-invalid'
+              : ''
+          "
           (focusin)="onFieldNameFocus(cell.data)"
           (focusout)="onFieldNameChange(cell.data)"
           (keyPressed)="blockInvalidFieldNameKeys($event)"
@@ -104,7 +110,10 @@
         <span
           class="fields-tab-v2__value"
           [class.alloylink]="cell.data?.get('Criteria')?.valid"
-          [class.fields-tab-v2__value--invalid]="cell.data?.get('Criteria')?.invalid"
+          [class.fields-tab-v2__value--invalid]="
+            cell.data?.get('Criteria')?.errors?.['duplicateName'] ||
+            (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data))
+          "
           [attr.data-testid]="'fields-tab-v2-name-' + cell.rowIndex"
           [tooltip]="cell.data?.get('Criteria')?.value"
           container="body"
@@ -120,9 +129,13 @@
            that row taller than every other one, because the error line is exactly what takes a `td` past
            its 3.375rem minimum. `UIControlComponent.runChange` calls `onTouchedFn` on every edit and
            `revealInvalidRows` marks the row touched on a save attempt, so the error still appears the
-           moment it is the user's problem: they cleared the name, or they tried to save without one. -->
+           moment it is the user's problem: they cleared the name, or they tried to save without one.
+           `duplicateName` alone is ungated, on purpose: `refreshDuplicateNames` marks every clashing row
+           touched itself (a guard would always pass), and a clash hydrated from saved data must show on
+           load rather than surface only as a failed save. Same for the two `duplicateName` bindings above. -->
       @if (cell.data?.get('Criteria')?.errors?.['duplicateName']) {
-      <span class="fields-tab-v2__error">{{ duplicateNameMessage(cell.data) }}</span>
+      <!-- Same wording as the Rules tab's duplicate rule name (`Utilities.validationError`). -->
+      <span class="fields-tab-v2__error">Duplicate entry found</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] && isFieldNameTouched(cell.data)) {
       <!-- A disallowed character (` ~ \ | ^) — surface the real reason rather than "Required" (CF-021). -->
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] }}</span>
@@ -187,13 +200,14 @@
          rows — the change has to be applied and then propagated, exactly the vetoable pattern the Rules tab
          uses for Always Apply. `onActiveChange` writes the value and re-runs enablement; its echo guard
          swallows the `[value]` re-sync the row re-render emits. `[disabled]` also honours the control's own
-         disabled state, since a member of a deactivated container has its Active control disabled. -->
+         disabled state, since a member of a deactivated container has its Active control disabled, and is
+         off on every row while any row has an error (`areCheckboxesLocked`). -->
     <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <div class="fields-tab-v2__cell-main">
         <sympl-check-box
           class="fields-tab-v2__checkbox"
           [value]="!!cell.data?.get('Active')?.value"
-          [disabled]="isRowReadOnly(cell.data) || cell.data?.get('Active')?.disabled"
+          [disabled]="isRowReadOnly(cell.data) || areCheckboxesLocked() || cell.data?.get('Active')?.disabled"
           aria-label="Active"
           [attr.data-testid]="'fields-tab-v2-active-' + cell.rowIndex"
           (symplvalue)="onActiveChange(cell.data, $event.detail)"
@@ -201,17 +215,19 @@
       </div>
     </div>
 
-    <!-- Required (legacy Mandatory). No cross-row side effect, so a plain CVA `formControlName` like the
-         Rules tab's Active cell; `(symplvalue)` only flags the row edited. -->
+    <!-- Required (legacy Mandatory). Bound with `[value]` + `(symplvalue)` like Active, not `formControlName`:
+         Alloy's value accessor rewrites the element's `disabled` from the control's state whenever the cell
+         renders, overriding `[disabled]`, so the lock while a row has an error (`areCheckboxesLocked`) never
+         stuck. `onRequiredChange` writes the value; `[disabled]` is the only source of the disabled state. -->
     <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <div class="fields-tab-v2__cell-main">
         <sympl-check-box
           class="fields-tab-v2__checkbox"
-          formControlName="Mandatory"
+          [value]="!!cell.data?.get('Mandatory')?.value"
           [disabled]="isRequiredLocked(cell.data)"
           aria-label="Required"
           [attr.data-testid]="'fields-tab-v2-required-' + cell.rowIndex"
-          (symplvalue)="markRowEdited(cell.data)"
+          (symplvalue)="onRequiredChange(cell.data, $event.detail)"
         ></sympl-check-box>
       </div>
     </div>
@@ -275,12 +291,15 @@
         ></sympl-icon-button>
       </span>
       } @else {
-      <sympl-quick-menu
-        [id]="'fieldsV2RowMenu' + cell.rowIndex"
+      <!-- ngx-bootstrap dropdown, not `sympl-quick-menu`: the Alloy menu runs Floating UI autoUpdate even
+           while closed, and one per row made the grid's initial layout thrash (see RowActionMenuComponent). -->
+      <cm-fd-row-action-menu
+        [menuId]="'fieldsV2RowMenu' + cell.rowIndex"
         [items]="rowMenuItemsFor(cell.data)"
-        (selected)="onRowMenuSelected($event.detail, cell.data)"
-        [attr.data-testid]="'fields-tab-v2-menu-' + cell.rowIndex"
-      ></sympl-quick-menu>
+        ariaLabel="Row actions"
+        [testId]="'fields-tab-v2-menu-' + cell.rowIndex"
+        (selected)="onRowMenuSelected($event, cell.data)"
+      ></cm-fd-row-action-menu>
       }
     </div>
     <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">

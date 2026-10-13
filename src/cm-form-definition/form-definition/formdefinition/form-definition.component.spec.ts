@@ -620,7 +620,7 @@ describe('FormDefinitionComponent', () => {
   });
   it('Should call getDefinitionName - FD', () => {
     component.getDefinitionName('FD');
-    expect(component.formTitle).toEqual('Focus Study Definition');
+    expect(component.formTitle).toEqual('Focus Definition');
   });
 
   it('Sould call togglePanel - expandFeild & isTabDevice = true', () => {
@@ -1225,13 +1225,15 @@ describe('FormDefinitionComponent', () => {
       beforeEach(() => {
         performSave = spyOn(component as any, 'performSave');
         openMessage = spyOn(component, 'openMessage').and.returnValue(of(undefined) as any);
+        // The reminder rides only on a save of an existing definition (`isNewFormSlot` is false).
+        component.formOID = 1;
       });
 
       ['EMPLOYEE HEALTH USER FIELDS', 'Patient Relations User Fields', 'risk management user fields'].forEach(
         (name) => {
           it(`shows the reminder popup and saves only after OK for existing "${name}"`, () => {
             component.theForm.get('name').setValue(name);
-            component.messageRef = { content: { value: 'OK' } } as any;
+            component.messageRef = { content: { value: 'OK' }, hide: () => {} } as any;
             component.saveDefinition();
             expect(openMessage).toHaveBeenCalled();
             expect(openMessage.calls.mostRecent().args[1]).toBe(
@@ -1244,9 +1246,17 @@ describe('FormDefinitionComponent', () => {
 
       it('does not save when the popup is dismissed without OK', () => {
         component.theForm.get('name').setValue('EMPLOYEE HEALTH USER FIELDS');
-        component.messageRef = { content: { value: '' } } as any;
+        component.messageRef = { content: { value: '' }, hide: () => {} } as any;
         component.saveDefinition();
         expect(performSave).not.toHaveBeenCalled();
+      });
+
+      it('saves straight away on the first save of an RDE-linked definition', () => {
+        component.formOID = -2;
+        component.theForm.get('name').setValue('EMPLOYEE HEALTH USER FIELDS');
+        component.saveDefinition();
+        expect(openMessage).not.toHaveBeenCalled();
+        expect(performSave).toHaveBeenCalledTimes(1);
       });
 
       it('saves straight away for any other UF definition', () => {
@@ -1581,6 +1591,118 @@ describe('FormDefinitionComponent', () => {
       component.tabSelect({ detail: { name: 'Rules' } });
 
       expect(stage).not.toHaveBeenCalled();
+    });
+
+    // AB#1767922: the endpoint reads a handful of properties; the full definition was ~861 KB for KPGA.
+    describe('condition-dictionary staging (AB#1767922)', () => {
+      let stage: jasmine.Spy;
+      const fieldRow = (fieldId: number, name: string) =>
+        new FormGroup({
+          FieldID: new FormControl(fieldId),
+          Criteria: new FormControl(name),
+          ResponseValidation: new FormControl({ OID: 7, Name: 'Dictionary', Code: 'D' }),
+          MemberOf: new FormControl({ OID: 0, Name: '' }),
+          DictionaryNumber: new FormControl('None'),
+          MidicDictionary: new FormControl({ OID: 12, Name: 'Colours', Code: 'C' }),
+          Prompt: new FormControl('a long prompt the server never reads'),
+        });
+
+      beforeEach(() => {
+        component.isRDE = false;
+        component.fieldTabService.workId = 55;
+        (component.theForm.get('fieldsTab') as FormArray).push(fieldRow(1, 'COLOUR'));
+        stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(55));
+        spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}) as any);
+      });
+
+      it('should send only the properties BuildConditionDict reads', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        const body = stage.calls.mostRecent().args[0] as FocusCriteriaDefn;
+        expect(body.WorkID).toBe(55);
+        expect('QualifyingCriteria' in body).toBeFalse();
+        expect('Rules' in body).toBeFalse();
+        const row = body.Criteria.find((c) => c.FieldID === 1) as any;
+        expect(row).toEqual({
+          FieldID: 1,
+          Criteria: 'COLOUR',
+          ResponseValidation: { OID: 7, Name: 'Dictionary' },
+          MemberOf: { OID: 0 },
+          DictionaryNumber: 'None',
+          MidicDictionary: { OID: 12 },
+        });
+      });
+
+      it('should not resend an unchanged payload on a later Rules visit', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+        component.tabSelect({ detail: { name: 'Fields' } });
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(1);
+      });
+
+      it('should re-stage once the Fields tab has changed', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+        (component.theForm.get('fieldsTab') as FormArray).push(fieldRow(2, 'SHAPE'));
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(2);
+      });
+
+      it('should re-stage an unchanged payload once the published WorkID was cleared (reload / other pill)', () => {
+        component.tabSelect({ detail: { name: 'Rules' } });
+        component.rulesTabService.setCondDictWorkId(0);
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(2);
+      });
+
+      it('should not send a second request while the same payload is still in flight', () => {
+        stage.and.returnValue(new Observable<number>(() => undefined));
+        component.tabSelect({ detail: { name: 'Rules' } });
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(1);
+      });
+
+      it('should send the same payload again after a failed staging', fakeAsync(() => {
+        stage.and.returnValue(new Observable<number>((s) => s.error('cache busy')));
+        component['stageCondDict']({ WorkID: 55, Criteria: [] } as FocusCriteriaDefn);
+        // Let the one delayed retry fail too, so the staging is given up on.
+        tick(1500);
+        stage.and.returnValue(of(55));
+        component['stageCondDict']({ WorkID: 55, Criteria: [] } as FocusCriteriaDefn);
+        flush();
+
+        expect(stage).toHaveBeenCalledTimes(2);
+        expect(component.rulesTabService.condDictWorkId()).toBe(55);
+      }));
+
+      it('should stage only once for RDE on entering Rules (no FD/RDE race on the same WorkID)', () => {
+        component.isRDE = true;
+        component.functionCode = MidasFunctions.RDEDR;
+
+        component.tabSelect({ detail: { name: 'Rules' } });
+
+        expect(stage).toHaveBeenCalledTimes(1);
+        expect(stage.calls.mostRecent().args[0].Origin).toBe(FocusDefnCriteriaOrigin.RiskManagement);
+      });
+
+      it('should stage when the Fields tab finishes loading on a pill restored onto Rules', () => {
+        component.activeIndex = 'Rules';
+
+        component.onFieldsLoaded();
+
+        expect(stage).toHaveBeenCalledTimes(1);
+      });
+
+      it('should not stage when the Fields tab finishes loading on any other tab', () => {
+        component.activeIndex = 'Fields';
+
+        component.onFieldsLoaded();
+
+        expect(stage).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -2011,7 +2133,7 @@ describe('FormDefinitionComponent', () => {
   // must fall to the default branch rather than resolving as a Focus Definition.
   it('Should call getDefinitionName - FDI falls through to the default branch', () => {
     expect(component.getDefinitionName('FDI')).toBe('');
-    expect(component.formTitle).not.toEqual('Focus Study Definition');
+    expect(component.formTitle).not.toEqual('Focus Definition');
   });
 
   it('Should call getDefinitionName - default returns empty', () => {
@@ -2547,10 +2669,11 @@ describe('FormDefinitionComponent', () => {
 
   // ====== audit rows ==========================================================================
   //
-  // One row per save, each posted as its OWN entry log. Without `postAsNewEntry` (the sixth
-  // argument) `setAccessLogAction` stamps this page's `AccessLogID` onto the row with
-  // `EntryLog=false`, and Cache then rewrites the entry row's associated-log pointer instead of
-  // appending — so a second save overwrote the first and only the last one stayed visible.
+  // One row per save, each posted as its OWN entry log and closed straight away by an exit log that
+  // points at it. Posted against this page's `AccessLogID` with `EntryLog=false` instead, Cache
+  // rewrites the entry row's associated-log pointer rather than appending, so a second save
+  // overwrote the first. Without the exit the report shows the row with a blank Date/Time Out
+  // (`MPR63P1.MAC:114-138`).
   describe('audit rows', () => {
     let accessLogAdd: jasmine.Spy;
     let addAuditLog: jasmine.Spy;
@@ -2561,13 +2684,12 @@ describe('FormDefinitionComponent', () => {
       const accesslogService = TestBed.inject(AccessLogService);
       addAuditLog = spyOn(accesslogService, 'addAuditLog').and.returnValue(of(1) as any);
       addNoActionAuditLog = spyOn(accesslogService, 'addNoActionAuditLog').and.returnValue(of(1) as any);
+      spyOn(component['authenticationService'], 'isUserLoggedIn').and.returnValue(true);
     });
 
-    /** The `postAsNewEntry` flag, read off whichever `accessLogAdd` call is under test. */
-    const postedArgs = (): { action: unknown; theData: unknown; postAsNewEntry: unknown } => {
-      const args = accessLogAdd.calls.mostRecent().args;
-      return { action: args[0], theData: args[3], postAsNewEntry: args[5] };
-    };
+    /** The first and second `addAuditLog` posts: a save's entry row and its exit. */
+    const firstPost = () => addAuditLog.calls.argsFor(0)[0];
+    const secondPost = () => addAuditLog.calls.argsFor(1)[0];
 
     // ── Save & Close (saveDefinition) ────────────────────────────────────────────────────────
     describe('Save & Close', () => {
@@ -2581,15 +2703,22 @@ describe('FormDefinitionComponent', () => {
         component['saveAnCancelStatus'] = false;
       });
 
-      it('posts Modify as its own entry row for an existing definition', () => {
+      it('posts Modify as its own entry row for an existing definition, then closes it', () => {
         component.formOID = 1;
+        addAuditLog.and.returnValues(of(555) as any, of(556) as any);
         spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
 
         component.saveDefinition();
 
-        expect(accessLogAdd).toHaveBeenCalledTimes(1);
-        expect(postedArgs().action).toBe(AccessLogAction.Modify);
-        expect(postedArgs().postAsNewEntry).toBe(true);
+        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(firstPost().Action).toBe(AccessLogAction.Modify);
+        expect(firstPost().EntryLog).toBe(true);
+        expect(firstPost().DataSaved).toBe(true);
+        // Data Saved Yes on the exit too: the report reads Action and Data Saved off the exit row.
+        expect(secondPost().Action).toBe(AccessLogAction.Modify);
+        expect(secondPost().EntryLog).toBe(false);
+        expect(secondPost().DataSaved).toBe(true);
+        expect(secondPost().OID).toBe(555);
       });
 
       it('posts Create as its own entry row for a new definition', () => {
@@ -2599,8 +2728,8 @@ describe('FormDefinitionComponent', () => {
 
         component.saveDefinition();
 
-        expect(postedArgs().action).toBe(AccessLogAction.Create);
-        expect(postedArgs().postAsNewEntry).toBe(true);
+        expect(firstPost().Action).toBe(AccessLogAction.Create);
+        expect(secondPost().Action).toBe(AccessLogAction.Create);
       });
 
       /**
@@ -2608,15 +2737,15 @@ describe('FormDefinitionComponent', () => {
        * from the response handler carrying the real OID and `EntryLog=false`. Cache took that OID as
        * an `^MPLOG` subscript and rewrote piece 15 of an unrelated row.
        */
-      it('posts nothing a second time from the response handler', () => {
+      it('posts nothing beyond the entry/exit pair, and nothing through accessLogAdd', () => {
         component.formOID = -2;
         component.theData.OID = 0;
         spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1234));
 
         component.saveDefinition();
 
-        expect(accessLogAdd).toHaveBeenCalledTimes(1);
-        expect(addAuditLog).not.toHaveBeenCalled();
+        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(accessLogAdd).not.toHaveBeenCalled();
       });
 
       it('posts before the save request, not from its response', () => {
@@ -2625,7 +2754,37 @@ describe('FormDefinitionComponent', () => {
 
         component.saveDefinition();
 
-        expect(accessLogAdd).toHaveBeenCalledBefore(setRdeUserFormData);
+        expect(addAuditLog).toHaveBeenCalledBefore(setRdeUserFormData);
+      });
+
+      it('posts no exit when the entry row comes back without an id', () => {
+        component.formOID = 1;
+        addAuditLog.and.returnValue(of(0) as any);
+        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+
+        component.saveDefinition();
+
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
+      });
+
+      /**
+       * Save & Close can navigate away before the entry row's id comes back. The chain is held by no
+       * `subSink`, so the teardown's `subSink.unsubscribe()` leaves it running and the exit still goes out.
+       */
+      it('still posts the exit when the entry id arrives after the page is torn down', () => {
+        component.formOID = 1;
+        const entryResponse = new Subject<number>();
+        addAuditLog.and.returnValues(entryResponse as any, of(556) as any);
+        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
+
+        component.saveDefinition();
+        component['subSink'].unsubscribe();
+        entryResponse.next(555);
+        entryResponse.complete();
+
+        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(secondPost().EntryLog).toBe(false);
+        expect(secondPost().OID).toBe(555);
       });
     });
 
@@ -2644,14 +2803,16 @@ describe('FormDefinitionComponent', () => {
         spyOn(component as any, 'rewriteURL');
       });
 
-      it('posts Modify as its own entry row once the pill holds a server OID', () => {
+      it('posts Modify as its own entry row once the pill holds a server OID, then closes it', () => {
         component.formOID = 100;
 
         component['saveAndContinueMessage']({ OID: 100 });
 
-        expect(accessLogAdd).toHaveBeenCalledTimes(1);
-        expect(postedArgs().action).toBe(AccessLogAction.Modify);
-        expect(postedArgs().postAsNewEntry).toBe(true);
+        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(firstPost().Action).toBe(AccessLogAction.Modify);
+        expect(firstPost().EntryLog).toBe(true);
+        expect(secondPost().EntryLog).toBe(false);
+        expect(secondPost().OID).toBe(1);
       });
 
       /**
@@ -2663,16 +2824,103 @@ describe('FormDefinitionComponent', () => {
 
         component['saveAndContinueMessage']({ OID: 50 });
 
-        expect(postedArgs().action).toBe(AccessLogAction.Create);
-        expect(postedArgs().postAsNewEntry).toBe(true);
+        expect(firstPost().Action).toBe(AccessLogAction.Create);
       });
 
-      it('does not hand-build a post of its own', () => {
+      it('does not go through accessLogAdd', () => {
         component.formOID = -2;
 
         component['saveAndContinueMessage']({ OID: 50 });
 
+        expect(accessLogAdd).not.toHaveBeenCalled();
+      });
+
+      it('posts nothing once the user is logged out', () => {
+        (component['authenticationService'].isUserLoggedIn as jasmine.Spy).and.returnValue(false);
+        component.formOID = 100;
+
+        component['saveAndContinueMessage']({ OID: 100 });
+
         expect(addAuditLog).not.toHaveBeenCalled();
+      });
+    });
+
+    // ── the page's Access row exit (closeAccessLog) ──────────────────────────────────────────
+    describe('Access row exit', () => {
+      beforeEach(() => {
+        component.AccessLogID = 9001;
+        component.name = 'ALPHA STUDY';
+        component.functionCode = MidasFunctions.FD;
+        component.accessLog = { ...component.accessLog } as any;
+        component['accessExitPosted'] = false;
+      });
+
+      it('closes the Access row on a real close', () => {
+        component.pageCleanup = true;
+
+        component.closeAccessLog();
+
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
+        const log = firstPost();
+        expect(log.Action).toBe(AccessLogAction.Access);
+        expect(log.EntryLog).toBe(false);
+        expect(log.DataSaved).toBe(false);
+        expect(log.OID).toBe(9001);
+        expect(log.FocusName).toBe('ALPHA STUDY');
+        expect(log.FunctionCode).toBe(MidasFunctions.FD);
+        expect(log.Application).toBe(AccessLogApplication.Web);
+      });
+
+      // Each save closes its own row, so having saved is no reason to leave the Access row open.
+      it('still closes it after a save', () => {
+        component.pageCleanup = true;
+        component['AccessLogSaved'] = true;
+
+        component.closeAccessLog();
+
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
+      });
+
+      it('closes it once only', () => {
+        component.pageCleanup = true;
+
+        component.closeAccessLog();
+        component.closeAccessLog();
+
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
+      });
+
+      // The pill comes back with AccessLogID restored and closes the row later.
+      it('posts nothing on a pill switch', () => {
+        component.pageCleanup = false;
+
+        component.closeAccessLog();
+
+        expect(addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('posts nothing when no Access row was logged', () => {
+        component.pageCleanup = true;
+        component.AccessLogID = 0;
+
+        component.closeAccessLog();
+
+        expect(addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('posts nothing for a pill restored with its exit already posted', () => {
+        component.pageCleanup = true;
+        component['accessExitPosted'] = true;
+
+        component.closeAccessLog();
+
+        expect(addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('stores the flag with the pill state', () => {
+        component['accessExitPosted'] = true;
+
+        expect(component['getDataToStore']().accessExitPosted).toBe(true);
       });
     });
 
@@ -5334,14 +5582,30 @@ describe('FormDefinitionComponent', () => {
       component.functionCode = MidasFunctions.FD;
     });
 
-    it('should publish condDictWorkId when buildUserFormDefnCondDict succeeds', async () => {
-      spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
-      spyOn(rulesTabService, 'setCondDictWorkId');
+    // AB#1767922: staging a large definition on load put ~861 KB on the upload and blanked the screen.
+    it('should not stage the condition dictionary on load when Rules is not the active tab', async () => {
+      component.activeIndex = 'Fields';
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
       spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
       spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
 
       await component['loadData'](minResponse());
 
+      expect(stage).not.toHaveBeenCalled();
+      expect(rulesTabService.condDictWorkId()).toBe(0);
+    });
+
+    it('should re-stage on load when a Save & continue lands on the Rules tab', async () => {
+      component.activeIndex = 'Rules';
+      const stage = spyOn(formDefinitionService, 'buildUserFormDefnCondDict').and.returnValue(of(99));
+      spyOn(rulesTabService, 'setCondDictWorkId').and.callThrough();
+      spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
+      spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+
+      await component['loadData'](minResponse());
+
+      expect(stage).toHaveBeenCalledTimes(1);
+      expect(stage).toHaveBeenCalledWith(jasmine.objectContaining({ WorkID: 42 }));
       expect(rulesTabService.setCondDictWorkId).toHaveBeenCalledWith(99);
     });
 
@@ -5372,6 +5636,8 @@ describe('FormDefinitionComponent', () => {
       spyOn(rulesTabService, 'setCondDictWorkId');
       spyOn(formDefinitionService, 'getUserFormDefnCondDBFields').and.returnValue(of({}));
       spyOn(formDefinitionService, 'getUserFormDefnActionAppVars').and.returnValue(of({}));
+      // Staging only runs on load when the load lands on Rules (Save & continue made there).
+      component.activeIndex = 'Rules';
 
       void component['loadData'](minResponse());
       tick(1499);
@@ -5841,6 +6107,15 @@ describe('FormDefinitionComponent', () => {
         component['openPreviewModal']();
         cancelled.next();
         expect(component['previewRef']).toBeNull();
+      });
+
+      it('tells the preview whether the host is RDE, for its back label', () => {
+        const show = spyOn(modalService, 'show').and.returnValue({ content: {}, onHidden: new Subject<void>(), hide: () => {} } as never);
+        component.formOID = 10;
+        component['previewRef'] = null as never;
+        component.isRDE = true;
+        component['openPreviewModal']();
+        expect((show.calls.mostRecent().args[1] as { initialState: { isRDE: boolean } }).initialState.isRDE).toBeTrue();
       });
 
       it('inverts the preview toggle, falling back to the component flag', () => {

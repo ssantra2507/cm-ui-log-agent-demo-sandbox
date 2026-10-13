@@ -1123,7 +1123,7 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     ];
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Import focus study definition',
+        title: 'Import focus definition',
         message: `Import ${file.name}? This action cannot be undone.`,
         icon: MessageIcon.warning,
         responseButtons: buttons,

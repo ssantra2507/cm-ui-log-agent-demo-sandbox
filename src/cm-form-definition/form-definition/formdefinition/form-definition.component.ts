@@ -12,7 +12,7 @@ import {
   ViewRef,
 } from '@angular/core';
 import { Location } from '@angular/common';
-import { EMPTY, delay, forkJoin, mergeMap, of, retry, switchMap, take, tap } from 'rxjs';
+import { EMPTY, Subscription, delay, forkJoin, mergeMap, of, retry, switchMap, take, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -21,6 +21,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   FocusCriteriaDefn,
   MidasFunctions,
+  AccessLog,
   AccessLogAction,
   AccessLogApplication,
   FocusDefnCriteriaOrigin,
@@ -271,6 +272,8 @@ export class FormDefinitionComponent
    * response, so it cannot gate a second call made while the first is still in flight.
    */
   private accessLogRequested: boolean = false;
+  /** True once the Access row's exit log has been posted - see `closeAccessLog`. */
+  private accessExitPosted: boolean = false;
   /** The open `Preview` modal, so a second click cannot stack a second one. */
   private previewRef: BsModalRef;
   /**
@@ -293,6 +296,15 @@ export class FormDefinitionComponent
    * defer to this flag; only `onFieldsLoaded` clears it.
    */
   private awaitingFieldsLoad = false;
+  /**
+   * The `BuildUserFormDefnCondDict` body last sent, as JSON (AB#1767922). The endpoint only (re)writes the
+   * session's `FocusDefnConditions.<SessionID>.<WorkID>` dictionary from that body and echoes the WorkID,
+   * so an identical body stages an identical dictionary and is not resent. `loadData` clears it, and its
+   * `clearSupplementalFields` zeroes `condDictWorkId`, so a save or reload always re-stages.
+   */
+  private stagedCondDictKey: string | null = null;
+  /** The staging request in flight, if any — a newer body supersedes it. */
+  private condDictStaging: Subscription | undefined;
   /**
    * True when this mount is a **restore** of a pill that already existed, false on its first mount.
    *
@@ -572,7 +584,7 @@ export class FormDefinitionComponent
   /**
    * Seeds the Rules-tab condition-field picker for a **new** Focus Definition.
    *
-   * An existing definition gets its work-copy handle from the GET, staged in `loadData` via
+   * An existing definition gets its work-copy handle from the GET, staged on entering Rules via
    * `buildUserFormDefnCondDict` and published to `RulesTabService.condDictWorkId`. A new definition
    * skips `loadData` entirely, so that signal stays 0 and the picker's `SessionID.WorkID` lookup never
    * fires. Legacy opens a new definition with `Server.UserFormDefnNew`, which creates the session
@@ -632,10 +644,13 @@ export class FormDefinitionComponent
   /**
    * (Re)stages the Rules-tab condition-field domain from the definition **as it is now** — legacy
    * `CreateConditionObj` → `Server.UserFormDefnBuildCondDict`, which runs on every Criteria→Rules tab
-   * switch. `loadData` stages it once from the GET, but a new definition never goes through `loadData`,
-   * and fields added since (e.g. `Copy fields from`) are missing from a load-time staging. Without this a
-   * new definition's `Field name` picker lacks its type's Database Appvar fields (`ENCOUNTER:…`,
-   * `PROCESS:…`, `PATIENT:…`) until a saved definition happens to have been opened in the same session.
+   * switch. It is staged only here, never on page load (AB#1767922): only the Rules tab's `Field name`
+   * picker reads it, and a load-time staging of a large definition (KPGA, 465 fields) put ~861 KB on the
+   * upload, stalled every request queued behind it and left the screen blank. Staging from the live form
+   * also picks up fields added since the last save (e.g. `Copy fields from`), and without it a new
+   * definition's picker lacks its type's Database Appvar fields (`ENCOUNTER:…`, `PROCESS:…`, `PATIENT:…`).
+   * RDE stages through `rebuildRdeCondDict` instead, which every caller runs alongside this — two
+   * stagings of the same WorkID would race, and the RDE one carries the file-number override.
    * No-op until the work-copy's WorkID is known.
    */
   private stageRulesConditionFields(): void {
@@ -647,18 +662,91 @@ export class FormDefinitionComponent
       ...this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, []),
       WorkID: workId,
     };
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(definition).subscribe(
-      (stagedWorkId) => this.rulesTabService.setCondDictWorkId(stagedWorkId),
-      () => {
-        /* Staging failure keeps the previous condition-field domain; do not block the tab. */
-      }
-    );
+    if (!this.rdeCondDictOrigin()) {
+      this.stageCondDict(definition);
+    }
     this.subSink.sink = this.formDefinitionService.getUserFormDefnCondDBFields(definition).subscribe(
       (dbFields) => this.rulesTabService.setCondComparisonFields(dbFields),
       () => {
         /* No comparison fields degrades to the criteria-only picker. */
       }
     );
+  }
+
+  /**
+   * Stages the `FocusDefnConditions` dictionary and publishes the WorkID it was staged under, unless the
+   * same body is already staged (or on its way) for that WorkID — see {@link stagedCondDictKey}.
+   */
+  private stageCondDict(definition: FocusCriteriaDefn): void {
+    const workId = Number(definition?.WorkID) || 0;
+    if (!workId) {
+      return;
+    }
+    const body = this.condDictBody(definition);
+    const key = JSON.stringify(body);
+    const inFlight = !!this.condDictStaging && !this.condDictStaging.closed;
+    if (key === this.stagedCondDictKey && (inFlight || this.rulesTabService.condDictWorkId() === workId)) {
+      return;
+    }
+    this.condDictStaging?.unsubscribe();
+    this.stagedCondDictKey = key;
+    this.condDictStaging = this.formDefinitionService
+      .buildUserFormDefnCondDict(body)
+      .pipe(retry(POST_SAVE_CACHE_RETRY))
+      .subscribe(
+        (staged) => this.rulesTabService.setCondDictWorkId(staged || workId),
+        () => {
+          // Nothing was staged, so the next Rules visit must try again. A failure keeps the previous
+          // condition-field domain; do not block the tab.
+          this.stagedCondDictKey = null;
+        }
+      );
+    this.subSink.sink = this.condDictStaging;
+  }
+
+  /**
+   * The only parts of a definition `BuildUserFormDefnCondDict` reads (`FocusController.BuildConditionDict`).
+   * Same `FocusCriteriaDefn` contract, but a few KB instead of the whole definition. Absent values are
+   * omitted rather than sent as `undefined`, exactly as they were in the full body.
+   */
+  private condDictBody(definition: FocusCriteriaDefn): FocusCriteriaDefn {
+    const defined = <T extends object>(value: T): T =>
+      Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+    return defined({
+      WorkID: definition?.WorkID,
+      Origin: definition?.Origin,
+      Type: definition?.Type,
+      Name: definition?.Name,
+      StandardFileNumber: definition?.StandardFileNumber,
+      Criteria: (definition?.Criteria ?? []).map((crit) =>
+        defined({
+          FieldID: crit?.FieldID,
+          Criteria: crit?.Criteria,
+          ResponseValidation: crit?.ResponseValidation
+            ? defined({ OID: crit.ResponseValidation.OID, Name: crit.ResponseValidation.Name })
+            : undefined,
+          MemberOf: crit?.MemberOf ? defined({ OID: crit.MemberOf.OID }) : undefined,
+          DictionaryNumber: crit?.DictionaryNumber,
+          MidicDictionary: crit?.MidicDictionary ? defined({ OID: crit.MidicDictionary.OID }) : undefined,
+        })
+      ),
+    } as FocusCriteriaDefn);
+  }
+
+  /** The RDE origin `rebuildRdeCondDict` stages under, or `undefined` when this is not an RDE definition. */
+  private rdeCondDictOrigin(): FocusDefnCriteriaOrigin | undefined {
+    return this.isRDE ? this.rdeOriginForCode(this.functionCode) : undefined;
+  }
+
+  /**
+   * Stages the condition dictionary when the Rules tab is already the active one, for the paths that land
+   * there without a `tabSelect` — a pill restored onto Rules, a Save & continue made on Rules.
+   */
+  private stageCondDictIfOnRules(): void {
+    if (this.activeIndex === 'Rules') {
+      this.stageRulesConditionFields();
+      this.rebuildRdeCondDict();
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -1166,13 +1254,10 @@ export class FormDefinitionComponent
       // front buys it the whole save round-trip as a head start, which is the same remedy the base class
       // documents on `logAccessOnSave` (modulecomponent.ts:1314, AB#1731676/AB#1733989).
       //
-      // `postAsNewEntry` (the sixth argument) is what makes this an audit row of its OWN rather than an
-      // exit log closing the page's load-time Access row. Without it `setAccessLogAction` stamps this
-      // page's `AccessLogID` onto the row with `EntryLog=false` (accesslog.service.ts:89-113), and Cache
-      // then rewrites the entry row's associated-log pointer instead of appending
-      // (`src/mac/mmAccessLog.MAC:139-140`) - so a second save overwrote the first and only the last one
-      // stayed visible in the audit report. The matrix requires one row per save
-      // (`target-repo-standards.md` §3: "Save -> Save -> Save & Close" = Access, Modify, Modify, Modify).
+      // `logSaveAccess` posts an audit row of this save's OWN (plus the exit that closes it) rather than
+      // an exit log closing the page's load-time Access row - see its note. The matrix requires one row
+      // per save (`target-repo-standards.md` §3: "Save -> Save -> Save & Close" = Access, Modify, Modify,
+      // Modify).
       //
       // This is the only post on this path, for both a new and an existing definition. It used to be
       // followed by a second, hand-built Create post in the response handler carrying the real OID; that
@@ -1181,8 +1266,7 @@ export class FormDefinitionComponent
       // subscript and uses to rewrite piece 15 of an unrelated audit row. Nothing is lost by dropping it:
       // `AccessLog.OID` is only the associated-log back-pointer and is inert on an entry row
       // (`mmAccessLog.MAC:118-119`), so a Focus Definition row is identified by `FocusName`, not by OID.
-      const action = this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify;
-      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData, undefined, true);
+      this.logSaveAccess();
       this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((!this.isNewFormSlot && response === this.formOID) || this.isNewFormSlot) {
@@ -1225,19 +1309,11 @@ export class FormDefinitionComponent
     this.type = response.Type;
     this.fieldTabService.formType = this.type;
     this.fieldTabService.workId = response?.WorkID;
-        // here so the picker's `SessionID.WorkID` lookup key always matches the staged dictionary.
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(response).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
-      (workId) => {
-     this.rulesTabService.setCondDictWorkId(workId);
-        // Publish the *staged* WorkID to the shared Rules-tab signal. The field-name picker's
-        // `condDictLookupID` computed reads this so its `SessionID.WorkID` lookup only fires once the
-        // server has actually staged the `FocusDefnConditions` dictionary.
-
-      },
-      () => {
-        /* Staging failure degrades to an empty condition-field picker; do not block loading the definition. */
-      }
-    );
+    // The condition dictionary is NOT staged here (AB#1767922) — that happens on entering the Rules tab
+    // (`stageRulesConditionFields`). A save or reload may hand back a new work-copy, so forget the last
+    // staging; `clearSupplementalFields` below also zeroes `condDictWorkId`. A Save & continue made on
+    // Rules stays on Rules with no `tabSelect`, so it re-stages straight away (after the clear, below).
+    this.stagedCondDictKey = null;
     // The definition's function code (FD / ESD / RDE…) — the Rules-tab condition field lookup passes it as
     // `FunctionCode` so the server returns the type-appropriate `FocusDefnConditions` field list (legacy).
     this.fieldTabService.functionCode = this.functionCode;
@@ -1267,6 +1343,8 @@ export class FormDefinitionComponent
       );
     }
     this.seatRdeRulesState();
+    // Save & continue made on Rules: the picker needs the dictionary again now, not on the next tab switch.
+    this.stageCondDictIfOnRules();
 
     this.rulesTabData = response?.Rules;
     // System-owned definitions are read-only wholesale; the Rules tab needs the flag to lock every rule
@@ -1363,9 +1441,9 @@ export class FormDefinitionComponent
       this.theData.OID = this.saveAnCancelStatus ? response?.OID : Number(response);
     }
     if (this.saveAnCancelStatus) {
-      // Save & Continue only. One audit row per save, posted with `postAsNewEntry` (the sixth argument)
-      // so it appends instead of closing the loop on the page's load-time Access row - see the longer
-      // note on the same call in `saveDefinition`. This branch keeps the component alive, so unlike
+      // Save & Continue only. One audit row per save, appended rather than closing the loop on the
+      // page's load-time Access row - see `logSaveAccess` and the note on the same call in
+      // `saveDefinition`. This branch keeps the component alive, so unlike
       // Save & Close there is no navigation for the POST to race and it is posted here, after the save
       // is known to have succeeded.
       //
@@ -1375,11 +1453,8 @@ export class FormDefinitionComponent
       //
       // Replaces a hand-built post that set `EntryLog=false` with `OID` = the definition's OID. That
       // reached Cache as an `^MPLOG` subscript and rewrote piece 15 of an unrelated audit row
-      // (`src/mac/mmAccessLog.MAC:139-140`). `accessLogAdd` also already sets `FocusName`,
-      // `FunctionCode` and `Application` (modulecomponent.ts:1229-1233), so the manual copies of those
-      // went with it rather than being left to drift.
-      const action = this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify;
-      this.accessLogAdd(action, this.accessLog, this.functionCode, this.theData, undefined, true);
+      // (`src/mac/mmAccessLog.MAC:139-140`).
+      this.logSaveAccess();
       this.formDefinitionService.formNameRef = this.name;
       this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();
@@ -1974,6 +2049,7 @@ export class FormDefinitionComponent
         studyName: this.displayName,
         blockRules: this.previewBlockRules,
         allowTrialSave: !this.isInquiryMode,
+        isRDE: this.isRDE,
       },
       'form-preview-modal'
     );
@@ -2084,6 +2160,95 @@ export class FormDefinitionComponent
     this.awaitingFieldsLoad = false;
     this.hideSpinner();
     super.ngOnDestroy();
+  }
+
+  /**
+   * Closes the page's Access entry row so the Access Log Report shows its Date/Time Out. Cache stamps
+   * Date/Time Out only on an exit row (`EntryLog` false, `OID` = the entry row's `^MPLOG` id) and links it
+   * from the entry row (`src/mac/mmAccessLog.MAC:112-117, 139-140`); the report lists entry rows only and
+   * reads Date/Time Out, Data Saved and Action off that linked exit (`MPR63P1.MAC:114-138`). Legacy posts
+   * this exit from `ModuleBaseForm`'s FormClose (`FormFunctions/ModuleBaseForm.vb:2205-2216`). The base
+   * class's close goes through `Cancel`, which `setAccessLogAction` turns into a null Action that
+   * `accessLogAdd` then drops, so on its own nothing closed the row.
+   *
+   * Posted on every real close - Close, closing the pill, Save & Close and Delete all reach `cleanupPage`
+   * first - whatever was saved in between: each save logs and closes a row of its own (`logSaveAccess`),
+   * so `AccessLogSaved` is no reason to skip it. Once only, and not on a pill switch (`pageCleanup`
+   * false): the pill comes back with `AccessLogID` restored and closes later, and a second exit against
+   * the same entry row would re-point it and leave the first exit listed in the report as a stray row.
+   *
+   * Posted straight to `addAuditLog` rather than on `subSink`: this runs inside `ngOnDestroy`, which calls
+   * `subSink.unsubscribe()` immediately afterwards and would cancel it (AB#1731676/AB#1733989). Action
+   * Access and Data Saved No, because the report reads both off this row; `FocusName` is the live name, as
+   * on legacy's exit log.
+   */
+  public override closeAccessLog(fromCloseEvent?: boolean): void {
+    super.closeAccessLog(fromCloseEvent);
+    if (
+      !this.pageCleanup ||
+      this.accessExitPosted ||
+      !this.AccessLogID ||
+      !this.authenticationService?.isUserLoggedIn()
+    ) {
+      return;
+    }
+    this.accessExitPosted = true;
+    this.accesslogService
+      .addAuditLog({
+        ...this.accessLog,
+        Action: AccessLogAction.Access,
+        DataSaved: false,
+        EntryLog: false,
+        OID: this.AccessLogID,
+        FunctionCode: this.functionCode,
+        FocusName: this.name || this.theData?.Name,
+        Application: AccessLogApplication.Web,
+      })
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+  }
+
+  /**
+   * The Create/Modify audit row for one save, and the exit log that closes it. Without the exit the report
+   * shows the row with a blank Date/Time Out (see `closeAccessLog` for how the report pairs them).
+   *
+   * Its own entry row (`EntryLog` true), not an exit closing the page's Access row: an exit against
+   * `AccessLogID` re-points that entry row each time, so a second save overwrote the first and only the
+   * last one stayed visible in the report (`src/mac/mmAccessLog.MAC:139-140`). The exit needs the new
+   * row's `^MPLOG` id, which `accessLogAdd` does not hand back, so both are posted here; the fields are
+   * the ones `accessLogAdd` sets for this form. Data Saved Yes on both, so the report shows Create or
+   * Modify (`MPR63P1.MAC:137-138`).
+   *
+   * Posted straight to `addAuditLog` rather than on `subSink`: Save & Close navigates away as soon as the
+   * save returns, and `ngOnDestroy`'s `subSink.unsubscribe()` would cancel either post mid-flight
+   * (AB#1731676/AB#1733989). `AccessLog.OID` is inert on an entry row (`mmAccessLog.MAC:118-119`) and
+   * carries the definition's OID only for reference; on the exit it is the entry row's id. `EncounterOID`
+   * takes the definition's OID, as `accessLogAdd`'s fallback does for a record with no encounter.
+   */
+  private logSaveAccess(): void {
+    if (!this.authenticationService?.isUserLoggedIn()) {
+      return;
+    }
+    const entryLog: AccessLog = {
+      ...this.accessLog,
+      Action: this.isNewFormSlot ? AccessLogAction.Create : AccessLogAction.Modify,
+      EntryLog: true,
+      DataSaved: true,
+      OID: this.theData?.OID ?? null,
+      EncounterOID: this.theData?.OID,
+      FunctionCode: this.functionCode,
+      FocusName: this.theData?.Name,
+      Application: AccessLogApplication.Web,
+    };
+    this.accesslogService
+      .addAuditLog(entryLog)
+      .pipe(
+        switchMap((entryLogID: number) =>
+          entryLogID > 0
+            ? this.accesslogService.addAuditLog({ ...entryLog, EntryLog: false, OID: entryLogID })
+            : EMPTY
+        )
+      )
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
   /** Shows/hides the `Settings` popover through the web component's own API. */
@@ -2262,7 +2427,9 @@ export class FormDefinitionComponent
         // loses its `.WorkID` and the server returns an empty list (500).
         this.fieldTabService.workId = storedData?.workId;
         this.fieldTabService.functionCode = this.functionCode;
-        this.rulesTabService.setCondDictWorkId(storedData?.workId);
+        // The condition dictionary is staged on entering Rules, so this pill may never have staged one:
+        // hold the picker until it is (`stageCondDictIfOnRules` / `tabSelect`), never a dangling WorkID.
+        this.rulesTabService.setCondDictWorkId(0);
         this.fieldsTabData = storedData?.Criteria ?? [];
         // Re-seat the Rules tab: this restore path skips `loadData`, so without this the tab's `theModel`
         // (`rulesTabData`) stays undefined and it reopens empty even though the Fields tab repopulates.
@@ -2437,6 +2604,7 @@ export class FormDefinitionComponent
               this.patientOID = storedData?.patientOID ?? this.patientOID;
               this.episodeOID = storedData?.episodeOID ?? this.episodeOID;
               this.AccessLogID = storedData?.accessLogID;
+              this.accessExitPosted = !!storedData?.accessExitPosted;
               this.formOID = storedData?.formOID ?? this.formOID;
               this.isDirty = storedData?.isDirty;
               this.isDataLoaded = true;
@@ -2475,7 +2643,8 @@ export class FormDefinitionComponent
               this.formDefinitionService.formNameRef = storedData?.existingName;
               this.openItemsService.newPageStatus = storedData?.newFormStatus;
               this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
-              this.rulesTabService.setCondDictWorkId(storedData?.workId);
+              // Staged on entering Rules, not restored (see `assignFormValue`).
+              this.rulesTabService.setCondDictWorkId(0);
               this.fieldsTabData = storedData?.Criteria ?? [];
               this.restoreRulesFromStorage(storedData);
               if (this.theData) {
@@ -2519,11 +2688,13 @@ export class FormDefinitionComponent
       // Re-seat the Rules-tab lookup's shared state — this path also skips `loadData` (see `assignFormValue`).
       this.fieldTabService.workId = storedData?.workId;
       this.fieldTabService.functionCode = storedData?.functionCode;
-      this.rulesTabService.setCondDictWorkId(storedData?.workId);
+      // Staged on entering Rules, not restored (see `assignFormValue`).
+      this.rulesTabService.setCondDictWorkId(0);
       this.encounterOID = storedData?.encounterOID;
       this.patientOID = storedData?.patientOID;
       this.episodeOID = storedData?.episodeOID;
       this.AccessLogID = storedData?.accessLogID;
+      this.accessExitPosted = !!storedData?.accessExitPosted;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
       this.isDataLoaded = true;
@@ -2752,7 +2923,7 @@ export class FormDefinitionComponent
    * change. The WebAPI applies the 11 / 36 / 40 file-number override. FD / ESD are unchanged.
    */
   private rebuildRdeCondDict(): void {
-    const origin = this.isRDE ? this.rdeOriginForCode(this.functionCode) : undefined;
+    const origin = this.rdeCondDictOrigin();
     const workId = Number(this.fieldTabService?.workId) || 0;
     if (!origin || !workId) {
       return;
@@ -2770,12 +2941,7 @@ export class FormDefinitionComponent
       ...(type ? { Type: type } : {}),
       Criteria: this.theForm?.get('fieldsTab')?.getRawValue() ?? [],
     };
-    this.subSink.sink = this.formDefinitionService.buildUserFormDefnCondDict(body).pipe(retry(POST_SAVE_CACHE_RETRY)).subscribe(
-      (staged) => this.rulesTabService.setCondDictWorkId(staged || workId),
-      () => {
-        /* A failed rebuild leaves the previous dictionary in place; do not block the Rules tab. */
-      }
-    );
+    this.stageCondDict(body);
   }
 
   /**
@@ -2970,6 +3136,8 @@ export class FormDefinitionComponent
     if (this.pendingRdePreloadWorkId) {
       this.preloadRequiredDbRows(this.pendingRdePreloadWorkId);
     }
+    // A pill restored onto Rules never passes through `tabSelect`; the fields it stages are on the form now.
+    this.stageCondDictIfOnRules();
     if (!this.awaitingFieldsLoad) {
       return;
     }
@@ -3004,6 +3172,7 @@ export class FormDefinitionComponent
       formOID: this.formOID,
       formName: this.name,
       accessLogID: this.AccessLogID,
+      accessExitPosted: this.accessExitPosted,
       isDirty: this.theForm.dirty,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
@@ -3394,9 +3563,8 @@ export class FormDefinitionComponent
    * `EntryLog: true` is a **deliberate divergence** from legacy, which posts this as an exit log against
    * `AccessLogID`. A new standalone row is required instead: an exit log rewrites the entry row's
    * associated-log pointer (`mmAccessLog.MAC:139-140`), which is the same mechanism that made repeat
-   * saves invisible in the audit report. Consequence, accepted: the load-time Access row keeps its
-   * `Date/Time In` and gets no `Date/Time Out` — closing it is the separate, app-wide Cancel-exit-row
-   * change in `ModuleComponent.leavePage`, not this form's business.
+   * saves invisible in the audit report. The load-time Access row is still closed, separately, by
+   * `closeAccessLog` when `closePill` tears the page down.
    *
    * `OID` is inert on an entry row (Cache writes piece 15 empty and skips the pointer update,
    * `mmAccessLog.MAC:118-119`); it carries the deleted definition's OID only for symmetry with
@@ -3546,6 +3714,7 @@ export class FormDefinitionComponent
       formOID: this.formOID,
       formName: this.theForm?.getRawValue()?.name ? this.theForm?.getRawValue()?.name : this.name,
       accessLogID: this.AccessLogID,
+      accessExitPosted: this.accessExitPosted,
       isDirty: this.theForm.dirty,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,

@@ -269,9 +269,9 @@ describe('FocusStudyDefinitionListComponent', () => {
       init();
       expect(component.pageRows()).toEqual([]);
       expect(component.total()).toBe(0);
-      expect(component.loadError()).toBe('Focus study definitions could not be loaded.');
+      expect(component.loadError()).toBe('Focus definitions could not be loaded.');
       expect(component.loading()).toBe(false);
-      expect(toastService.genericToast).toHaveBeenCalledWith('Unable to load focus study definitions', '', 'warning');
+      expect(toastService.genericToast).toHaveBeenCalledWith('Unable to load focus definitions', '', 'warning');
     });
 
     it('tolerates a response with no list property', () => {
@@ -299,7 +299,7 @@ describe('FocusStudyDefinitionListComponent', () => {
         formDefinitionService.markDefinitionStale(11);
         focusService.getFocusCriteriaDefnList.and.returnValue(throwError(() => new Error('boom')) as never);
         init();
-        expect(component.loadError()).toBe('Focus study definitions could not be loaded.');
+        expect(component.loadError()).toBe('Focus definitions could not be loaded.');
         expect(formDefinitionService.isDefinitionStale(11)).toBeTrue();
       });
     });
@@ -552,7 +552,7 @@ describe('FocusStudyDefinitionListComponent', () => {
     it('registers the pill under the FD| key', () => {
       init();
       expect(openItemsService.registerItem).toHaveBeenCalledWith(
-        'Focus Study Definition',
+        'Focus Definition',
         '',
         '/focus-study-definition',
         'FD|'

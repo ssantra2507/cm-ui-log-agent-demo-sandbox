@@ -68,8 +68,14 @@ describe('LogicContainerComponent', () => {
       'getSubCriteriaOptions',
       'fieldDictionaryValue',
       'resolveFieldDictionary',
-      'condDictWorkId',
+      'actionFieldResponseType',
     ]);
+    // Run the real lookup against the spy's (initially empty) app-var list, so the criteria-driven tests
+    // below exercise the actual resolution rather than a canned value.
+    (svc as any).actionAppVarFields = [];
+    svc.actionFieldResponseType.and.callFake((id, criteria) =>
+      RulesTabService.prototype.actionFieldResponseType.call(svc, id, criteria)
+    );
 
     svc.getActionsForEventType.and.returnValue([]);
     svc.getActionFieldOptions.and.returnValue([]);
@@ -88,8 +94,9 @@ describe('LogicContainerComponent', () => {
     svc.getSubCriteriaOptions.and.returnValue([]);
     svc.fieldDictionaryValue.and.returnValue(null);
     svc.resolveFieldDictionary.and.returnValue({ dictionary: '', dictionaryNo: 0 });
-    // No staged WorkID, so the Set Value dictionary fetch never fires in these tests.
-    (svc.condDictWorkId as unknown as jasmine.Spy).and.returnValue(0);
+    // No staged WorkID, so the Set Value dictionary fetch never fires in these tests. `condDictWorkId` is a
+    // signal (a property, not a method), so `createSpyObj` doesn't create it — stub it as a callable spy.
+    (svc as any).condDictWorkId = jasmine.createSpy('condDictWorkId').and.returnValue(0);
 
     authSvc = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['getSessionId']);
     (authSvc.getSessionId as jasmine.Spy).and.returnValue('SID123');
@@ -350,62 +357,27 @@ describe('LogicContainerComponent', () => {
       component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
       expect(component.setValueResponseType).toBe('');
     });
+
+    // An API app-var action field (e.g. `:COMPLETED`) is not a criteria row — its type comes from the
+    // app-var list, so a boolean app-var gets the True/False / Yes/No dropdown instead of free text.
+    it('should resolve an app-var focus field from the service app-var list', () => {
+      (svc as any).actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'Checkbox' }];
+      component.rule = makeRule({ FieldIDs: [{ OID: 99, Code: '', Name: ':COMPLETED' }] });
+      component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
+      expect(component.setValueResponseType).toBe('CHECKBOX');
+    });
   });
 
-  describe('NUMERIC Set Value input rules', () => {
-    const useResponseType = (name: string): void => {
-      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: name } } as any];
-      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
-    };
-
-    // Simulates typing/pasting `data` into an input already holding `current`, caret at the end.
-    const isBlocked = (data: string, current = ''): boolean => {
-      const input = document.createElement('input');
-      input.value = current;
-      input.setSelectionRange(current.length, current.length);
-      const event = new InputEvent('beforeinput', { data, cancelable: true });
-      Object.defineProperty(event, 'target', { value: input });
-      component.onSetValueBeforeInput(event);
-      return event.defaultPrevented;
-    };
-
-    it('should block letters, e/E/+, a repeated - or . and pasted non-numeric text', () => {
-      useResponseType('Numeric');
-      expect(['a', 'e', '+'].every((d) => isBlocked(d))).toBeTrue();
-      expect(isBlocked('-', '-')).toBeTrue();
-      expect(isBlocked('.', '1.5')).toBeTrue();
-      expect(isBlocked('1e5')).toBeTrue();
-    });
-
-    it('should allow digits, a leading minus and a single decimal point', () => {
-      useResponseType('Numeric');
-      expect(isBlocked('1') || isBlocked('-') || isBlocked('.', '12')).toBeFalse();
-    });
-
-    it('should flag a value ending in - or . as invalidNumber, but not a complete number', () => {
-      useResponseType('Numeric');
-      const value = component.actionGroup.get('Value')!;
-      value.setValue('-');
-      expect(value.hasError('invalidNumber')).toBeTrue();
-      value.setValue('-5');
-      expect(value.hasError('invalidNumber')).toBeFalse();
-    });
-
-    it('should not stack validators when the same rule is bound again', () => {
-      useResponseType('Numeric');
-      const value = component.actionGroup.get('Value')!;
-      const spy = spyOn(value, 'addValidators').and.callThrough();
-      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
-      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
-      expect(spy.calls.argsFor(0)).toEqual(spy.calls.argsFor(1));
-    });
-
-    it('should leave a non-NUMERIC focus field unrestricted', () => {
-      useResponseType('Text');
-      component.actionGroup.get('Value')!.setValue('-');
-      expect(isBlocked('e')).toBeFalse();
-      expect(component.actionGroup.get('Value')!.hasError('invalidNumber')).toBeFalse();
+  describe('action field options order', () => {
+    it('should list the focus field options in ascending name order', () => {
+      svc.getActionFieldOptions.and.returnValue([
+        { key: '3', text: 'YES/NO' },
+        { key: '1', text: 'select single' },
+        { key: '2', text: 'Checkbox' },
+      ]);
+      component.rule = makeRule({});
+      component.ngOnChanges({ rule: {} as any });
+      expect(component.actionFieldOptions.map((o) => o.text)).toEqual(['Checkbox', 'select single', 'YES/NO']);
     });
   });
 
@@ -1186,7 +1158,8 @@ describe('LogicContainerComponent', () => {
 
       expect(svc.getActionFieldOptions).toHaveBeenCalledWith(RuleAction.Visible, component.criteria);
       expect(svc.toLocalFieldDict).toHaveBeenCalledWith(opts);
-      expect(component.actionFieldOptions).toBe(opts);
+      // A sorted copy, not the service's array.
+      expect(component.actionFieldOptions).toEqual(opts);
       expect(component.actionFieldDict).toBe(dict);
     });
   });

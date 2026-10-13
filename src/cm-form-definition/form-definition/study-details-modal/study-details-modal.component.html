@@ -51,13 +51,25 @@
         will not let a saved definition change type — see the helper line below). Rendering a plain
         `div` in the locked case gave the field a shape and typography no other field on this modal
         has; a disabled `sympl-dropdown` is the design system's own read-only appearance.
+
+        `searchable` is load-bearing (AB#1774740): the non-searchable type-ahead reads the matched key
+        from `<li>.value`, which the DOM coerces to the integer `0` for string keys, so typing a letter
+        selected a key no option has and the box read "undefined". Searchable filters instead, and a
+        blur with no pick resets to blank — the same choice `fields-tab-v2`'s Response Type makes.
+
+        `nospell` goes with it: an editable input is one Keyoti RapidSpell's as-you-type checker takes
+        over (it skips only read-only ones). It hides the input behind a fixed-width iframe, which pushed
+        the chevron out of the box and swallowed the keystrokes the filter reads. A type name has nothing
+        to spell-check; RapidSpell honours `nospell="true"` on any ancestor (`rsw_isParentIsNoSpell`).
       -->
       <cm-staticdropdown
+        nospell="true"
         class="study-details-type"
         [class.study-details-type-locked]="!isTypeEditable"
         Id="study-details-type"
         [optionList]="typeDropdownOptions"
         [value]="type"
+        [searchable]="true"
         [Isdisabled]="!isTypeEditable"
         [className]="typeValidationMessage && isTypeEditable ? 'form-icon-field-invalid' : ''"
         (dropdownValueChanged)="onTypeChange($event)"
