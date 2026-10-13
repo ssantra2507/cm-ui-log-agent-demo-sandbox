@@ -1689,6 +1689,32 @@ export class RulesTabService {
     return rt === 'SELECT SINGLE' || rt === 'DROP DOWN SINGLE SELECT' || rt === 'SELECT MULTIPLE';
   }
 
+  /** The Focus field's `Begin With` / `End With` terms, when its Customize row uses `Begin/End`.
+   *
+   * Begin/End doesn't narrow the dictionary: the whole dictionary stays available, with the Begin With terms
+   * first and the End With terms last. The condition Value picker pins them the same way
+   * (`CommonDictionaryComponent.leadingTerms` / `trailingTerms`). Legacy's rule picker ignores them and shows
+   * the plain dictionary (`UserFormDefinition.vb:14210-14218`); this ordering is a requested divergence.
+   * Terms with `OID = 0` (the blank row a fresh grid holds) are skipped. Empty for any other mode. */
+  public getBeginEndTerms(
+    fieldId: number,
+    criteria: FocusCriteriaDefnCriteria[] = []
+  ): { begin: DictTerm[]; end: DictTerm[] } {
+    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === (Number(fieldId) || 0));
+    if (row?.DictTermsToUse !== 'BeginEnd') {
+      return { begin: [], end: [] };
+    }
+    const terms = (list: unknown[] | undefined, key: 'SubCriteriaBeginWith' | 'SubCriteriaEndWith'): DictTerm[] =>
+      (list ?? [])
+        .map((s) => ((s as Record<string, DictTerm>)?.[key] ?? (s as DictTerm)) as DictTerm)
+        .filter((t) => !!Number(t?.OID))
+        .map((t) => ({ OID: Number(t.OID), Code: t?.Code ?? '', Name: t?.Name ?? '' }));
+    return {
+      begin: terms(row.SubCriteriaBeginWith, 'SubCriteriaBeginWith'),
+      end: terms(row.SubCriteriaEndWith, 'SubCriteriaEndWith'),
+    };
+  }
+
   /** The Focus field's **SubCriteria** terms, as `{key: OID, text: Name}` options.
    *
    * When a SELECT-family field restricts itself to a defined subset of its dictionary, legacy switches the

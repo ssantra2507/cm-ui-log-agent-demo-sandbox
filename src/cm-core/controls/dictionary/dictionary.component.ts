@@ -376,6 +376,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
         // search-modal path the same live-added terms.
         extraLocalTerms: this.extraLocalTerms,
+        // Pinned Begin/End terms (see `CommonDictionaryComponent.leadingTerms`), so the search modal orders
+        // the list the same way the typeahead does.
+        leadingTerms: this.leadingTerms,
+        trailingTerms: this.trailingTerms,
       },
       'dictionary-lookup-modal',
       false

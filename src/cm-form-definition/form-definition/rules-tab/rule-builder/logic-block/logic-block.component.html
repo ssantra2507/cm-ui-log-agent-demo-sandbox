@@ -160,20 +160,47 @@
                          Description column, so a code-bearing dictionary (e.g. Patient Payer) lost its Code
                          column and Search-by-Code in the lookup modal — the same failure documented at
                          `cm-core/modal/dictlookup/dictlookup.component.ts:447-454`. -->
-                    <div class="form-icon-wrapper">
-                      <cm-dictionary
-                        [id]="blockId + '-valdictlookup-' + $index"
-                        [dictionary]="valueDictionary"
-                        [dictLookupID]="valueDictLookupID"
-                        [displayFields]="['Name']"
-                        fieldLabelText="Value"
-                        [value]="dictLookupValueTerm($index)"
-                        [readonly]="readOnly"
-                        [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
-                        (changed)="onDictLookupValueChange($index, $event)"
-                        [attr.data-testid]="testIds.value2 + '-' + $index"
-                      ></cm-dictionary>
-                    </div>
+                    @if (valueUsesSubCriteriaList) {
+                      <!-- The field uses a subset of its dictionary (Customize row → Single/Multi-Select →
+                           `Selected`), so the picker is a LOCAL list of exactly those terms: legacy
+                           `CondObj.UseSubCriteriaList = True` / `dicCondValue.UseLocalDataSource = True`
+                           (`UserFormDefinition.vb:14189-14223`, :14264-14306). -->
+                      <div class="form-icon-wrapper">
+                        <cm-dictionarylocal
+                          [id]="blockId + '-valsubcriteria-' + $index"
+                          [dictdata]="valueSubCriteriaDict"
+                          [forceLocalLookup]="true"
+                          [displayFields]="['Name']"
+                          fieldLabelText="Value"
+                          lookuptitle="FieldValues"
+                          [value]="dictLookupValueTerm($index)"
+                          [readonly]="readOnly"
+                          [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                          (changed)="onDictLookupValueChange($index, $event)"
+                          [attr.data-testid]="testIds.valueSubCriteria + '-' + $index"
+                        ></cm-dictionarylocal>
+                      </div>
+                    } @else {
+                      <!-- `leadingTerms` / `trailingTerms`: with Customize row → Single/Multi-Select →
+                           `Begin/End`, the field's Begin With terms lead the list and its End With terms close
+                           it; the rest of the dictionary stays in between. Empty in any other mode. -->
+                      <div class="form-icon-wrapper">
+                        <cm-dictionary
+                          [id]="blockId + '-valdictlookup-' + $index"
+                          [dictionary]="valueDictionary"
+                          [dictLookupID]="valueDictLookupID"
+                          [leadingTerms]="valueLeadingTerms"
+                          [trailingTerms]="valueTrailingTerms"
+                          [displayFields]="['Name']"
+                          fieldLabelText="Value"
+                          [value]="dictLookupValueTerm($index)"
+                          [readonly]="readOnly"
+                          [cmclass]="valuesMissing && valuesArray?.touched ? 'form-icon-field-invalid' : ''"
+                          (changed)="onDictLookupValueChange($index, $event)"
+                          [attr.data-testid]="testIds.value2 + '-' + $index"
+                        ></cm-dictionary>
+                      </div>
+                    }
                   }
                   @case ('select') {
                     <!-- YES/NO family + CHECKBOX: a fixed-list dropdown (legacy `cboCondValue`,
