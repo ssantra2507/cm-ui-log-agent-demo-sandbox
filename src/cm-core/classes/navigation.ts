@@ -1,6 +1,7 @@
 import { OpenitemsService, LockingService, AuthenticationService, EncounterService, NeonatalService } from 'src/cm-services/public-api';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
+import { take } from 'rxjs/operators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
@@ -592,6 +593,16 @@ export class Navigation {
    * @param lockStatus is the lock status of the resource
    */
   showFormIsLockedMessage(lockStatus: UIUXLockStatus) {
+    if (LockingService.isUserFieldsDefinitionLock(lockStatus.Result)) {
+      // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+      this.openMessage('Midas', lockStatus.Result + ' Data cannot be entered at this time.', MessageIcon.warning, [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
+      // Nothing can be opened, so dismissing the message also closes the modal navigation came from (e.g. Patient Explorer).
+      // Listens on this message's own ref, not the global modalService.onHidden, so other modals can't trigger it.
+      this.messageRef?.onHidden?.pipe(take(1)).subscribe(() => this.close());
+      return;
+    }
     this.openMessage('Form is Locked', lockStatus.Result, MessageIcon.warning, [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
       { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },

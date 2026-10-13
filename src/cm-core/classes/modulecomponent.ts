@@ -714,6 +714,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       return;
     }
 
+    // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+    if (LockingService.isUserFieldsDefinitionLock(lockMessage)) {
+      const ufdSubscription = this.openMessage(
+        'Midas',
+        lockMessage + ' Data cannot be entered at this time.',
+        MessageIcon.warning,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      )?.subscribe(() => {
+        ufdSubscription?.unsubscribe();
+        this.leavePage(this.theData, this.accessLog);
+      });
+      return;
+    }
+
     // A new record has nothing to view, so read-only is not offered.
     const isNewEntry = !formdata?.OID;
     const buttons: ModalResponseButton[] = [
