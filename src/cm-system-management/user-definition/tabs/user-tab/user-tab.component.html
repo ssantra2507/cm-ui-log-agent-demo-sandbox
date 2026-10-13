@@ -18,7 +18,7 @@
           [readonly]="isInquiry"
           [attr.data-testid]="testIds.privacyProfile"
         ></cm-dictionary>
-        <!-- Matches E-mail's error slot below only when it's actually showing, so the WHOLE row (this field, the checkboxes) grows together with it instead of just the E-mail column. Empty/absent otherwise, so the default (no-error) row stays as tight as the design. -->
+        <!-- Matches error slot for E-mail - keeps the whole row aligned when it shows an error -->
         @if (hasError(theForm.get('EMailAddress'))) {
         <div class="user-tab-reserved-error"></div>
         }
@@ -39,23 +39,57 @@
       @if (isNetworkAuthEnabled) {
       <div class="col-md-3 form-icon-wrapper">
         <label for="networkId" class="pb-1">Network ID</label>
-        <cm-text
-          id="networkId"
-          formControlName="NetworkID"
-          [readonly]="isInquiry"
-          [cmclass]="hasError(theForm.get('NetworkID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          [attr.data-testid]="testIds.networkId"
-        ></cm-text>
-        @if (hasError(theForm.get('NetworkID'))) {
-        <span class="text-invalid pt-1">{{ validationError(theForm.get('NetworkID'), 'Network ID') }}</span>
+        <div class="position-relative">
+          <input
+            #networkIdInput
+            type="text"
+            id="networkId"
+            class="form-control"
+            formControlName="NetworkID"
+            [placeholder]="'Search network users...'"
+            [readonly]="isInquiry"
+            [typeahead]="networkUsers$"
+            [typeaheadAsync]="true"
+            [typeaheadOptionsLimit]="50"
+            [typeaheadMinLength]="0"
+            typeaheadOptionField="Code"
+            [typeaheadItemTemplate]="networkUserTemplate"
+            [title]="theForm.get('NetworkID')?.value || ''"
+            (typeaheadOnSelect)="onNetworkUserSelect($event)"
+            (typeaheadNoResults)="onNetworkUserNoResults($event)"
+            (input)="onNetworkUserSearch($event)"
+            (focus)="onNetworkUserFocus()"
+            (blur)="onNetworkUserBlur()"
+            [attr.data-testid]="testIds.networkId"
+          />
+          @if (theForm.get('NetworkID')?.value && !isInquiry) {
+            <button
+              type="button"
+              class="fa fa-times form-icon mt-n4"
+              aria-label="Clear"
+              (click)="clearNetworkId()"
+              [attr.data-testid]="testIds.networkId + '-clear'"
+            >
+            </button>
+          }
+        </div>
+        <ng-template #networkUserTemplate let-model="item" let-index="index">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">{{ model.Name }}</span>
+            <small class="text-muted ms-2">{{ model.Code }}</small>
+          </div>
+        </ng-template>
+        @if (noNetworkUserResult) {
+        <div class="dropdown open bottom dropdown-menu text-center font-italic">No results found.</div>
+        }
+        <!-- Reserved error space - keeps alignment when E-mail shows error -->
+        @if (hasError(theForm.get('EMailAddress'))) {
+        <div class="user-tab-reserved-error"></div>
         }
       </div>
       }
-      <!--
-        Checkbox group: when Network ID is shown, force to new row via w-100 class.
-        When Network ID is NOT shown, stays on same line as Email.
-      -->
-      <div class="col-auto user-tab-checkbox-group" [class.w-100]="isNetworkAuthEnabled">
+      <!-- Checkbox group: always on new row when Network ID is hidden -->
+      <div class="col-auto user-tab-checkbox-group w-100">
         <div class="user-tab-checkbox-row">
           <div class="user-definition-checkbox">
             <input
