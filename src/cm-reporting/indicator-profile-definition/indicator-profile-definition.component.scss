@@ -1,0 +1,184 @@
+/*
+ * Indicator Profile Definition landing page. Paginated now (RPTRK's own grid, max `PAGE_SIZE` rows), so the
+ * PAGE scrolls if content overflows — RPTRK's own `.maintenance-container` (`overflow-y: auto`) — rather
+ * than a bounded grid with its own internal (virtual) scroll.
+ */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.ipd-list-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.ipd-list-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+
+  .padding-content {
+    padding-left: 3.5rem !important;
+    padding-right: 3.5rem !important;
+    padding-bottom: 0.75rem;
+  }
+}
+
+// The search box, byte-for-byte RPTRK's own (`report-document-definition.component.scss`) — same classes,
+// same overlay-button technique, so this screen reads identically to that one (issue: "maintain the same
+// style and font").
+.search-wrapper {
+  position: relative;
+  max-width: 20rem;
+  width: 100%;
+  min-width: 18rem;
+}
+
+::ng-deep sympl-search-box {
+  width: 100%;
+
+  input {
+    padding-right: 3.5rem !important;
+  }
+
+  .sympl-search-box {
+    padding-right: 1rem !important;
+  }
+
+  .sympl-search-box--action-button {
+    right: 1.75rem;
+  }
+}
+
+button.search-trigger {
+  position: absolute;
+  right: 0.5rem;
+  // Anchored to the input's vertical centre, measured from the BOTTOM of the wrapper (RPTRK's exact rule) —
+  // the label sitting above the input means `top: 50%` centres against label+input together, pushing the
+  // icon visibly high. That was the actual misalignment bug here, not a missing style.
+  bottom: 1.0625rem;
+  transform: translateY(50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.ipd-list {
+  &__toolbar {
+    flex: 0 0 auto;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  &__count {
+    flex: 0 0 auto;
+    padding-bottom: 0.5rem;
+    color: var(--alloy-alias-color-text-subtle, #5b6770);
+    font-size: 0.875rem;
+  }
+
+  &__count-note {
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  // No more flex-grow/overflow-hidden sizing — paginated now (RPTRK's own grid), so the content is at most
+  // `PAGE_SIZE` rows and the box sizes to it instead of claiming the rest of the page's height.
+  &__grid {
+    border: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+    border-radius: 2px;
+    background-color: var(--alloy-alias-color-background-light, #ffffff);
+  }
+
+  // Inside the grid's own bordered box (not a sibling floating below it, outside the border) — a divider
+  // line reads this as the table's own footer area, same as a card's footer strip elsewhere in the app.
+  &__pager {
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--alloy-comp-color-table-border-default, #d9e1e9);
+  }
+
+  &__sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  &__sortable--disabled {
+    cursor: default;
+  }
+
+  &__row {
+    cursor: pointer;
+  }
+
+  &__name-col {
+    width: 40%;
+  }
+
+  &__code-col {
+    width: 12%;
+  }
+
+  &__title-col {
+    width: 22%;
+  }
+
+  &__modified-col {
+    width: 14%;
+  }
+
+  // Same as RPTRK's `.actions-col`/`th.actions-col` (`report-document-list.component.scss`): the column
+  // right-aligns the buttons, but the header caption opts out and sits at the cell's left edge.
+  &__actions-col {
+    width: 9rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .text-truncate {
+    max-width: 0;
+  }
+
+  &__link {
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+}
+
+th.ipd-list__actions-col {
+  text-align: left;
+}
+
+// Delete is the destructive action of the three — tinted from the existing danger alias, no new token
+// (RPTRK's own `.action-delete`, `report-document-list.component.scss`).
+sympl-tertiary-button.action-delete {
+  --alloy-alias-color-graphic-brand: var(--alloy-alias-color-graphic-danger, #da1e28);
+
+  ::ng-deep button {
+    color: var(--alloy-alias-color-graphic-danger, #da1e28);
+  }
+}
+
+// Real pagination now (RPTRK's own grid, not virtual scroll) — `pagedRows()` is already at most `PAGE_SIZE`
+// rows, so there is nothing left for a measurement-free virtual scroll to buy.
+::ng-deep .ipd-list-grid {
+  .p-datatable-tbody > tr > td {
+    height: 40px;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+
+  .p-datatable-tbody > tr:hover > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle) !important;
+  }
+}

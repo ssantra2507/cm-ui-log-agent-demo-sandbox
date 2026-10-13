@@ -289,6 +289,21 @@ export const OPEN_FOCUS_NOT_SUPPORTED_TOOLTIP = 'Opening a Focus episode from he
 /** Toast shown if the Open icon is somehow reached for a Focus episode despite being disabled. */
 export const OPEN_FOCUS_NOT_SUPPORTED_MESSAGE = 'Opening a Focus episode from Record Delete is not yet supported.';
 
+/**
+ * AB#1774830. The globref prefix for an HCM Concurrent Review episode — mirrors the `MIDFOC(` prefix
+ * check {@link OPEN_FOCUS_NOT_SUPPORTED_TOOLTIP}'s `isFocusEpisode` already uses, for the same reason:
+ * `Global` carries the full, unsplit globref.
+ */
+export const CONCURRENT_REVIEW_GLOBAL_PREFIX = 'MIDUR(';
+
+/**
+ * AB#1774830. Same wording as `concurrent-review-entry.component.ts`'s `showNewMessage()` (the Review
+ * History dropdown's own future-review-date block) and the title/copy legacy's `PatDelete.vb` shows —
+ * reused verbatim rather than restated, so Record Delete's "Open this record" matches both.
+ */
+export const FUTURE_CONCURRENT_REVIEW_TITLE = 'Midas';
+export const FUTURE_CONCURRENT_REVIEW_MESSAGE = 'You cannot perform a review with a future review date.';
+
 // ---------------------------------------------------------------------------
 // Patient picker
 // ---------------------------------------------------------------------------

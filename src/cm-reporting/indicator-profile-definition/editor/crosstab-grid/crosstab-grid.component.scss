@@ -1,0 +1,90 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.ipd-xtab {
+  &__subtitle {
+    @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0;
+    transition: background-color 0.15s ease;
+
+    &.unchecked {
+      .ipd-xtab__label {
+        color: var(--alloy-alias-color-text-subtle);
+      }
+
+      .ipd-xtab__description {
+        color: var(--alloy-alias-color-text-subtle);
+        font-style: italic;
+      }
+    }
+  }
+
+  &__row {
+    min-width: 0;
+  }
+
+  &__row-main {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  &__checkbox-wrapper {
+    flex-shrink: 0;
+    padding-top: 0.125rem;
+    padding-right: 0.75rem;
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  &__label {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    display: block;
+    margin-bottom: 0.125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__description {
+    @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+
+    &.clickable {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+
+      &:hover {
+        opacity: 0.8;
+      }
+    }
+  }
+
+  &__selected-list {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin-top: 0.375rem;
+    padding-left: 1.25rem;
+    list-style: none;
+    max-width: 100%;
+
+    li {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__select-values-wrapper {
+    flex-shrink: 0;
+    padding-left: 0.75rem;
+  }
+}

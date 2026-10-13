@@ -1331,6 +1331,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.IncorrectPatientOID = 0;
         accessLog.NonPatientName = null;
         break;
+      case MidasFunctions.DINP:
+        // Indicator Profile Definition (SmarTrack Reporting). A non-patient dictionary-term record: legacy logs
+        // it generically through the non-patient branch of General.LogAccess (General.vb:56), so every
+        // patient/encounter/employee default above is zeroed — the generic `EncounterOID || OID` fallback would
+        // otherwise log the profile's ^MIDIC(137) OID as an encounter. GenericID carries the profile's Code.
+        accessLog.GenericID = theData?.profile?.Code ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.EmployeeOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        break;
       case MidasFunctions.STP:
       case MidasFunctions.STPW:
         // Rule & Indicator Processing (14.5, legacy IndicatorProc.vb). A system utility with no record: no

@@ -716,4 +716,43 @@ export class DictionaryService {
       }
     });
   }
+
+  /**
+   * AB#1774799. `updateFavoriteList` (above) only relabels whatever the "Favorites" dictionary
+   * search already matched — that search runs server-side against Cache's own FunctionList
+   * caption, which for several functions is the *pre-rename* caption (see each `item[label] = …`
+   * override's own comment above: SD, PTDEL, MG, CFAC, FLOAD, LOAD, IFDM, CDBM, NHSN). So typing
+   * the *new* label finds nothing — there is no later client-side filter step for this rename to
+   * feed into. Returns a legacy caption to search as a fallback, for the renames whose old caption
+   * is actually confirmed by a citation elsewhere in this file; `null` otherwise, deliberately —
+   * guessing an unconfirmed legacy caption for the rest (FLOAD/LOAD/IFDM/CDBM/CFAC/NHSN) risks
+   * fabricating a fallback that silently never matches, which is worse than not trying one.
+   */
+  getFavoritesSearchFallbackTerm(searchText: string): string | null {
+    const typed = (searchText ?? '').trim().toLowerCase();
+    if (!typed) {
+      return null;
+    }
+
+    const match = DictionaryService.FAVORITES_SEARCH_FALLBACK_TERMS.find((entry) =>
+      entry.newLabel.toLowerCase().includes(typed)
+    );
+
+    return match && match.legacyTerm.toLowerCase() !== typed ? match.legacyTerm : null;
+  }
+
+  /** See {@link getFavoritesSearchFallbackTerm}. */
+  private static readonly FAVORITES_SEARCH_FALLBACK_TERMS: ReadonlyArray<{
+    newLabel: string;
+    legacyTerm: string;
+  }> = [
+    // Confirmed by `PATIENT_LOOKUP_TITLE` in record-delete.constants.ts, which echoes this same
+    // legacy name, and by the ADO bug itself listing 'Patient Delete' as an already-working
+    // search term for this function.
+    { newLabel: 'Record Delete', legacyTerm: 'Patient Delete' },
+    // Confirmed by this file's own MG override comment, above.
+    { newLabel: 'Merge', legacyTerm: 'Patient/Encounter Merge' },
+    // Confirmed by this file's own SD override comment, above.
+    { newLabel: 'Security Parameters', legacyTerm: 'System Security Parameters' },
+  ];
 }

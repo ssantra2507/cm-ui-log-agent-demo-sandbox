@@ -1,0 +1,76 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.ipd-grid {
+  &__header {
+    gap: 0.5rem;
+  }
+
+  &__title {
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+  }
+
+  &__actions {
+    gap: 0.5rem;
+  }
+
+  &__row {
+    cursor: pointer;
+  }
+
+  &__handle-col {
+    width: 2rem;
+  }
+
+  &__handle {
+    cursor: grab;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__skip-col {
+    width: 11rem;
+  }
+
+  &__delete-col {
+    width: 4rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  &__format-marker {
+    vertical-align: middle;
+    margin-right: 0.25rem;
+  }
+
+  &__indicator-cell,
+  &__label-cell {
+    min-width: 0;
+  }
+
+  &__indicator-cell {
+    cursor: pointer;
+  }
+
+  &__indicator-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Table header band — the verified grid tokens (common-grid-pattern.md §1). */
+:host ::ng-deep .ipd-grid-table {
+  .p-datatable-thead > tr > th {
+    background: var(--alloy-comp-color-table-background-light);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  }
+
+  .p-datatable-tbody > tr.p-highlight > td {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+  }
+
+  .p-datatable-tbody > tr > td {
+    vertical-align: top;
+  }
+}

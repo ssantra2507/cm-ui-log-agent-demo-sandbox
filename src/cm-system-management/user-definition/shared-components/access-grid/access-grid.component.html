@@ -4,27 +4,24 @@
       <div class="access-grid__title">{{ label }}</div>
     }
     <!--
-      Show search box under the title only when the dictionary has items. If the dictionary is empty, just show the title.
       `aria-label`, not `label`: `sympl-search-box` has no `hideLabel` property (verified in
       sympl-search-box.js), so `[hideLabel]` was a dead binding and `label="Search"` rendered a visible
       <sympl-label> above every one of these grids. The component's renderer falls back to the inherited
       `aria-label` exactly when `label` is absent, so the accessible name survives.
     -->
   </div>
-  @if (hasItems()) {
-    <!-- Wrapper + static left icon match the User Definition list search box (user-definition-list.component.html). -->
-    <div class="access-grid__search-wrapper">
-      <sympl-search-box
-        class="access-grid__search"
-        [attr.aria-label]="searchPlaceholder || 'Search'"
-        [placeholder]="searchPlaceholder"
-        [disabled]="false"
-        (symplvalue)="onSearch($event)"
-        [attr.data-testid]="testId ? testId + '-search' : null"
-      ></sympl-search-box>
-      <i class="si-search si-xs access-grid__search-icon" aria-hidden="true"></i>
-    </div>
-  }
+  <!-- AB#1773987 Issue 4: always render (reserves height vs. a populated sibling), disabled when empty. -->
+  <div class="access-grid__search-wrapper">
+    <sympl-search-box
+      class="access-grid__search"
+      [attr.aria-label]="searchPlaceholder || 'Search'"
+      [placeholder]="searchPlaceholder"
+      [disabled]="!hasItems()"
+      (symplvalue)="onSearch($event)"
+      [attr.data-testid]="testId ? testId + '-search' : null"
+    ></sympl-search-box>
+    <i class="si-search si-xs access-grid__search-icon" aria-hidden="true"></i>
+  </div>
 
   <!--
     [virtualScroll] re-enabled (AB#1772716/AB#1772723 follow-up) — all 7 tabs mount at once, so an
@@ -58,7 +55,7 @@
               ></sympl-check-box>
             }
           </th>
-          <th>{{ itemLabel || label }}</th>
+          <th>{{ columnHeader || itemLabel || label }}</th>
         </tr>
       </ng-template>
 

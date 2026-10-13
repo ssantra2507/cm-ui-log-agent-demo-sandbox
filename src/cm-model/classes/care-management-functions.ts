@@ -1213,6 +1213,31 @@ export class CMFunctionsTree {
   };
 
   /**
+   * SmarTrack Reporting -> Indicator Profile Definition (legacy SmarTrackReporting/IndicatorProfileDefn.vb,
+   * GetFormInstance.vb:518-523 `Case "DINP"`). A landing list (`/reporting/indicator-profile-definition/DINP`) that
+   * opens each profile in its own pill (`.../DINP/<ProfileOID>`), like Role Definition.
+   *
+   * No Inquiry sibling exists (there is no `DINPI`), so `IDView` is omitted and `getViewFromEdit('DINP')` is `''`.
+   * Read-only is reached only through lock contention, which the editor announces itself from the `…Get`
+   * payload's `LockMessage`. `FeatureLevel.System` pins Navigation's pre-navigation `lockCheckID` to the constant
+   * 1 — a per-function check; the per-profile lock rides the payload. Shape copied from the sibling non-patient
+   * Reporting entries (DataVisionNavigator / FileStructureExplorer): two-argument pill key and route params.
+   */
+  public static IndicatorProfileDefn: CMModuleFunction = {
+    IDEdit: MidasFunctions.DINP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/indicator-profile-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DINP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * Dictionary Maintenance (legacy DictMaintenance.vb, function DE). System-level: no patient,
    * encounter or episode context, so Navigation.renavigate resolves lockCheckID to the fixed
    * constant 1 and the pre-navigation lock check always passes — contention is reported by the
@@ -2800,6 +2825,14 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FSE,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Indicator Profile Definition (DINP). Entry only — there is no Inquiry code. `openDefaultRouteFunction`,
+    // like DVN/FSE: it has its own case in sidebar.component.ts clickEventHandler, so the Favorites rail
+    // launches it rather than falling through (CF-023). This row is also what makes Favorites list it at all.
+    {
+      DisplayName: 'Indicator Profile Definition',
+      FunctionCode: MidasFunctions.DINP,
+      ClickAction: 'openDefaultRouteFunction',
+    },
     // This row is what makes AuthenticationService.isFunctionSupported('DE') true (via
     // cmFunctions.isInList), which routeToPage requires before it will navigate. It also gives the
     // Favorites rail a real ClickAction: openDefaultRouteFunction already has an explicit case in
@@ -3555,6 +3588,11 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.RSMAI,
           },
+          {
+            // Legacy path: Function > SmarTrack > Indicator Profile Definition
+            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
+            FunctionCode: MidasFunctions.DINP,
+          },
         ],
       },
       {
@@ -3916,7 +3954,6 @@ DFQC: 0
 DI000: 0
 DI001: 0
 DI031: 0
-DINP: 0
 DJB: 0
 DL: 0
 DLDEL: 0
