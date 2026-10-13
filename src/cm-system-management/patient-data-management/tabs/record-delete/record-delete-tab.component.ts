@@ -1383,11 +1383,13 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
    * writes neither on a failed/refused attempt, and writes exactly one row — `Action: Delete`,
    * `DataSaved: true` — on success).
    *
-   * OIDs: both `PatientOID`/`EncounterOID` zero for a whole-patient delete (the patient is gone, so an
-   * OID pointing at it would dangle), `EncounterOID` zero for a whole-encounter delete (same reason),
-   * otherwise both carried from the scope. `DataDeletedUsingFunction` is set by
-   * `setAccessLogAction(Delete, …)`; legacy does not set it, and it is kept as this codebase's
-   * delete-audit convention.
+   * OIDs: `PatientOID` is **always** `scope.patOID` — the patient the delete acted on, including the
+   * whole-patient-delete case (per explicit product direction: the access log is a record of what was
+   * deleted, so it must name the deleted patient rather than zero it out just because the record no
+   * longer exists to look up). `EncounterOID` is zero for a whole-patient or whole-encounter delete (the
+   * encounter itself, like the patient, no longer exists to point at), otherwise carried from the scope.
+   * `DataDeletedUsingFunction` is set by `setAccessLogAction(Delete, …)`; legacy does not set it, and it
+   * is kept as this codebase's delete-audit convention.
    *
    * Not routed through `subSink`: the record has already been deleted, and a teardown that cancelled
    * the POST would lose the audit trail for a change that did happen.
@@ -1397,7 +1399,6 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       return;
     }
 
-    const isPatientScope = scope.kind === 'patient';
     const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Delete, 0, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.PTDEL;
     accessLog.PatDeleteGlobal = resolveAuditGlobal(scope);
@@ -1405,14 +1406,12 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     accessLog.EntryLog = true;
     accessLog.DataSaved = true;
 
-    if (isPatientScope) {
-      accessLog.PatientOID = 0;
-      accessLog.EncounterOID = 0;
-    } else {
-      accessLog.PatientOID = scope.patOID;
-      // `MENC` deleted the encounter itself, so there is no encounter left to point at.
-      accessLog.EncounterOID = scope.kind === 'encounter' ? 0 : scope.encOID;
-    }
+    // Always the patient the delete acted on — including a whole-patient delete, where the record is
+    // now gone but the audit row must still name who it was (AB-record-delete-access-log-oid).
+    accessLog.PatientOID = scope.patOID;
+    // Zero for a whole-patient or whole-encounter delete: the encounter itself no longer exists to
+    // point at (`MENC` deleted it), same reasoning as the patient OID above but for the encounter.
+    accessLog.EncounterOID = scope.kind === 'patient' || scope.kind === 'encounter' ? 0 : scope.encOID;
 
     if (accessLog.Action === null) {
       return;
