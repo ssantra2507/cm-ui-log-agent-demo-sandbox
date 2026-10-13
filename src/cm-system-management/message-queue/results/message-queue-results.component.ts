@@ -46,11 +46,16 @@ export class MessageQueueResultsComponent {
   readonly backupLogs = input<MessageQueueBackupLog[]>([]);
   readonly backupFolder = input('');
   readonly checkedTypeLabels = input<string[]>([]);
+  /** Sum of the sidebar's per-type counts (Error + High Priority + Low Priority + Interface + Backup).
+   *  Null until the counts load, in which case the strip falls back to the returned row count. */
+  readonly totalCount = input<number | null>(null);
 
   /** Emitted when a message row is clicked. */
   readonly rowClick = output<MessageQueueMessage>();
 
   readonly numberReturned = computed(() => this.results()?.length ?? 0);
+
+  readonly displayedCount = computed(() => this.totalCount() ?? this.numberReturned());
 
   /** Current sort, mirrored from p-table's (onSort) to drive the header arrow icons. No default sort
    *  field/order is bound on the table itself — legacy (MsgQueueExam.vb) groups messages by date,

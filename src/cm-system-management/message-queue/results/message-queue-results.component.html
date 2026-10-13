@@ -115,7 +115,7 @@
 
     @if (mode() === 'messages') {
       <div class="message-queue-count-strip" [attr.data-testid]="'message-queue-count-strip'">
-        {{ numberReturned() }} message(s)
+        {{ displayedCount() }} message(s)
         @if (checkedTypeLabels().length) {
           &middot; {{ checkedTypeLabels().join(', ') }}
         }

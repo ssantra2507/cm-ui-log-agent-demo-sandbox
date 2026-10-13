@@ -87,6 +87,21 @@ describe('MessageQueueResultsComponent', () => {
     });
   });
 
+  // displayedCount — sidebar counts total, falling back to the returned row count
+  describe('displayedCount', () => {
+    it('should fall back to numberReturned when totalCount is null', () => {
+      fixture.componentRef.setInput('results', [{ Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' }]);
+      fixture.componentRef.setInput('totalCount', null);
+      expect(component.displayedCount()).toBe(1);
+    });
+
+    it('should use totalCount when provided', () => {
+      fixture.componentRef.setInput('results', [{ Code: '1', Message: 'a', Queue: 'E', Date: '1/1/2026', Time: '10:00' }]);
+      fixture.componentRef.setInput('totalCount', 42);
+      expect(component.displayedCount()).toBe(42);
+    });
+  });
+
   // typeLabel — queue code -> display chip label (D-12)
   describe('typeLabel', () => {
     it('should map E to Error', () => {
