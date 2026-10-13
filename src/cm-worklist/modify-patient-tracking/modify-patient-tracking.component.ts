@@ -52,7 +52,6 @@ import {
 } from 'src/cm-services/public-api';
 import {
   MODIFY_PATIENT_TRACKING_MESSAGES,
-  ModifyPatientTrackingSortField,
   ModifyPatientTrackingStorageEntity,
 } from './modify-patient-tracking.model';
 import { ModifyPatientTrackingTestIds } from './modify-patient-tracking.testids';
@@ -118,10 +117,10 @@ export class ModifyPatientTrackingComponent
   readonly ruleFilter = DictFilter.ModifyPatientTracking;
 
   /**
-   * No `#define` for Modify Patient Tracking exists in `Midas.WebAPI/wwwroot/help/CareMgmt.h`.
-   * `cm-form-header` only calls `HelpService` when `helpDocumentKey` is set and `HelpService` opens
-   * the help *index* for a falsy topic, so an empty key is the deliberate placeholder the sibling
-   * screens use rather than a 404 on an invented topic. Open question Q9.
+   * No `#define` for Modify Patient Tracking exists in `Midas.WebAPI/wwwroot/help/CareMgmt.h`, so
+   * there is no real topic to pass. `cm-form-header` does NOT call `HelpService` itself for a falsy
+   * key — it emits `helpRequested` and leaves the index fallback to the consumer, wired below via
+   * `onHelpRequested()`. Open question Q9.
    */
   readonly helpDocumentKey = '';
 
@@ -135,9 +134,6 @@ export class ModifyPatientTrackingComponent
    *  announcement on `LockID` alone fires a spurious "record is locked" message on an empty screen
    *  (CF-024, and the form-specific twist the catalog entry cannot know). */
   readonly ruleLoaded = signal(false);
-
-  readonly sortField = signal<ModifyPatientTrackingSortField>('Name');
-  readonly sortOrder = signal<1 | -1>(1);
 
   /** Legacy `BtnToggle` (`PatTrackMod.vb:349-365`): disabled in read-only; otherwise enabled whenever
    *  a rule is loaded. Deliberately NOT disabled on an empty list — legacy exempts Add by name
@@ -326,8 +322,23 @@ export class ModifyPatientTrackingComponent
     }
   }
 
-  /** The only entry point to a data load — legacy `dicRule_Validated` (`PatTrackMod.vb:420-438`). */
+  /** The only entry point to a data load — legacy `dicRule_Validated` (`PatTrackMod.vb:420-438`).
+   *
+   *  Reset pristine/pill-dirty FIRST, synchronously, before anything async. `onRuleChanged` only ever
+   *  fires while the form is already clean — `ruleFieldDisabled()` disables the Rule field the moment
+   *  the form goes dirty (D-7), so this handler cannot run mid-edit. Picking a value nonetheless marks
+   *  `theForm` dirty on its own (ordinary reactive-forms behaviour on user interaction), and
+   *  `ModuleComponent.ngDoCheck()` (`modulecomponent.ts:366-370`) latches the pill dirty the instant it
+   *  sees that — it never un-latches on its own. Resetting here, before the `await`/subscribe below,
+   *  means Angular's own change-detection cycle for this event never observes `theForm.dirty === true`
+   *  at all, so the pill never flashes dirty in the first place. Resetting again inside `loadRule()`'s
+   *  success handler (after the async GET) is defense-in-depth for the D-7 rule-switch branch below,
+   *  which does real async work before `loadRule()` runs. */
   public onRuleChanged(): void {
+    this.theForm.markAsPristine();
+    this.formDirty.set(false);
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+
     const rule: DictTerm = this.theForm.get('Rule')?.value;
     if (!rule?.OID) {
       this.clearList();
@@ -523,11 +534,15 @@ export class ModifyPatientTrackingComponent
     });
   }
 
-  /** Sort handler. `sortField`/`sortOrder` are component signals driven from `(onSort)`, never read
-   *  off `<p-table>`'s internals. */
-  public onSort(event: { field?: string; order?: number }): void {
-    this.sortField.set((event?.field as ModifyPatientTrackingSortField) ?? 'Name');
-    this.sortOrder.set(event?.order === -1 ? -1 : 1);
+  /**
+   * `cm-form-header` only calls `HelpService` itself when `helpDocumentKey` is truthy — with an
+   * empty key (see the field above) it emits `helpRequested` instead and leaves the open-the-index
+   * fallback to the consumer. This form never wired that output, so Help was a dead click.
+   * `loadHelpDocument('')` resolves to `HelpService.navigatetoHelpDoc('')`, which opens the help
+   * index for a falsy topic.
+   */
+  protected onHelpRequested(): void {
+    this.helpService.loadHelpDocument('');
   }
 
   /**
@@ -597,8 +612,14 @@ export class ModifyPatientTrackingComponent
 
         // Legacy `ResetFormButtons` (`:431`): the dictionary pick dirties the base form, and a
         // freshly-loaded form must NOT be dirty — otherwise closing prompts "SAVE? yes/no/cancel".
+        // `markAsPristine()` alone is not enough: `ModuleComponent.ngDoCheck()` (`modulecomponent.ts:366-370`)
+        // already caught `theForm.dirty === true` on an earlier tick (set synchronously by the
+        // `cm-dictionary` value change, before this async load resolved) and latched the pill's
+        // `isDirty` flag — `ngDoCheck` only ever sets it to `true`, never back to `false`. The pill
+        // flag has to be cleared explicitly, same as `support-services-entry.component.ts:276`.
         this.theForm.markAsPristine();
         this.formDirty.set(false);
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         this.cd.markForCheck();
       },
       error: (err) => {
@@ -676,6 +697,9 @@ export class ModifyPatientTrackingComponent
     this.theForm.enable({ emitEvent: false });
     this.theForm.markAsPristine();
     this.formDirty.set(false);
+    // Same pill-latch reset as `loadRule()` — clearing the Rule field (OID 0) also dirties
+    // `theForm` synchronously, ahead of this handler.
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
   }
 
   private subscribeToPillClose(): void {

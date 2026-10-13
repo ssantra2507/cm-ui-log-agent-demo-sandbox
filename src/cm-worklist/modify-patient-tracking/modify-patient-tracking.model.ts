@@ -40,6 +40,3 @@ export const MODIFY_PATIENT_TRACKING_MESSAGES = {
   noRuleTitle: 'Cannot Save Form',
   noRuleMessage: 'Select a rule before saving.',
 } as const;
-
-/** Sortable columns of the patient grid. `DOB` sorts on a parsed date — see the component (Q10). */
-export type ModifyPatientTrackingSortField = 'Name' | 'DOB';

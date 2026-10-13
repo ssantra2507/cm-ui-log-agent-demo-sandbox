@@ -115,34 +115,15 @@
 }
 
 /* ---------------------------------------------------------------------------------------------------
-   Virtual-scroll grid (D-14 / CF-036).
+   Scrollable grid, virtual scroll OFF for now.
 
-   NOTE — DELIBERATE DEVIATION from the pattern library: `commonmixins.scss` on this branch has NO
-   `scrollableGrid` / `virtualScrollGrid` mixin (only `commonStyles`, `htmlBorderStyles`,
-   `padding-marginStyles`, `typography-content`, `border`, `tableScrollHeight`), and there is no
-   `[virtualScroll]` consumer anywhere in `src/` to copy from. The rules below therefore reproduce by
-   hand what `virtualScrollGrid($class, $rowHeight)` is documented to do: the flex/height layout that
-   `scrollHeight="flex"` needs, plus the two virtual-scroll-specific fixes — border-left/right on the
-   table and a `box-shadow` row divider INSTEAD OF a real `border-bottom`.
-
-   CF-036 gotcha 2: the `box-shadow` divider must be the ONLY bottom-line mechanism on this grid. A
-   `border-bottom` adds real height to the row (a box-shadow does not), which breaks the fixed-size
-   virtual-scroll height contract and doubles the visible line wherever drift becomes visible. This
-   file declares no `border-bottom` on `.p-datatable-tbody` rows, and there is no shared parent
-   stylesheet for this component to inherit one from (it is the only file in its folder and the module
-   has no shell-level SCSS).
-
-   CF-036 gotcha 1: `[virtualScrollItemSize]` must equal the row's ACTUAL rendered height. CDK's
-   fixed-size strategy positions every row via `translateY(n * itemSize)` — pure arithmetic, never
-   measured — so a mismatch of even 1px drifts row n+1 off where row n ends and shows up as
-   overlapping or gapped rows on scroll. `40` is derived from the `$row-height` below (0.5rem padding
-   top + 0.5rem bottom + 1.5rem line-height = 2.5rem = 40px at the default root size) rather than
-   copied from a sibling grid. It still needs CONFIRMING in devtools against a rendered row — see the
-   task file's D-14. Keep this value and `[virtualScrollItemSize]` in the template in lockstep.
+   Was virtual-scroll (D-14 / CF-036) with a hand-rolled `box-shadow` row divider substituting for
+   `virtualScrollGrid` (not on this branch yet). Reverted to a plain `border-bottom` grid — the
+   box-shadow substitute double-bordered rows once real content pushed past the fixed itemSize math.
+   Re-add `[virtualScroll]`/`[virtualScrollItemSize]`/`dataKey` + the virtual-scroll border/box-shadow
+   fixes once Feature_System_Management's grid work merges, if row counts justify it.
 --------------------------------------------------------------------------------------------------- */
-$mpt-row-height: 2.5rem;
-
-:host ::ng-deep .mpt-virtual-scroll-grid {
+:host ::ng-deep .mpt-scroll-grid {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -151,34 +132,64 @@ $mpt-row-height: 2.5rem;
   .p-datatable-wrapper {
     flex: 1 1 auto;
     min-height: 0;
+    overflow-y: auto;
   }
 
-  /* Real borders on the table edges; the rows use a shadow instead (see above). */
-  table {
-    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle);
-    border-right: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  /* `border-collapse: separate` (the table default) leaves a hairline gap at each cell boundary
+     where the row underneath can paint through during scroll — a sliver of the row that just
+     scrolled past, visible above the sticky header. `collapse` closes that gap so the header's
+     opaque background fully occludes what is behind it (same fix as
+     `fse-structure-table.component.scss:21-28`).
+
+     `table-layout: fixed` is the other half: under the default `auto` layout a column's declared
+     `width` is only a hint, and the browser can resolve the header's hinted width against the
+     `Actions` body cell's actual content width to two DIFFERENT numbers — which is what pinned the
+     header text and the Remove button to two different right edges (the "Actions" bug). `fixed`
+     makes every `<th>`'s declared width authoritative for the whole column, header and body alike
+     (`eh-expandable-grid.component.scss:22-24`). */
+  .p-datatable-table {
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  /* Shaded header — File Structure Explorer precedent (`fse-structure-table.component.scss`'s
+     `.fse-header-cell`), for styling consistency across the two grids. Sticky is on the ROW, not
+     each `<th>` individually: two adjacent sticky cells each round their own sub-pixel `top: 0`
+     independently, and the fraction-of-a-pixel gap between them is a second place the scrolled-under
+     row's text can bleed through. A single sticky row has one offset to round, and `top: -1px`
+     (not `0`) pulls it fully past the boundary rather than flush with it — same reasoning as
+     `fse-structure-table.component.scss:40-47`. */
+  .p-datatable-thead > tr {
+    position: sticky;
+    top: -1px;
+    z-index: 1;
   }
 
   .p-datatable-thead > tr > th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--alloy-alias-color-background-default);
-    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    border-bottom: 0.063rem solid var(--alloy-comp-color-table-border-default);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.75rem;
     white-space: nowrap;
   }
 
-  .p-datatable-tbody > tr {
-    height: $mpt-row-height;
+  .p-datatable-tbody > tr > td {
+    padding: 0.5rem;
+    line-height: 1.5rem;
+    vertical-align: middle;
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  }
 
-    > td {
-      height: $mpt-row-height;
-      padding: 0.5rem;
-      line-height: 1.5rem;
-      vertical-align: middle;
-      /* The row divider. A box-shadow, NOT a border — see the CF-036 gotcha-2 note above. */
-      box-shadow: inset 0 -0.063rem 0 0 var(--alloy-alias-color-border-subtle);
-    }
+  /* Shared by the `Actions` header `<th>` and body `<td>` — same class on both, so the two cannot
+     disagree on width/alignment the way an inline `style="width: 30%"` on only the header did.
+     Centered, not `.text-end`: a right-aligned column pins a short "Actions" label hard against the
+     grid's outer border, which read as "pushed to the far edge" (Employee Health's `quick-menu-col`
+     precedent, `eh-expandable-grid.component.scss:36-39`, is centered too). Width sized for
+     icon + "Remove" text, not Employee Health's icon-only 3.5rem. */
+  .mpt-actions-col {
+    width: 9rem;
+    text-align: center;
   }
 
   /* Truncation half of CF-022; the tooltip half is the `[tooltip]` binding in the template. The two

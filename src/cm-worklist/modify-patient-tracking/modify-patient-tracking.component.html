@@ -10,12 +10,14 @@
 <div class="mpt-page">
   <div class="d-flex flex-column pt-4 pb-1 mpt-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
-      <!-- Title + Help OUTSIDE the white card. `helpDocumentKey` is deliberately empty so
-           HelpService opens the help index rather than 404ing on an invented topic (Q9). -->
+      <!-- Title + Help OUTSIDE the white card. `helpDocumentKey` is deliberately empty (no
+           `#define` exists for this screen, Q9); `cm-form-header` leaves that case to
+           `helpRequested`, handled by `onHelpRequested()` to open the help index. -->
       <cm-form-header
         [title]="messages.pageTitle"
         [showHelp]="true"
         [helpDocumentKey]="helpDocumentKey"
+        (helpRequested)="onHelpRequested()"
         [attr.data-testid]="testIds.formHeader"
       ></cm-form-header>
 
@@ -71,71 +73,60 @@
                      a rule is loaded AND not lock-forced read-only. Deliberately NOT disabled when the
                      list is empty — legacy's BtnToggle exempts Add by name (`:357`), so an emptied rule
                      can still be repopulated. `[disabled]` bound by hand: `theForm.disable()` cannot
-                     reach a button (CF-014). -->
-                <sympl-secondary-button
-                  type="button"
-                  icon="si-plus"
-                  size="sm"
-                  text="Add patient"
-                  class="text-nowrap mpt-add-btn"
-                  [disabled]="!canAddPatient()"
-                  (click)="addPatient()"
-                  [attr.data-testid]="testIds.addPatientBtn"
-                ></sympl-secondary-button>
+                     reach a button (CF-014). Hidden entirely (not just disabled) until a rule is
+                     loaded — File Structure Explorer precedent: nothing below the divider until a pick
+                     is made. -->
+                @if (ruleLoaded()) {
+                  <sympl-secondary-button
+                    type="button"
+                    icon="si-plus"
+                    size="sm"
+                    text="Add patient"
+                    class="text-nowrap mpt-add-btn"
+                    [disabled]="!canAddPatient()"
+                    (click)="addPatient()"
+                    [attr.data-testid]="testIds.addPatientBtn"
+                  ></sympl-secondary-button>
+                }
               </div>
             </div>
 
+            <!-- Separator between the Rule filter row and the listing, drawn UNCONDITIONALLY — same
+                 as File Structure Explorer's divider, which sits above its own empty-until-picked
+                 state. -->
             <div class="line-divider mt-3"></div>
 
-            <!-- Virtual scroll (D-14 / CF-036). The legacy source states three times over that this
-                 list is large: `ModifyPatTrackGet` batches the fetch "because there are significant
-                 slowdowns if we return one object with the entire list of patients", the load raises a
-                 wait cursor with `DoEvents()`, and sorting is deferred post-load because per-row sorting
-                 is "VERY slow". Compounded by CF-022's per-cell tooltip directives, which are the exact
-                 fan-out that stalls an unvirtualised grid. -->
+            @if (ruleLoaded()) {
+            <!-- Plain scrollable grid, virtual scroll deliberately OFF for now (D-14 / CF-036 still
+                 applies once Feature_System_Management's grid work is merged — re-add
+                 [virtualScroll]/[virtualScrollItemSize] + dataKey then if row counts show a real
+                 stall). Removed because Feature_System_Management's virtualScrollGrid mixin isn't on
+                 this branch yet and the hand-rolled box-shadow substitute was double-bordering rows. -->
             <div class="row mt-2 mpt-listing-row">
               <div class="col-md-12 mpt-listing-scroll">
                 <p-table
-                  styleClass="mpt-virtual-scroll-grid"
+                  styleClass="mpt-scroll-grid"
                   [value]="rows()"
                   [scrollable]="true"
                   scrollHeight="flex"
-                  [virtualScroll]="true"
-                  [virtualScrollItemSize]="40"
-                  [sortField]="sortField()"
-                  [sortOrder]="sortOrder()"
-                  (onSort)="onSort($event)"
                   [attr.data-testid]="testIds.patientsGrid"
                 >
                   <ng-template pTemplate="header">
                     <tr>
-                      <!-- Sort icon uses the repo's `float-end` `<i>` convention, NEVER `<p-sortIcon>`,
-                           which renders immediately after the label instead of at the column end. -->
-                      <th pSortableColumn="Name" style="width: 45%" [attr.data-testid]="testIds.colName">
-                        Patient Name
-                        <i
-                          class="si-sm float-end"
-                          [ngClass]="{
-                            'si-arrow-up-down': sortField() !== 'Name',
-                            'si-arrow-up': sortField() === 'Name' && sortOrder() === 1,
-                            'si-arrow-down': sortField() === 'Name' && sortOrder() === -1
-                          }"
-                        ></i>
-                      </th>
-                      <th pSortableColumn="DOB" style="width: 25%" [attr.data-testid]="testIds.colDob">
-                        Birth Date
-                        <i
-                          class="si-sm float-end"
-                          [ngClass]="{
-                            'si-arrow-up-down': sortField() !== 'DOB',
-                            'si-arrow-up': sortField() === 'DOB' && sortOrder() === 1,
-                            'si-arrow-down': sortField() === 'DOB' && sortOrder() === -1
-                          }"
-                        ></i>
-                      </th>
+                      <!-- D-10 resolved: legacy's grid header is Nonclickable (`PatTrackMod.vb:164`) and
+                           has no sort of any kind — removed the sortable headers entirely rather than
+                           fixing the lexical-vs-chronological sort (Q10); this now matches legacy. -->
+                      <th style="width: 45%" [attr.data-testid]="testIds.colName">Patient Name</th>
+                      <th style="width: 25%" [attr.data-testid]="testIds.colDob">Birth Date</th>
                       <!-- New column (D-2): legacy's visible third column is residual MListView width,
-                           not a declared column. -->
-                      <th class="text-end" style="width: 30%" [attr.data-testid]="testIds.colActions">Actions</th>
+                           not a declared column. `mpt-actions-col` is shared with the body `<td>` below
+                           so header and cell always agree on width/alignment under `table-layout: fixed`
+                           (Employee Health's `quick-menu-col` precedent,
+                           `eh-expandable-grid.component.html:46,73-79`) — an inline `style="width: 30%"`
+                           on only the header, with no matching width on the body cell, is what let the
+                           two disagree and made the header text and the Remove button resolve against
+                           two different right edges. -->
+                      <th class="mpt-actions-col" [attr.data-testid]="testIds.colActions">Actions</th>
                     </tr>
                   </ng-template>
 
@@ -173,7 +164,7 @@
                            imported. Label carried forward from legacy's `&Remove Patient` (D-4); NOT
                            relabelled "Delete" — remove unstages the patient from a rule, it does not
                            delete the patient record. No confirmation modal: legacy has none. -->
-                      <td class="text-end">
+                      <td class="mpt-actions-col">
                         <sympl-tertiary-button
                           type="button"
                           icon="si-x"
@@ -187,9 +178,9 @@
                   </ng-template>
 
                   <ng-template pTemplate="emptymessage">
-                    <!-- D-15, two distinct states. Rule picked with zero rows => the message. NO rule
-                         picked => blank, because a "no records" line there reads as "this rule has no
-                         patients" when no rule has been chosen at all. -->
+                    <!-- D-15 — the grid itself is only ever rendered once `ruleLoaded()` is true (see
+                         the `@if` around this block), so this message now covers a single state: a
+                         loaded rule with zero patients. -->
                     <tr>
                       <td colspan="3" class="text-center" [attr.data-testid]="testIds.emptyMessage">
                         {{ showEmptyMessage() ? messages.emptyList : '' }}
@@ -199,6 +190,7 @@
                 </p-table>
               </div>
             </div>
+            }
           </div>
         </div>
       </div>
