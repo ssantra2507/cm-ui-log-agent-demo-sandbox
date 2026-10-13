@@ -13,7 +13,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { merge, Observable, Subscription } from 'rxjs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
@@ -92,8 +92,14 @@ export class LogicContainerComponent implements OnChanges {
     }
     if (changes?.rule) {
       this.watchEventType();
+      this.actionGroup?.get('Value')?.addValidators(this.numericValueValidator);
     }
   }
+
+  /** NUMERIC Set Value can't end in `-` or `.` (onSetValueBeforeInput already limits input to a partial number).
+   * A stable reference, so repeated `addValidators` calls on the same control are de-duplicated. */
+  private readonly numericValueValidator: ValidatorFn = (c) =>
+    this.setValueResponseType === 'NUMERIC' && /[-.]$/.test(c.value) ? { invalidNumber: true } : null;
 
   /**
    * Keep the Action dropdown's domain in step with the rule's `EventType` (Apply Rule) and `Apply Always`.
@@ -186,6 +192,15 @@ export class LogicContainerComponent implements OnChanges {
     }
     const row = (this.criteria ?? []).find((c) => c?.FieldID === fieldId);
     return (row?.ResponseValidation?.Name ?? '').toUpperCase();
+  }
+
+  /** NUMERIC Set Value: reject typed/pasted input that wouldn't leave a valid (partial) number. */
+  public onSetValueBeforeInput(event: InputEvent): void {
+    const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
+    const next = value.slice(0, selectionStart) + (event.data ?? '') + value.slice(selectionEnd);
+    if (this.setValueResponseType === 'NUMERIC' && !/^-?\d*\.?\d*$/.test(next)) {
+      event.preventDefault();
+    }
   }
 
   /** True when the Set Value focus field has a fixed value list (Checkbox, Yes/No family). */
