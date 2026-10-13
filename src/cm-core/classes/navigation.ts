@@ -1,6 +1,7 @@
 import { OpenitemsService, LockingService, AuthenticationService, EncounterService, NeonatalService } from 'src/cm-services/public-api';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
+import { take } from 'rxjs/operators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
@@ -598,12 +599,8 @@ export class Navigation {
         { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
       ]);
       // Nothing can be opened, so dismissing the message also closes the modal navigation came from (e.g. Patient Explorer).
-      const ufdSubscriber = this.modalService.onHidden.subscribe(() => {
-        if (this.messageRef?.content?.formclosed) {
-          ufdSubscriber.unsubscribe();
-          this.close();
-        }
-      });
+      // Listens on this message's own ref, not the global modalService.onHidden, so other modals can't trigger it.
+      this.messageRef?.onHidden?.pipe(take(1)).subscribe(() => this.close());
       return;
     }
     this.openMessage('Form is Locked', lockStatus.Result, MessageIcon.warning, [
