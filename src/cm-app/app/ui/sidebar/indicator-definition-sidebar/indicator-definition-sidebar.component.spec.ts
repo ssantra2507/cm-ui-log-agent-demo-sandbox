@@ -330,6 +330,16 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     ]);
   });
 
+  it('forwards the restriction selection', () => {
+    const restrictions = [{ IndicatorRestrictions: { OID: 2, Name: 'Unit B' } }];
+    component.onRestrictionsChanged(restrictions);
+
+    expect(sidebarService.requestIndicatorDefinitionAction).toHaveBeenCalledWith({
+      type: 'restrictionsChanged',
+      value: restrictions,
+    });
+  });
+
   describe('fieldError', () => {
     it('returns empty without settings or for an unknown control', () => {
       expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
