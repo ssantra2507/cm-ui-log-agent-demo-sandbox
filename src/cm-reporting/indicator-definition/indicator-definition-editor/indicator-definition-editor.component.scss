@@ -1,3 +1,22 @@
+cm-indicator-definition-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  > .indicator-definition-editor {
+    flex: 1 1 auto;
+    height: auto;
+  }
+
+  > cm-form-footer {
+    flex: 0 0 auto;
+
+    .lower-button-bar {
+      position: static !important;
+    }
+  }
+}
+
 .indicator-definition-editor {
   display: flex;
   min-height: 0;
@@ -9,7 +28,7 @@
   }
 
   .idd-content {
-    padding: 1.5rem 3.5rem 6rem;
+    padding: 1.5rem 3.5rem;
   }
 
   .idd-header {
