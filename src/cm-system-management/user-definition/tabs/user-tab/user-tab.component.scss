@@ -1,0 +1,37 @@
+// Network ID typeahead dropdown styling
+// Makes the dropdown items show both Name and Code clearly
+::ng-deep .dropdown-menu .dropdown-item {
+  padding: 0.5rem 1rem;
+
+  // Hover state - only highlight background, keep text colors
+  &:hover,
+  &.active {
+    background-color: var(--bs-dropdown-link-hover-bg, #f8f9fa);
+    color: inherit;
+
+    // Keep the Code text gray even on hover
+    .text-muted {
+      color: var(--bs-secondary, #6c757d) !important;
+    }
+
+    // Keep the Name text dark
+    .fw-semibold {
+      color: inherit;
+    }
+  }
+}
+
+// Network ID input field with clear button
+// Add padding-right when there's a value (to prevent text going under the X button)
+#networkId {
+  &:not(:placeholder-shown) {
+    padding-right: 1.5rem; // Space for the close button
+  }
+}
+
+// Reserved error space to maintain alignment with E-mail Address field
+// when E-mail shows an error but Network ID doesn't
+.user-tab-reserved-error {
+  height: 1.5rem; // Matches the height of the error message span
+  display: block;
+}

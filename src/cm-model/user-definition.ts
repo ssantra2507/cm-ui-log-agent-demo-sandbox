@@ -271,6 +271,7 @@ export enum UserDefinitionLookup {
   Dashboards = 'Dashboards',
   Reviewers = 'Reviewers',
   PrivacyProfiles = 'PrivacyProfiles',
+  NetworkUsers = 'NetworkUsers',
 }
 
 /**
