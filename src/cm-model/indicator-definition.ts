@@ -122,6 +122,7 @@ export interface IndicatorSettingsSidebarDetails {
   showCrosstab: boolean;
   showProvider: boolean;
   showDisplay: boolean;
+  showNotes: boolean;
   defaultFunctionFilter: string;
   referenceDateRequired: boolean;
   referenceDateReadOnly: boolean;

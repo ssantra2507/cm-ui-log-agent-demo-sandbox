@@ -140,6 +140,24 @@
             data-testid="indicator-definition-restriction-multiselect"
           ></restriction-multiselect>
         </div>
+
+        @if (s.showNotes) {
+          <div class="idsb-section">
+            <label class="idsb-section-heading pb-0 pt-0" for="idsbNotes">Notes</label>
+            <cm-comment
+              id="idsbNotes"
+              formControlName="Notes"
+              [secure]="false"
+              [override]="false"
+              commentsCSS="form-control"
+              [viewonly]="s.readOnly"
+              [inquire]="s.readOnly"
+              [commentRows]="4"
+              [maxlength]="notesMaxLength"
+              data-testid="indicator-definition-settings-notes"
+            ></cm-comment>
+          </div>
+        }
       </div>
 
       <div class="idsb-footer">

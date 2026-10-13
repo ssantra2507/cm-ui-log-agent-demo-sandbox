@@ -17,13 +17,19 @@ import { IndicatorDefinitionSidebarComponent } from './indicator-definition-side
 import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-check.directive';
 
 @Directive({
-  selector: 'cm-dictionary[formControlName], cm-text[formControlName]',
+  selector: 'cm-dictionary[formControlName], cm-text[formControlName], cm-comment[formControlName]',
   standalone: true,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessorDirective), multi: true }],
 })
 class StubValueAccessorDirective implements ControlValueAccessor {
-  writeValue(): void {}
-  registerOnChange(): void {}
+  value: unknown;
+  onChange: (value: unknown) => void = () => {};
+  writeValue(value: unknown): void {
+    this.value = value;
+  }
+  registerOnChange(fn: (value: unknown) => void): void {
+    this.onChange = fn;
+  }
   registerOnTouched(): void {}
 }
 
@@ -40,6 +46,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       CrosstabulateVariable: new FormControl(null),
       ReferenceProviderVar: new FormControl(null),
       DisplaySymbol: new FormControl('', Validators.pattern(/^\d*$/)),
+      Notes: new FormControl(''),
     });
 
   const buildSettings = (
@@ -54,6 +61,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     showCrosstab: true,
     showProvider: true,
     showDisplay: true,
+    showNotes: true,
     defaultFunctionFilter: 'filter',
     referenceDateRequired: true,
     referenceDateReadOnly: false,
@@ -160,6 +168,69 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     expect(query('indicator-definition-display-symbol')).toBeNull();
     expect(query('indicator-definition-settings-apply')).toBeNull();
     expect(query('indicator-definition-restriction-list')).toBeNull();
+  });
+
+  describe('notes', () => {
+    const notes = (): HTMLElement => query('indicator-definition-settings-notes');
+
+    it('renders the shared comment box last, set up as Medical Records sets up Comments', () => {
+      details$.next(settingsDetails());
+      render();
+
+      const sections = fixture.nativeElement.querySelectorAll(
+        '[data-testid="indicator-definition-settings"] > .idsb-section'
+      );
+      const box = notes() as any;
+      expect(box.tagName.toLowerCase()).toBe('cm-comment');
+      expect(sections[sections.length - 1].contains(box)).toBeTrue();
+      expect(box.id).toBe('idsbNotes');
+      expect(box.secure).toBeFalse();
+      expect(box.override).toBeFalse();
+      expect(box.commentRows).toBe(4);
+      expect(box.viewonly).toBeFalse();
+      expect(box.inquire).toBeFalse();
+      expect(box.getAttribute('commentsCSS') ?? box.commentsCSS).toBe('form-control');
+    });
+
+    it('is bound to the Notes control', () => {
+      const details = settingsDetails();
+      details$.next(details);
+      render();
+
+      const control = (details as any).settings.form.get('Notes');
+      const accessor = fixture.debugElement
+        .query((de) => de.nativeElement === notes())
+        .injector.get(StubValueAccessorDirective);
+      control.setValue('Revised 06/2026');
+      expect(accessor.value).toBe('Revised 06/2026');
+      accessor.onChange('Typed by the user');
+      expect(control.value).toBe('Typed by the user');
+    });
+
+    it('caps the notes at the comment box limit, as Medical Records does', () => {
+      const details = settingsDetails();
+      details$.next(details);
+      render();
+
+      const control = (details as any).settings.form.get('Notes');
+      control.setValue('x'.repeat(32500));
+      expect(control.hasError('maxlength')).toBeFalse();
+      control.setValue('x'.repeat(32501));
+      expect(control.hasError('maxlength')).toBeTrue();
+    });
+
+    it('is view-only in inquiry mode', () => {
+      details$.next(settingsDetails({ readOnly: true }));
+      render();
+      expect((notes() as any).viewonly).toBeTrue();
+      expect((notes() as any).inquire).toBeTrue();
+    });
+
+    it('is hidden when the type has no notes', () => {
+      details$.next(settingsDetails({ showNotes: false }));
+      render();
+      expect(notes()).toBeNull();
+    });
   });
 
   it('exposes the summary view', () => {

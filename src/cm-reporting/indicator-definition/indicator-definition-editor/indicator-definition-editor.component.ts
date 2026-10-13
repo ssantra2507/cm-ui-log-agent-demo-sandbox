@@ -126,19 +126,19 @@ const DISPLAY_SYMBOL = /^[A-Za-z]{0,}\${0,1}%{0,1}$/;
 const TYPE_FIELDS: Record<string, readonly string[]> = {
   [SmarTrackRuleType.Count]: [
     'CopyFrom', 'MonitorType', 'TargetTable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
   ],
   [SmarTrackRuleType.Sum]: [
     'CopyFrom', 'SumVariable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable',
-    'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+    'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
   ],
   [SmarTrackRuleType.DaysAtRisk]: [
     'CopyFrom', 'DaysAtRiskVariable', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+    'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
   ],
   [SmarTrackRuleType.Rate]: [
     'CopyFrom', 'Numerator', 'Denominator', 'TargetValue', 'Factor', 'DecimalPlc', 'DefaultFunction',
-    'DisplaySymbol', 'DisplaySymbolWhere',
+    'DisplaySymbol', 'DisplaySymbolWhere', 'Notes',
   ],
 };
 
@@ -160,13 +160,13 @@ const MONITOR_REQUIRED_HELP = 'Required — determines how qualifying records ar
 
 const SETTINGS_CONTROLS = [
   'DefaultFunction', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable', 'DisplaySymbol',
-  'DisplaySymbolWhere',
+  'DisplaySymbolWhere', 'Notes',
 ];
 
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
   'TargetValue', 'Factor', 'DecimalPlc', 'Conditions', 'ReferenceDateVar', 'ReferenceProviderVar',
-  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Active',
+  'CrosstabulateVariable', 'DefaultFunction', 'DisplaySymbol', 'DisplaySymbolWhere', 'Notes', 'Active',
 ];
 
 /** `customPattern` is the error key `Utilities.validationError` renders verbatim. */
@@ -447,7 +447,8 @@ export class IndicatorDefinitionEditorComponent
         DefaultFunction: [null],
         DisplaySymbol: ['', [Validators.maxLength(5), patternValidator(DISPLAY_SYMBOL, MSG.displaySymbol)]],
         DisplaySymbolWhere: [SmarTrackDisplayWhere.After],
-        Notes: ['', [Validators.maxLength(1000)]],
+        // Not persisted: `SmarTrackRules` has no notes member yet.
+        Notes: ['', [cv.noInvalidCacheCharacters()]],
         Active: [true],
       }),
     });
@@ -1613,6 +1614,7 @@ export class IndicatorDefinitionEditorComponent
       showCrosstab: this.shows('CrosstabulateVariable'),
       showProvider: this.shows('ReferenceProviderVar'),
       showDisplay: this.settingsHasDisplay(),
+      showNotes: this.shows('Notes'),
       defaultFunctionFilter: this.defaultFunctionFilter(),
       referenceDateRequired: !daysAtRisk,
       referenceDateReadOnly: daysAtRisk,
