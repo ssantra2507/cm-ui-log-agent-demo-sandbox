@@ -1,3 +1,22 @@
+cm-indicator-definition-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  > .indicator-definition-editor {
+    flex: 1 1 auto;
+    height: auto;
+  }
+
+  > cm-form-footer {
+    flex: 0 0 auto;
+
+    .lower-button-bar {
+      position: static !important;
+    }
+  }
+}
+
 .indicator-definition-editor {
   display: flex;
   min-height: 0;
@@ -9,7 +28,7 @@
   }
 
   .idd-content {
-    padding: 1.5rem 3.5rem 6rem;
+    padding: 1.5rem 3.5rem;
   }
 
   .idd-header {
@@ -47,6 +66,42 @@
     gap: 0.75rem;
   }
 
+  .idd-header--confirmed {
+    padding: 1rem 1.25rem;
+  }
+
+  .idd-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .idd-heading-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .idd-heading-separator {
+    color: var(--alloy-alias-color-border-default);
+  }
+
+  .idd-heading-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  .idd-heading-value {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
   .idd-field {
     display: flex;
     flex-direction: column;
@@ -71,21 +126,15 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--alloy-alias-color-text-subtle);
+
+    &.required {
+      padding-left: 0.625rem;
+    }
   }
 
-  // Header labels: bold, with the required asterisk after the text
   .idd-header .idd-label {
     font-size: 0.875rem;
     color: var(--alloy-alias-color-text-default);
-
-    &.required::before {
-      content: none;
-    }
-
-    &.required::after {
-      content: ' *';
-      color: var(--alloy-alias-color-status-critical-strong);
-    }
   }
 
   .idd-field-meta {
@@ -182,6 +231,10 @@
     font-size: 0.813rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
+
+    &.required {
+      padding-left: 0.625rem;
+    }
 
     .idd-section-header & {
       margin-bottom: 0;
@@ -285,6 +338,10 @@
     font-size: 0.813rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
+
+    &.required {
+      padding-left: 0.625rem;
+    }
   }
 
   .idd-rate-card-body {

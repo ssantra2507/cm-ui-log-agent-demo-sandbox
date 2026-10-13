@@ -66,6 +66,32 @@ export interface StTreeData {
   items: StItemData[];
 }
 
+export type StSummaryOperator = 'And' | 'Or';
+
+export interface StSummaryCondition {
+  not: boolean;
+  field: string;
+  verb: string;
+  values: string[];
+  expectsValues: boolean;
+}
+
+export type StSummaryItem =
+  | { kind: 'condition'; index: number; condition: StSummaryCondition }
+  | {
+      kind: 'group';
+      index: number;
+      name: string;
+      not: boolean;
+      operator: StSummaryOperator;
+      members: StSummaryCondition[];
+    };
+
+export interface StSummary {
+  operator: StSummaryOperator;
+  items: StSummaryItem[];
+}
+
 export const ST_AND = ConditionLogicalOperator.And as string;
 export const ST_OR = ConditionLogicalOperator.Or as string;
 
@@ -353,7 +379,7 @@ export const nextGroupName = (existing: string[]): string => {
   return `Group Condition ${n}`;
 };
 
-const operatorWord = (op: string): string => (normalizeOperator(op) === ST_OR ? 'OR' : 'AND');
+const operatorWord = (op: string): StSummaryOperator => (normalizeOperator(op) === ST_OR ? 'Or' : 'And');
 
 const valueText = (row: SmarTrackRulesQualifyingConditions, e: StValueEntry): string => {
   if (row?.ElapsedCombo) {
@@ -367,29 +393,28 @@ const valueText = (row: SmarTrackRulesQualifyingConditions, e: StValueEntry): st
   return `${e?.text ?? ''}`.trim();
 };
 
-const describeLeaf = (leaf: StLeafData): string => {
-  const field = leaf.row?.Variable?.Name || 'Unnamed field';
-  const not = leaf.not ? 'NOT ' : '';
+const summarizeLeaf = (leaf: StLeafData): StSummaryCondition => {
+  const base = { not: !!leaf.not, field: leaf.row?.Variable?.Name ?? '' };
   if (leaf.mode === 'missing') {
-    return `${not}${field} is not entered`;
+    return { ...base, verb: 'is not entered', values: [], expectsValues: false };
   }
+  const verb = leaf.mode === 'not' ? 'does not have a value of' : isLikeRow(leaf.row) ? 'is like' : 'has a value of';
   const values = (leaf.values ?? []).filter((v) => !isEmptyEntry(leaf.row, v)).map((v) => valueText(leaf.row, v));
-  const verb = leaf.mode === 'not' ? 'does not have value' : isLikeRow(leaf.row) ? 'is like' : 'has value';
-  if (!values.length) {
-    return `${not}${field} ${verb}`;
-  }
-  return `${not}${field} ${verb} ${values.join(leaf.mode === 'not' ? ' nor ' : ' or ')}`;
+  return { ...base, verb, values, expectsValues: true };
 };
 
-export const describeTree = (tree: StTreeData): string[] => {
-
-  const rootOp = operatorWord(tree?.operator);
-  return (tree?.items ?? []).map((item, index) => {
-    const lead = index === 0 ? 'If' : rootOp;
-    if (item.kind === 'condition') {
-      return `${lead} ${describeLeaf(item)}`;
-    }
-    const inner = item.members.map((m) => describeLeaf(m)).join(` ${operatorWord(item.operator)} `);
-    return `${lead} ${item.not ? 'NOT ' : ''}(${inner || item.name})`;
-  });
-};
+export const summarizeTree = (tree: StTreeData): StSummary => ({
+  operator: operatorWord(tree?.operator),
+  items: (tree?.items ?? []).map((item, index): StSummaryItem =>
+    item.kind === 'condition'
+      ? { kind: 'condition', index, condition: summarizeLeaf(item) }
+      : {
+          kind: 'group',
+          index,
+          name: item.name,
+          not: !!item.not,
+          operator: operatorWord(item.operator),
+          members: item.members.map((m) => summarizeLeaf(m)),
+        }
+  ),
+});

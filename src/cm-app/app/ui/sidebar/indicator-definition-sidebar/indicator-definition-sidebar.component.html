@@ -37,8 +37,8 @@
 
         @if (s.showReferenceDate) {
           <div class="idsb-section">
-            <span class="idsb-section-heading" [class.required]="s.referenceDateRequired">Reference</span>
-            <label class="idsb-label">Reference date</label>
+            <span class="idsb-section-heading">Reference</span>
+            <label class="idsb-label" [class.required]="s.referenceDateRequired">Reference date</label>
             <div class="form-icon-wrapper">
               <cm-dictionary
                 formControlName="ReferenceDateVar"
@@ -103,31 +103,27 @@
           <div class="idsb-section">
             <span class="idsb-section-heading">Display symbol</span>
             <div class="idsb-display">
-              <div class="idsb-symbol">
-                <label for="idsbDisplaySymbol" class="idsb-label">Symbol</label>
-                <cm-text
-                  formControlName="DisplaySymbol"
-                  id="idsbDisplaySymbol"
-                  placeholder="e.g. days"
-                  [maxlength]="5"
-                  [readonly]="s.readOnly"
-                  data-testid="indicator-definition-display-symbol"
-                ></cm-text>
-                @if (fieldError('DisplaySymbol', 'Display symbol'); as err) {
-                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
-                }
-              </div>
-              <div>
-                <span class="idsb-label d-block">Display order</span>
-                <sympl-radio-group
-                  inline="true"
-                  [options]="s.displayWhereOptions"
-                  [value]="s.displayWhere"
-                  [attr.disabled]="s.readOnly ? true : null"
-                  data-testid="indicator-definition-display-where"
-                  (symplvalue)="onDisplayWhereChange($event)"
-                ></sympl-radio-group>
-              </div>
+              <label for="idsbDisplaySymbol" class="idsb-label">Symbol</label>
+              <label class="idsb-label">Display order</label>
+              <cm-text
+                formControlName="DisplaySymbol"
+                id="idsbDisplaySymbol"
+                placeholder="e.g. days"
+                [maxlength]="5"
+                [readonly]="s.readOnly"
+                data-testid="indicator-definition-display-symbol"
+              ></cm-text>
+              <sympl-radio-group
+                inline="true"
+                [options]="s.displayWhereOptions"
+                [value]="s.displayWhere"
+                [attr.disabled]="s.readOnly ? true : null"
+                data-testid="indicator-definition-display-where"
+                (symplvalue)="onDisplayWhereChange($event)"
+              ></sympl-radio-group>
+              @if (fieldError('DisplaySymbol', 'Display symbol'); as err) {
+                <div class="d-block hasTexError text-invalid">{{ err }}</div>
+              }
             </div>
           </div>
         }
@@ -162,6 +158,71 @@
           ></sympl-primary-button>
         }
       </div>
+    } @else if (rule; as r) {
+      <div class="idsb-body idsb-rule" data-testid="indicator-definition-rule-summary">
+        @if (r.summary.items.length) {
+          <p class="idsb-rule-hint">Click any condition to navigate to it in the editor.</p>
+          <div class="idsb-rule-list">
+            @for (item of r.summary.items; track $index; let i = $index) {
+              @if (i > 0) {
+                <span class="idsb-rule-connector">{{ r.summary.operator }}</span>
+              }
+              @if (item.kind === 'condition') {
+                <div
+                  class="idsb-rule-card"
+                  role="button"
+                  tabindex="0"
+                  [attr.data-testid]="'indicator-definition-rule-summary-item-' + i"
+                  (click)="navigate(item.index)"
+                  (keydown.enter)="navigate(item.index, $event)"
+                  (keydown.space)="navigate(item.index, $event)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="chips"
+                    [ngTemplateOutletContext]="{ $implicit: item.condition, prefix: r.fieldPrefix }"
+                  ></ng-container>
+                </div>
+              } @else {
+                <div
+                  class="idsb-rule-group"
+                  role="button"
+                  tabindex="0"
+                  [class.idsb-rule-group--not]="item.not"
+                  [attr.data-testid]="'indicator-definition-rule-summary-item-' + i"
+                  (click)="navigate(item.index)"
+                  (keydown.enter)="navigate(item.index, $event)"
+                  (keydown.space)="navigate(item.index, $event)"
+                >
+                  <div class="idsb-rule-group-header">
+                    @if (item.not) {
+                      <span class="idsb-chip-not">NOT</span>
+                    }
+                    <span class="idsb-rule-group-name">{{ item.name || 'Group' }}</span>
+                    <i class="si-arrow-right si-sm idsb-rule-group-arrow" aria-hidden="true"></i>
+                  </div>
+                  <div class="idsb-rule-group-body">
+                    @for (member of item.members; track $index; let j = $index) {
+                      @if (j > 0) {
+                        <span class="idsb-rule-connector idsb-rule-connector--inner">{{ item.operator }}</span>
+                      }
+                      <div class="idsb-rule-row">
+                        <ng-container
+                          [ngTemplateOutlet]="chips"
+                          [ngTemplateOutletContext]="{ $implicit: member, prefix: r.fieldPrefix }"
+                        ></ng-container>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          <p class="idsb-rule-empty" data-testid="indicator-definition-rule-summary-empty">
+            Add conditions to the rule to see a summary here.
+          </p>
+        }
+      </div>
     } @else {
       <div class="idsb-body" data-testid="indicator-definition-summary">
         @for (section of sections; track $index; let i = $index) {
@@ -190,3 +251,25 @@
     }
   </div>
 }
+
+<ng-template #chips let-c let-prefix="prefix">
+  @if (c.not) {
+    <span class="idsb-chip-not">NOT</span>
+  }
+  @if (c.field) {
+    <span class="idsb-chip idsb-chip--field">{{ prefix ? prefix + ': ' : '' }}{{ c.field }}</span>
+  } @else {
+    <span class="idsb-chip idsb-chip--placeholder">field name</span>
+  }
+  <span class="idsb-chip idsb-chip--verb">{{ c.verb }}</span>
+  @if (c.expectsValues) {
+    @for (value of c.values; track $index; let k = $index) {
+      @if (k > 0) {
+        <span class="idsb-chip-or">or</span>
+      }
+      <span class="idsb-chip">{{ value }}</span>
+    } @empty {
+      <span class="idsb-chip idsb-chip--placeholder">value</span>
+    }
+  }
+</ng-template>

@@ -52,7 +52,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
-import { describeTree, fromFlat } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
+import { fromFlat, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
 import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
 import {
@@ -70,6 +70,7 @@ import {
   IndicatorDefinitionSidebarDetails,
   IndicatorDefinitionStorageEntity,
   IndicatorGridRow,
+  IndicatorHeaderValues,
   IndicatorSaveChange,
   IndicatorSettingsDraft,
   IndicatorSettingsSidebarDetails,
@@ -90,6 +91,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
 
 /** Registrant / Encounter target tables legacy writes as literals (`IndicatorRuleDefn.vb` `UpdateData`). */
@@ -262,6 +264,7 @@ export class IndicatorDefinitionEditorComponent
 
   protected readonly ruleType = signal<SmarTrackRuleType>(SmarTrackRuleType.Count);
   protected readonly headerConfirmed = signal(false);
+  protected readonly committedHeader = signal<IndicatorHeaderValues>({ Name: '', Code: '', Title: '' });
   protected readonly savedName = signal('');
   protected readonly saveInFlight = signal(false);
   protected readonly monitor = signal<SmarTrackMonitorType | null>(null);
@@ -294,7 +297,7 @@ export class IndicatorDefinitionEditorComponent
       : DictFilter.SmarTrackDefnEpisodes
   );
   protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? MONITOR_REQUIRED_HELP);
-  protected readonly conditionSummary = computed(() => describeTree(fromFlat(this.conditions())));
+  protected readonly ruleSummary = computed(() => summarizeTree(fromFlat(this.conditions())));
   protected readonly settingsHasDisplay = computed(
     () => this.shows('DisplaySymbol') && this.ruleType() !== SmarTrackRuleType.ManualIndicator
   );
@@ -307,6 +310,7 @@ export class IndicatorDefinitionEditorComponent
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
   private settingsDraft: IndicatorSettingsDraft | null = null;
   private sidebarShown = false;
+  private detailsOpen = false;
 
   private oid = 0;
 
@@ -751,6 +755,9 @@ export class IndicatorDefinitionEditorComponent
         if (ok && !this.headerConfirmed()) {
           this.headerConfirmed.set(true);
           this.applyType();
+        }
+        if (ok) {
+          this.commitHeader();
         }
         this.afterHeaderCheck();
         return ok;
@@ -1305,6 +1312,77 @@ export class IndicatorDefinitionEditorComponent
   }
 
   // ---------------------------------------------------------------------------
+  // Indicator details modal
+  // ---------------------------------------------------------------------------
+
+  protected get isSaved(): boolean {
+    return !this.isNewRecord;
+  }
+
+  protected get headerName(): string {
+    return this.committedHeader().Name;
+  }
+
+  protected get headerCode(): string {
+    return this.committedHeader().Code;
+  }
+
+  protected get headerTitle(): string {
+    return this.committedHeader().Title;
+  }
+
+  private commitHeader(): void {
+    const value = this.headerForm.getRawValue();
+    this.committedHeader.set({
+      Name: `${value.Name ?? ''}`,
+      Code: `${value.Code ?? ''}`,
+      Title: `${value.Title ?? ''}`,
+    });
+  }
+
+  protected openDetails(): void {
+    if (!this.headerConfirmed() || this.detailsOpen) {
+      return;
+    }
+    this.detailsOpen = true;
+    const snapshot = {
+      values: this.headerForm.getRawValue(),
+      lastName: this.lastName,
+      lastCode: this.lastCode,
+      lastTitle: this.lastTitle,
+      codeServerError: this.codeServerError,
+      titleServerError: this.titleServerError,
+      pendingAutoCode: this.pendingAutoCode,
+    };
+    const modalRef = this.modalService.show(
+      IndicatorDetailsModalComponent,
+      Utilities.getModalOptions<IndicatorDetailsModalComponent>(
+        {
+          form: this.headerForm,
+          typeLabel: this.typeLabel(),
+          readOnly: this.isInquiryMode,
+          errorFor: (name: string, label: string) => this.headerError(name, label),
+          save: () => this.confirmHeader(),
+        },
+        'modal-dialog-centered indicator-details-dialog'
+      )
+    );
+    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
+      this.detailsOpen = false;
+      if (!modalRef.content?.saved) {
+        this.headerForm.patchValue(snapshot.values);
+        this.lastName = snapshot.lastName;
+        this.lastCode = snapshot.pendingAutoCode && !this.pendingAutoCode ? '' : snapshot.lastCode;
+        this.lastTitle = snapshot.lastTitle;
+        this.codeServerError = snapshot.codeServerError;
+        this.titleServerError = snapshot.titleServerError;
+        this.headerForm.updateValueAndValidity();
+      }
+      this.afterHeaderCheck();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Header tools, Settings and Summary panels
   // ---------------------------------------------------------------------------
 
@@ -1426,6 +1504,16 @@ export class IndicatorDefinitionEditorComponent
     this.hideSidebar();
   }
 
+  private monitorLevelLabel(): string {
+    if (this.isModuleMonitor()) {
+      const module = this.body('TargetTable')?.value as DictTerm | null;
+      if (hasTerm(module)) {
+        return module?.Name ?? '';
+      }
+    }
+    return this.monitorOptions.find((o) => o.key === this.monitor())?.text ?? '';
+  }
+
   private rateSummary(array: UntypedFormArray): string[] {
     return (array?.getRawValue() as IndicatorGridRow[])
       .filter((row) => hasTerm(row.term))
@@ -1469,6 +1557,9 @@ export class IndicatorDefinitionEditorComponent
         break;
       case 'displayWhere':
         this.setDisplayWhere(action.value as SmarTrackDisplayWhere);
+        break;
+      case 'navigate':
+        this.conditionBuilder()?.reveal(action.index);
         break;
       case 'restrictionsChanged':
         this.onRestrictionsChanged(action.value as SmarTrackRulesIndicatorRestrictions[]);
@@ -1537,12 +1628,7 @@ export class IndicatorDefinitionEditorComponent
 
   private summaryDetails(): IndicatorDefinitionSidebarDetails {
     if (this.ruleType() !== SmarTrackRuleType.Rate) {
-      return {
-        view: 'summary',
-        title: 'Rule summary',
-        dividedAfter: -1,
-        sections: [{ heading: '', lines: this.conditionSummary(), emptyText: 'No conditions yet.' }],
-      };
+      return { view: 'rule', title: 'Rule summary', fieldPrefix: this.monitorLevelLabel(), summary: this.ruleSummary() };
     }
     const targetValue = this.body('TargetValue')?.value || '—';
     const factor = this.body('Factor')?.value || '—';
@@ -1592,6 +1678,9 @@ export class IndicatorDefinitionEditorComponent
         this.processInvalidSave(this.tabsEnum, false);
         this.conditionBuilder()?.revealErrors();
         this.focusInvalidField = true;
+        if (this.headerConfirmed()) {
+          this.openDetails();
+        }
         return;
       }
       void this.completeSave(saveAndClose);
@@ -2023,6 +2112,8 @@ export class IndicatorDefinitionEditorComponent
       summaryOpen: this.summaryOpen(),
       settingsApplyTried: this.settingsApplyTried(),
       settingsDraft: this.settingsOpen() ? this.settingsDraft : null,
+      settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.touched),
+      settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.dirty),
     };
   }
 
@@ -2081,6 +2172,9 @@ export class IndicatorDefinitionEditorComponent
       this.settingsDraft = settingsOpen ? (stored.settingsDraft ?? null) : null;
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
+      this.commitHeader();
+      (stored.settingsTouched ?? []).forEach((name) => this.body(name)?.markAsTouched());
+      (stored.settingsDirty ?? []).forEach((name) => this.body(name)?.markAsDirty());
     } finally {
       this.patching = false;
     }

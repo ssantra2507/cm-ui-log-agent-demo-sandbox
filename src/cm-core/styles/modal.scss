@@ -184,6 +184,19 @@ modal-container .document-details {
   }
 }
 
+.indicator-details-dialog {
+  max-width: min(480px, 95vw);
+
+  .modal-content {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    height: auto;
+    resize: none;
+    border-bottom-right-radius: 10px;
+  }
+}
+
 /*
  * Form definition preview. Legacy opens this as its own full window over the designer
  * (`Focus/ExtScreenDefnPreview.vb`), so the modal is sized to fill the viewport rather than to a

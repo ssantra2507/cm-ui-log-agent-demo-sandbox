@@ -42,6 +42,10 @@ export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
     return this.details?.view === 'settings' ? this.details.settings : null;
   }
 
+  get rule(): Extract<IndicatorDefinitionSidebarDetails, { view: 'rule' }> | null {
+    return this.details?.view === 'rule' ? this.details : null;
+  }
+
   get sections(): IndicatorSummarySection[] {
     return this.details?.view === 'summary' ? this.details.sections : [];
   }
@@ -52,6 +56,11 @@ export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
 
   act(action: IndicatorDefinitionSidebarAction): void {
     this.sidebarCommentStatus.requestIndicatorDefinitionAction(action);
+  }
+
+  navigate(index: number, event?: Event): void {
+    event?.preventDefault();
+    this.act({ type: 'navigate', index });
   }
 
   onDisplayWhereChange(event: Event): void {

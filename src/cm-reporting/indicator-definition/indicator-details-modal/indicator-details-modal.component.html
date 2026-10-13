@@ -1,0 +1,79 @@
+<div class="indicator-details-modal" data-testid="indicator-details-modal">
+  <div class="idm-header d-flex align-items-center justify-content-between px-4 py-3">
+    <span class="heading-xsmall">Indicator details</span>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      aria-label="Close"
+      data-testid="indicator-details-close"
+      (click)="close()"
+    ></sympl-icon>
+  </div>
+
+  <div class="row g-3 mx-0 px-4 py-3" [formGroup]="form">
+    <div class="col-12 px-0">
+      <label for="indicatorDetailsName" class="pb-1 pt-0 d-block required">Indicator name</label>
+      <cm-text
+        formControlName="Name"
+        id="indicatorDetailsName"
+        [maxlength]="65"
+        [showMaxLengthError]="false"
+        [readonly]="readOnly"
+        data-testid="indicator-details-name"
+      ></cm-text>
+      @if (errorFor('Name', 'Indicator name'); as err) {
+        <div class="d-block hasTexError text-invalid">{{ err }}</div>
+      }
+    </div>
+    <div class="col-8 ps-0">
+      <label for="indicatorDetailsCode" class="pb-1 pt-0 d-block required">Code</label>
+      <cm-text
+        formControlName="Code"
+        id="indicatorDetailsCode"
+        [maxlength]="15"
+        [readonly]="readOnly"
+        data-testid="indicator-details-code"
+      ></cm-text>
+      @if (errorFor('Code', 'Code'); as err) {
+        <div class="d-block hasTexError text-invalid">{{ err }}</div>
+      }
+    </div>
+    <div class="col-4 pe-0">
+      <label class="pb-1 pt-0 d-block">Indicator type</label>
+      <cm-text [formControl]="typeDisplay" [readonly]="true" data-testid="indicator-details-type"></cm-text>
+    </div>
+    <div class="col-12 px-0">
+      <label for="indicatorDetailsTitle" class="pb-1 pt-0 d-block">Indicator title</label>
+      <cm-text
+        formControlName="Title"
+        id="indicatorDetailsTitle"
+        placeholder="Title shown above the graph"
+        [maxlength]="60"
+        [showMaxLengthError]="false"
+        [readonly]="readOnly"
+        data-testid="indicator-details-title"
+      ></cm-text>
+      @if (errorFor('Title', 'Title'); as err) {
+        <div class="d-block hasTexError text-invalid">{{ err }}</div>
+      }
+    </div>
+  </div>
+
+  <div class="idm-footer d-flex justify-content-end gap-2 px-4 py-3">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      data-testid="indicator-details-cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button
+        type="button"
+        text="Save"
+        [attr.disabled]="canSave ? null : true"
+        data-testid="indicator-details-save"
+        (click)="onSave()"
+      ></sympl-primary-button>
+    }
+  </div>
+</div>

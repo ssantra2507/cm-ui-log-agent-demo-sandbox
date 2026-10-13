@@ -54,7 +54,7 @@
           ></ng-container>
         } @else {
           <!-- Leaf card: drag-handle strip | [NOT] | screen leaf body | kebab strip. -->
-          <div class="cm-lt-block">
+          <div class="cm-lt-block" [id]="path + '-c' + $index">
             @if (dragEnabled) {
               <span class="cm-lt-drag-strip" cdkDragHandle aria-label="Drag to move condition">
                 <i class="si-grip-vertical si-sm"></i>

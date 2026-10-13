@@ -8,6 +8,7 @@ import {
   SmarTrackRulesQualifyingConditions,
   SmarTrackRuleType,
 } from 'projects/cm-midas-api';
+import { StSummary } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { PillEntity } from './core';
 
 export interface IndicatorCreateType {
@@ -79,6 +80,14 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   settingsApplyTried?: boolean;
   /** The values Settings' Cancel reverts to. */
   settingsDraft?: IndicatorSettingsDraft | null;
+  settingsTouched?: string[];
+  settingsDirty?: string[];
+}
+
+export interface IndicatorHeaderValues {
+  Name: string;
+  Code: string;
+  Title: string;
 }
 
 export interface IndicatorStoredFormValue {
@@ -132,6 +141,7 @@ export interface IndicatorSummarySection {
 
 export type IndicatorDefinitionSidebarDetails =
   | { view: 'settings'; title: string; settings: IndicatorSettingsSidebarDetails }
+  | { view: 'rule'; title: string; fieldPrefix: string; summary: StSummary }
   | { view: 'summary'; title: string; sections: IndicatorSummarySection[]; dividedAfter: number };
 
 export type IndicatorDefinitionSidebarAction =
@@ -140,7 +150,8 @@ export type IndicatorDefinitionSidebarAction =
   | { type: 'close' }
   | { type: 'restrictions' }
   | { type: 'displayWhere'; value: string }
-  | { type: 'restrictionsChanged'; value: SmarTrackRulesIndicatorRestrictions[] };
+  | { type: 'restrictionsChanged'; value: SmarTrackRulesIndicatorRestrictions[] }
+  | { type: 'navigate'; index: number };
 
 /** What the landing's Manual Entry draft stores to resume the checks where they left off. */
 export interface IndicatorHeaderState {

@@ -131,6 +131,12 @@
   background-color: var(--alloy-alias-color-background-default);
 }
 
+.cm-lt-block.cm-lt-flash,
+.cm-lt-group-card.cm-lt-flash {
+  outline: 2px solid var(--alloy-alias-color-border-primary-default);
+  outline-offset: 2px;
+}
+
 .cm-lt-group-header {
   display: flex;
   align-items: center;
