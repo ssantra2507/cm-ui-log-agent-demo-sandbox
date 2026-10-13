@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.rip-term-grid {
+  &__caption-row {
+    padding-bottom: 0.25rem;
+  }
+
+  &__caption {
+    font-weight: 700;
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__hint {
+    padding-bottom: 0.125rem;
+  }
+
+  &__date-col {
+    width: 11rem;
+  }
+
+  &__months-col {
+    width: 9rem;
+  }
+
+  &__action-col {
+    width: 7rem;
+    text-align: end;
+  }
+
+  &__term-col {
+    min-width: 12rem;
+    max-width: 0;
+  }
+
+  .text-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+}
+
+.rip-term-grid__date-col.required:before {
+  margin-left: 0px;
+}

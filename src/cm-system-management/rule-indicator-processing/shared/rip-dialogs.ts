@@ -1,0 +1,103 @@
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Observable, of } from 'rxjs';
+import { map, take } from 'rxjs/operators';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { DictRef } from '../models/rule-indicator-processing-tab';
+import { messageToHtml } from '../models/rule-indicator-processing.constants';
+import { IndicatorDetailsModalComponent } from './indicator-details-modal/indicator-details-modal.component';
+import { RuleDetailsModalComponent } from './rule-details-modal/rule-details-modal.component';
+
+/** A confirm button: `confirm` buttons resolve to their value, `cancel` buttons resolve to `null`. */
+export interface RipDialogButton {
+  text: string;
+  value: string;
+  role: 'confirm' | 'cancel';
+  type: MessageButtonType;
+}
+
+const hidden = (modalService: BsModalService, ref: BsModalRef | undefined): Observable<unknown> =>
+  (ref?.onHidden ?? modalService.onHidden) as Observable<unknown>;
+
+/**
+ * Opens `MessageComponent` and resolves once with the chosen button's value, or `null` for a cancel button,
+ * the ✕, Esc or a backdrop click. Callers branch on `null` and return `EMPTY`, never `of('')` — the
+ * processing endpoints return `''` on success, so `''` cannot double as "cancelled" (CF-008).
+ *
+ * The body passes through `messageToHtml` (the modal renders `[innerHTML]`), so legacy CrLf line breaks
+ * survive and server text cannot inject markup.
+ */
+export const openRipDialog = (
+  modalService: BsModalService,
+  title: string,
+  message: string,
+  icon: MessageIcon,
+  buttons: RipDialogButton[]
+): Observable<string | null> => {
+  if (!modalService) {
+    return of(null);
+  }
+  const options = Utilities.getModalOptions<MessageComponent>(
+    {
+      title,
+      message: messageToHtml(message),
+      icon,
+      responseButtons: buttons.map((b) => ({
+        text: b.text,
+        value: b.value,
+        buttonType: b.type,
+        action: b.role === 'confirm' ? MessageAction.save : MessageAction.close,
+      })),
+    },
+    'message-dialog'
+  );
+  options.ignoreBackdropClick = true;
+  const ref = modalService.show(MessageComponent, options);
+  return hidden(modalService, ref).pipe(
+    take(1),
+    map(() => {
+      const content = ref?.content;
+      return content?.formsaved ? (content.value ?? null) : null;
+    })
+  );
+};
+
+/** An information / warning message with a single OK. Resolves once when it closes. */
+export const showRipMessage = (
+  modalService: BsModalService,
+  title: string,
+  message: string,
+  icon: MessageIcon = MessageIcon.warning
+): Observable<void> =>
+  openRipDialog(modalService, title, message, icon, [
+    { text: 'OK', value: 'ok', role: 'confirm', type: MessageButtonType.primary },
+  ]).pipe(map((): void => undefined));
+
+/** Opens the read-only Rule-details modal for a rule row. */
+export const openRuleDetails = (modalService: BsModalService, term: DictRef): void => {
+  modalService?.show(
+    RuleDetailsModalComponent,
+    Utilities.getModalOptions<RuleDetailsModalComponent>({ ruleOid: term.OID, ruleName: term.Name }, 'dictionary-lookup-modal', false)
+  );
+};
+
+/**
+ * Opens the read-only Indicator-details modal (`cm-indicator-details-modal`) for an indicator row.
+ *
+ * Replaces the legacy `cm-app-indicatordetails` the shared lookup still uses
+ * (`dictlookup-select-value.component.ts getIndicatorsDetails`) — that component read through
+ * `Dashboard/getIndicatorGraph`, which is ungated and calls the lock-taking `SmarTrackDefnGet` (CF-002,
+ * previously a recorded, un-fixed gap). This modal reads through the same gated, lock-free
+ * `ruledetail`/`SmarTrackDefnGetReadOnly` call `openRuleDetails` above uses — indicators are
+ * `SmarTrackRules` rows too, just a different `TypeOfRule`.
+ */
+export const openIndicatorDetails = (modalService: BsModalService, term: DictRef): void => {
+  modalService?.show(
+    IndicatorDetailsModalComponent,
+    Utilities.getModalOptions<IndicatorDetailsModalComponent>(
+      { indicatorOid: term.OID, indicatorName: term.Name },
+      'dictionary-lookup-modal',
+      false
+    )
+  );
+};

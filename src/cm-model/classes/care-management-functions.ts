@@ -1839,6 +1839,97 @@ export class CMFunctionsTree {
   };
 
   /**
+   * Rule & Indicator Processing (14.5) — the merged page for legacy `SmarTrackWorklists/IndicatorProc.vb`,
+   * which `MainMDI/GetFormInstance.vb:551-553` opens for both `STP` (Indicator Processing) and `STPW`
+   * (Worklist/Rule Processing). One page, one pill; the launch code only picks the opening option.
+   *
+   * No `IDView`: neither code has an inquiry sibling. Read-only comes from sub-level security per code
+   * (decision T0.14), never from a second function code, so `getViewFromEdit` must keep returning `''`.
+   *
+   * `FeatureLevel.System` pins `Navigation`'s pre-navigation `lockCheckID` to 1, and the
+   * `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` entry in `navigation.ts` skips that check entirely: legacy takes
+   * no lock on this form (decision T0.13), and a "Record is Locked" modal here would have no read-only code
+   * to fall back to. `MidFMNumber: 1` and `GlobalReference: [STP]` match the other System utilities.
+   *
+   * `GetPillKey` returns the **function code**, like every other multi-code System Management shell
+   * (Patient Data Management, System Security, Files & Interfaces) — not one constant key. The sibling
+   * lookup in `Navigation.renavigate` matches an open pill's `componentKey` against the group's `codes`, so
+   * a constant key would never be found there: an STPW launch while the STP pill is open would instead
+   * re-navigate to the STP route and land on Indicator Summaries (CF-035). The shell re-keys its pill to
+   * whichever code a sibling switch delivers (`syncPillToCode`), so there is still only ever one pill.
+   */
+  public static RuleIndicatorProcessing: CMModuleFunction = {
+    IDEdit: MidasFunctions.STP,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/rule-indicator-processing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Worklist/Rule Processing (`STPW`) — the second code of the Rule & Indicator Processing page above.
+   *
+   * Its **own** entry, not only an `AlternateFunctionCodes` addition: `MenuService.openDefaultRouteFunction`
+   * substitutes the alternate before navigating and `Navigation.renavigate` then resolves *that* code through
+   * `getFunctionFromFunctionCode`, so an STPW-only user would otherwise get a null module function and the
+   * "Available in desktop application only" toast. Everything else matches `RuleIndicatorProcessing`.
+   */
+  public static RuleIndicatorProcessingWorklist: CMModuleFunction = {
+    IDEdit: MidasFunctions.STPW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/rule-indicator-processing/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STPW],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
+   * (`GetFormInstance.vb:556-559`). Moved from Function > Worklists to System Management > System Management
+   * Utilities (divergence D-46).
+   *
+   * No `IDView` (no inquiry code). The rule lock is taken **server-side** by `SmarTrackDefnGet` on
+   * `^MIDIC(136)` when a rule is opened — never by the pre-navigation `lockCheck`, which has no rule OID to
+   * check at launch (the rule is picked inside the page). `MidFMNumber: 136` is the SmarTrackRules
+   * dictionary; `GlobalReference: ['MIDIC']` names the lock's global.
+   *
+   * `FeatureLevel.System` pins the pre-navigation check's `lockCheckID` to the constant `1` — but because
+   * `GlobalReference` here is the real legacy global `SmarTrackDefnGet` locks on, that is NOT harmless the
+   * way it is for a fictitious reference like `ProcessorStatusMonitor`'s `['MPS']`: whenever any session
+   * genuinely has SmarTrackRules OID 1 open, the constant-1 check would find it locked and, with no
+   * `IDView` to offer as read-only, strand the launch behind "Available in desktop application only".
+   * `navigation.ts`'s `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` therefore carries an `STDW` entry with
+   * `skipPreNavigationLockCheck: true` — this page answers contention itself, from its own GET's
+   * `LockMessage`, same as `PatientDataManagement` (CF-024).
+   *
+   * `GetPillKey` returns the function code: one editor pill (`IndicatorProfile` precedent).
+   */
+  public static WorklistRuleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/worklist-rule-definition/',
+    MidFMNumber: 136,
+    GlobalReference: ['MIDIC'],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
    * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
    * function code MPS). A read-only, auto-refreshing system-health dashboard — no patient/encounter/
    * episode context, no record and no lock. `FeatureLevel.System` pins `lockCheckID = 1` so the
@@ -2935,6 +3026,34 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.NHSN,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // Rule & Indicator Processing (14.5) — two rows, one per code, for the same three reasons the System
+    // Security rows document: `isFunctionSupported(<code>)` must be true for whichever code the launch
+    // carries (FeatureAccessGuard and `routeToPage` both check it); after `openDefaultRouteFunction`
+    // substitutes the alternate for an STPW-only user the code navigated with is STPW, so STPW needs its own
+    // row; and the Favorites rail resolves a saved STP or STPW favourite through `getFavoriteListDataForItem`
+    // (CF-023 — `openDefaultRouteFunction` has an explicit case in `sidebar.component.ts clickEventHandler`).
+    // Each row's alternate keeps the mega-menu leaf visible to a user holding only the other code. Both
+    // carry the merged page label; the Cache FunctionList captions differ and are overridden in
+    // `DictionaryService.updateFavoriteList()` (CF-037).
+    {
+      DisplayName: 'Rule & Indicator Processing',
+      FunctionCode: MidasFunctions.STP,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.STPW],
+    },
+    {
+      DisplayName: 'Rule & Indicator Processing',
+      FunctionCode: MidasFunctions.STPW,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [MidasFunctions.STP],
+    },
+    // Worklist / Rule Definition (14.4, STDW) — single code, same three reasons as above. Registered with
+    // the Rule & Indicator Processing rows so both System Management Utilities leaves resolve here.
+    {
+      DisplayName: 'Worklist / Rule Definition',
+      FunctionCode: MidasFunctions.STDW,
+      ClickAction: 'openDefaultRouteFunction',
+    },
     {
       DisplayName: 'Message Board',
       FunctionCode: MidasFunctions.MBALL,
@@ -3641,6 +3760,24 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.MPS,
           },
+          /*
+           * Rule & Indicator Processing (14.5) and Worklist / Rule Definition (14.4), after Monitor Processor
+           * Status, in the prototype's order (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is
+           * STPW (not STP) so a user holding both codes — the common case — lands this leaf's default open
+           * on Worklist Rules → Worklists, not Indicator Summaries (per user feedback; `MenuService.
+           * openDefaultRouteFunction` always tries the primary `FunctionCode` first and only falls back to
+           * an alternate when the user lacks it). The leaf carries the STP alternate itself:
+           * `MenuService.traverseCMFunctionForAccess` tests a leaf on its own codes before falling back to
+           * `AlternateFunctionCodes` for visibility, so without it an STP-only user would lose the leaf. The
+           * group node needs no alternate — it is kept while any SubMenu survives.
+           */
+          {
+            FunctionCode: MidasFunctions.STPW,
+            AlternateFunctionCodes: [MidasFunctions.STP],
+          },
+          {
+            FunctionCode: MidasFunctions.STDW,
+          },
         ],
       },
     ];
@@ -4132,9 +4269,6 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
-STDW: 0
-STP: 0
-STPW: 0
 STTL: 0
 STW: 0
 SUMP: 0

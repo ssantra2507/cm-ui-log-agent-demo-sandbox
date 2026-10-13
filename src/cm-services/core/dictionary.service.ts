@@ -595,6 +595,47 @@ export class DictionaryService {
             if (item[code] === MidasFunctions.NHSN) {
               item[label] = 'NHSN Recomputation';
             }
+            // Rule & Indicator Processing (task 14.5, CF-037). STP and STPW are two legacy functions
+            // (Indicator Processing, Worklist/Rule Processing) that now open one
+            // merged page, so a Favorite from either code must carry the page's own label. Unconditional,
+            // like NHSN above: the live captions could not be read (no Cache instance), and forcing the
+            // label is a no-op if Cache already agrees.
+            //
+            // The code itself is normalised to STPW too (same precedent as RIND/MIND -> GIND a few lines
+            // below): whichever code a user's SAVED Favorite happens to carry (legacy data, almost always
+            // STP) is what `MenuService.openDefaultRouteFunction` tries first — it only falls back to
+            // `AlternateFunctionCodes` when the user lacks that code — so without this, a Favorite saved
+            // as STP always opens Indicator Summaries, regardless of the mega-menu leaf's own STPW-first
+            // fix (`care-management-functions.ts`'s SubMenus leaf — a completely separate list this
+            // method's `data` has no connection to). Forcing STPW here makes every Rule & Indicator
+            // Processing Favorite open on Worklists for a user holding either code;
+            // `getFavoriteListDataForItem(STPW)` (back in `sidebar.component.ts`'s `getUserFavoriteObject`)
+            // then supplies `AlternateFunctionCodes: [STP]` from the Cache FunctionList row, so an
+            // STP-only user's Favorite still falls back correctly and opens. The already-open-pill case
+            // (user feedback: "if already opened then open that pill") needs no change here — `Navigation`
+            // matches an open pill by its bare function-code `componentKey` against the STP/STPW sibling
+            // group (`RuleIndicatorProcessing.GetPillKey`'s own comment explains why it is deliberately not
+            // a constant key, CF-035), so once the launch code is right, the existing-pill focus already
+            // works the same way the mega-menu launch does.
+            if (item[code] === MidasFunctions.STP || item[code] === MidasFunctions.STPW) {
+              // A legacy account could have both the old Indicator Processing (STP) and Worklist/Rule
+              // Processing (STPW) favorites saved as two separate entries; normalising STP's code below
+              // would otherwise produce two identical "Rule & Indicator Processing" rows. Same dedup
+              // pattern as RIND/MIND -> GIND just below: drop the STP one once a true STPW sibling is
+              // confirmed present (an original STPW item is never itself rewritten, so this is safe
+              // regardless of which item this `.filter` visits first).
+              if (item[code] === MidasFunctions.STP && data.find((i) => i !== item && i[code] === MidasFunctions.STPW)) {
+                return false;
+              }
+              item[label] = 'Rule & Indicator Processing';
+              item[code] = MidasFunctions.STPW;
+            }
+            // Worklist / Rule Definition (task 14.4, CF-037). The legacy caption is "Worklist/Rule
+            // Definition" (no spaces round the slash); the migrated menu leaf and page title read
+            // 'Worklist / Rule Definition'.
+            if (item[code] === MidasFunctions.STDW) {
+              item[label] = 'Worklist / Rule Definition';
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists

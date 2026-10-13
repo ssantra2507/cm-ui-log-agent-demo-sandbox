@@ -1,0 +1,76 @@
+<div class="indicator-details" data-testid="indicator-details-modal">
+  <div class="indicator-details__header d-flex align-items-center justify-content-between">
+    <span class="indicator-details__title" data-testid="indicator-details-title">{{ title() }}</span>
+    <sympl-icon-button icon="si-x" size="sm" aria-label="Close" (click)="close()"></sympl-icon-button>
+  </div>
+
+  <div class="indicator-details__meta d-flex gap-5">
+    <div>
+      <div class="indicator-details__label">Code</div>
+      <div data-testid="indicator-details-code">{{ meta().code }}</div>
+    </div>
+    <div>
+      <div class="indicator-details__label">Type</div>
+      <div data-testid="indicator-details-type">{{ meta().type }}</div>
+    </div>
+    <div>
+      <div class="indicator-details__label">Status</div>
+      <div data-testid="indicator-details-status">{{ meta().status }}</div>
+    </div>
+  </div>
+
+  <div class="indicator-details__body">
+    @if (loading()) {
+      <div class="text-subtle py-3">Loading…</div>
+    } @else if (failed()) {
+      <div class="text-invalid py-3" data-testid="indicator-details-error">The indicator details could not be loaded.</div>
+    } @else {
+      <div class="pb-3">
+        <div class="indicator-details__label pb-1">Description</div>
+        <div class="indicator-details__instructions" data-testid="indicator-details-description">
+          @if (description()) {
+            {{ description() }}
+          } @else {
+            --
+          }
+        </div>
+      </div>
+
+      <div class="indicator-details__grid pb-3">
+        <div>
+          <div class="indicator-details__label">Monitor</div>
+          <div class="indicator-details__label__value">{{ general().monitor }}</div>
+        </div>
+        <div>
+          <div class="indicator-details__label">Sample Rate</div>
+          <div class="indicator-details__label__value">{{ general().sampleRate }}</div>
+        </div>
+        <div>
+          <div class="indicator-details__label">Reference Date</div>
+          <div class="indicator-details__label__value">{{ general().referenceDate }}</div>
+        </div>
+      </div>
+
+      <div class="indicator-details__label pb-1">Conditions</div>
+      @for (cond of conditions(); track $index) {
+        <div class="indicator-details__operator">{{ cond.operator }}@if (cond.group) { ({{ cond.group }}) }</div>
+        <div class="indicator-details__condition d-flex flex-wrap align-items-center gap-2">
+          <span class="indicator-details__chip indicator-details__chip--field">{{ cond.field }}</span>
+          <span class="indicator-details__chip">{{ cond.verb }}</span>
+          @for (value of cond.values; track $index; let first = $first) {
+            @if (!first) {
+              <em class="text-subtle">{{ cond.joiner }}</em>
+            }
+            <span class="indicator-details__chip">{{ value }}</span>
+          }
+        </div>
+      } @empty {
+        <div class="text-subtle">No conditions.</div>
+      }
+    }
+  </div>
+
+  <div class="indicator-details__footer d-flex justify-content-end">
+    <sympl-secondary-button text="Close" (click)="close()" data-testid="indicator-details-close"></sympl-secondary-button>
+  </div>
+</div>

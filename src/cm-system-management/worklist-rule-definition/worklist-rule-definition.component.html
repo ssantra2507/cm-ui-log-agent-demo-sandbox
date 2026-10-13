@@ -1,0 +1,567 @@
+<!--
+  Worklist / Rule Definition (STDW, legacy SmarTrackWorklists/WorklistRuleDefn.vb).
+  Shell per T0.17 (User Definition): header card above sympl-tabs, cm-form-footer outside the scroll area.
+-->
+<div class="wrd-page position-relative" data-testid="wrd-root">
+  <div class="wrd-content d-flex flex-column pt-4 scrollbar">
+    <div class="padding-content d-flex flex-column flex-grow-1">
+      <cm-form-header [title]="pageTitle()" [showHelp]="true" (helpRequested)="onHelpRequested()" data-testid="wrd-header">
+        <div toolsEnd>
+          @if (showDeleteRule()) {
+          <sympl-tertiary-button
+            text="Delete Rule"
+            icon="si-trash"
+            class="wrd-delete-rule"
+            [disabled]="saveInFlight()"
+            (click)="onDeleteRule()"
+            data-testid="wrd-delete-rule"
+          ></sympl-tertiary-button>
+          }
+        </div>
+      </cm-form-header>
+
+      @if (lockBand()) {
+      <cm-rip-note type="warning" [message]="lockBand()" testId="wrd-lock-message"></cm-rip-note>
+      }
+
+      <!-- Header card -->
+      <div class="container-fluid no-padding alloybody form-background wrd-header-card">
+        <div class="col-12 form-area px-4 py-3">
+          @if (!editing()) {
+          <div class="d-flex flex-wrap align-items-end gap-3" data-testid="wrd-landing">
+            <div class="wrd-field wrd-field--wide form-icon-wrapper">
+              <label for="wrdRuleToEdit" class="pb-1">Rule to Edit:</label>
+              <cm-dictionary
+                id="wrdRuleToEdit"
+                dictionary="SmarTrackRules"
+                filter="WorklistDefnRules"
+                fieldLabelText="Rule to Edit"
+                [formControl]="ruleToEditControl"
+                [readonly]="loading()"
+                cmclass="form-icon-field"
+                data-testid="wrd-rule-to-edit"
+              ></cm-dictionary>
+            </div>
+            <div class="pb-1">
+              <sympl-secondary-button
+                #newRuleButton
+                text="New Rule"
+                icon="si-chevron-down"
+                title="Build a new rule."
+                (click)="toggleNewRuleMenu()"
+                data-testid="wrd-new-rule"
+              ></sympl-secondary-button>
+              <sympl-contextual-menu
+                [target]="newRuleButton"
+                [items]="newRuleMenu"
+                directional-hint="bottom-start"
+                [visible]="newRuleMenuVisible()"
+                (selected)="onNewRuleSelected($event)"
+                (menuClose)="newRuleMenuVisible.set(false)"
+                data-testid="wrd-new-rule-menu"
+              ></sympl-contextual-menu>
+            </div>
+          </div>
+          } @else {
+          <form [formGroup]="theForm" class="d-flex flex-wrap align-items-start gap-3" data-testid="wrd-header-fields">
+            <div class="wrd-field wrd-field--wide">
+              <label for="wrdDescription" class="pb-1 required">Description:</label>
+              <cm-text
+                id="wrdDescription"
+                formControlName="Description"
+                [maxlength]="maxLength.description"
+                [readonly]="readOnly()"
+                (onblur)="onDescriptionBlur()"
+                [cmclass]="hasError(c.Description) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="wrd-description"
+              ></cm-text>
+              @if (hasError(c.Description)) {
+              <span class="text-invalid">{{ validationError(c.Description, 'Description') }}</span>
+              }
+            </div>
+            <div class="wrd-field">
+              <label for="wrdCode" class="pb-1 required">Code:</label>
+              <cm-text
+                id="wrdCode"
+                formControlName="Code"
+                [maxlength]="maxLength.code"
+                [readonly]="readOnly()"
+                (onblur)="onCodeBlur()"
+                [cmclass]="hasError(c.Code) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="wrd-code"
+              ></cm-text>
+              @if (hasError(c.Code)) {
+              <span class="text-invalid">{{ validationError(c.Code, 'Code') }}</span>
+              }
+            </div>
+            <div class="wrd-field wrd-field--wide form-icon-wrapper">
+              <label for="wrdCopyFrom" class="pb-1">Copy From:</label>
+              <cm-dictionary
+                id="wrdCopyFrom"
+                dictionary="SmarTrackRules"
+                filter="SmarTrackDefnFilter"
+                [filterParameter]="copyFromParameter()"
+                fieldLabelText="Copy From"
+                formControlName="CopyFrom"
+                [readonly]="copyFromReadonly()"
+                (changed)="onCopyFromChanged()"
+                cmclass="form-icon-field"
+                data-testid="wrd-copy-from"
+              ></cm-dictionary>
+            </div>
+            @if (isWorklist()) {
+            <div class="wrd-field wrd-field--wide">
+              <label for="wrdTitle" class="pb-1 required">Title:</label>
+              <cm-text
+                id="wrdTitle"
+                formControlName="Title"
+                [maxlength]="maxLength.title"
+                [readonly]="readOnly()"
+                (onblur)="onTitleBlur()"
+                [cmclass]="hasError(c.Title) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="wrd-title"
+              ></cm-text>
+              @if (hasError(c.Title)) {
+              <span class="text-invalid">{{ validationError(c.Title, 'Title') }}</span>
+              }
+            </div>
+            }
+          </form>
+          }
+        </div>
+      </div>
+
+      @if (editing()) {
+      <div class="container-fluid no-padding alloybody form-background p-0 mt-2 wrd-tabs-card">
+        <div class="col-12 form-area">
+          <form [formGroup]="theForm">
+            <sympl-tabs
+              #cmAlloyTabs
+              has-separator="true"
+              has-extended-separator="false"
+              (selectedTabWithInfo)="onTabSelect($event)"
+              data-testid="wrd-tabs"
+            >
+              <!-- ============================== General ============================== -->
+              <sympl-tab
+                [name]="TabId.General"
+                [selected]="activeTabId() === TabId.General"
+                [icon]="isTabValid(TabId.General) ? '' : 'si-alert-triangle'"
+                data-testid="wrd-tab-general"
+              >
+                <div class="wrd-tab-body px-4 py-3">
+                  <div class="d-flex flex-wrap align-items-start gap-3 pb-3">
+                    <div class="wrd-field">
+                      <label for="wrdMonitor" class="pb-1 required">Monitor:</label>
+                      <cm-staticdropdown
+                        Id="wrdMonitor"
+                        [optionList]="monitorOptions()"
+                        [value]="formValue().Monitor"
+                        [Isdisabled]="readOnly()"
+                        (dropdownValueChanged)="onMonitorChanged($event)"
+                        data-testid="wrd-monitor"
+                      ></cm-staticdropdown>
+                      @if (hasError(c.Monitor)) {
+                      <span class="text-invalid">{{ validationError(c.Monitor, 'Monitor') }}</span>
+                      }
+                    </div>
+                    @if (moduleVisible()) {
+                    <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                      <label for="wrdModule" class="pb-1 required">{{ moduleLabel() }}:</label>
+                      <cm-dictionary
+                        id="wrdModule"
+                        [dictionary]="moduleLookup().dictionary"
+                        [filter]="moduleLookup().filter"
+                        [filterParameter]="moduleLookup().parameter"
+                        [fieldLabelText]="moduleLabel()"
+                        formControlName="Module"
+                        [readonly]="readOnly()"
+                        (changed)="onModuleChanged()"
+                        [cmclass]="hasError(c.Module) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                        data-testid="wrd-module"
+                      ></cm-dictionary>
+                      @if (hasError(c.Module)) {
+                      <span class="text-invalid">{{ validationError(c.Module, moduleLabel()) }}</span>
+                      }
+                    </div>
+                    }
+                    @if (indicatorInquiryVisible()) {
+                    <div class="pt-4">
+                      <sympl-tertiary-button
+                        text="Indicator Inquiry"
+                        icon="si-eye"
+                        size="sm"
+                        (click)="onIndicatorInquiry()"
+                        data-testid="wrd-indicator-inquiry"
+                      ></sympl-tertiary-button>
+                    </div>
+                    }
+                  </div>
+
+                  @if (conditionsVisible()) {
+                  <cm-wrd-condition-editor
+                    [(conditions)]="conditions"
+                    [(logicMode)]="logicMode"
+                    [readOnly]="readOnly()"
+                    [ruleName]="formValue().Description"
+                    [loadRevision]="loadRevision()"
+                    (edited)="onConditionsEdited()"
+                  ></cm-wrd-condition-editor>
+                  }
+
+                  @if (elapsedVisible()) {
+                  <fieldset class="wrd-group mt-3" data-testid="wrd-elapsed">
+                    <legend>Elapsed Based On</legend>
+                    <div class="d-flex flex-wrap align-items-start gap-3">
+                      <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                        <label for="wrdElapsedField" class="pb-1" [class.required]="elapsedEnabled()">Date/Time:</label>
+                        <cm-dictionary
+                          id="wrdElapsedField"
+                          dictionary="MonitorElapsedTimeVars"
+                          [dictLookupID]="elapsedLookupId()"
+                          fieldLabelText="Date/Time"
+                          formControlName="ElapsedField"
+                          [readonly]="!elapsedEnabled()"
+                          [cmclass]="hasError(c.ElapsedField) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                          data-testid="wrd-elapsed-field"
+                        ></cm-dictionary>
+                        @if (hasError(c.ElapsedField)) {
+                        <span class="text-invalid">{{ validationError(c.ElapsedField, 'Date/Time') }}</span>
+                        }
+                      </div>
+                      <div class="wrd-field">
+                        <label for="wrdElapsedTime" class="pb-1" [class.required]="elapsedEnabled()">Follow-up After:</label>
+                        <div class="d-flex align-items-center gap-2">
+                          <cm-text
+                            id="wrdElapsedTime"
+                            formControlName="ElapsedTime"
+                            [maxlength]="maxLength.elapsedTime"
+                            [readonly]="!elapsedEnabled()"
+                            [cmclass]="hasError(c.ElapsedTime) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            data-testid="wrd-elapsed-time"
+                          ></cm-text>
+                          <span>Hours</span>
+                        </div>
+                        @if (hasError(c.ElapsedTime)) {
+                        <span class="text-invalid">{{ validationError(c.ElapsedTime, 'Follow-up After') }}</span>
+                        }
+                      </div>
+                    </div>
+                  </fieldset>
+                  }
+
+                  <div class="d-flex flex-wrap align-items-start gap-3 pt-3">
+                    @if (referenceDateVisible()) {
+                    <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                      <label for="wrdReferenceDate" class="pb-1">Reference Date:</label>
+                      <cm-dictionary
+                        id="wrdReferenceDate"
+                        dictionary="SmarTrackDateVariables"
+                        filter="SmarTrackDefnIndicatorDictionaries"
+                        filterParameter="2045"
+                        fieldLabelText="Reference Date"
+                        formControlName="ReferenceDate"
+                        [readonly]="readOnly()"
+                        cmclass="form-icon-field"
+                        data-testid="wrd-reference-date"
+                      ></cm-dictionary>
+                    </div>
+                    }
+                    <div class="wrd-field wrd-field--narrow">
+                      <label for="wrdSampleRate" class="pb-1 required">Sample Rate:</label>
+                      <cm-text
+                        id="wrdSampleRate"
+                        formControlName="SampleRate"
+                        [maxlength]="maxLength.sampleRate"
+                        [readonly]="readOnly()"
+                        [cmclass]="hasError(c.SampleRate) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                        data-testid="wrd-sample-rate"
+                      ></cm-text>
+                      @if (hasError(c.SampleRate)) {
+                      <span class="text-invalid" data-testid="wrd-sample-rate-error">{{ validationError(c.SampleRate, 'Sample Rate') }}</span>
+                      }
+                    </div>
+                    @if (isFocus()) {
+                    <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                      <label for="wrdFocus" class="pb-1 required">Focus:</label>
+                      <cm-dictionary
+                        id="wrdFocus"
+                        dictionary="FocusCriteriaDefn"
+                        filter="FocusLookup"
+                        [filterParameter]="focusFilterParameter()"
+                        fieldLabelText="Focus"
+                        formControlName="Focus"
+                        [readonly]="readOnly()"
+                        [cmclass]="hasError(c.Focus) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                        data-testid="wrd-focus"
+                      ></cm-dictionary>
+                      @if (hasError(c.Focus)) {
+                      <span class="text-invalid">{{ validationError(c.Focus, 'Focus') }}</span>
+                      }
+                    </div>
+                    }
+                    <div class="wrd-field wrd-field--check pt-4">
+                      <sympl-check-box label="Active:" formControlName="Active" [disabled]="readOnly()" data-testid="wrd-active"></sympl-check-box>
+                    </div>
+                  </div>
+
+                  @if (followupVisible()) {
+                  <div class="pt-3 wrd-followup" data-testid="wrd-followup">
+                    <div class="pb-1">Follow-up Date:</div>
+                    <div class="common-grid">
+                      <p-table [value]="[0]" styleClass="color-table">
+                        <ng-template pTemplate="header">
+                          <tr>
+                            <th>Days</th>
+                            <th>Attribute</th>
+                          </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body">
+                          <tr>
+                            <td>
+                              <cm-text
+                                formControlName="FollowupDays"
+                                [maxlength]="maxLength.followupDays"
+                                [readonly]="readOnly()"
+                                [cmclass]="hasError(c.FollowupDays) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                                data-testid="wrd-followup-days"
+                              ></cm-text>
+                              @if (hasError(c.FollowupDays)) {
+                              <span class="text-invalid">{{ validationError(c.FollowupDays, 'Days') }}</span>
+                              }
+                            </td>
+                            <td>
+                              <cm-staticdropdown
+                                [optionList]="followupAttributeOptions"
+                                [value]="formValue().FollowupAttribute"
+                                [showClear]="true"
+                                [Isdisabled]="readOnly()"
+                                (dropdownValueChanged)="onDropdown('FollowupAttribute', $event)"
+                                data-testid="wrd-followup-attribute"
+                              ></cm-staticdropdown>
+                            </td>
+                          </tr>
+                        </ng-template>
+                      </p-table>
+                    </div>
+                  </div>
+                  }
+
+                  @if (isWorklist()) {
+                  <div class="pt-3">
+                    <sympl-secondary-button
+                      text="Worklist Instruction"
+                      size="sm"
+                      (click)="openInstructions()"
+                      data-testid="wrd-worklist-instruction"
+                    ></sympl-secondary-button>
+                  </div>
+                  }
+                </div>
+              </sympl-tab>
+
+              <!-- ============================== Assignment (Worklist only) ============================== -->
+              @if (isWorklist()) {
+              <sympl-tab
+                [name]="TabId.Assignment"
+                [selected]="activeTabId() === TabId.Assignment"
+                [icon]="isTabValid(TabId.Assignment) ? '' : 'si-alert-triangle'"
+                data-testid="wrd-tab-assignment"
+              >
+                <div class="wrd-tab-body px-4 py-3">
+                  <fieldset class="wrd-group" data-testid="wrd-primary-assignee">
+                    <legend>Primary Assignee</legend>
+                    <div class="d-flex flex-wrap align-items-start gap-3">
+                      <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                        <label for="wrdAssignTo" class="pb-1">Assign to:</label>
+                        <cm-dictionary
+                          id="wrdAssignTo"
+                          dictionary="Employees"
+                          fieldLabelText="Assign to"
+                          formControlName="AssignTo"
+                          [readonly]="assignToReadonly()"
+                          (changed)="onAssignToChanged()"
+                          cmclass="form-icon-field"
+                          data-testid="wrd-assign-to"
+                        ></cm-dictionary>
+                      </div>
+                      <div class="wrd-field">
+                        <label for="wrdSendEmail" class="pb-1">Send E-mail:</label>
+                        <cm-staticdropdown
+                          Id="wrdSendEmail"
+                          [optionList]="sendEmailOptions"
+                          [value]="formValue().SendEmail"
+                          [Isdisabled]="sendEmailDisabled()"
+                          (dropdownValueChanged)="onSendEmailChanged($event)"
+                          data-testid="wrd-send-email"
+                        ></cm-staticdropdown>
+                      </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-start gap-3 pt-2">
+                      <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                        <label for="wrdProvider" class="pb-1">Provider Assign to:</label>
+                        <cm-dictionary
+                          id="wrdProvider"
+                          dictionary="Providers"
+                          fieldLabelText="Provider Assign to"
+                          formControlName="ProviderAssignTo"
+                          [readonly]="providerReadonly()"
+                          (changed)="onProviderChanged()"
+                          cmclass="form-icon-field"
+                          data-testid="wrd-provider-assign-to"
+                        ></cm-dictionary>
+                      </div>
+                      <div class="wrd-field">
+                        <label for="wrdSendProviderEmail" class="pb-1">Send E-mail:</label>
+                        <cm-staticdropdown
+                          Id="wrdSendProviderEmail"
+                          [optionList]="sendEmailOptions"
+                          [value]="formValue().SendProviderEmail"
+                          [Isdisabled]="providerEmailDisabled()"
+                          (dropdownValueChanged)="onSendProviderEmailChanged($event)"
+                          data-testid="wrd-send-provider-email"
+                        ></cm-staticdropdown>
+                      </div>
+                    </div>
+                  </fieldset>
+
+                  <div class="d-flex flex-wrap align-items-start gap-3 pt-3">
+                    <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                      <label for="wrdVwl" class="pb-1">Virtual Worklist Target:</label>
+                      <cm-dictionary
+                        id="wrdVwl"
+                        dictionary="VirtualWorklistTarget"
+                        filter="VirtualWorklistType"
+                        fieldLabelText="Virtual Worklist Target"
+                        formControlName="VirtualWorklist"
+                        [readonly]="vwlReadonly()"
+                        (changed)="onVirtualWorklistChanged()"
+                        cmclass="form-icon-field"
+                        data-testid="wrd-vwl"
+                      ></cm-dictionary>
+                    </div>
+                    <div class="wrd-field wrd-field--wide form-icon-wrapper">
+                      <label for="wrdAccessFunction" class="pb-1 required">Access Function:</label>
+                      <cm-dictionary
+                        id="wrdAccessFunction"
+                        dictionary="SysMgrFunctions"
+                        [filter]="moduleUi().accessFunctionFilter"
+                        fieldLabelText="Access Function"
+                        formControlName="AccessFunction"
+                        [readonly]="readOnly()"
+                        [cmclass]="hasError(c.AccessFunction) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                        data-testid="wrd-access-function"
+                      ></cm-dictionary>
+                      @if (hasError(c.AccessFunction)) {
+                      <span class="text-invalid">{{ validationError(c.AccessFunction, 'Access Function') }}</span>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-column gap-2 pt-3">
+                    <sympl-check-box
+                      label="Appear More Than Once:"
+                      formControlName="AppearMoreThanOnce"
+                      [disabled]="appearMoreThanOnceDisabled()"
+                      data-testid="wrd-appear-more-than-once"
+                    ></sympl-check-box>
+                    <sympl-check-box
+                      label="Auto-Complete Worklist Entries:"
+                      formControlName="AutoComplete"
+                      [disabled]="readOnly()"
+                      data-testid="wrd-auto-complete"
+                    ></sympl-check-box>
+                    <sympl-check-box
+                      label="Remove Worklist Entries That No Longer Qualify:"
+                      formControlName="AllowRemove"
+                      [disabled]="allowRemoveDisabled()"
+                      data-testid="wrd-allow-remove"
+                    ></sympl-check-box>
+                  </div>
+
+                  <div class="pt-3" formArrayName="Recipients" data-testid="wrd-recipients">
+                    <div class="common-grid">
+                      <p-table [value]="c.Recipients.controls" styleClass="color-table">
+                        <ng-template pTemplate="header">
+                          <tr>
+                            <th class="required pb-1">Recipient</th>
+                            <th class="required pb-1">E-mail Option</th>
+                            <th class="wrd-action-col"></th>
+                          </tr>
+                        </ng-template>
+                        <ng-template pTemplate="body" let-row let-i="rowIndex">
+                          <tr [formGroupName]="i" [class.invalid-row]="row.invalid">
+                            <td class="form-icon-wrapper">
+                              <cm-dictionary
+                                dictionary="Employees"
+                                fieldLabelText="Recipient"
+                                formControlName="Recipient"
+                                [readonly]="!recipientsEditable()"
+                                (changed)="onRecipientChanged(i)"
+                                [cmclass]="hasError(row.controls.Recipient) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                              ></cm-dictionary>
+                              @if (hasError(row.controls.Recipient)) {
+                              <span class="text-invalid">{{ validationError(row.controls.Recipient, 'Recipient') }}</span>
+                              }
+                            </td>
+                            <td>
+                              <cm-staticdropdown
+                                [optionList]="recipientOptionsFor(row.controls.EmailOption.value)"
+                                [value]="row.controls.EmailOption.value"
+                                [Isdisabled]="!recipientsEditable()"
+                                (dropdownValueChanged)="onRecipientOptionChanged(i, $event)"
+                              ></cm-staticdropdown>
+                              @if (hasError(row.controls.EmailOption)) {
+                              <span class="text-invalid">{{ validationError(row.controls.EmailOption, 'E-mail Option') }}</span>
+                              }
+                            </td>
+                            <td class="wrd-action-col">
+                              @if (recipientsEditable()) {
+                              <sympl-icon-button icon="si-x" size="sm" aria-label="Remove recipient" (click)="removeRecipient(i)"></sympl-icon-button>
+                              }
+                            </td>
+                          </tr>
+                        </ng-template>
+                        <ng-template pTemplate="emptymessage">
+                          <tr>
+                            <td colspan="3">No additional e-mail recipients.</td>
+                          </tr>
+                        </ng-template>
+                      </p-table>
+                    </div>
+                    @if (recipientsEditable()) {
+                    <div class="pt-2">
+                      <sympl-tertiary-button
+                        icon="si-plus"
+                        text="Add recipient"
+                        size="sm"
+                        [disabled]="c.Recipients.invalid"
+                        (click)="addRecipient()"
+                        data-testid="wrd-add-recipient"
+                      ></sympl-tertiary-button>
+                    </div>
+                    }
+                  </div>
+                </div>
+              </sympl-tab>
+              }
+            </sympl-tabs>
+          </form>
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="wrd-footer">
+    <cm-form-footer
+      [mode]="readOnly() ? 'inquiry' : 'edit'"
+      [showSave]="editing()"
+      [showSaveClose]="editing()"
+      [disabled]="saveInFlight() || loading()"
+      (save)="onSave($event)"
+      (cancelled)="onCancel()"
+      data-testid="wrd-footer"
+    ></cm-form-footer>
+  </div>
+</div>
