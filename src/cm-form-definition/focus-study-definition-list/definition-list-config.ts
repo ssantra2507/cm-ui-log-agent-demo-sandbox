@@ -49,14 +49,14 @@ export const DEFINITION_NO_ACCESS_MESSAGE = 'You do not have security to open th
 
 export const FD_LIST_CONFIG: DefinitionListConfig = {
   origin: FocusDefnCriteriaOrigin.Focus,
-  pageTitle: 'Focus Study Definition',
-  pillName: 'Focus Study Definition',
+  pageTitle: 'Focus Definition',
+  pillName: 'Focus Definition',
   componentKey: 'FD|',
   createLabel: 'Create Focus Study',
   createCode: MidasFunctions.FD,
   itemNoun: 'Focus study',
-  loadError: 'Focus study definitions could not be loaded.',
-  loadErrorToast: 'Unable to load focus study definitions',
+  loadError: 'Focus definitions could not be loaded.',
+  loadErrorToast: 'Unable to load focus definitions',
   helpTopic: '',
   showImport: true,
   showExport: true,

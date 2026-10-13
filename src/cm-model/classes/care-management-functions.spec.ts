@@ -155,7 +155,7 @@ describe('CareManagementFunctions', () => {
       const menu = cmFunctions.getMegaMenuSMNavigationMenu();
       const formDesigner = menu.find((item) => item.FunctionCode === MidasFunctions.FD);
       const fdEntry = formDesigner.SubMenus.find((sub) => sub.FunctionCode === MidasFunctions.FD);
-      expect(fdEntry.DisplayName).toBe('Focus Study Definition');
+      expect(fdEntry.DisplayName).toBe('Focus Definition');
     });
 
     it('takes AlternateFunctionCodes from the master function-list template, not the tree leaf', () => {

@@ -2430,7 +2430,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: DictionaryEnum.FocusCriteriaDefn,
-        lookuptitle: 'Focus Study Definition',
+        lookuptitle: 'Focus Definition',
         fieldLabelText: 'Copy fields from',
         selectionMode,
         searchSelectors: ['Code', 'Description'],
