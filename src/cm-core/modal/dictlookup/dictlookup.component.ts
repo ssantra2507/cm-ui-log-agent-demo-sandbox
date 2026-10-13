@@ -114,6 +114,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    * here so a field added on the Fields tab this session — but not yet saved, and so absent from the
    * server-staged dictionary — is still selectable from the search modal, not only from the typeahead. */
   public extraLocalTerms: DictTerm[] = [];
+  /** Terms pinned to the top / bottom of the server results: the leading ones on the first page, the trailing
+   * ones on the last, both filtered by the current search; a server row with the same OID or Name is dropped
+   * from every page. Forwarded from {@link CommonDictionaryComponent.leadingTerms} / `trailingTerms`. Empty by
+   * default. */
+  public leadingTerms: DictTerm[] = [];
+  public trailingTerms: DictTerm[] = [];
   /** Opt-in client-side paging for {@link localDataSearch}: the page size, or 0 (default) for the existing
    * unpaged local behaviour. When set, the paging bar pages the filtered local rows, and a multi-select
    * selection survives paging and filtering. Server lookups are unaffected. */
@@ -289,6 +295,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
             // Surface caller-supplied unsaved local terms (see `extraLocalTerms`) that the server didn't
             // return — filtered by the current search — so a live-added Fields-tab field appears here too.
             this.rowData = this.mergeExtraLocalTerms(this.rowData);
+            this.rowData = this.pinTerms(this.rowData);
           }
           this.initializeFields();
           // This is a Special Case for Focus Lookup (Entry/Inquiry) functionality where  the Dictionary FocusCriteriaDefn
@@ -391,25 +398,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     if (!extras.length) {
       return results ?? [];
     }
-    // These pickers search by Description (→ `Name`) or Code; filter the local terms on the same field.
-    const searchByCode = this.logicalName(this.dictSearchBy) === 'Code';
-    const beginsWith = this.dictBeginsWith?.trim().toLocaleUpperCase() ?? '';
-    const contains = this.dictContains?.trim().toLocaleUpperCase() ?? '';
     const serverOids = new Set((results ?? []).map((r) => Number(r?.OID)).filter(Boolean));
     const serverNames = new Set(
       (results ?? []).map((r) => (r?.Name ?? '').trim().toLocaleUpperCase()).filter(Boolean)
     );
     const additions = extras.filter((term) => {
-      const display = String((searchByCode ? term?.Code : term?.Name) ?? term?.Name ?? '')
-        .trim()
-        .toLocaleUpperCase();
-      if (!display) {
-        return false;
-      }
-      if (beginsWith && !display.startsWith(beginsWith)) {
-        return false;
-      }
-      if (contains && display.indexOf(contains) < 0) {
+      if (!this.matchesLocalSearch(term)) {
         return false;
       }
       if (Number(term?.OID) && serverOids.has(Number(term.OID))) {
@@ -418,6 +412,54 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       return !serverNames.has((term?.Name ?? '').trim().toLocaleUpperCase());
     });
     return [...(results ?? []), ...additions];
+  }
+
+  /** Whether a caller-supplied local term passes the grid's current Begins With / Contains search. These
+   * pickers search by Description (→ `Name`) or Code, so the local term is filtered on the same field. */
+  private matchesLocalSearch(term: DictTerm): boolean {
+    const searchByCode = this.logicalName(this.dictSearchBy) === 'Code';
+    const beginsWith = this.dictBeginsWith?.trim().toLocaleUpperCase() ?? '';
+    const contains = this.dictContains?.trim().toLocaleUpperCase() ?? '';
+    // `||`, not `??`: a term with an empty Code (e.g. a Begin/End term built with `Code: ''`) falls back to its
+    // Name, as a term with no Code does, instead of reading as blank and dropping out under Search by Code.
+    const display = String((searchByCode ? term?.Code : term?.Name) || term?.Name || '')
+      .trim()
+      .toLocaleUpperCase();
+    if (!display) {
+      return false;
+    }
+    if (beginsWith && !display.startsWith(beginsWith)) {
+      return false;
+    }
+    return !contains || display.indexOf(contains) >= 0;
+  }
+
+  /** pinTerms - Puts {@link leadingTerms} at the top of the first page and {@link trailingTerms} at the bottom
+   * of the last page, filtered by the current search, and drops any server row with the same OID or Name so
+   * each pinned term shows once. A no-op when neither list is supplied.
+   * @param results - The parsed server results for the current page
+   * @return the page with the pinned terms placed
+   */
+  private pinTerms(results: DictTerm[]): DictTerm[] {
+    const leading = this.leadingTerms ?? [];
+    const trailing = this.trailingTerms ?? [];
+    if (!leading.length && !trailing.length) {
+      return results ?? [];
+    }
+    const nameOf = (t: DictTerm) => (t?.Name ?? '').trim().toLocaleUpperCase();
+    const pinned = [...leading, ...trailing];
+    const pinnedOids = new Set(pinned.map((t) => Number(t?.OID)).filter(Boolean));
+    const pinnedNames = new Set(pinned.map(nameOf).filter(Boolean));
+    const middle = (results ?? []).filter(
+      (r) => !(Number(r?.OID) && pinnedOids.has(Number(r.OID))) && !pinnedNames.has(nameOf(r))
+    );
+    const page = Number(this.paging?.BatchNumber) || 1;
+    const lastPage = Number(this.paging?.TotalBatches) || 1;
+    const leadingNames = new Set(leading.map(nameOf));
+    const top = page <= 1 ? leading.filter((t) => this.matchesLocalSearch(t)) : [];
+    const bottom =
+      page >= lastPage ? trailing.filter((t) => this.matchesLocalSearch(t) && !leadingNames.has(nameOf(t))) : [];
+    return [...top, ...middle, ...bottom];
   }
 
   /** parseDictionary - Takes the dictionary response and parses it out into a valid dictionary object.

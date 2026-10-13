@@ -103,6 +103,8 @@ describe('LogicBlockComponent', () => {
       'buildConditionValueGroup',
       'responseTypeHasFixedValueList',
       'resolveFieldDictionary',
+      'getSubCriteriaOptions',
+      'getBeginEndTerms',
     ], {
       condComparisonFields: signal<FocusCriteriaDefnCriteria[]>([]),
       condDictWorkId: signal<number>(0),
@@ -132,6 +134,12 @@ describe('LogicBlockComponent', () => {
     svc.resolveFieldDictionary.and.callFake((fieldId, criteria, persisted) =>
       new RulesTabService().resolveFieldDictionary(fieldId, criteria, persisted)
     );
+
+    // Pure: delegated to the real implementation so the specs assert the terms the picker offers.
+    svc.getSubCriteriaOptions.and.callFake((fieldId, criteria) =>
+      new RulesTabService().getSubCriteriaOptions(fieldId, criteria)
+    );
+    svc.getBeginEndTerms.and.callFake((fieldId, criteria) => new RulesTabService().getBeginEndTerms(fieldId, criteria));
 
     authSvc = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['getSessionId']);
     (authSvc.getSessionId as jasmine.Spy).and.returnValue('SID123');
@@ -1099,8 +1107,122 @@ describe('LogicBlockComponent', () => {
   });
 
   // =========================================================================
+  // Value picker restricted to the field's Selected terms (SubCriteria)
+  // =========================================================================
+
+  describe('SubCriteria value list (Customize row → Selected)', () => {
+    const selected = [
+      { SubCriteria: { OID: 11, Code: '', Name: 'Fall' } },
+      { SubCriteria: { OID: 12, Code: '', Name: 'Burn' } },
+    ];
+
+    beforeEach(() => {
+      svc.conditionValueKind.and.returnValue('dictlookup');
+      component.condition = makeCondition({ FieldID: 7 });
+    });
+
+    it('uses a local list of exactly the Selected terms when the field declares them', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(7, 'Event Type', 'SELECT SINGLE', { DictTermsToUse: 'Selected', SubCriteria: selected }),
+      ]);
+      expect(component.valueUsesSubCriteriaList).toBeTrue();
+      expect(component.valueSubCriteriaDict.Results!.Results).toEqual([
+        { OID: 11, Code: '', Name: 'Fall' },
+        { OID: 12, Code: '', Name: 'Burn' },
+      ]);
+    });
+
+    it('keeps the live whole-dictionary lookup when the field declares no SubCriteria (All)', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE')]);
+      expect(component.valueUsesSubCriteriaList).toBeFalse();
+    });
+
+    it('ignores blank (OID 0) SubCriteria rows left by switching back to All', () => {
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(7, 'Event Type', 'SELECT SINGLE', { SubCriteria: [{ SubCriteria: {} }] }),
+      ]);
+      expect(component.valueUsesSubCriteriaList).toBeFalse();
+    });
+
+    it('does not apply to a non-dictlookup value editor', () => {
+      svc.conditionValueKind.and.returnValue('field');
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(7, 'Event Type', 'SELECT SINGLE', { SubCriteria: selected }),
+      ]);
+      expect(component.valueUsesSubCriteriaList).toBeFalse();
+    });
+
+    it('never restricts the Current User and Role system field', () => {
+      svc.isUserRoleConditionField.and.returnValue(true);
+      svc.getConditionFieldDomain.and.returnValue([
+        makeCriteria(7, 'Current User and Role', 'SELECT SINGLE', { SubCriteria: selected }),
+      ]);
+      expect(component.valueUsesSubCriteriaList).toBeFalse();
+    });
+
+    it('writes a picked term to DictionaryTerm, the slot the live lookup writes', () => {
+      component.onDictLookupValueChange(0, { OID: 12, Code: '', Name: 'Burn' });
+      expect(component.valuesArray.at(0).get('DictionaryTerm')!.value).toEqual({ OID: 12, Code: '', Name: 'Burn' });
+    });
+  });
+
+  // =========================================================================
   // categoricalValueDict getter
   // =========================================================================
+
+  describe('Begin/End pinned terms (Customize row → Begin/End)', () => {
+    const beginEnd = {
+      DictTermsToUse: 'BeginEnd',
+      SubCriteriaBeginWith: [{ SubCriteriaBeginWith: { OID: 11, Code: '', Name: 'Fall' } }],
+      SubCriteriaEndWith: [{ SubCriteriaEndWith: { OID: 19, Code: '', Name: 'Other' } }],
+    };
+
+    beforeEach(() => {
+      svc.conditionValueKind.and.returnValue('dictlookup');
+      component.condition = makeCondition({ FieldID: 7 });
+    });
+
+    it('should pin Begin With terms first and End With terms last, keeping the whole-dictionary lookup', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE', beginEnd)]);
+      expect(component.valueUsesSubCriteriaList).toBeFalse();
+      expect(component.valueLeadingTerms).toEqual([{ OID: 11, Code: '', Name: 'Fall' }]);
+      expect(component.valueTrailingTerms).toEqual([{ OID: 19, Code: '', Name: 'Other' }]);
+    });
+
+    it('should keep the same array reference while the terms are unchanged', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE', beginEnd)]);
+      expect(component.valueLeadingTerms).toBe(component.valueLeadingTerms);
+    });
+
+    it('should not rebuild the terms on repeat reads of the same criteria', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE', beginEnd)]);
+      component.valueLeadingTerms;
+      component.valueTrailingTerms;
+      component.valueLeadingTerms;
+      expect(svc.getBeginEndTerms).toHaveBeenCalledTimes(1);
+    });
+
+    it('should rebuild the terms when the field gets a new Begin With list', () => {
+      const row = makeCriteria(7, 'Event Type', 'SELECT SINGLE', beginEnd);
+      svc.getConditionFieldDomain.and.callFake(() => [row]);
+      expect(component.valueLeadingTerms.map((t) => t.Name)).toEqual(['Fall']);
+
+      row.SubCriteriaBeginWith = [{ SubCriteriaBeginWith: { OID: 12, Code: '', Name: 'Burn' } }];
+      expect(component.valueLeadingTerms.map((t) => t.Name)).toEqual(['Burn']);
+    });
+
+    it('should pin nothing for a field not using Begin/End', () => {
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Event Type', 'SELECT SINGLE')]);
+      expect(component.valueLeadingTerms).toEqual([]);
+      expect(component.valueTrailingTerms).toEqual([]);
+    });
+
+    it('should pin nothing for the Current User and Role system field', () => {
+      svc.isUserRoleConditionField.and.returnValue(true);
+      svc.getConditionFieldDomain.and.returnValue([makeCriteria(7, 'Current User and Role', 'SELECT SINGLE', beginEnd)]);
+      expect(component.valueLeadingTerms).toEqual([]);
+    });
+  });
 
   describe('categoricalValueDict getter', () => {
     it('should wrap categoricalValueOptions with synthetic OIDs starting at 1', () => {

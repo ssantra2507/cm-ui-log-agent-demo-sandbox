@@ -15,6 +15,7 @@ export const LogicBlockTestIds = {
   field: 'logic-block-field',
   value: 'logic-block-value',
   value2: 'logic-block-value-2',
+  valueSubCriteria: 'logic-block-value-subcriteria',
   cmStaticdropdown2: 'logic-block-cm-staticdropdown-2',
   cmDate: 'logic-block-cm-date',
   cmTime0000Am: 'logic-block-cm-time-00-00-am',

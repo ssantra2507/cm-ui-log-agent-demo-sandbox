@@ -3555,6 +3555,38 @@ describe('RulesTabService', () => {
     });
   });
 
+  describe('getBeginEndTerms', () => {
+    const begin = (OID: number, Name: string) => ({ SubCriteriaBeginWith: { OID, Code: '', Name } });
+    const end = (OID: number, Name: string) => ({ SubCriteriaEndWith: { OID, Code: '', Name } });
+
+    it('should return the Begin With and End With terms under BeginEnd, skipping blank rows', () => {
+      const criteria = [
+        makeCriteria(1, 'F', 'SELECT SINGLE', {
+          DictTermsToUse: 'BeginEnd',
+          SubCriteriaBeginWith: [begin(10, 'A'), { SubCriteriaBeginWith: {} }],
+          SubCriteriaEndWith: [end(20, 'Z')],
+        } as any),
+      ];
+      expect(service.getBeginEndTerms(1, criteria)).toEqual({
+        begin: [{ OID: 10, Code: '', Name: 'A' }],
+        end: [{ OID: 20, Code: '', Name: 'Z' }],
+      });
+    });
+
+    ['All', 'Selected', undefined].forEach((mode) => {
+      it(`should return no terms under DictTermsToUse ${mode}`, () => {
+        const criteria = [
+          makeCriteria(1, 'F', 'SELECT SINGLE', { DictTermsToUse: mode, SubCriteriaBeginWith: [begin(10, 'A')] } as any),
+        ];
+        expect(service.getBeginEndTerms(1, criteria)).toEqual({ begin: [], end: [] });
+      });
+    });
+
+    it('should return no terms when the field is not found', () => {
+      expect(service.getBeginEndTerms(9, [makeCriteria(1, 'F')])).toEqual({ begin: [], end: [] });
+    });
+  });
+
   describe('getSubCriteriaOptions', () => {
     const term = (OID: number, Name: string) => ({ SubCriteria: { OID, Code: '', Name } as DictTerm });
 

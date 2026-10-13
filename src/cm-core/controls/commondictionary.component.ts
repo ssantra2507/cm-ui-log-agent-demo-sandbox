@@ -73,6 +73,15 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    * live-added field is absent from the lookup until the definition is saved and re-staged. */
   @Input() public extraLocalTerms: DictTerm[] = [];
 
+  /** Terms pinned to the top ({@link leadingTerms}) and bottom ({@link trailingTerms}) of the server results,
+   * filtered by the typed term. A server row with the same OID or Name is moved, not repeated.
+   *
+   * Opt-in and empty by default, so no existing consumer changes. The Rules-tab condition Value picker uses
+   * it for a Select field whose Customize row uses `Begin/End` terms: its `Begin With` terms lead the list and
+   * its `End With` terms close it, with the rest of the dictionary in between. */
+  @Input() public leadingTerms: DictTerm[] = [];
+  @Input() public trailingTerms: DictTerm[] = [];
+
   /** getStyledText function to be local so that template can use it */
   protected getStyledText = getStyledText;
 
@@ -587,8 +596,35 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
       .pipe(
         map((dict) => this.parseDictionary(dict)),
-        map((results) => this.mergeExtraLocalTerms(results, term))
+        map((results) => this.mergeExtraLocalTerms(results, term)),
+        map((results) => this.pinTerms(results, term))
       );
+  }
+
+  /** Moves {@link leadingTerms} to the top and {@link trailingTerms} to the bottom of the results. Each pinned
+   * term must match the typed term (same `includes` test as {@link mergeExtraLocalTerms}), and any server row
+   * with the same OID or Name is dropped so the term shows once. A no-op when neither list is supplied. */
+  protected pinTerms(results: DictTerm[], term: string): DictTerm[] {
+    const leading = this.leadingTerms ?? [];
+    const trailing = this.trailingTerms ?? [];
+    if (!leading.length && !trailing.length) {
+      return results;
+    }
+    const needle = (term ?? '').trim().toLowerCase();
+    const nameOf = (t: DictTerm) => (t?.Name ?? '').trim().toLowerCase();
+    const matches = (t: DictTerm) => !!nameOf(t) && (!needle || nameOf(t).includes(needle));
+    const pinned = [...leading, ...trailing];
+    const pinnedOids = new Set(pinned.map((t) => Number(t?.OID)).filter(Boolean));
+    const pinnedNames = new Set(pinned.map(nameOf).filter(Boolean));
+    const middle = (results ?? []).filter(
+      (r) => !(Number(r?.OID) && pinnedOids.has(Number(r.OID))) && !pinnedNames.has(nameOf(r))
+    );
+    const leadingNames = new Set(leading.map(nameOf));
+    return [
+      ...leading.filter(matches),
+      ...middle,
+      ...trailing.filter((t) => matches(t) && !leadingNames.has(nameOf(t))),
+    ];
   }
 
   /** Appends {@link extraLocalTerms} that the server results don't already contain — filtered by the typed

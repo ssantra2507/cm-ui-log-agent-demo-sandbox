@@ -626,6 +626,36 @@ describe('DictionaryComponent', () => {
     });
   });
 
+  describe('pinTerms (leadingTerms / trailingTerms)', () => {
+    const pin = (results: unknown[], term = '') => (component as any).pinTerms(results, term).map((t) => t.Name);
+    const server = [
+      { OID: 1, Name: 'Alpha' },
+      { OID: 2, Name: 'Beta' },
+    ];
+
+    it('should return the results unchanged when nothing is pinned', () => {
+      expect(pin(server)).toEqual(['Alpha', 'Beta']);
+    });
+
+    it('should move a pinned server term instead of repeating it', () => {
+      component.leadingTerms = [{ OID: 2, Code: '', Name: 'Beta' }];
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      expect(pin(server)).toEqual(['Beta', 'Alpha', 'Zulu']);
+    });
+
+    it('should filter pinned terms by the typed term', () => {
+      component.leadingTerms = [{ OID: 8, Code: '', Name: 'Yankee' }];
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      expect(pin([], 'zu')).toEqual(['Zulu']);
+    });
+
+    it('should show a term in both lists once, at the top', () => {
+      component.leadingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      component.trailingTerms = [{ OID: 9, Code: '', Name: 'Zulu' }];
+      expect(pin(server)).toEqual(['Zulu', 'Alpha', 'Beta']);
+    });
+  });
+
   describe('composeValue', () => {
     it('should compose value from displayFields', () => {
       component.displayFields = ['Code', 'Name'];
