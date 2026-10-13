@@ -600,10 +600,6 @@ export class RulesTabService {
   private readonly _criteria = signal<FocusCriteriaDefnCriteria[]>([]);
   readonly criteria: Signal<FocusCriteriaDefnCriteria[]> = this._criteria.asReadonly();
 
-  /** `FieldID`s flagged `SystemField`, derived from `criteria`. Drives the D-3(b) read-only
-   * cascade — a rule referencing any of these is locked. */
-  readonly systemFieldIds: Signal<Set<number>> = computed(() => this.buildSystemFieldIdSet(this._criteria()));
-
   /** Emits after {@link appendCopiedRules} has pushed rows into the Rules FormArray from outside the Rules
    * tab (the Fields tab's `Copy fields from`). The FormArray isn't reactive, so the Rules tab listens for
    * this to re-key its grid, re-apply lock states and pick up a selection. */
@@ -975,11 +971,6 @@ export class RulesTabService {
       map.set(c?.FieldID, (c?.ResponseValidation?.Name ?? '').toUpperCase());
     });
     return map;
-  }
-
-  /** The set of `FieldID`s flagged `SystemField` (D-3(b) cascade input). */
-  public buildSystemFieldIdSet(criteria: FocusCriteriaDefnCriteria[] = []): Set<number> {
-    return new Set((criteria ?? []).filter((c) => c?.SystemField).map((c) => c?.FieldID));
   }
 
   private static readonly RESPONSE_TYPE_OVERRIDES: Record<string, string> = {
@@ -1679,46 +1670,26 @@ export class RulesTabService {
       .map((t) => ({ key: String(t.OID), text: t?.Name ?? '' }));
   }
 
-  /** D-3(b) — the single read-only predicate for a rule. Any of the three system flags locks it.
+  /** The read-only predicate for a rule — its grid row and its builder pane alike, so the two are never
+   * out of step.
    *
-   * Deliberately stricter than legacy in two ways, both recorded as intended divergences:
-   * `SystemRule` locks the row even in a non-system definition (legacy leaves the name and `Active`
-   * editable), and the `SystemField` cascade covers **every** system field rather than legacy's
-   * hardcoded `If i = 1` (`:8932`), which fires on the second criteria row only. */
-  public isRuleReadOnly(rule: UserFormDefnRule, systemFieldIds: Set<number>, parentDisabled: boolean): boolean {
-    return parentDisabled || !!rule?.SystemRule || this.touchesSystemField(rule, systemFieldIds);
-  }
-
-  /** True when the rule references a `SystemField` anywhere — recursively through the condition tree
-   * and across the action's `FieldIDs[]` (joined on `DictTerm.OID`, never `Name`/`Code`). */
-  public touchesSystemField(rule: UserFormDefnRule, systemFieldIds: Set<number>): boolean {
-    if (!systemFieldIds?.size) {
-      return false;
-    }
-    const walk = (c?: UserFormDefnRuleCondition): boolean =>
-      !!c && (systemFieldIds.has(c.FieldID) || (c.Conditions ?? []).some(walk));
-    return (
-      walk(rule?.RootCondition) ||
-      (rule?.Actions ?? []).some((a) => (a?.FieldIDs ?? []).some((f) => systemFieldIds.has(f?.OID)))
-    );
+   * Deliberately stricter than legacy in one way, recorded as an intended divergence: `SystemRule` locks
+   * the row even in a non-system definition (legacy leaves the name and `Active` editable). A `SystemField`
+   * never locks a rule; legacy `SysFocSetUp`'s `If i = 1` controls lock (`UserFormDefinition.vb:8927-8936`)
+   * is intentionally not carried forward, so a rule that is editable on the grid is editable in the builder. */
+  public isRuleReadOnly(rule: UserFormDefnRule, parentDisabled: boolean): boolean {
+    return parentDisabled || !!rule?.SystemRule;
   }
 
   /** The reason a rule is locked, for the `si-lock` tooltip. Legacy surfaces nothing at all — it
    * repaints the row its existing background colour (`:8957`) — so an unexplained dead row would be a
    * support call. Returns `''` when the rule is editable. */
-  public getReadOnlyReason(
-    rule: UserFormDefnRule,
-    systemFieldIds: Set<number>,
-    parentDisabled: boolean
-  ): string {
+  public getReadOnlyReason(rule: UserFormDefnRule, parentDisabled: boolean): string {
     if (parentDisabled) {
       return 'This definition is open as read-only and cannot be changed.';
     }
     if (rule?.SystemRule) {
       return 'This is a system rule and cannot be changed.';
-    }
-    if (this.touchesSystemField(rule, systemFieldIds)) {
-      return 'This rule references a system field and cannot be changed.';
     }
     return '';
   }

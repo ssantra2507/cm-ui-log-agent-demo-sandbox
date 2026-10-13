@@ -512,7 +512,7 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
-  // buildResponseTypeMap / buildSystemFieldIdSet
+  // buildResponseTypeMap
   // =========================================================================
 
   describe('buildResponseTypeMap', () => {
@@ -524,22 +524,6 @@ describe('RulesTabService', () => {
     it('should handle empty/null criteria', () => {
       expect(service.buildResponseTypeMap([]).size).toBe(0);
       expect(service.buildResponseTypeMap(null as any).size).toBe(0);
-    });
-  });
-
-  describe('buildSystemFieldIdSet', () => {
-    it('should collect FieldIDs where SystemField is true', () => {
-      const set = service.buildSystemFieldIdSet([
-        makeCriteria(1, 'F1', 'TEXT', { SystemField: true } as any),
-        makeCriteria(2, 'F2', 'TEXT', { SystemField: false } as any),
-      ]);
-      expect(set.has(1)).toBeTrue();
-      expect(set.has(2)).toBeFalse();
-    });
-
-    it('should handle empty/null', () => {
-      expect(service.buildSystemFieldIdSet([]).size).toBe(0);
-      expect(service.buildSystemFieldIdSet(null as any).size).toBe(0);
     });
   });
 
@@ -1058,71 +1042,43 @@ describe('RulesTabService', () => {
   });
 
   // =========================================================================
-  // isRuleReadOnly / touchesSystemField / getReadOnlyReason
+  // isRuleReadOnly / getReadOnlyReason
   // =========================================================================
 
   describe('isRuleReadOnly', () => {
     it('should return true when parentDisabled', () => {
-      expect(service.isRuleReadOnly({} as any, new Set(), true)).toBeTrue();
+      expect(service.isRuleReadOnly({} as any, true)).toBeTrue();
     });
 
     it('should return true when SystemRule', () => {
-      expect(service.isRuleReadOnly({ SystemRule: true } as any, new Set(), false)).toBeTrue();
+      expect(service.isRuleReadOnly({ SystemRule: true } as any, false)).toBeTrue();
     });
 
-    it('should return true when rule touches a system field', () => {
-      const rule = { RootCondition: { FieldID: 5, Conditions: [] } } as any;
-      expect(service.isRuleReadOnly(rule, new Set([5]), false)).toBeTrue();
+    it('should not lock a rule because it references a system field (legacy never does)', () => {
+      service.setCriteria([
+        makeCriteria(1, 'F1', 'TEXT', { SystemField: true }),
+        makeCriteria(2, 'F2', 'TEXT', { SystemField: true }),
+      ]);
+      const rule = { RootCondition: { FieldID: 2, Conditions: [] } } as any;
+      expect(service.isRuleReadOnly(rule, false)).toBeFalse();
     });
 
     it('should return false when no flags set', () => {
-      expect(service.isRuleReadOnly({} as any, new Set(), false)).toBeFalse();
-    });
-  });
-
-  describe('touchesSystemField', () => {
-    it('should return false when systemFieldIds is empty', () => {
-      expect(service.touchesSystemField({} as any, new Set())).toBeFalse();
-    });
-
-    it('should detect system field in RootCondition', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 1, Conditions: [] } } as any,
-        new Set([1])
-      )).toBeTrue();
-    });
-
-    it('should detect system field in action FieldIDs', () => {
-      expect(service.touchesSystemField(
-        { Actions: [{ FieldIDs: [{ OID: 2 }] }] } as any,
-        new Set([2])
-      )).toBeTrue();
-    });
-
-    it('should recurse into nested conditions', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 0, Conditions: [{ FieldID: 3, Conditions: [] }] } } as any,
-        new Set([3])
-      )).toBeTrue();
+      expect(service.isRuleReadOnly({} as any, false)).toBeFalse();
     });
   });
 
   describe('getReadOnlyReason', () => {
     it('should return read-only definition message when parentDisabled', () => {
-      expect(service.getReadOnlyReason({} as any, new Set(), true)).toContain('read-only');
+      expect(service.getReadOnlyReason({} as any, true)).toContain('read-only');
     });
 
     it('should return system rule message', () => {
-      expect(service.getReadOnlyReason({ SystemRule: true } as any, new Set(), false)).toContain('system rule');
-    });
-
-    it('should return system field message', () => {
-      const rule = { RootCondition: { FieldID: 1, Conditions: [] } } as any;
-      expect(service.getReadOnlyReason(rule, new Set([1]), false)).toContain('system field');
+      expect(service.getReadOnlyReason({ SystemRule: true } as any, false)).toContain('system rule');
     });
 
     it('should return empty when editable', () => {
-      expect(service.getReadOnlyReason({} as any, new Set(), false)).toBe('');
+      expect(service.getReadOnlyReason({} as any, false)).toBe('');
     });
   });
 
@@ -2447,11 +2403,6 @@ describe('RulesTabService', () => {
       expect(map.size).toBe(0);
     });
 
-    it('buildSystemFieldIdSet: should handle default criteria=[] parameter', () => {
-      const set = service.buildSystemFieldIdSet();
-      expect(set.size).toBe(0);
-    });
-
     it('getOperatorsForResponseType: should handle null responseType', () => {
       const ops = service.getOperatorsForResponseType(null as any);
       expect(ops.length).toBe(10);
@@ -2887,27 +2838,6 @@ describe('RulesTabService', () => {
       expect(service.ruleHasRealConditions(row)).toBeFalse();
     });
 
-    // --- touchesSystemField: null Actions/FieldIDs/Conditions ---
-    it('touchesSystemField should handle rule with null Actions', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 0, Conditions: null } } as any,
-        new Set([1])
-      )).toBeFalse();
-    });
-
-    it('touchesSystemField should handle action with null FieldIDs', () => {
-      expect(service.touchesSystemField(
-        { Actions: [{ FieldIDs: null }] } as any,
-        new Set([1])
-      )).toBeFalse();
-    });
-
-    it('touchesSystemField should handle condition with null Conditions', () => {
-      expect(service.touchesSystemField(
-        { RootCondition: { FieldID: 0, Conditions: [{ FieldID: 0, Conditions: null }] } } as any,
-        new Set([1])
-      )).toBeFalse();
-    });
 
     // --- getRowChangeBlockMessage: null RootCondition ---
     it('getRowChangeBlockMessage should use empty conditions when RootCondition is null', () => {
@@ -3106,9 +3036,6 @@ describe('RulesTabService', () => {
       expect(service.buildResponseTypeMap().size).toBe(0);
     });
 
-    it('buildSystemFieldIdSet should default criteria to empty', () => {
-      expect(service.buildSystemFieldIdSet().size).toBe(0);
-    });
 
     it('getActionFieldOptions should default criteria and systemFocus', () => {
       const opts = service.getActionFieldOptions(RuleAction.Visible);
@@ -3210,7 +3137,7 @@ describe('RulesTabService', () => {
     });
   });
 
-  describe('coordination state — criteria / systemFieldIds', () => {
+  describe('coordination state — criteria', () => {
     it('should default criteria to empty', () => {
       expect(service.criteria()).toEqual([]);
     });
@@ -3219,23 +3146,6 @@ describe('RulesTabService', () => {
       const crit = [makeCriteria(1, 'Field1')];
       service.setCriteria(crit);
       expect(service.criteria()).toEqual(crit);
-    });
-
-    it('systemFieldIds should derive from criteria', () => {
-      service.setCriteria([
-        makeCriteria(1, 'F1', 'TEXT', { SystemField: true }),
-        makeCriteria(2, 'F2', 'TEXT', { SystemField: false }),
-        makeCriteria(3, 'F3', 'NUMERIC', { SystemField: true }),
-      ]);
-      const ids = service.systemFieldIds();
-      expect(ids.has(1)).toBeTrue();
-      expect(ids.has(2)).toBeFalse();
-      expect(ids.has(3)).toBeTrue();
-    });
-
-    it('systemFieldIds should be empty when criteria is empty', () => {
-      service.setCriteria([]);
-      expect(service.systemFieldIds().size).toBe(0);
     });
   });
 
@@ -3255,7 +3165,6 @@ describe('RulesTabService', () => {
       expect(service.isEditing()).toBeFalse();
       expect(service.tabValid()).toBeTrue();
       expect(service.criteria()).toEqual([]);
-      expect(service.systemFieldIds().size).toBe(0);
       expect(service.condDictWorkId()).toBe(0);
       expect(service.condComparisonFields().length).toBe(0);
     });
