@@ -30,7 +30,7 @@ export class RowActionMenuComponent implements OnDestroy {
 
   @Input() public items: ISymplContextualMenuItem[] = [];
   /** Id for the toggle button; the list takes `<menuId>-list`. */
-  @Input() public menuId: string;
+  @Input() public menuId: string = '';
   @Input() public ariaLabel = 'Row actions';
   /** Stamped on the toggle; each item gets `<testId>-<key>`. */
   @Input() public testId: string = RowActionMenuTestIds.toggle;
