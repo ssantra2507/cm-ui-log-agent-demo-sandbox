@@ -104,7 +104,9 @@ export class RulesTabComponent
 {
   /** The definition's `Rules`, straight off the GET payload. */
   @Input() override theModel: UserFormDefnRule[];
-  /** True when the whole definition is system-owned — locks every rule (D-3(a)). */
+  /** True when the whole definition is system-owned. Deliberately **not** a whole-tab lock (D-3(a)):
+   * legacy `SysFocSetUp` (`UserFormDefinition.vb:8948-8960`) locks only the `SystemRule` rows and leaves
+   * the add row open, so custom rules can still be added (and edited) on a system definition. */
   @Input() systemFocus: boolean = false;
   @Input() displayDeactivatedItems: boolean;
   /** The parent's screen-mode value, mirroring how the Fields tab is bound. */
@@ -408,9 +410,10 @@ export class RulesTabComponent
     return this.builderMode === 'edit';
   }
 
-  /** A whole-definition lock (system focus or inquiry) rather than a per-rule one. */
+  /** A whole-definition lock (inquiry) rather than a per-rule one. A system definition is not one: its
+   * system rules lock per row via `SystemRule` (see `systemFocus`), so `Add rule` stays enabled. */
   public get parentDisabled(): boolean {
-    return !!this.isInquiry || !!this.systemFocus;
+    return !!this.isInquiry;
   }
 
   /** D-3(b) — per row. Recomputed on read rather than cached on the row, because the cascade depends on

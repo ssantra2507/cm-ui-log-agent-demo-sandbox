@@ -1712,7 +1712,7 @@ export class RulesTabService {
     parentDisabled: boolean
   ): string {
     if (parentDisabled) {
-      return 'This definition is a system definition and cannot be changed.';
+      return 'This definition is open as read-only and cannot be changed.';
     }
     if (rule?.SystemRule) {
       return 'This is a system rule and cannot be changed.';

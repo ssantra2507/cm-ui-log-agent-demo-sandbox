@@ -1108,8 +1108,8 @@ describe('RulesTabService', () => {
   });
 
   describe('getReadOnlyReason', () => {
-    it('should return system definition message when parentDisabled', () => {
-      expect(service.getReadOnlyReason({} as any, new Set(), true)).toContain('system definition');
+    it('should return read-only definition message when parentDisabled', () => {
+      expect(service.getReadOnlyReason({} as any, new Set(), true)).toContain('read-only');
     });
 
     it('should return system rule message', () => {

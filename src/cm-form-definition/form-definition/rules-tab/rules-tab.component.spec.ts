@@ -236,10 +236,10 @@ describe('RulesTabComponent', () => {
       expect(component.parentDisabled).toBeTrue();
     });
 
-    it('should return true when systemFocus is true', () => {
+    it('should return false when only systemFocus is true (system rules lock per row; Add rule stays enabled)', () => {
       component.isInquiry = false;
       component.systemFocus = true;
-      expect(component.parentDisabled).toBeTrue();
+      expect(component.parentDisabled).toBeFalse();
     });
 
     it('should return false when both are false', () => {
@@ -295,7 +295,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should pass true for parentDisabled when locked', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.selectedIndex = -1;
       component.addRuleMenuItems;
       expect(svc.getAddRuleMenuItems).toHaveBeenCalledWith(true, false);
@@ -471,7 +471,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should set allowReordering false when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.ngOnInit();
       expect((component.rowDragging as any).allowReordering).toBeFalse();
     });
@@ -666,7 +666,7 @@ describe('RulesTabComponent', () => {
 
   describe('onAddRuleClick', () => {
     it('should do nothing when parentDisabled is true', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.addRuleMenuVisible = false;
       component.onAddRuleClick();
       expect(component.addRuleMenuVisible).toBeFalse();
@@ -700,7 +700,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should do nothing when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.onAddRuleMenu('AddTop');
       expect(svc.buildNewRuleGroup).not.toHaveBeenCalled();
     });
@@ -1029,7 +1029,7 @@ describe('RulesTabComponent', () => {
 
   describe('onDragStart', () => {
     it('should cancel when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       const event = { fromIndex: 0, cancel: false };
       component.onDragStart(event);
       expect(event.cancel).toBeTrue();
