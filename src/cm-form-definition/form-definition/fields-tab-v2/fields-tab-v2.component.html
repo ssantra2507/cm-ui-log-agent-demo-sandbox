@@ -199,13 +199,14 @@
          rows — the change has to be applied and then propagated, exactly the vetoable pattern the Rules tab
          uses for Always Apply. `onActiveChange` writes the value and re-runs enablement; its echo guard
          swallows the `[value]` re-sync the row re-render emits. `[disabled]` also honours the control's own
-         disabled state, since a member of a deactivated container has its Active control disabled. -->
+         disabled state, since a member of a deactivated container has its Active control disabled, and is
+         off on every row while any row has an error (`areCheckboxesLocked`). -->
     <div *dxTemplate="let cell of 'activeCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <div class="fields-tab-v2__cell-main">
         <sympl-check-box
           class="fields-tab-v2__checkbox"
           [value]="!!cell.data?.get('Active')?.value"
-          [disabled]="isRowReadOnly(cell.data) || cell.data?.get('Active')?.disabled"
+          [disabled]="isRowReadOnly(cell.data) || areCheckboxesLocked() || cell.data?.get('Active')?.disabled"
           aria-label="Active"
           [attr.data-testid]="'fields-tab-v2-active-' + cell.rowIndex"
           (symplvalue)="onActiveChange(cell.data, $event.detail)"
@@ -213,17 +214,19 @@
       </div>
     </div>
 
-    <!-- Required (legacy Mandatory). No cross-row side effect, so a plain CVA `formControlName` like the
-         Rules tab's Active cell; `(symplvalue)` only flags the row edited. -->
+    <!-- Required (legacy Mandatory). Bound with `[value]` + `(symplvalue)` like Active, not `formControlName`:
+         Alloy's value accessor rewrites the element's `disabled` from the control's state whenever the cell
+         renders, overriding `[disabled]`, so the lock while a row has an error (`areCheckboxesLocked`) never
+         stuck. `onRequiredChange` writes the value; `[disabled]` is the only source of the disabled state. -->
     <div *dxTemplate="let cell of 'requiredCell'" [formGroup]="cell.data" class="fields-tab-v2__cell text-center">
       <div class="fields-tab-v2__cell-main">
         <sympl-check-box
           class="fields-tab-v2__checkbox"
-          formControlName="Mandatory"
+          [value]="!!cell.data?.get('Mandatory')?.value"
           [disabled]="isRequiredLocked(cell.data)"
           aria-label="Required"
           [attr.data-testid]="'fields-tab-v2-required-' + cell.rowIndex"
-          (symplvalue)="markRowEdited(cell.data)"
+          (symplvalue)="onRequiredChange(cell.data, $event.detail)"
         ></sympl-check-box>
       </div>
     </div>
