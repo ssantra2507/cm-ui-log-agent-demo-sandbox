@@ -594,29 +594,36 @@ describe('ManualIndicatorDialogComponent', () => {
         expect(el('indicator-definition-restriction-chip-2')).toBeNull();
       });
 
-      it('should emit restrictionRemoved with the dismissed chip OID', () => {
+      it('should show the selected count', () => {
+        fixture.componentRef.setInput('restrictions', [restriction(1), restriction(2)]);
+        fixture.detectChanges();
+        expect(el('indicator-definition-restriction-count').textContent.trim()).toBe('2 selected');
+      });
+
+      it('should emit restrictionRemoved with the removed card OID', () => {
         fixture.componentRef.setInput('restrictions', [restriction(1), restriction(2)]);
         fixture.detectChanges();
         const removed: number[] = [];
         component.restrictionRemoved.subscribe((oid) => removed.push(oid));
-        el('indicator-definition-restriction-chip-1').dispatchEvent(new CustomEvent('dismiss'));
+        el('indicator-definition-restriction-remove-1').click();
         expect(removed).toEqual([2]);
       });
 
-      it('should not emit for a chip without an OID', () => {
+      it('should not emit for a card without an OID', () => {
         fixture.componentRef.setInput('restrictions', [restriction(null, 'none')]);
         fixture.detectChanges();
         const removed: number[] = [];
         component.restrictionRemoved.subscribe((oid) => removed.push(oid));
-        el('indicator-definition-restriction-chip-0').dispatchEvent(new CustomEvent('dismiss'));
+        el('indicator-definition-restriction-remove-0').click();
         expect(removed).toEqual([]);
       });
 
-      it('should mark chips disabled when read-only', () => {
+      it('should hide the remove icon when read-only', () => {
         fixture.componentRef.setInput('restrictions', [restriction(1)]);
         fixture.componentRef.setInput('readOnly', true);
         fixture.detectChanges();
-        expect(el('indicator-definition-restriction-chip-0').hasAttribute('disabled')).toBeTrue();
+        expect(el('indicator-definition-restriction-chip-0')).not.toBeNull();
+        expect(el('indicator-definition-restriction-remove-0')).toBeNull();
       });
     });
 
