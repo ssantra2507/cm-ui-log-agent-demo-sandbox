@@ -200,3 +200,10 @@ sympl-tertiary-button.action-delete {
   display: block;
   white-space: pre-line;
 }
+
+// `sympl-text-field` renders unshadowed; reach its inner field the same way save-as-modal does.
+:host ::ng-deep {
+  .is-invalid .sympl-input-field {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+}

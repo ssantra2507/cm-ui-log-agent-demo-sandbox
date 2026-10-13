@@ -24,6 +24,7 @@ import { ReporTrackReportParameter } from 'projects/cm-midas-api/model/reporTrac
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { fieldSqlDataType, SqlDataType, sqlDataTypeFromName } from '../../../../services/canvas-rules';
 import { VALUE_REQUIRED_MESSAGE } from '../../../../services/criteria-tree';
 import { fieldKey, isTraversable, pickDisplayName, sortAttributes } from '../../../../services/field-tree';
@@ -119,6 +120,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   private reportingService = inject(ReportingService);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private toastService = inject(ToastNotificationService);
 
   readonly testIds = CriterionModalTestIds;
 
@@ -227,6 +229,22 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
       this.isFormula() ? sqlDataTypeFromName(this.formulaResultType()) : fieldSqlDataType(this.lastField()?.SQLDataType ?? '')
     )
   );
+  /**
+   * The criterion's `ReporTrack_SQLDataType` name, derived as legacy's read-only `ReportParameter.DataType`
+   * (`Reporting/ReportParameter.vb:71-89`): the last field's type (`TimeAsString` when `TimeAsText`), else the
+   * formula's result type. The run-time prompt only renders date inputs for a `Date`/`DateTime`/`Moment` criterion
+   * (`parameter-processor.service.ts`), so it must travel on the parameter. `''` while a formula's type is unknown.
+   */
+  private readonly dataTypeName = computed(() => {
+    if (this.isFormula()) {
+      return this.formulaResultType();
+    }
+    if (this.lastField()?.TimeAsText) {
+      return 'TimeAsString';
+    }
+    const type = fieldSqlDataType(this.lastField()?.SQLDataType ?? '');
+    return type === SqlDataType.StringValue ? 'String' : SqlDataType[type];
+  });
   readonly effectiveMode = computed<'report' | 'now'>(() => (this.isValueless() ? 'now' : this.mode()));
 
   constructor(public bsModalRef: BsModalRef) {}
@@ -454,6 +472,19 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     this[target].set(typeof detail === 'string' ? detail : '');
   }
 
+  /** Legacy `DateTextBox_Validating` (`validate.vb:687-735`): a date shortcut becomes `M/d/yyyy` on tab-out. */
+  onValueBlur(target: 'value1' | 'value2'): void {
+    if (this.isDateField()) {
+      this[target].update((text) => this.resolveValue(text));
+    }
+  }
+
+  onListBlur(index: number): void {
+    if (this.isDateField()) {
+      this.listValues.update((list) => list.map((v, i) => (i === index ? this.resolveValue(v) : v)));
+    }
+  }
+
   onListText(index: number, event: Event): void {
     const detail = (event as CustomEvent<string>).detail;
     this.listValues.update((list) => list.map((v, i) => (i === index ? (typeof detail === 'string' ? detail : v) : v)));
@@ -506,7 +537,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     return (this.returnsCode() ? term?.Code || term?.Name : term?.Name) ?? '';
   }
 
-  /** Legacy date box: `T` / `T±n` become `M/d/yyyy` as soon as they are entered. */
+  /** Legacy date box: `T` / `T±n` become `M/d/yyyy` as soon as they are entered (on blur, and again at Save). */
   private resolveValue(text: string): string {
     const trimmed = (text ?? '').trim();
     return this.isDateField() ? (resolveDateShortcut(trimmed) ?? trimmed) : trimmed;
@@ -556,13 +587,13 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
       if (index === 0 && !list.some((v) => v.trim())) {
         return 'Required';
       }
-      return INVALID_CACHE_CHARACTERS.test(item) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+      return item.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
     }
     const text = this[target]();
     if (!text.trim()) {
       return 'Required';
     }
-    return INVALID_CACHE_CHARACTERS.test(text) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
+    return text.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : '';
   }
 
   /** Dictionary-term value error, under the chosen-values list. */
@@ -608,6 +639,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     // Value errors show on the field itself; only the rest go to the dialog-level line.
     this.errorMessage.set(this.hasValueError() ? '' : error);
     if (error) {
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
     const original = this.parameter;
@@ -641,6 +673,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
         RightClickCode: sameField ? (original.RightClickCode ?? '') : '',
         RightClickSourceSchemaTable: sameField ? (original.RightClickSourceSchemaTable ?? '') : '',
         FormulaOID: formula ? this.formulaOid() : sameField ? (original.FormulaOID ?? 0) : 0,
+        DataType: this.dataTypeName() || base.DataType,
       },
       sourcePath: this.sourcePath(),
     });

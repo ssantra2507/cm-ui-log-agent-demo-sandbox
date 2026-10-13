@@ -12,6 +12,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { ReportDocumentDefinitionComponent } from './report-document-definition.component';
 import { ReportDocumentListComponent } from './report-document-list/report-document-list.component';
 import {
@@ -36,6 +37,7 @@ describe('ReportDocumentDefinitionComponent', () => {
   let mockAuthService: jasmine.SpyObj<AuthenticationService>;
   let mockMenuService: jasmine.SpyObj<MenuService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
+  let mockAccessLogService: jasmine.SpyObj<AccessLogService>;
 
   const rows = [
     { oid: 1, name: 'Zebra report', reportType: 'ReporTrack Report' as const, lastModified: '' },
@@ -80,6 +82,8 @@ describe('ReportDocumentDefinitionComponent', () => {
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockMenuService = jasmine.createSpyObj('MenuService', ['openDefaultRouteFunction']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'hide']);
+    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['addAuditLog']);
+    mockAccessLogService.addAuditLog.and.returnValue(of(123));
 
     await TestBed.configureTestingModule({
       imports: [ReportDocumentDefinitionComponent],
@@ -93,6 +97,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         { provide: PatientService, useValue: mockPatientService },
         { provide: AuthenticationService, useValue: mockAuthService },
         { provide: MenuService, useValue: mockMenuService },
+        { provide: AccessLogService, useValue: mockAccessLogService },
         { provide: ActivatedRoute, useValue: { snapshot: { params: { FunctionCode: 'RPTRK' } } } },
         // `OpenComponent` takes BsModalService as a constructor parameter, but unlike 17.1's host this
         // component does NOT import CmCoreModule (whose `ModalModule.forRoot()` supplies the real service),
@@ -774,6 +779,139 @@ describe('ReportDocumentDefinitionComponent', () => {
       hidden.next(null);
 
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith(`${rows[0].name} has NOT been deleted.`);
+    });
+  });
+
+  // AB#1770391 — Import / Duplicate / Delete each post an Access/Audit log entry+exit pair under RPTRK.
+  describe('access log (AB#1770391)', () => {
+    const postedLogs = () => mockAccessLogService.addAuditLog.calls.allArgs().map((args) => args[0]);
+
+    const confirmDelete = () => {
+      const hidden = new Subject<unknown>();
+      mockModalService.show.and.returnValue({ content: { value: 'Yes' }, onHidden: hidden } as any);
+      component.onRowAction({ action: 'delete', row: rows[0] });
+      hidden.next(null);
+    };
+
+    beforeEach(() => fixture.detectChanges());
+
+    it('should log a Create entry and its exit when an import succeeds', () => {
+      const imported = new EventEmitter<ImportReportDocumentOutcome>();
+      mockModalService.show.and.returnValue({ content: { imported } } as any);
+      component.onImport();
+
+      imported.emit({ importedAs: 'Imported report', isDocument: false, unresolvedElements: [], message: '' });
+
+      const [entry, exit] = postedLogs();
+      expect(postedLogs().length).toBe(2);
+      expect(entry).toEqual(
+        jasmine.objectContaining({
+          Action: 'Create',
+          FunctionCode: 'RPTRK',
+          ReportName: 'Imported report',
+          EntryLog: true,
+          DataSaved: false,
+          OID: 0,
+          PatientOID: 0,
+          EncounterOID: 0,
+        })
+      );
+      expect(exit).toEqual(
+        jasmine.objectContaining({ Action: 'Create', ReportName: 'Imported report', EntryLog: false, DataSaved: true, OID: 123 })
+      );
+      expect(exit.DataDeletedUsingFunction).toBeFalse();
+    });
+
+    it('should still log a partial import, since the definition is stored', () => {
+      const imported = new EventEmitter<ImportReportDocumentOutcome>();
+      mockModalService.show.and.returnValue({ content: { imported } } as any);
+      component.onImport();
+
+      imported.emit({ importedAs: 'Partial report', isDocument: false, unresolvedElements: ['Field A'], message: '' });
+
+      expect(postedLogs()[0]).toEqual(jasmine.objectContaining({ Action: 'Create', ReportName: 'Partial report' }));
+    });
+
+    it('should log a Create under the new name when a duplicate succeeds', () => {
+      const duplicated = new EventEmitter<DuplicateReportDocumentOutcome>();
+      mockModalService.show.and.returnValue({ content: { duplicated } } as any);
+      component.onRowAction({ action: 'duplicate', row: rows[0] });
+
+      duplicated.emit({
+        duplicatedAs: 'Copy of Zebra report',
+        sourceName: 'Zebra report',
+        isDocument: false,
+        unresolvedElements: [],
+        message: '',
+      });
+
+      expect(postedLogs().length).toBe(2);
+      expect(postedLogs()[0]).toEqual(
+        jasmine.objectContaining({ Action: 'Create', ReportName: 'Copy of Zebra report', EntryLog: true })
+      );
+    });
+
+    it('should log a Delete entry and an exit flagged DataDeletedUsingFunction when a delete succeeds', () => {
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+
+      confirmDelete();
+
+      const [entry, exit] = postedLogs();
+      expect(entry).toEqual(
+        jasmine.objectContaining({ Action: 'Delete', FunctionCode: 'RPTRK', ReportName: rows[0].name, EntryLog: true })
+      );
+      expect(entry.DataDeletedUsingFunction).toBeFalse();
+      expect(exit).toEqual(
+        jasmine.objectContaining({ Action: 'Delete', EntryLog: false, DataSaved: true, OID: 123, DataDeletedUsingFunction: true })
+      );
+    });
+
+    it('should not log when the server reports Deleted:false', () => {
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: false, Message: '' }));
+
+      confirmDelete();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not log when the delete request fails', () => {
+      mockReportingService.deleteReportDocument.and.returnValue(throwError(() => new Error('500')));
+
+      confirmDelete();
+
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should not post an exit log when the entry log returns no id', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(0));
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+
+      confirmDelete();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('should swallow audit-log failures without breaking the delete flow', () => {
+      spyOn(console, 'error');
+      mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit down')));
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+      mockReportingService.loadReportDocumentList.calls.reset();
+
+      confirmDelete();
+
+      expect(console.error).toHaveBeenCalledWith('Error adding audit log', jasmine.any(Error));
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+    });
+
+    it('should report a failed exit log without retrying', () => {
+      spyOn(console, 'error');
+      mockAccessLogService.addAuditLog.and.returnValues(of(123), throwError(() => new Error('exit down')));
+      mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
+
+      confirmDelete();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      expect(console.error).toHaveBeenCalledWith('Error adding audit log', jasmine.any(Error));
     });
   });
 
