@@ -1065,9 +1065,10 @@ describe('CareManagementFunctions', () => {
       // URS, URP, URSR, URPR are not in Case Management Settings submenu
     });
 
-    it('Reporting category should have DBM sub-item', () => {
+    it('Reporting category should have STDF as first sub-item followed by DBM', () => {
       const reporting = smMenu.find((m) => m.DisplayName === 'Reporting');
-      expect(reporting.SubMenus[0].FunctionCode).toBe(MidasFunctions.DBM);
+      expect(reporting.SubMenus[0].FunctionCode).toBe(MidasFunctions.STDF);
+      expect(reporting.SubMenus[1].FunctionCode).toBe(MidasFunctions.DBM);
     });
 
     it('SM sub-menu items should have ClickAction defined', () => {

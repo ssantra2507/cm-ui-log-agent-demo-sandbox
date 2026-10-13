@@ -6,12 +6,17 @@
   .modal-content {
     height: auto;
     min-height: auto;
+    max-height: 85vh;
+    overflow-y: hidden;
+    resize: none;
   }
 }
 
 .rate-info-modal {
   display: flex;
   flex-direction: column;
+  max-height: 85vh;
+  overflow: hidden;
 }
 
 .rate-info-header {
@@ -39,7 +44,12 @@
 }
 
 .rate-info-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 1rem 1.25rem;
+  overflow: hidden;
 }
 
 .rate-info-footer {
@@ -60,6 +70,7 @@
 
 .rate-info-fields {
   display: flex;
+  flex: 0 0 auto;
   align-items: flex-end;
   gap: 1.25rem;
   margin-bottom: 1.25rem;
@@ -110,7 +121,12 @@
 /* ── Conditions ── */
 
 .rate-info-conditions {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 40vh;
   margin-top: 0.25rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
 }
 
 .rate-info-conditions-title {
