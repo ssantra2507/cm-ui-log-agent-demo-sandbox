@@ -191,6 +191,13 @@ describe('IndicatorProfileEditorComponent', () => {
     profileServiceMock.releaseLock.and.returnValue(of(true));
     profileServiceMock.deletedIndicators.and.returnValue(of([]));
     profileServiceMock.takeDuplicateSourceName.and.returnValue('');
+    // These three are overridden with non-default return values by individual tests further down (the
+    // Crosstab Variables checklist describe block) and were never restored here — under randomized test
+    // order, that override could leak into an unrelated earlier-defined test (e.g. "should open the crosstab
+    // panel once a variable is picked"), making it fail only depending on run order/seed.
+    profileServiceMock.ctvGet.and.returnValue(of(null));
+    profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 1, LookupID: 'L1' }));
+    profileServiceMock.listAvailableCrosstabVariables.and.returnValue(of([]));
 
     // Fresh Subjects every test: these were previously module-scoped consts, so a `.next()` call in test N
     // could still fire a subscription a stale `fixture`/component from an EARLIER test had never torn down
