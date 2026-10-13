@@ -1623,6 +1623,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   }
 
   /**
+   * Active and Required are off on *every* row while any row holds a validation error — the invalid rows
+   * included, which otherwise stay editable (`lockingRows`). Neither checkbox resolves an error, and
+   * unticking Active on an invalid row would hide it, and its error, from the grid.
+   */
+  public areCheckboxesLocked(): boolean {
+    return this.lockingRows().size > 0;
+  }
+
+  /**
    * Refuse an action because a row holds a validation error, and take the user to that row: the selected
    * row when it is one of them, else the first. Its errors are shown, it is re-selected (the grid has
    * already moved its own highlight on a refused click) and its Field Name is focused. `toast` is for the
@@ -1884,7 +1893,28 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   public isRequiredLocked(row: AbstractControl): boolean {
     // RDE: only a required DB row's Required is locked, and `applyMandatoryEnablement` disables that control.
     // A non-required DB row's Required stays editable.
-    return this.isRowReadOnly(row as FormGroup) || !!row?.get('Mandatory')?.disabled;
+    return this.isRowReadOnly(row as FormGroup) || this.areCheckboxesLocked() || !!row?.get('Mandatory')?.disabled;
+  }
+
+  /**
+   * Required toggled. Written onto the control here because the cell is bound with `[value]`/`(symplvalue)`
+   * (see the template for why not `formControlName`); the equality check swallows the `[value]` re-sync echo.
+   * A click that beat the `isRequiredLocked` binding is refused and the box re-synced.
+   */
+  public onRequiredChange(row: FormGroup, checked: boolean): void {
+    const mandatory = row?.get('Mandatory');
+    if (!mandatory || checked === !!mandatory.value) {
+      return;
+    }
+    this.refreshInvalidRows();
+    if (this.isRequiredLocked(row)) {
+      this.markRowsChanged();
+      this.detectChanges();
+      return;
+    }
+    mandatory.setValue(checked);
+    mandatory.markAsDirty();
+    this.markRowEdited(row);
   }
 
   /**
@@ -2833,6 +2863,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     }
     if (checked !== undefined) {
       if (checked === !!row.get('Active')?.value) {
+        return;
+      }
+      // Backstop for the `areCheckboxesLocked` binding: a click that beat the refresh is refused, and the
+      // re-render re-syncs the box to the unchanged value.
+      this.refreshInvalidRows();
+      if (this.areCheckboxesLocked()) {
+        this.markRowsChanged();
+        this.detectChanges();
         return;
       }
       row.get('Active')?.setValue(checked);
