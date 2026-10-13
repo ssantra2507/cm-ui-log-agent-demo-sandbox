@@ -1973,6 +1973,8 @@ export class DocumentDefinitionEditorComponent
       Document: DocumentDefinitionEditorService.buildDocument(report, this.currentExtras()),
       BodyDocxBase64: body,
       DefaultFields: this.defaultFields,
+      // Unsaved display fields reach the preview's "Select Document to Display" (server reconciles them with the body).
+      KeyFields: this.keyFields ?? [],
       OutputKind: kind,
       UserPrompts: answers,
       ...(episodes && {

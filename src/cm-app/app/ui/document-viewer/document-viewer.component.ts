@@ -13,7 +13,8 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
+import { HttpErrorResponse } from '@angular/common/http';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -51,8 +52,12 @@ import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleRepo
 import { GeneratedDocumentFile } from 'projects/cm-midas-api/model/generatedDocumentFile';
 import { DocumentGenerateRequest, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { DocumentListPopupComponent } from '../document-list-popup/document-list-popup.component';
+import { buildDocumentSelectGrid } from '../document-list-popup/document-select-columns';
 import { LoaderComponent } from '../spinner/loader.component';
 import { UserpromptsComponent } from '../../userprompts/userprompts.component';
+
+/** The job's temp data (display values, tracking data) is gone — the viewer has been open past its lifetime. */
+const DOCUMENT_DATA_EXPIRED = 'Document data is no longer available. Please regenerate the document.';
 
 @Component({
   selector: 'cm-app-document-viewer',
@@ -121,6 +126,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   downloadId: string | null;
   outputOption: string | null;
   private reportingService = inject(ReportingService);
+  private titleService = inject(Title);
+  /** Report FriendlyName — legacy preview/chooser captions use it before the report name (WordDocumentPreview.vb:987-1008). */
+  friendlyName: string | null = null;
   private compileDataStorageKey: string | null;
   selectionCriteria?: Array<ReporTrackReportParameter>;
   public schedOid: string;
@@ -216,6 +224,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             const promptItems: (string | null)[] = [];
             const reportItems =
               schedReportResults?.ReporTrackDocumentItems?.[0]?.ReporTrackDocument?.Report?.ReportItems ?? [];
+            this.friendlyName =
+              schedReportResults?.ReporTrackDocumentItems?.[capturedItemIndex ?? 0]?.ReporTrackDocument?.Report
+                ?.FriendlyName || null;
 
             reportItems.forEach((item) => {
               if (!item.DisplayName) return;
@@ -348,6 +359,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
               );
               return EMPTY;
             }
+            this.friendlyName = val.Report?.FriendlyName || null;
             if (val?.Report?.ReportItems) {
               let reportItems = val.Report?.ReportItems;
               let promptItems = [];
@@ -500,6 +512,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       return;
     }
     this.isDocTypeWordDocument = data.reportStyle === 2 && this.outputOption !== 'word';
+    this.friendlyName = data.request.Document?.Report?.FriendlyName || null;
     this.statusMessage = 'Report generation started...';
     this.reportingService
       .startDocumentDefinitionGenerate(data.request)
@@ -621,6 +634,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                               this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
                               this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
                               this.statusMessage = 'Report loaded successfully';
+                              this.updateTabTitle();
                             }
                           } else {
                             this.error = true;
@@ -693,6 +707,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
     this.numOfDocuments = filePaths.length;
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[0]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
+    this.updateTabTitle();
     this.loading = false;
     this.spinner.hide();
     this.cd.detectChanges();
@@ -756,11 +771,110 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
       this.resetPaginator();
       return;
     }
-    const page = event.detail.page - 1;
-    this.currentPage = event.detail.page;
+    this.showDocument(event.detail.page);
+  }
+
+  /**
+   * Jump to a document chosen outside the paginator ("Select Document to Display" OK): the current document's edits
+   * are saved first, as on a page change, then the paginator is redrawn on the new number.
+   */
+  async goToDocument(documentNumber: number): Promise<void> {
+    if (!this.files?.length || documentNumber < 1 || documentNumber > this.files.length) {
+      return;
+    }
+    if (documentNumber === this.currentPage) {
+      return;
+    }
+    const success = await this.saveAndSyncDocument();
+    if (!success) {
+      return;
+    }
+    this.showDocument(documentNumber);
+    this.resetPaginator();
+  }
+
+  /** Legacy `DisplayDocument(n)` (WordDocumentPreview.vb:2773-2819): load document n and caption the window with it. */
+  private showDocument(documentNumber: number): void {
+    const page = documentNumber - 1;
+    this.currentPage = documentNumber;
     this.iframeUrlDoc = `${this.environmentService.DocViewerURL}?encodedFilePath=${this.files[page]}`;
     this.frameSource = this.sanitizer.bypassSecurityTrustResourceUrl(this.iframeUrlDoc);
     this.filePath = this.files[page];
+    this.updateTabTitle();
+  }
+
+  /** FriendlyName, else the report name (WordDocumentPreview.vb:987-1008). */
+  get previewName(): string {
+    return this.friendlyName || this.documentName || '';
+  }
+
+  /** "Document Preview - <name> - Document n" (WordDocumentPreview.DisplayDocument). */
+  private updateTabTitle(): void {
+    this.titleService.setTitle(`Document Preview - ${this.previewName} - Document ${this.currentPage}`);
+  }
+
+  /**
+   * "Choose Document To Display" (WordDocumentPreview.vb:987-1008 → WordDocumentChoose, UseCase.DocumentToDisplay):
+   * "No." plus the display-field columns; OK / double-click shows that document.
+   */
+  openChooseDocument(): void {
+    this.showDownloadOptions = false;
+    this.showDocumentListOptions = false;
+    if (!this.jobID) {
+      this.showChooserMessage(DOCUMENT_DATA_EXPIRED);
+      return;
+    }
+    this.documentViewerService
+      .documentSelectList(this.jobID)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          const grid = buildDocumentSelectGrid(response, this.files?.length ?? 0);
+          if (!grid.rows.length) {
+            this.showChooserMessage('There are no documents to choose.');
+            return;
+          }
+          const chooserRef = this.modalService.show(DocumentListPopupComponent, {
+            class: 'document-list-modal',
+            backdrop: true,
+            keyboard: true,
+            initialState: {
+              modalData: {
+                popupTitle: `Select Document to Display - ${this.previewName}`,
+                actionBtnText: 'OK',
+                documents: grid.rows,
+                docAddedList: [],
+                action: 'display',
+                columns: grid.columns,
+                selectionMode: 'single',
+                helpTopic: 'ReporTrack_WordDocumentChoose',
+              },
+            },
+          });
+          chooserRef.content.documentChosen.pipe(takeUntil(this.destroy$)).subscribe((documentNumber: number) => {
+            void this.goToDocument(documentNumber);
+          });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.documentListFailed(err);
+        },
+      });
+  }
+
+  /** Expired (404) or failed document-list load: tell the user, and complete the stream. */
+  private documentListFailed(err: HttpErrorResponse, closeWindow = false): Observable<never> {
+    this.showChooserMessage(err?.status === 404 ? DOCUMENT_DATA_EXPIRED : 'Failed to load the document list.', closeWindow);
+    return EMPTY;
+  }
+
+  private showChooserMessage(message: string, closeWindow = false): void {
+    this.openMessage(
+      message,
+      '',
+      MessageIcon.warning,
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+      closeWindow
+    );
   }
   loadDocumentName(): void {
     this.documentName = 'Denial letter';
@@ -1009,13 +1123,17 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   }
 
   openDocumentListPopup(title: string, buttonText: string, action: string) {
-    this.documentViewerService.addSelectedDocToDocListTableData(JSON.stringify(this.jobID)).subscribe((response) => {
-      // STEP 1: Add IDs to response
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      this.documents = response.map((doc, index) => ({
-        ...doc,
-        id: index + 1,
-      }));
+    // pdf output has no viewer behind the popup: a load failure closes the window with the message
+    const documentList$ = this.documentViewerService
+      .documentSelectList(this.jobID)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err: HttpErrorResponse) => this.documentListFailed(err, this.outputOption === 'pdf'))
+      );
+    documentList$.subscribe((response) => {
+      // STEP 1: Rows carry their own document number ("No."); columns follow the display-field rules
+      const grid = buildDocumentSelectGrid(response, this.files?.length ?? 0);
+      this.documents = grid.rows;
 
       // STEP 2: Filter documents not in docAddedList
       const filteredDocuments = this.documents.filter((d) => {
@@ -1036,6 +1154,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
             documents: action === 'add' ? filteredDocuments : this.documents, // Use filtered list
             docAddedList: this.docAddedList,
             action,
+            columns: grid.columns,
           },
         },
       });

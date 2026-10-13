@@ -121,6 +121,8 @@ export interface DocumentGenerateRequest {
   Document: ReporTrackDocument;
   BodyDocxBase64: string;
   DefaultFields: WordField[];
+  /** Display fields as set in the editor (saved or not); omitted ⇒ the saved `_KEYFIELDS`. */
+  KeyFields?: WordField[];
   OutputKind: 'View' | 'Word' | 'Pdf';
   UserPrompts: Record<string, string>;
   SelectionCriteria?: ReporTrackReportParameter[];
