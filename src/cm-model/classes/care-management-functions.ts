@@ -2619,13 +2619,13 @@ export class CareManagementFunctions {
         AlternateFunctionCodes: [MidasFunctions.STDF],
         SubMenus: [
           {
+            FunctionCode: MidasFunctions.STDF,
+          },
+          {
             FunctionCode: MidasFunctions.DBM,
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
-          },
-          {
-            FunctionCode: MidasFunctions.STDF,
           },
         ],
       },
