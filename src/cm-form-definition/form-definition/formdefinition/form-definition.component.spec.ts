@@ -1218,40 +1218,41 @@ describe('FormDefinitionComponent', () => {
       });
     });
 
-    describe('save success toast (U-10)', () => {
-      let successToast: jasmine.Spy;
+    describe('RDE re-save reminder popup (U-10)', () => {
+      let performSave: jasmine.Spy;
+      let openMessage: jasmine.Spy;
 
       beforeEach(() => {
-        successToast = spyOn(component['toastService'], 'successToast');
+        performSave = spyOn(component as any, 'performSave');
+        openMessage = spyOn(component, 'openMessage').and.returnValue(of(undefined) as any);
       });
 
       ['EMPLOYEE HEALTH USER FIELDS', 'Patient Relations User Fields', 'risk management user fields'].forEach(
         (name) => {
-          it(`adds the RDE re-save reminder when saving existing "${name}"`, () => {
+          it(`shows the reminder popup and saves only after OK for existing "${name}"`, () => {
             component.theForm.get('name').setValue(name);
-            component['raiseSaveSuccessToast'](false);
-            expect(genericToast).toHaveBeenCalledWith(
-              'Save Success!',
-              'Form Saved Successfully',
-              'success',
+            component.messageRef = { content: { value: 'OK' } } as any;
+            component.saveDefinition();
+            expect(openMessage).toHaveBeenCalled();
+            expect(openMessage.calls.mostRecent().args[1]).toBe(
               `Re-save all RDE Definitions referencing ${name} modified here`
             );
-            expect(successToast).not.toHaveBeenCalled();
+            expect(performSave).toHaveBeenCalledTimes(1);
           });
         }
       );
 
-      it('raises the plain toast for any other UF definition', () => {
-        component['raiseSaveSuccessToast'](false);
-        expect(successToast).toHaveBeenCalled();
-        expect(genericToast).not.toHaveBeenCalled();
+      it('does not save when the popup is dismissed without OK', () => {
+        component.theForm.get('name').setValue('EMPLOYEE HEALTH USER FIELDS');
+        component.messageRef = { content: { value: '' } } as any;
+        component.saveDefinition();
+        expect(performSave).not.toHaveBeenCalled();
       });
 
-      it('raises the plain toast on the first save of a new RDE-linked definition', () => {
-        component.theForm.get('name').setValue('RISK MANAGEMENT USER FIELDS');
-        component['raiseSaveSuccessToast'](true);
-        expect(successToast).toHaveBeenCalled();
-        expect(genericToast).not.toHaveBeenCalled();
+      it('saves straight away for any other UF definition', () => {
+        component.saveDefinition();
+        expect(openMessage).not.toHaveBeenCalled();
+        expect(performSave).toHaveBeenCalled();
       });
     });
 

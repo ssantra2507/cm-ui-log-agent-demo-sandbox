@@ -78,7 +78,12 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
@@ -1098,6 +1103,27 @@ export class FormDefinitionComponent
    * This method is for saving for-definition after all validations
    */
   public saveDefinition() {
+    // The RDE re-save reminder is a blocking popup shown before the save (legacy `MessageBox`); OK
+    // continues the save and the success toast stays the plain one.
+    if (this.rdeReminderApplies(this.isNewFormSlot)) {
+      this.subSink.sink = this.openMessage(
+        'Re-save RDE Definitions',
+        `Re-save all RDE Definitions referencing ${this.displayName.trim()} modified here`,
+        MessageIcon.info,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }]
+      )
+        .pipe(take(1))
+        .subscribe(() => {
+          if (this.messageRef?.content?.value === 'OK') {
+            this.performSave();
+          }
+        });
+      return;
+    }
+    this.performSave();
+  }
+
+  private performSave() {
     this.cleanUpSecureCommentBeforeSave();
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
     // The fourth argument is legacy's `mbPreview`: this save is a `Save and Preview` when a Preview is
@@ -1329,9 +1355,6 @@ export class FormDefinitionComponent
    * * Save and continue/Close Logic
    */
   private saveAndContinueMessage(response) {
-    // Read before `rewriteURL` promotes the pill off its negative slot (Save & Continue) — the RDE
-    // re-save reminder applies to an existing definition only (U-10).
-    const wasNewForm = this.isNewFormSlot;
     const listingFileNumber = this.listingStandardFileNumber();
     // `theData.OID` is refreshed first since a first-time save's `theData` still carries the pre-save
     // (0/undefined) OID and accessLogAdd's EncounterOID/GenericID fallbacks (modulecomponent.ts:1220
@@ -1392,7 +1415,7 @@ export class FormDefinitionComponent
         // Frees the negative slot too: rewriteURL overwrites whatever sat in the FormOID position.
         this.rewriteURL(response.OID);
       }
-      this.raiseSaveSuccessToast(wasNewForm);
+      this.toastService.successToast();
 
       // Notify listing component that definition has been updated
       this.formDefinitionService.notifyDefinitionUpdated({
@@ -1435,14 +1458,7 @@ export class FormDefinitionComponent
       // so leaving the argument off left it `undefined` and Save & close completed silently. This module
       // has no document-generation step to defer the toast to, so `null` — "nothing was generated,
       // announce the save" — is the correct value, matching every other module's call.
-      //
-      // User Fields with an RDE re-save reminder (U-10) raise their own toast first; passing `undefined`
-      // instead of `null` is then what stops the base class raising a second, plain one.
-      const ownToast = this.isEsd && this.rdeReminderApplies(wasNewForm);
-      if (ownToast) {
-        this.raiseSaveSuccessToast(wasNewForm);
-      }
-      this.afterSuccessfulSave(true, false, false, ownToast ? undefined : null);
+      this.afterSuccessfulSave(true, false, false, null);
     }
   }
 
@@ -1705,23 +1721,6 @@ export class FormDefinitionComponent
     return this.isEsd && !wasNewForm && this.isRdeLinkedDefinition();
   }
 
-  /**
-   * The save success toast. For an RDE-linked UF definition it is `successToast()`'s header and text plus
-   * the re-save reminder as the toast's detail line (U-10 / D-14), replacing legacy's blocking
-   * `MessageBox` (`UserFormDefinition.vb:6996-7011`).
-   */
-  private raiseSaveSuccessToast(wasNewForm: boolean): void {
-    if (this.rdeReminderApplies(wasNewForm)) {
-      this.toastService.genericToast(
-        'Save Success!',
-        'Form Saved Successfully',
-        'success',
-        `Re-save all RDE Definitions referencing ${this.displayName.trim()} modified here`
-      );
-      return;
-    }
-    this.toastService.successToast();
-  }
 
   /**
    * User Fields: Cancel / Save & Close / pill X return to the `ESD|` listing pill (U-7), opening it again
