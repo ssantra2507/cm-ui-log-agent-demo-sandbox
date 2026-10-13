@@ -109,16 +109,17 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openHelp()"
               ></sympl-tertiary-button>
-              @if (showDeleteButton()) {
+              <!-- Always rendered, like the unconfirmed header's own Delete — disabled until the record is
+                   actually saved (OID > 0) or while read-only, not hidden, so the tool strip's layout stays
+                   stable across Confirm instead of Delete popping in only after the first Save. -->
               <sympl-tertiary-button
                 toolsEnd
                 icon="si-trash-2"
                 text="Delete"
                 class="mirror-sympl-tools-menu"
-                [hidden]="readOnly()"
+                [disabled]="!showDeleteButton()"
                 (click)="deleteProfile()"
               ></sympl-tertiary-button>
-              }
               <span toolsEnd class="ipd-settings-tool position-relative">
                 <sympl-tertiary-button
                   icon="si-settings"
@@ -278,6 +279,7 @@
           <span class="ipd-crosstab-list-panel__title">Crosstab variables</span>
           <button type="button" class="btn-close" aria-label="Close" (click)="closePanel()"></button>
         </div>
+        <sympl-separator type="horizontal"></sympl-separator>
         <cm-crosstab-grid
           [rows]="crosstabs"
           [availableVariables]="availableCrosstabVariables()"

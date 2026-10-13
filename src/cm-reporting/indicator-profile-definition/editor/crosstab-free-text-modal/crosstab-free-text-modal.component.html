@@ -1,0 +1,62 @@
+<div class="container-fluid form-section h-100 ipd-ftx-modal">
+  <div class="row">
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <span class="modal-title">Select Crosstab Values</span>
+      <div class="modal-subtitle">{{ variableName }}</div>
+    </div>
+    <div class="col-2 modal-header text-end">
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+    </div>
+  </div>
+
+  <div class="px-3 pt-2 pb-3">
+    <label for="ipdFtxInput" class="pb-1 d-block">Free text</label>
+    <div class="d-flex align-items-start gap-2">
+      <div class="flex-grow-1">
+        <cm-text
+          id="ipdFtxInput"
+          [formControl]="inputControl"
+          placeholder="Enter text"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          [cmclass]="inputControl.invalid || errorMessage ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
+      </div>
+      <sympl-secondary-button
+        type="button"
+        icon="si-plus"
+        icon-position="left"
+        text="Add"
+        [disabled]="isInquiry"
+        (click)="addValue()"
+      ></sympl-secondary-button>
+    </div>
+    @if (inputControl.hasError('invalidCacheCharacters')) {
+    <span class="text-invalid pt-1">{{ ' Cannot contain ' + inputControl.errors?.['invalidCacheCharacters'] }}</span>
+    } @else if (errorMessage) {
+    <span class="text-invalid pt-1">{{ errorMessage }}</span>
+    }
+
+    @if (values.length > 0) {
+    <ul class="ipd-ftx-modal__list mt-3 mb-0">
+      @for (value of values; track value; let i = $index) {
+      <li class="d-flex align-items-center justify-content-between">
+        <span>{{ value }}</span>
+        @if (!isInquiry) {
+        <sympl-icon name="si-x" size="sm" class="ipd-ftx-modal__remove" (click)="removeValue(i)"></sympl-icon>
+        }
+      </li>
+      }
+    </ul>
+    } @else {
+    <div class="ipd-ftx-modal__empty mt-3">No values added yet.</div>
+    }
+  </div>
+
+  <div class="d-flex justify-content-end gap-2 px-3 pb-3">
+    <sympl-tertiary-button type="button" text="Cancel" (click)="close()"></sympl-tertiary-button>
+    <sympl-primary-button type="button" text="Done" (click)="save()"></sympl-primary-button>
+  </div>
+</div>

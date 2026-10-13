@@ -70,16 +70,13 @@
         </td>
 
         @if (isLabel(row)) {
-        <!-- A label row has no dictionary term: legacy flips the cell to free text (CellStyle = Edit, :1157). -->
-        <td class="ipd-grid__label-cell" (click)="stop($event)">
+        <!-- Plain text, like the indicator cell below: label text is edited in the Display properties panel
+             (row click), not inline — legacy's own `IndicatorDisplayProperties.vb:52-60` already makes the box
+             editable only there. The row click is not stopped, so it opens Display properties. -->
+        <td class="ipd-grid__label-cell text-ellipsis">
           <div class="d-flex align-items-center">
             <i class="si-tag si-sm me-2" aria-hidden="true"></i>
-            <cm-text
-              formControlName="LabelText"
-              [readonly]="isInquiry"
-              placeholder="Label text"
-              [cmclass]="showError(row.get('LabelText')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            ></cm-text>
+            <span class="ipd-grid__label-text">{{ row.get('LabelText')?.value || 'New Label' }}</span>
           </div>
           @if (row.get('LabelText')?.hasError('invalidCacheCharacters')) {
           <span class="text-invalid pt-1">{{ ' Cannot contain ' + row.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span>
@@ -118,9 +115,6 @@
         </td>
 
         <td class="ipd-grid__delete-col">
-          @if (hasFormatting(row)) {
-          <i class="si-edit si-xs ipd-grid__format-marker" title="Has display properties" aria-hidden="true"></i>
-          }
           @if (!isInquiry) {
           <sympl-icon-button
             icon="si-x"

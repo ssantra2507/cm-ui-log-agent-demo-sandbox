@@ -69,6 +69,7 @@ import {
 } from 'src/cm-services/public-api';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
 import { CrosstabSidebarComponent } from '../../indicator-landing/crosstab-sidebar/crosstab-sidebar.component';
+import { CrosstabFreeTextModalComponent } from './crosstab-free-text-modal/crosstab-free-text-modal.component';
 import { CrosstabGridComponent } from './crosstab-grid/crosstab-grid.component';
 import { DisplayPropertiesPanelComponent } from './display-properties-panel/display-properties-panel.component';
 import {
@@ -1016,8 +1017,8 @@ export class IndicatorProfileEditorComponent
   /**
    * "Select values" clicked on an included checklist item — opens the value-picker modal directly (the
    * prototype's flow), rather than first opening the docked "Values for <x>" sub-panel and clicking its own
-   * "Select values" button a second time. Free-text (FTX) variables have no dictionary to look up, so they
-   * still fall back to the docked panel, which carries the inline free-text entry UI.
+   * "Select values" button a second time. Free-text (FTX) variables have no dictionary to look up, so they get
+   * their own one-shot free-text modal instead of the dictionary picker — same direct-popup pattern either way.
    */
   protected onSelectCrosstabValues(term: DictTerm): void {
     const index = this.crosstabs.controls.findIndex(
@@ -1031,13 +1032,50 @@ export class IndicatorProfileEditorComponent
     this.subSink.sink = this.profileService.ctvValuesLookup(dictionaryNumber, term.OID).subscribe({
       next: (lookup) => {
         if (!lookup?.Dictionary) {
-          this.openCrosstabPanel(index);
+          this.openCrosstabFreeTextModal(row, term);
           return;
         }
         this.openCrosstabValuesModal(row, term, lookup.Dictionary, lookup.LookupID);
       },
       error: () =>
         this.toastService.genericToast('Values could not be loaded', 'Try again, or contact support.', 'error'),
+    });
+  }
+
+  /** Shows the free-text entry modal and merges the result straight onto the row's `TextValues`. */
+  private openCrosstabFreeTextModal(row: UntypedFormGroup, term: DictTerm): void {
+    const valuesArray = row.get('TextValues') as UntypedFormArray;
+    const existingValues = (valuesArray.getRawValue() as Array<{ TextValue: string }>)
+      .map((v) => v?.TextValue)
+      .filter((v): v is string => !!v);
+
+    const modalOptions = Utilities.getModalOptions<CrosstabFreeTextModalComponent>(
+      {
+        variableName: term?.Name || '',
+        initialValues: existingValues,
+        maxLength: TEXT_VALUE_MAX_LENGTH,
+        isInquiry: this.readOnly(),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    const ref = this.modalService.show(CrosstabFreeTextModalComponent, modalOptions);
+    const onHide = this.modalService.onHide.subscribe(() => {
+      onHide.unsubscribe();
+      const result = (ref?.content as CrosstabFreeTextModalComponent)?.result;
+      if (result) {
+        const cv = this.customValidators;
+        valuesArray.clear();
+        result.forEach((text) =>
+          valuesArray.push(
+            this.fb.group({
+              TextValue: [text, [cv.noInvalidCacheCharacters(), Validators.maxLength(TEXT_VALUE_MAX_LENGTH)]],
+            })
+          )
+        );
+        this.crosstabs.markAsDirty();
+        this.cd?.markForCheck();
+      }
     });
   }
 
@@ -1468,10 +1506,17 @@ export class IndicatorProfileEditorComponent
   // Save
   // ---------------------------------------------------------------------------
 
-  /** CF-034 / audit matrix: Create vs. Modify comes from the route, not the (possibly allocated) OID. */
+  /**
+   * CF-034 / audit matrix: Create vs. Modify comes from the route, not the (possibly allocated) OID.
+   *
+   * `postAsNewEntry` (6th arg) is `!this.isNewRecord`: Create closes the page's load-time Access row (matching
+   * `surgery.component.ts`'s `logUpdates()`), but Modify must post as its own entry — without this, every Modify
+   * reused the stale `AccessLogID` from the preceding Create/Access and silently closed that same row instead of
+   * writing a new audit-log entry for itself.
+   */
   protected override logAccessOnSave(theData: IndicatorProfileDefinitionEntity): AccessLogAction {
     const action = this.isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
-    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    this.accessLogAdd(action, this.accessLog, this.functionCode, theData, undefined, !this.isNewRecord);
     return action;
   }
 
