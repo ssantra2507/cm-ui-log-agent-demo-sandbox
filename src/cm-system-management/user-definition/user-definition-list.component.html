@@ -52,7 +52,7 @@
             class="user-definition-list__search"
             aria-label="Search by name or user ID"
             placeholder="Search by name or user ID"
-            [value]="searchText()"
+            [value]="searchInput()"
             (symplvalue)="onSearch($event)"
             (search)="onSearchSubmit()"
             (clear)="clearResults()"
@@ -95,7 +95,7 @@
       ></sympl-message-bar>
       }
 
-      <!-- Result count — shows filtered count (updates as user types in search). -->
+      <!-- Result count — updates on Search/Enter, not every keystroke. -->
       <div class="user-definition-list__count" [attr.data-testid]="testIds.resultCount">
         {{ filteredUsers().length }} {{ filteredUsers().length === 1 ? 'result' : 'results' }}
       </div>

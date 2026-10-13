@@ -52,7 +52,7 @@
             class="role-definition-list__search"
             aria-label="Search by name or role ID"
             placeholder="Search by name or role ID"
-            [value]="searchText()"
+            [value]="searchInput()"
             (symplvalue)="onSearch($event)"
             (search)="onSearchSubmit()"
             (clear)="clearResults()"
@@ -95,7 +95,7 @@
       ></sympl-message-bar>
       }
 
-      <!-- Result count — shows filtered count (updates as user types in search). -->
+      <!-- Result count — updates on Search/Enter, not every keystroke. -->
       <div class="role-definition-list__count" [attr.data-testid]="testIds.resultCount">
         {{ filteredRoles().length }} {{ filteredRoles().length === 1 ? 'result' : 'results' }}
       </div>
