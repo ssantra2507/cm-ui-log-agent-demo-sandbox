@@ -30,6 +30,7 @@ export const ExportFileModalTestIds = {
   imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './export-file-modal.component.html',
+  styleUrl: './export-file-modal.component.scss',
 })
 export class ExportFileModalComponent implements OnDestroy {
   readonly testIds = ExportFileModalTestIds;

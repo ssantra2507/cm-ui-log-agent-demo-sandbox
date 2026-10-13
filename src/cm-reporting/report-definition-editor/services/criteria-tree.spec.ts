@@ -88,8 +88,17 @@ describe('criteria-tree (Phase 5 nested groups)', () => {
 
   it('validates group names with legacy messages', () => {
     expect(groupNameError(' ')).toContain('cannot be blank');
-    expect(groupNameError('A.B')).toContain('@ . , !');
     expect(groupNameError('Ok')).toBe('');
+  });
+
+  it('lists only the invalid characters present, in the "Cannot contain" style (same chars as noInvalidCacheCharacters)', () => {
+    expect(groupNameError('Test^Name')).toBe('Cannot contain ^');
+    expect(groupNameError('Test~Name')).toBe('Cannot contain ~');
+    expect(groupNameError('Test\\Name')).toBe('Cannot contain \\');
+    // Two invalid characters: joined with "or".
+    expect(groupNameError('Test^Name~')).toBe('Cannot contain ^ or ~');
+    // Three: comma-separated, "or" before the last.
+    expect(groupNameError('Test^Name~\\')).toBe('Cannot contain ^, ~, or \\');
   });
 
   it('summarises criteria as legacy grid does', () => {

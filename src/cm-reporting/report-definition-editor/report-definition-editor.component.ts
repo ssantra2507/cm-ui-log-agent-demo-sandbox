@@ -144,6 +144,7 @@ import {
   levelJoin,
   moveCriterion,
   newGroup,
+  recordSelectionCacheError,
   removeCriterion,
   removeGroup,
   setLevelJoin,
@@ -320,6 +321,8 @@ export class ReportDefinitionEditorComponent
   readonly tempOidFactory = (): number => this.nextTempOid();
   /** `Report.Parameters` for the Record selection panel. */
   readonly parameters = signal<ReporTrackReportParameter[]>([]);
+  /** Only present while the Record selection panel's tab is active (`@case ('recordSelection')`). */
+  private readonly recordSelectionPanel = viewChild(RecordSelectionPanelComponent);
   /** Legacy's Modules / Dictionaries checkboxes (defaults `ReporTrack.vb:1996-2012`). */
   private includeModules = true;
   private includeDictionaries = false;
@@ -2403,6 +2406,10 @@ export class ReportDefinitionEditorComponent
     updateFormValidity(this.theForm);
     if (this.theForm.invalid) {
       this.processInvalidSave(ReportDefinitionEditorSections);
+      return false;
+    }
+    if (recordSelectionCacheError(this.parameters()) || this.recordSelectionPanel()?.hasPendingEdit()) {
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return false;
     }
     this.submittedInvalid = false;

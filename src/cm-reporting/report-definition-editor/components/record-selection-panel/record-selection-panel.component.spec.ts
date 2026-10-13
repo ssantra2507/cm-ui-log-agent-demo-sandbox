@@ -336,13 +336,41 @@ describe('RecordSelectionPanelComponent (§6 Phase 5, nested-group right rail)',
         expect(component.renameDraft()).toBe('');
       });
 
+      it('shows error for invalid characters during input, without altering the draft', () => {
+        const g = group(1);
+        component = create([g]);
+        component.startRename(g);
+        component.onRenameDraft(new CustomEvent('x', { detail: 'test^name' }));
+        expect(component.renameError()).toBe('Cannot contain ^');
+        expect(component.renameDraft()).toBe('test^name');
+      });
+
+      it('validates every invalid character: ~ ^ \\', () => {
+        const g = group(1);
+        component = create([g]);
+        component.startRename(g);
+        component.onRenameDraft(new CustomEvent('x', { detail: 'test^name' }));
+        expect(component.renameError()).toBe('Cannot contain ^');
+        component.onRenameDraft(new CustomEvent('x', { detail: 'test\\name' }));
+        expect(component.renameError()).toBe('Cannot contain \\');
+        component.onRenameDraft(new CustomEvent('x', { detail: 'test~name' }));
+        expect(component.renameError()).toBe('Cannot contain ~');
+      });
+
+      it('lists multiple invalid characters joined with "or"', () => {
+        const g = group(1);
+        component = create([g]);
+        component.startRename(g);
+        component.onRenameDraft(new CustomEvent('x', { detail: 'a^b~c\\d' }));
+        expect(component.renameError()).toBe('Cannot contain ^, ~, or \\');
+      });
+
       it('rejects invalid characters and trims the committed name', () => {
         const g = group(1);
         component = create([g]);
         component.startRename(g);
-        component.onRenameDraft(new CustomEvent('x', { detail: 'a.b' }));
-        component.commitRename();
-        expect(component.renameError()).toContain('invalid characters');
+        component.onRenameDraft(new CustomEvent('x', { detail: 'a^b' }));
+        expect(component.renameError()).toBe('Cannot contain ^');
 
         const renamed: unknown[] = [];
         component.renamed.subscribe((r) => renamed.push(r));
