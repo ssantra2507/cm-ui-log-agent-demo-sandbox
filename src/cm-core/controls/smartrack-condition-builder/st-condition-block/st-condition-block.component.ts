@@ -209,9 +209,9 @@ export class StConditionBlockComponent implements OnInit {
       .filter((v) => !!v.text);
   }
 
-  /** Joins the listed values: Has value matches any of them (OR); Does not have value excludes all of them (AND). */
+  /** Joins the listed values, worded as legacy's row captions: Has value matches any of them ("Or"); Does not have value excludes all of them ("Nor"). */
   get valueConnective(): string {
-    return this.mode === 'not' ? 'AND' : 'OR';
+    return this.mode === 'not' ? 'Nor' : 'Or';
   }
 
   get selectedSummary(): string {
