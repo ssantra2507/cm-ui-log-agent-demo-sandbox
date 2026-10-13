@@ -1196,6 +1196,55 @@ describe('FieldsTabV2Component', () => {
    * Rules tab puts on an invalid rule. The invalid rows stay editable and deletable; a duplicate name is an
    * error on both of its rows, so either may be fixed or deleted.
    */
+  describe('resyncRowLockAfterRender', () => {
+    /** Beta goes invalid and is snapshotted, then turns valid again without any event re-taking it. */
+    const seedStaleLock = (): { alpha: FormGroup; beta: FormGroup } => {
+      const [alpha, beta] = seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+      beta.get('Criteria')?.setValue('');
+      component['refreshInvalidRows']();
+      beta.get('Criteria')?.setValue('Beta');
+      return { alpha, beta };
+    };
+
+    it('re-takes a stale snapshot after the first render and repaints the grid', fakeAsync(() => {
+      const instance = { repaint: jasmine.createSpy('repaint') };
+      component['grid'] = { instance } as never;
+      const { alpha } = seedStaleLock();
+      expect(component.isLockedByInvalidRow(alpha)).toBeTrue();
+
+      component['lockResyncPending'] = true;
+      component.resyncRowLockAfterRender();
+      tick();
+
+      expect(component.isLockedByInvalidRow(alpha)).toBeFalse();
+      expect(instance.repaint).toHaveBeenCalledTimes(1);
+    }));
+
+    it('is one-shot: later content-ready events do nothing', fakeAsync(() => {
+      const instance = { repaint: jasmine.createSpy('repaint') };
+      component['grid'] = { instance } as never;
+      const { alpha } = seedStaleLock();
+
+      component.resyncRowLockAfterRender();
+      tick();
+
+      expect(component.isLockedByInvalidRow(alpha)).toBeTrue();
+      expect(instance.repaint).not.toHaveBeenCalled();
+    }));
+
+    it('does not repaint when the lock did not change', fakeAsync(() => {
+      const instance = { repaint: jasmine.createSpy('repaint') };
+      component['grid'] = { instance } as never;
+      seedRows({ Criteria: 'Alpha', FieldID: 1 }, { Criteria: 'Beta', FieldID: 2 });
+
+      component['lockResyncPending'] = true;
+      component.resyncRowLockAfterRender();
+      tick();
+
+      expect(instance.repaint).not.toHaveBeenCalled();
+    }));
+  });
+
   describe('invalid row lock', () => {
     const menuState = (row: FormGroup): Record<string, boolean> =>
       Object.fromEntries(component.rowMenuItemsFor(row).map((item) => [item.key, !!item.disabled]));

@@ -1,0 +1,50 @@
+<div
+  class="cm-fd-row-action-menu"
+  dropdown
+  #menu="bs-dropdown"
+  container="body"
+  placement="bottom end"
+  (onShown)="onShown(menu)"
+  (onHidden)="onHidden()"
+>
+  <button
+    type="button"
+    dropdownToggle
+    class="cm-fd-row-action-menu__toggle"
+    [id]="menuId"
+    [attr.aria-label]="ariaLabel"
+    [attr.title]="ariaLabel"
+    [attr.aria-controls]="menuId ? menuId + '-list' : null"
+    [attr.data-testid]="testId"
+  >
+    <i class="si si-more-horizontal" aria-hidden="true"></i>
+  </button>
+  <!-- `dropdown-menu-end`: ngx-bootstrap's container sits at the toggle's bottom-right (`placement`), and
+       this class makes it pin the list's right edge there (`right: 0`), so the list opens leftwards into
+       the grid instead of past the viewport's right edge — the kebab is always the last column. -->
+  <ul
+    *dropdownMenu
+    class="dropdown-menu dropdown-menu-end cm-fd-row-action-menu__list"
+    role="menu"
+    [id]="menuId ? menuId + '-list' : null"
+    [attr.aria-labelledby]="menuId"
+  >
+    @for (item of items; track item.key) {
+    <li role="none">
+      <button
+        type="button"
+        role="menuitem"
+        class="dropdown-item cm-fd-row-action-menu__item"
+        [disabled]="item.disabled"
+        [attr.data-testid]="testId + '-' + item.key"
+        (click)="select(item)"
+      >
+        @if (iconClass(item.icon); as icon) {
+        <i [class]="icon" aria-hidden="true"></i>
+        }
+        <span>{{ item.text }}</span>
+      </button>
+    </li>
+    }
+  </ul>
+</div>

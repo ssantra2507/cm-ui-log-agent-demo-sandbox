@@ -22,6 +22,7 @@
     (onRowCollapsing)="onRowCollapsing($event)"
     (onRowCollapsed)="onRowCollapsed($event)"
     (onRowPrepared)="onRowPrepared($event)"
+    (onContentReady)="resyncRowLockAfterRender()"
   >
 
     <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
@@ -290,12 +291,15 @@
         ></sympl-icon-button>
       </span>
       } @else {
-      <sympl-quick-menu
-        [id]="'fieldsV2RowMenu' + cell.rowIndex"
+      <!-- ngx-bootstrap dropdown, not `sympl-quick-menu`: the Alloy menu runs Floating UI autoUpdate even
+           while closed, and one per row made the grid's initial layout thrash (see RowActionMenuComponent). -->
+      <cm-fd-row-action-menu
+        [menuId]="'fieldsV2RowMenu' + cell.rowIndex"
         [items]="rowMenuItemsFor(cell.data)"
-        (selected)="onRowMenuSelected($event.detail, cell.data)"
-        [attr.data-testid]="'fields-tab-v2-menu-' + cell.rowIndex"
-      ></sympl-quick-menu>
+        ariaLabel="Row actions"
+        [testId]="'fields-tab-v2-menu-' + cell.rowIndex"
+        (selected)="onRowMenuSelected($event, cell.data)"
+      ></cm-fd-row-action-menu>
       }
     </div>
     <div *dxTemplate="let detail of 'fieldConfig'" class="fields-tab-v2__config">

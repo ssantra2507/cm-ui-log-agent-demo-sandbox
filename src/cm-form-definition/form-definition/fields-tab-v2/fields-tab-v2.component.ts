@@ -468,7 +468,10 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     cdRef: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
-    this.destroyRef.onDestroy(() => clearTimeout(this.repaintTimer));
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.repaintTimer);
+      clearTimeout(this.lockResyncTimer);
+    });
   }
 
   ngOnInit(): void {
@@ -1142,8 +1145,42 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     this.applyInquiryLock();
     this.publishTabValidity();
     this.markRowsChanged();
+    this.lockResyncPending = true;
     this.queueOpenConfigRestore();
     this.queueSelectionRestore();
+  }
+
+  /**
+   * Set by hydration; consumed by the grid's next `onContentReady` (`resyncRowLockAfterRender`).
+   *
+   * `publishTabValidity` above snapshots `invalidRows` *before* the grid has rendered, and rows can still
+   * be settling at that point — categorical rows were measured invalid in the snapshot yet valid moments
+   * later. A stale snapshot locks every other row (no drag grip, no selection) until some user event
+   * happens to re-take it; and since DevExtreme does not re-render a cell template on its own, the grips
+   * stay missing even after the lock is gone.
+   */
+  private lockResyncPending = false;
+
+  private lockResyncTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * One-shot after the first render following hydration: re-take the invalid-row snapshot and, only if
+   * the lock actually changed, repaint so the drag / Active / Required cells re-read `isRowReadOnly`.
+   * Deferred a tick so the cell components' own init writes onto their rows have landed first.
+   */
+  public resyncRowLockAfterRender(): void {
+    if (!this.lockResyncPending) {
+      return;
+    }
+    this.lockResyncPending = false;
+    clearTimeout(this.lockResyncTimer);
+    this.lockResyncTimer = setTimeout(() => {
+      const before = this.lockingRows();
+      this.refreshInvalidRows();
+      if (this.lockingRows() !== before) {
+        this.grid?.instance?.repaint();
+      }
+    });
   }
 
   /** Write one stored field onto its row. Shared by the two `populateData` paths. */
