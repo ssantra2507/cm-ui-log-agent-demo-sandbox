@@ -3,6 +3,7 @@
 .permission-grid {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
 
   &__head {
@@ -49,12 +50,19 @@
   }
 
   /*
-    Fixed height, not auto — CDK virtual scroll needs a definite pixel height or it renders zero rows
-    (facility/payer lists are unbounded, CF-036). Page-level override in user-definition.component.scss
-    replaces this with calc(100vh - Nrem) per tab; this 20rem is just the fallback.
-    ~20rem is the design's own window: roughly four facility rows before scrolling.
+    `height: 20rem` must stay an explicit property, not just a `min-height` — `virtualScrollGrid`'s
+    `p-table`/`.p-datatable { height: 100% !important }` is a PERCENTAGE height, which only resolves
+    against a containing block with a DEFINITE computed height; `min-height` alone leaves this box's
+    `height` at `auto` outside a flex ancestor, and the grid renders zero rows (see
+    access-grid.component.scss's identical fix/regression writeup, AB#1777857 — this component hit the
+    exact same shape). `flex: 1 1 auto` sits alongside the explicit height, not instead of it: with
+    `height` set, `flex-basis: auto` resolves to it (used as the floor), and `flex-grow: 1` still lets the
+    box grow past it when a flex ancestor (Facilities/Payers tabs' host tag in
+    user-definition.component.scss) hands it extra space. ~20rem is the design's own window: roughly four
+    facility rows before scrolling.
   */
   &__body {
+    flex: 1 1 auto;
     height: 20rem;
     min-height: 0;
     display: flex;

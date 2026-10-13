@@ -489,12 +489,135 @@ cm-user-definition {
     }
 
     /*
+     * Shared flex-chain for every host tag whose content is one or more access-grid-family instances —
+     * `cm-access-grid` (User, Indicators/Focus, E-mail Groups), `cm-facility-access-grid` (Facilities),
+     * `cm-payer-access-grid` (Payers) — same unstyled-custom-element gap as
+     * `cm-user-definition-system-tab` above, written once instead of duplicated per tab. Without this the
+     * grid(s) only ever take their own floor height (`access-grid.component.scss`'s 18rem /
+     * `permission-access-grid.component.scss`'s 20rem — Facility/Payer grids wrap the latter) and leave
+     * any extra space the tab actually has (visible live at low browser zoom, where
+     * `.sympl-tab--selected > div` grows well past that floor) as dead whitespace underneath —
+     * AB#1777857 Issue 5.
+     *
+     * Worklist tab is deliberately NOT in this list — see its own block below. Its layout (fixed-width
+     * first column, two independently-scrolling sections) is its own dedicated set of rules, not either
+     * generic shape here, so it gets the same floor-plus-grow treatment written out directly instead.
+     *
+     * No `overflow: hidden` on the host tags themselves, unlike `cm-user-definition-system-tab`: none of
+     * these tabs has an internal scroller of its own, so each relies on its ANCESTOR's `overflow-y: auto`
+     * on `.sympl-tab--selected > div` as the fallback for content that doesn't fit (see that rule's own
+     * comment: "Reported live: on the User tab, the Roles/Dashboard grids were silently clipped below the
+     * fold with no way to reach them"). On a viewport shorter than a grid's floor, hiding overflow here
+     * would clip/misalign it instead of letting that ancestor scrollbar catch it.
+     *
+     * Two DOM shapes to cover, both scoped with `:has()` (an existing pattern in this file — see
+     * `sympl-tab:has(.sympl-tab--selected)` above) so this never touches a section that ISN'T one of
+     * these grids, e.g. the User context's own top row (Privacy Profile/E-mail/checkboxes), which must
+     * stay at natural content height:
+     *   1. a single grid directly under `.container-fluid`, no `.row` wrapper (E-mail Groups,
+     *      Facilities, Payers).
+     *   2. a `.row` of side-by-side grids (User's Roles/Dashboard-Access, Indicators/Focus).
+     */
+    cm-user-definition-user-tab,
+    cm-user-definition-indicators-tab,
+    cm-user-definition-email-groups-tab,
+    cm-user-definition-facilities-tab,
+    cm-user-definition-payers-tab {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+
+      > .container-fluid {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+
+        /* Shape 1 — E-mail Groups, Facilities, Payers. */
+        > .user-definition-section:has(> cm-access-grid, > cm-facility-access-grid, > cm-payer-access-grid) {
+          display: flex;
+          flex-direction: column;
+          flex: 1 1 auto;
+          min-height: 0;
+
+          > cm-access-grid,
+          > cm-facility-access-grid,
+          > cm-payer-access-grid {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+
+            /*
+             * `cm-facility-access-grid`/`cm-payer-access-grid` are thin wrappers whose own template is
+             * just `<cm-permission-access-grid>` — a SECOND unstyled custom element one level deeper, so
+             * it needs this same flex treatment to actually pass the height through to `.permission-grid`
+             * (that component's own template root). `cm-access-grid` has no such wrapper (its own
+             * `.access-grid` IS the template root), so this is harmless/unmatched for it.
+             */
+            > cm-permission-access-grid {
+              display: flex;
+              flex-direction: column;
+              flex: 1 1 auto;
+              min-height: 0;
+            }
+          }
+        }
+      }
+
+      /*
+       * Shape 2 — User, Indicators/Focus. `.col-md-6`/`.user-definition-section` need their own
+       * `display: flex` to hand the row's stretched height down to `cm-access-grid`; Bootstrap's `.row`
+       * already defaults to `align-items: stretch`, so the columns themselves need no extra rule to match
+       * the row's height.
+       */
+      .row:has(cm-access-grid) {
+        flex: 1 1 auto;
+        min-height: 0;
+
+        > [class^='col'] {
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+
+          > .user-definition-section {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+
+            > cm-access-grid {
+              display: flex;
+              flex-direction: column;
+              flex: 1 1 auto;
+              min-height: 0;
+            }
+          }
+        }
+      }
+    }
+
+    /*
      * Worklist tab - NOT a single scroll container like System tab. Instead, it has TWO independent
      * scrolling sections side-by-side (Security tree on the left, Reviewer grid on the right), each with
-     * its own scrollbar. The tab itself is static; only the content within each section scrolls.
+     * its own scrollbar. Unlike before AB#1777857 Issue 5's follow-up, the tab itself now DOES join the
+     * outer flex chain (so it can grow past its sections' own floor, below) — it's just not part of the
+     * shared `cm-access-grid`-tab selector above, since its layout (fixed-width first column, independent
+     * per-section scrolling) is its own dedicated block, not one of that selector's two generic shapes.
      */
     cm-user-definition-worklist-tab {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+
+      > .container-fluid {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+      }
     }
 
     button.sympl-tab__header {
@@ -538,15 +661,17 @@ cm-user-definition {
   }
 
   /*
-   * Grid heights are each grid's own fixed default (access-grid.component.scss's 18rem,
-   * permission-access-grid.component.scss's 20rem) — NOT overridden per tab with
+   * Grid heights have a floor — each grid's own default minimum (access-grid.component.scss's 18rem,
+   * permission-access-grid.component.scss's 20rem) — but are NOT overridden per tab with
    * `calc(100vh - Nrem)` against the viewport. That calc-against-viewport approach (previously here,
    * AB#1772716/AB#1772723) is the height-arithmetic antipattern `feedback_no_height_arithmetic.md`
    * records: it guesses how much chrome sits above/around the grid for each tab, so adding a field,
    * changing header height, or just a narrower viewport throws the guess off — exactly what produced the
-   * User tab's clipped-with-no-scroll grids this reverts. The grid keeps its own definite height (and
-   * scrolls internally for a long row list); `.sympl-tab--selected > div`'s `overflow-y: auto` above is
-   * what now handles a tab whose total content doesn't fit.
+   * User tab's clipped-with-no-scroll grids this reverts. Past that floor, the User tab's grids (only —
+   * see `cm-user-definition-user-tab` above) grow via the ordinary flex chain to fill whatever space the
+   * tab actually has, which is a flex handoff, not a new arithmetic guess. `.sympl-tab--selected > div`'s
+   * `overflow-y: auto` above is still what handles a tab whose total content doesn't fit even once the
+   * grid's floor is accounted for.
    */
 
   /*
@@ -598,29 +723,67 @@ cm-user-definition {
   cm-user-definition-worklist-tab .row {
     display: flex;
     align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
   }
+  /*
+   * `display: flex; flex-direction: column` on both columns: `align-items: stretch` on `.row` above
+   * already sizes each `.col-md-6` to the row's full height, but that's a Bootstrap column, `display:
+   * block` by default — a flex item's `flex` property (`.user-definition-section`'s `flex: 1 1 auto`
+   * below) is inert unless its own PARENT is a flex container. Without this, the sections stayed pinned
+   * at exactly their `height: 28rem` floor despite the column around them being taller.
+   */
   cm-user-definition-worklist-tab .row > .col-md-6:first-child {
+    display: flex;
+    flex-direction: column;
     flex: 0 0 35rem;
     width: 35rem;
     max-width: 35rem;
+    min-height: 0;
     border-right: 1px solid var(--alloy-alias-color-border-subtle);
     padding-right: 1.5rem;
   }
   cm-user-definition-worklist-tab .row > .col-md-6:last-child {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
     width: auto;
     max-width: none;
+    min-height: 0;
     padding-left: 1.5rem;
   }
 
   /*
-   * Worklist tab sections need bounded heights so each scrolls independently. The tree section (left)
-   * and the Reviewer grid (right) each get their own scrollbar, with fixed headers.
+   * Worklist tab sections — tree (left) and Reviewer grid (right) — each get their own scrollbar, so
+   * their height still needs a floor the same way `access-grid.component.scss`'s `__body` does. `height:
+   * 28rem` (not `max-height`) stays explicit for the same reason as that fix (AB#1777857 Issue 5
+   * follow-up): `cm-worklist-security-tree`'s own `flex: 1 1 auto` child below needs a containing block
+   * with a DEFINITE height to size against, which `max-height` alone never gives it (it only caps growth,
+   * it never establishes a resolved height the way `height` does) — a percentage/flex child inside a
+   * `max-height`-only, otherwise-`auto` box doesn't reliably get the same floor. `flex: 1 1 auto` sits
+   * alongside the explicit height so both sections grow symmetrically past 28rem together, matching
+   * `.row`'s own `align-items: stretch`, once the tab has extra space to give (same chain as the shared
+   * `cm-access-grid`-tab selector above).
    */
   cm-user-definition-worklist-tab .user-definition-section {
     display: flex;
     flex-direction: column;
-    max-height: 28rem; /* Bounded height so content scrolls within */
+    flex: 1 1 auto;
+    height: 28rem;
+    min-height: 0;
+  }
+
+  /*
+   * Reviewer Restrictions' `cm-access-grid` needs the same per-grid flex treatment the shared
+   * `cm-access-grid`-tab selector gives User/Indicators/E-mail Groups, so the section's height above
+   * actually reaches it — `cm-worklist-security-tree` on the tree side already has the equivalent rule
+   * below.
+   */
+  cm-user-definition-worklist-tab .user-definition-section > cm-access-grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
   }
 
   /*
