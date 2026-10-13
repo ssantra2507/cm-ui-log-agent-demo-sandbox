@@ -131,7 +131,7 @@
           </div>
         </div>
 
-        <!-- Restriction: typeahead picks one; the search icon opens the multi-select lookup. Each pick becomes a chip -->
+        <!-- Restriction: typeahead picks one; the search icon opens the multi-select lookup. Each pick becomes a card -->
         <div class="manual-indicator-section pb-3">
           <span class="heading-xsmall d-block mb-2">Restriction</span>
           <label class="pb-1 d-block">Restriction</label>
@@ -150,16 +150,27 @@
               (changed)="onRestrictionPicked($event)"
             ></cm-dictionary>
           </div>
+          <!-- Selected restrictions: same count + card list as the side panel's restriction-multiselect -->
           @if (restrictions().length) {
-            <div class="d-flex flex-wrap gap-2 mt-2" data-testid="indicator-definition-restriction-chips">
+            <div class="manual-indicator-restriction-count" data-testid="indicator-definition-restriction-count">
+              {{ restrictions().length }} selected
+            </div>
+            <div class="manual-indicator-restriction-list" data-testid="indicator-definition-restriction-chips">
               @for (row of restrictions(); track row.IndicatorRestrictions?.OID; let i = $index) {
-                <sympl-chip
-                  size="sm"
-                  [text]="row.IndicatorRestrictions?.Name"
-                  [attr.disabled]="readOnly() ? true : null"
-                  [attr.data-testid]="'indicator-definition-restriction-chip-' + i"
-                  (dismiss)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
-                ></sympl-chip>
+                <div class="manual-indicator-restriction-card" [attr.data-testid]="'indicator-definition-restriction-chip-' + i">
+                  <span class="manual-indicator-restriction-name" [title]="row.IndicatorRestrictions?.Name ?? ''">
+                    {{ row.IndicatorRestrictions?.Name }}
+                  </span>
+                  @if (!readOnly()) {
+                    <i
+                      class="si si-x manual-indicator-restriction-remove"
+                      role="button"
+                      aria-label="Remove restriction"
+                      [attr.data-testid]="'indicator-definition-restriction-remove-' + i"
+                      (click)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
+                    ></i>
+                  }
+                </div>
               }
             </div>
           }
