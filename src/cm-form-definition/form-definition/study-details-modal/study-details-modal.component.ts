@@ -256,7 +256,7 @@ export class StudyDetailsModalComponent implements OnInit {
     // Only a key the list actually offers is a selection; anything else (Alloy's type-ahead emits `0`
     // for string keys, AB#1774740) is "nothing chosen", so Type stays blank and Apply still says Required.
     const detail = event?.detail;
-    const selected = this.typeDropdownOptions.some((option) => option.key === detail) ? detail : '';
+    const selected = detail !== undefined && this.typeDropdownOptions.some((option) => option.key === detail) ? detail : '';
     if (selected === this.typeControl.value) {
       return;
     }
