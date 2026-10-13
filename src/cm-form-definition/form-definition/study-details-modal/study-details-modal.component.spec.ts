@@ -1,9 +1,11 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { StaticdropdownComponent } from 'src/cm-core/controls/staticdropdown/staticdropdown.component';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { StudyDetailsModalComponent } from './study-details-modal.component';
 
@@ -99,6 +101,19 @@ describe('StudyDetailsModalComponent', () => {
     it('is false for a non-Focus definition even when new', () => {
       component.isNewDefinition = true;
       component.isFocusDefinition = false;
+      expect(component.isTypeEditable).toBeFalse();
+    });
+
+    it('is true for a new definition launched from the combined RDE listing', () => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = false;
+      component.isRDEListing = true;
+      expect(component.isTypeEditable).toBeTrue();
+    });
+
+    it('is false for a saved definition from the RDE listing', () => {
+      component.isNewDefinition = false;
+      component.isRDEListing = true;
       expect(component.isTypeEditable).toBeFalse();
     });
   });
@@ -421,6 +436,13 @@ describe('StudyDetailsModalComponent', () => {
   });
 
   describe('onTypeChange', () => {
+    // Type is a choice: a new Focus definition offering Patient / Encounter.
+    beforeEach(() => {
+      component.isNewDefinition = true;
+      component.isFocusDefinition = true;
+      component.typeOptions = [{ type: 'Patient' }, { type: 'Encounter' }];
+    });
+
     it('reads the selected key from event.detail and dirties the control', () => {
       component.typeControl.setValue('Patient');
       component.onTypeChange({ detail: 'Encounter' });
@@ -438,6 +460,124 @@ describe('StudyDetailsModalComponent', () => {
       component.typeControl.setValue('Patient');
       component.onTypeChange({});
       expect(component.typeControl.value).toBe('');
+    });
+
+    it('tolerates a missing event entirely', () => {
+      component.typeControl.setValue('Patient');
+      component.onTypeChange(undefined as never);
+      expect(component.typeControl.value).toBe('');
+    });
+
+    // AB#1774740 — Alloy's non-searchable type-ahead reads the key off `<li>.value`, which the DOM
+    // coerces to `0` for string keys; the modal must never take that as a pick.
+    describe('keys that are not in the list (AB#1774740)', () => {
+      it('treats the type-ahead`s numeric 0 as nothing chosen', () => {
+        component.typeControl.setValue('');
+        component.onTypeChange({ detail: 0 as never });
+        expect(component.typeControl.value).toBe('');
+        expect(component.type).toBe('');
+        expect(component.typeControl.dirty).toBeFalse();
+      });
+
+      it('clears a previous pick when an unknown key arrives', () => {
+        component.typeControl.setValue('Patient');
+        component.onTypeChange({ detail: 'Ri' });
+        expect(component.typeControl.value).toBe('');
+        expect(component.typeControl.dirty).toBeTrue();
+      });
+
+      it('treats an empty-string key as nothing chosen', () => {
+        component.typeControl.setValue('Encounter');
+        component.onTypeChange({ detail: '' });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('treats a null key (filter cleared) as nothing chosen', () => {
+        component.typeControl.setValue('Encounter');
+        component.onTypeChange({ detail: null as never });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('matches keys exactly — a case variant is not a pick', () => {
+        component.typeControl.setValue('');
+        component.onTypeChange({ detail: 'patient' });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('rejects every key when the type list is empty', () => {
+        component.typeOptions = [];
+        component.typeControl.setValue('');
+        component.onTypeChange({ detail: 'Patient' });
+        expect(component.typeControl.value).toBe('');
+      });
+
+      it('accepts only the saved value while Type is locked', () => {
+        component.isNewDefinition = false;
+        component.studyType = 'Patient';
+        component.typeControl.setValue('Patient');
+        component.onTypeChange({ detail: 'Encounter' });
+        expect(component.typeControl.value).toBe('');
+        component.onTypeChange({ detail: 'Patient' });
+        expect(component.typeControl.value).toBe('Patient');
+      });
+
+      it('keeps Apply refused and shows Required after an unknown key', () => {
+        component.nameControl.setValue('ALPHA');
+        component.onTypeChange({ detail: 0 as never });
+        component.save();
+        expect(component.isSaveDisabled).toBeTrue();
+        expect(component.typeValidationMessage).toBe(constantRDE.required);
+        expect(modalRef.hide).not.toHaveBeenCalled();
+      });
+
+      it('lets Apply through once a real option is then picked', () => {
+        const confirmed = jasmine.createSpy('confirmed');
+        component.confirmed.subscribe(confirmed);
+        component.nameControl.setValue('ALPHA');
+        component.onTypeChange({ detail: 0 as never });
+        component.onTypeChange({ detail: 'Encounter' });
+        component.save();
+        expect(confirmed).toHaveBeenCalledWith({ name: 'ALPHA', type: 'Encounter' });
+      });
+    });
+  });
+
+  // The template half of AB#1774740: `searchable` is read off the rendered `cm-staticdropdown`
+  // instance (CmCoreModule declares it), `nospell` off its host element, where RapidSpell looks for it.
+  describe('Type dropdown template bindings (AB#1774740)', () => {
+    const typeDebug = () => fixture.debugElement.query(By.css('cm-staticdropdown.study-details-type'));
+    const typeHost = (): HTMLElement => typeDebug().nativeElement;
+    const typeInstance = (): StaticdropdownComponent => typeDebug().componentInstance;
+
+    beforeEach(() => {
+      component.isNewDefinition = true;
+      component.isRDE = true;
+      component.isRDEListing = true;
+      component.typeOptions = [{ type: 'Risk' }];
+      fixture.detectChanges();
+    });
+
+    it('renders the Type dropdown', () => {
+      expect(typeHost()).toBeTruthy();
+    });
+
+    it('makes the dropdown searchable so the broken type-ahead is never used', () => {
+      expect(typeInstance().searchable).toBeTrue();
+    });
+
+    it('opts the dropdown out of RapidSpell with nospell="true"', () => {
+      expect(typeHost().getAttribute('nospell')).toBe('true');
+    });
+
+    it('stays searchable and spell-exempt once Type is locked', () => {
+      fixture = TestBed.createComponent(StudyDetailsModalComponent);
+      component = fixture.componentInstance;
+      component.isNewDefinition = false;
+      component.studyType = 'Risk';
+      fixture.detectChanges();
+      expect(typeInstance().searchable).toBeTrue();
+      expect(typeHost().getAttribute('nospell')).toBe('true');
+      expect(typeHost().classList).toContain('study-details-type-locked');
     });
   });
 
