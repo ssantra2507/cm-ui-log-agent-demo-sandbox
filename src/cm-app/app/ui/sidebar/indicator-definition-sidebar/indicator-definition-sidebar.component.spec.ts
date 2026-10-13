@@ -11,10 +11,7 @@ import {
 } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import {
-  IndicatorDefinitionSidebarDetails,
-  IndicatorSettingsSidebarDetails,
-} from 'src/cm-model/indicator-definition';
+import { IndicatorDefinitionSidebarDetails, IndicatorSettingsSidebarDetails } from 'src/cm-model/indicator-definition';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { IndicatorDefinitionSidebarComponent } from './indicator-definition-sidebar.component';
 
@@ -44,7 +41,9 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       DisplaySymbol: new FormControl('', Validators.pattern(/^\d*$/)),
     });
 
-  const buildSettings = (overrides: Partial<IndicatorSettingsSidebarDetails> = {}): IndicatorSettingsSidebarDetails => ({
+  const buildSettings = (
+    overrides: Partial<IndicatorSettingsSidebarDetails> = {}
+  ): IndicatorSettingsSidebarDetails => ({
     form: buildForm(),
     functionCode: 'STDF',
     readOnly: false,
@@ -65,7 +64,9 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     ...overrides,
   });
 
-  const settingsDetails = (overrides: Partial<IndicatorSettingsSidebarDetails> = {}): IndicatorDefinitionSidebarDetails => ({
+  const settingsDetails = (
+    overrides: Partial<IndicatorSettingsSidebarDetails> = {}
+  ): IndicatorDefinitionSidebarDetails => ({
     view: 'settings',
     title: 'Settings',
     settings: buildSettings(overrides),
@@ -169,6 +170,116 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     expect(query('indicator-definition-summary').textContent).toContain('Line 1');
     expect(query('indicator-definition-summary').textContent).toContain('No denominator');
     expect(fixture.nativeElement.querySelector('.idsb-divided')).not.toBeNull();
+  });
+
+  describe('rule summary', () => {
+    const ruleDetails = (items: any[]): IndicatorDefinitionSidebarDetails => ({
+      view: 'rule',
+      title: 'Rule summary',
+      fieldPrefix: 'Encounter',
+      summary: { operator: 'And', items },
+    });
+
+    const leaf = (overrides: object = {}) => ({
+      not: false,
+      field: 'Event type',
+      verb: 'has a value of',
+      values: ['Fall', 'Near Miss'],
+      expectsValues: true,
+      ...overrides,
+    });
+
+    it('renders conditions as chips joined by the root operator', () => {
+      details$.next(
+        ruleDetails([
+          { kind: 'condition', index: 0, condition: leaf() },
+          { kind: 'condition', index: 1, condition: leaf({ field: 'Unit', values: ['ICU'] }) },
+        ])
+      );
+      render();
+
+      const first = query('indicator-definition-rule-summary-item-0');
+      expect(component.rule).not.toBeNull();
+      expect(component.sections).toEqual([]);
+      expect(first.querySelector('.idsb-chip--field').textContent.trim()).toBe('Encounter: Event type');
+      expect(first.querySelector('.idsb-chip--verb').textContent.trim()).toBe('has a value of');
+      expect(first.querySelectorAll('.idsb-chip-or').length).toBe(1);
+      expect(query('indicator-definition-rule-summary').querySelector('.idsb-rule-connector').textContent.trim()).toBe(
+        'And'
+      );
+    });
+
+    it('shows placeholders for a missing field or value, and no value for Is Not Entered', () => {
+      details$.next(
+        ruleDetails([
+          { kind: 'condition', index: 0, condition: leaf({ field: '', values: [] }) },
+          {
+            kind: 'condition',
+            index: 1,
+            condition: leaf({ verb: 'is not entered', values: [], expectsValues: false }),
+          },
+        ])
+      );
+      render();
+
+      const placeholders = (i: number) =>
+        Array.from(
+          query(`indicator-definition-rule-summary-item-${i}`).querySelectorAll('.idsb-chip--placeholder')
+        ).map((el) => el.textContent.trim());
+      expect(placeholders(0)).toEqual(['field name', 'value']);
+      expect(placeholders(1)).toEqual([]);
+    });
+
+    it('renders a NOT group with its members and inner operator', () => {
+      details$.next(
+        ruleDetails([
+          {
+            kind: 'group',
+            index: 0,
+            name: 'High risk',
+            not: true,
+            operator: 'Or',
+            members: [leaf(), leaf({ not: true, field: 'Unit' })],
+          },
+        ])
+      );
+      render();
+
+      const group = query('indicator-definition-rule-summary-item-0');
+      expect(group.classList).toContain('idsb-rule-group--not');
+      expect(group.querySelector('.idsb-rule-group-name').textContent.trim()).toBe('High risk');
+      expect(group.querySelectorAll('.idsb-rule-row').length).toBe(2);
+      expect(group.querySelectorAll('.idsb-chip-not').length).toBe(2);
+      expect(group.querySelector('.idsb-rule-connector--inner').textContent.trim()).toBe('Or');
+    });
+
+    it('shows the empty state without conditions', () => {
+      details$.next(ruleDetails([]));
+      render();
+
+      expect(query('indicator-definition-rule-summary-empty')).not.toBeNull();
+      expect(query('indicator-definition-rule-summary-item-0')).toBeNull();
+    });
+
+    it('asks the editor to navigate to the clicked item', () => {
+      details$.next(
+        ruleDetails([
+          { kind: 'condition', index: 0, condition: leaf() },
+          { kind: 'group', index: 1, name: 'G', not: false, operator: 'And', members: [leaf()] },
+        ])
+      );
+      render();
+
+      query('indicator-definition-rule-summary-item-1').click();
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+      query('indicator-definition-rule-summary-item-0').dispatchEvent(enter);
+
+      expect(enter.defaultPrevented).toBeTrue();
+      expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
+        [{ type: 'navigate', index: 1 }],
+        [{ type: 'navigate', index: 0 }],
+      ]);
+    });
   });
 
   it('forwards actions to the service', () => {

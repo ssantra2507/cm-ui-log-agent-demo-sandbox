@@ -50,7 +50,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { describeTree, fromFlat } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
+import { fromFlat, summarizeTree } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { SmartrackConditionBuilderComponent } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.component';
 import { messageHtml } from 'src/cm-core/controls/smartrack-condition-builder/smartrack-condition-builder.messages';
 import {
@@ -292,7 +292,7 @@ export class IndicatorDefinitionEditorComponent
       : DictFilter.SmarTrackDefnEpisodes
   );
   protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? MONITOR_REQUIRED_HELP);
-  protected readonly conditionSummary = computed(() => describeTree(fromFlat(this.conditions())));
+  protected readonly ruleSummary = computed(() => summarizeTree(fromFlat(this.conditions())));
   protected readonly settingsHasDisplay = computed(
     () => this.shows('DisplaySymbol') && this.ruleType() !== SmarTrackRuleType.ManualIndicator
   );
@@ -1360,6 +1360,16 @@ export class IndicatorDefinitionEditorComponent
     this.hideSidebar();
   }
 
+  private monitorLevelLabel(): string {
+    if (this.isModuleMonitor()) {
+      const module = this.body('TargetTable')?.value as DictTerm | null;
+      if (hasTerm(module)) {
+        return module?.Name ?? '';
+      }
+    }
+    return this.monitorOptions.find((o) => o.key === this.monitor())?.text ?? '';
+  }
+
   private rateSummary(array: UntypedFormArray): string[] {
     return (array?.getRawValue() as IndicatorGridRow[])
       .filter((row) => hasTerm(row.term))
@@ -1403,6 +1413,9 @@ export class IndicatorDefinitionEditorComponent
         break;
       case 'displayWhere':
         this.setDisplayWhere(action.value as SmarTrackDisplayWhere);
+        break;
+      case 'navigate':
+        this.conditionBuilder()?.reveal(action.index);
         break;
     }
   }
@@ -1460,12 +1473,7 @@ export class IndicatorDefinitionEditorComponent
 
   private summaryDetails(): IndicatorDefinitionSidebarDetails {
     if (this.ruleType() !== SmarTrackRuleType.Rate) {
-      return {
-        view: 'summary',
-        title: 'Rule summary',
-        dividedAfter: -1,
-        sections: [{ heading: '', lines: this.conditionSummary(), emptyText: 'No conditions yet.' }],
-      };
+      return { view: 'rule', title: 'Rule summary', fieldPrefix: this.monitorLevelLabel(), summary: this.ruleSummary() };
     }
     const benchmark = `${this.body('TargetValue')?.value || '—'} per ${this.body('Factor')?.value || '—'} cases`;
     return {

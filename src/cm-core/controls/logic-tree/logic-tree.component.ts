@@ -6,6 +6,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   effect,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
@@ -122,6 +123,7 @@ export class LogicTreeComponent {
   private readonly cdRef = inject(ChangeDetectorRef);
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private dragPointer: { x: number; y: number } | null = null;
   private stopPointerTracking: (() => void) | null = null;
 
@@ -137,6 +139,18 @@ export class LogicTreeComponent {
   // -------------------------------------------------------------------------------------------
   // Readers
   // -------------------------------------------------------------------------------------------
+
+  public reveal(index: number): void {
+    const el = this.elementRef.nativeElement.querySelector<HTMLElement>(
+      `[id="${this.groupId}-c${index}"], [id="${this.groupId}-g${index}"]`
+    );
+    if (!el) {
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('cm-lt-flash');
+    setTimeout(() => el.classList.remove('cm-lt-flash'), 1500);
+  }
 
   public conditionsOf(node: FormGroup): FormArray {
     return node?.get('Conditions') as FormArray;

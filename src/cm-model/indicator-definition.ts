@@ -8,6 +8,7 @@ import {
   SmarTrackRulesQualifyingConditions,
   SmarTrackRuleType,
 } from 'projects/cm-midas-api';
+import { StSummary } from 'src/cm-core/controls/smartrack-condition-builder/condition-adapter';
 import { PillEntity } from './core';
 
 export interface IndicatorCreateType {
@@ -135,6 +136,7 @@ export interface IndicatorSummarySection {
 
 export type IndicatorDefinitionSidebarDetails =
   | { view: 'settings'; title: string; settings: IndicatorSettingsSidebarDetails }
+  | { view: 'rule'; title: string; fieldPrefix: string; summary: StSummary }
   | { view: 'summary'; title: string; sections: IndicatorSummarySection[]; dividedAfter: number };
 
 export type IndicatorDefinitionSidebarAction =
@@ -142,7 +144,8 @@ export type IndicatorDefinitionSidebarAction =
   | { type: 'cancel' }
   | { type: 'close' }
   | { type: 'restrictions' }
-  | { type: 'displayWhere'; value: string };
+  | { type: 'displayWhere'; value: string }
+  | { type: 'navigate'; index: number };
 
 /** What the landing's Manual Entry draft stores to resume the checks where they left off. */
 export interface IndicatorHeaderState {

@@ -13,6 +13,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
@@ -90,6 +91,7 @@ export class SmartrackConditionBuilderComponent {
   private readonly host = inject(SmartrackLogicTreeHost);
   private readonly modalService = inject(BsModalService);
   private readonly injector = inject(Injector);
+  private readonly tree = viewChild(LogicTreeComponent);
 
   /** The array this component last wrote, so its own emission does not rebuild the form. */
   private lastEmitted: SmarTrackRulesQualifyingConditions[] | null = null;
@@ -136,6 +138,10 @@ export class SmartrackConditionBuilderComponent {
     }
     this.reportValidity();
     return this.isValid(root);
+  }
+
+  reveal(index: number): void {
+    this.tree()?.reveal(index);
   }
 
   revealErrors(): void {
