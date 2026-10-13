@@ -1,23 +1,25 @@
 <div class="st-builder">
   @if (showToolbar()) {
     <div class="st-builder-toolbar">
-      <span class="st-builder-logic-label">Logic</span>
-      <sympl-radio-group
-        inline="true"
-        [options]="logicOptions"
-        [value]="shownLogic()"
-        [attr.disabled]="logicDisabled() ? true : null"
-        [attr.data-testid]="testIds.logicMode"
-        (symplvalue)="onLogicChange($event)"
-      ></sympl-radio-group>
-      <sympl-secondary-button
-        size="sm"
-        type="button"
-        text="Edit..."
-        [attr.disabled]="logicDisabled() || isCustom() ? true : null"
-        [attr.data-testid]="testIds.editLogicBtn"
-        (click)="editLogic()"
-      ></sympl-secondary-button>
+      @if (!alwaysCustom()) {
+        <span class="st-builder-logic-label">Logic</span>
+        <sympl-radio-group
+          inline="true"
+          [options]="logicOptions"
+          [value]="shownLogic()"
+          [attr.disabled]="logicDisabled() ? true : null"
+          [attr.data-testid]="testIds.logicMode"
+          (symplvalue)="onLogicChange($event)"
+        ></sympl-radio-group>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Edit..."
+          [attr.disabled]="logicDisabled() || isCustom() ? true : null"
+          [attr.data-testid]="testIds.editLogicBtn"
+          (click)="editLogic()"
+        ></sympl-secondary-button>
+      }
       <span class="st-builder-spacer"></span>
       @if (!readOnly() && showActions()) {
         <sympl-secondary-button
@@ -44,7 +46,7 @@
   }
 
   @if (root(); as rootNode) {
-    @if (count() === 0 && !isCustom()) {
+    @if (showEmptyState()) {
       <div class="st-builder-empty" [attr.data-testid]="testIds.emptyState">
         <ng-content select="[stEmptyState]">No conditions defined. Use Add condition to add one.</ng-content>
       </div>
@@ -62,7 +64,8 @@
       [allowUngroup]="isCustom()"
       [showConnectors]="isCustom()"
       [allowReorder]="isCustom()"
-      [allowDuplicate]="false"
+      [allowDuplicate]="true"
+      [notInMenu]="true"
       [minRootConditions]="0"
       [showGroupProblems]="submittedInvalid()"
       (treeChanged)="onTreeChanged()"

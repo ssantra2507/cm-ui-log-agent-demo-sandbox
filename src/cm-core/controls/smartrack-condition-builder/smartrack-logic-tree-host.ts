@@ -16,7 +16,7 @@ import {
   emptyValueEntry,
   groupNameProblem,
   isCheckboxSet,
-  isDateLike,
+  isEmptyEntry,
   isLikeRow,
   nextGroupName,
   ST_AND,
@@ -58,6 +58,9 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   root: FormGroup | null = null;
 
   private readonly source = inject(SMARTRACK_CONDITION_SOURCE);
+  /** Template-bound (Duplicate / Add condition, per leaf per pass), so computed once per value/status change. */
+  private completeness = new WeakMap<FormGroup, boolean>();
+  private addAllowed: boolean | null = null;
 
   // -------------------------------------------------------------------------------------------
   // LogicTreeHost
@@ -90,6 +93,53 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
       operator: operator || ST_AND,
       members: [],
     });
+  }
+
+  /**
+   * CF-021: a condition is complete once its field is chosen and it is valid and, unless it is Is Not Entered, holds at least one value.
+   */
+  leafComplete(node: FormGroup): boolean {
+    const cached = this.completeness.get(node);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const complete = this.computeLeafComplete(node);
+    this.completeness.set(node, complete);
+    return complete;
+  }
+
+  /** Drops the memoised completeness; the builder calls it whenever the tree's value or status changes. */
+  invalidateCompleteness(): void {
+    this.completeness = new WeakMap<FormGroup, boolean>();
+    this.addAllowed = null;
+  }
+
+  private computeLeafComplete(node: FormGroup): boolean {
+    const row = node?.get('Row')?.value as SmarTrackRulesQualifyingConditions | null;
+    if (!row || node.invalid || node.pending) {
+      return false;
+    }
+    if (node.get('ValueMode')?.value === 'missing') {
+      return true;
+    }
+    const entries = ((node.get('Values') as FormArray)?.controls ?? []) as FormGroup[];
+    return entries.some((entry) => !isEmptyEntry(row, entry.getRawValue() as StValueEntry));
+  }
+
+  /** A new condition waits until every existing one is complete. */
+  canAddCondition(): boolean {
+    this.addAllowed ??= !this.root || this.allLeaves(this.root).every((leaf) => this.leafComplete(leaf));
+    return this.addAllowed;
+  }
+
+  /** True when the condition's field is picked and it holds at least one value (ignores the field's own validity). */
+  hasValues(node: FormGroup): boolean {
+    const row = node?.get('Row')?.value as SmarTrackRulesQualifyingConditions | null;
+    if (!row) {
+      return false;
+    }
+    const entries = ((node.get('Values') as FormArray)?.controls ?? []) as FormGroup[];
+    return entries.some((entry) => !isEmptyEntry(row, entry.getRawValue() as StValueEntry));
   }
 
   isGroup(node: FormGroup): boolean {
@@ -288,7 +338,7 @@ export class SmartrackLogicTreeHost implements LogicTreeHost {
   /** D-21: a checkbox field with Has Value needs a Y/N row. */
   private readonly leafValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
     const row = control.get('Row')?.value as SmarTrackRulesQualifyingConditions | null;
-    if (!row || control.get('ValueMode')?.value !== 'has' || !isCheckboxSet(row) || isDateLike(row)) {
+    if (!row || control.get('ValueMode')?.value !== 'has' || !isCheckboxSet(row)) {
       return null;
     }
     const values = ((control.get('Values') as FormArray)?.controls ?? []).map((v) => `${v.get('text')?.value ?? ''}`.trim());

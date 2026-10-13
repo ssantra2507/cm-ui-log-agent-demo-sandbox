@@ -61,7 +61,7 @@
               </span>
             }
 
-            @if (allowNot) {
+            @if (allowNot && !notInMenu) {
               <span class="cm-lt-not-strip">
                 <button
                   type="button"
@@ -78,6 +78,9 @@
             }
 
             <div class="cm-lt-block-body" [attr.data-testid]="testIds.logicBlock + '-' + $index">
+              @if (notInMenu && allowNot && isNot(child)) {
+                <span class="cm-lt-not-badge" [attr.data-testid]="testIds.notBtn + '-' + $index">NOT</span>
+              }
               <ng-container
                 [ngTemplateOutlet]="leafTemplate"
                 [ngTemplateOutletContext]="leafContext(child, node, $index, path + '-c' + $index, depth)"
@@ -101,7 +104,7 @@
                   #condMenu
                   aria-label="Condition actions"
                   [attr.data-testid]="testIds.conditionActions + '-' + $index"
-                  [items]="conditionMenuItems(canDeleteLeaf(node, depth))"
+                  [items]="conditionMenuItems(canDeleteLeaf(node, depth), child)"
                   directional-hint="bottom-end"
                   [target]="condMenuBtn"
                   (selected)="onConditionMenu(node, $index, $event.detail)"
@@ -121,6 +124,7 @@
           type="button"
           text="Add condition"
           icon="si-plus-circle"
+          [attr.disabled]="canAddCondition() ? null : true"
           [attr.data-testid]="testIds.addConditionBtn"
           (click)="addCondition(node)"
         ></sympl-secondary-button>

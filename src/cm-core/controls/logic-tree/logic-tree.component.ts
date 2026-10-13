@@ -100,6 +100,8 @@ export class LogicTreeComponent {
   @Input() allowUngroup: boolean = false;
   @Input() showConnectors: boolean = true;
   @Input() allowDuplicate: boolean = true;
+  /** Moves the leaf NOT toggle into the kebab (Apply NOT / Remove NOT); the card shows a read-only NOT badge while set. */
+  @Input() notInMenu: boolean = false;
   @Input() allowReorder: boolean = true;
   @Input() minRootConditions: number = 1;
   /** Show each group's `groupProblem` message under its header (after a blocked save). */
@@ -288,7 +290,14 @@ export class LogicTreeComponent {
     this.touch(node);
   }
 
+  public canAddCondition(): boolean {
+    return this.host.canAddCondition?.() ?? true;
+  }
+
   public addCondition(node: FormGroup): void {
+    if (!this.canAddCondition()) {
+      return;
+    }
     this.conditionsOf(node)?.push(this.host.newCondition());
     this.touch(node);
   }
@@ -330,7 +339,7 @@ export class LogicTreeComponent {
   /** Clones the child's raw value (so a disabled control's data is not dropped) into a fresh node. */
   public duplicateAt(node: FormGroup, index: number): void {
     const child = this.conditionsOf(node)?.at(index) as FormGroup;
-    if (!child) {
+    if (!child || this.host.leafComplete?.(child) === false) {
       return;
     }
     this.conditionsOf(node)?.insert(index + 1, this.host.newCondition(child.getRawValue()));
@@ -382,10 +391,18 @@ export class LogicTreeComponent {
     this.touch(target.node);
   }
 
-  public conditionMenuItems(canDelete: boolean): Array<{}> {
+  public conditionMenuItems(canDelete: boolean, child?: FormGroup): Array<{}> {
     const items: Array<{}> = [];
     if (this.allowDuplicate) {
-      items.push({ text: 'Duplicate', icon: 'pi si-copy', key: 'Duplicate' });
+      items.push({
+        text: 'Duplicate',
+        icon: 'pi si-copy',
+        key: 'Duplicate',
+        disabled: !!child && this.host.leafComplete?.(child) === false,
+      });
+    }
+    if (this.notInMenu && this.allowNot) {
+      items.push({ text: this.isNot(child) ? 'Remove NOT' : 'Apply NOT', icon: 'pi si-minus-circle', key: 'ToggleNot' });
     }
     items.push({ text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: !canDelete });
     return items;
@@ -394,6 +411,8 @@ export class LogicTreeComponent {
   public onConditionMenu(node: FormGroup, index: number, key: string): void {
     if (key === 'Duplicate') {
       this.duplicateAt(node, index);
+    } else if (key === 'ToggleNot') {
+      this.toggleNot(this.conditionsOf(node)?.at(index) as FormGroup);
     } else if (key === 'Delete') {
       this.removeAt(node, index);
     }

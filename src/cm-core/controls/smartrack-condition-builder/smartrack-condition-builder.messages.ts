@@ -25,8 +25,9 @@ export const StConditionMessages = {
   valueCheckFailed: 'This value could not be checked. Try again.',
   /** The server named no dictionary we can open for a `Dictionary` condition (never a free-text fallback). */
   dictionaryUnavailable: 'The values for this field cannot be loaded. Remove the condition or contact support.',
-  /** D-18 (PO): dates take no specific value. */
-  dateNoValue: 'Date fields take no value: the condition matches any entered date.',
+  /** Changing or clearing the field of a condition that already holds values discards them. */
+  changeFieldTitle: 'Field name',
+  changeField: 'If you change the Field for this Condition, current Condition values will be deleted.',
 } as const;
 
 /** Escapes text for the `innerHTML` the shared `cm-message` uses, and turns line breaks into `<br>`. */

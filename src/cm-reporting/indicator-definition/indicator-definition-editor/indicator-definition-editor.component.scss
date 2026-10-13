@@ -43,7 +43,7 @@
   .idd-header-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.75rem;
   }
 
@@ -73,6 +73,21 @@
     color: var(--alloy-alias-color-text-subtle);
   }
 
+  // Header labels: bold, with the required asterisk after the text
+  .idd-header .idd-label {
+    font-size: 0.875rem;
+    color: var(--alloy-alias-color-text-default);
+
+    &.required::before {
+      content: none;
+    }
+
+    &.required::after {
+      content: ' *';
+      color: var(--alloy-alias-color-status-critical-strong);
+    }
+  }
+
   .idd-field-meta {
     display: flex;
     justify-content: space-between;
@@ -94,7 +109,6 @@
   }
 
   .idd-type {
-    padding-top: 1.75rem;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
@@ -104,18 +118,14 @@
   .idd-confirm {
     display: flex;
     gap: 0.5rem;
-    padding-top: 1.25rem;
   }
 
-  .idd-spacer {
-    flex: 1 1 auto;
-  }
 
   .idd-tools {
     display: flex;
+    margin-left: auto;
     align-items: center;
     gap: 0.25rem;
-    padding-top: 1.25rem;
   }
 
   .idd-tool-divider {
