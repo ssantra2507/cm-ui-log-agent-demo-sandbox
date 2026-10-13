@@ -58,6 +58,16 @@
   filter: drop-shadow(0 4px 7px rgba(41, 46, 53, 0.13));
 }
 
+// `sympl-contextual-menu__item__prefix`: a 1.5rem box centring a `sm` (1.125rem) icon.
+.cm-fd-row-action-menu__prefix {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
 .cm-fd-row-action-menu__item {
   display: flex;
   align-items: center;
@@ -68,16 +78,21 @@
   font-weight: var(--alloy-alias-type-bodymd-weight);
   color: var(--alloy-alias-color-text-default);
   background-color: transparent;
+  white-space: nowrap;
+
+  // Before `:hover` so a hovered, focused item still gets the hover fill. Resets Bootstrap's grey
+  // `.dropdown-item:focus` background — Alloy marks focus with the inset outline only.
+  &:focus {
+    outline: none;
+    color: var(--alloy-alias-color-text-default);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--alloy-alias-color-border-dark);
+  }
 
   &:hover,
   &:active {
     color: var(--alloy-alias-color-text-default);
     background-color: var(--alloy-alias-color-background-secondary-subtle);
-  }
-
-  &:focus {
-    outline: none;
-    box-shadow: inset 0 0 0 1px var(--alloy-alias-color-border-dark);
   }
 
   &:disabled {

@@ -39,9 +39,13 @@
         [attr.data-testid]="testId + '-' + item.key"
         (click)="select(item)"
       >
-        @if (iconClass(item.icon); as icon) {
-        <i [class]="icon" aria-hidden="true"></i>
-        }
+        <!-- Fixed 1.5rem prefix box, as `sympl-contextual-menu__item__prefix`, so labels align with or
+             without an icon. -->
+        <span class="cm-fd-row-action-menu__prefix" role="presentation">
+          @if (iconClass(item.icon); as icon) {
+          <i [class]="icon" aria-hidden="true"></i>
+          }
+        </span>
         <span>{{ item.text }}</span>
       </button>
     </li>
