@@ -1190,7 +1190,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     it('saveForm reports the missing name and does not save', () => {
       component.saveForm();
       expect(component.nameFieldError()).toBe('Enter a valid report name.');
-      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'Confirm the report name first.', 'error');
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Report Definition', 'Confirm the report name first.', 'error');
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
@@ -1224,13 +1224,19 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(component['theData'].OID).toBe(77);
       expect(component.saving()).toBeFalse();
       expect(component['theForm'].pristine).toBeTrue();
-      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null, {
+        header: 'Save Success!',
+        secondary: 'Report Definition Saved Successfully',
+      });
       expect(reload).toHaveBeenCalledWith('MY_REPORT', true);
     });
 
     it('Save & close does not reload', () => {
       component.saveForm(true);
-      expect(afterSave).toHaveBeenCalledWith(true, false, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, false, false, null, {
+        header: 'Save Success!',
+        secondary: 'Report Definition Saved Successfully',
+      });
       expect(reload).not.toHaveBeenCalled();
     });
 

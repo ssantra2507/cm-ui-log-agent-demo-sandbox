@@ -2224,13 +2224,13 @@ export class DocumentDefinitionEditorComponent
     if (!this.confirmed()) {
       this.submittedInvalid = true;
       this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'You must make an entry in the Document Name field.');
-      this.toastService.genericToast('Cannot Save Form', 'Confirm the document name first.', 'error');
+      this.toastService.genericToast('Cannot Save Document Definition', 'Confirm the document name first.', 'error');
       return false;
     }
     this.invalidTabAndFields.clear();
     updateFormValidity(this.theForm);
     if (this.theForm.invalid) {
-      this.processInvalidSave(DocumentDefinitionEditorSections);
+      this.processInvalidSave(DocumentDefinitionEditorSections, true, null, false, 'Cannot Save Document Definition');
       return false;
     }
     const focus = this.focusGuard();
@@ -2243,7 +2243,7 @@ export class DocumentDefinitionEditorComponent
       return false;
     }
     if (!this.bridge.ready()) {
-      this.toastService.ErrorToast('Cannot Save Form', 'The document editor is still loading.');
+      this.toastService.ErrorToast('Cannot Save Document Definition', 'The document editor is still loading.');
       return false;
     }
     this.submittedInvalid = false;
@@ -2390,7 +2390,10 @@ export class DocumentDefinitionEditorComponent
     this.updateIdentity(name);
     this.stopSaving();
     // CF-004 — 4th arg null for the toast; the entry was posted before the request (CF-034).
-    this.afterSuccessfulSave(true, !saveAndClose, false, null);
+    this.afterSuccessfulSave(true, !saveAndClose, false, null, {
+      header: 'Save Success!',
+      secondary: 'Document Definition Saved Successfully',
+    });
     if (!saveAndClose) {
       this.saveDataToSessionStorage();
     }

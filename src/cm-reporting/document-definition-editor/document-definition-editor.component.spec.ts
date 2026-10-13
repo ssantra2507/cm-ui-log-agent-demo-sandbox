@@ -895,7 +895,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('refuses a blank, unconfirmed document with the name-required message', async () => {
       await component.saveForm();
       expect(component.nameFieldError()).toBe('You must make an entry in the Document Name field.');
-      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'Confirm the document name first.', 'error');
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Document Definition', 'Confirm the document name first.', 'error');
       expect(component.submittedInvalid).toBeTrue();
       expect(editorService.save).not.toHaveBeenCalled();
     });
@@ -962,7 +962,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('refuses while the editor iframe is not ready', async () => {
       confirmDoc();
       await component.saveForm();
-      expect(toast.ErrorToast).toHaveBeenCalledWith('Cannot Save Form', 'The document editor is still loading.');
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Cannot Save Document Definition', 'The document editor is still loading.');
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
@@ -986,14 +986,20 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(component['concurrencyToken']).toBe('tok');
       expect(component['theForm'].pristine).toBeTrue();
       expect(component.saving()).toBeFalse();
-      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null, {
+        header: 'Save Success!',
+        secondary: 'Document Definition Saved Successfully',
+      });
     });
 
     it('Save & close does not keep the editor open', async () => {
       confirmDoc();
       bridge.ready.set(true);
       await component.saveForm(true);
-      expect(afterSave).toHaveBeenCalledWith(true, false, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, false, false, null, {
+        header: 'Save Success!',
+        secondary: 'Document Definition Saved Successfully',
+      });
     });
 
     it('shows the server message when the save is refused', async () => {
@@ -3757,7 +3763,10 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(request.KeyFields[0].ReportName).toBe('COPY_DOC_KEYFIELDS');
       expect(request.DefaultFields[0].ReportName).toBe('COPY_DOC_DEFAULTFIELDS');
       expect(logAdd.calls.mostRecent().args[0]).toBe(AccessLogAction.Create);
-      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null, {
+        header: 'Save Success!',
+        secondary: 'Document Definition Saved Successfully',
+      });
     }));
 
     it('warns that title data is not carried over and saves once the warning closes', fakeAsync(() => {
