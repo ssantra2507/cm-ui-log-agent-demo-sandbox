@@ -841,6 +841,17 @@ export class SuspectDuplicateTabComponent
     this.subSink.sink = this.suspectDuplicate.navigate(anchorName, lookupOption, anchorTPOOID).subscribe({
       next: (payload) => {
         this.loading.set(false);
+        // AB#1776153. `payload` is `null` for "nothing to move to" — the WebAPI returns that as a 200,
+        // not a 404 (see `SuspectDuplicateController.Navigate`'s own doc comment), specifically so this
+        // never reaches `error:` below and never trips `LoaderInterceptor`'s blanket error toast for what
+        // is a normal, expected outcome. Legacy's own posture here is to stay put ("this should not
+        // happen but we try to handle it sensibly anyway", `:1017`), so the current pair is left on
+        // screen rather than blanked — deliberately NOT calling `applyPatient(null)`, which would zero
+        // `queue()` and blank the cards.
+        if (!payload) {
+          this.cd?.detectChanges();
+          return;
+        }
         // Deliberately `applyPatient`, not `applyQueuePayload`: a navigate response carries no lock, so
         // routing it through the lock-reading path would zero the `LockID` this session is holding and
         // the release on exit would then be a no-op — the orphaned-lock half of CF-008/CF-024.
@@ -850,8 +861,8 @@ export class SuspectDuplicateTabComponent
       },
       error: (err) => {
         this.loading.set(false);
-        // Legacy's own posture here is to stay put ("this should not happen but we try to handle it
-        // sensibly anyway", `:1017`), so the current pair is left on screen rather than blanked.
+        // Now only genuine transport/exception failures — see the `next:` null-check above for the
+        // "nothing to move to" case this used to also handle.
         console.error('Unable to page the suspected duplicate queue', err);
         this.cd?.detectChanges();
       },

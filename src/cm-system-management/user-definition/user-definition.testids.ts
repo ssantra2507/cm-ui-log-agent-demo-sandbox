@@ -42,6 +42,7 @@ export const UserDefinitionTestIds = {
     root: 'user-definition-user-tab',
     privacyProfile: 'user-definition-privacy-profile',
     email: 'user-definition-email',
+    networkId: 'user-definition-network-id',
     canChangePassword: 'user-definition-can-change-password',
     patientLevelSecurity: 'user-definition-patient-level-security',
     roles: 'user-definition-roles',

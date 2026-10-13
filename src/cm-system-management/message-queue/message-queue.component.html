@@ -53,6 +53,7 @@
               [backupLogs]="backupLogs()"
               [backupFolder]="backupFolder()"
               [checkedTypeLabels]="checkedTypeLabels"
+              [totalCount]="totalMessageCount()"
               (rowClick)="onMessageRowClick($event)"
               [attr.data-testid]="testIds.resultsRegion"
             ></cm-message-queue-results>

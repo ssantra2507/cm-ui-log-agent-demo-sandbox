@@ -1631,4 +1631,19 @@ describe('DynamicPanelComponent', () => {
       expect(array.at(0).get('EndDate')?.value).toBe('');
     });
   });
+
+  describe('displayValue', () => {
+    it('shows the display value instead of the control for any field kind, leaving the control value alone', () => {
+      const field = createMockRenderField({ kind: 'text', displayValue: 'DRG' });
+      const form = new UntypedFormGroup({ [field.key]: new UntypedFormControl('20') });
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('renderFields', [field]);
+      fixture.detectChanges();
+
+      const input = fixture.nativeElement.querySelector(`[data-testid="dict-maint-display-value-${field.index}"]`);
+      expect(input?.value).toBe('DRG');
+      expect(fixture.nativeElement.querySelector('cm-text')).toBeNull();
+      expect(form.get(field.key)?.value).toBe('20');
+    });
+  });
 });

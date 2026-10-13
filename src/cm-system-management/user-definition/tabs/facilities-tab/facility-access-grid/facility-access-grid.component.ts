@@ -40,6 +40,7 @@ export enum FacilityAccessColumnKey {
       [selection]="selection"
       [allFlags]="allFlags"
       [disabled]="disabled"
+      [useVirtualScroll]="useVirtualScroll"
       [testId]="testId"
       (accessChange)="accessChange.emit($event)"
     ></cm-permission-access-grid>
@@ -52,6 +53,7 @@ export class FacilityAccessGridComponent {
   @Input() selection: PermissionAccessSelection = {};
   @Input() allFlags: PermissionAccessAllFlags = {};
   @Input() disabled = false;
+  @Input() useVirtualScroll = true;
   @Input() testId = '';
 
   @Output() accessChange = new EventEmitter<{

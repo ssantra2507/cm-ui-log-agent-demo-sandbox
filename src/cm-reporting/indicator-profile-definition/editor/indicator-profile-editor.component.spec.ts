@@ -196,6 +196,8 @@ describe('IndicatorProfileEditorComponent', () => {
     // Crosstab Variables checklist describe block) and were never restored here — under randomized test
     // order, that override could leak into an unrelated earlier-defined test, making it fail only
     // depending on run order/seed.
+    // order, that override could leak into an unrelated earlier-defined test (e.g. "should open the crosstab
+    // panel once a variable is picked"), making it fail only depending on run order/seed.
     profileServiceMock.ctvGet.and.returnValue(of(null));
     profileServiceMock.ctvValuesLookup.and.returnValue(of({ Dictionary: 1, LookupID: 'L1' }));
     profileServiceMock.listAvailableCrosstabVariables.and.returnValue(of([]));
