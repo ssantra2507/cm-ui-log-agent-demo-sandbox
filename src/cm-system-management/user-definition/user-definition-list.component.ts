@@ -61,15 +61,16 @@ interface UserDefinitionListStorageEntity extends PillEntity {
  * **Phase 2:** If total > 500, fetch ALL users in one call (up to server's `LEGACY_MAX_TO_RETURN` = 10,000).
  *
  * After load completes, **all search, sort, and pagination happen client-side** via reactive computed signals:
- * - `filteredUsers` — filters `allUsers` by search text (both Name and Code), then sorts
+ * - `filteredUsers` — filters `allUsers` by committed search text (both Name and Code), then sorts
  * - `rows` — slices `filteredUsers` for the current page
- * - Search is instant-on-type (no Search button commit needed, though button remains for UX consistency)
+ * - Search is committed, not instant-on-type: typing updates `searchInput`; `searchText` (what
+ *   `filteredUsers` reads) only commits on Search/Enter (`onSearchSubmit`)
  * - Sorting toggles direction or changes field, all client-side with `localeCompare`
  * - Pagination just updates `currentPage`; `rows` computed auto-slices
  *
  * This matches `role-maintenance.component.ts` and fixes the non-working server-side sort that previously
- * existed. All 10,000 max users easily fit in browser memory, and instant search/sort is a better UX than
- * the network delay on every keystroke/click the old server-side approach had.
+ * existed. All 10,000 max users easily fit in browser memory, and client-side search/sort/pagination is a
+ * better UX than the network delay the old server-side approach had.
  */
 @Component({
   selector: 'cm-user-definition-list',
@@ -90,8 +91,11 @@ export class UserDefinitionListComponent
   /** All users loaded from the server (complete dataset after two-phase load). */
   private readonly allUsers = signal<UserDefinitionLookupItem[]>([]);
 
-  /** Live search text — filters are applied client-side as the user types. */
+  /** Committed search text — `filteredUsers` reads this; set from `searchInput` on Search/Enter. */
   protected readonly searchText = signal('');
+
+  /** Live typed text, bound to the search box — not yet committed. */
+  protected readonly searchInput = signal('');
 
   /** Current sort configuration. */
   protected readonly sortField = signal<'Name' | 'Code'>('Name');
@@ -203,6 +207,7 @@ export class UserDefinitionListComponent
       const stored = this.getStoredData();
       if (stored) {
         this.searchText.set(stored.search ?? '');
+        this.searchInput.set(stored.search ?? '');
         this.sortField.set((stored.sortField as 'Name' | 'Code') ?? 'Name');
         this.sortOrder.set(stored.sortOrder ?? 1);
       }
@@ -247,24 +252,21 @@ export class UserDefinitionListComponent
     this.helpService.getFieldHelp('User Definition', 'UserDefinition', 'CareMgmt');
   }
 
-  /**
-   * Updates search text as the user types — filtering happens instantly via the filteredUsers computed.
-   * Resets to page 1 since the filtered result set changes.
-   */
+  /** Tracks what's typed only — does not filter until `onSearchSubmit` commits it. */
   protected onSearch(event: Event | CustomEvent): void {
     const detail = (event as CustomEvent)?.detail as unknown;
-    this.searchText.set(typeof detail === 'string' ? detail : `${(event?.target as HTMLInputElement)?.value ?? ''}`);
-    this.currentPage.set(1);
+    this.searchInput.set(typeof detail === 'string' ? detail : `${(event?.target as HTMLInputElement)?.value ?? ''}`);
   }
 
-  /** Search button / Enter — same as onSearch since filtering is already instant. */
+  /** Search button / Enter — commits `searchInput` into `searchText`. */
   protected onSearchSubmit(): void {
-    // Search is already instant via computed, just reset to page 1
+    this.searchText.set(this.searchInput());
     this.currentPage.set(1);
   }
 
-  /** "Clear results" — empties the search box. Filtering updates automatically via computed. */
+  /** "Clear results" — empties both the search box and the committed filter. */
   protected clearResults(): void {
+    this.searchInput.set('');
     this.searchText.set('');
     this.currentPage.set(1);
   }
