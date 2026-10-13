@@ -107,21 +107,15 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--alloy-alias-color-text-subtle);
+
+    &.required {
+      padding-left: 0.625rem;
+    }
   }
 
-  // Header labels: bold, with the required asterisk after the text
   .idd-header .idd-label {
     font-size: 0.875rem;
     color: var(--alloy-alias-color-text-default);
-
-    &.required::before {
-      content: none;
-    }
-
-    &.required::after {
-      content: ' *';
-      color: var(--alloy-alias-color-status-critical-strong);
-    }
   }
 
   .idd-field-meta {
@@ -218,6 +212,10 @@
     font-size: 0.813rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
+
+    &.required {
+      padding-left: 0.625rem;
+    }
 
     .idd-section-header & {
       margin-bottom: 0;
@@ -321,6 +319,10 @@
     font-size: 0.813rem;
     font-weight: 700;
     color: var(--alloy-alias-color-text-strong);
+
+    &.required {
+      padding-left: 0.625rem;
+    }
   }
 
   .idd-rate-card-body {
