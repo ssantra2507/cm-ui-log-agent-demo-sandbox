@@ -571,12 +571,17 @@ cm-user-definition {
        * `display: flex` to hand the row's stretched height down to `cm-access-grid`; Bootstrap's `.row`
        * already defaults to `align-items: stretch`, so the columns themselves need no extra rule to match
        * the row's height.
+       *
+       * `[class*='col-']`, not `[class^='col']`: an attribute-contains match is immune to class
+       * ordering (`class="col-md-6 foo"` and `class="foo col-md-6"` both match), where a starts-with
+       * match only catches the former. Both tabs this shape covers use `.col-md-6` specifically, but the
+       * contains form costs nothing and doesn't silently stop matching if a class gets reordered.
        */
       .row:has(cm-access-grid) {
         flex: 1 1 auto;
         min-height: 0;
 
-        > [class^='col'] {
+        > [class*='col-'] {
           display: flex;
           flex-direction: column;
           min-height: 0;
