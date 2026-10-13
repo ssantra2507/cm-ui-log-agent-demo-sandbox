@@ -1974,7 +1974,7 @@ export class ReportDefinitionEditorComponent
       NO_CRITERIA_WARNING,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.save },
         { text: 'Compile anyway', value: 'Compile', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       (value) => {

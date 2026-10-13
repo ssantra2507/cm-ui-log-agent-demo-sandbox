@@ -1940,7 +1940,7 @@ export class DocumentDefinitionEditorComponent
           NO_CRITERIA_WARNING,
           [
             this.cancelButton(),
-            { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.save },
             { text: 'Generate anyway', value: 'Go', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
           (value) => resolve(value)

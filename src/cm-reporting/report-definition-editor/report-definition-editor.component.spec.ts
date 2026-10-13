@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 import * as fileSaver from 'file-saver';
-import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -1040,6 +1040,14 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       ref.onHidden.next();
       expect(component.activePanel()).toBe('recordSelection');
       expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('configures the "Record selection" button with MessageAction.save so its value is delivered to the callback (AB#1744250 regression)', () => {
+      answer();
+      component.requestCompile('gen');
+      const opts = modalService.show.calls.mostRecent().args[1] as { initialState: { responseButtons: { text: string; action: string }[] } };
+      const btn = opts.initialState.responseButtons.find((b) => b.text === 'Record selection');
+      expect(btn?.action).toBe(MessageAction.save);
     });
 
     it('does nothing when the warning is cancelled', () => {
