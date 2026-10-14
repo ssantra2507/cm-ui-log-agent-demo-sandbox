@@ -184,7 +184,8 @@ modal-container .document-details {
   }
 }
 
-.indicator-details-dialog {
+.indicator-details-dialog,
+.indicator-active-dialog {
   max-width: min(480px, 95vw);
 
   .modal-content {
@@ -194,6 +195,18 @@ modal-container .document-details {
     height: auto;
     resize: none;
     border-bottom-right-radius: 10px;
+  }
+}
+
+/* Activate/Deactivate confirm: the prototype's 440px card with a uniform 4px radius. */
+.indicator-active-dialog {
+  max-width: min(440px, 95vw);
+
+  .modal-content {
+    border-radius: 4px;
+    box-shadow:
+      0 20px 25px -5px rgb(0 0 0 / 10%),
+      0 8px 10px -6px rgb(0 0 0 / 10%);
   }
 }
 

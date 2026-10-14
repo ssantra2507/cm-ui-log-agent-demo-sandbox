@@ -1,0 +1,30 @@
+<div class="indicator-active-modal" data-testid="indicator-active-modal">
+  <div class="iam-header d-flex align-items-center justify-content-between px-4 py-3">
+    <span class="heading-xsmall iam-title" data-testid="indicator-active-title">{{ copy.title }}</span>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      aria-label="Close"
+      data-testid="indicator-active-close"
+      (click)="close()"
+    ></sympl-icon>
+  </div>
+
+  <div class="iam-message px-4 py-3" data-testid="indicator-active-message">{{ copy.message }}</div>
+
+  <div class="iam-footer d-flex justify-content-end gap-2 px-4 py-3">
+    <sympl-tertiary-button
+      type="button"
+      text="Cancel"
+      data-testid="indicator-active-cancel"
+      (click)="close()"
+    ></sympl-tertiary-button>
+    <sympl-primary-button
+      type="button"
+      [text]="copy.button"
+      [class.iam-confirm--warning]="!activate"
+      data-testid="indicator-active-confirm"
+      (click)="onConfirm()"
+    ></sympl-primary-button>
+  </div>
+</div>
