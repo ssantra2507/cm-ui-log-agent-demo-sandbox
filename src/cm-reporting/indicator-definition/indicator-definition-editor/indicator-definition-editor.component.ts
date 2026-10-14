@@ -681,8 +681,9 @@ export class IndicatorDefinitionEditorComponent
   }
 
   private releaseLoadedLock(rule: SmarTrackRules | null | undefined, readOnly: boolean): void {
-    if (!readOnly && (rule?.LockID ?? 0) > 0) {
-      this.lockingService.removeLock(rule.LockID);
+    const lockId = readOnly ? 0 : (rule?.LockID ?? 0);
+    if (lockId > 0) {
+      this.lockingService.removeLock(lockId);
     }
   }
 
