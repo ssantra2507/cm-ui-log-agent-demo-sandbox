@@ -815,24 +815,13 @@ export class ModifyPatientTrackingComponent
         if (locked) {
           this.inquiry.set(true);
           this.isInquiryMode = true;
-          // `setInquiryMode()` just called `theForm.disable()` — and `Rule` is the ONLY control in
-          // this form, so that disables the dropdown too. Per product direction, lock-forced
-          // read-only must NOT prevent switching to a different (unlocked) rule, so force `Rule`
-          // back open immediately after. `onRuleChanged()` already handles the resulting pick
-          // correctly: `theData.LockID` is 0 for a contended rule we never actually locked, so its
-          // D-7 "release old lock first" branch is skipped and the new rule loads directly.
+          // Re-enable Rule after setInquiryMode() disables it — lock-forced read-only must still allow switching rules.
           this.theForm.get('Rule')?.enable({ emitEvent: false });
         } else {
           this.inquiry.set(false);
           this.isInquiryMode = false;
           this.theForm.enable({ emitEvent: false });
-          // `setInquiryMode()`'s locked branch stamps the pill name with the `- Read-Only` suffix
-          // (above) but, same as every other screen's own `setInquiryMode` override (e.g.
-          // `drug-therapy.component.ts:904`, `quality-management.component.ts:1852`), never un-stamps
-          // it — that reset is each component's own job. Without this, switching from a locked rule
-          // to an unlocked one left the suffix on the pill permanently: `footer.component.html`'s
-          // dirty-icon binding is gated on `!openitem.name.endsWith('- Read-Only')`, so a stale
-          // suffix also silently suppressed the pill's dirty indicator on every later edit.
+          // Clear the `- Read-Only` pill suffix setInquiryMode() leaves behind, or it suppresses the pill's dirty indicator.
           this.updateMyFooter({ name: this.messages.pageTitle });
         }
 
