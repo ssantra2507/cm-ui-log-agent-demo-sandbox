@@ -4,9 +4,13 @@
     <sympl-icon
       name="si-x"
       size="md"
+      role="button"
+      tabindex="0"
       aria-label="Close"
       data-testid="indicator-details-close"
       (click)="close()"
+      (keydown.enter)="close()"
+      (keydown.space)="$event.preventDefault(); close()"
     ></sympl-icon>
   </div>
 

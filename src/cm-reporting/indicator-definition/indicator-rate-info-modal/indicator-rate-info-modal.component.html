@@ -1,7 +1,17 @@
 <div class="rate-info-modal">
   <div class="rate-info-header">
     <h4 class="rate-info-title">{{ indicatorName }}</h4>
-    <sympl-icon name="si-x" size="md" class="rate-info-close" aria-label="Close" (click)="close()"></sympl-icon>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="rate-info-close"
+      role="button"
+      tabindex="0"
+      aria-label="Close"
+      (click)="close()"
+      (keydown.enter)="close()"
+      (keydown.space)="$event.preventDefault(); close()"
+    ></sympl-icon>
   </div>
 
   <div class="rate-info-body">

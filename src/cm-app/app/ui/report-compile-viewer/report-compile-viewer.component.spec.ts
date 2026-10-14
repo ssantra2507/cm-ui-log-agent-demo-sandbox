@@ -986,14 +986,24 @@ describe('ReportCompileViewerComponent', () => {
       }, 100);
     });
 
-    it('should set progress to target value after animation completes', (done) => {
-      component['percentageProgressUpdate'](0, 80, 50);
+    it('should set progress to target value after animation completes', () => {
+      // Drive frames by hand: real rAF frames can be throttled under a full headless run, which made
+      // a wall-clock wait flaky.
+      let frame: FrameRequestCallback | null = null;
+      spyOn(window, 'requestAnimationFrame').and.callFake((cb: FrameRequestCallback) => {
+        frame = cb;
+        return 1;
+      });
+      spyOn(performance, 'now').and.returnValue(0);
 
-      setTimeout(() => {
-        expect(component.progress).toBe(80);
-        expect(component['progressAnimationHandle']).toBeNull();
-        done();
-      }, 200);
+      component['percentageProgressUpdate'](0, 80, 50);
+      frame!(25);
+      expect(component.progress).toBeLessThan(80);
+      expect(component['progressAnimationHandle']).toBe(1);
+
+      frame!(50);
+      expect(component.progress).toBe(80);
+      expect(component['progressAnimationHandle']).toBeNull();
     });
 
     it('should call cd.detectChanges during animation', (done) => {

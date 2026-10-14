@@ -91,6 +91,7 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { IndicatorActiveModalComponent } from '../indicator-active-modal/indicator-active-modal.component';
 import { IndicatorDetailsModalComponent } from '../indicator-details-modal/indicator-details-modal.component';
 import { IndicatorRateInfoModalComponent } from '../indicator-rate-info-modal/indicator-rate-info-modal.component';
 import { takeIndicatorCopySource } from '../indicator-definition-landing/indicator-definition-listing';
@@ -1518,14 +1519,29 @@ export class IndicatorDefinitionEditorComponent
     this.helpService?.loadHelpDocument(this.helpKey);
   }
 
+  /** Not legacy (a bare checkbox there): the header tool confirms first; Cancel leaves Active unchanged. */
   protected toggleActive(): void {
     const control = this.body('Active');
     if (!control || control.disabled || this.isInquiryMode) {
       return;
     }
-    control.setValue(!this.isActive);
-    control.markAsDirty();
-    this.theForm.markAsDirty();
+    const activate = !this.isActive;
+    const modalRef = this.modalService.show(
+      IndicatorActiveModalComponent,
+      Utilities.getModalOptions<IndicatorActiveModalComponent>(
+        { activate },
+        'modal-dialog-centered indicator-active-dialog'
+      )
+    );
+    this.subSink.sink = modalRef.onHidden.pipe(take(1)).subscribe(() => {
+      if (!modalRef.content?.confirmed) {
+        return;
+      }
+      control.setValue(activate);
+      control.markAsDirty();
+      this.theForm.markAsDirty();
+      this.cd?.detectChanges();
+    });
   }
 
   protected get copiedFromName(): string {
