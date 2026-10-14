@@ -114,13 +114,22 @@ describe('StartDailyWeeklyTabComponent (T11)', () => {
     expect(component.monthsBack.disabled).toBeTrue();
   });
 
-  it('requires 1-99 when Weekly and sends nothing otherwise', () => {
+  it('requires 0-99 when Weekly and sends nothing otherwise (user feedback — 0 is valid, not just 1-99)', () => {
+    create();
+    component.onJobTypeChange('W');
+    component.monthsBack.setValue('100');
+    component.onStartJob();
+    expect(api.startJob).not.toHaveBeenCalled();
+    expect(component.monthsBackError()).toBe('Enter a whole number from 0 to 99.');
+  });
+
+  it('accepts 0 when Weekly (user feedback — the site parameter can itself be 0)', () => {
     create();
     component.onJobTypeChange('W');
     component.monthsBack.setValue('0');
     component.onStartJob();
-    expect(api.startJob).not.toHaveBeenCalled();
-    expect(component.monthsBackError()).toBe('Enter a whole number from 1 to 99.');
+    expect(component.monthsBackError()).toBe('');
+    expect(api.startJob).toHaveBeenCalled();
   });
 
   it('Start Job: confirm with the BR-13 caution → POST → toast → one refresh after 2500 ms', fakeAsync(() => {

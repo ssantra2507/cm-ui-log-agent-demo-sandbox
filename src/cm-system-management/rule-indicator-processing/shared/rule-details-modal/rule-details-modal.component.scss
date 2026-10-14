@@ -93,9 +93,15 @@
 sympl-check-box {
   margin-left: -1.7rem;
 }
-::ng-deep .sympl-checkbox__label {
+/*
+ * User feedback: these were missing the `:host` prefix, so `::ng-deep` made them fully global instead of
+ * scoped to this modal's own light-DOM `<sympl-tabs>` (General/Assignment) — once this component rendered
+ * for the first time, both rules leaked onto every matching element on the whole page, including the
+ * page's own outer `<sympl-tabs>` (stripping the Process tab's content padding).
+ */
+:host ::ng-deep .sympl-checkbox__label {
   padding-top: 0 !important;
 }
-::ng-deep sympl-segment.sympl-tab {
+:host ::ng-deep sympl-segment.sympl-tab {
   padding: 0px;
 }

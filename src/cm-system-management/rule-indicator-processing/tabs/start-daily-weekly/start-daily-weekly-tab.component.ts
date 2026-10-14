@@ -82,6 +82,9 @@ export class StartDailyWeeklyTabComponent implements OnInit {
 
   readonly stateChange = output<StartState>();
   readonly jobStarted = output<void>();
+  /** Mirrors `jobStarted` on a failed submit (user feedback — the audit log must post on API failure too,
+   * not just success). */
+  readonly jobStartFailed = output<void>();
   readonly cancelled = output<void>();
 
   private readonly service = inject(RuleIndicatorProcessingService);
@@ -96,7 +99,8 @@ export class StartDailyWeeklyTabComponent implements OnInit {
   readonly footerLabels = { cancel: 'Cancel', save: 'Update Status', saveClose: 'Start Job', close: 'Close' };
 
   readonly jobType = signal<StartJobType>('D');
-  /** "How many months back:" — required 1-99 when Weekly (T0.5); disabled and cleared for Daily. */
+  /** "How many months back:" — required 0-99 when Weekly (T0.5, 0 included per user feedback); disabled
+   * and cleared for Daily. */
   readonly monthsBack = new FormControl<string>({ value: '', disabled: true }, { nonNullable: true });
   readonly status = signal<SmarTrackProcessing | null>(null);
   readonly loading = signal(false);
@@ -118,6 +122,10 @@ export class StartDailyWeeklyTabComponent implements OnInit {
     }
     return this.monthsBackInvalid;
   });
+  /** Drives the shell's tab warning icon (`hasTabWarning()`): true exactly while `monthsBackError()` would
+   * render its own inline message — i.e. only once Start Job has been attempted (or the field touched),
+   * never merely because Weekly is selected. */
+  readonly hasValidationError = computed(() => !!this.monthsBackError());
 
   constructor() {
     this.refresh$
@@ -222,8 +230,10 @@ export class StartDailyWeeklyTabComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        error: (err: unknown) =>
-          this.toastService.genericToast(TOAST_UNABLE_TO_START, processingErrorText(err, 'The job could not be started.'), 'error'),
+        error: (err: unknown) => {
+          this.jobStartFailed.emit();
+          this.toastService.genericToast(TOAST_UNABLE_TO_START, processingErrorText(err, 'The job could not be started.'), 'error');
+        },
       });
   }
 
@@ -269,7 +279,10 @@ export class StartDailyWeeklyTabComponent implements OnInit {
     this.jobType.set(jobType);
     this.monthsBackSubmitted.set(false);
     if (jobType === 'W') {
-      this.monthsBack.setValidators([Validators.required, ripMonthsBackValidator(1)]);
+      // User feedback: 0 is a legitimate value here too (e.g. the `IND-MONTHS TO REFRESH WEEKLY` site
+      // parameter can itself be configured as 0, meaning "current month only" — same reading the grids'
+      // own BR-12 give it), not just 1-99 (T0.5's original range).
+      this.monthsBack.setValidators([Validators.required, ripMonthsBackValidator(0)]);
       const months = restoredMonths ?? (prefill ? (this.service.monthsToRefreshWeekly() ?? DEFAULT_MONTHS_TO_REFRESH_WEEKLY) : '');
       this.monthsBack.setValue(months ?? '', { emitEvent: false });
       if (!this.readOnly()) {

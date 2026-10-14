@@ -1,0 +1,23 @@
+/*
+ * Rule & Indicator Processing's read-only Rule/Indicator details popups (`openRuleDetails()` /
+ * `openIndicatorDetails()`, `rip-dialogs.ts`, opened with `getModalOptions(..., 'rip-details-modal')`).
+ *
+ * This can't be a normal component `styleUrls` file: ngx-bootstrap's `BsModalService.show()` attaches
+ * the modal's `.modal-content` wrapper outside any Angular component's own view, so Angular's emulated
+ * style encapsulation never reaches it — it has to be loaded as global CSS, same as every other named
+ * modal-size class in `cm-core/styles/modal.scss`. Pulled into the global bundle via `cm-app/styles.scss`
+ * (`@include meta.load-css(...)`, right next to that file's own `modal` include) so the *source* lives
+ * in this module instead of the shared stylesheet, even though the *loading* can't be module-local.
+ *
+ * Deliberately does NOT extend `.large-modal-content` (`cm-core/styles/modal.scss`) — that class pins
+ * the dialog to the top of the viewport (`top: 0%`) and forces a fixed `height: 94vh` regardless of
+ * content, which is exactly the empty space below the Close button the user reported. Omitting both
+ * `top`/`transform` and `height` instead falls back to the same default centered, size-to-content
+ * behaviour `.message-dialog` (the confirmation/Unsaved-Changes popups) already has.
+ */
+.rip-details-modal .modal-content {
+  resize: none;
+  width: min(700px, 95vw);
+  min-height: 0;
+  max-height: 85vh;
+}

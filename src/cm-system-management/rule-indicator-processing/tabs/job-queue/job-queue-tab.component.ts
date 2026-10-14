@@ -55,7 +55,7 @@ import { RipNoteComponent } from '../../shared/note/note.component';
 import { RipOptionRailComponent } from '../../shared/option-rail/option-rail.component';
 import { openIndicatorDetails, openRipDialog, openRuleDetails, showRipMessage } from '../../shared/rip-dialogs';
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
-import { buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
+import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
 import { addLookedUpTerms, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
 
@@ -103,10 +103,23 @@ export class JobQueueTabComponent implements OnInit {
   readonly queueStale = input<boolean>(false);
 
   readonly stateChange = output<JobQueueState>();
-  readonly modifySucceeded = output<void>();
+  /** Carries the section just submitted (user feedback — the shell's audit log must say Worklist Rules vs
+   * Indicators, not just "Modify succeeded"). */
+  readonly modifySucceeded = output<RipGroup>();
+  /** Mirrors `modifySucceeded` on a failed submit (user feedback — the audit log must post on API failure
+   * too, not just success). */
+  readonly modifyFailed = output<RipGroup>();
+  /** User feedback — the Access audit row now follows a rail click to a different option (Worklist
+   * Rules vs Indicators), not just a Process/Modify Job Queue tab switch; see `selectOption()`. */
+  readonly optionSelected = output<RipGroup>();
   /** A queue read landed — the shell clears its stale flag. */
   readonly queueLoaded = output<void>();
   readonly cancelled = output<void>();
+  /** Fires once `onModify()`'s confirm dialog has resolved either way (submitted-and-settled, or the user
+   * cancelled it) — never on an early validation bail (`surfaceFailure()` already handles that case by
+   * itself). The shell's `saveForm()` sequential-save orchestrator awaits this per tab before moving to
+   * the next one. */
+  readonly settled = output<void>();
 
   private readonly cv = inject(CMValidators);
   private readonly service = inject(RuleIndicatorProcessingService);
@@ -143,6 +156,12 @@ export class JobQueueTabComponent implements OnInit {
   readonly currentArrays = computed<TermRowArray[]>(() => {
     this.revision();
     return this.grids().map((_, index) => this.gridArray(this.selectedOption(), index));
+  });
+  /** Drives the shell's tab warning icon (`hasTabWarning()`): true while any grid row of any option — not
+   * just the one on screen — is currently showing its own inline error. */
+  readonly hasValidationError = computed(() => {
+    this.revision();
+    return [...this.arrays.values()].some(arrayHasVisibleError);
   });
   /** BR-8/BR-9 hint — hidden while the site parameter is unread or unreadable (no guessed number). */
   readonly defaultScheduleHint = computed(() => {
@@ -224,7 +243,7 @@ export class JobQueueTabComponent implements OnInit {
     this.load$.next();
   }
 
-  selectOption(option: QueueOption, skipGate = false): boolean {
+  selectOption(option: QueueOption, skipGate = false, logAccess = true): boolean {
     if (option === this.selectedOption()) {
       return true;
     }
@@ -235,6 +254,9 @@ export class JobQueueTabComponent implements OnInit {
         return this.confirmLeaveSection(() => {
           this.selectedOption.set(option);
           this.emitState();
+          if (logAccess) {
+            this.optionSelected.emit(groupOfOption(option));
+          }
         });
       }
       if (this.editedOptions().includes(current)) {
@@ -247,11 +269,16 @@ export class JobQueueTabComponent implements OnInit {
     }
     this.selectedOption.set(option);
     this.emitState();
+    if (logAccess) {
+      this.optionSelected.emit(groupOfOption(option));
+    }
     return true;
   }
 
+  /** Sibling/programmatic reposition: no Access row of its own (the shell's tab-select log already
+   * covers a fresh landing). */
   focusOption(option: QueueOption): void {
-    this.selectOption(option, true);
+    this.selectOption(option, true, false);
   }
 
   /**
@@ -271,7 +298,7 @@ export class JobQueueTabComponent implements OnInit {
    */
   confirmLeaveSection(onLeave: () => void): boolean {
     const group = groupOfOption(this.selectedOption());
-    const edited = this.editedOptions().filter((option) => groupOfOption(option) === group);
+    const edited = this.editedOptions().filter((option) => groupOfOption(option) === group && this.optionHasDrafts(option));
     if (!edited.length) {
       onLeave();
       return true;
@@ -302,12 +329,14 @@ export class JobQueueTabComponent implements OnInit {
           this.emitState();
         } else if (choice === 'modify') {
           this.busy.set(true);
-          this.submitEditedOptions$(edited, onLeave)
+          this.submitEditedOptions$(group, edited, onLeave)
             .pipe(finalize(() => this.busy.set(false)), takeUntilDestroyed(this.destroyRef))
             .subscribe({
               next: () => this.refresh(),
-              error: (err: unknown) =>
-                this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error'),
+              error: (err: unknown) => {
+                this.modifyFailed.emit(group);
+                this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error');
+              },
             });
         }
       });
@@ -339,6 +368,9 @@ export class JobQueueTabComponent implements OnInit {
       },
       destroyRef: this.destroyRef,
       queue: this.queue(),
+      // User feedback: Indicator-based Rules always runs NOW, never queued — `queueToDraft()` already has
+      // no slot for it, so the lookup here shouldn't offer rules to add either.
+      emptyLookup: option === 'IndicatorBased',
     });
   }
 
@@ -389,19 +421,89 @@ export class JobQueueTabComponent implements OnInit {
       { text: 'Modify', value: 'modify', role: 'confirm', type: MessageButtonType.primary },
     ])
       .pipe(
-        switchMap((choice) => (choice !== 'modify' ? EMPTY : this.submitEditedOptions$(ordered))),
-        finalize(() => this.busy.set(false)),
+        switchMap((choice) => (choice !== 'modify' ? EMPTY : this.submitEditedOptions$(group, ordered))),
+        finalize(() => {
+          this.busy.set(false);
+          this.settled.emit();
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: () => this.refresh(),
-        error: (err: unknown) =>
-          this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error'),
+        error: (err: unknown) => {
+          this.modifyFailed.emit(group);
+          this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error');
+        },
+      });
+  }
+
+  /**
+   * The shell's Unsaved-Changes modal **Save Changes** (`submitAllTabsDirect()`) — same validate →
+   * `POST process` (MODIFY) as `onModify()`, but skips the "Confirm Modify?" dialog: the shell's own
+   * modal already asked once (user feedback). `settled` fires on every exit, including the early-return
+   * ones, so the shell's sequencer can never stall waiting on a tab with nothing to submit. Discard
+   * Changes does **not** call this — see `discardDrafts()`.
+   */
+  submitDirect(): void {
+    if (this.isReadOnly() || this.busy() || !this.hasEdits()) {
+      this.settled.emit();
+      return;
+    }
+    const ordered = [this.selectedOption(), ...this.editedOptions().filter((o) => o !== this.selectedOption())].filter((o) =>
+      this.editedOptions().includes(o)
+    );
+    for (const option of ordered) {
+      const result = this.validateOption(option);
+      if (!result.ok) {
+        if (option !== this.selectedOption()) {
+          this.selectOption(option, true);
+        }
+        this.surfaceFailure(option, result);
+        this.settled.emit();
+        return;
+      }
+    }
+    const group = groupOfOption(this.selectedOption());
+    this.busy.set(true);
+    this.submitEditedOptions$(group, ordered, () => {}, true)
+      .pipe(
+        finalize(() => {
+          this.busy.set(false);
+          this.settled.emit();
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => this.refresh(),
+        error: (err: unknown) => {
+          this.modifyFailed.emit(group);
+          this.toastService.genericToast(TOAST_UNABLE_TO_MODIFY, processingErrorText(err, 'The job queue could not be modified.'), 'error');
+        },
       });
   }
 
   onCancel(): void {
     this.cancelled.emit();
+  }
+
+  /** The silent counterpart to `confirmLeaveSection()`: touches every row of every *user-edited and still
+   * non-empty* option (no dialog, no focus-stealing), so any real validation error becomes visible — and
+   * `hasValidationError()` true — without assuming this is the only dirty tab the shell is dealing with.
+   * Used when the shell's Cancel gate found more than one tab affected (`closeShell()`).
+   *
+   * Deliberately **not** every `QUEUE_OPTION` (unlike Process's analogous sweep, safe there because Process
+   * never pre-populates an option the user hasn't touched): `overlayQueue()` fills every option's grids
+   * from the live server queue, so an option the user never edited can already hold real, valid rows. A
+   * row's `revalidateRow()`/`updateFormValidity()` call bubbles up and fires the option's own array
+   * `valueChanges` subscription — `onUserEdit(option)` — so touching that option here would spuriously add
+   * it to `editedOptions()` and make it read as dirty forever after, even though the user never changed it
+   * (repro: Worklists edited and then fully cleared still read as dirty, because an earlier multi-tab
+   * Cancel had already swept every option once). Scoping to `editedOptions().filter(optionHasDrafts)` is
+   * exactly `confirmLeaveSection()`'s own gate — this never touches anything that gate wouldn't. */
+  revealErrors(): void {
+    for (const option of this.editedOptions().filter((candidate) => this.optionHasDrafts(candidate))) {
+      touchAllRows(QUEUE_GRIDS[option].map((_, index) => this.gridArray(option, index)));
+    }
   }
 
   /** Rebuilds every non-edited option from the queue, in server order; edited options keep their drafts. */
@@ -456,6 +558,16 @@ export class JobQueueTabComponent implements OnInit {
     });
   }
 
+  /** `editedOptions()` is sticky — once a user edit lands on an option it stays listed until Discard or a
+   * successful Modify, even after `onRemove()` has cleared every row back to zero (CF: screenshot repro —
+   * "Worklists" with an empty grid still raised the "Unsaved Changes" dialog). This is the current-row-
+   * count check that keeps `confirmLeaveSection()` (and the shell's `dirtyTabIds()`, which reads
+   * `draftsByOption` built from this same source) from treating an emptied option as still holding
+   * something to lose. */
+  private optionHasDrafts(option: QueueOption): boolean {
+    return QUEUE_GRIDS[option].some((_, index) => (this.gridArray(option, index)?.length ?? 0) > 0);
+  }
+
   /** D-63 helper: touches every row of every given option's grids, so every blank mandatory (or
    * otherwise invalid) cell across the whole set shows its own inline error at once. */
   private touchOptions(options: QueueOption[]): void {
@@ -479,13 +591,31 @@ export class JobQueueTabComponent implements OnInit {
   }
 
   /**
+   * The shell's Unsaved-Changes modal **Discard Changes** (`discardAllTabsDirect()`) — reverts every
+   * currently edited option back to the last-fetched queue, with **no** API call (user feedback: Discard
+   * must not call any API, reversing an earlier instruction that it should). Snapshots `editedOptions()`
+   * first since `discardOptions()` mutates that same list while iterating.
+   */
+  discardDrafts(): void {
+    this.discardOptions([...this.editedOptions()]);
+  }
+
+  /**
    * The shared `POST process` (Modify) tail for `onModify()` and `confirmLeaveSection()`'s own Modify
    * branch above: re-fetch-and-merge (`toModifyPayload` — every option in `edited` is already validated
    * by the caller), toast, drop `edited` from `editedOptions`, run `afterDrop` (default: nothing further),
    * then emit state and the success output. Ordering matters — `afterDrop` must run before `emitState()`
    * so a landing-option change (D-63's Modify) is reflected in the state that goes out.
+   * `suppressResultDialog` (default `false`) skips the server-message info popup — set by
+   * `submitDirect()`, since the shell is about to close the pill right after (user feedback: a result
+   * popup shouldn't block/survive a close already in progress); the success toast still shows.
    */
-  private submitEditedOptions$(edited: QueueOption[], afterDrop: () => void = () => {}) {
+  private submitEditedOptions$(
+    group: RipGroup,
+    edited: QueueOption[],
+    afterDrop: () => void = () => {},
+    suppressResultDialog: boolean = false
+  ) {
     const state = this.buildState();
     state.editedOptions = edited;
     return this.service.loadQueue().pipe(
@@ -495,8 +625,8 @@ export class JobQueueTabComponent implements OnInit {
         this.editedOptions.update((list) => list.filter((option) => !edited.includes(option)));
         afterDrop();
         this.emitState();
-        this.modifySucceeded.emit();
-        if (message?.trim()) {
+        this.modifySucceeded.emit(group);
+        if (!suppressResultDialog && message?.trim()) {
           showRipMessage(this.modalService, QUEUE_OPTION_LABELS[this.selectedOption()], message, MessageIcon.info).subscribe();
         }
       })
