@@ -1,0 +1,84 @@
+// Shared styles for all MFA dialog/page components.
+// Each component @use's this partial — Angular's ViewEncapsulation scopes the rules per component.
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.mfa-logo {
+  display: block;
+  margin: 0 auto;
+  width: 200px;
+  height: 82px;
+}
+
+.mfa-title {
+  @include typography-content('headingmd', --alloy-alias-color-text-default);
+  margin-bottom: 0;
+}
+
+// Default: no bottom margin. Components that need spacing override this rule below the @use.
+.mfa-description {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  margin-bottom: 0;
+  line-height: 20px;
+}
+
+// Standard 356px dialog (modals). sign-in-cancelled overrides width/padding locally.
+.mfa-dialog {
+  width: 100%;
+  padding: 24px 24px 0 24px;
+  overflow: hidden;
+  resize: none;
+
+  &--transitioning {
+    position: relative;
+  }
+}
+
+// Full-bleed white overlay shown during modal-to-modal transitions.
+.mfa-transitioning-overlay {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.mfa-link {
+  color: var(--alloy-comp-color-action-link-text-default) !important;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &--disabled {
+    color: var(--alloy-alias-color-text-disabled) !important;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+// Logo floats above the white card on the page background.
+.mfa-logo-above {
+  text-align: center;
+  padding-bottom: 1rem;
+}
+
+// White card that replaces .modal-content styling (modal shell is transparent).
+.mfa-dialog--card {
+  background: #fff;
+  border-radius: 0.625rem;
+  box-shadow: 0 0.375rem 1.875rem rgba(85, 89, 90, 0.3);
+}
+
+// Standard separator for dialog modals (negative margin bleeds to card edges).
+// Registration page components override margin to 0 locally.
+.mfa-separator {
+  border: 0;
+  border-top: 1px solid var(--Alias-Border-midtone, #D9D9D9);
+  margin: 0;
+  opacity: 1;
+}

@@ -1411,4 +1411,35 @@ export class AuthService {
             }
         );
     }
+
+    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
+    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
+    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
+    public completeMfaLogin(challengeToken?: string, mfaRequestId?: string, observe: any = 'body', reportProgress: boolean = false): Observable<any> {
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys['Authorization']) {
+            headers = headers.set('Authorization', this.configuration.apiKeys['Authorization']);
+        }
+
+        const httpHeaderAccepts: string[] = ['text/plain', 'application/json', 'text/json'];
+        const httpHeaderAcceptSelected = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected !== undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        headers = headers.set('Content-Type', 'application/json');
+
+        const body = { challengeToken, mfaRequestId };
+
+        return this.httpClient.request<AuthResult>('post', `${this.basePath}/api/Auth/CompleteMfaLogin`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 }

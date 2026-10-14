@@ -1,0 +1,83 @@
+<form [formGroup]="codeForm">
+  <div class="mfa-logo-above">
+    <img src="assets/SymplrLogo.svg" alt="symplr" class="mfa-logo" />
+  </div>
+  <div class="mfa-dialog mfa-dialog--card" [class.mfa-dialog--transitioning]="isTransitioning">
+    @if (isTransitioning) {
+      <div class="mfa-transitioning-overlay">
+        <sympl-spinner aria-label="Loading"></sympl-spinner>
+      </div>
+    }
+    <div>
+      <div class="mfa-title">Enter verification code</div>
+    </div>
+    <div class="pt-2">
+      <p class="mfa-description">
+        We've sent your verification code to <strong>{{ maskedDestination }}</strong>. Please enter it below to
+        continue.
+      </p>
+    </div>
+    <div class="mfa-countdown">{{ formattedTimeRemaining }}</div>
+    <div class="pt-2">
+      <sympl-text-field
+        label="Enter verification code"
+        formControlName="code"
+        ngDefaultControl
+        inputmode="numeric"
+        maxlength="6"
+        autofocus
+        maxchar="6"
+        [errorMessage]="invalidCode ? 'Please check the code and try again.' : ''"
+      ></sympl-text-field>
+    </div>
+    <div class="pt-2">
+      @if (canResend()) {
+        <span class="mfa-description">Didn't get the code?
+        @if (isResendOnCooldown) {
+          <span class="mfa-link mfa-link--disabled">Resend code ({{ resendCooldownSeconds }}s)</span>
+        } @else {
+          <a class="mfa-link" (click)="onResendCode()">Resend code</a>
+        }</span>
+      } @else {
+        <span class="mfa-description">Maximum resend attempts reached. Please contact your admin.</span>
+      }
+    </div>
+    <div class="pt-3 d-flex align-items-center">
+      <sympl-check-box
+        label="Don't ask for a code again on this device for 7 days."
+        formControlName="rememberDevice"
+        ngDefaultControl
+      ></sympl-check-box>
+      <si-info-square size="sm" 
+        ><sympl-tooltip
+          text="We'll remember this device so you won't need to enter a code for 7 days. If you sign in from a different device or browser, you may still be asked to enter a code."
+        ></sympl-tooltip
+      ></si-info-square>
+    </div>
+    <hr class="mfa-separator mt-3">
+    <div class="pt-2 pb-3 d-flex justify-content-end gap-3">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        size="sm"
+        (click)="close()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        type="button"
+        text="Submit code"
+        size="sm"
+        [disabled]="codeForm.invalid"
+        (click)="submitCode()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</form>
+
+<sympl-dialog
+  #cancelDialog
+  header="Cancel sign in"
+  accept-label="Yes, cancel sign in"
+  reject-label="No, don't cancel"
+  (accept)="onCancelConfirmed()"
+  (reject)="onCancelDeclined()"
+></sympl-dialog>

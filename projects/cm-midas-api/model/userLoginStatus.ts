@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export type UserLoginStatus = 'OK' | 'Failed' | 'LockedOut' | 'ExpiredOKToLogin' | 'ExpiredMustChangePassword' | 'NoMatch';
+export type UserLoginStatus = 'OK' | 'Failed' | 'LockedOut' | 'ExpiredOKToLogin' | 'ExpiredMustChangePassword' | 'NoMatch' | 'ProceedToMFAForNonSSO' | 'ProceedToMFARegistrationForNonSSO';
 
 export const UserLoginStatus = {
     OK: 'OK' as UserLoginStatus,
@@ -18,5 +18,7 @@ export const UserLoginStatus = {
     LockedOut: 'LockedOut' as UserLoginStatus,
     ExpiredOKToLogin: 'ExpiredOKToLogin' as UserLoginStatus,
     ExpiredMustChangePassword: 'ExpiredMustChangePassword' as UserLoginStatus,
-    NoMatch: 'NoMatch' as UserLoginStatus
+    NoMatch: 'NoMatch' as UserLoginStatus,
+    ProceedToMFAForNonSSO: 'ProceedToMFAForNonSSO' as UserLoginStatus,
+    ProceedToMFARegistrationForNonSSO: 'ProceedToMFARegistrationForNonSSO' as UserLoginStatus
 };

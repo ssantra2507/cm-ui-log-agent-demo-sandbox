@@ -25,10 +25,11 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
 import { iif, Observable, of, Subscription, throwError } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
+import { catchError, filter, finalize, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { MfaFlowService } from 'src/cm-services/core/mfa-flow.service';
 import { ChangepasswordComponent } from '../changepassword/changepassword.component';
 import { LinkMidasToADComponent } from '../link-midas-to-ad/link-midas-to-ad.component';
 import { SubmitusernameComponent } from '../submitusername/submitusername.component';
@@ -115,6 +116,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
   guestUser: boolean = false;
   token: string;
   notSSOLogin: boolean = false;
+  /** True while an MFA modal is open � hides the login page and footer */
+  mfaModalOpen = false;
   userID: string;
 
   /** Construct current instance
@@ -139,7 +142,8 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
     public commonPropertiesService: CommonPropertiesService,
     public sanitizer: DomSanitizer,
     public authservice: AuthService,
-    public sessionStorage: SessionStorageService = new SessionStorageService()
+    public sessionStorage: SessionStorageService = new SessionStorageService(),
+    private mfaFlowService: MfaFlowService
   ) {
     super();
     this.extras = this.router.getCurrentNavigation()?.extras;
@@ -460,6 +464,76 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
       }
       case 'NoMatch': {
         this.openLinkMidasAccount();
+        break;
+      }
+      case 'ProceedToMFARegistrationForNonSSO': {
+        this.loginError = false;
+        this.mfaModalOpen = true;
+        this.subSink.sink = this.mfaFlowService.runRegistration(loginResult, this.loginForm.value?.username ?? '')
+          .pipe(finalize(() => { this.mfaModalOpen = false; }))
+          .subscribe((authResult) => {
+            if (!authResult) { return; }
+            if (authResult.LoginStatusMFA === UserLoginStatus.OK) {
+              this.loadAuthenticatedUser(authResult.User as MidasUser);
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              const howOften = authResult.User.GraceLoginsRemaining === 1
+                ? 'one more time'
+                : authResult.User.GraceLoginsRemaining + ' more times';
+              this.openMessage(
+                'Password About to Expire.',
+                'You can log in ' + howOften + ' before your<br/>password expires.',
+                MessageIcon.warning,
+                [
+                  { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+                  { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ]
+              );
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.loginStatus = 'Failed';
+              this.loginError = false;
+              this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ]);
+            }
+          });
+        break;
+      }
+      case 'ProceedToMFAForNonSSO': {
+        this.loginError = false;
+        this.mfaModalOpen = true;
+        this.subSink.sink = this.mfaFlowService.run(loginResult)
+          .pipe(finalize(() => { this.mfaModalOpen = false; }))
+          .subscribe((authResult) => {
+            if (!authResult) { return; }
+            if (authResult.LoginStatusMFA === UserLoginStatus.OK) {
+              this.loadAuthenticatedUser(authResult.User as MidasUser);
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredOKToLogin) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              const howOften = authResult.User.GraceLoginsRemaining === 1
+                ? 'one more time'
+                : authResult.User.GraceLoginsRemaining + ' more times';
+              this.openMessage(
+                'Password About to Expire.',
+                'You can log in ' + howOften + ' before your<br/>password expires.',
+                MessageIcon.warning,
+                [
+                  { text: 'Continue to Site', value: 'Continue', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+                  { text: 'Change Password', value: 'chpwok', buttonType: MessageButtonType.primary, action: MessageAction.save },
+                ]
+              );
+            } else if (authResult.LoginStatusMFA === UserLoginStatus.ExpiredMustChangePassword) {
+              this.authenticationService.setUser(authResult.User as MidasUser);
+              this.loginStatus = 'Failed';
+              this.loginError = false;
+              this.openMessage('Expired Password', 'Your password has expired and must be changed.', MessageIcon.warning, [
+                { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+                { text: 'Change Password', value: 'chpw', buttonType: MessageButtonType.primary, action: MessageAction.save },
+              ]);
+            }
+          });
         break;
       }
       default: {

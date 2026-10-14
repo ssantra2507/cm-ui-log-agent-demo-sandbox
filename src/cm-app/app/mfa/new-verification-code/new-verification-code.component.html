@@ -1,0 +1,84 @@
+<form [formGroup]="codeForm">
+  <div class="mfa-logo-above">
+    <img src="assets/SymplrLogo.svg" alt="symplr" class="mfa-logo" />
+  </div>
+  <div class="mfa-dialog mfa-dialog--card" [class.mfa-dialog--transitioning]="isTransitioning">
+    @if (isTransitioning) {
+      <div class="mfa-transitioning-overlay">
+        <sympl-spinner aria-label="Loading"></sympl-spinner>
+      </div>
+    }
+    <div>
+      <div class="mfa-title">We've sent a new code</div>
+    </div>
+    <div class="pt-2">
+      <p class="mfa-description">
+        We've sent a new verification code to <strong>{{ maskedDestination }}</strong>.
+      </p><br>
+      <p class="mfa-description">It may take a minute or two to arrive. If you don't see it, check your spam or junk folder.</p>
+    </div>
+    <div class="mfa-countdown">{{ formattedTimeRemaining }}</div>
+    <div class="pt-2">
+      <sympl-text-field
+        label="Enter verification code"
+        formControlName="code"
+        ngDefaultControl
+        inputmode="numeric"
+        maxlength="6"
+        autofocus
+        maxchar="6"
+        [errorMessage]="invalidCode ? 'Please check the code and try again.' : ''"
+      ></sympl-text-field>
+    </div>
+    <div class="pt-2">
+      @if (canResend()) {
+        <span class="mfa-description">Still not receiving the verification code?
+        @if (isResendOnCooldown) {
+          <span class="mfa-link mfa-link--disabled">Resend Code ({{ resendCooldownSeconds }}s)</span>
+        } @else {
+          <a class="mfa-link" (click)="onResendCode()">Resend Code</a>
+        }
+        or contact your admin.</span>
+      } @else {
+        <span class="mfa-description">Maximum resend attempts reached. Please contact your admin.</span>
+      }
+    </div>
+    <div class="pt-2 d-flex align-items-center">
+      <sympl-check-box
+        label="Don't ask for a code again on this device for 7 days."
+        formControlName="rememberDevice"
+        ngDefaultControl
+      ></sympl-check-box>
+      <sympl-icon name="si-info-square" size="sm" class="ms-1"
+        ><sympl-tooltip
+          text="You won't be asked for a verification code on this device for 7 days."
+        ></sympl-tooltip
+      ></sympl-icon>
+    </div>
+    <hr class="mfa-separator mt-3" />
+    <div class="pt-2 pb-3 d-flex justify-content-end gap-3">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        size="sm"
+        (click)="close()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        type="button"
+        text="Submit code"
+        size="sm"
+        [disabled]="codeForm.invalid"
+        (click)="submitCode()"
+      ></sympl-primary-button>
+    </div>
+  </div>
+</form>
+
+<sympl-dialog
+  #cancelDialog
+  header="Cancel sign in"
+  accept-label="Yes, cancel sign in"
+  reject-label="No, don't cancel"
+  (accept)="onCancelConfirmed()"
+  (reject)="onCancelDeclined()"
+></sympl-dialog>

@@ -1,0 +1,57 @@
+<div class="mfa-logo-above">
+  <img src="assets/SymplrLogo.svg" alt="symplr" class="mfa-logo" />
+</div>
+<div class="mfa-dialog mfa-dialog--card">
+  <div>
+    <div class="mfa-title">Complete multifactor authentication registration</div>
+  </div>
+  <div class="pt-2">
+    <p class="mfa-description">
+      Complete the form below and select <strong>Save</strong>. Then, select
+      <strong>Send code</strong> to receive your verification code.
+    </p>
+  </div>
+  <form [formGroup]="emailForm">
+    <div class="pt-4 mfa-factor-row">
+      <div class="mfa-factor-method">
+        <sympl-icon name="si-mail" size="md"></sympl-icon>
+        <sympl-text-field
+          label="Email"
+          formControlName="email"
+          ngDefaultControl
+          required
+          [errorMessage]="emailError"
+          (symplBlur)="onEmailBlur()"
+        ></sympl-text-field>
+      </div>
+      <div class="mfa-factor-default">
+        <sympl-tag text="Default" severity="primary" size="md" variant="default"></sympl-tag>
+      </div>
+    </div>
+    <hr class="mfa-separator mt-3">
+    <div class="pt-2 pb-3 d-flex justify-content-end gap-3">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        size="sm"
+        (click)="onCancel()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        type="button"
+        text="Save"
+        size="sm"
+        [disabled]="emailForm.invalid || isSaving()"
+        (click)="onSave()"
+      ></sympl-primary-button>
+    </div>
+  </form>
+</div>
+
+<sympl-dialog
+  #cancelDialog
+  header="Cancel sign in"
+  accept-label="Yes, cancel sign in"
+  reject-label="No, don't cancel"
+  (accept)="onCancelConfirmed()"
+  (reject)="onCancelDeclined()"
+></sympl-dialog>

@@ -10,15 +10,16 @@ import { CoreService } from './api/core.service';
 import { DashboardService } from './api/dashboard.service';
 import { DocumentListService } from './api/documentList.service';
 import { DocumentViewerService } from './api/documentViewer.service';
+import { ELAService } from './api/eLA.service';
 import { EmployeeService } from './api/employee.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
 import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
-import { InfectionControlService } from './api/infectionControl.service';
 import { IndicatorProfileService } from './api/indicatorProfile.service';
 import { InfectionService } from './api/infection.service';
+import { InfectionControlService } from './api/infectionControl.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
@@ -46,15 +47,16 @@ import { WorklistService } from './api/worklist.service';
     DashboardService,
     DocumentListService,
     DocumentViewerService,
+    ELAService,
     EmployeeService,
     EncounterService,
     FocusService,
     HCMService,
     HelpService,
     HomeService,
-    InfectionControlService,
     IndicatorProfileService,
     InfectionService,
+    InfectionControlService,
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,
