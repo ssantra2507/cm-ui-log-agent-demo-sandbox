@@ -85,7 +85,7 @@
           type="text"
           formControlName="Criteria"
           [placeholder]="'Field name'"
-          [maxlength]="fieldNameInputMaxLength(cell.data)"
+          [maxlength]="cell.data?.get('Criteria')?.value | fieldNameMaxLength: 80"
           minlength="1"
           required="true"
           [showMaxLengthError]="false"

@@ -19,6 +19,7 @@ import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.c
 import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt-width/default-prompt-width.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
+import { FieldNameMaxLengthPipe } from 'src/cm-core/pipes/field-name-max-length.pipe';
 
 import {
   DxButtonModule,
@@ -143,6 +144,8 @@ import { RowActionMenuComponent } from './form-definition/row-action-menu/row-ac
     // The rule builder and its five `cm-fd-logic-*` primitives are standalone, so they are imported
     // rather than declared. Only the top of that tree needs listing here — it imports its own children.
     RuleBuilderComponent,
+    // Fields tab (v2) Field Name `maxlength` — a pure pipe so the grid cell doesn't recompute it every pass.
+    FieldNameMaxLengthPipe,
     // Fields tab (v2) grid, its cell editors and its toolbar. DevExtreme is already a repo
     // dependency (charts, scheduler, tree-list); this is its first *data grid*, so treat
     // fields-tab-v2 as the reference implementation for any grid that follows.

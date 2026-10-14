@@ -10,6 +10,7 @@ import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldNameMaxLengthPipe } from 'src/cm-core/pipes/field-name-max-length.pipe';
 import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
 import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES, warningMessages } from 'src/cm-core/classes/constant';
 import { validationMessage } from 'src/cm-model/form-definition';
@@ -125,7 +126,7 @@ describe('FieldsTabV2Component', () => {
 
     await TestBed.configureTestingModule({
       declarations: [FieldsTabV2Component],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, FieldNameMaxLengthPipe],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: BsModalService, useValue: modalService },
@@ -953,13 +954,6 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'deact - Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
       component.refreshDuplicateNames();
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
-    });
-
-    // The input's `maxlength` must leave room for the prefix, or a deactivated 80-char name can't be edited.
-    it('gives the Field Name input room for a deact - prefix already on the name', () => {
-      expect(component.fieldNameInputMaxLength(realRow({ Criteria: 'Alpha' }))).toBe(80);
-      expect(component.fieldNameInputMaxLength(realRow({ Criteria: 'deact - Alpha' }))).toBe(88);
-      expect(component.fieldNameInputMaxLength(realRow({ Criteria: '' }))).toBe(80);
     });
 
     // The cell's max-length branch shows `validationError`, the shared "Exceeds max length." message —

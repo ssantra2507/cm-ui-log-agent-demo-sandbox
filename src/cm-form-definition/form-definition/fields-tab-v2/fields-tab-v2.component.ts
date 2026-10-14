@@ -3236,16 +3236,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-  private static readonly deactivatedPrefix = 'deact - ';
-
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
   private static readonly copySuffix = ' Copy';
   private static readonly nameMaxLength = 80;
-
-  /** The Field Name input's `maxlength`: 80, plus room for a `deact - ` the server put on a deactivated name. */
-  public fieldNameInputMaxLength(row: AbstractControl): number {
-    return CMValidators.fieldNameInputMaxLength(row?.get('Criteria')?.value, FieldsTabV2Component.nameMaxLength);
-  }
 
   private copyNameFor(value: unknown): string {
     const name = String(value ?? '').trim();
@@ -3257,8 +3250,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const name = String(value ?? '')
       .trim()
       .toLowerCase();
-    return name.startsWith(FieldsTabV2Component.deactivatedPrefix)
-      ? name.substring(FieldsTabV2Component.deactivatedPrefix.length).trim()
+    return name.startsWith(CMValidators.deactivatedFieldNamePrefix)
+      ? name.substring(CMValidators.deactivatedFieldNamePrefix.length).trim()
       : name;
   }
 
