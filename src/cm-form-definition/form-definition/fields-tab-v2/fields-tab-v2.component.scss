@@ -1071,3 +1071,36 @@ $grid-editor-height: 2.125rem;
     overscroll-behavior: contain;
   }
 }
+
+/**
+ * The floating drag preview (`rowDragging.dragTemplate`), rendered by DevExtreme in a detached drag
+ * container outside the grid. This component is `ViewEncapsulation.None`, so a plain top-level selector
+ * already reaches it — `::ng-deep` would be left unprocessed and invalidate the rule.
+ * Mirrors `.rules-tab__drag-preview`.
+ */
+.fields-tab-v2__drag-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 300px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--alloy-alias-color-text-strong);
+  background: var(--alloy-comp-color-table-background-light);
+  border: 0.063rem solid var(--alloy-comp-color-table-border-strong);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  i {
+    color: var(--alloy-alias-color-text-subtle);
+    flex: 0 0 auto;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -66,7 +66,6 @@ describe('RulesTabComponent', () => {
 
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'populateRules',
-      'buildSystemFieldIdSet',
       'buildResponseTypeMap',
       'getRowChangeBlockMessage',
       'isRuleReadOnly',
@@ -97,14 +96,12 @@ describe('RulesTabComponent', () => {
     (svc as any).isEditing = computed(() => _builderMode() === 'edit');
     (svc as any).tabValid = _tabValid.asReadonly();
     (svc as any).criteria = _criteria.asReadonly();
-    (svc as any).systemFieldIds = computed(() => new Set<number>());
     (svc as any).rulesAppended$ = rulesAppended.asObservable();
     svc.setSelectedIndex.and.callFake((i: number) => _selectedIndex.set(i));
     svc.setBuilderMode.and.callFake((m: RuleBuilderMode) => _builderMode.set(m));
     svc.setTabValid.and.callFake((v: boolean) => _tabValid.set(v));
     svc.setCriteria.and.callFake((c: any[]) => _criteria.set(c));
 
-    svc.buildSystemFieldIdSet.and.returnValue(new Set<number>());
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue(null);
     svc.isRuleReadOnly.and.returnValue(false);
@@ -236,10 +233,10 @@ describe('RulesTabComponent', () => {
       expect(component.parentDisabled).toBeTrue();
     });
 
-    it('should return true when systemFocus is true', () => {
+    it('should return false when only systemFocus is true (system rules lock per row; Add rule stays enabled)', () => {
       component.isInquiry = false;
       component.systemFocus = true;
-      expect(component.parentDisabled).toBeTrue();
+      expect(component.parentDisabled).toBeFalse();
     });
 
     it('should return false when both are false', () => {
@@ -268,6 +265,15 @@ describe('RulesTabComponent', () => {
       svc.isRuleReadOnly.and.returnValue(false);
       expect(component.selectedReadOnly).toBeFalse();
     });
+
+    it('should keep the builder editable whenever the row is, including on a System Focus', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.selectedIndex = 0;
+      component.systemFocus = true;
+      svc.isRuleReadOnly.and.returnValue(false);
+      expect(component.isRowReadOnly(0)).toBeFalse();
+      expect(component.selectedReadOnly).toBeFalse();
+    });
   });
 
   describe('selectedReadOnlyReason getter', () => {
@@ -281,8 +287,7 @@ describe('RulesTabComponent', () => {
       component.selectedIndex = 0;
       svc.getReadOnlyReason.and.returnValue('System rule');
       expect(component.selectedReadOnlyReason).toBe('System rule');
-    });
-  });
+    });  });
 
   describe('addRuleMenuItems getter', () => {
     it('should call service with parentDisabled and whether selection exists', () => {
@@ -295,7 +300,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should pass true for parentDisabled when locked', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.selectedIndex = -1;
       component.addRuleMenuItems;
       expect(svc.getAddRuleMenuItems).toHaveBeenCalledWith(true, false);
@@ -395,7 +400,7 @@ describe('RulesTabComponent', () => {
   // =========================================================================
 
   describe('isRowReadOnly', () => {
-    it('should delegate to service with the row raw value, systemFieldIds, and parentDisabled', () => {
+    it('should delegate to service with the row raw value and parentDisabled', () => {
       const row = makeRuleGroup();
       component.theForm = makeForm([row]);
       component.systemFocus = false;
@@ -471,7 +476,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should set allowReordering false when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.ngOnInit();
       expect((component.rowDragging as any).allowReordering).toBeFalse();
     });
@@ -736,7 +741,7 @@ describe('RulesTabComponent', () => {
 
   describe('onAddRuleClick', () => {
     it('should do nothing when parentDisabled is true', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.addRuleMenuVisible = false;
       component.onAddRuleClick();
       expect(component.addRuleMenuVisible).toBeFalse();
@@ -770,7 +775,7 @@ describe('RulesTabComponent', () => {
     });
 
     it('should do nothing when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       component.onAddRuleMenu('AddTop');
       expect(svc.buildNewRuleGroup).not.toHaveBeenCalled();
     });
@@ -1099,7 +1104,7 @@ describe('RulesTabComponent', () => {
 
   describe('onDragStart', () => {
     it('should cancel when parentDisabled', () => {
-      component.systemFocus = true;
+      component.isInquiry = true;
       const event = { fromIndex: 0, cancel: false };
       component.onDragStart(event);
       expect(event.cancel).toBeTrue();

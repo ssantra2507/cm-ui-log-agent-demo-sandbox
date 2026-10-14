@@ -324,9 +324,11 @@
     </p>
     } @else {
     <p class="fields-tab-v2__empty-text">
-      @if (isRdeForm) {
-      No fields added yet.
-      } @else {
+      @if (isUserFieldsForm) {
+      No fields added yet. You can start a new fresh one.
+      } @else if (isRdeForm) {
+      No fields added yet. 
+      } @else{
       No fields added yet. You can copy fields from an existing focus study or start a new fresh one.
       }
     </p>
@@ -334,6 +336,8 @@
          "Add formatting" / "Add Database fields" buttons only, so it shows no empty-state actions. -->
     @if (!isInquiryMode() && !isRdeForm) {
     <div class="fields-tab-v2__empty-actions">
+      <!-- No Copy-from for User Fields (legacy hides it, `UserFormDefinition.vb:9117`; out of scope for 11.4). -->
+      @if (!isUserFieldsForm) {
       <sympl-secondary-button
         id="fieldsV2CopyFields"
         icon="si-copy"
@@ -343,6 +347,7 @@
         data-testid="fields-tab-v2-copy-fields"
         (click)="openCopyFieldsLookup()"
       ></sympl-secondary-button>
+      }
       <sympl-secondary-button
         id="fieldsV2AddFirstRow"
         icon="si-plus"

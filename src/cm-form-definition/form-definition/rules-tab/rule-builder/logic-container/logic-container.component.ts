@@ -5,22 +5,26 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  effect,
   EventEmitter,
   inject,
   Input,
   OnChanges,
   Output,
   SimpleChanges,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { merge, Observable, Subscription } from 'rxjs';
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
+import { EMPTY, merge, Observable, Subject, Subscription } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { Dictionary, DictTerm, FocusCriteriaDefnCriteria, RuleAction } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
+import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RuleOption, RulesTabService } from 'src/cm-services/core/rules-tab.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { LogicGroupComponent } from '../logic-group/logic-group.component';
@@ -78,22 +82,100 @@ export class LogicContainerComponent implements OnChanges {
   /** Live subscription to the selected rule's `EventType` / `Apply Always` changes; re-armed whenever the
    * `rule` input swaps to a different row, torn down on the previous rule before re-subscribing. */
   private ruleWatch?: Subscription;
+  private readonly formDefinitionService = inject(FormDefinitionService);
+
+  /** Emits the Set Value focus field whose dictionary must come from the server (`0` cancels). Piped
+   * through `switchMap` so a re-pick cancels the in-flight request, exactly like the condition side's
+   * `fieldPickSubject` (`logic-block.component.ts`). See {@link syncSetValueDictionary}. */
+  private readonly setValueDictFetch = new Subject<number>();
 
   constructor(
     public rulesTabService: RulesTabService,
     private cdRef: ChangeDetectorRef,
     private authService: AuthenticationService
-  ) {}
+  ) {
+    this.setValueDictFetch
+      .pipe(
+        switchMap((fieldId) => {
+          const workId = this.rulesTabService.condDictWorkId();
+          if (!fieldId || !workId) {
+            return EMPTY;
+          }
+          return this.formDefinitionService.getUserFormDefnConditionNew(fieldId, workId).pipe(
+            map((ruleCondition) => ({ fieldId, dictionary: ruleCondition?.Dictionary ?? null })),
+            // A failed fetch leaves the picker inert — never break the stream for the next pick.
+            catchError(() => EMPTY)
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(({ fieldId, dictionary }) => this.applyServerSetValueDictionary(fieldId, dictionary));
+
+    // The `FocusDefnConditions` WorkID is staged asynchronously and is the server call's key, so a rule
+    // hydrated before staging lands is re-checked once it does.
+    effect(() => {
+      this.rulesTabService.condDictWorkId();
+      untracked(() => this.syncSetValueDictionary());
+    });
+  }
 
   public ngOnChanges(changes: SimpleChanges): void {
     if (changes?.rule || changes?.criteria) {
       this.refreshActionOptions();
       this.refreshActionFieldOptions();
+      this.syncSetValueDictionary();
     }
     if (changes?.rule) {
       this.watchEventType();
+      this.actionGroup?.get('Value')?.addValidators(this.numericValueValidator);
     }
   }
+
+  /**
+   * Fetch the Set Value focus field's dictionary from the server when the client can't resolve one.
+   *
+   * The condition side always gets its dictionary corrected by `GetUserFormDefnConditionNew`
+   * (`logic-block.component.ts` `applyConditionNewResponse`); the action side only had the criteria row.
+   * For a field whose dictionary is held only in `MidicDictionary` (e.g. the FOCUS-SUBCRITERIA default),
+   * the row's `DictionaryNumber` is `'None'` and the live Fields-tab row carries no `DictionaryNo`, so the
+   * picker was pointed at `NotDefinedInEnum` with no `LookupID` and `dictionarylookup` failed with a server
+   * error. The server already resolves `MidicDictionary` → `DictNum` (`FocusController`
+   * `BuildUserFormDefnCondDict`), so the same endpoint the condition side uses is the authority here too.
+   *
+   * Only fires when the client-side resolve is unusable, so a field that already resolves keeps its
+   * existing behaviour and makes no extra request. Emits `0` otherwise, cancelling any stale fetch.
+   */
+  private syncSetValueDictionary(): void {
+    const fieldId = Number(this.setValueFieldTerm.OID) || 0;
+    const needsServer =
+      fieldId > 0 &&
+      this.isSetValueAction &&
+      this.rulesTabService.setValueUsesDictionaryLookup(this.setValueResponseType) &&
+      !this.setValueDictionary;
+    this.setValueDictFetch.next(needsServer ? fieldId : 0);
+  }
+
+  /** Stamps the server-resolved dictionary onto `RuleAction.Dictionary` — the slot the picker binding and
+   * the legacy client both read. Ignored when the user has since moved to another field, or when the server
+   * has no usable dictionary either. Written with `emitEvent: false` and without marking the rule dirty:
+   * this corrects metadata for the field already chosen, it is not a user edit, so merely opening a rule
+   * must not flag unsaved changes. */
+  private applyServerSetValueDictionary(fieldId: number, dictionary: Dictionary | null): void {
+    if (!dictionary || dictionary === Dictionary.None || fieldId !== (Number(this.setValueFieldTerm.OID) || 0)) {
+      return;
+    }
+    const control = this.actionGroup?.get('Dictionary');
+    if (!control || control.value === dictionary) {
+      return;
+    }
+    control.setValue(dictionary, { emitEvent: false });
+    this.cdRef.markForCheck();
+  }
+
+  /** NUMERIC Set Value can't end in `-` or `.` (onSetValueBeforeInput already limits input to a partial number).
+   * A stable reference, so repeated `addValidators` calls on the same control are de-duplicated. */
+  private readonly numericValueValidator: ValidatorFn = (c) =>
+    this.setValueResponseType === 'NUMERIC' && /[-.]$/.test(c.value) ? { invalidNumber: true } : null;
 
   /**
    * Keep the Action dropdown's domain in step with the rule's `EventType` (Apply Rule) and `Apply Always`.
@@ -185,6 +267,15 @@ export class LogicContainerComponent implements OnChanges {
     return this.rulesTabService.actionFieldResponseType(fieldId, this.criteria);
   }
 
+  /** NUMERIC Set Value: reject typed/pasted input that wouldn't leave a valid (partial) number. */
+  public onSetValueBeforeInput(event: InputEvent): void {
+    const { value, selectionStart, selectionEnd } = event.target as HTMLInputElement;
+    const next = value.slice(0, selectionStart) + (event.data ?? '') + value.slice(selectionEnd);
+    if (this.setValueResponseType === 'NUMERIC' && !/^-?\d*\.?\d*$/.test(next)) {
+      event.preventDefault();
+    }
+  }
+
   /** True when the Set Value focus field has a fixed value list (Checkbox, Yes/No family). */
   public get setValueHasFixedOptions(): boolean {
     return this.rulesTabService.responseTypeHasFixedValueList(this.setValueResponseType);
@@ -211,11 +302,34 @@ export class LogicContainerComponent implements OnChanges {
       : [];
     const merged = [...options];
     const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
-    const code = held?.Code ? String(held.Code) : '';
+    const code = this.heldCodedKey(options);
     if (code && !merged.some((o) => o.key === code)) {
-      merged.push({ key: code, text: held?.Name ?? code });
+      merged.push({ key: code, text: held?.Code ? held?.Name ?? code : code });
     }
     return merged;
+  }
+
+  /** The option key of the held coded (RADIO GROUP) Set Value.
+   *
+   * `FieldTerm.Code` is set by a pick made in this session, but it is a target-only helper: legacy stores
+   * only `Value` in Cache (`UserFormDefinition.vb:13051-13052`) and the GET returns the action with no
+   * `FieldTerm` at all — so after a save-and-reopen the code is gone and keying on it alone rendered the
+   * dropdown blank. Without a code the held value is resolved from what *does* round-trip: the display text
+   * (`FieldTerm.Name`, else `Value`) against the option text, then a legacy `FieldTerm.OID` against the
+   * option's `RadioButtonID`. A held text that matches no current option (renamed / removed / deactivated)
+   * is returned as-is so it is folded into the list and still shows. */
+  private heldCodedKey(options: RuleOption[]): string {
+    const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
+    if (held?.Code) {
+      return String(held.Code);
+    }
+    const norm = (s: unknown): string => (s ?? '').toString().trim().toUpperCase();
+    const text = ((held?.Name || (this.actionGroup?.get('Value')?.value as string)) ?? '').toString().trim();
+    if (text) {
+      return options.find((o) => norm(o.text) === norm(text) || norm(o.key) === norm(text))?.key ?? text;
+    }
+    const oid = Number(held?.OID) || 0;
+    return (oid && options.find((o) => !!o.id && Number(o.id) === oid)?.key) || '';
   }
 
   /** The local-lookup dictionary `cm-dictionarylocal` binds through for a coded (RADIO GROUP) Set Value —
@@ -237,12 +351,15 @@ export class LogicContainerComponent implements OnChanges {
    * matching synthetic OID (see {@link setValueCodedDict}) so `cm-dictionarylocal` doesn't treat it as blank. */
   public get setValueCodedTerm(): DictTerm {
     const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
-    const code = held?.Code ? String(held.Code) : '';
+    const options = this.setValueCodedOptions;
+    const code = this.heldCodedKey(options);
     if (!code) {
       return { OID: 0, Code: '', Name: '' };
     }
-    const i = this.setValueCodedOptions.findIndex((o) => o.key === code);
-    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: held?.Name ?? '' };
+    const i = options.findIndex((o) => o.key === code);
+    // A pick made this session carries its own Name; a reloaded value has only the option text to show.
+    const name = held?.Code ? held?.Name ?? '' : options[i]?.text ?? code;
+    return { OID: i >= 0 ? i + 1 : 0, Code: code, Name: name };
   }
 
   /** True when the Set Value focus field is Multi Select — its value is a live dictionary lookup on the
@@ -399,7 +516,18 @@ export class LogicContainerComponent implements OnChanges {
     if (cached && cached.fieldId === fieldId && cached.criteria === this.criteria && cached.persisted === persisted) {
       return cached.value;
     }
-    const value = this.rulesTabService.resolveFieldDictionary(fieldId, this.criteria, persisted as Dictionary);
+    // `'None'` is the "no dictionary" member, not a dictionary — let the criteria row (or the server, see
+    // `syncSetValueDictionary`) decide instead of letting it win as the persisted value.
+    const resolved = this.rulesTabService.resolveFieldDictionary(
+      fieldId,
+      this.criteria,
+      (persisted === Dictionary.None ? null : persisted) as Dictionary
+    );
+    // `NotDefinedInEnum` is only searchable through its `SessionID.<DictionaryNo>` LookupID; without a
+    // number the lookup can only fail server-side, so keep the picker inert until a real dictionary lands.
+    const value = resolved.dictionary === DictionaryEnum.NotDefinedInEnum && !resolved.dictionaryNo
+      ? { dictionary: '', dictionaryNo: 0 }
+      : resolved;
     this.dictBindingCache = { fieldId, criteria: this.criteria, persisted, value };
     return value;
   }
@@ -443,8 +571,10 @@ export class LogicContainerComponent implements OnChanges {
    * `[value]`-bind echo of the held code so merely opening a hydrated rule doesn't dirty it. */
   public onSetValueCodedChange(term: DictTerm): void {
     const code = term?.Code ? String(term.Code) : '';
-    const held = this.actionGroup?.get('FieldTerm')?.value as DictTerm;
-    if (code === (held?.Code ? String(held.Code) : '')) {
+    // Compare against the *resolved* held option, not the raw `FieldTerm.Code`: a reloaded value has no
+    // code (see `heldCodedKey`), so the control's bind echo of it would otherwise read as a new pick and
+    // dirty a rule the user merely opened.
+    if (code === this.setValueCodedTerm.Code) {
       return;
     }
     const name = term?.Name ?? '';
@@ -551,9 +681,17 @@ export class LogicContainerComponent implements OnChanges {
     // target field.
     this.actionGroup
       ?.get('Dictionary')
-      ?.setValue(oid ? this.rulesTabService.fieldDictionaryValue(oid, this.criteria) : null);
+      ?.setValue(oid ? this.fieldDictionaryOrNull(oid) : null);
     this.rule?.markAsDirty();
     this.treeChanged.emit();
+    this.syncSetValueDictionary();
+  }
+
+  /** The field's own dictionary from the criteria row, with the `'None'` member treated as absent so it is
+   * never persisted onto `RuleAction.Dictionary` as though it were a real dictionary. */
+  private fieldDictionaryOrNull(fieldId: number): Dictionary | null {
+    const dictionary = this.rulesTabService.fieldDictionaryValue(fieldId, this.criteria);
+    return dictionary === Dictionary.None ? null : dictionary;
   }
 
   /** Whether a Set Value action's value is mandatory **at all** for the selected focus field — the single

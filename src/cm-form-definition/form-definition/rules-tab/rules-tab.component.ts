@@ -112,7 +112,9 @@ export class RulesTabComponent
 {
   /** The definition's `Rules`, straight off the GET payload. */
   @Input() override theModel: UserFormDefnRule[];
-  /** True when the whole definition is system-owned — locks every rule (D-3(a)). */
+  /** True when the whole definition is system-owned. Deliberately **not** a whole-tab lock (D-3(a)):
+   * legacy `SysFocSetUp` (`UserFormDefinition.vb:8948-8960`) locks only the `SystemRule` rows and leaves
+   * the add row open, so custom rules can still be added (and edited) on a system definition. */
   @Input() systemFocus: boolean = false;
   @Input() displayDeactivatedItems: boolean;
   /** The parent's screen-mode value, mirroring how the Fields tab is bound. */
@@ -253,7 +255,7 @@ export class RulesTabComponent
     this.refreshCriteria();
     // The field domain is the *Fields* tab's live FormArray, not the GET payload's `Criteria`: a field
     // added or flagged `SystemField` earlier in the same session must be visible to the rule builder
-    // (and must lock the rules that reference it) before anything is saved.
+    // before anything is saved.
     const fieldsTab = this.theForm?.get('fieldsTab');
     if (fieldsTab) {
       this.subSink.sink = fieldsTab.valueChanges.subscribe(() => {
@@ -321,8 +323,7 @@ export class RulesTabComponent
     this.rulesTabService.setCriteria(
       live.length ? live : (this.fieldsCriteria ?? []).filter((c) => !!c)
     );
-    // The system-field cascade (D-3(b)) is derived from the criteria just set, so a `SystemField` flag
-    // toggled on the Fields tab this session can lock or unlock a rule row — re-apply the disable state.
+    // Re-apply the row disable states after the field domain changes.
     this.syncRowLockStates();
   }
 
@@ -372,17 +373,16 @@ export class RulesTabComponent
   }
 
   /**
-   * Reflect the D-3(b) read-only cascade onto each row's `formControlName`-bound `Rule Name` control by
-   * disabling the FormControl itself, not the element.
+   * Reflect the row read-only lock (inquiry / `SystemRule`) onto each row's `formControlName`-bound
+   * `Rule Name` control by disabling the FormControl itself, not the element.
    *
    * `cm-text` is a `ControlValueAccessor`, so Angular's reactive-forms directive drives its disabled
    * state from the FormControl via `setDisabledState()`. A `[disabled]` **input** on the element is
    * therefore overridden by the control's own enabled state — which left a locked system rule's name
    * editable despite the lock affordance. Disabling the control is the mechanism this tab already
    * assumes for read-only surfaces: `RulesTabService.toRulesPayload` uses `getRawValue()` precisely so a
-   * disabled locked rule still round-trips (D-3, CF-018), and it must be re-evaluated whenever the
-   * system-field cascade can change (a `SystemField` flag toggled on the Fields tab in the same session),
-   * hence the call from `refreshCriteria` as well as every structural change.
+   * disabled locked rule still round-trips (D-3, CF-018). It is re-applied from `refreshCriteria` as well
+   * as every structural change.
    *
    * `Active`, `Apply Always` and `Apply Rule` are `[value]`-bound (not `formControlName`), so their
    * `[disabled]`/`[Isdisabled]` inputs already lock correctly; `Active`'s control is still disabled here
@@ -422,21 +422,22 @@ export class RulesTabComponent
     return this.builderMode === 'edit';
   }
 
-  /** A whole-definition lock (system focus or inquiry) rather than a per-rule one. */
+  /** A whole-definition lock (inquiry) rather than a per-rule one. A system definition is not one: its
+   * system rules lock per row via `SystemRule` (see `systemFocus`), so `Add rule` stays enabled. */
   public get parentDisabled(): boolean {
-    return !!this.isInquiry || !!this.systemFocus;
+    return !!this.isInquiry;
   }
 
-  /** D-3(b) — per row. Recomputed on read rather than cached on the row, because the cascade depends on
-   * the *Fields* tab's `SystemField` flags, which the user can change in the same session. */
+  /** The rule lock (inquiry or `SystemRule`), shared by the grid row and the builder pane so the two are
+   * always editable together. A `SystemField` never locks a rule. */
   public isRowReadOnly(index: number): boolean {
     const rule = (this.rulesArray?.at(index) as FormGroup)?.getRawValue();
-    return this.rulesTabService.isRuleReadOnly(rule, this.rulesTabService.systemFieldIds(), this.parentDisabled);
+    return this.rulesTabService.isRuleReadOnly(rule, this.parentDisabled);
   }
 
   public rowReadOnlyReason(index: number): string {
     const rule = (this.rulesArray?.at(index) as FormGroup)?.getRawValue();
-    return this.rulesTabService.getReadOnlyReason(rule, this.rulesTabService.systemFieldIds(), this.parentDisabled);
+    return this.rulesTabService.getReadOnlyReason(rule, this.parentDisabled);
   }
 
   public get selectedReadOnly(): boolean {

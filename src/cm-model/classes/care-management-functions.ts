@@ -25,7 +25,6 @@ export class CMFunction {
     | 'openFocusStudy'
     | 'openRdeDefinition'
     | 'openFormDefinitionLookup'
-    | 'openUserFieldDefinitionLookup'
     | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'openDataVisionNavigator'
@@ -795,9 +794,15 @@ export class CMFunctionsTree {
   };
   public static UserFieldDef: CMModuleFunction = {
     IDEdit: MidasFunctions.ESD,
-    IDView: 'ESDI' as MidasFunctions,
+    // No `IDView`: User Fields Definition has **no inquiry function code**. `'ESDI'` used to be cast in
+    // here, but it exists in neither `MidasFunctions` nor the WebAPI's `Security/Permissions.cs`, so a
+    // read-only open put a code no role can hold into the route that `FeatureAccessGuard` gates on.
+    // Read-only rides `Navigation.openReadOnly` instead — the same fix as `FocusDefinitionDef` above.
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/formdefinition/entry',
+    // The base is the module root, not the editor: `formOID === 0` means "the listing", anything
+    // else means "the editor for that definition". An extended screen with no definition yet
+    // (list OID 0) opens on the negative slot `-StandardFileNumber` — never on 0 (CF-024).
+    DefaultRoute: '/formdefinition',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
     GlobalReference: ['MIDPFC'],
@@ -808,6 +813,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
+      // formOID 0 = the listing pill. Its key is the function code alone so the mega menu and the
+      // Favorites rail both resolve the one listing pill regardless of patient/encounter slots.
+      if (!formOID) {
+        return functionCode + '|';
+      }
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
     },
     GetRouteParams: (
@@ -818,7 +828,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+      // formOID 0 → the listing route `/formdefinition/<FunctionCode>`.
+      if (!formOID) {
+        return [baseRoute, functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
   // Remote Data Entry Definition — combined listing (grouped `RDED`, derived at login from RDEDR/RDEDP/RDEEHE).
@@ -1927,8 +1941,9 @@ export class CareManagementFunctions {
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
-      ClickAction: 'openUserFieldDefinitionLookup',
-      inDevelopmentStatus: EnvironmentType.Development,
+      // Opens the User Fields Definition listing page in a pill instead of the selector modal
+      // (same move as Focus Definition above). The Favorites rail has an explicit case for it.
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
       // Combined Remote Data Entry Definition listing. Visibility comes from the grouped `RDED`

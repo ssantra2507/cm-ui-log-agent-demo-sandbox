@@ -1022,20 +1022,6 @@ describe('FormDefinitionComponent', () => {
       expect(genericToast).toHaveBeenCalledWith('Focus study ALPHA STUDY@ deleted', '', 'success');
     });
 
-    /**
-     * Scoped to `FD`: this editor is shared with the User Field (`ESD`) and RDE definition screens,
-     * and "Focus study" is not what those records are called. No wording has been directed for them,
-     * so they keep their existing silent behaviour rather than inherit a wrong noun.
-     */
-    it('stays silent for the ESD (User Field) definition screen', () => {
-      component.functionCode = MidasFunctions.ESD;
-
-      component.DeletingFormIfOk();
-
-      expect(genericToast).not.toHaveBeenCalled();
-      expect(closePillSpy).toHaveBeenCalledWith(5, true);
-    });
-
     it('stays silent for any other function code sharing this editor', () => {
       component.functionCode = MidasFunctions.RDEDR;
 
@@ -1059,6 +1045,273 @@ describe('FormDefinitionComponent', () => {
         expect(genericToast).toHaveBeenCalledWith(`${label} RDE ALPHA STUDY deleted.`, '', 'success');
         expect(genericToast).toHaveBeenCalledBefore(closePillSpy);
       });
+    });
+  });
+
+  /**
+   * User Fields Definition (`ESD`) on the Focus shell — engg-task 11.4.
+   */
+  describe('User Fields (ESD) — 11.4', () => {
+    let genericToast: jasmine.Spy;
+
+    beforeEach(() => {
+      component.functionCode = MidasFunctions.ESD;
+      component.isEsd = true;
+      component.footerItemIndex = 5;
+      component.theForm.get('name').setValue('SURGERY USER FIELDS');
+      genericToast = spyOn(component['toastService'], 'genericToast');
+    });
+
+    describe('handleCaseCount() delete confirm', () => {
+      let configSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        configSpy = spyOn(component.formDefinitionService, 'modalWindowConfig').and.returnValue({} as never);
+        spyOn(modalService, 'show').and.returnValue({ content: { value: 'Cancel' } } as any);
+      });
+
+      it('states the record count for an extended screen that holds data', () => {
+        component.theData = { StandardFileNumber: '12' };
+        component.handleCaseCount(3);
+        expect(configSpy.calls.mostRecent().args[0]).toBe(
+          'SURGERY USER FIELDS contains data on 3 records. All User Field data will be deleted. Are you sure you want to delete the record?'
+        );
+      });
+
+      it('appends the online-application template warning for file numbers 90 and 91', () => {
+        component.theData = { StandardFileNumber: '91' };
+        component.handleCaseCount(1);
+        expect(configSpy.calls.mostRecent().args[0]).toContain(
+          'Any online application template definitions referencing User Fields from this definition need to be updated due to this deletion.'
+        );
+      });
+
+      it('falls back to the no-data message when no record carries data', () => {
+        component.name = 'SURGERY USER FIELDS';
+        component.theData = { StandardFileNumber: '12' };
+        component.handleCaseCount(0);
+        expect(configSpy.calls.mostRecent().args[0]).toBe(' Delete SURGERY USER FIELDS?');
+      });
+
+      it('does nothing when the dialog is cancelled (CF-008)', () => {
+        const deleting = spyOn(component, 'DeletingFormIfOk');
+        component.theData = { StandardFileNumber: '12' };
+        component.handleCaseCount(3);
+        modalService.onHide.emit('');
+        expect(deleting).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('DeletingFormIfOk() — stays on the pill as a blank Draft (U-6)', () => {
+      let closePillSpy: jasmine.Spy;
+      let rewriteSpy: jasmine.Spy;
+      let staleSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        component.formOID = 42;
+        component.draft = false;
+        component.theForm.get('draft').setValue(false);
+        component.theForm.get('draft').disable();
+        component.fieldsTabData = [{}];
+        component.AccessLogID = 99;
+        component.theData = { OID: 42, StandardFileNumber: '12', LockID: 7 };
+        spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(true) as never);
+        spyOn(component['accesslogService'], 'addNoActionAuditLog').and.returnValue(of(null));
+        spyOn(component['indexDbService'], 'addDataIntoStore').and.returnValue(Promise.resolve());
+        closePillSpy = spyOn(TestBed.inject(OpenitemsService), 'closePill');
+        rewriteSpy = spyOn(component as any, 'rewriteURL').and.callFake((oid: number) => {
+          component.formOID = oid;
+        });
+        staleSpy = spyOn(component.formDefinitionService, 'markDefinitionStale');
+      });
+
+      it('keeps the pill open and moves it onto the screen slot -StandardFileNumber', () => {
+        component.DeletingFormIfOk();
+        expect(closePillSpy).not.toHaveBeenCalled();
+        expect(rewriteSpy).toHaveBeenCalledWith(-12);
+      });
+
+      it('posts the Delete audit row and flags the listing row stale by OID and file number', () => {
+        component.DeletingFormIfOk();
+        expect(component['accesslogService'].addNoActionAuditLog).toHaveBeenCalled();
+        expect(staleSpy).toHaveBeenCalledWith(42, '12');
+      });
+
+      it('resets to a new Draft definition with Activate available again', () => {
+        component.DeletingFormIfOk();
+        expect(component.theData).toEqual(
+          jasmine.objectContaining({ OID: 0, Draft: true, LockID: -1, StandardFileNumber: '12' })
+        );
+        expect(component.draft).toBeTrue();
+        expect(component.theForm.get('draft').enabled).toBeTrue();
+        expect(component.theForm.get('draft').value).toBeTrue();
+        expect(component.fieldsTabData).toEqual([]);
+        expect(component.formsTabData).toEqual(jasmine.objectContaining({ PromptColumnWidth: 120 }));
+        expect(component.isNewFormSlot).toBeTrue();
+        expect(component.canToggleActivation).toBeTrue();
+        expect(component.canDelete).toBeFalse();
+      });
+
+      it('resets the audit state so the new-definition rules apply (A-12)', () => {
+        component.DeletingFormIfOk();
+        expect(component.AccessLogID).toBe(0);
+        expect(component.AccessLogSaved).toBeFalse();
+        expect(component.theForm.pristine).toBeTrue();
+      });
+
+      it('raises the plain delete toast for an ordinary UF definition', () => {
+        component.DeletingFormIfOk();
+        expect(genericToast).toHaveBeenCalledWith(
+          'Your record has been deleted successfully',
+          'SURGERY USER FIELDS',
+          'success',
+          undefined
+        );
+      });
+
+      it('adds the RDE update line for an RDE-linked UF definition (U-10 / Q11)', () => {
+        component.theForm.get('name').setValue('Risk Management User Fields');
+        component.DeletingFormIfOk();
+        expect(genericToast).toHaveBeenCalledWith(
+          'Your record has been deleted successfully',
+          'Risk Management User Fields',
+          'success',
+          'Update all RDE Definitions referencing Risk Management User Fields — its User Fields were deleted'
+        );
+      });
+    });
+
+    describe('activateUserFields() (U-3)', () => {
+      beforeEach(() => {
+        component.draft = true;
+        component.theForm.get('draft').setValue(true);
+      });
+
+      it('flips the definition to Active locally and dirties the form, without saving', () => {
+        const saveSpy = spyOn(component.formDefinitionService, 'GetSaveddata');
+        const closeSaveSpy = spyOn(component.formDefinitionService, 'setRdeUserFormData');
+        component.activateUserFields();
+        expect(component.draft).toBeFalse();
+        expect(component.theForm.get('draft').value).toBeFalse();
+        expect(component.theForm.dirty).toBeTrue();
+        expect(component.canToggleActivation).toBeFalse();
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(closeSaveSpy).not.toHaveBeenCalled();
+      });
+
+      it('is a no-op in inquiry mode (CF-014)', () => {
+        component['isInquiryMode'] = true;
+        component.activateUserFields();
+        expect(component.draft).toBeTrue();
+      });
+
+      it('is routed from the Settings Status options entry for ESD', () => {
+        const activate = spyOn(component, 'activateUserFields');
+        const toggle = spyOn(component, 'toggleActivation');
+        component.onActivationFromSettings();
+        expect(activate).toHaveBeenCalled();
+        expect(toggle).not.toHaveBeenCalled();
+      });
+
+      it('labels the entry "Activate"', () => {
+        expect(component.activationLabel).toBe('Activate');
+      });
+    });
+
+    describe('RDE re-save reminder popup (U-10)', () => {
+      let performSave: jasmine.Spy;
+      let openMessage: jasmine.Spy;
+
+      beforeEach(() => {
+        performSave = spyOn(component as any, 'performSave');
+        openMessage = spyOn(component, 'openMessage').and.returnValue(of(undefined) as any);
+        // The reminder rides only on a save of an existing definition (`isNewFormSlot` is false).
+        component.formOID = 1;
+      });
+
+      ['EMPLOYEE HEALTH USER FIELDS', 'Patient Relations User Fields', 'risk management user fields'].forEach(
+        (name) => {
+          it(`shows the reminder popup and saves only after OK for existing "${name}"`, () => {
+            component.theForm.get('name').setValue(name);
+            component.messageRef = { content: { value: 'OK' }, hide: () => {} } as any;
+            component.saveDefinition();
+            expect(openMessage).toHaveBeenCalled();
+            expect(openMessage.calls.mostRecent().args[1]).toBe(
+              `Re-save all RDE Definitions referencing ${name} modified here`
+            );
+            expect(performSave).toHaveBeenCalledTimes(1);
+          });
+        }
+      );
+
+      it('does not save when the popup is dismissed without OK', () => {
+        component.theForm.get('name').setValue('EMPLOYEE HEALTH USER FIELDS');
+        component.messageRef = { content: { value: '' }, hide: () => {} } as any;
+        component.saveDefinition();
+        expect(performSave).not.toHaveBeenCalled();
+      });
+
+      it('saves straight away on the first save of an RDE-linked definition', () => {
+        component.formOID = -2;
+        component.theForm.get('name').setValue('EMPLOYEE HEALTH USER FIELDS');
+        component.saveDefinition();
+        expect(openMessage).not.toHaveBeenCalled();
+        expect(performSave).toHaveBeenCalledTimes(1);
+      });
+
+      it('saves straight away for any other UF definition', () => {
+        component.saveDefinition();
+        expect(openMessage).not.toHaveBeenCalled();
+        expect(performSave).toHaveBeenCalled();
+      });
+    });
+
+    describe('getReturnRoute() (U-7)', () => {
+      it('returns to the open ESD| listing pill', () => {
+        spyOn(TestBed.inject(OpenitemsService), 'getItemByProp').and.returnValue({
+          route: '/formdefinition/ESD?restored',
+        } as any);
+        expect(component.getReturnRoute()).toBe('/formdefinition/ESD?restored');
+      });
+
+      it('reopens the listing when its pill was closed', () => {
+        spyOn(TestBed.inject(OpenitemsService), 'getItemByProp').and.returnValue(null);
+        expect(component.getReturnRoute()).toBe('/formdefinition/ESD');
+      });
+
+      it('keeps the base behaviour for Focus Definition', () => {
+        component.functionCode = MidasFunctions.FD;
+        const lookup = spyOn(TestBed.inject(OpenitemsService), 'getItemByProp');
+        spyOn(TestBed.inject(OpenitemsService), 'getTraversalIndex').and.returnValue(0);
+        component.getReturnRoute();
+        expect(lookup).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('listingStandardFileNumber()', () => {
+      it('reads the full file number off the new-definition slot', () => {
+        component.formOID = -1234;
+        expect(component['listingStandardFileNumber']()).toBe(1234);
+      });
+
+      it('reads the saved definition’s file number once it has an OID', () => {
+        component.formOID = 7;
+        component.theData = { StandardFileNumber: '90' };
+        expect(component['listingStandardFileNumber']()).toBe('90');
+      });
+
+      it('is undefined for Focus Definition', () => {
+        component.isEsd = false;
+        expect(component['listingStandardFileNumber']()).toBeUndefined();
+      });
+    });
+
+    it('puts ESD on the Focus shell', () => {
+      component.isEsd = false;
+      spyOn(component, 'assignFormValue');
+      component.ngAfterViewInit();
+      expect(component.isEsd).toBeTrue();
+      expect(component.usesFocusShell).toBeTrue();
     });
   });
 
@@ -1869,9 +2122,11 @@ describe('FormDefinitionComponent', () => {
     expect(component.formTitle).toEqual('Pat Rel Remote Data Entry Definition');
   });
 
-  it('Should call getDefinitionName - ESDI', () => {
+  // `ESDI` was a phantom inquiry code (in neither `MidasFunctions` nor `Permissions.cs`) and was removed
+  // (11.4 D-13); it must no longer resolve as User Fields Definition.
+  it('Should call getDefinitionName - ESDI falls through to the default branch', () => {
     component.getDefinitionName('ESDI');
-    expect(component.formTitle).toEqual('User Field Definition');
+    expect(component.formTitle).not.toEqual('User Field Definition');
   });
 
   // FDI is Focus Definition *Import*, not an inquiry code — it never routes to this screen, so it
@@ -2008,16 +2263,15 @@ describe('FormDefinitionComponent', () => {
       expect(component.theData.StandardFileNumber).toBe('777');
     });
 
-    // 'ESDI' is the inquiry twin and is not in the MidasFunctions enum — the source compares against
-    // a cast literal, so it needs its own spec rather than riding on the ESD one.
-    it('carries the standard file number onto a new ESDI slot', () => {
+    // 'ESDI' was a phantom inquiry code and was removed (11.4 D-13): it no longer counts as User Fields.
+    it('does not carry the standard file number for the removed ESDI code', () => {
       (route.snapshot as any).paramMap = convertToParamMap({
         FormOID: '0', FunctionCode: 'ESDI', PatientOID: '1', EncounterOID: '1', EpisodeOID: '1',
       });
       component.functionCode = 'ESDI' as MidasFunctions;
       TestBed.inject(OpenitemsService).standardFileNumber = '888';
       component.assignFormValue();
-      expect(component.theData.StandardFileNumber).toBe('888');
+      expect(component.theData.StandardFileNumber).toBe('');
     });
 
     it('leaves the standard file number blank for a non-ESD new slot', () => {
@@ -3006,12 +3260,12 @@ describe('FormDefinitionComponent', () => {
     expect(component.isFD).toBeFalse();
   });
 
-  it('should set isEsd and maxcount for ESDI', () => {
+  it('should not set isEsd for the removed ESDI code (11.4 D-13)', () => {
     component.functionCode = 'ESDI' as any;
     spyOn(component, 'assignFormValue');
     component.ngAfterViewInit();
-    expect(component.isEsd).toBeTruthy();
-    expect(component.maxcount).toBe(41);
+    expect(component.isEsd).toBeFalse();
+    expect(component.usesFocusShell).toBeFalse();
   });
 
   // ====== ValidateFormName - non-duplicate branch ======
@@ -3966,9 +4220,18 @@ describe('FormDefinitionComponent', () => {
       expect(component.activationLabel).toBe('Deactivate');
     });
 
-    it('canToggleActivation should return false when isEsd', () => {
+    // User Fields: the one-way `Activate` shows only while the definition is Draft (11.4 U-3).
+    it('canToggleActivation should return true for ESD while Draft', () => {
       component.isEsd = true;
       component.formOID = 100;
+      component.draft = true;
+      expect(component.canToggleActivation).toBe(true);
+    });
+
+    it('canToggleActivation should return false for ESD once Active', () => {
+      component.isEsd = true;
+      component.formOID = 100;
+      component.draft = false;
       expect(component.canToggleActivation).toBe(false);
     });
 
@@ -4729,6 +4992,7 @@ describe('FormDefinitionComponent', () => {
     it('should do nothing when canToggleActivation is false', () => {
       component['isInquiryMode'] = false;
       component.isEsd = true;
+      component.draft = false;
       component.formOID = 100;
       spyOn(component as any, 'nameFieldValue');
       component.toggleActivation();
@@ -5163,7 +5427,7 @@ describe('FormDefinitionComponent', () => {
       expect(result.StandardFileNumber).toBe('555');
     });
 
-    it('should use standardFileNumber when functionCode is ESDI and new slot', () => {
+    it('should not use standardFileNumber for the removed ESDI code even on a new slot', () => {
       component.functionCode = 'ESDI' as MidasFunctions;
       component.formOID = -1;
       component.theForm.get('name').setValue('Test');
@@ -5171,7 +5435,7 @@ describe('FormDefinitionComponent', () => {
       const openItemsService = TestBed.inject(OpenitemsService);
       openItemsService.standardFileNumber = '777';
       const result = component['buildTheData'](null);
-      expect(result.StandardFileNumber).toBe('777');
+      expect(result.StandardFileNumber).toBe('');
     });
 
     it('should not use standardFileNumber when functionCode is ESDI but not new slot', () => {

@@ -85,7 +85,11 @@ describe('CareManagementFunctions', () => {
     });
 
     it('returns the flagged status for a function under development', () => {
-      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.ESD)).toBe('Development');
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.CSA)).toBe('Development');
+    });
+
+    it('is Production for User Fields Definition so the mega menu shows it outside Development', () => {
+      expect(cmFunctions.getFunctionDevelopmentStatus(MidasFunctions.ESD)).toBe('Production');
     });
 
     it('defaults to Production for a code not in the list at all', () => {

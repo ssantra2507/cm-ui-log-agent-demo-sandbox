@@ -1010,12 +1010,6 @@ describe('SidebarComponent', () => {
       expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
     });
 
-    it('should call openUserFieldDefinitionLookup for openUserFieldDefinitionLookup case', () => {
-      spyOn(component, 'openUserFieldDefinitionLookup');
-      component.clickEventHandler('openUserFieldDefinitionLookup', event, mockArgs);
-      expect(component.openUserFieldDefinitionLookup).toHaveBeenCalledWith(mockArgs);
-    });
-
     it('should call openRemoteDataEntryParameterLookup for openRemoteDataEntryParameterLookup case', () => {
       spyOn(component, 'openRemoteDataEntryParameterLookup');
       component.clickEventHandler('openRemoteDataEntryParameterLookup', event, mockArgs);
@@ -1086,19 +1080,6 @@ describe('SidebarComponent', () => {
       const focus = { OID: 1, Name: 'test' };
       component.openPatientLookup(cmFunc, event, focus);
       expect(modalServiceMock.show).toHaveBeenCalled();
-    });
-  });
-
-  // ════════════════════════════════════════════
-  // openUserFieldDefinitionLookup
-  // ════════════════════════════════════════════
-  describe('openUserFieldDefinitionLookup', () => {
-    it('should show UserFieldsDefinitionComponent modal and return false', () => {
-      const args = { FunctionCode: 'ESD' } as UICMFunction;
-      const result = component.openUserFieldDefinitionLookup(args);
-      expect(modalServiceMock.show).toHaveBeenCalled();
-      expect(component.bsModalRef).toBeDefined();
-      expect(result).toBeFalse();
     });
   });
 

@@ -29,7 +29,6 @@ import { FocusImportRequest } from '../model/focusImportRequest';
 import { FocusImportResult } from '../model/focusImportResult';
 import { FocusLookupByIDAllTypesResult } from '../model/focusLookupByIDAllTypesResult';
 import { ListOfUserFieldItems } from '../model/listOfUserFieldItems';
-import { MidasPlusProduct } from '../model/midasPlusProduct';
 import { ProcessFocusLUParams } from '../model/processFocusLUParams';
 import { ProcessFocusLUResults } from '../model/processFocusLUResults';
 import { UserFormDefnCondDataBaseFields } from '../model/userFormDefnCondDataBaseFields';
@@ -678,21 +677,36 @@ export class FocusService {
     }
 
     /**
-     *
-     *
-     * @param productCode
+     * 
+     * 
+     * @param product 
+     * @param curPage 
+     * @param pageSize 
+     * @param searchText 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getUserFieldDefinitionList(productCode?: MidasPlusProduct, observe?: 'body', reportProgress?: boolean): Observable<ListOfUserFieldItems>;
-    public getUserFieldDefinitionList(productCode?: MidasPlusProduct, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ListOfUserFieldItems>>;
-    public getUserFieldDefinitionList(productCode?: MidasPlusProduct, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ListOfUserFieldItems>>;
-    public getUserFieldDefinitionList(productCode?: MidasPlusProduct, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public getUserFieldDefinitionList(product?: string, curPage?: number, pageSize?: number, searchText?: string, observe?: 'body', reportProgress?: boolean): Observable<ListOfUserFieldItems>;
+    public getUserFieldDefinitionList(product?: string, curPage?: number, pageSize?: number, searchText?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ListOfUserFieldItems>>;
+    public getUserFieldDefinitionList(product?: string, curPage?: number, pageSize?: number, searchText?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ListOfUserFieldItems>>;
+    public getUserFieldDefinitionList(product?: string, curPage?: number, pageSize?: number, searchText?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
 
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
-        if (productCode !== undefined && productCode !== null) {
-            queryParameters = queryParameters.set('productCode', <any>productCode);
+        if (product !== undefined && product !== null) {
+            queryParameters = queryParameters.set('product', <any>product);
+        }
+        if (curPage !== undefined && curPage !== null) {
+            queryParameters = queryParameters.set('curPage', <any>curPage);
+        }
+        if (pageSize !== undefined && pageSize !== null) {
+            queryParameters = queryParameters.set('pageSize', <any>pageSize);
+        }
+        if (searchText !== undefined && searchText !== null) {
+            queryParameters = queryParameters.set('searchText', <any>searchText);
         }
 
         let headers = this.defaultHeaders;

@@ -1,0 +1,38 @@
+@if (loadError()) {
+<sympl-message-bar
+  lang="en"
+  icon-style="standard"
+  message-bar-type="error"
+  overlay="false"
+  life=""
+  persistent="true"
+  [attr.message]="loadError()"
+  [attr.data-testid]="testIds.loadError"
+></sympl-message-bar>
+}
+
+<!--
+  `rowKey` is `StandardFileNumber`, not `OID`: every extended screen that has no definition yet comes
+  back with OID 0, so an OID key would collapse those rows into one.
+  The Name link (`rowActivate`) and the `Open` button (`rowMenuInvoke`) both land in `openDefinition`.
+-->
+<cm-listing-page
+  pageTitle="User Fields Definition"
+  [columns]="columns"
+  [rows]="pageRows()"
+  rowKey="StandardFileNumber"
+  [search]="search()"
+  [actions]="toolbarActions"
+  [rowMenu]="rowMenu"
+  rowActionMode="button"
+  [paging]="paging()"
+  [loading]="loading()"
+  [sort]="sort()"
+  (searchChange)="onSearch($event)"
+  (sortChange)="onSort($event)"
+  (pageChange)="onPage($event)"
+  (rowActivate)="onRowActivate($event)"
+  (actionInvoke)="onAction($event)"
+  (rowMenuInvoke)="onRowMenu($event)"
+  [attr.data-testid]="testIds.userFieldsDefinition"
+></cm-listing-page>

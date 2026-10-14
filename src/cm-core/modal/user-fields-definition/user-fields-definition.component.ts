@@ -14,6 +14,12 @@ import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
+/**
+ * @deprecated Replaced by the User Fields Definition **listing pill**
+ * (`src/cm-form-definition/user-fields-definition-list/`, engg-task 11.4). Its two launchers
+ * (`MenuService.openUserFieldDefinitionLookup` and the sidebar's copy) were removed with it; nothing
+ * opens this modal any more. Kept only until the delete-vs-deprecate call (task Q7) is made.
+ */
 @Component({
   standalone: false,
   selector: 'cm-app-user-fields-definition',

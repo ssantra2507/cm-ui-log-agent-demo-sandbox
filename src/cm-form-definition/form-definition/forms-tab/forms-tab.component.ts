@@ -70,6 +70,16 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     }
   }
 
+  /**
+   * Keeps the width digits-only as the raw input's inline `onkeypress` did. Navigation/editing keys and
+   * shortcuts pass through; the control's validators still catch a pasted non-number.
+   */
+  allowDigitsOnly(event: KeyboardEvent): void {
+    if (event.key?.length === 1 && !event.ctrlKey && !event.metaKey && !/\d/.test(event.key)) {
+      event.preventDefault();
+    }
+  }
+
   onClickFocusRestriction() {
     let modalClass =  'focus-restriction-dialog modal-dialog-centered';
     const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
