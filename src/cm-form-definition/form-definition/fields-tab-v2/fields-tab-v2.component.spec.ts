@@ -3592,6 +3592,73 @@ describe('FieldsTabV2Component', () => {
       expect(row.touched).toBeTrue();
       expect(row.get('Criteria')?.touched).toBeFalse();
     });
+
+    describe('scrolling the inline error into view', () => {
+      /** Take control of the frame callback `scrollFirstInlineErrorIntoView` schedules. */
+      const captureFrame = (): (() => void)[] => {
+        const callbacks: (() => void)[] = [];
+        spyOn(window, 'requestAnimationFrame').and.callFake((callback: FrameRequestCallback) => {
+          callbacks.push(() => callback(0));
+          return 1;
+        });
+        return callbacks;
+      };
+
+      it('scrolls the first inline error into view on the next frame', () => {
+        // The bottom row's error line lands just below the viewport — it must be scrolled to, not just the row.
+        const [row] = seedRows({ Criteria: '' });
+        row.get('Criteria')?.setErrors({ required: true });
+        const error = document.createElement('span');
+        const scrollSpy = spyOn(error, 'scrollIntoView');
+        const querySpy = spyOn(component['host'].nativeElement, 'querySelector').and.returnValue(error);
+        const frames = captureFrame();
+
+        component.markInvalidRowsAsTouched();
+
+        // Nothing scrolls until the error line has rendered.
+        expect(scrollSpy).not.toHaveBeenCalled();
+        expect(frames.length).toBe(1);
+
+        frames[0]();
+
+        expect(querySpy).toHaveBeenCalledWith('.dx-data-row .fields-tab-v2__error');
+        expect(scrollSpy).toHaveBeenCalledOnceWith({ block: 'nearest' });
+      });
+
+      it('does nothing when no inline error is rendered', () => {
+        seedRows({ Criteria: 'A' });
+        spyOn(component['host'].nativeElement, 'querySelector').and.returnValue(null);
+        const frames = captureFrame();
+
+        component.markInvalidRowsAsTouched();
+
+        expect(() => frames[0]()).not.toThrow();
+      });
+
+      it('cancels a pending frame when the tab is destroyed', () => {
+        seedRows({ Criteria: 'A' });
+        captureFrame();
+        const cancelSpy = spyOn(window, 'cancelAnimationFrame');
+
+        component.markInvalidRowsAsTouched();
+        fixture.destroy();
+
+        expect(cancelSpy).toHaveBeenCalledWith(1);
+      });
+
+      it('drops its destroy hook once the frame has run, so repeated saves do not accumulate them', () => {
+        seedRows({ Criteria: 'A' });
+        const frames = captureFrame();
+        const cancelSpy = spyOn(window, 'cancelAnimationFrame');
+
+        component.markInvalidRowsAsTouched();
+        component.markInvalidRowsAsTouched();
+        frames.forEach((frame) => frame());
+        fixture.destroy();
+
+        expect(cancelSpy).not.toHaveBeenCalledWith(1);
+      });
+    });
   });
 
   /**

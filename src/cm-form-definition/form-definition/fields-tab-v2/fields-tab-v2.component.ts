@@ -1636,6 +1636,24 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   public markInvalidRowsAsTouched(): void {
     this.revealInvalidRows();
     this.publishTabValidity();
+    this.scrollFirstInlineErrorIntoView();
+  }
+
+  /**
+   * The error line makes its row taller than the row it was measured at, so on the last row of the grid
+   * it lands just below the viewport — the red border shows but the message needs a scroll. Deferred to
+   * the next frame so the error line has rendered; `block: 'nearest'` scrolls only as far as it takes.
+   */
+  private scrollFirstInlineErrorIntoView(): void {
+    // The destroy hook is dropped once the frame has run, so repeated failed saves do not pile them up.
+    let frame = 0;
+    const unregister = this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+    frame = requestAnimationFrame(() => {
+      unregister();
+      this.host?.nativeElement
+        ?.querySelector<HTMLElement>('.dx-data-row .fields-tab-v2__error')
+        ?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   /**
