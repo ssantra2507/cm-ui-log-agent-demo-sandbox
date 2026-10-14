@@ -2050,6 +2050,7 @@ export class FormDefinitionComponent
         blockRules: this.previewBlockRules,
         allowTrialSave: !this.isInquiryMode,
         isRDE: this.isRDE,
+        isUserFields: this.functionCode === MidasFunctions.ESD,
       },
       'form-preview-modal'
     );
