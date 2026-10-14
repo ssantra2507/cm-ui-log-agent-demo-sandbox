@@ -20,7 +20,7 @@
   rowKey="OID"
   [search]="search()"
   [rowMenu]="rowMenu"
-  rowActionMode="button"
+  rowActionMode="menu"
   [paging]="paging()"
   [loading]="loading()"
   [sort]="sort()"
@@ -39,7 +39,55 @@
     (click)="onHelp()"
   ></sympl-tertiary-button>
 
-  <!-- 15.10a Create ▾, moved unchanged into the toolbar slot (engg-task D-12). Filters (D-9) are not built yet. -->
+  <!-- Filters (D-9): Type radios + Status dropdown. Choices are a draft; Done applies them (one re-query), Clear all resets the draft. -->
+  <div filters class="filters">
+    <sympl-secondary-button
+      type="button"
+      text="Filters"
+      icon="si-sliders-horizontal"
+      aria-haspopup="true"
+      data-testid="indicator-definition-filters-btn"
+      (click)="toggleFilters()"
+    ></sympl-secondary-button>
+    @if (filtersOpen()) {
+    <div class="filters-popover" role="dialog" aria-label="Filters" data-testid="indicator-definition-filters-popover">
+      <div class="filters-section">
+        <sympl-radio-group
+          label="Type"
+          inline="false"
+          class="filter-type-group"
+          [options]="typeOptions"
+          [value]="draftType() || allTypesKey"
+          data-testid="indicator-definition-filter-type"
+          (symplvalue)="onTypeFilter($event)"
+        ></sympl-radio-group>
+        <sympl-dropdown
+          class="d-block mt-4"
+          label="Status"
+          [options]="statusOptions"
+          [value]="draftStatus() || allStatusesKey"
+          data-testid="indicator-definition-filter-status"
+          (symplvalue)="onStatusFilter($event)"
+        ></sympl-dropdown>
+      </div>
+      <div class="filters-footer d-flex align-items-center justify-content-between p-3">
+        <sympl-tertiary-button
+          text="Clear all"
+          data-testid="indicator-definition-filters-clear-btn"
+          (click)="clearFilters()"
+        ></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Done"
+          data-testid="indicator-definition-filters-done-btn"
+          (click)="applyFilters()"
+        ></sympl-primary-button>
+      </div>
+    </div>
+    }
+  </div>
+
+  <!-- 15.10a Create ▾, moved unchanged into the toolbar slot (engg-task D-12). -->
   <ng-container toolbarActions>
     <sympl-primary-button
       #createBtn

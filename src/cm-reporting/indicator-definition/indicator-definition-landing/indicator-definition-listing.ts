@@ -1,3 +1,4 @@
+import { ISymplDropdownOption, ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   Dictionary,
@@ -35,26 +36,72 @@ export const INDICATOR_LIST_PAGE_SIZES = [10, 25, 50, 100];
 export const INDICATOR_LIST_DEFAULT_PAGE_SIZE = 25;
 
 /**
- * The search box's text as a lookup `Input`. One box searches name **or** code, so the term is sent as a
- * `[`-prefixed *contains* term — the convention `dictlookup.component.ts buildSearchQuery` uses for its
- * Contains box (`:469-497`). A blank term lists every indicator. `SearchColumn: 'Both'` then lets
+ * The search box's text as a lookup `Input`, following legacy's `DictLookup` grammar (`DLUcontrol.vb`,
+ * `frmExpandedDLU.vb BuildInputString`): `?` (or `/`, or a blank box) lists everything; a `[` anywhere
+ * (`[x` contains, `A[B` starts with A and contains B) and a leading `]` (is-like) are the user's own syntax and
+ * pass through; any other text is sent as a `[`-prefixed *contains* term, because one box searches name **or**
+ * code (backend note: `[searchText` is contains on Name+Code). `SearchColumn: 'Both'` then lets
  * `CoreController.dictionarylookup` float exact Code/Name matches to the top.
  */
 export const buildIndicatorSearch = (term: string | null | undefined): string => {
   const value = `${term ?? ''}`.trim();
-  if (!value) {
-    return '';
+  if (!value || value === '/' || value === '?') {
+    return '?';
   }
-  return value.startsWith('[') ? value : `[${value}`;
+  return value.includes('[') || value.startsWith(']') ? value : `[${value}`;
 };
+
+/** Like `ALL_STATUSES_KEY`, "all types" gets a real key so the radio group shows it selected; it maps to a blank `TypeCode`. */
+export const ALL_TYPES_KEY = 'all';
+
+/** The Type filter's radio buttons. Hardcoded, not a dictionary lookup (backend note); `key` is the `TypeCode`. */
+export const INDICATOR_TYPE_FILTER_OPTIONS: ISymplRadioGroupOption[] = [
+  { key: ALL_TYPES_KEY, text: 'All types' },
+  { key: 'C', text: 'Count' },
+  { key: 'S', text: 'Sum' },
+  { key: 'R', text: 'Rate' },
+  { key: 'D', text: 'Days at Risk' },
+  { key: 'M', text: 'Manual' },
+];
+
+/** Alloy's dropdown shows no selection for an empty key, so "all" has a real key that maps to a blank `Status`. */
+export const ALL_STATUSES_KEY = 'all';
+
+/** The Status filter's options; `Active` / `Inactive` are sent as-is. */
+export const INDICATOR_STATUS_FILTER_OPTIONS: ISymplDropdownOption[] = [
+  { key: ALL_STATUSES_KEY, text: 'All statuses' },
+  { key: 'Active', text: 'Active' },
+  { key: 'Inactive', text: 'Inactive' },
+];
+
+/** The listing's filter selection; an empty string means "all". */
+export interface IndicatorListFilters {
+  type: string;
+  status: string;
+}
+
+export const NO_INDICATOR_FILTERS: IndicatorListFilters = { type: '', status: '' };
+
+export const hasIndicatorFilters = (filters: IndicatorListFilters): boolean => !!(filters.type || filters.status);
+
+/** `TypeCode^Status` — e.g. `C^`, `^Active`, `C^Active`; `^` for all (backend note). */
+export const buildIndicatorFilterParameter = (filters: IndicatorListFilters): string =>
+  `${filters.type ?? ''}^${filters.status ?? ''}`;
 
 /**
  * The `DictLookupParameters` the listing sends (engg-task A1; verified on CMDEV1 2026-10-13). No `FunctionCode`:
  * the verified request omits it (legacy's `dicIndicator` sets none), and with it the server answered with the
- * default Code/Description columns instead of the `IndicatorDefnList` set.
+ * default Code/Description columns instead of the `IndicatorDefnList` set. The Type/Status filters ride in
+ * `FilterParameter` under the `IndicatorDefnList` filter.
  */
-export const indicatorListParameters = (term: string, pageSize: number, maxToReturn?: number): DictLookupParameters => ({
-  Filter: DictFilter.IndicatorDefnRules,
+export const indicatorListParameters = (
+  term: string,
+  pageSize: number,
+  maxToReturn?: number,
+  filters: IndicatorListFilters = NO_INDICATOR_FILTERS
+): DictLookupParameters => ({
+  Filter: DictFilter.IndicatorDefnList,
+  FilterParameter: buildIndicatorFilterParameter(filters),
   DisplayFields: DictDisplayFields.IndicatorDefnList,
   Input: buildIndicatorSearch(term),
   SearchColumn: 'Both',
@@ -131,16 +178,19 @@ export const isManualIndicatorRow = (row: IndicatorListRow | null | undefined): 
 const statusSeverity = (value: unknown): ListingTagSeverity =>
   `${value ?? ''}`.trim().toLowerCase() === 'active' ? 'success' : 'primary';
 
-/** The target spec's columns. Widths follow the prototype; the Actions column absorbs the rest. */
+/**
+ * The target spec's columns. Widths are percentages, as the Focus Study Definition list sets them, so the long
+ * Name gets the room; the ~6% left over is the Actions column, which is just the "…" menu.
+ */
 export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
-  { field: 'Name', header: 'Name', type: 'link', dataType: 'string' },
-  { field: 'Code', header: 'Code', type: 'text', width: '120px', dataType: 'string' },
-  { field: 'Type', header: 'Type', type: 'text', width: '160px', dataType: 'string' },
+  { field: 'Name', header: 'Name', type: 'link', width: '38%', dataType: 'string' },
+  { field: 'Code', header: 'Code', type: 'text', width: '9%', dataType: 'string' },
+  { field: 'Type', header: 'Type', type: 'text', width: '11%', dataType: 'string' },
   {
     field: 'Monitoring',
     header: 'Monitoring',
     type: 'text',
-    width: '150px',
+    width: '13%',
     sortable: false,
     // A Rate has no monitor level in legacy (`cboMonitor` is Count-only, `:1344`), so the server sends blank.
     value: (row: unknown) => `${(row as IndicatorListRow)?.Monitoring ?? ''}`.trim() || '—',
@@ -149,11 +199,11 @@ export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
     field: 'Status',
     header: 'Status',
     type: 'status-tag',
-    width: '100px',
+    width: '10%',
     sortable: false,
     tagSeverity: (value: unknown) => statusSeverity(value),
   },
-  { field: 'LastModified', header: 'Last Modified', type: 'date', width: '150px', dataType: 'date' },
+  { field: 'LastModified', header: 'Last Modified', type: 'date', width: '13%', dataType: 'date' },
 ];
 
 // ---------------------------------------------------------------------------
