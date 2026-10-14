@@ -15,7 +15,7 @@
       <cm-text
         id="ipdName"
         formControlName="Name"
-        [maxlength]="80"
+        [maxlength]="50"
         [cmclass]="showError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
       ></cm-text>
       @if (showError('Name')) {
@@ -23,38 +23,24 @@
       }
     </div>
 
-    <div class="pb-3">
-      <label for="ipdCode" class="pb-1">Code</label>
-      <cm-text id="ipdCode" formControlName="Code" [readonly]="!codeEditable()" placeholder="Assigned on save"></cm-text>
+    <div class="row pb-3">
+      <div class="col">
+        <label for="ipdCode" class="pb-1">Code</label>
+        <cm-text id="ipdCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
+      </div>
+      <div class="col form-icon-wrapper">
+        <label for="ipdTitle" class="pb-1">Profile title</label>
+        <cm-text
+          id="ipdTitle"
+          formControlName="ProfileTitle"
+          [maxlength]="60"
+          [cmclass]="showError('ProfileTitle') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
+        @if (showError('ProfileTitle')) {
+        <span class="text-invalid pt-1">{{ errorText('ProfileTitle', 'Profile title') }}</span>
+        }
+      </div>
     </div>
-
-    <div class="pb-3">
-      <label for="ipdTitle" class="pb-1">Profile title</label>
-      <cm-text
-        id="ipdTitle"
-        formControlName="ProfileTitle"
-        [maxlength]="60"
-        [cmclass]="showError('ProfileTitle') ? 'form-icon-field-invalid' : 'form-icon-field'"
-      ></cm-text>
-      @if (showError('ProfileTitle')) {
-      <span class="text-invalid pt-1">{{ errorText('ProfileTitle', 'Profile title') }}</span>
-      }
-    </div>
-
-    @if (!isInquiry) {
-    <div class="pb-2 form-icon-wrapper">
-      <label for="ipdCopyFrom" class="pb-1">Copy from</label>
-      <cm-dictionary
-        id="ipdCopyFrom"
-        formControlName="CopyFrom"
-        [dictionary]="dictionary"
-        [filter]="copyFilter"
-        [functionCode]="functionCode"
-        fieldLabelText="Copy From"
-        placeholder="Copy indicators, crosstabs and restrictions from another profile"
-      ></cm-dictionary>
-    </div>
-    }
 
     @if (duplicateWarning()) {
     <div class="ipd-detail__warning mt-2 p-2">

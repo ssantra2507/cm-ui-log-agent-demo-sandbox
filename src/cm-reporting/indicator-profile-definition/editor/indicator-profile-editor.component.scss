@@ -149,13 +149,26 @@
   &__counter {
     display: block;
     text-align: right;
+    line-height: 1;
+    margin-bottom: 0;
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+
+  /* `cm-text`'s own clear-icon button floats with a `mt-n4` negative margin (text.component.html), which
+   * otherwise leaves this row looking like it has extra space below the counter. Pull the error line up
+   * to sit right under it instead of floating distance away. */
+  &__error {
+    margin-top: -0.5rem;
+    line-height: 1.1;
   }
 
   &__actions {
     flex: 0 0 auto;
-    gap: 0.5rem;
-    padding-top: 1.5rem;
+  }
+
+  &__actions-spacer {
+    visibility: hidden;
+    margin-bottom: 0.25rem;
   }
 
   &__toolbar {

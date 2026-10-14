@@ -77,10 +77,37 @@
     max-width: 100%;
 
     li {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      display: flex;
+      min-width: 0;
+
+      span {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
+  }
+
+  &__remove-icon {
+    flex-shrink: 0;
+    cursor: pointer;
+    color: var(--alloy-alias-color-text-midtone);
+
+    &:hover {
+      color: var(--alloy-alias-color-text-default);
+    }
+  }
+
+  &__ftx-input-section {
+    max-width: 100%;
+  }
+
+  &__ftx-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+    display: block;
+    margin-bottom: 0.25rem;
   }
 
   &__select-values-wrapper {

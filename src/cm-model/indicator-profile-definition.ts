@@ -25,8 +25,8 @@ export interface IndicatorProfileRow {
   LastModified?: string;
 }
 
-/** The landing grid's sortable columns. `LastModified` is not sortable until it carries data (`D-22`). */
-export type IndicatorProfileSortField = 'Name' | 'Code';
+/** The landing grid's sortable columns. `LastModified` offers no sort affordance until it carries data (`D-22`). */
+export type IndicatorProfileSortField = 'Name' | 'Code' | 'LastModified';
 
 /** Session-storage shape for the landing pill: the committed search text and sort the user left behind. */
 export interface IndicatorProfileListStorageEntity extends PillEntity {
