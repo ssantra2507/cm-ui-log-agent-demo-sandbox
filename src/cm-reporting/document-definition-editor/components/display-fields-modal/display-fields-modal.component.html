@@ -7,9 +7,6 @@
   <div class="dialog-body">
     <div class="d-flex align-items-center justify-content-between pb-2">
       <span class="group-title" [attr.data-testid]="testIds.count">Selected ({{ selected().length }}/{{ maxFields }})</span>
-      @if (atMax()) {
-        <span class="max-hint" [attr.data-testid]="testIds.max">Maximum reached</span>
-      }
     </div>
 
     @if (selected().length) {
@@ -29,16 +26,24 @@
       </div>
     }
 
+    <div class="d-flex align-items-center justify-content-between pb-2">
+      <span class="group-title">Document Fields</span>
+      @if (atMax()) {
+        <span class="max-hint" [attr.data-testid]="testIds.max">Maximum (3) fields selected.</span>
+      }
+    </div>
+
     <ul class="field-list" role="list">
       @for (row of rows(); track row.mergeName; let i = $index) {
-        <li class="field-row d-flex align-items-center">
+        <li class="field-row">
           <sympl-check-box
-            [value]="isSelected(row)"
-            [disabled]="readOnly || (atMax() && !isSelected(row))"
+            [label]="row.field.DisplayName"
+            [value]="checkboxStates().get(row.mergeName) ?? false"
+            [disabled]="readOnly || (atMax() && !(checkboxStates().get(row.mergeName) ?? false))"
             [attr.data-testid]="testIds.field + '-' + i"
             (symplvalue)="onToggle(row, $event)"
           ></sympl-check-box>
-          <span class="field-label" (click)="onLabelClick(row)">{{ row.field.DisplayName }}</span>
+          <span class="field-label" style="display: none;" (click)="onLabelClick(row)">{{ row.field.DisplayName }}</span>
         </li>
       }
     </ul>
