@@ -1,0 +1,56 @@
+:host {
+  display: block;
+}
+
+.rip-term-grid {
+  &__caption-row {
+    padding-bottom: 0.25rem;
+  }
+
+  &__caption {
+    font-weight: 700;
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__hint {
+    padding-bottom: 0.125rem;
+  }
+
+  &__date-col {
+    width: 11rem;
+  }
+
+  &__months-col {
+    width: 9rem;
+  }
+
+  &__action-col {
+    width: 7rem;
+    text-align: end;
+  }
+
+  &__term-col {
+    min-width: 12rem;
+    max-width: 0;
+  }
+
+  .text-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+}
+
+.rip-term-grid__date-col.required:before {
+  margin-left: 0px;
+}
+
+// User feedback: the shared global invalid-row left border (cm-app/styles.scss ".invalid-row > td:first-
+// child", the cross-app CF-021 containment contract other forms rely on) is not wanted on this grid. Scoped
+// here rather than touched globally — this one grid, every tab (RipTermGridComponent is shared by Process,
+// Modify Job Queue and Delete Entries), stays exempt without affecting any other form that still uses it.
+.invalid-row > td:first-child {
+  box-shadow: none;
+}

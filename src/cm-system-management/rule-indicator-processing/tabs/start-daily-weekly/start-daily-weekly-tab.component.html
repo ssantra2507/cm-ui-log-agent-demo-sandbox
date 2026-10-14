@@ -1,0 +1,123 @@
+<!--
+  Start Daily/Weekly: one view (T0.7). Status strip, Start Job Type box, CURRENT JOBS, then the footer
+  Cancel / Update Status / Start Job (cm-form-footer's save / saveClose slots, rendered in the shell's one
+  page-level footer — see rule-indicator-processing.component.ts). No rail: the API has no
+  Worklist-Rules-vs-Indicators split anywhere on this tab's status/job, so there is nothing a rail could
+  filter (user feedback — a page-context-switcher rail was tried here and removed).
+-->
+<div class="rip-tab" data-testid="rip-start-tab">
+  <div class="rip-start">
+    <div class="rip-start__status d-flex" data-testid="rip-start-status">
+      <div class="rip-start__status-wide">
+        <div class="rip-start__label">{{ labels.lastCompleted }}</div>
+        <div data-testid="rip-start__label__value">{{ status()?.CurrentJobStatus || '—' }}</div>
+      </div>
+      <div class="rip-start__status-col">
+        <div class="rip-start__label">{{ labels.dailyCompleted }}</div>
+        <div data-testid="rip-start__label__value">{{ status()?.DailyNewStatus || '—' }}</div>
+      </div>
+      <div class="rip-start__status-col">
+        <div class="rip-start__label">{{ labels.weeklyCompleted }}</div>
+        <div data-testid="rip-start__label__value">{{ status()?.WeeklyStatus || '—' }}</div>
+      </div>
+    </div>
+
+    <fieldset class="rip-start__job-type" [disabled]="readOnly()" data-testid="rip-start-job-type">
+      <legend class="rip-start__label">{{ labels.jobType }}</legend>
+      <div class="d-flex justify-content-between align-items-start gap-4">
+        <div>
+          <div class="form-check mb-1">
+            <input
+              class="form-check-input"
+              type="radio"
+              id="rip-start-weekly"
+              name="rip-start-job-type"
+              [checked]="jobType() === 'W'"
+              (change)="onJobTypeChange('W')"
+              data-testid="rip-start-weekly-radio"
+            />
+            <label class="form-check-label lh-lg pt-0 ps-2" for="rip-start-weekly">{{ labels.weekly }}</label>
+          </div>
+          <div class="d-flex align-items-center gap-2 ps-4">
+            <label class="rip-start__months-label p-0" [ngClass]="monthsBackError() ? 'mb-3' : 'mb-0'" for="rip-start-months-back">{{ labels.monthsBack }}</label>
+            <div class="rip-start__months form-icon-wrapper">
+              <cm-text
+                id="rip-start-months-back"
+                [formControl]="monthsBack"
+                [maxlength]="2"
+                [cmclass]="monthsBackError() ? 'form-icon-field-invalid' : 'form-icon-field'"
+                data-testid="rip-start-months-back"
+              ></cm-text>
+              @if (monthsBackError()) {
+                <span class="text-invalid d-block text-nowrap" data-testid="rip-start-months-error">{{ monthsBackError() }}</span>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="form-check">
+          <input
+            class="form-check-input"
+            type="radio"
+            id="rip-start-daily"
+            name="rip-start-job-type"
+            [checked]="jobType() === 'D'"
+            (change)="onJobTypeChange('D')"
+            data-testid="rip-start-daily-radio"
+          />
+          <label class="form-check-label lh-lg pt-0 ps-2" for="rip-start-daily">{{ labels.daily }}</label>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="rip-start__label pt-3 pb-1">{{ labels.currentJobs }}</div>
+    <div class="common-grid">
+      <p-table
+        [value]="jobs()"
+        [loading]="loading()"
+        styleClass="p-datatable-sm color-table"
+        [scrollable]="true"
+        scrollHeight="300px"
+        data-testid="rip-start-jobs"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Type</th>
+            <th>User</th>
+            <th>Started</th>
+            <th class="text-end">Requested</th>
+            <th class="text-end">Processed</th>
+            <th class="text-end">Remaining</th>
+            @if (!readOnly()) {
+              <th class="rip-start__stop-col"><span class="visually-hidden">Stop</span></th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-job let-i="rowIndex">
+          <tr [attr.data-testid]="'rip-start-job-' + i">
+            <td class="text-ellipsis" [tooltip]="job.JobType" container="body" triggers="mouseenter:mouseleave">{{ job.JobType }}</td>
+            <td class="text-ellipsis" [tooltip]="job.User" container="body" triggers="mouseenter:mouseleave">{{ job.User }}</td>
+            <td>{{ job.Started }}</td>
+            <td class="text-end">{{ job.Requested }}</td>
+            <td class="text-end">{{ job.Processed }}</td>
+            <td class="text-end">{{ job.Remaining }}</td>
+            @if (!readOnly()) {
+              <td class="rip-start__stop-col">
+                <sympl-tertiary-button
+                  size="sm"
+                  text="Stop"
+                  (click)="onStop(job)"
+                  [attr.data-testid]="'rip-start-stop-' + i"
+                ></sympl-tertiary-button>
+              </td>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td [attr.colspan]="readOnly() ? 6 : 7" class="text-center text-subtle py-3">{{ emptyJobsMessage }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>

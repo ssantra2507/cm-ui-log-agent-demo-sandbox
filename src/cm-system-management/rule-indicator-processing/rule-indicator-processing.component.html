@@ -1,0 +1,132 @@
+<!--
+  System Management -> Rule & Indicator Processing (STP / STPW).
+  Shell only: the title with the one Help link, the four tabs, and the one page-level footer. Each tab
+  owns its own rail, grids and save/cancel behaviour; the footer below reads the active tab's existing
+  public state to drive the single shared `cm-form-footer` (PDM / System Security's bounded-height,
+  single-scroll, pinned-footer pattern — see the .scss). Tabs render from `accessibleTabs` (fixed order);
+  Delete Entries needs STPW.
+-->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="rip-page position-relative" data-testid="rip-page">
+  <div class="rip-page__scroll">
+    <div class="rip-page__content d-flex flex-column pt-4 padding-content">
+      <cm-form-header [title]="title" [showHelp]="true" (helpRequested)="onHelpRequested()" data-testid="rip-header"></cm-form-header>
+
+      @if (hasNoAccessibleTab()) {
+        <div class="pt-3">
+          <cm-rip-note [message]="noAccessMessage" testId="rip-no-access"></cm-rip-note>
+        </div>
+      } @else {
+        <div class="rip-page__card mt-2 form-area">
+          <sympl-tabs
+            #cmAlloyTabs
+            has-separator="false"
+            has-extended-separator="false"
+            (selectedTabWithInfo)="onTabSelect($event)"
+            data-testid="rip-tabs"
+          >
+            @if (isTabRendered(TabId.Process)) {
+              <sympl-tab
+                [name]="tabLabel(TabId.Process)"
+                disabled="false"
+                [selected]="isTabActive(TabId.Process)"
+                [icon]="hasTabWarning(TabId.Process) ? 'si-alert-triangle' : ''"
+              >
+                <cm-rip-process-tab
+                  [restoredState]="restoredProcessState"
+                  [launchOption]="launchProcess"
+                  [visibleGroups]="visibleGroups()"
+                  [readOnlyGroups]="readOnlyGroups()"
+                  (stateChange)="onProcessStateChange($event)"
+                  (processSucceeded)="onProcessSucceeded($event)"
+                  (processFailed)="onProcessFailed($event)"
+                  (optionSelected)="onProcessOptionSelected($event)"
+                  (cancelled)="onCancel()"
+                  (settled)="onTabSettled()"
+                ></cm-rip-process-tab>
+              </sympl-tab>
+            }
+
+            @if (isTabRendered(TabId.JobQueue)) {
+              <sympl-tab
+                [name]="tabLabel(TabId.JobQueue)"
+                disabled="false"
+                [selected]="isTabActive(TabId.JobQueue)"
+                [icon]="hasTabWarning(TabId.JobQueue) ? 'si-alert-triangle' : ''"
+              >
+                <cm-rip-job-queue-tab
+                  [restoredState]="restoredJobQueueState"
+                  [launchOption]="launchQueue"
+                  [visibleGroups]="visibleGroups()"
+                  [readOnlyGroups]="readOnlyGroups()"
+                  [active]="isTabActive(TabId.JobQueue)"
+                  [queueStale]="queueStale()"
+                  (stateChange)="onJobQueueStateChange($event)"
+                  (modifySucceeded)="onModifySucceeded($event)"
+                  (modifyFailed)="onModifyFailed($event)"
+                  (optionSelected)="onJobQueueOptionSelected($event)"
+                  (queueLoaded)="onQueueLoaded()"
+                  (cancelled)="onCancel()"
+                  (settled)="onTabSettled()"
+                ></cm-rip-job-queue-tab>
+              </sympl-tab>
+            }
+
+            @if (isTabRendered(TabId.DeleteEntries)) {
+              <sympl-tab
+                [name]="tabLabel(TabId.DeleteEntries)"
+                disabled="false"
+                [selected]="isTabActive(TabId.DeleteEntries)"
+                [icon]="hasTabWarning(TabId.DeleteEntries) ? 'si-alert-triangle' : ''"
+              >
+                <cm-rip-delete-entries-tab
+                  [restoredState]="restoredDeleteState"
+                  [readOnly]="deleteReadOnly()"
+                  (stateChange)="onDeleteStateChange($event)"
+                  (deleteSucceeded)="onDeleteSucceeded()"
+                  (deleteFailed)="onDeleteFailed()"
+                  (cancelled)="onCancel()"
+                  (settled)="onTabSettled()"
+                ></cm-rip-delete-entries-tab>
+              </sympl-tab>
+            }
+
+            @if (isTabRendered(TabId.StartDailyWeekly)) {
+              <sympl-tab
+                [name]="tabLabel(TabId.StartDailyWeekly)"
+                disabled="false"
+                [selected]="isTabActive(TabId.StartDailyWeekly)"
+                [icon]="hasTabWarning(TabId.StartDailyWeekly) ? 'si-alert-triangle' : ''"
+              >
+                <cm-rip-start-daily-weekly-tab
+                  [restoredState]="restoredStartState"
+                  [active]="isTabActive(TabId.StartDailyWeekly)"
+                  [readOnly]="startReadOnly()"
+                  (stateChange)="onStartStateChange($event)"
+                  (jobStarted)="onJobStarted()"
+                  (jobStartFailed)="onJobStartFailed()"
+                  (cancelled)="onCancel()"
+                ></cm-rip-start-daily-weekly-tab>
+              </sympl-tab>
+            }
+          </sympl-tabs>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (!hasNoAccessibleTab()) {
+    <div class="rip-page__footer" [class.rip-page__footer--destructive]="footerDestructive()">
+      <cm-form-footer
+        [disabled]="footerDisabled()"
+        [showSave]="footerShowSave()"
+        [showSaveClose]="footerShowSaveClose()"
+        [labels]="footerLabels()"
+        (save)="onFooterSave($event)"
+        (cancelled)="onCancel()"
+        data-testid="rip-footer"
+      ></cm-form-footer>
+    </div>
+  }
+</div>

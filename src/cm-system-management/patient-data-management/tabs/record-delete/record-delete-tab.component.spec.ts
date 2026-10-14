@@ -732,19 +732,20 @@ describe('RecordDeleteTabComponent — failure presentation (IsRefusal)', () => 
 });
 
 /**
- * The success-only audit row's OIDs (`logDeleteOutcome`). `PatientOID` is always `scope.patOID` —
- * including a whole-patient delete, where the record itself is gone but the audit row must still name
- * who it was. `EncounterOID` is zeroed only when the encounter itself (or the whole patient) no longer
- * exists to point at.
+ * The delete audit row (`logDeleteOutcome`). `PatientOID` is always `scope.patOID` (the real OID);
+ * `OID` is always zero — see the method's own doc comment for why those two differ. For encounter/
+ * episodes/episode scopes the log posts *after* a successful delete, unchanged. For a **whole-patient**
+ * delete, `performDelete` posts the log *first* and only calls `deletePatient` once that log call
+ * succeeds.
  */
-describe('RecordDeleteTabComponent — audit log OIDs (logDeleteOutcome)', () => {
+describe('RecordDeleteTabComponent — audit log (logDeleteOutcome)', () => {
   let component: RecordDeleteTabComponent;
 
   function performDelete(scope: DeleteScope): void {
     (component as unknown as { performDelete: (s: DeleteScope) => void }).performDelete(scope);
   }
 
-  function loggedAccessLog(): { PatientOID: number; EncounterOID: number } {
+  function loggedAccessLog(): { PatientOID: number; EncounterOID: number; OID: number } {
     return mockAccessLogService.addAuditLog.calls.mostRecent().args[0];
   }
 
@@ -769,46 +770,92 @@ describe('RecordDeleteTabComponent — audit log OIDs (logDeleteOutcome)', () =>
     resetMocks();
     component = (await createTab()).componentInstance;
     component.patientOID.set(THIS_PATIENT);
+    component.patientLabel.set('Doe, John');
   });
 
-  it('carries the real PatientOID on a whole-patient delete — not zeroed', () => {
-    const patientScope: DeleteScope = { ...baseScope, kind: 'patient', encOID: 0 };
-    mockRecordDelete.deletePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
+  describe('whole-patient delete — log first, delete gated on log success', () => {
+    it('posts the Delete log BEFORE calling deletePatient, with the real PatientOID and OID zeroed', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(1));
+      mockRecordDelete.deletePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
+      const patientScope: DeleteScope = { ...baseScope, kind: 'patient', encOID: 0 };
 
-    performDelete(patientScope);
+      performDelete(patientScope);
 
-    expect(loggedAccessLog().PatientOID).toBe(THIS_PATIENT);
-    expect(loggedAccessLog().EncounterOID).toBe(0);
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(loggedAccessLog().PatientOID).toBe(THIS_PATIENT);
+      expect(loggedAccessLog().OID).toBe(0);
+      expect(loggedAccessLog().EncounterOID).toBe(0);
+      expect(mockRecordDelete.deletePatient).toHaveBeenCalledTimes(1);
+    });
+
+    it('does NOT proceed to the delete when the pre-delete log call errors', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit transport failure')));
+      const patientScope: DeleteScope = { ...baseScope, kind: 'patient', encOID: 0 };
+
+      performDelete(patientScope);
+
+      // `deleteRequestFor` calls `deletePatient` to BUILD the request object — the spy registers that
+      // call immediately, before anything subscribes — so a call count here proves nothing about
+      // whether the actual delete ran. What proves it never ran: no success toast/reset fired, and the
+      // transport-error path (which only `performDelete`'s pre-delete-log `error:` branch takes) did.
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+      expect(component.deleting()).toBeFalse();
+      expect(component.refusalMessage()).toBe(DELETE_TRANSPORT_ERROR_MESSAGE);
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    });
+
+    it('does not double-log when the delete itself then succeeds', () => {
+      mockAccessLogService.addAuditLog.and.returnValue(of(1));
+      mockRecordDelete.deletePatient.and.returnValue(of({ Succeeded: true, Message: '' }));
+      const patientScope: DeleteScope = { ...baseScope, kind: 'patient', encOID: 0 };
+
+      performDelete(patientScope);
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+    });
   });
 
-  it('zeroes EncounterOID but still carries PatientOID on a whole-encounter delete', () => {
+  it('carries the real PatientOID, zeroes OID, and still zeroes EncounterOID on a whole-encounter delete (post-delete, unchanged)', () => {
     const encounterScope: DeleteScope = { ...baseScope, kind: 'encounter', encOID: 5678 };
     mockRecordDelete.deleteEncounter.and.returnValue(of({ Succeeded: true, Message: '' }));
 
     performDelete(encounterScope);
 
+    expect(mockRecordDelete.deleteEncounter).toHaveBeenCalledTimes(1);
     expect(loggedAccessLog().PatientOID).toBe(THIS_PATIENT);
+    expect(loggedAccessLog().OID).toBe(0);
     expect(loggedAccessLog().EncounterOID).toBe(0);
   });
 
-  it('carries both PatientOID and EncounterOID on an episodes-of-type delete', () => {
+  it('carries the real PatientOID, zeroes OID, but carries EncounterOID on an episodes-of-type delete (post-delete, unchanged)', () => {
     const episodesScope: DeleteScope = { ...baseScope, kind: 'episodes', encOID: 5678 };
     mockRecordDelete.deleteEpisodes.and.returnValue(of({ Succeeded: true, Message: '' }));
 
     performDelete(episodesScope);
 
     expect(loggedAccessLog().PatientOID).toBe(THIS_PATIENT);
+    expect(loggedAccessLog().OID).toBe(0);
     expect(loggedAccessLog().EncounterOID).toBe(5678);
   });
 
-  it('carries both PatientOID and EncounterOID on a single-episode delete', () => {
+  it('carries the real PatientOID, zeroes OID, but carries EncounterOID on a single-episode delete (post-delete, unchanged)', () => {
     const episodeScope: DeleteScope = { ...baseScope, kind: 'episode', encOID: 5678 };
     mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: true, Message: '' }));
 
     performDelete(episodeScope);
 
     expect(loggedAccessLog().PatientOID).toBe(THIS_PATIENT);
+    expect(loggedAccessLog().OID).toBe(0);
     expect(loggedAccessLog().EncounterOID).toBe(5678);
+  });
+
+  it('posts no audit row at all when a non-patient delete fails/is refused', () => {
+    const episodeScope: DeleteScope = { ...baseScope, kind: 'episode', encOID: 5678 };
+    mockRecordDelete.deleteSingleEpisode.and.returnValue(of({ Succeeded: false, Message: 'nope', IsRefusal: true }));
+
+    performDelete(episodeScope);
+
+    expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
   });
 });
 
