@@ -82,6 +82,12 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   settingsDraft?: IndicatorSettingsDraft | null;
   settingsTouched?: string[];
   settingsDirty?: string[];
+  /**
+   * 15.10b: an existing indicator opened read-only after lock contention ("Open as Read-Only"). The lock id
+   * itself rides the base `DataLockID` (OpenComponent.saveDataToSessionStorage), so a restore re-uses it and
+   * never calls the locking Get a second time.
+   */
+  readOnly?: boolean;
 }
 
 export interface IndicatorHeaderValues {
@@ -172,9 +178,34 @@ export interface ManualIndicatorDraft extends IndicatorHeaderState {
   displayWhere?: SmarTrackDisplayWhere;
   submitted?: boolean;
   dirty?: boolean;
+  /** 15.10b: the loaded record of an existing indicator; the save payload is spread over it. */
+  baseRecord?: SmarTrackRules | null;
+  /** 15.10b: the record lock an existing indicator's Get took; 0 for a new or read-only one. */
+  lockId?: number;
+  /** 15.10b: opened read-only after lock contention. */
+  readOnly?: boolean;
+}
+
+/** One row of the Indicator Definition listing (15.10b), mapped from `DictLookupResults.Results.Dict`. */
+export interface IndicatorListRow {
+  OID: number;
+  /** The `Description` column (legacy "Description:" — the indicator's name). */
+  Name: string;
+  Code: string;
+  /** Server text: Count / Sum / Rate / Days at Risk / Manual Entry. */
+  Type: string;
+  Monitoring: string;
+  Status: string;
+  /** Server-derived `M/D/YYYY` string (column header `Last Modified`). */
+  LastModified: string;
 }
 
 /** Pill state for the landing. */
 export interface IndicatorDefinitionLandingStorageEntity extends PillEntity {
   manualDraft?: ManualIndicatorDraft | null;
+  /** 15.10b listing state. The server `WorkID` is never stored: the cursor may have expired on return. */
+  search?: string;
+  page?: number;
+  pageSize?: number;
+  sort?: { field: string; order: 1 | -1 | null } | null;
 }

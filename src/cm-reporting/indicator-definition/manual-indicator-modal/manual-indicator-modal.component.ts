@@ -43,7 +43,7 @@ import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService, LockingService } from 'src/cm-services/public-api';
 import {
   DISPLAY_SYMBOL_MSG,
   DISPLAY_SYMBOL_PATTERN,
@@ -90,14 +90,22 @@ export class ManualIndicatorModalComponent implements OnInit {
   /** The form's dirty state, so the host can flag its pill (the footer X and logout warn on a dirty pill). */
   readonly dirtyChange = output<boolean>();
 
-  protected readonly title = `New ${indicatorTypeLabel(SmarTrackRuleType.ManualIndicator)} Indicator`;
   protected readonly typeLabel = indicatorTypeLabel(SmarTrackRuleType.ManualIndicator);
   /** The Indicator Definition help topic, as the other indicator types open it. */
   protected readonly helpKey = 'SmarTrackReporting_IndicatorRuleDefn';
   /** The record's OID: the host's, or the one a restored draft carries. */
   protected readonly recordOid = computed(() => this.oid() || this.draft()?.oid || 0);
+  /** 15.10b: the saved name of an existing indicator, for the title. */
+  protected readonly savedName = signal('');
+  protected readonly title = computed(() =>
+    this.recordOid() > 0
+      ? this.savedName() || `${this.typeLabel} Indicator`
+      : `New ${this.typeLabel} Indicator`
+  );
+  /** 15.10b: opened read-only after lock contention ("Open as Read-Only"). */
+  protected readonly readOnly = signal(false);
   /** Only a saved indicator can be deleted; a new one shows Delete disabled, as the other types do. */
-  protected readonly canDelete = computed(() => this.recordOid() > 0 && !this.saving());
+  protected readonly canDelete = computed(() => this.recordOid() > 0 && !this.saving() && !this.readOnly());
   protected readonly restrictions = signal<SmarTrackRulesIndicatorRestrictions[]>([]);
   protected readonly displayWhere = signal<SmarTrackDisplayWhere>(SmarTrackDisplayWhere.After);
   protected readonly saving = signal(false);
@@ -114,6 +122,16 @@ export class ManualIndicatorModalComponent implements OnInit {
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly helpService = inject(HelpService);
+  private readonly lockingService = inject(LockingService);
+
+  /**
+   * 15.10b: the record lock `SmarTrackDefnGet` took for an existing indicator (`^MIDIC(136,OID)`, the same
+   * lock legacy's `DisplayDefinition` takes, `IndicatorRuleDefn.vb:3157-3161`). Released on every close —
+   * Cancel, Save, Delete, the host's pill X and a logout — and carried in the draft across a pill switch.
+   */
+  private lockId = 0;
+  /** 15.10b: the loaded record; the save payload is spread over it so members the modal does not render survive. */
+  private baseRecord: SmarTrackRules | null = null;
 
   protected readonly checks = new IndicatorHeaderChecks({
     header: () => this.headerForm,
@@ -156,6 +174,7 @@ export class ManualIndicatorModalComponent implements OnInit {
       // away from keeps it: the host has stored it in the draft.
       if (!this.finished && !this.authenticationService.isUserLoggedIn()) {
         this.checks.releaseAutoCode();
+        this.releaseLock();
       }
       this.checks.dispose();
       this.messageRef?.hide();
@@ -165,6 +184,11 @@ export class ManualIndicatorModalComponent implements OnInit {
   ngOnInit(): void {
     const draft = this.draft();
     if (!draft) {
+      if (this.oid() > 0) {
+        // 15.10b: an existing Manual Entry indicator opened from the listing (engg-task OQ-6).
+        this.loadExisting(false);
+        return;
+      }
       this.checks.allocateAutoCode();
       return;
     }
@@ -173,6 +197,14 @@ export class ManualIndicatorModalComponent implements OnInit {
     this.displayWhere.set(draft.displayWhere ?? SmarTrackDisplayWhere.After);
     this.checks.restore(draft);
     this.submitted = draft.submitted === true;
+    // A restored pill re-uses the lock it already holds — a second Get would take a second lock.
+    this.lockId = draft.lockId ?? 0;
+    this.baseRecord = draft.baseRecord ?? null;
+    this.savedName.set(`${draft.baseRecord?.Name ?? ''}`);
+    if (draft.readOnly === true) {
+      this.readOnly.set(true);
+      this.form.disable({ emitEvent: false });
+    }
     if (draft.dirty) {
       this.form.markAsDirty();
     }
@@ -201,14 +233,109 @@ export class ManualIndicatorModalComponent implements OnInit {
       displayWhere: this.displayWhere(),
       submitted: this.submitted,
       dirty: this.form.dirty,
+      baseRecord: this.baseRecord,
+      lockId: this.lockId,
+      readOnly: this.readOnly(),
     };
   }
 
-  /** Abandons the entry: the allocated code goes back, and the host is told. */
+  /** The record lock this modal holds (0 when none) — the host stores it as its pill's `DataLockID`. */
+  heldLockId(): number {
+    return this.lockId;
+  }
+
+  /** Abandons the entry: the allocated code goes back, the record lock is released, and the host is told. */
   discard(): void {
     this.finished = true;
     this.checks.releaseAutoCode();
+    this.releaseLock();
     this.closed.emit(false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Edit-open with record lock (15.10b)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Loads an existing Manual Entry indicator. `SmarTrackDefnGet` takes the lock; `LockID` 0 with a
+   * `LockMessage` is contention (another session, another app, or the legacy client) and is **announced**:
+   * "Record is Locked" with the server's message verbatim, Cancel / Open as Read-Only. Open as Read-Only
+   * re-fetches through `SmarTrackDefnGetReadOnly`, which takes no lock (engg-task D-8, CF-024).
+   */
+  private loadExisting(readOnly: boolean): void {
+    this.saving.set(true);
+    this.indicatorService
+      .indicatorDefnGet(this.oid(), readOnly)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rule) => {
+          this.saving.set(false);
+          if (!rule) {
+            this.toastService.genericToast('Indicator Definition', 'The indicator could not be found.', 'warning');
+            this.discard();
+            return;
+          }
+          if (!readOnly && !((rule.LockID ?? 0) > 0) && `${rule.LockMessage ?? ''}`.trim()) {
+            this.ask('Record is Locked', `${rule.LockMessage}`, [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              {
+                text: 'Open as Read-Only',
+                value: 'oaro',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
+            ], true).subscribe((value) => (value === 'oaro' ? this.loadExisting(true) : this.discard()));
+            return;
+          }
+          this.applyExisting(rule, readOnly);
+        },
+        error: () => {
+          this.saving.set(false);
+          this.toastService.genericToast('Indicator Definition', 'The indicator could not be opened.', 'error');
+          this.discard();
+        },
+      });
+  }
+
+  private applyExisting(rule: SmarTrackRules, readOnly: boolean): void {
+    this.baseRecord = { ...rule };
+    this.lockId = readOnly ? 0 : (rule.LockID ?? 0);
+    const name = `${rule.Name ?? ''}`;
+    const code = `${rule.Code ?? ''}`;
+    const title = `${rule.IndicatorIdentifier ?? ''}`;
+    this.savedName.set(name);
+    this.form.patchValue(
+      {
+        Header: { Name: name, Code: code, Title: title },
+        Body: {
+          DisplaySymbol: rule.DisplaySymbol ?? '',
+          DisplaySymbolWhere: rule.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After,
+        },
+      },
+      { emitEvent: false }
+    );
+    this.displayWhere.set(rule.DisplaySymbolWhere ?? SmarTrackDisplayWhere.After);
+    this.restrictions.set([...(rule.IndicatorRestrictions ?? [])]);
+    // The saved header is accepted as-is: the leave-checks only re-run on a change (they pass this OID).
+    this.checks.restore({ lastName: name, lastCode: code, lastTitle: title });
+    if (readOnly) {
+      this.readOnly.set(true);
+      this.form.disable({ emitEvent: false });
+    }
+    this.form.markAsPristine();
+    this.form.updateValueAndValidity({ emitEvent: false });
+    // The editor's matrix: an existing record logs Access on open (Modify on save, Delete on delete).
+    this.logEntry(AccessLogAction.Access, this.recordOid(), name, false);
+    this.cd.markForCheck();
+  }
+
+  /** Idempotent and fire-and-forget (it runs while the host is tearing the modal down). */
+  private releaseLock(): void {
+    const lockId = this.lockId;
+    this.lockId = 0;
+    if (lockId > 0) {
+      this.lockingService.removeLock(lockId);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -334,7 +461,7 @@ export class ManualIndicatorModalComponent implements OnInit {
   // ---------------------------------------------------------------------------
 
   protected onSave(): void {
-    if (this.saving()) {
+    if (this.saving() || this.readOnly()) {
       return;
     }
     this.saving.set(true);
@@ -408,6 +535,7 @@ export class ManualIndicatorModalComponent implements OnInit {
     this.finished = true;
     this.checks.commitAutoCode();
     this.logEntry(this.recordOid() > 0 ? AccessLogAction.Modify : AccessLogAction.Create, oid, payload.Name);
+    this.releaseLock();
     this.toastService.successToast();
     this.closed.emit(true);
   }
@@ -463,6 +591,7 @@ export class ManualIndicatorModalComponent implements OnInit {
     this.finished = true;
     // Scenario 100: the DELETE audit row.
     this.logEntry(AccessLogAction.Delete, this.recordOid(), `${this.control('Header.Name')?.value ?? ''}`.trim());
+    this.releaseLock();
     const close = (): void => {
       this.toastService.genericToast('Indicator deleted', '', 'success');
       this.closed.emit(true);
@@ -481,10 +610,10 @@ export class ManualIndicatorModalComponent implements OnInit {
    * close, so the row is posted as its own entry log — the shape `ModuleComponent.accessLogAdd(...,
    * postAsNewEntry)` sends.
    */
-  private logEntry(action: AccessLogAction, oid: number, name: string): void {
+  private logEntry(action: AccessLogAction, oid: number, name: string, dataSaved = true): void {
     const log = this.accessLogService.setAccessLogAction(action, 0, GetDefaultAccessLog());
     log.EntryLog = true;
-    log.DataSaved = true;
+    log.DataSaved = dataSaved;
     log.OID = oid;
     log.EncounterOID = oid;
     log.PatientOID = 0;
@@ -500,8 +629,12 @@ export class ManualIndicatorModalComponent implements OnInit {
     const header = this.headerForm.getRawValue() as Record<string, unknown>;
     const body = (this.form.get('Body') as UntypedFormGroup).getRawValue() as Record<string, unknown>;
     const payload: SmarTrackRules = {
+      // 15.10b: an existing record is saved over what its Get returned, as legacy passes the fetched
+      // `mSTRule` back to `SmarTrackDefnSet` — so members this modal does not render (e.g. `Note`) survive.
+      ...(this.recordOid() > 0 ? (this.baseRecord ?? {}) : {}),
       OID: this.recordOid(),
-      LockID: 0,
+      // Legacy sends the fetched object, lock id included; a new record has none.
+      LockID: this.recordOid() > 0 ? this.lockId : 0,
       LockMessage: '',
       TypeOfRule: SmarTrackRuleType.ManualIndicator,
       Name: `${header.Name ?? ''}`.trim(),
