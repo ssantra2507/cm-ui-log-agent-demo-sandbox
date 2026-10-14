@@ -1,18 +1,25 @@
-import { DictTerm } from 'projects/cm-midas-api';
+import { DictTerm, ModifyPatientTrackingPatients } from 'projects/cm-midas-api';
 import { PillEntity } from 'src/cm-model/core';
 
 /**
  * Session-storage shape for the Modify Patient Tracking List pill.
  *
- * Only the SELECTED RULE is persisted — never the grid rows. The server-side `^TPO` staging scratch
- * does not survive a pill switch, so restored rows would mirror nothing and no lock would be held;
- * `ngOnInit` re-`GET`s the rule instead (see the component's restore branch).
+ * `Rows` IS persisted, specifically for the dirty-restore path. The server-side `^TPO` staging
+ * scratch does NOT survive a pill switch either way — `mmModifyPatTracking.MAC`'s `Get` tag
+ * unconditionally re-`LINIT`s it from the rule's COMMITTED state on every first-page call
+ * (`LastPatientOID=0`, which is every call this client ever makes), independent of whether `cancel()`
+ * ran first. So a plain re-`GET` on restore always comes back with the original list, silently
+ * dropping any staged add/remove — the component's restore branch must skip `loadRule()` and restore
+ * `Rows` (plus the still-held lock, via the generic `DataLockID`/`isDirty` `PillEntity` fields)
+ * directly instead whenever the pill was switched away from dirty.
  */
 export interface ModifyPatientTrackingStorageEntity extends PillEntity {
   /** Pill title, kept for parity with the other storage entities. */
   Title?: string;
   /** The rule whose patient list was loaded when the pill was switched away from. */
   SelectedRule?: DictTerm;
+  /** The grid's rows at the moment of switching away — read back only on the dirty-restore path. */
+  Rows?: ModifyPatientTrackingPatients[];
 }
 
 /**

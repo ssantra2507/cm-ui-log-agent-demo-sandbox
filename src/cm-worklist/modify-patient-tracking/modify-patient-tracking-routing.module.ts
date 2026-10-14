@@ -15,8 +15,10 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
  * `CanDeactivateGuard` is the repo's only general-purpose deactivation guard (a functional
  * `canDeactivateFn` does not exist in `src/cm-core/guards/`). It is declared here for parity with
  * every other `ModuleComponent` route (e.g. `cm-encounter-routing.module.ts:37`); the component does
- * not implement `CanComponentDeactivate`, so the guard passes through and the `^TPO` discard is
- * owned by the component's `leavePage()` override and `ngOnDestroy` safety net instead.
+ * not implement `CanComponentDeactivate`, so the guard passes through. `^TPO` discard is owned by the
+ * component's `leavePage()` override alone (Cancel, pill `X`) — `ngOnDestroy` deliberately does
+ * nothing beyond the base class on a plain route deactivation, so a mere pill switch leaves the
+ * scratch and lock alone for the user to resume (see that method's doc comment).
  */
 export const modifyPatientTrackingRoutes: Routes = [
   {

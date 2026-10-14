@@ -145,12 +145,17 @@ export class ModifyPatientTrackingComponent
    *  the button's `[disabled]` by hand: `theForm.disable()` cannot reach a button (CF-014). */
   readonly canRemoveRow = computed(() => this.ruleLoaded() && !this.inquiry());
 
-  /** D-7, revised 2026-10-13 per product confirmation: the Rule field is NEVER disabled for
-   *  dirtiness — only locked-record inquiry mode disables it (legacy instead made it read-only
-   *  PERMANENTLY after the first load, `:275`; the earlier "disable while dirty" design is
-   *  superseded). Switching rules while edits are staged is CONFIRMED via a modal
-   *  (`confirmSwitchRuleWithUnsavedChanges`), not prevented by disabling the field. */
-  readonly ruleFieldDisabled = computed(() => this.inquiry());
+  /** D-7, revised again 2026-10-14 per product confirmation: the Rule field is NEVER disabled —
+   *  not for dirtiness (legacy instead made it read-only PERMANENTLY after the first load, `:275`;
+   *  superseded 2026-10-13), and now not for lock-forced inquiry mode either (superseding that same
+   *  day's revision below). Viewing a rule another session holds must not block switching to a
+   *  DIFFERENT, unlocked rule — only the grid/Add/Remove actions stay gated on `inquiry()`
+   *  (`canAddPatient`/`canRemoveRow`). Switching rules while edits are staged is still CONFIRMED via
+   *  a modal (`confirmSwitchRuleWithUnsavedChanges`), independent of this flag.
+   *  ~~Earlier (2026-10-13): disabled only while `this.inquiry()`.~~ Kept as a `computed()` (not a
+   *  bare `false`) so the binding sites below stay self-documenting read-only call sites rather than
+   *  callers needing to know the flag was retired. */
+  readonly ruleFieldDisabled = computed(() => false);
 
   /** Empty-state split (D-15). Before a rule is picked the body stays blank with NO message — a
    *  "no records" line there reads as "this rule has no patients" when no rule has been chosen. */
@@ -192,8 +197,8 @@ export class ModifyPatientTrackingComponent
    *  app-wide `BehaviorSubject`, so two live subscriptions both receive one selection. */
   private lookupSubscription: Subscription;
 
-  /** Guards the `ngOnDestroy` safety-net discard so Save & close (which already released the lock
-   *  server-side) and Cancel (which went through `leavePage`) do not fire a second `cancel()`. */
+  /** Guards `leavePage()` so Save & close (which already released the lock server-side) and a
+   *  second Cancel/pill-close pass do not fire a redundant `cancel()`. */
   private discarded = false;
 
   constructor(
@@ -285,24 +290,64 @@ export class ModifyPatientTrackingComponent
     if (fromStorage) {
       const stored = this.getStoredData();
       if (stored?.SelectedRule?.OID) {
-        // Re-GET rather than restoring rows from storage: the ^TPO scratch did NOT survive the pill
-        // switch, so restored rows would be a stale mirror of nothing and no lock would be held.
         this.suppressRuleChangedEvent = true;
         this.theForm.get('Rule').setValue(stored.SelectedRule, { emitEvent: false });
-        this.suppressRuleChangedEvent = false;
-        this.loadRule(stored.SelectedRule);
+        // Reset on the NEXT microtask, not synchronously here. `cm-dictionary`'s first real
+        // `writeValue()` for this brand-new instance (`_value`/`hasBeenInitialized` both start
+        // unset) does not fire synchronously from the `setValue()` call above — Angular's
+        // `FormControlName` directive only wires up and calls the accessor's initial `writeValue()`
+        // once it finishes initializing the `cm-dictionary` view, which happens AFTER this
+        // `ngOnInit()` returns. Resetting the flag synchronously closed the suppression window
+        // before that real, deferred call ever fired, so `onRuleChanged()` ran for real on every
+        // restore and (once `resumeDirtySession()` below had already marked the form dirty)
+        // compared the just-restored rule against itself and popped the "switch rule" modal.
+        queueMicrotask(() => (this.suppressRuleChangedEvent = false));
+
+        if (stored.isDirty && stored.DataLockID > 0) {
+          this.resumeDirtySession(stored);
+        } else {
+          this.loadRule(stored.SelectedRule);
+        }
       }
     }
   }
 
+  /**
+   * Restores a staged-but-unsaved edit session WITHOUT calling `loadRule()` — `load()`'s first-page
+   * call (`LastPatientOID=0`, which is every call this client makes) unconditionally re-`LINIT`s the
+   * server's `^TPO` scratch from the rule's COMMITTED state (`mmModifyPatTracking.MAC:33-39`), so a
+   * re-`GET` here would silently discard the staged add/remove and bring back the original list — the
+   * bug this method exists to avoid. The lock itself IS still held (never released on a plain pill
+   * switch, see `ngOnDestroy`'s doc comment), so there is nothing to re-acquire: just mirror the rows
+   * and lock id this component already had before it was torn down. */
+  private resumeDirtySession(stored: ModifyPatientTrackingStorageEntity): void {
+    this.theData = { LockID: stored.DataLockID } as ModifyPatientTracking;
+    this.rows.set(stored.Rows ?? []);
+    this.ruleLoaded.set(true);
+    this.loadedRule = stored.SelectedRule;
+    this.inquiry.set(false);
+    this.isInquiryMode = false;
+    this.theForm.enable({ emitEvent: false });
+    this.theForm.markAsDirty();
+    this.formDirty.set(true);
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+  }
+
+  /**
+   * Deliberately does NOT cancel the staged `^TPO` scratch or release the lock here. `ngOnDestroy`
+   * fires on every router-driven teardown of this component — which, in this pill-based app, is
+   * indistinguishable from "the user switched to a different (still-open) pill and intends to come
+   * back": `!this.pageCleanup` (true for exactly that case, same flag the base class's own
+   * `ngOnDestroy` uses to decide whether to `saveDataToSessionStorage()` for resumption) used to also
+   * gate a `discardStagedEdits()` call here, so switching pills while a rule had staged add/remove
+   * edits silently cancelled them server-side — the next visit's `loadRule()` then re-GETs the
+   * rule's ORIGINAL committed list instead of the edits, which read as "my changes vanished."
+   * A real browser/tab close does not even reach this method (Angular tears the runtime down without
+   * running `ngOnDestroy`; the base's `pagehide` handler only persists to `sessionStorage`, it never
+   * calls this component's `cancel()`), so there was no exit path this safety net actually protected
+   * that `leavePage`'s override (Cancel, pill `X`) and `saveForm()` do not already cover. */
   public override ngOnDestroy(): void {
     this.lookupSubscription?.unsubscribe();
-    // Safety net for the exit paths that never reach `leavePage` — a mega-menu click to another form
-    // while the form is clean, or a browser close. `pageCleanup` is set by `cleanupPage`, so a
-    // Cancel/pill-X/Save & close that already released the lock is skipped here.
-    if (!this.discarded && !this.pageCleanup && this.theData?.LockID > 0) {
-      this.discardStagedEdits();
-    }
     super.ngOnDestroy();
   }
 
@@ -337,10 +382,12 @@ export class ModifyPatientTrackingComponent
   }
 
   protected getDataToStore(): ModifyPatientTrackingStorageEntity {
-    // Only the SELECTED RULE is persisted — not the rows. See the model file's comment.
+    // `Rows` is only ever READ BACK on the dirty-restore path (`resumeDirtySession`) — see the model
+    // file's comment for why a plain re-`GET` can't be used to resume a staged edit session.
     return {
       Title: this.messages.pageTitle,
       SelectedRule: this.theForm?.get('Rule')?.value,
+      Rows: this.rows(),
     } as ModifyPatientTrackingStorageEntity;
   }
 
@@ -738,12 +785,43 @@ export class ModifyPatientTrackingComponent
         // before-any-rule-is-picked state, and gating on it alone fires a spurious locked-record
         // modal on an empty screen (CF-024, form-specific twist).
         const locked = !this.theData.LockID;
-        this.setInquiryMode(this.theData, undefined, this.functionCode, this.theForm);
+
+        // `setInquiryMode()` (`modulecomponent.ts:641-694`) ALREADY calls the polymorphic
+        // `showRecordLockedOnLoadMessage(formdata)` itself when it derives the same "LockID === 0"
+        // condition as `locked` above (`modulecomponent.ts:688-690`). Calling it again below used to
+        // double-fire the modal: `openMessage()` (`modulecomponent.ts:821-838`) assigns a single
+        // shared `this.messageRef` and returns the shared `this.modalService.onHide` emitter, so a
+        // second `modalService.show()` in the same tick stomped the first modal's reference before
+        // its subscription ever resolved. Do not re-add the explicit call below.
+        //
+        // The 5th arg (`footerName`) MUST be passed explicitly here: `STTL` has no inquiry sibling
+        // (this form's own `ruleFilter`/`ruleDictionary` doc comment), so `inquirycode` is `undefined`
+        // on purpose. Left to its default, `setInquiryMode()`'s `if (!footerName)` branch
+        // (`modulecomponent.ts:673-679`) calls `getFavoriteListDataForItem(undefined)`, which returns
+        // `null` (no `FunctionCode` matches `undefined`), and `null.DisplayName` throws — synchronously,
+        // INSIDE this `next` handler. That exception was swallowing everything after this call in one
+        // shot: the Rule-dropdown re-enable below AND `setInquiryMode()`'s own
+        // `showRecordLockedOnLoadMessage()` call (which sits even later in its method body, after the
+        // crash point) never ran. This was the actual cause of both symptoms — not the double-call
+        // alone.
+        this.setInquiryMode(
+          this.theData,
+          undefined,
+          this.functionCode,
+          this.theForm,
+          `${this.messages.pageTitle} - Read-Only`
+        );
+
         if (locked) {
           this.inquiry.set(true);
           this.isInquiryMode = true;
-          this.theForm.disable({ emitEvent: false });
-          this.showRecordLockedOnLoadMessage(this.theData);
+          // `setInquiryMode()` just called `theForm.disable()` — and `Rule` is the ONLY control in
+          // this form, so that disables the dropdown too. Per product direction, lock-forced
+          // read-only must NOT prevent switching to a different (unlocked) rule, so force `Rule`
+          // back open immediately after. `onRuleChanged()` already handles the resulting pick
+          // correctly: `theData.LockID` is 0 for a contended rule we never actually locked, so its
+          // D-7 "release old lock first" branch is skipped and the new rule loads directly.
+          this.theForm.get('Rule')?.enable({ emitEvent: false });
         } else {
           this.inquiry.set(false);
           this.isInquiryMode = false;
@@ -816,17 +894,6 @@ export class ModifyPatientTrackingComponent
       this.lockingService.removeLock(lockId);
     }
     this.theData.LockID = 0;
-  }
-
-  /** Fire-and-forget `^TPO` discard for the teardown paths that never reach `leavePage`. */
-  private discardStagedEdits(): void {
-    this.discarded = true;
-    const lockId = this.theData.LockID;
-    this.theData.LockID = 0;
-    this.trackingService.cancel().subscribe({
-      next: () => this.lockingService.removeLock(lockId),
-      error: () => this.lockingService.removeLock(lockId),
-    });
   }
 
   private clearList(): void {

@@ -76,8 +76,12 @@ export class ModifyPatientTrackingService {
   }
 
   /**
-   * Discards the staged scratch. Call on Cancel, pill close, route deactivation and `beforeunload` —
-   * then release the lock via `cleanupPage(lockID)` **with** the id.
+   * Discards the staged scratch. Call on Cancel and pill close only — then release the lock via
+   * `cleanupPage(lockID)` **with** the id. Deliberately NOT called on a plain route deactivation
+   * (switching to a different, still-open pill): the scratch is session-scoped and must survive that
+   * switch so the user's staged add/remove edits are still there when they come back to this pill —
+   * see `ModifyPatientTrackingComponent.ngOnDestroy()`'s doc comment for the bug this caused when it
+   * was wired that way.
    */
   public cancel(): Observable<string> {
     return this.api.modifyPatientTrackingCancel();
