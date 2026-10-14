@@ -24,6 +24,7 @@ import { DocumentGroupIsDuplicateRequest } from '../model/documentGroupIsDuplica
 import { DocumentGroupListRequest } from '../model/documentGroupListRequest';
 import { DocumentGroupListResponse } from '../model/documentGroupListResponse';
 import { DocumentGroupSetRequest } from '../model/documentGroupSetRequest';
+import { DocumentSelectListResponse } from '../model/documentSelectListResponse';
 import { GetAddDocToListRequest } from '../model/getAddDocToListRequest';
 import { GetDocumentRequest } from '../model/getDocumentRequest';
 import { ReporTrackDataSourceDictRequest } from '../model/reporTrackDataSourceDictRequest';
@@ -699,6 +700,54 @@ export class DocumentViewerService {
         ];
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/DocumentViewer/DocumentGroupsExist/${encodeURIComponent(String(functionCode))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param jobId
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public documentSelectList(jobId: string, observe?: 'body', reportProgress?: boolean): Observable<DocumentSelectListResponse>;
+    public documentSelectList(jobId: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<DocumentSelectListResponse>>;
+    public documentSelectList(jobId: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<DocumentSelectListResponse>>;
+    public documentSelectList(jobId: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (jobId === null || jobId === undefined) {
+            throw new Error('Required parameter jobId was null or undefined when calling documentSelectList.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<DocumentSelectListResponse>('get',`${this.basePath}/api/DocumentViewer/DocumentSelectList/${encodeURIComponent(String(jobId))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

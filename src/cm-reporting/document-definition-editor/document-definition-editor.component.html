@@ -42,7 +42,7 @@
     @if (!loadFailed() && (confirmed() || loading()) && !fullScreen()) {
       <div class="action-bar d-flex align-items-center justify-content-end flex-wrap" role="toolbar" aria-label="Document definition actions">
         <sympl-tertiary-button icon="si-pencil" text="Document details" [attr.data-testid]="testIds.actionDocumentDetails" (click)="openDocumentDetails()"></sympl-tertiary-button>
-        @if (visibility().displayFields && !readOnly()) {
+        @if (visibility().displayFields) {
           <sympl-tertiary-button icon="si-list" text="Display fields" [attr.data-testid]="testIds.actionDisplayFields" (click)="openDisplayFields()"></sympl-tertiary-button>
         }
         <sympl-tertiary-button

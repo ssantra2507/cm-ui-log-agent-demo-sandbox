@@ -1,6 +1,7 @@
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef, ElementRef, EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BehaviorSubject, of, Subject, throwError, EMPTY, Observable } from 'rxjs';
@@ -79,6 +80,7 @@ describe('DocumentViewerComponent', () => {
     downloadDocumentViewer: jasmine.createSpy('downloadDocumentViewer').and.returnValue(of(new Blob(['test']))),
     addDocumentToDocList: jasmine.createSpy('addDocumentToDocList').and.returnValue(of([1])),
     addSelectedDocToDocListTableData: jasmine.createSpy('addSelectedDocToDocListTableData').and.returnValue(of([])),
+    documentSelectList: jasmine.createSpy('documentSelectList').and.returnValue(of({ Fields: [], Rows: [] })),
     workerStatus: jasmine.createSpy('workerStatus').and.returnValue(of({ isWorkerRunning: true })),
     apiDocumentViewerExportPostForm: jasmine
       .createSpy('apiDocumentViewerExportPostForm')
@@ -162,6 +164,8 @@ describe('DocumentViewerComponent', () => {
     docViewerServiceMock.addDocumentToDocList.and.returnValue(of([1]));
     docViewerServiceMock.addSelectedDocToDocListTableData.calls.reset();
     docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([]));
+    docViewerServiceMock.documentSelectList.calls.reset();
+    docViewerServiceMock.documentSelectList.and.returnValue(of({ Fields: [], Rows: [] }));
     docViewerServiceMock.workerStatus.calls.reset();
     docViewerServiceMock.workerStatus.and.returnValue(of({ isWorkerRunning: true }));
     docViewerServiceMock.apiDocumentViewerExportPostForm.calls.reset();
@@ -798,29 +802,35 @@ describe('DocumentViewerComponent', () => {
   });
 
   describe('openDocumentListPopup', () => {
-    it('should call addSelectedDocToDocListTableData', () => {
-      const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'Doc1' }, { name: 'Doc2' }]));
+    /** documentSelectList response with one display field and the given values, numbered from 1. */
+    const selectList = (values: string[]) => ({
+      Fields: [{ DisplayName: 'Patient', DocumentListCaption: 'Patient Name', DocumentListColumnWidth: 120 }],
+      Rows: values.map((v, i) => ({ DocumentNumber: i + 1, Values: [v] })),
+    });
+
+    beforeEach(() => {
+      component.jobID = 'job-1';
+      component.files = ['f1', 'f2', 'f3'];
+    });
+
+    afterEach(() => {
+      modalServiceMock.show.and.returnValue(modalRef);
+    });
+
+    it('should call documentSelectList with the job id', () => {
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['Doc1', 'Doc2'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
 
       component.openDocumentListPopup('Title', 'Add', 'add');
 
-      expect(docViewerServiceMock.addSelectedDocToDocListTableData).toHaveBeenCalledWith(
-        JSON.stringify(component.jobID)
-      );
-      // Reset modal mock back
-      modalServiceMock.show.and.returnValue(modalRef);
+      expect(docViewerServiceMock.documentSelectList).toHaveBeenCalledWith('job-1');
+      expect(docViewerServiceMock.addSelectedDocToDocListTableData).not.toHaveBeenCalled();
     });
 
-    it('should map documents with ids', () => {
-      const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }, { name: 'B' }]));
+    it('should number documents by their DocumentNumber', () => {
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A', 'B'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
 
       component.openDocumentListPopup('Title', 'Btn', 'download');
@@ -828,17 +838,52 @@ describe('DocumentViewerComponent', () => {
       expect(component.documents.length).toBe(2);
       expect(component.documents[0].id).toBe(1);
       expect(component.documents[1].id).toBe(2);
-      modalServiceMock.show.and.returnValue(modalRef);
+    });
+
+    it('should pass the display-field columns and values to the popup', () => {
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['Smith'])));
+      modalServiceMock.show.and.returnValue(popupModalRef);
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      const modalData = modalServiceMock.show.calls.mostRecent().args[1].initialState.modalData;
+      expect(modalData.columns).toEqual([{ field: 'f0', header: 'Patient Name', width: 120, style: 'text' }]);
+      expect(modalData.documents).toEqual([{ id: 1, f0: 'Smith' }]);
+      expect(modalData.selectionMode).toBeUndefined();
+    });
+
+    it('should keep the row numbers when a document has no rows before it', () => {
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(
+        of({
+          Fields: [{ DisplayName: 'Patient' }],
+          Rows: [
+            { DocumentNumber: 2, Values: ['B'] },
+            { DocumentNumber: 3, Values: ['C'] },
+          ],
+        })
+      );
+      modalServiceMock.show.and.returnValue(popupModalRef);
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      expect(component.documents.map((d) => d.id)).toEqual([2, 3]);
+    });
+
+    it('should drop rows beyond the generated files', () => {
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A', 'B', 'C', 'D'])));
+      modalServiceMock.show.and.returnValue(popupModalRef);
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      expect(component.documents.map((d) => d.id)).toEqual([1, 2, 3]);
     });
 
     it('should filter documents for add action', () => {
-      const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(
-        of([{ name: 'A' }, { name: 'B' }, { name: 'C' }])
-      );
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A', 'B', 'C'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
       component.docAddedList = [1];
 
@@ -846,15 +891,11 @@ describe('DocumentViewerComponent', () => {
 
       const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
       expect(callArgs.initialState.modalData.documents.length).toBe(2);
-      modalServiceMock.show.and.returnValue(modalRef);
     });
 
     it('should include edited docs even if in docAddedList for add action', () => {
-      const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }, { name: 'B' }]));
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A', 'B'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
       component.docAddedList = [1];
       component.editedPages.add(1);
@@ -863,15 +904,11 @@ describe('DocumentViewerComponent', () => {
 
       const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
       expect(callArgs.initialState.modalData.documents.length).toBe(2);
-      modalServiceMock.show.and.returnValue(modalRef);
     });
 
     it('should NOT filter documents for download action', () => {
-      const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }, { name: 'B' }]));
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A', 'B'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
       component.docAddedList = [1];
 
@@ -879,15 +916,12 @@ describe('DocumentViewerComponent', () => {
 
       const callArgs = modalServiceMock.show.calls.mostRecent().args[1];
       expect(callArgs.initialState.modalData.documents.length).toBe(2);
-      modalServiceMock.show.and.returnValue(modalRef);
     });
 
     it('should call addSelectedDocumentToList on submit for add action', () => {
       const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }]));
+      const popupModalRef = { content: { submitClicked: submitSubject } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
       spyOn(component, 'addSelectedDocumentToList');
 
@@ -902,10 +936,8 @@ describe('DocumentViewerComponent', () => {
 
     it('should call downloadMultipleDocsSequential on submit for download action (non-tab)', () => {
       const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }]));
+      const popupModalRef = { content: { submitClicked: submitSubject } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
       spyOn(component, 'downloadMultipleDocsSequential');
       component['isTabDevice'] = false;
@@ -919,10 +951,8 @@ describe('DocumentViewerComponent', () => {
 
     it('should call downloadZip on submit for download action (tab device)', () => {
       const submitSubject = new Subject<number[]>();
-      const popupModalRef = {
-        content: { submitClicked: submitSubject },
-      };
-      docViewerServiceMock.addSelectedDocToDocListTableData.and.returnValue(of([{ name: 'A' }]));
+      const popupModalRef = { content: { submitClicked: submitSubject } };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A'])));
       modalServiceMock.show.and.returnValue(popupModalRef);
       spyOn(component, 'downloadZip');
       component['isTabDevice'] = true;
@@ -932,6 +962,281 @@ describe('DocumentViewerComponent', () => {
       submitSubject.next([1]);
 
       expect(component.downloadZip).toHaveBeenCalled();
+    });
+
+    it('should close the window when the popup is cancelled in pdf mode', () => {
+      const hidden = new Subject<void>();
+      const popupModalRef = { content: { submitClicked: new Subject<number[]>() }, onHidden: hidden };
+      docViewerServiceMock.documentSelectList.and.returnValue(of(selectList(['A'])));
+      modalServiceMock.show.and.returnValue(popupModalRef);
+      spyOn(window, 'close');
+      component.outputOption = 'pdf';
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+      hidden.next();
+
+      expect(window.close).toHaveBeenCalled();
+    });
+
+    it('should show the expired message when the document data is gone (404)', () => {
+      spyOn(component, 'openMessage');
+      docViewerServiceMock.documentSelectList.and.returnValue(throwError(() => ({ status: 404 })));
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Document data is no longer available. Please regenerate the document.',
+        '',
+        MessageIcon.warning,
+        jasmine.any(Array),
+        false
+      );
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should show a load failure for other errors', () => {
+      spyOn(component, 'openMessage');
+      docViewerServiceMock.documentSelectList.and.returnValue(throwError(() => ({ status: 500 })));
+
+      component.openDocumentListPopup('Title', 'Btn', 'add');
+
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Failed to load the document list.',
+        '',
+        MessageIcon.warning,
+        jasmine.any(Array),
+        false
+      );
+    });
+
+    it('should close the window with the error message in pdf mode', () => {
+      spyOn(component, 'openMessage');
+      component.outputOption = 'pdf';
+      docViewerServiceMock.documentSelectList.and.returnValue(throwError(() => ({ status: 500 })));
+
+      component.openDocumentListPopup('Title', 'Btn', 'download');
+
+      expect((component.openMessage as jasmine.Spy).calls.mostRecent().args[4]).toBeTrue();
+    });
+  });
+
+  describe('openChooseDocument', () => {
+    const chooserList = {
+      Fields: [
+        { DisplayName: 'Patient', DocumentListVisible: true, DocumentListCaption: 'Name', DocumentListColumnWidth: 90 },
+        { DisplayName: 'Admit Date', DocumentListVisible: true },
+        { DisplayName: 'Hidden', DocumentListVisible: false },
+      ],
+      Rows: [
+        { DocumentNumber: 1, Values: ['Smith', '01/02/2026', 'x'] },
+        { DocumentNumber: 2, Values: ['', '', ''] },
+        { DocumentNumber: 3, Values: ['Jones', '03/04/2026', 'y'] },
+      ],
+    };
+    let chosen: EventEmitter<number>;
+
+    beforeEach(() => {
+      component.jobID = 'job-9';
+      component.files = ['f1', 'f2', 'f3'];
+      component.documentName = 'PC6';
+      chosen = new EventEmitter<number>();
+      modalServiceMock.show.and.returnValue({ content: { documentChosen: chosen } });
+      docViewerServiceMock.documentSelectList.and.returnValue(of(chooserList));
+    });
+
+    afterEach(() => {
+      modalServiceMock.show.and.returnValue(modalRef);
+    });
+
+    it('should load the select list for the current job', () => {
+      component.openChooseDocument();
+      expect(docViewerServiceMock.documentSelectList).toHaveBeenCalledWith('job-9');
+    });
+
+    it('should close the toolbar dropdowns', () => {
+      component.showDownloadOptions = true;
+      component.showDocumentListOptions = true;
+      component.openChooseDocument();
+      expect(component.showDownloadOptions).toBeFalse();
+      expect(component.showDocumentListOptions).toBeFalse();
+    });
+
+    it('should open the popup in single mode titled with the report name', () => {
+      component.openChooseDocument();
+      const [popupType, options] = modalServiceMock.show.calls.mostRecent().args;
+      expect(popupType).toBe(DocumentListPopupComponent);
+      expect(options.initialState.modalData.popupTitle).toBe('Select Document to Display - PC6');
+      expect(options.initialState.modalData.selectionMode).toBe('single');
+      expect(options.initialState.modalData.helpTopic).toBe('ReporTrack_WordDocumentChoose');
+    });
+
+    it('should prefer the friendly name in the title', () => {
+      component.friendlyName = 'Patient Letter';
+      component.openChooseDocument();
+      const options = modalServiceMock.show.calls.mostRecent().args[1];
+      expect(options.initialState.modalData.popupTitle).toBe('Select Document to Display - Patient Letter');
+    });
+
+    it('should show the visible display fields and one row per document, blanks included', () => {
+      component.openChooseDocument();
+      const modalData = modalServiceMock.show.calls.mostRecent().args[1].initialState.modalData;
+      expect(modalData.columns).toEqual([
+        { field: 'f0', header: 'Name', width: 90, style: 'text' },
+        { field: 'f1', header: 'Admit Date', width: null, style: 'date' },
+      ]);
+      expect(modalData.documents).toEqual([
+        { id: 1, f0: 'Smith', f1: '01/02/2026' },
+        { id: 2, f0: '', f1: '' },
+        { id: 3, f0: 'Jones', f1: '03/04/2026' },
+      ]);
+    });
+
+    it('should open a "No."-only list when there are no display fields', () => {
+      docViewerServiceMock.documentSelectList.and.returnValue(
+        of({ Fields: [], Rows: [{ DocumentNumber: 1, Values: [] }] })
+      );
+      component.openChooseDocument();
+      const modalData = modalServiceMock.show.calls.mostRecent().args[1].initialState.modalData;
+      expect(modalData.columns).toEqual([]);
+      expect(modalData.documents).toEqual([{ id: 1 }]);
+    });
+
+    it('should go to the chosen document', () => {
+      spyOn(component, 'goToDocument').and.returnValue(Promise.resolve());
+      component.openChooseDocument();
+      chosen.emit(3);
+      expect(component.goToDocument).toHaveBeenCalledWith(3);
+    });
+
+    it('should tell the user when there are no documents to choose', () => {
+      spyOn(component, 'openMessage');
+      docViewerServiceMock.documentSelectList.and.returnValue(of({ Fields: [], Rows: [] }));
+      component.openChooseDocument();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'There are no documents to choose.',
+        '',
+        MessageIcon.warning,
+        jasmine.any(Array),
+        false
+      );
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
+    });
+
+    it('should show the expired message without a job id', () => {
+      spyOn(component, 'openMessage');
+      component.jobID = undefined;
+      component.openChooseDocument();
+      expect(docViewerServiceMock.documentSelectList).not.toHaveBeenCalled();
+      expect((component.openMessage as jasmine.Spy).calls.mostRecent().args[0]).toBe(
+        'Document data is no longer available. Please regenerate the document.'
+      );
+    });
+
+    it('should show the expired message on 404', () => {
+      spyOn(component, 'openMessage');
+      docViewerServiceMock.documentSelectList.and.returnValue(throwError(() => ({ status: 404 })));
+      component.openChooseDocument();
+      expect((component.openMessage as jasmine.Spy).calls.mostRecent().args[0]).toBe(
+        'Document data is no longer available. Please regenerate the document.'
+      );
+    });
+
+    it('should show a load failure on other errors and keep the window open', () => {
+      spyOn(component, 'openMessage');
+      component.outputOption = 'pdf';
+      docViewerServiceMock.documentSelectList.and.returnValue(throwError(() => ({ status: 500 })));
+      component.openChooseDocument();
+      const args = (component.openMessage as jasmine.Spy).calls.mostRecent().args;
+      expect(args[0]).toBe('Failed to load the document list.');
+      expect(args[4]).toBeFalse();
+    });
+  });
+
+  describe('goToDocument', () => {
+    let saveSpy: jasmine.Spy;
+    let setTitleSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      component.files = ['f1', 'f2', 'f3'];
+      component.currentPage = 1;
+      component.documentName = 'PC6';
+      saveSpy = spyOn(component as any, 'saveAndSyncDocument').and.returnValue(Promise.resolve(true));
+      setTitleSpy = spyOn(TestBed.inject(Title), 'setTitle');
+    });
+
+    it('should save, then show the chosen document', fakeAsync(() => {
+      component.goToDocument(3);
+      tick();
+      expect(saveSpy).toHaveBeenCalled();
+      expect(component.currentPage).toBe(3);
+      expect(component.filePath).toBe('f3');
+      expect(component.iframeUrlDoc).toBe('http://doc-viewer?encodedFilePath=f3');
+      expect(component.frameSource).toBeTruthy();
+    }));
+
+    it('should redraw the paginator on the new number', fakeAsync(() => {
+      const resetSpy = spyOn(component as any, 'resetPaginator').and.callThrough();
+      component.goToDocument(2);
+      tick();
+      expect(resetSpy).toHaveBeenCalled();
+      expect(component.paginator).toBeTrue();
+    }));
+
+    it('should caption the browser tab with the document number', fakeAsync(() => {
+      component.goToDocument(2);
+      tick();
+      expect(setTitleSpy).toHaveBeenCalledWith('Document Preview - PC6 - Document 2');
+    }));
+
+    it('should stay on the current document when the save fails', fakeAsync(() => {
+      saveSpy.and.returnValue(Promise.resolve(false));
+      component.filePath = 'f1';
+      component.goToDocument(3);
+      tick();
+      expect(component.currentPage).toBe(1);
+      expect(component.filePath).toBe('f1');
+      expect(setTitleSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should do nothing for the document already shown', fakeAsync(() => {
+      component.goToDocument(1);
+      tick();
+      expect(saveSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should ignore numbers outside the generated files', fakeAsync(() => {
+      component.goToDocument(0);
+      component.goToDocument(4);
+      tick();
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(component.currentPage).toBe(1);
+    }));
+
+    it('should ignore the jump when there are no files', fakeAsync(() => {
+      component.files = [];
+      component.goToDocument(1);
+      tick();
+      expect(saveSpy).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('previewName', () => {
+    it('should prefer the friendly name', () => {
+      component.documentName = 'PC6';
+      component.friendlyName = 'Patient Letter';
+      expect(component.previewName).toBe('Patient Letter');
+    });
+
+    it('should fall back to the document name', () => {
+      component.documentName = 'PC6';
+      component.friendlyName = null;
+      expect(component.previewName).toBe('PC6');
+    });
+
+    it('should be empty when neither is known', () => {
+      component.documentName = null;
+      component.friendlyName = null;
+      expect(component.previewName).toBe('');
     });
   });
 
@@ -1597,6 +1902,23 @@ describe('DocumentViewerComponent', () => {
       tick();
       expect(component.currentPage).toBe(1);
     }));
+
+    it('should caption the browser tab with the new document number', fakeAsync(() => {
+      const setTitleSpy = spyOn(TestBed.inject(Title), 'setTitle');
+      component.documentName = 'PC6';
+      component.friendlyName = 'Patient Letter';
+      component.onPageChange({ detail: { page: 3 } });
+      tick();
+      expect(setTitleSpy).toHaveBeenCalledWith('Document Preview - Patient Letter - Document 3');
+    }));
+
+    it('should not change the tab caption when the save fails', fakeAsync(() => {
+      const setTitleSpy = spyOn(TestBed.inject(Title), 'setTitle');
+      (component.waitForEditedDocumentSave as jasmine.Spy).and.returnValue(Promise.resolve(false));
+      component.onPageChange({ detail: { page: 2, previous: { page: 1 } } });
+      tick();
+      expect(setTitleSpy).not.toHaveBeenCalled();
+    }));
   });
 
   describe('resetPaginator (private)', () => {
@@ -1760,6 +2082,31 @@ describe('DocumentViewerComponent', () => {
       tick();
 
       expect(component.openPrompt$).toHaveBeenCalled();
+    }));
+
+    it('should keep the report friendly name for the preview title', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      docViewerServiceMock.getDocument.and.returnValue(
+        of({ Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'test', FriendlyName: 'Friendly Letter' } })
+      );
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.friendlyName).toBe('Friendly Letter');
+      expect(component.previewName).toBe('Friendly Letter');
+    }));
+
+    it('should leave the friendly name empty when the report has none', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      docViewerServiceMock.getDocument.and.returnValue(
+        of({ Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'test', FriendlyName: '' } })
+      );
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.friendlyName).toBeNull();
     }));
 
     it('should call getDocument with correct params', () => {
@@ -3122,6 +3469,38 @@ describe('DocumentViewerComponent', () => {
     }));
   });
 
+  describe('startDefinitionJob (private) - friendly name', () => {
+    function useDefinitionParams() {
+      const paramMap = {
+        get: (key: string) =>
+          ({ kind: 'definition', name: 'Draft', storageKey: 'dde-key', outputOption: null })[key] ?? null,
+      };
+      component['route'] = { queryParamMap: of(paramMap), snapshot: { queryParamMap: paramMap } } as any;
+    }
+
+    it('should take the friendly name of the in-memory document', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(
+        JSON.stringify({ request: { Document: { Report: { FriendlyName: 'Draft Letter' } } }, reportStyle: 2 })
+      );
+
+      (component as any).startDefinitionJob(5);
+
+      expect(component.friendlyName).toBe('Draft Letter');
+      expect(component.previewName).toBe('Draft Letter');
+    });
+
+    it('should fall back to the document name when there is no friendly name', () => {
+      useDefinitionParams();
+      spyOn(localStorage, 'getItem').and.returnValue(JSON.stringify({ request: { Document: { Report: {} } }, reportStyle: 2 }));
+
+      (component as any).startDefinitionJob(5);
+
+      expect(component.friendlyName).toBeNull();
+      expect(component.previewName).toBe('Draft');
+    });
+  });
+
   // ── SCHEDULED REPORT PATH ────────────────────────────────────────────────
 
   describe('ngOnInit - scheduled report path', () => {
@@ -3144,6 +3523,29 @@ describe('DocumentViewerComponent', () => {
         },
       };
     }
+
+    it('should take the friendly name of the previewed schedule item', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(
+        of({
+          ReporTrackDocumentItems: [
+            { ReporTrackDocument: { Report: { FriendlyName: 'First', ReportItems: [] } } },
+            { ReporTrackDocument: { Report: { FriendlyName: 'Second', ReportItems: [] } } },
+          ],
+        })
+      );
+      component['route'] = { queryParamMap: of(makeScheduledParamMap({ index: '1' })), snapshot: { queryParamMap: makeScheduledParamMap({ index: '1' }) } } as any;
+      component.ngOnInit();
+      expect(component.friendlyName).toBe('Second');
+    });
+
+    it('should use the first schedule item when no index is given', () => {
+      scheduleReportingServiceMock.schedReportPreview.and.returnValue(
+        of({ ReporTrackDocumentItems: [{ ReporTrackDocument: { Report: { FriendlyName: 'First', ReportItems: [] } } }] })
+      );
+      component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
+      component.ngOnInit();
+      expect(component.friendlyName).toBe('First');
+    });
 
     it('should call schedReportPreview with the schedOid from params', () => {
       component['route'] = { queryParamMap: of(makeScheduledParamMap()), snapshot: { queryParamMap: makeScheduledParamMap() } } as any;
@@ -3477,6 +3879,14 @@ describe('DocumentViewerComponent', () => {
       expect(component.numOfDocuments).toBe(2);
       expect(component.frameSource).toBeTruthy();
       expect(component.iframeUrlDoc).toBe('http://doc-viewer?encodedFilePath=a.docx');
+    });
+
+    it('should caption the browser tab with document 1', () => {
+      const setTitleSpy = spyOn(TestBed.inject(Title), 'setTitle');
+      component.documentName = 'ScheduledReport';
+      component.currentPage = 1;
+      (component as any).displayScheduledFiles([{ FilePath: 'a.docx' }]);
+      expect(setTitleSpy).toHaveBeenCalledWith('Document Preview - ScheduledReport - Document 1');
     });
 
     it('should call cd.detectChanges', () => {

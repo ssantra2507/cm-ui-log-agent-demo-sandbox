@@ -168,4 +168,17 @@
     margin-top: 0.75rem;
     white-space: pre-line;
   }
+
+  // Error display matching Concurrent Review pattern
+  .form-icon-wrapper {
+    position: relative;
+
+    .prompt-required-error {
+      @include typography-content('bodysm', --alloy-alias-color-text-status-error);
+      display: block;
+      margin-top: 0.25rem;
+      margin-left: 0;
+      margin-right: 0;
+    }
+  }
 }

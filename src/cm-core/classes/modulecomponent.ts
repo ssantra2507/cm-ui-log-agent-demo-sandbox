@@ -1734,7 +1734,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     tabsEnum: { [key: number]: string },
     displayMessage: boolean = true,
     customForm = null,
-    checkForFormArrays = false
+    checkForFormArrays = false,
+    errorHeader = 'Cannot Save Form'
   ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
@@ -1828,7 +1829,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
-      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.toastService.genericToast(errorHeader, 'One or more problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -1962,12 +1963,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     noAccessLog: boolean = false,
     blockRedirection: boolean = false,
     deleteSupportEntry: boolean = false,
-    documentGenerateSelected?: string
+    documentGenerateSelected?: string,
+    successMessage?: { header: string; secondary: string }
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
       if (documentGenerateSelected === null) {
-        this.toastService.successToast();
+        if (successMessage) {
+          this.toastService.successToast(successMessage.header, successMessage.secondary);
+        } else {
+          this.toastService.successToast();
+        }
       }
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);

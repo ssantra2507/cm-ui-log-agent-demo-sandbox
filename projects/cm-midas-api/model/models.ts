@@ -108,6 +108,8 @@ export * from './documentGroupListResponse';
 export * from './documentGroupListRow';
 export * from './documentGroupSetRequest';
 export * from './documentListItemUIUXDto';
+export * from './documentSelectListResponse';
+export * from './documentSelectRow';
 export * from './documentSaveResult';
 export * from './documentViewerExportBody';
 export * from './drugTherapy';

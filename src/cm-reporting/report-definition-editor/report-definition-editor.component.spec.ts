@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 import * as fileSaver from 'file-saver';
-import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -1001,6 +1001,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     let setItem: jasmine.Spy;
 
     const withCriteria = (): void => component['setParameters']([dataCriterion(1)]);
+    const withDetailField = (): void => {
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+        ],
+      };
+    };
     const openedUrl = (): string => windowOpen.calls.mostRecent().args[0] as string;
     const storedRequest = (): { OutputDevice: string; Delimiter?: string } =>
       JSON.parse(setItem.calls.mostRecent().args[1] as string);
@@ -1008,6 +1017,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     beforeEach(() => {
       confirmReport();
       addSource(patientDs);
+      withDetailField();
       windowOpen = spyOn(window, 'open');
       setItem = spyOn(localStorage, 'setItem');
     });
@@ -1015,6 +1025,29 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     it('requestCompile is a no-op before the name is confirmed', () => {
       component.confirmed.set(false);
       component.requestCompile('gen');
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('requestCompile("gen") shows a modal and blocks compile when the canvas has no data fields', () => {
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      withCriteria();
+      component.requestCompile('gen');
+      expect(lastModal()).toBe(MessageComponent);
+      expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('requestCompile("excel") is not blocked by the no-fields guard (only Report path is in scope)', () => {
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      withCriteria();
+      component.requestCompile('excel');
+      expect(windowOpen).toHaveBeenCalled();
+    });
+
+    it('requestPreview shows a modal and blocks compile when the canvas has no data fields', () => {
+      component['theData'] = { ...component['theData'], ReportItems: [] };
+      withCriteria();
+      component.requestPreview();
+      expect(lastModal()).toBe(MessageComponent);
       expect(windowOpen).not.toHaveBeenCalled();
     });
 
@@ -1040,6 +1073,14 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       ref.onHidden.next();
       expect(component.activePanel()).toBe('recordSelection');
       expect(windowOpen).not.toHaveBeenCalled();
+    });
+
+    it('configures the "Record selection" button with MessageAction.save so its value is delivered to the callback (AB#1744250 regression)', () => {
+      answer();
+      component.requestCompile('gen');
+      const opts = modalService.show.calls.mostRecent().args[1] as { initialState: { responseButtons: { text: string; action: string }[] } };
+      const btn = opts.initialState.responseButtons.find((b) => b.text === 'Record selection');
+      expect(btn?.action).toBe(MessageAction.save);
     });
 
     it('does nothing when the warning is cancelled', () => {
@@ -1182,7 +1223,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
     it('saveForm reports the missing name and does not save', () => {
       component.saveForm();
       expect(component.nameFieldError()).toBe('Enter a valid report name.');
-      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'Confirm the report name first.', 'error');
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Report Definition', 'Confirm the report name first.', 'error');
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
@@ -1216,13 +1257,19 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(component['theData'].OID).toBe(77);
       expect(component.saving()).toBeFalse();
       expect(component['theForm'].pristine).toBeTrue();
-      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null, {
+        header: 'Save Success!',
+        secondary: 'Report Definition Saved Successfully',
+      });
       expect(reload).toHaveBeenCalledWith('MY_REPORT', true);
     });
 
     it('Save & close does not reload', () => {
       component.saveForm(true);
-      expect(afterSave).toHaveBeenCalledWith(true, false, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, false, false, null, {
+        header: 'Save Success!',
+        secondary: 'Report Definition Saved Successfully',
+      });
       expect(reload).not.toHaveBeenCalled();
     });
 
@@ -1770,6 +1817,13 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       beforeEach(() => {
         addSource(patientDs);
         component['setParameters']([dataCriterion(1)]);
+        component['theData'] = {
+          ...component['theData'],
+          ReportItems: [
+            { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+            { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+          ],
+        };
         windowOpen = spyOn(window, 'open');
         spyOn(localStorage, 'setItem');
       });

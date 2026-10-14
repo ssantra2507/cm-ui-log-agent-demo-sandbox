@@ -18,12 +18,14 @@ import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { AccessLogAction } from 'projects/cm-midas-api/model/accessLogAction';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { PillEntity } from 'src/cm-model/public-api';
+import { GetDefaultAccessLog, PillEntity } from 'src/cm-model/public-api';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -105,6 +107,7 @@ export class ReportDocumentDefinitionComponent
   private patientService = inject(PatientService);
   private toastService = inject(ToastNotificationService);
   private helpService = inject(HelpService);
+  private accessLogService = inject(AccessLogService);
   private spinner = inject(NgxSpinnerService);
   private destroyRef = inject(DestroyRef);
 
@@ -412,6 +415,8 @@ export class ReportDocumentDefinitionComponent
     } else {
       this.toastService.genericToast(`${outcome.importedAs} has been imported.`, '', 'success');
     }
+    // AB#1770391 — a partial import is still stored, so both branches are audited.
+    this.logReportDocumentAction(AccessLogAction.Create, outcome.importedAs);
     this.loadList(true); // Force fresh load after import
   }
 
@@ -447,6 +452,8 @@ export class ReportDocumentDefinitionComponent
         'success'
       );
     }
+    // AB#1770391 — the copy is a new definition, audited as a Create under its new name.
+    this.logReportDocumentAction(AccessLogAction.Create, outcome.duplicatedAs);
     this.loadList(true); // Force fresh load after duplicate
   }
 
@@ -568,6 +575,8 @@ export class ReportDocumentDefinitionComponent
               '',
               'success'
             );
+            // AB#1770391 — audited only once the server confirms the delete.
+            this.logReportDocumentAction(AccessLogAction.Delete, row.name);
             this.loadList(true); // Force fresh load after delete
           } else {
             this.spinner.hide();
@@ -579,6 +588,46 @@ export class ReportDocumentDefinitionComponent
           this.toastService.ErrorToast(`${row.name} has NOT been deleted.`);
         },
       });
+  }
+
+  /**
+   * AB#1770391 — writes the Access/Audit log row for a landing action (Import, Duplicate, Delete). This screen
+   * extends `OpenComponent`, so it has no `ModuleComponent.accessLogAdd`; it posts the same one-shot entry+exit
+   * pair Group reports use (`user-report-processing.component.ts`): an entry log, then an exit log carrying the
+   * entry's id as `OID` — the server's "LogID > 0 means exit" contract (`AccessLogService.setAccessLogAction`).
+   *
+   * Shaped like `accessLogAdd`'s RPTRK branch: a system-level definition, so only `FunctionCode` and
+   * `ReportName` are set and every patient/encounter field keeps its 0/empty default.
+   *
+   * Deliberately NOT piped through `takeUntilDestroyed`: closing the pill right after the action must not
+   * cancel the audit POST in flight (the AB#1731676 race described on `ModuleComponent.logAccessOnSave`).
+   * Both requests are single-emission HTTP calls, so nothing is left subscribed.
+   * @param action Create for an import/duplicate, Delete for a delete
+   * @param reportName the definition's name as stored (the new name for an import/duplicate)
+   */
+  private logReportDocumentAction(action: AccessLogAction, reportName: string): void {
+    const buildLog = (isEntry: boolean, logID = 0) => {
+      const log = GetDefaultAccessLog();
+      log.Action = action;
+      log.FunctionCode = this.functionCode() as MidasFunctions;
+      log.ReportName = reportName ?? '';
+      log.EntryLog = isEntry;
+      log.DataSaved = !isEntry;
+      log.OID = logID;
+      log.DataDeletedUsingFunction = !isEntry && action === AccessLogAction.Delete;
+      return log;
+    };
+
+    this.accessLogService.addAuditLog(buildLog(true)).subscribe({
+      next: (accessLogID) => {
+        if (accessLogID && accessLogID > 0) {
+          this.accessLogService.addAuditLog(buildLog(false, accessLogID)).subscribe({
+            error: (err) => console.error('Error adding audit log', err),
+          });
+        }
+      },
+      error: (err) => console.error('Error adding audit log', err),
+    });
   }
 
   /** Legacy `ReporTrackUtilities.ReportExport` (`:670-711`) — downloads the row as `<name>.xml`. */

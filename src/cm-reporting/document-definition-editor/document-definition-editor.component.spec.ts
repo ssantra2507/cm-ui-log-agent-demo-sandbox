@@ -895,7 +895,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('refuses a blank, unconfirmed document with the name-required message', async () => {
       await component.saveForm();
       expect(component.nameFieldError()).toBe('You must make an entry in the Document Name field.');
-      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'Confirm the document name first.', 'error');
+      expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Document Definition', 'Confirm the document name first.', 'error');
       expect(component.submittedInvalid).toBeTrue();
       expect(editorService.save).not.toHaveBeenCalled();
     });
@@ -962,7 +962,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     it('refuses while the editor iframe is not ready', async () => {
       confirmDoc();
       await component.saveForm();
-      expect(toast.ErrorToast).toHaveBeenCalledWith('Cannot Save Form', 'The document editor is still loading.');
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Cannot Save Document Definition', 'The document editor is still loading.');
       expect(editorService.save).not.toHaveBeenCalled();
     });
 
@@ -986,14 +986,20 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(component['concurrencyToken']).toBe('tok');
       expect(component['theForm'].pristine).toBeTrue();
       expect(component.saving()).toBeFalse();
-      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null, {
+        header: 'Save Success!',
+        secondary: 'Document Definition Saved Successfully',
+      });
     });
 
     it('Save & close does not keep the editor open', async () => {
       confirmDoc();
       bridge.ready.set(true);
       await component.saveForm(true);
-      expect(afterSave).toHaveBeenCalledWith(true, false, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, false, false, null, {
+        header: 'Save Success!',
+        secondary: 'Document Definition Saved Successfully',
+      });
     });
 
     it('shows the server message when the save is refused', async () => {
@@ -1795,13 +1801,23 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(q(DocumentDefinitionEditorTestIds.nameGate)).toBeNull();
     });
 
-    it('hides Display fields when read-only', () => {
+    it('keeps Display fields (view-only) but hides Save as when read-only', () => {
       create('doc1');
       component.readOnly.set(true);
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
-      expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionDisplayFields}"]`)).toBeNull();
+      expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionDisplayFields}"]`)).not.toBeNull();
       expect(el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.footerSaveAs}"]`)).toBeNull();
+    });
+
+    it('opens Display fields view-only from the read-only action bar', () => {
+      create('doc1');
+      component.readOnly.set(true);
+      fixture.detectChanges();
+      const open = spyOn(component, 'openDisplayFields');
+      const el = fixture.nativeElement as HTMLElement;
+      (el.querySelector(`[data-testid="${DocumentDefinitionEditorTestIds.actionDisplayFields}"]`) as HTMLElement).click();
+      expect(open).toHaveBeenCalled();
     });
 
     it('shows the function-link count badge when functions exist', () => {
@@ -3336,6 +3352,23 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect('FunctionCode' in request).toBeFalse();
     }));
 
+    it('sends the current (unsaved) display fields as KeyFields', fakeAsync(() => {
+      prepare();
+      const fields = [{ FieldCode: ' MERGEFIELD LAST_NAME ', DisplayName: 'Last Name', DocumentListVisible: true }];
+      component['keyFields'] = fields as never;
+      void component.requestGenerate('View');
+      settle();
+      expect(viewerRequest()['KeyFields']).toEqual(fields);
+    }));
+
+    it('sends an empty KeyFields list when no display fields are set', fakeAsync(() => {
+      prepare();
+      component['keyFields'] = undefined as never;
+      void component.requestGenerate('View');
+      settle();
+      expect(viewerRequest()['KeyFields']).toEqual([]);
+    }));
+
     [
       { kind: 'Pdf' as const, option: 'pdf' },
       { kind: 'Word' as const, option: 'word' },
@@ -3757,7 +3790,10 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       expect(request.KeyFields[0].ReportName).toBe('COPY_DOC_KEYFIELDS');
       expect(request.DefaultFields[0].ReportName).toBe('COPY_DOC_DEFAULTFIELDS');
       expect(logAdd.calls.mostRecent().args[0]).toBe(AccessLogAction.Create);
-      expect(afterSave).toHaveBeenCalledWith(true, true, false, null);
+      expect(afterSave).toHaveBeenCalledWith(true, true, false, null, {
+        header: 'Save Success!',
+        secondary: 'Document Definition Saved Successfully',
+      });
     }));
 
     it('warns that title data is not carried over and saves once the warning closes', fakeAsync(() => {

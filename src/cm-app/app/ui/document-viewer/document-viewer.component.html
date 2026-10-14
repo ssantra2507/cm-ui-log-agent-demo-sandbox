@@ -39,6 +39,16 @@
             </div>
             <!-- Buttons -->
             <div class="d-flex align-items-center flex-wrap">
+              <!-- Legacy "Choose Document To Display" (WordDocumentPreview tbtnChooseDocument) -->
+              @if (isDocTypeWordDocument) {
+              <sympl-tertiary-button
+                icon="si-list"
+                text="Choose document"
+                class="mirror-sympl-tools-menu"
+                data-testid="document-viewer-choose-document"
+                (click)="openChooseDocument()"
+              ></sympl-tertiary-button>
+              }
               <cm-field-rules-icon></cm-field-rules-icon>
               <sympl-tertiary-button
                 icon="si-file-search"

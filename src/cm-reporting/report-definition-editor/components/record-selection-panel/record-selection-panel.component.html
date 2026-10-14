@@ -113,7 +113,9 @@
           }
           @if (renaming() === node.parameter) {
             <div class="flex-grow-1" (dragstart)="$event.preventDefault()">
-              <sympl-text-field aria-label="Group name" [value]="renameDraft()" (symplvalue)="onRenameDraft($event)" (keyup.enter)="commitRename()" (keyup.escape)="cancelRename()"></sympl-text-field>
+              <div [class.is-invalid]="!!renameError()">
+                <sympl-text-field aria-label="Group name" [value]="renameDraft()" (symplvalue)="onRenameDraft($event)" (keyup.enter)="commitRename()" (keyup.escape)="cancelRename()"></sympl-text-field>
+              </div>
               @if (renameError()) {
                 <span class="text-invalid field-error">{{ renameError() }}</span>
               }

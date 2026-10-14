@@ -1755,11 +1755,14 @@ export class DocumentDefinitionEditorComponent
 
   /** Format date/time (`DateTimeFormat.vb`); the `\@` switches are written server-side by D3. */
   openFormatDateTime(): void {
-    const fields = dateTimeItems(this.theData).map((i) => ({
-      mergeName: mergeFieldName(i.DisplayName ?? ''),
-      displayName: i.DisplayName ?? '',
-      dataType: i.DataType ?? 0,
-    }));
+    // One row per merge field — a field added twice is listed once (`ReporTrack.vb:2984`).
+    const fields = dateTimeItems(this.theData)
+      .map((i) => ({
+        mergeName: mergeFieldName(i.DisplayName ?? ''),
+        displayName: i.DisplayName ?? '',
+        dataType: i.DataType ?? 0,
+      }))
+      .filter((f, i, all) => all.findIndex((o) => o.mergeName.toUpperCase() === f.mergeName.toUpperCase()) === i);
     if (!fields.length) {
       this.showEditorMessage('No date or time fields are defined to this report.', [this.okButton()]);
       return;
@@ -1942,7 +1945,7 @@ export class DocumentDefinitionEditorComponent
           NO_CRITERIA_WARNING,
           [
             this.cancelButton(),
-            { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.save },
             { text: 'Generate anyway', value: 'Go', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
           (value) => resolve(value)
@@ -1975,6 +1978,8 @@ export class DocumentDefinitionEditorComponent
       Document: DocumentDefinitionEditorService.buildDocument(report, this.currentExtras()),
       BodyDocxBase64: body,
       DefaultFields: this.defaultFields,
+      // Unsaved display fields reach the preview's "Select Document to Display" (server reconciles them with the body).
+      KeyFields: this.keyFields ?? [],
       OutputKind: kind,
       UserPrompts: answers,
       ...(episodes && {
@@ -2226,13 +2231,13 @@ export class DocumentDefinitionEditorComponent
     if (!this.confirmed()) {
       this.submittedInvalid = true;
       this.nameGateError.set(this.nameValue() ? 'Confirm the document name before saving.' : 'You must make an entry in the Document Name field.');
-      this.toastService.genericToast('Cannot Save Form', 'Confirm the document name first.', 'error');
+      this.toastService.genericToast('Cannot Save Document Definition', 'Confirm the document name first.', 'error');
       return false;
     }
     this.invalidTabAndFields.clear();
     updateFormValidity(this.theForm);
     if (this.theForm.invalid) {
-      this.processInvalidSave(DocumentDefinitionEditorSections);
+      this.processInvalidSave(DocumentDefinitionEditorSections, true, null, false, 'Cannot Save Document Definition');
       return false;
     }
     const focus = this.focusGuard();
@@ -2245,7 +2250,7 @@ export class DocumentDefinitionEditorComponent
       return false;
     }
     if (!this.bridge.ready()) {
-      this.toastService.ErrorToast('Cannot Save Form', 'The document editor is still loading.');
+      this.toastService.ErrorToast('Cannot Save Document Definition', 'The document editor is still loading.');
       return false;
     }
     this.submittedInvalid = false;
@@ -2392,7 +2397,10 @@ export class DocumentDefinitionEditorComponent
     this.updateIdentity(name);
     this.stopSaving();
     // CF-004 — 4th arg null for the toast; the entry was posted before the request (CF-034).
-    this.afterSuccessfulSave(true, !saveAndClose, false, null);
+    this.afterSuccessfulSave(true, !saveAndClose, false, null, {
+      header: 'Save Success!',
+      secondary: 'Document Definition Saved Successfully',
+    });
     if (!saveAndClose) {
       this.saveDataToSessionStorage();
     }

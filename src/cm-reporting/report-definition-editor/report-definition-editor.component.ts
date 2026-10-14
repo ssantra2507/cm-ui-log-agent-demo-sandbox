@@ -128,6 +128,7 @@ import {
   COMPILE_OUTPUT_DEVICE,
   CompileOutput,
   definitionFileName,
+  hasDetailField,
   hasSelectionCriteria,
   NO_CRITERIA_WARNING,
 } from './services/compile-rules';
@@ -144,6 +145,7 @@ import {
   levelJoin,
   moveCriterion,
   newGroup,
+  recordSelectionCacheError,
   removeCriterion,
   removeGroup,
   setLevelJoin,
@@ -320,6 +322,8 @@ export class ReportDefinitionEditorComponent
   readonly tempOidFactory = (): number => this.nextTempOid();
   /** `Report.Parameters` for the Record selection panel. */
   readonly parameters = signal<ReporTrackReportParameter[]>([]);
+  /** Only present while the Record selection panel's tab is active (`@case ('recordSelection')`). */
+  private readonly recordSelectionPanel = viewChild(RecordSelectionPanelComponent);
   /** Legacy's Modules / Dictionaries checkboxes (defaults `ReporTrack.vb:1996-2012`). */
   private includeModules = true;
   private includeDictionaries = false;
@@ -1974,7 +1978,7 @@ export class ReportDefinitionEditorComponent
       NO_CRITERIA_WARNING,
       [
         { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-        { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Record selection', value: 'Criteria', buttonType: MessageButtonType.secondary, action: MessageAction.save },
         { text: 'Compile anyway', value: 'Compile', buttonType: MessageButtonType.primary, action: MessageAction.save },
       ],
       (value) => {
@@ -1992,6 +1996,13 @@ export class ReportDefinitionEditorComponent
   /** Report / To Excel / To file — the delimiter dialog first for a file (legacy `ExportToFileParmsGet`). */
   requestCompile(output: CompileOutput): void {
     if (!this.confirmed() || !this.theData?.Name) {
+      return;
+    }
+    if (output === 'gen' && !hasDetailField(this.theData)) {
+      this.showEditorMessage(
+        'The report must contain at least one field. Operation aborted.',
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       return;
     }
     if (output !== 'text') {
@@ -2046,6 +2057,13 @@ export class ReportDefinitionEditorComponent
    */
   requestPreview(): void {
     if (!this.confirmed() || !this.theData?.Name) {
+      return;
+    }
+    if (!hasDetailField(this.theData)) {
+      this.showEditorMessage(
+        'The report must contain at least one field. Operation aborted.',
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
       return;
     }
     const ref = this.modalService.show(
@@ -2396,13 +2414,17 @@ export class ReportDefinitionEditorComponent
     if (!this.confirmed()) {
       this.submittedInvalid = true;
       this.nameGateError.set(this.nameValue() ? 'Confirm the report name before saving.' : 'Enter a valid report name.');
-      this.toastService.genericToast('Cannot Save Form', 'Confirm the report name first.', 'error');
+      this.toastService.genericToast('Cannot Save Report Definition', 'Confirm the report name first.', 'error');
       return false;
     }
     this.invalidTabAndFields.clear();
     updateFormValidity(this.theForm);
     if (this.theForm.invalid) {
-      this.processInvalidSave(ReportDefinitionEditorSections);
+      this.processInvalidSave(ReportDefinitionEditorSections, true, null, false, 'Cannot Save Report Definition');
+      return false;
+    }
+    if (recordSelectionCacheError(this.parameters()) || this.recordSelectionPanel()?.hasPendingEdit()) {
+      this.toastService.genericToast('Cannot Save Report Definition', 'One or more problems found', 'error');
       return false;
     }
     this.submittedInvalid = false;
@@ -2560,7 +2582,10 @@ export class ReportDefinitionEditorComponent
 
     // CF-004 — the 4th argument must be `null` for the success toast; `noAccessLog` because the entry was already
     // posted before the request (CF-034). Save & close then releases (a no-op here) and navigates back.
-    this.afterSuccessfulSave(true, !saveAndClose, false, null);
+    this.afterSuccessfulSave(true, !saveAndClose, false, null, {
+      header: 'Save Success!',
+      secondary: 'Report Definition Saved Successfully',
+    });
     if (!saveAndClose) {
       // Staying open: take the lock again, with no second entry log.
       this.loadDefinition(payload.Name, true);
