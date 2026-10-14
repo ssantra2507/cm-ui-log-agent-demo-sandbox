@@ -48,6 +48,7 @@ import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rul
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
 /** One selectable response type as returned by `FormDefinitionService.ResponseType()`. */
@@ -3240,6 +3241,11 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
   private static readonly copySuffix = ' Copy';
   private static readonly nameMaxLength = 80;
+
+  /** The Field Name input's `maxlength`: 80, plus room for a `deact - ` the server put on a deactivated name. */
+  public fieldNameInputMaxLength(row: AbstractControl): number {
+    return CMValidators.fieldNameInputMaxLength(row?.get('Criteria')?.value, FieldsTabV2Component.nameMaxLength);
+  }
 
   private copyNameFor(value: unknown): string {
     const name = String(value ?? '').trim();

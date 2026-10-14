@@ -85,7 +85,7 @@
           type="text"
           formControlName="Criteria"
           [placeholder]="'Field name'"
-          maxlength="80"
+          [maxlength]="fieldNameInputMaxLength(cell.data)"
           minlength="1"
           required="true"
           [showMaxLengthError]="false"
@@ -141,6 +141,9 @@
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidFieldNameCharacter'] }}</span>
       } @else if (cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] && isFieldNameTouched(cell.data)) {
       <span class="fields-tab-v2__error">Cannot contain {{ cell.data?.get('Criteria')?.errors?.['invalidCacheCharacters'] }}</span>
+      } @else if (cell.data?.get('Criteria')?.errors?.['maxlength'] && isFieldNameTouched(cell.data)) {
+      <!-- The shared max-length message (`Utilities.validationError`); `fieldNameMaxLength` raises `maxlength`. -->
+      <span class="fields-tab-v2__error">{{ validationError(cell.data?.get('Criteria')) }}</span>
       } @else if (cell.data?.get('Criteria')?.invalid && isFieldNameTouched(cell.data)) {
       <span class="fields-tab-v2__error">Required</span>
       }
