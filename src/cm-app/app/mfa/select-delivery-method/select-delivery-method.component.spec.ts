@@ -34,8 +34,8 @@ describe('SelectDeliveryMethodComponent', () => {
       expect(component.selectedMethod).toBeNull();
     });
 
-    it('should default codeValidityMinutes to 2', () => {
-      expect(component.codeValidityMinutes).toBe(2);
+    it('should default codeValidityMinutes to 3', () => {
+      expect(component.codeValidityMinutes).toBe(3);
     });
   });
 

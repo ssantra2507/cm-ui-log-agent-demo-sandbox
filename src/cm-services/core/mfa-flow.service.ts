@@ -54,14 +54,14 @@ export class MfaFlowService {
     const contactValues: Record<string, string> = { email };
 
     const modalOptions = Utilities.getModalOptions<SelectDeliveryMethodComponent>(
-      { deliveryOptions, codeValidityMinutes: 2, userKey: email, contactValues },
+      { deliveryOptions, codeValidityMinutes: 3, userKey: email, contactValues },
       'mfa-delivery-method-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
     const deliveryRef = this.modalService.show(SelectDeliveryMethodComponent, modalOptions);
     if (deliveryRef.content) {
       deliveryRef.content.deliveryOptions = deliveryOptions;
-      deliveryRef.content.codeValidityMinutes = 2;
+      deliveryRef.content.codeValidityMinutes = 3;
       deliveryRef.content.userKey = email;
       deliveryRef.content.contactValues = contactValues;
     }
@@ -96,7 +96,7 @@ export class MfaFlowService {
     result$: Subject<any>
   ): void {
     const modalOptions = Utilities.getModalOptions<EnterVerificationCodeComponent>(
-      { maskedDestination, expirySeconds: 120, mfaRequestId, challengeToken: this.challengeToken },
+      { maskedDestination, expirySeconds: 180, mfaRequestId, challengeToken: this.challengeToken },
       'enter-verification-code-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
@@ -113,7 +113,7 @@ export class MfaFlowService {
 
     if (evcContent) {
       evcContent.maskedDestination = maskedDestination;
-      evcContent.expirySeconds = 120;
+      evcContent.expirySeconds = 180;
       evcContent.mfaRequestId = mfaRequestId;
       evcContent.challengeToken = this.challengeToken;
     } else {
@@ -169,7 +169,7 @@ export class MfaFlowService {
         this.currentMfaRequestId = newMfaRequestId;
 
         const modalOptions = Utilities.getModalOptions<NewVerificationCodeComponent>(
-          { maskedDestination, expirySeconds: 120, mfaRequestId: newMfaRequestId, challengeToken: this.challengeToken },
+          { maskedDestination, expirySeconds: 180, mfaRequestId: newMfaRequestId, challengeToken: this.challengeToken },
           'new-verification-code-modal modal-dialog-centered'
         );
         modalOptions.ignoreBackdropClick = true;
@@ -177,7 +177,7 @@ export class MfaFlowService {
         const newCodeContent = newCodeRef.content;
         if (newCodeContent) {
           newCodeContent.maskedDestination = maskedDestination;
-          newCodeContent.expirySeconds = 120;
+          newCodeContent.expirySeconds = 180;
           newCodeContent.mfaRequestId = newMfaRequestId;
           newCodeContent.challengeToken = this.challengeToken;
         }

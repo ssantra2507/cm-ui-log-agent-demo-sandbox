@@ -26,14 +26,14 @@ export interface VerificationCodeSubmission {
 /** Confirms a new code was just sent (shown after the user asks for a resend) and lets them enter it.
  * To call, instantiate a NGX-BootStrap modal reference using Utility class:
  * const modalOptions = Utilities.getModalOptions<NewVerificationCodeComponent>(
- *     { maskedDestination: 'am********@hospital.com', expirySeconds: 120, challengeToken: '...' },
+ *     { maskedDestination: 'am********@hospital.com', expirySeconds: 180, challengeToken: '...' },
  *     'new-verification-code-dialog');
  */
 export class NewVerificationCodeComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** masked phone/email the new code was sent to */
   @Input() maskedDestination = '';
   /** how long the new code remains valid, drives the on-screen countdown */
-  @Input() expirySeconds = 120;
+  @Input() expirySeconds = 180;
   /** request ID returned by GenerateOtp, required for ValidateOtp */
   @Input() mfaRequestId = '';
   /** MFA challenge token from login, passed through to CompleteMfaLogin */

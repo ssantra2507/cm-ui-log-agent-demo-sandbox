@@ -26,14 +26,14 @@ export interface VerificationCodeSubmission {
 /** Lets the user enter the verification code sent to their chosen delivery method.
  * To call, instantiate a NGX-BootStrap modal reference using Utility class:
  * const modalOptions = Utilities.getModalOptions<EnterVerificationCodeComponent>(
- *     { maskedDestination: 'am********@hospital.com', expirySeconds: 120, challengeToken: '...' },
+ *     { maskedDestination: 'am********@hospital.com', expirySeconds: 180, challengeToken: '...' },
  *     'enter-verification-code-dialog');
  */
 export class EnterVerificationCodeComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** masked phone/email the code was sent to, shown in the instructional text */
   @Input() maskedDestination = '';
   /** how long the code remains valid, drives the on-screen countdown */
-  @Input() expirySeconds = 120;
+  @Input() expirySeconds = 180;
   /** request ID returned by GenerateOtp, required for ValidateOtp */
   @Input() mfaRequestId = '';
   /** MFA challenge token from login, passed through to CompleteMfaLogin */
