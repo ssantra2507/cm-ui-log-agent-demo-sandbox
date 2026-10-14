@@ -207,7 +207,8 @@
               "../cm-clinical-data-management/critical-care/**/*.spec.ts",
               "../cm-clinical-data-management/blood-bank/**/*.spec.ts",
               "../cm-quality-management/medical-records/**/*.spec.ts",
-              "../cm-services/qm/medical-records.service.spec.ts"
+              "../cm-services/qm/medical-records.service.spec.ts",
+              "../cm-case-management-settings/**/*.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
