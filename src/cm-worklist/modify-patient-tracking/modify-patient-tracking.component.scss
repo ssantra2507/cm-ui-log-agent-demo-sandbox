@@ -52,30 +52,17 @@
 
 .mpt-body,
 .mpt-card,
-.mpt-card-inner {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1 1 auto;
-}
-
-/* NOT `flex: 1 1 auto` like its ancestors above — this is the one link in the chain that must not
-   grow. Its ancestors fill the fixed-height `.mpt-page` unconditionally (that's correct — it's what
-   reserves the footer band), so by the time flex reaches `.mpt-listing-row` the space available to
-   it is already fixed regardless of row count. Growing to fill that fixed space is exactly what
-   produced the empty band below a short list; `flex-grow: 0` lets it take only its natural content
-   height when that's less than the available space, while `flex-shrink: 1` + `min-height: 0` still
-   let it compress — scrolling, via `.mpt-listing-scroll`/`.p-datatable-wrapper`'s `overflow-y: auto`
-   below — once content exceeds what's left. */
+.mpt-card-inner,
 .mpt-listing-row {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
 
-  /* This is a Bootstrap `.row`, which sets `flex-wrap: wrap` — and a WRAPPING flex container sizes
-     its line to the items' content and never shrinks them below it, making `min-height: 0` and
-     `overflow-y` further down dead letters. `nowrap` is what lets the chain transmit height at all. */
+  /* `.mpt-listing-row` is a Bootstrap `.row`, which sets `flex-wrap: wrap` — and a WRAPPING flex
+     container sizes its line to the items' content and never shrinks them below it, making
+     `min-height: 0` and `overflow-y` further down dead letters. `nowrap` is what lets the chain
+     transmit the available height at all. */
   flex-wrap: nowrap;
 }
 
@@ -120,12 +107,9 @@
 }
 
 /* Scroll region for the listing. Sized by the flex chain rather than a `calc()` against the viewport:
-   a hard-coded guess at the surrounding chrome is exactly what breaks under zoom. `flex-grow: 0` for
-   the same reason as `.mpt-listing-row` above — don't stretch past content when there's room to
-   spare; `flex-shrink: 1` + `min-height: 0` still compress it (and trigger `overflow-y: auto` on
-   `.p-datatable-wrapper` below) once the grid's content is taller than what's left in the card. */
+   a hard-coded guess at the surrounding chrome is exactly what breaks under zoom. */
 .mpt-listing-scroll {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -143,7 +127,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
+  height: 100% !important;
 
   .p-datatable-wrapper {
     flex: 1 1 auto;
