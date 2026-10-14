@@ -147,6 +147,8 @@ export class DictlookupSelectValueComponent
   @ViewChild('beginWithSearch', { static: true }) beginWithSearch: TextComponent;
   /** Boolean used to enable add To Dictionary feature.*/
   public addToDictionary = false;
+  /** Flag to exclude ignoreList items from being pre-selected (fix for indicator rate duplicate issue) */
+  public excludeIgnoreListFromSelection = false;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -377,6 +379,11 @@ export class DictlookupSelectValueComponent
   }
 
   private setSelectedFromSeedValue(lookupVal): boolean {
+    // When excludeIgnoreListFromSelection is true, don't pre-select items from ignoreList
+    if (this.excludeIgnoreListFromSelection) {
+      return false;
+    }
+
     if (
       this.ignoreList[0] !== null &&
       this.ignoreList.findIndex((obj) => obj === parseInt(lookupVal) || parseInt(obj?.OID) === parseInt(lookupVal)) >= 0
@@ -682,11 +689,12 @@ export class DictlookupSelectValueComponent
     this.saveCurrentPageSelections();
 
     // Preserve ignoreList items from unvisited pages (still in ignoreList = never unchecked)
-    if (this.ignoreList?.length > 0 && this.ignoreList[0] != null) {
-      this.ignoreList.forEach((item) => {
+    // Skip this behavior when excludeIgnoreListFromSelection is true (indicator rate fix)
+    if (!this.excludeIgnoreListFromSelection && this.ignoreList?.length > 0 && this.ignoreList[0] != null) {
+      this.ignoreList.forEach((item: DictTermItem | number) => {
         const oid = typeof item === 'number' ? item : item?.OID;
         if (oid != null && !this.allPageSelections.has(Number(oid))) {
-          this.allPageSelections.set(Number(oid), { OID: Number(oid), Name: item?.Name, Code: item?.Code, selected: true } as DictTermWithSelection);
+          this.allPageSelections.set(Number(oid), { OID: Number(oid), Name: (item as DictTermItem)?.Name, Code: (item as DictTermItem)?.Code, selected: true } as DictTermWithSelection);
         }
       });
     }

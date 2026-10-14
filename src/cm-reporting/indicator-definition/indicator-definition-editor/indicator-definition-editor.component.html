@@ -446,7 +446,7 @@
                     [readonly]="isInquiryMode"
                     data-testid="indicator-definition-per"
                   ></cm-text>
-                  <span>cases.</span>
+                  <label>cases.</label>
                   <span class="idd-sentence-dot" aria-hidden="true">·</span>
                   <label for="indicatorDecimals">Decimal places</label>
                   <cm-text
@@ -455,6 +455,7 @@
                     type="number"
                     class="idd-sentence-input idd-sentence-input--narrow"
                     [maxlength]="1"
+                    [showMaxLengthError]="false"
                     [readonly]="isInquiryMode"
                     data-testid="indicator-definition-decimals"
                   ></cm-text>
@@ -506,6 +507,7 @@
   <div class="idd-rate-card" [formGroup]="bodyForm" [attr.data-testid]="'indicator-definition-' + key">
     <div class="idd-rate-card-header">
       <span class="idd-rate-card-title" [class.required]="required">{{ label }}</span>
+      <span class="idd-rate-card-tag">{{ label }}</span>
     </div>
     <div class="idd-rate-card-body">
       @for (row of rows.controls; track row; let i = $index) {
@@ -528,21 +530,9 @@
           </div>
           <div class="col">
             <div class="idd-rate-term-field">
-              @if (isInquiryMode) {
-                <span class="idd-rate-term-name">{{ row.get('term')?.value?.Name || '--' }}</span>
-              } @else {
-                <cm-dictionary
-                  formControlName="term"
-                  dictionary="SmarTrackRules"
-                  [filter]="'IndicatorCountSumDaysManual'"
-                  [functionCode]="functionCode"
-                  [readonly]="isInquiryMode"
-                  [fieldLabelText]="label"
-                  [lookuptitle]="label"
-                  [dictionaryFilter]="selfIgnoreList"
-                  [attr.data-testid]="'indicator-definition-' + key + '-' + i"
-                ></cm-dictionary>
-              }
+              <span class="idd-rate-term-name" [attr.data-testid]="'indicator-definition-' + key + '-' + i">
+                {{ row.get('term')?.value?.Name || '--' }}
+              </span>
               @if (gridRowError(row, 'term', label); as err) {
                 <div class="d-block hasTexError text-invalid mt-1">{{ err }}</div>
               }
@@ -559,9 +549,9 @@
               (click)="openRateIndicatorDetails(row.get('term')?.value)"
             ></sympl-tertiary-button>
           </div>
-          <!-- Only the Numerator keeps its first row: an empty Denominator is valid for a Rate (legacy
-               FormDataSave requires only a numerator), so every Denominator row can be removed. -->
-          @if (!isInquiryMode && (i > 0 || !required)) {
+          <!-- All indicators can be removed; the numerator validator ensures at least one valid indicator
+               exists before the form can be saved. -->
+          @if (!isInquiryMode) {
             <div class="col-auto">
               <sympl-tertiary-button
                 type="button"
@@ -580,6 +570,7 @@
             <sympl-secondary-button
               size="sm"
               type="button"
+              icon="si-search"
               text="Add indicator"
               [attr.data-testid]="'indicator-definition-' + key + '-add'"
               (click)="openIndicatorSearch(rows, label)"

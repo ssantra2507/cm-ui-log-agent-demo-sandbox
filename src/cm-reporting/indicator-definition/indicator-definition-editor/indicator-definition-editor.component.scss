@@ -322,7 +322,7 @@ cm-indicator-definition-editor {
     min-width: 0;
     background-color: var(--alloy-alias-color-background-light);
     border: 0.063rem solid var(--alloy-alias-color-border-subtle);
-    border-top: 0.25rem solid var(--alloy-alias-color-background-secondary-strong);
+    border-top: 0.25rem solid var(--alloy-comp-color-action-primarycta-background-default);
     border-radius: 0.375rem;
   }
 
@@ -331,7 +331,8 @@ cm-indicator-definition-editor {
     align-items: center;
     justify-content: space-between;
     padding: 0.75rem 1rem;
-    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    background-color: var(--alloy-alias-color-background-default);
+    border-bottom: 0.063rem solid var(--alloy-comp-color-table-border-default);
   }
 
   .idd-rate-card-title {
@@ -344,12 +345,18 @@ cm-indicator-definition-editor {
     }
   }
 
+  .idd-rate-card-tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--alloy-comp-color-action-primarycta-background-default);
+  }
+
   .idd-rate-card-body {
     padding: 0.75rem 1rem;
   }
 
   .idd-rate-card-footer {
-    padding-top: 0.5rem;
+    padding-top: 0.75rem;
   }
 
   .idd-rate-term-field {
@@ -401,7 +408,7 @@ cm-indicator-definition-editor {
 
     &--selected {
       color: var(--alloy-alias-color-text-light);
-      background-color: var(--alloy-alias-color-background-secondary-strong);
+      background-color: var(--alloy-comp-color-action-primarycta-background-default);
     }
 
     &:disabled {
