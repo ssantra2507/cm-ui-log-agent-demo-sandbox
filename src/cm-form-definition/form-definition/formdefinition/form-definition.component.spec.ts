@@ -903,6 +903,22 @@ describe('FormDefinitionComponent', () => {
     expect(modalServiceSpy).toHaveBeenCalledOnceWith(MessageComponent, jasmine.objectContaining({}));
   });
 
+  it('should add the message-dialog-scroll class to the multiple-messages dialog', () => {
+    const modalServiceSpy = spyOn(component.modalService, 'show');
+    component.handleMultipleMessages('First message\r\nSecond message');
+    expect(modalServiceSpy).toHaveBeenCalledOnceWith(
+      MessageComponent,
+      jasmine.objectContaining({ class: 'message-dialog message-dialog-scroll' })
+    );
+  });
+
+  it('should still show the multiple-messages dialog when no modal options are returned', () => {
+    spyOn(component.formDefinitionService, 'modalWindowConfig').and.returnValue(undefined);
+    const modalServiceSpy = spyOn(component.modalService, 'show');
+    expect(() => component.handleMultipleMessages('First message')).not.toThrow();
+    expect(modalServiceSpy).toHaveBeenCalledOnceWith(MessageComponent, undefined);
+  });
+
   it('should handle 1 case deletion correctly', () => {
     spyOn(component.formDefinitionService, 'modalWindowConfig');
 

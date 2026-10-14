@@ -3463,6 +3463,11 @@ export class FormDefinitionComponent
   public handleMultipleMessages(messages: string): void {
     const indMsg = this.setMessage(messages);
     const modalOptions = this.formDefinitionService?.modalWindowConfig(indMsg, false, true);
+    // The blocking-indicator list is unbounded (one line per indicator), so cap the dialog to the
+    // viewport and scroll only the message — icon/title and the OK button stay in view.
+    if (modalOptions) {
+      modalOptions.class += ' message-dialog-scroll';
+    }
     this.modalService?.show(MessageComponent, modalOptions);
   }
 
