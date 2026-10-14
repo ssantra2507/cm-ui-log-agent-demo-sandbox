@@ -586,7 +586,7 @@ export const validationMessage = {
   Renamed_From: 'The definition will be renamed from ',
   To: ' to ',
   UserField_UncheckDraft:
-    'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modifications to data on the Fields tab.' +
+    'Once you activate and save this definition, you can no longer make certain modifications to the data on the Fields tab.' +
     '<br/><br/>' +
     'This definition cannot be returned to the draft mode. Click the Help button for additional information.' +
     '<br/><br/>' +
