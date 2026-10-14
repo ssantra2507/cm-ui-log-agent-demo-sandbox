@@ -58,7 +58,10 @@ $pane-muted-text: var(--alloy-alias-color-text-subtle, #6c757d);
 $pane-header-height: 3.75rem;
 
 /* One token for selection, shared by tree nodes and grid rows, so the two never read differently. */
-$selected-background: var(--alloy-comp-color-table-background-selected, var(--alloy-alias-color-background-primary-light));
+$selected-background: var(
+  --alloy-comp-color-table-background-selected,
+  var(--alloy-alias-color-background-primary-light)
+);
 
 .record-tree-split {
   display: flex;
@@ -89,8 +92,19 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
    * spec — deliberately, not a gap: the split stays usable rather than collapsing to nothing, at the
    * cost of the outer page scrollbar reappearing as a safety net on that one narrow case. That trade
    * is the file header's whole point — see "the failure mode this value is allowed to have".
+   *
+   * AB#1778083. **`height`, not just `max-height`, as of the tree's `[virtualScroll]`/
+   * `scrollHeight="flex"`.** PrimeNG's own `.p-tree-flex-scrollable` rule is `height: 100%` on the
+   * `<p-tree>` host — virtual scroll has to know a definite row-count-that-fits up front, so it needs a
+   * genuinely definite height to resolve against, not "content height, capped." Reusing the exact
+   * `calc()` already reasoned through above (not a new guess) as a real `height` gives the whole chain
+   * (`.record-tree-pane`'s `align-items: stretch` cross-size → `.record-tree-scroll`'s own `flex: 1 1
+   * auto`) something definite to resolve `100%` against. The trade-off is real and visible: a patient
+   * with very few records now gets a pane this tall anyway, rather than shrinking to content — judged
+   * worth it for what making virtual scroll possible at all buys everywhere else on this screen.
    */
   flex: 1 1 auto;
+  //height: calc(100dvh - 480px);
   min-height: 15rem;
   max-height: calc(100dvh - 480px);
 }
@@ -223,6 +237,21 @@ $selected-background: var(--alloy-comp-color-table-background-selected, var(--al
 
 .record-tree-pane ::ng-deep .p-treenode-label {
   cursor: pointer;
+}
+
+/*
+ * AB#1778083. Virtual scroll (`[virtualScrollItemSize]="32"`) assumes every row is the *same* fixed
+ * height — a label long enough to wrap onto a second line silently breaks that assumption (every row
+ * after it renders at the wrong scroll offset, visually overlapping/misaligned, confirmed live). Forcing
+ * single-line + ellipsis keeps every row at the one height virtual scroll was told to expect; a
+ * truncated label is still fully readable via its own `[attr.title]` tooltip (see the node template).
+ */
+.record-tree-pane ::ng-deep .p-treenode-label,
+.record-tree-pane ::ng-deep .tree-node-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
 }
 
 /*

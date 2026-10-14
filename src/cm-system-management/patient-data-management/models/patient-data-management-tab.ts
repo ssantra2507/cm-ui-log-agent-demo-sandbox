@@ -1,5 +1,6 @@
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { EncMove } from 'projects/cm-midas-api/model/encMove';
+import { PatExplorerNode } from 'projects/cm-midas-api/model/patExplorerNode';
 import { PatLUResultsEncounter } from 'projects/cm-midas-api/model/patLUResultsEncounter';
 import { SuspectDuplicateMergeRequest } from 'projects/cm-midas-api/model/suspectDuplicateMergeRequest';
 import { SuspectDuplicateRemoveRequest } from 'projects/cm-midas-api/model/suspectDuplicateRemoveRequest';
@@ -556,14 +557,27 @@ export interface RecordDeleteState {
    * The `p-tree` keys (parent and child, any depth) that were expanded, `[]` when none.
    *
    * Same positional-key contract as {@link selectedNodeKey} — valid only against a tree built from the
-   * same payload. The tree itself is never persisted (AB#1766513): every remount re-fetches and rebuilds
-   * it from scratch via `PdmRecordTreeComponent`'s `[tree]` setter, which always reapplies legacy's
-   * first-load default expansion. Without this, a user's own Expand All / Collapse All / individual
-   * node toggle was silently discarded the moment the pill was torn down and restored (navigate away,
-   * then back) — restoring `selectedNodeKey` alone re-selected the right node but always inside a tree
-   * that had snapped back to its default shape.
+   * same payload. Without this, a user's own Expand All / Collapse All / individual node toggle was
+   * silently discarded the moment the pill was torn down and restored (navigate away, then back) —
+   * restoring `selectedNodeKey` alone re-selected the right node but always inside a tree that had
+   * snapped back to its default shape.
    */
   expandedNodeKeys: string[];
+  /**
+   * The raw `PatExplorerGet` payload, `null` when none. AB#1778083.
+   *
+   * **Was** deliberately never persisted — a patient's whole record graph is unbounded, and a *stale*
+   * tree on a delete screen could offer a record another session already removed. Caching it here,
+   * matching Patient Explorer's own restore pattern (`pt-explorer.component.ts`'s `getDataToStore`/
+   * `fromStorage`), was an explicit, informed trade-off: the always-refetch-and-rebuild round trip was
+   * reproducing the exact same mass-mount freeze `applyExpandedKeys`/`setExpandedAll` were just fixed to
+   * avoid, on every tab restore, for a patient with a large enough record graph (343 encounters in the
+   * reported repro). The actual safety the old comment was protecting — never letting a stale record
+   * get deleted — still holds: the delete call itself is a round trip to the server with its own lock/
+   * concurrency check (see `RecordDeleteLockGuard`, AB#1774813's RCA), so attempting to delete a record
+   * another session already removed fails there, not silently here.
+   */
+  tree: PatExplorerNode | null;
   /** Index of the selected episode row within the details payload, `-1` when none. */
   selectedRowIndex: number;
   /** Which pane the selection came from — legacy's `mbTreeHasFocus`. */
