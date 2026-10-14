@@ -815,17 +815,14 @@ export class ModifyPatientTrackingComponent
         if (locked) {
           this.inquiry.set(true);
           this.isInquiryMode = true;
-          // `setInquiryMode()` just called `theForm.disable()` — and `Rule` is the ONLY control in
-          // this form, so that disables the dropdown too. Per product direction, lock-forced
-          // read-only must NOT prevent switching to a different (unlocked) rule, so force `Rule`
-          // back open immediately after. `onRuleChanged()` already handles the resulting pick
-          // correctly: `theData.LockID` is 0 for a contended rule we never actually locked, so its
-          // D-7 "release old lock first" branch is skipped and the new rule loads directly.
+          // Re-enable Rule after setInquiryMode() disables it — lock-forced read-only must still allow switching rules.
           this.theForm.get('Rule')?.enable({ emitEvent: false });
         } else {
           this.inquiry.set(false);
           this.isInquiryMode = false;
           this.theForm.enable({ emitEvent: false });
+          // Clear the `- Read-Only` pill suffix setInquiryMode() leaves behind, or it suppresses the pill's dirty indicator.
+          this.updateMyFooter({ name: this.messages.pageTitle });
         }
 
         // Legacy `ResetFormButtons` (`:431`): a freshly-loaded form must NOT be dirty — otherwise
@@ -910,6 +907,10 @@ export class ModifyPatientTrackingComponent
     // Same pill-latch reset as `loadRule()` — clearing the Rule field (OID 0) also dirties
     // `theForm` synchronously, ahead of this handler.
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    // Same `- Read-Only` suffix reset as `loadRule()`'s unlocked branch — clearing the Rule selection
+    // can follow a locked rule too, and the stale suffix would otherwise keep suppressing the pill's
+    // dirty icon for the rest of the session.
+    this.updateMyFooter({ name: this.messages.pageTitle });
   }
 
   private subscribeToPillClose(): void {
