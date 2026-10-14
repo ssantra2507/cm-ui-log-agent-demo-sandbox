@@ -748,6 +748,13 @@ export enum DictionaryEnum {
    *  block below for the same reason as the entries above: `DictionaryEnum[name]` must resolve. The lookup's
    *  `LookupID` defaults to the session server-side (`CoreController.DictionaryLookup`), as legacy keys it. */
   IndicatorProfileDefnCrosstabs = 'IndicatorProfileDefnCrosstabs',
+  // Worklist / Rule Definition (14.4, STDW) session dictionaries behind Monitor = Indicator / Elapsed Time
+  // (WorklistRuleDefn.vb L2543, L2560, L622). Already in the generated `Dictionary` union; promoted for the
+  // same reason as the entries above (`DictionaryEnum[name]` must resolve). Session-scoped: populated by
+  // `POST api/WorklistRuleDefinition/sessionprep`, which the editor calls on open.
+  IndicatorToMonitor = 'IndicatorToMonitor',
+  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
+  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*

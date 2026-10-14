@@ -146,9 +146,22 @@
   // highlight stops short of the panel's right edge.
   .p-tree-container,
   .p-treenode,
-  .p-treenode-children,
+  .p-treenode-children {
+    width: 100%;
+  }
+
+  // Disable pointer events on the entire row content area to prevent clicking on whitespace
+  // from selecting/deselecting checkboxes. Only the specific interactive elements should respond.
   .p-treenode-content {
     width: 100%;
+    pointer-events: none;
+  }
+
+  // Re-enable pointer events only on the interactive elements within the row
+  .p-tree-toggler,
+  .p-checkbox,
+  .node-label-wrapper {
+    pointer-events: auto;
   }
 
   // `.p-tree-container` is a `<ul>` — the browser's own UA stylesheet gives every `<ul>` a

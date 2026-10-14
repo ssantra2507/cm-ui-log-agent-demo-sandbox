@@ -1,0 +1,29 @@
+<div class="rip-rail form-area" role="listbox" [attr.aria-label]="ariaLabel()" [attr.data-testid]="testId()">
+  @for (group of groups(); track group.group; let last = $last) {
+    <div class="rip-rail__group" role="group" [attr.aria-label]="group.caption">
+      @if (group.caption) {
+        <div class="rip-rail__caption fw-bold">{{ group.caption }}</div>
+      }
+      <ul class="rip-rail__list pb-2">
+        @for (option of group.options; track option.id) {
+          <li
+            class="rip-rail__option"
+            role="option"
+            tabindex="0"
+            [class.rip-rail__option--selected]="option.id === selected()"
+            [attr.aria-selected]="option.id === selected()"
+            [attr.data-option-id]="option.id"
+            [attr.data-testid]="testId() + '-' + option.id"
+            (click)="choose(option.id)"
+            (keydown)="onKeydown($event, option.id)"
+          >
+            {{ option.label }}
+          </li>
+        }
+      </ul>
+    </div>
+    @if (!last) {
+      <hr class="rip-rail__divider" />
+    }
+  }
+</div>

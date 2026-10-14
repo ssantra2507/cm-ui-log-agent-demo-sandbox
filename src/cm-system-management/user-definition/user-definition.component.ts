@@ -1903,11 +1903,6 @@ export class UserDefinitionComponent
     // assigned OID, so this is the only point that still knows whether this save is a Create.
     const wasNewRecord = this.userOID === 0;
 
-    // CF-034: post the Create/Modify audit entry BEFORE the save call, not from inside its response
-    // handler — Save & close navigates immediately afterwards, and the destroy that follows would cancel
-    // an in-flight audit POST.
-    const action = this.logAccessOnSave(this.theData);
-
     // OIDs are globally unique - UserDefinitionService handles both users and roles
     this.subSink.sink = this.userDefinitionService
       .saveUser({
@@ -1922,6 +1917,8 @@ export class UserDefinitionComponent
           this.saveInFlight.set(false);
 
           if (result.Saved) {
+            // Post the access log only when save succeeds - not on failed attempts that need confirmation
+            const action = this.logAccessOnSave(this.theData);
             this.finishSaveWithDashboardRetry(result.UserOID, wasNewRecord, confirmedNoSecurities, confirmedBlankAccess, saveAndClose, action);
             return;
           }
@@ -2347,7 +2344,6 @@ export class UserDefinitionComponent
 
   private runDeactivate(deleteReminderNotes: boolean): void {
     this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
-    const action = this.logAccessOnSave(this.theData);
 
     // OIDs are globally unique - UserDefinitionService handles both users and roles
     this.subSink.sink = this.userDefinitionService
@@ -2359,6 +2355,9 @@ export class UserDefinitionComponent
             this.toastService.genericToast('User could not be deactivated', 'Try again, or contact support.', 'error');
             return;
           }
+
+          // Post the access log only when deactivate succeeds
+          const action = this.logAccessOnSave(this.theData);
 
           // Same pairing and the same one-exit-log rule as afterSave — see the comments there. Deactivate is
           // legacy's soft delete (User ID + password cleared, record kept), and legacy logs it through the

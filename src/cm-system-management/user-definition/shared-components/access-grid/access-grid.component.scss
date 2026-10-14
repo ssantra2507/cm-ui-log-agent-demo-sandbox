@@ -3,6 +3,7 @@
 .access-grid {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
 
   &__head {
@@ -51,13 +52,26 @@
   }
 
   /*
-    Fixed height, not auto — CDK virtual scroll needs a definite pixel height or it renders zero rows.
-    Page-level override in user-definition.component.scss replaces this with calc(100vh - Nrem) per tab;
-    this 18rem is just the fallback. (18rem not 20rem: narrower grid, shares a tab with others.)
+    `height: 18rem` must stay a real, explicit property — not just `min-height` — because
+    `virtualScrollGrid`'s `p-table`/`.p-datatable { height: 100% !important }` is a PERCENTAGE height,
+    and a percentage only resolves against a containing block with a DEFINITE computed height. `auto`
+    (what this box would compute to with only `min-height` set, outside a flex ancestor) is not definite
+    for that purpose even though `min-height` puts a visual floor under it — the grid silently rendered
+    zero rows on every tab whose host tag isn't part of a flex chain (Indicators/Focus, Worklist,
+    E-mail Groups) the one time this was tried as `min-height`-only. Keeping `height: 18rem` here is what
+    the original comment on this block ("Fixed height, not auto — CDK virtual scroll needs a definite
+    pixel height or it renders zero rows") was warning about.
+
+    `flex: 1 1 auto` sits alongside it, not instead of it: with an explicit `height` set, `flex-basis: auto`
+    resolves to that height (used as the floor/basis), and `flex-grow: 1` still lets the box grow past it
+    when a flex ancestor hands it extra space — the fix for AB#1777857 Issue 2's reported dead whitespace
+    below the grid at low browser zoom. Tabs with no such flex ancestor (not yet opted into the chain in
+    user-definition.component.scss) just get the plain 18rem, exactly as before. (18rem not 20rem: narrower
+    grid, shares a tab with others.)
   */
   &__body {
+    flex: 1 1 auto;
     height: 18rem;
-    min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;

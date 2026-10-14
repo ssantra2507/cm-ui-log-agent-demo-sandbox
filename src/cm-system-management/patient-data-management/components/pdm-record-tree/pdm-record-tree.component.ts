@@ -602,9 +602,15 @@ export class PdmRecordTreeComponent {
   /**
    * Walks the whole tree setting `expanded`.
    *
-   * The signal is re-set with a fresh array afterwards: `expanded` is mutated in place on objects
-   * PrimeNG already holds, so without a new array reference the `[value]` binding sees no change and
-   * the view keeps the old expansion state.
+   * AB#1778083. Previously a mass `expanded = true` was what forced PrimeNG to mount every one of a
+   * large tree's remaining nodes in one synchronous pass — large enough on a 343-encounter patient's
+   * ~1,600-node tree to freeze the browser. Chunking that walk across animation frames turned out not
+   * to fix it: Angular's default (non-OnPush) change detection re-walks the *entire currently-mounted*
+   * tree on every signal write, so splitting one mass-mount into N smaller ones multiplied the total
+   * change-detection work instead of shrinking it. The actual fix is `<p-tree>`'s own
+   * `[virtualScroll]` (`pdm-record-tree.component.html`) — only the rows actually in the viewport are
+   * ever mounted, however many nodes are `expanded`, so this stays the simple single-pass walk it was
+   * before any of that.
    */
   private setExpandedAll(expanded: boolean): void {
     const walk = (nodes: RecordTreeNode[]): void => {
@@ -667,18 +673,21 @@ export class PdmRecordTreeComponent {
    * (an actual restore), never on a fresh patient selection — so this method can, and must, apply
    * whatever it is given without guessing further.
    *
-   * Same fresh-array re-set as {@link setExpandedAll}, for the same reason: `expanded` is mutated on
-   * objects PrimeNG already holds, so the `[value]` binding needs a new array reference to notice.
+   * AB#1778083. `onDone` is called synchronously once the walk + re-set finish — kept as a callback
+   * (rather than just letting the caller run its own follow-up after calling this) so the signature
+   * didn't have to change back and forth while this method's own body was batched across frames and
+   * then reverted to a single synchronous walk (see {@link setExpandedAll}'s own doc for why).
    */
-  applyExpandedKeys(keys: string[] | null | undefined): void {
+  applyExpandedKeys(keys: string[] | null | undefined, onDone?: () => void): void {
     const keySet = new Set(Array.isArray(keys) ? keys : []);
     const walk = (nodes: RecordTreeNode[]): void => {
       for (const node of nodes) {
         const children = (node.children ?? []) as RecordTreeNode[];
         if (children.length > 0) {
-          // Mirrors `getExpandedKeys`' own skip of a keyless node — `keySet` can never contain `''` any
-          // more, so leave a keyless node's `expanded` exactly as the `[tree]` setter's default already
-          // left it rather than deciding its state off a lookup that was never meaningful for it.
+          // Mirrors `getExpandedKeys`' own skip of a keyless node — `keySet` can never contain `''`
+          // any more, so leave a keyless node's `expanded` exactly as the `[tree]` setter's default
+          // already left it rather than deciding its state off a lookup that was never meaningful
+          // for it.
           if (node.key) {
             node.expanded = keySet.has(node.key);
           }
@@ -688,6 +697,7 @@ export class PdmRecordTreeComponent {
     };
     walk(this.nodes());
     this.nodes.set([...this.nodes()]);
+    onDone?.();
   }
 
   /** `(click)` on a row. Clears the tree-pane *delete target* without collapsing the tree. */

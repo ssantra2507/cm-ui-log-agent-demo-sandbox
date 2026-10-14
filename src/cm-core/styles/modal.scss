@@ -475,6 +475,37 @@ cm-core-grid-comment {
   resize: none;
 }
 
+// AB#1778217: Activate/End Emergency Access — a compact confirm-style dialog, same shape as the Message
+// Queue Error Detail override above. Base .modal-content forces resize:both/min-height:490px for every
+// modal; this dialog's content (one short warning + a two-sentence confirm) is far shorter, so without
+// this override it renders as a near-empty 490px box with a visible resize-drag handle.
+.modal-dialog.emergency-access-modal {
+  max-width: 32rem;
+  height: auto;
+}
+
+// End Emergency Access — matches the Display Jobs "Terminate session" confirm dialog's shape (centered
+// icon/title/message, no title bar), so this gets its own smaller, viewport-centered box rather than
+// reusing the taller Activate dialog's class above.
+.emergency-access-end-modal {
+  @extend .modal-dialog-align-center;
+  max-width: 28rem;
+}
+
+// Shared by both Activate (.emergency-access-modal) and End (.emergency-access-end-modal) — same compact
+// confirm-dialog shape, just different widths/centering set above.
+.emergency-access-modal .modal-content,
+.emergency-access-end-modal .modal-content {
+  resize: none;
+  overflow: hidden;
+  min-height: unset;
+  border-radius: 10px;
+}
+
+.emergency-access-end-modal .modal-content {
+  height: auto;
+}
+
 .message-download {
   text-align: left;
   margin-left: 30px;
