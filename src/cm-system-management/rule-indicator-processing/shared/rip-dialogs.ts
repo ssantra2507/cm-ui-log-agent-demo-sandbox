@@ -73,11 +73,18 @@ export const showRipMessage = (
     { text: 'OK', value: 'ok', role: 'confirm', type: MessageButtonType.primary },
   ]).pipe(map((): void => undefined));
 
+/** `cm-core/styles/modal.scss`'s own class for these two read-only detail popups — sized to content and
+ * centered like the confirmation/Unsaved-Changes dialogs (`.message-dialog`), not `.dictionary-lookup-modal`'s
+ * `.large-modal-content` (fixed 94vh height, pinned to the top of the viewport — the empty space and
+ * off-center position the user reported). A dedicated class rather than editing `.dictionary-lookup-modal`
+ * itself, which ~20 unrelated call sites across the app still rely on for its current sizing. */
+const RIP_DETAILS_MODAL_CLASS = 'rip-details-modal';
+
 /** Opens the read-only Rule-details modal for a rule row. */
 export const openRuleDetails = (modalService: BsModalService, term: DictRef): void => {
   modalService?.show(
     RuleDetailsModalComponent,
-    Utilities.getModalOptions<RuleDetailsModalComponent>({ ruleOid: term.OID, ruleName: term.Name }, 'dictionary-lookup-modal', false)
+    Utilities.getModalOptions<RuleDetailsModalComponent>({ ruleOid: term.OID, ruleName: term.Name }, RIP_DETAILS_MODAL_CLASS, false)
   );
 };
 
@@ -96,7 +103,7 @@ export const openIndicatorDetails = (modalService: BsModalService, term: DictRef
     IndicatorDetailsModalComponent,
     Utilities.getModalOptions<IndicatorDetailsModalComponent>(
       { indicatorOid: term.OID, indicatorName: term.Name },
-      'dictionary-lookup-modal',
+      RIP_DETAILS_MODAL_CLASS,
       false
     )
   );

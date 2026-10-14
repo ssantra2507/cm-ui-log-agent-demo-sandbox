@@ -64,7 +64,7 @@ import { RipNoteComponent } from '../../shared/note/note.component';
 import { RipOptionRailComponent } from '../../shared/option-rail/option-rail.component';
 import { openIndicatorDetails, openRipDialog, openRuleDetails, showRipMessage } from '../../shared/rip-dialogs';
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
-import { buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
+import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
 import { addLookedUpTerms, surfaceSelectionFailure, touchAllRows } from '../tab-actions';
 
@@ -109,8 +109,21 @@ export class ProcessTabComponent implements OnInit {
   readonly readOnlyGroups = input<RipGroup[]>([]);
 
   readonly stateChange = output<ProcessState>();
-  readonly processSucceeded = output<void>();
+  /** Carries the section just submitted (user feedback — the shell's audit log must say Worklist Rules vs
+   * Indicators, not just "Process succeeded"). */
+  readonly processSucceeded = output<RipGroup>();
+  /** Mirrors `processSucceeded` on a failed submit (user feedback — the audit log must post on API
+   * failure too, not just success). */
+  readonly processFailed = output<RipGroup>();
+  /** User feedback — the Access audit row now follows a rail click to a different option (Worklist
+   * Rules vs Indicators), not just a Process/Modify Job Queue tab switch; see `selectOption()`. */
+  readonly optionSelected = output<RipGroup>();
   readonly cancelled = output<void>();
+  /** Fires once `onProcess()`'s confirm dialog has resolved either way (submitted-and-settled, or the
+   * user cancelled it) — never on an early validation bail (`surfaceFailure()` already handles that
+   * case by itself). The shell's `saveForm()` sequential-save orchestrator awaits this per tab before
+   * moving to the next one, mirroring `confirmLeaveSection()`'s own `onLeave` callback shape. */
+  readonly settled = output<void>();
 
   private readonly cv = inject(CMValidators);
   private readonly service = inject(RuleIndicatorProcessingService);
@@ -144,6 +157,12 @@ export class ProcessTabComponent implements OnInit {
   readonly hasRows = computed(() => {
     this.revision();
     return this.grids().some((_, index) => (this.gridArray(this.selectedOption(), index)?.length ?? 0) > 0);
+  });
+  /** Drives the shell's tab warning icon (`hasTabWarning()`): true while any grid row of any option — not
+   * just the one on screen — is currently showing its own inline error. */
+  readonly hasValidationError = computed(() => {
+    this.revision();
+    return [...this.arrays.values()].some(arrayHasVisibleError);
   });
 
   ngOnInit(): void {
@@ -191,7 +210,7 @@ export class ProcessTabComponent implements OnInit {
    * (T0.12, no discard prompt) — crossing a section boundary (WORKLIST RULES ↔ INDICATORS) is gated
    * separately by `confirmLeaveSection()` (D-63), which this defers to instead when the groups differ.
    */
-  selectOption(option: ProcessOption, skipGate = false): boolean {
+  selectOption(option: ProcessOption, skipGate = false, logAccess = true): boolean {
     if (option === this.selectedOption()) {
       return true;
     }
@@ -201,6 +220,9 @@ export class ProcessTabComponent implements OnInit {
         return this.confirmLeaveSection(() => {
           this.selectedOption.set(option);
           this.emitState();
+          if (logAccess) {
+            this.optionSelected.emit(groupOfOption(option));
+          }
         });
       }
       const result = this.validateOption(this.selectedOption());
@@ -211,12 +233,16 @@ export class ProcessTabComponent implements OnInit {
     }
     this.selectedOption.set(option);
     this.emitState();
+    if (logAccess) {
+      this.optionSelected.emit(groupOfOption(option));
+    }
     return true;
   }
 
-  /** Sibling-code switch from the shell (STP ↔ STPW): lands on the code's option without the gate. */
+  /** Sibling-code switch from the shell (STP ↔ STPW): lands on the code's option without the gate — and
+   * without its own Access row, since the shell's tab-select log already covers this landing. */
   focusOption(option: ProcessOption): void {
-    this.selectOption(option, true);
+    this.selectOption(option, true, false);
   }
 
   /**
@@ -266,12 +292,14 @@ export class ProcessTabComponent implements OnInit {
           this.submitSection$(group, payload, onLeave)
             .pipe(finalize(() => this.busy.set(false)), takeUntilDestroyed(this.destroyRef))
             .subscribe({
-              error: (err: unknown) =>
+              error: (err: unknown) => {
+                this.processFailed.emit(group);
                 this.toastService.genericToast(
                   TOAST_UNABLE_TO_PROCESS,
                   processingErrorText(err, 'The process request could not be submitted.'),
                   'error'
-                ),
+                );
+              },
             });
         }
       });
@@ -292,7 +320,7 @@ export class ProcessTabComponent implements OnInit {
       const withRows = PROCESS_OPTIONS.find((option) =>
         PROCESS_GRIDS[option].some((_, index) => (this.gridArray(option, index)?.length ?? 0) > 0)
       );
-      if (!withRows || !this.selectOption(withRows, true)) {
+      if (!withRows || !this.selectOption(withRows, true, false)) {
         return;
       }
     }
@@ -381,17 +409,81 @@ export class ProcessTabComponent implements OnInit {
     ])
       .pipe(
         switchMap((choice) => (choice !== 'process' ? EMPTY : this.submitSection$(group, payload))),
-        finalize(() => this.busy.set(false)),
+        finalize(() => {
+          this.busy.set(false);
+          this.settled.emit();
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        error: (err: unknown) =>
-          this.toastService.genericToast(TOAST_UNABLE_TO_PROCESS, processingErrorText(err, 'The process request could not be submitted.'), 'error'),
+        error: (err: unknown) => {
+          this.processFailed.emit(group);
+          this.toastService.genericToast(TOAST_UNABLE_TO_PROCESS, processingErrorText(err, 'The process request could not be submitted.'), 'error');
+        },
+      });
+  }
+
+  /**
+   * The shell's Unsaved-Changes modal **Save Changes** (`submitAllTabsDirect()`) — same validate →
+   * `POST process` as `onProcess()`, but skips the "Confirm Process?" dialog: the shell's own modal
+   * already asked once, so a second per-tab confirm would be redundant (user feedback — "don't show the
+   * confirmation modal from changed all tabs, directly call the api"). `settled` fires on every exit,
+   * including the early-return ones, so the shell's sequencer can never stall waiting on a tab that
+   * turned out to have nothing to submit. Discard Changes does **not** call this — see `discardDrafts()`.
+   */
+  submitDirect(): void {
+    if (this.isReadOnly() || this.busy()) {
+      this.settled.emit();
+      return;
+    }
+    const group = groupOfOption(this.selectedOption());
+    const sectionOptions = this.sectionOptionsWithDrafts(group);
+    if (!sectionOptions.length) {
+      this.settled.emit();
+      return;
+    }
+    const failure = this.validateSection(group);
+    if (failure) {
+      this.touchSection(group);
+      if (failure.option !== this.selectedOption()) {
+        this.selectedOption.set(failure.option);
+        this.emitState();
+      }
+      this.surfaceFailure(failure.option, failure.result);
+      this.settled.emit();
+      return;
+    }
+    const payload = this.service.toSectionProcessPayload(this.buildState(), group);
+    this.busy.set(true);
+    this.submitSection$(group, payload, () => {}, true)
+      .pipe(
+        finalize(() => {
+          this.busy.set(false);
+          this.settled.emit();
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        error: (err: unknown) => {
+          this.processFailed.emit(group);
+          this.toastService.genericToast(TOAST_UNABLE_TO_PROCESS, processingErrorText(err, 'The process request could not be submitted.'), 'error');
+        },
       });
   }
 
   onCancel(): void {
     this.cancelled.emit();
+  }
+
+  /** The silent counterpart to `touchSection()`/`confirmLeaveSection()`: touches every row of every
+   * option across both groups (no dialog, no focus-stealing), so any real validation error becomes
+   * visible — and `hasValidationError()` true — without assuming this is the only dirty tab the shell is
+   * dealing with. Used when the shell's Cancel gate found more than one tab affected and is showing the
+   * warning icon + navigating instead of a per-tab confirm dialog (`closeShell()`). */
+  revealErrors(): void {
+    for (const option of PROCESS_OPTIONS) {
+      touchAllRows(PROCESS_GRIDS[option].map((_, index) => this.gridArray(option, index)));
+    }
   }
 
   private validateOption(option: ProcessOption): SelectionValidationResult {
@@ -455,21 +547,42 @@ export class ProcessTabComponent implements OnInit {
   }
 
   /**
+   * The shell's Unsaved-Changes modal **Discard Changes** (`discardAllTabsDirect()`) — clears every
+   * option's drafts, both groups, with **no** API call (user feedback: Discard must not call any API,
+   * reversing an earlier instruction that it should). Unlike `discardSection()`, which only clears the
+   * one group `onProcess()`'s own Discard Changes button is scoped to, this clears everything the tab is
+   * holding, since the shell's modal is discarding the whole tab, not one section of it.
+   */
+  discardDrafts(): void {
+    for (const option of PROCESS_OPTIONS) {
+      PROCESS_GRIDS[option].forEach((_, index) => this.gridArray(option, index)?.clear());
+    }
+    this.emitState();
+  }
+
+  /**
    * The shared `POST process` tail for a whole section (`onProcess()` and `confirmLeaveSection()`'s own
    * Process branch above): send, toast, clear every option of `group`, run `afterDiscard` (default:
    * nothing further), then emit state and the success output. Ordering matters — `afterDiscard` must run
    * before `emitState()` so a landing-option change (D-63's Process) is reflected in the state that goes
-   * out.
+   * out. `suppressResultDialog` (default `false`) skips the server-message info popup — set by
+   * `submitDirect()`, since the shell is about to close the pill right after (user feedback: a result
+   * popup shouldn't block/survive a close already in progress); the success toast still shows.
    */
-  private submitSection$(group: RipGroup, payload: SmarTrackProcessRequest, afterDiscard: () => void = () => {}) {
+  private submitSection$(
+    group: RipGroup,
+    payload: SmarTrackProcessRequest,
+    afterDiscard: () => void = () => {},
+    suppressResultDialog: boolean = false
+  ) {
     return this.service.process(payload).pipe(
       tap((message) => {
         this.toastService.genericToast(TOAST_PROCESS_SUBMITTED_HEADER, TOAST_PROCESS_SUBMITTED_MESSAGE, 'success');
         this.discardSection(group);
         afterDiscard();
         this.emitState();
-        this.processSucceeded.emit();
-        if (message?.trim()) {
+        this.processSucceeded.emit(group);
+        if (!suppressResultDialog && message?.trim()) {
           showRipMessage(this.modalService, confirmActionTitle(group, 'Process'), message, MessageIcon.info).subscribe();
         }
       })

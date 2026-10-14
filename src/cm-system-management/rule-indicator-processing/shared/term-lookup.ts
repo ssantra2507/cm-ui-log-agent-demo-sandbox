@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DictTerm } from 'projects/cm-midas-api';
+import { DictLookupResults, DictTerm } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observable } from 'rxjs';
 import { map, take } from 'rxjs/operators';
@@ -19,17 +19,35 @@ import { DictRef } from '../models/rule-indicator-processing-tab';
  * `save()`, so duplicate terms are rejected by the caller instead (D-33).
  *
  * The lookup returns OIDs as strings (`parseRowForDisplay`), so every OID is coerced to a number here.
+ *
+ * `addlParams.PageSize` (user feedback — remove pagination, load every result and scroll instead):
+ * `DictlookupSelectValueComponent` only shows its pager when the server's own `PageCount` is greater
+ * than 1 — a request-side knob, not something a CSS override on this modal could ever reach. 5000 covers
+ * every RIP dictionary this lookup is used against (even the biggest, Worklists, tops out in the low
+ * hundreds), so in practice `PageCount` is always 1 and the pager never renders; results beyond what
+ * fits on screen are reachable by scrolling the grid itself (`.page-content`'s own `overflow: auto`),
+ * same as the user's own second-choice fix.
+ *
+ * `emptyResults` (user feedback — Modify Job Queue's Indicator-based Rules): the lookup still opens the
+ * same way, but is handed an empty local dataset (`localDataSearch`) instead of a `dictionary` to query,
+ * so it shows "No results found." rather than ever hitting the server for this one case. `PageCount: 1` is
+ * part of that empty payload, not an afterthought: `loadLocalData()` (the `localDataSearch` branch) never
+ * touches `paging`, so without it the pager's own `[hidden]` check falls through to `paging.TotalBatches`
+ * — left `undefined` from the component's own `{} as Paging` default — and `undefined <= 1` is `false`,
+ * which would show a broken, data-less pager. `data.PageCount <= 1` is the same check's first clause, so
+ * setting it hides the pager the same way an everyday one-page dictionary search already does.
  */
 export const openTermLookup = (
   modalService: BsModalService,
   spec: LookupSpec,
   title: string,
-  fieldLabel: string
+  fieldLabel: string,
+  emptyResults = false
 ): Observable<DictRef[]> => {
+  const emptyData: DictLookupResults = { Title: title, Results: [], ColumnHeaders: [], PageCount: 1 };
   const modalOptions = Utilities.getModalOptions<DictlookupSelectValueComponent>(
     {
-      dictionary: spec.dictionary,
-      filter: spec.filter,
+      ...(emptyResults ? { localDataSearch: true, data: emptyData } : { dictionary: spec.dictionary, filter: spec.filter }),
       title,
       lookuptitle: title,
       fieldLabelText: fieldLabel,
@@ -37,7 +55,7 @@ export const openTermLookup = (
       ignoreList: [],
       searchSelectors: ['Description', 'Code'],
     },
-    'dictionary-lookup-modal',
+    'dictionary-lookup-modal rule-indicator-dictionary-lookup-modal',
     false
   );
   const modalRef = modalService.show(DictlookupSelectValueComponent, modalOptions);
