@@ -66,7 +66,6 @@ describe('RulesTabComponent', () => {
 
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
       'populateRules',
-      'buildSystemFieldIdSet',
       'buildResponseTypeMap',
       'getRowChangeBlockMessage',
       'isRuleReadOnly',
@@ -97,14 +96,12 @@ describe('RulesTabComponent', () => {
     (svc as any).isEditing = computed(() => _builderMode() === 'edit');
     (svc as any).tabValid = _tabValid.asReadonly();
     (svc as any).criteria = _criteria.asReadonly();
-    (svc as any).systemFieldIds = computed(() => new Set<number>());
     (svc as any).rulesAppended$ = rulesAppended.asObservable();
     svc.setSelectedIndex.and.callFake((i: number) => _selectedIndex.set(i));
     svc.setBuilderMode.and.callFake((m: RuleBuilderMode) => _builderMode.set(m));
     svc.setTabValid.and.callFake((v: boolean) => _tabValid.set(v));
     svc.setCriteria.and.callFake((c: any[]) => _criteria.set(c));
 
-    svc.buildSystemFieldIdSet.and.returnValue(new Set<number>());
     svc.buildResponseTypeMap.and.returnValue(new Map());
     svc.getRowChangeBlockMessage.and.returnValue(null);
     svc.isRuleReadOnly.and.returnValue(false);
@@ -268,6 +265,15 @@ describe('RulesTabComponent', () => {
       svc.isRuleReadOnly.and.returnValue(false);
       expect(component.selectedReadOnly).toBeFalse();
     });
+
+    it('should keep the builder editable whenever the row is, including on a System Focus', () => {
+      component.theForm = makeForm([makeRuleGroup()]);
+      component.selectedIndex = 0;
+      component.systemFocus = true;
+      svc.isRuleReadOnly.and.returnValue(false);
+      expect(component.isRowReadOnly(0)).toBeFalse();
+      expect(component.selectedReadOnly).toBeFalse();
+    });
   });
 
   describe('selectedReadOnlyReason getter', () => {
@@ -281,8 +287,7 @@ describe('RulesTabComponent', () => {
       component.selectedIndex = 0;
       svc.getReadOnlyReason.and.returnValue('System rule');
       expect(component.selectedReadOnlyReason).toBe('System rule');
-    });
-  });
+    });  });
 
   describe('addRuleMenuItems getter', () => {
     it('should call service with parentDisabled and whether selection exists', () => {
@@ -395,7 +400,7 @@ describe('RulesTabComponent', () => {
   // =========================================================================
 
   describe('isRowReadOnly', () => {
-    it('should delegate to service with the row raw value, systemFieldIds, and parentDisabled', () => {
+    it('should delegate to service with the row raw value and parentDisabled', () => {
       const row = makeRuleGroup();
       component.theForm = makeForm([row]);
       component.systemFocus = false;
@@ -624,6 +629,76 @@ describe('RulesTabComponent', () => {
       component.onRowClick({ rowType: 'data', data: row2 });
       expect(component.selectedIndex).toBe(1);
       expect(component.builderMode).toBe('view');
+    });
+
+    // Verifies either row of a duplicate-name pair can be opened for renaming, not only the newer one.
+    it('should allow moving from a duplicate-named rule onto its duplicate partner', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const added = makeRuleGroup({ Name: ' dup ' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, added]);
+      component.selectedIndex = 1;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: original });
+      expect(blockSpy).not.toHaveBeenCalled();
+      expect(component.selectedIndex).toBe(0);
+      expect(component.builderMode).toBe('view');
+    });
+
+    // Verifies the exemption is limited to the partner — a third, unrelated rule is still refused.
+    it('should still refuse moving from a duplicate-named rule onto an unrelated rule', () => {
+      const original = makeRuleGroup({ Name: 'Dup' });
+      const other = makeRuleGroup({ Name: 'Other' });
+      const added = makeRuleGroup({ Name: 'Dup' });
+      added.get('Name')!.setErrors({ duplicate: true });
+      component.theForm = makeForm([original, other, added]);
+      component.selectedIndex = 2;
+      component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+      const blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      component.onRowClick({ rowType: 'data', data: other });
+      expect(blockSpy).toHaveBeenCalledWith(2, true);
+      expect(component.selectedIndex).toBe(2);
+    });
+
+    describe('duplicate partner when the selected rule has other errors too', () => {
+      let original: FormGroup;
+      let added: FormGroup;
+      let blockSpy: jasmine.Spy;
+
+      beforeEach(() => {
+        original = makeRuleGroup({ Name: 'Dup' });
+        added = makeRuleGroup({ Name: 'Dup' });
+        component.theForm = makeForm([original, added]);
+        component.selectedIndex = 1;
+        component['grid'] = { instance: { selectRows: jasmine.createSpy('selectRows') } } as any;
+        blockSpy = spyOn<any>(component, 'blockOnInvalidRow').and.stub();
+      });
+
+      function expectRefused(): void {
+        component.onRowClick({ rowType: 'data', data: original });
+        expect(blockSpy).toHaveBeenCalledWith(1, true);
+        expect(component.selectedIndex).toBe(1);
+      }
+
+      // Verifies legacy's row-change gate (e.g. no condition) still pins the user to the rule.
+      it('should refuse when the row-change gate also fails', () => {
+        added.get('Name')!.setErrors({ duplicate: true });
+        svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === added ? 'needs a condition' : null));
+        expectRefused();
+      });
+
+      // Verifies a second error on Name itself is not bypassed.
+      it('should refuse when Name carries another error alongside duplicate', () => {
+        added.get('Name')!.setErrors({ duplicate: true, maxlength: true });
+        expectRefused();
+      });
+
+      // Verifies an invalid sibling control (e.g. Apply Rule required) is not bypassed.
+      it('should refuse when another control on the row is invalid', () => {
+        added.get('Name')!.setErrors({ duplicate: true });
+        added.get('EventType')!.setErrors({ required: true });
+        expectRefused();
+      });
     });
   });
 
@@ -1846,6 +1921,47 @@ describe('RulesTabComponent', () => {
       expect(gridInstance.selectRows).not.toHaveBeenCalled();
     });
 
+    // Verifies the invalid rule locks Add rule and Duplicate row everywhere, and Delete on every other row.
+    it('should disable Add rule and Duplicate row, and Delete on other rules, while a rule is invalid', () => {
+      expect(component.rowActionLock()).toEqual({ anyInvalid: true, selectedBlocked: true });
+
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, true);
+      component.rowMenuItemsFor(invalidRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies the menus re-enable once the invalid rule is fixed (the cache signature carries the lock).
+    it('should re-enable Duplicate row and Delete once the invalid rule is fixed', () => {
+      component.rowMenuItemsFor(validRow);
+      invalidRow.get('Name')!.setValue('Fixed');
+      invalidRow.get('Name')!.setErrors(null);
+
+      expect(component.rowActionLock()).toEqual({ anyInvalid: false, selectedBlocked: false });
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledTimes(2);
+      expect(svc.getRowMenuItems.calls.mostRecent().args).toEqual([false, false]);
+    });
+
+    // Verifies a duplicate-name partner keeps Delete: either side of the pair may be removed.
+    it("should keep Delete on the selected rule's duplicate-name partner", () => {
+      validRow.get('Name')!.setValue('Same');
+      invalidRow.get('Name')!.setValue('Same');
+      invalidRow.get('Name')!.setErrors({ duplicate: true });
+
+      component.rowMenuItemsFor(validRow);
+      expect(svc.getRowMenuItems).toHaveBeenCalledWith(true, false);
+    });
+
+    // Verifies the Add rule button itself is rendered disabled.
+    it('should render the Add rule button disabled', () => {
+      // Through the row-change gate: rendering revalidates the form, which drops a hand-set error.
+      svc.getRowChangeBlockMessage.and.callFake((row: FormGroup) => (row === invalidRow ? 'Incomplete' : null));
+      fixture.detectChanges();
+      const button: HTMLElement = fixture.nativeElement.querySelector('#addRuleBtn');
+      expect(button.hasAttribute('disabled')).toBeTrue();
+    });
+
     // Verifies a selected rule blocked only by a row-change message (form still valid) also refuses.
     it('should refuse when the selected rule is blocked by a row-change message', () => {
       invalidRow.get('Name')!.setErrors(null);
@@ -1964,15 +2080,33 @@ describe('RulesTabComponent', () => {
       expect(component['openMessage']).not.toHaveBeenCalled();
     });
 
-    it('should open message when duplicate error is present on the blurred row', () => {
+    // A duplicate name is surfaced inline only — no popup — but still turns on the blocked-row error surface.
+    it('should show the inline error without a popup when duplicate error is present on the blurred row', () => {
       const r1 = makeRuleGroup({ Name: 'Same' });
       component.theForm = makeForm([r1]);
       // Add a persistent validator that always returns duplicate error
       r1.get('Name')!.addValidators(() => ({ duplicate: true }));
       r1.get('Name')!.updateValueAndValidity({ emitEvent: false });
       component.onNameBlur(0);
-      expect(component['openMessage']).toHaveBeenCalled();
+      expect(component['openMessage']).not.toHaveBeenCalled();
       expect(component['blockedRowErrors']).toBeTrue();
+    });
+
+    // Matches the Fields tab: the duplicate is held back while typing and revealed on both rows at focus-out.
+    it('should hide a duplicate error until focus-out, then show it on both rows of the pair', () => {
+      const r1 = makeRuleGroup({ Name: 'Dup' });
+      const r2 = makeRuleGroup({ Name: 'Dup' });
+      [r1, r2].forEach((r) => r.get('Name')!.addValidators(() => ({ duplicate: true })));
+      component.theForm = makeForm([r1, r2]);
+      r2.get('Name')!.updateValueAndValidity({ emitEvent: false });
+      r2.get('Name')!.markAsTouched();
+
+      expect(component.hasError(r2.get('Name')!)).toBeFalse();
+      expect(component.validationError(r2.get('Name')!)).toBe('');
+
+      component.onNameBlur(1);
+      expect(component.hasError(r1.get('Name')!)).toBeTrue();
+      expect(component.hasError(r2.get('Name')!)).toBeTrue();
     });
 
     it('should call markRowsChanged when error state changes on any sibling', () => {

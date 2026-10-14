@@ -40,6 +40,8 @@ describe('FormPreviewModalComponent', () => {
   let previewForm: jasmine.SpyObj<FormPreviewFormComponent>;
 
   const BACK_TITLE = 'Back to Focus Study Form';
+  const RDE_BACK_TITLE = 'Back to Remote Data Entry Form';
+  const USER_FIELDS_BACK_TITLE = 'Back to User Fields Form';
 
   const failure: PreviewLoadFailure = {
     stage: 'basicInfo',
@@ -103,6 +105,8 @@ describe('FormPreviewModalComponent', () => {
       expect(fresh.isFocusForm).toBeFalse();
       expect(fresh.completed).toBeFalse();
       expect(fresh.previewReady).toBeFalse();
+      expect(fresh.isRDE).toBeFalse();
+      expect(fresh.isUserFields).toBeFalse();
       expect(fresh.studyName).toBe('');
     });
 
@@ -125,6 +129,28 @@ describe('FormPreviewModalComponent', () => {
 
     it('should render the title in the header band', () => {
       expect(byTestId(FormPreviewModalTestIds.title)?.textContent?.trim()).toBe(BACK_TITLE);
+    });
+
+    it('should read as the way back to the RDE definition for an RDE host', () => {
+      component.isRDE = true;
+      expect(component.headerText).toBe(RDE_BACK_TITLE);
+    });
+
+    it('should render the RDE title in the header band', () => {
+      component.isRDE = true;
+      render();
+      expect(byTestId(FormPreviewModalTestIds.title)?.textContent?.trim()).toBe(RDE_BACK_TITLE);
+    });
+
+    it('should read as the way back to the User Fields definition for a User Fields host', () => {
+      component.isUserFields = true;
+      expect(component.headerText).toBe(USER_FIELDS_BACK_TITLE);
+    });
+
+    it('should render the User Fields title in the header band', () => {
+      component.isUserFields = true;
+      render();
+      expect(byTestId(FormPreviewModalTestIds.title)?.textContent?.trim()).toBe(USER_FIELDS_BACK_TITLE);
     });
   });
 

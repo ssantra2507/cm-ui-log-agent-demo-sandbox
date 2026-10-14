@@ -40,7 +40,7 @@ describe('ListingPageComponent', () => {
   ];
 
   const setBaseInputs = (): void => {
-    fixture.componentRef.setInput('pageTitle', 'Focus Study Definition');
+    fixture.componentRef.setInput('pageTitle', 'Focus Definition');
     fixture.componentRef.setInput('columns', columns);
     fixture.componentRef.setInput('rows', rows);
   };
@@ -71,7 +71,7 @@ describe('ListingPageComponent', () => {
       setBaseInputs();
       fixture.detectChanges();
       const host: HTMLElement = fixture.nativeElement;
-      expect(host.querySelector('h1.page-title')?.textContent?.trim()).toBe('Focus Study Definition');
+      expect(host.querySelector('h1.page-title')?.textContent?.trim()).toBe('Focus Definition');
       expect(host.querySelector('.subtitle')).toBeNull();
     });
 
@@ -90,7 +90,7 @@ describe('ListingPageComponent', () => {
       // inherited as a tooltip by every descendant without one of its own.
       expect(host.getAttribute('title')).toBeNull();
       expect(host.querySelector('[title]')).toBeNull();
-      expect(component.pageTitle()).toBe('Focus Study Definition');
+      expect(component.pageTitle()).toBe('Focus Definition');
       expect((component as unknown as Record<string, unknown>)['title']).toBeUndefined();
     });
 

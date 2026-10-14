@@ -600,10 +600,6 @@ export class RulesTabService {
   private readonly _criteria = signal<FocusCriteriaDefnCriteria[]>([]);
   readonly criteria: Signal<FocusCriteriaDefnCriteria[]> = this._criteria.asReadonly();
 
-  /** `FieldID`s flagged `SystemField`, derived from `criteria`. Drives the D-3(b) read-only
-   * cascade — a rule referencing any of these is locked. */
-  readonly systemFieldIds: Signal<Set<number>> = computed(() => this.buildSystemFieldIdSet(this._criteria()));
-
   /** Emits after {@link appendCopiedRules} has pushed rows into the Rules FormArray from outside the Rules
    * tab (the Fields tab's `Copy fields from`). The FormArray isn't reactive, so the Rules tab listens for
    * this to re-key its grid, re-apply lock states and pick up a selection. */
@@ -921,24 +917,37 @@ export class RulesTabService {
     };
   }
 
-  private toConditionDto(condition): UserFormDefnRuleCondition {
+  /** `parentLogicalOperator` is the connective of the group this condition sits in. The UI keeps one
+   * connective per sibling set on the parent (`logic-group`), but legacy stamps it onto every leaf at
+   * that level too (`ChangeTreeNodeOperator`, `UserFormDefinition.vb:23360-23376`) and draws the And/Or
+   * node above each leaf from the leaf's own value (`LoadIndivConditionIntoTree`, `:16060`). A leaf left
+   * at its default "And" therefore shows as And in legacy even when the group is Or (AB#1772888).
+   * Group children keep their own value — for them it is their inner connective.
+   *
+   * The node's own connective is resolved once, with `||`, and used both for its own field and as what its
+   * children inherit — so a blank (`''`) can never go out on a group while its leaves go out as "And".
+   * Blank must not reach the wire: legacy reads anything other than "And" as Or (`:15915-15921`). */
+  private toConditionDto(condition, parentLogicalOperator?: string): UserFormDefnRuleCondition {
     if (!condition) {
       return undefined;
     }
+    const isGroup = condition?.Operator === RuleOperator.Group;
+    const ownLogicalOperator: string = condition?.LogicalOperator || LOGICAL_AND;
+    const logicalOperator = (!isGroup && parentLogicalOperator) || ownLogicalOperator;
     return {
       FieldID: condition?.FieldID || 0,
       FieldTerm: condition?.FieldTerm ?? undefined,
       FieldType: condition?.FieldType ?? undefined,
       Operator: condition?.Operator ?? undefined,
       IsValue: condition?.IsValue ?? undefined,
-      LogicalOperator: condition?.LogicalOperator ?? LOGICAL_AND,
+      LogicalOperator: logicalOperator,
       GroupName: condition?.GroupName ?? '',
       ExpandNode: condition?.ExpandNode ?? undefined,
       Dictionary: condition?.Dictionary ?? undefined,
       ApplicationVariable: condition?.ApplicationVariable ?? undefined,
       SetItems: condition?.SetItems ?? undefined,
       Values: (condition?.Values ?? []).map((v) => this.toConditionValueDto(v)),
-      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c)),
+      Conditions: (condition?.Conditions ?? []).map((c) => this.toConditionDto(c, logicalOperator)),
     };
   }
 
@@ -968,13 +977,38 @@ export class RulesTabService {
   // Legacy business logic — domains
   // ---------------------------------------------------------------------------------------------
 
-  /** Response-type → field-id lookup, built once per load from the Fields tab's criteria. */
+  /** Response-type → field-id lookup, built once per load from the Fields tab's criteria plus the Focus
+   * application-variable action fields ({@link actionAppVarFields}), which are action targets too but are
+   * not criteria rows. A criteria row wins over an app-var with the same id. */
   public buildResponseTypeMap(criteria: FocusCriteriaDefnCriteria[] = []): Map<number, string> {
     const map = new Map<number, string>();
+    (this.actionAppVarFields ?? []).forEach((v) => {
+      if (v?.fieldId) {
+        map.set(v.fieldId, (v.responseType ?? '').toUpperCase());
+      }
+    });
     (criteria ?? []).forEach((c) => {
       map.set(c?.FieldID, (c?.ResponseValidation?.Name ?? '').toUpperCase());
     });
     return map;
+  }
+
+  /** The upper-cased response type of an **action** target field — a criteria row's `ResponseValidation`,
+   * else a Focus application variable's `AppVarFieldType` (e.g. `:COMPLETED` is `YES/NO`). Legacy gives
+   * app-var Set Value targets the same fixed value list as a criteria field of that type
+   * (`CreateActionHashTables`, `UserFormDefinition.vb:11979-11985`); resolving from criteria alone left
+   * them typed `''`, so the value slot fell through to a free-text box. */
+  public actionFieldResponseType(fieldId: number, criteria: FocusCriteriaDefnCriteria[] = []): string {
+    const id = Number(fieldId) || 0;
+    if (!id) {
+      return '';
+    }
+    const row = (criteria ?? []).find((c) => c?.FieldID === id);
+    if (row) {
+      return (row.ResponseValidation?.Name ?? '').toUpperCase();
+    }
+    const appVar = (this.actionAppVarFields ?? []).find((v) => v?.fieldId === id);
+    return (appVar?.responseType ?? '').toUpperCase();
   }
 
   /** The set of `FieldID`s flagged `SystemField` (D-3(b) cascade input). */
@@ -1651,6 +1685,32 @@ export class RulesTabService {
     return rt === 'SELECT SINGLE' || rt === 'DROP DOWN SINGLE SELECT' || rt === 'SELECT MULTIPLE';
   }
 
+  /** The Focus field's `Begin With` / `End With` terms, when its Customize row uses `Begin/End`.
+   *
+   * Begin/End doesn't narrow the dictionary: the whole dictionary stays available, with the Begin With terms
+   * first and the End With terms last. The condition Value picker pins them the same way
+   * (`CommonDictionaryComponent.leadingTerms` / `trailingTerms`). Legacy's rule picker ignores them and shows
+   * the plain dictionary (`UserFormDefinition.vb:14210-14218`); this ordering is a requested divergence.
+   * Terms with `OID = 0` (the blank row a fresh grid holds) are skipped. Empty for any other mode. */
+  public getBeginEndTerms(
+    fieldId: number,
+    criteria: FocusCriteriaDefnCriteria[] = []
+  ): { begin: DictTerm[]; end: DictTerm[] } {
+    const row = (criteria ?? []).find((c) => Number(c?.FieldID) === (Number(fieldId) || 0));
+    if (row?.DictTermsToUse !== 'BeginEnd') {
+      return { begin: [], end: [] };
+    }
+    const terms = (list: unknown[] | undefined, key: 'SubCriteriaBeginWith' | 'SubCriteriaEndWith'): DictTerm[] =>
+      (list ?? [])
+        .map((s) => ((s as Record<string, DictTerm>)?.[key] ?? (s as DictTerm)) as DictTerm)
+        .filter((t) => !!Number(t?.OID))
+        .map((t) => ({ OID: Number(t.OID), Code: t?.Code ?? '', Name: t?.Name ?? '' }));
+    return {
+      begin: terms(row.SubCriteriaBeginWith, 'SubCriteriaBeginWith'),
+      end: terms(row.SubCriteriaEndWith, 'SubCriteriaEndWith'),
+    };
+  }
+
   /** The Focus field's **SubCriteria** terms, as `{key: OID, text: Name}` options.
    *
    * When a SELECT-family field restricts itself to a defined subset of its dictionary, legacy switches the
@@ -1679,46 +1739,26 @@ export class RulesTabService {
       .map((t) => ({ key: String(t.OID), text: t?.Name ?? '' }));
   }
 
-  /** D-3(b) — the single read-only predicate for a rule. Any of the three system flags locks it.
+  /** The read-only predicate for a rule — its grid row and its builder pane alike, so the two are never
+   * out of step.
    *
-   * Deliberately stricter than legacy in two ways, both recorded as intended divergences:
-   * `SystemRule` locks the row even in a non-system definition (legacy leaves the name and `Active`
-   * editable), and the `SystemField` cascade covers **every** system field rather than legacy's
-   * hardcoded `If i = 1` (`:8932`), which fires on the second criteria row only. */
-  public isRuleReadOnly(rule: UserFormDefnRule, systemFieldIds: Set<number>, parentDisabled: boolean): boolean {
-    return parentDisabled || !!rule?.SystemRule || this.touchesSystemField(rule, systemFieldIds);
-  }
-
-  /** True when the rule references a `SystemField` anywhere — recursively through the condition tree
-   * and across the action's `FieldIDs[]` (joined on `DictTerm.OID`, never `Name`/`Code`). */
-  public touchesSystemField(rule: UserFormDefnRule, systemFieldIds: Set<number>): boolean {
-    if (!systemFieldIds?.size) {
-      return false;
-    }
-    const walk = (c?: UserFormDefnRuleCondition): boolean =>
-      !!c && (systemFieldIds.has(c.FieldID) || (c.Conditions ?? []).some(walk));
-    return (
-      walk(rule?.RootCondition) ||
-      (rule?.Actions ?? []).some((a) => (a?.FieldIDs ?? []).some((f) => systemFieldIds.has(f?.OID)))
-    );
+   * Deliberately stricter than legacy in one way, recorded as an intended divergence: `SystemRule` locks
+   * the row even in a non-system definition (legacy leaves the name and `Active` editable). A `SystemField`
+   * never locks a rule; legacy `SysFocSetUp`'s `If i = 1` controls lock (`UserFormDefinition.vb:8927-8936`)
+   * is intentionally not carried forward, so a rule that is editable on the grid is editable in the builder. */
+  public isRuleReadOnly(rule: UserFormDefnRule, parentDisabled: boolean): boolean {
+    return parentDisabled || !!rule?.SystemRule;
   }
 
   /** The reason a rule is locked, for the `si-lock` tooltip. Legacy surfaces nothing at all — it
    * repaints the row its existing background colour (`:8957`) — so an unexplained dead row would be a
    * support call. Returns `''` when the rule is editable. */
-  public getReadOnlyReason(
-    rule: UserFormDefnRule,
-    systemFieldIds: Set<number>,
-    parentDisabled: boolean
-  ): string {
+  public getReadOnlyReason(rule: UserFormDefnRule, parentDisabled: boolean): string {
     if (parentDisabled) {
       return 'This definition is open as read-only and cannot be changed.';
     }
     if (rule?.SystemRule) {
       return 'This is a system rule and cannot be changed.';
-    }
-    if (this.touchesSystemField(rule, systemFieldIds)) {
-      return 'This rule references a system field and cannot be changed.';
     }
     return '';
   }

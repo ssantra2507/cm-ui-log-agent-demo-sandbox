@@ -1925,7 +1925,7 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
-      DisplayName: 'Focus Study Definition',
+      DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
       // Opens the Focus Study Definition listing page in a pill instead of the lookup modal.
       // `LookupOptions.ReadOnly` is deliberately dropped with the modal: it made the lookup filter

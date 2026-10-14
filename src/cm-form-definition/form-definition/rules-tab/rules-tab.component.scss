@@ -369,17 +369,17 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
 /**
  * Row popups escaping the grid's clipping.
  *
- * The Apply Rule dropdown callout (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) and the row
- * action menu (`sympl-quick-menu` → `sympl-contextual-menu`) both render *inline* in the grid's light DOM
- * — the Alloy web components use no shadow/scoped encapsulation, and Floating UI positions the panel with
- * the default `absolute` strategy — so any DevExtreme ancestor carrying `overflow: hidden|auto` (the
- * rowsview, the scrollable viewport, and in standard scrolling mode the content wrapper too) clips them.
+ * The Apply Rule dropdown callout (`cm-staticdropdown` → `sympl-dropdown` → `sympl-callout`) renders
+ * *inline* in the grid's light DOM — the Alloy web components use no shadow/scoped encapsulation, and
+ * Floating UI positions the panel with the default `absolute` strategy — so any DevExtreme ancestor carrying
+ * `overflow: hidden|auto` (the rowsview, the scrollable viewport, and in standard scrolling mode the content
+ * wrapper too) clips it. (The row action menu used to share this problem; it is now `cm-fd-row-action-menu`,
+ * whose list is appended to `body`.)
  * Most visible on a short list where the grid is a row or two tall and the popup opens downward past the
  * last row.
  *
  * Trigger *only* on the components' own light-DOM open-state markers, never `:focus-within`:
- * `sympl-quick-menu` stamps `.sympl-quick-menu--open` on its button while open, and `sympl-dropdown` sets
- * `aria-expanded="true"` on its combobox while the callout shows. `:focus-within` was tried as a fallback
+ * `sympl-dropdown` sets `aria-expanded="true"` on its combobox while the callout shows. `:focus-within` was tried as a fallback
  * but had to be dropped — after the callout collapses the combobox trigger keeps focus, so a
  * `:focus-within` match held the clip lifted (and the scrollbar re-layered) until focus left the cell,
  * leaving scroll behaviour abnormal after the dropdown was already closed. The open-state markers clear
@@ -406,8 +406,8 @@ $dx-hovered-row: '.dx-data-row.dx-state-hover:not(.dx-selection):not(.dx-row-ins
  * `.dx-scrollable-container` — left untouched, and now a *descendant* of the containing block — keeps
  * clipping the rows (and driving horizontal scroll) without clipping the callout.
  *
- * The row kebab (`sympl-quick-menu`) is NOT included: its contextual-menu popup renders via Floating UI
- * into a portal outside the grid DOM and is never clipped. Including it caused DevExtreme's virtual-scroll
+ * The row kebab (`cm-fd-row-action-menu`) is NOT included: its ngx-bootstrap list is appended to `body`,
+ * outside the grid DOM, and is never clipped. Including it caused DevExtreme's virtual-scroll
  * layout to collapse (overflow: visible breaks its row measurement), making the grid content flash away
  * and reappear on every menu open.
  */

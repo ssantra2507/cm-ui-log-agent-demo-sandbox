@@ -1,4 +1,6 @@
 <form [formGroup]="theForm">
+  <!-- Read once per render: Add rule and the row menus all ask, and the scan walks every rule. -->
+  @let actionLock = rowActionLock();
   <div class="focus-container pb-1 pt-2">
     <div class="container-width rules-tab-wrapper" [ngClass]="parentDisabled ? 'readonly' : ''">
       <div class="rules-tab-split">
@@ -11,7 +13,7 @@
               type="button"
               text="Add rule"
               icon="si-plus"
-              [attr.disabled]="parentDisabled ? true : null"
+              [attr.disabled]="parentDisabled || actionLock.anyInvalid ? true : null"
               (click)="onAddRuleClick()"
               [attr.data-testid]="testIds.addRuleBtn"
             ></sympl-secondary-button>
@@ -230,16 +232,17 @@
               </div>
             </div>
 
-            <!-- Row actions. `sympl-quick-menu`, matching the Fields tab — its popup renders in an overlay
-                 so the grid's scroll container can't clip it. -->
+            <!-- Row actions. `cm-fd-row-action-menu` (ngx-bootstrap dropdown), matching the Fields tab — its
+                 list is appended to `body` so the grid's scroll container can't clip it, and unlike
+                 `sympl-quick-menu` a closed menu does no layout work during the grid render. -->
             <div *dxTemplate="let cell of 'actionsCell'" class="rules-tab__cell rules-tab__actions rules-tab__cell-main">
-              <sympl-quick-menu
-                [id]="'ruleRowMenu' + cell.rowIndex"
-                [items]="rowMenuItemsFor(cell.data)"
-                aria-label="Row actions"
-                (selected)="onRowMenuSelected($event.detail, cell.data)"
-                [attr.data-testid]="testIds.rowActions"
-              ></sympl-quick-menu>
+              <cm-fd-row-action-menu
+                [menuId]="'ruleRowMenu' + cell.rowIndex"
+                [items]="rowMenuItemsFor(cell.data, actionLock)"
+                ariaLabel="Row actions"
+                [testId]="testIds.rowActions"
+                (selected)="onRowMenuSelected($event, cell.data)"
+              ></cm-fd-row-action-menu>
             </div>
           </dx-data-grid>
         </div>

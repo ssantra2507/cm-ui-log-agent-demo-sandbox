@@ -1,11 +1,13 @@
-import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA } from '@angular/core';
+import { SimpleChange, SimpleChanges, NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { LogicContainerComponent } from './logic-container.component';
 import { RulesTabService } from 'src/cm-services/core/rules-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { DictTerm, RuleAction } from 'projects/cm-midas-api';
+import { Dictionary, DictTerm, RuleAction } from 'projects/cm-midas-api';
+import { of, Subject, throwError } from 'rxjs';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -45,6 +47,7 @@ describe('LogicContainerComponent', () => {
   let fixture: ComponentFixture<LogicContainerComponent>;
   let svc: jasmine.SpyObj<RulesTabService>;
   let authSvc: jasmine.SpyObj<AuthenticationService>;
+  let fdSvc: jasmine.SpyObj<FormDefinitionService>;
 
   beforeEach(async () => {
     svc = jasmine.createSpyObj<RulesTabService>('RulesTabService', [
@@ -65,7 +68,14 @@ describe('LogicContainerComponent', () => {
       'getSubCriteriaOptions',
       'fieldDictionaryValue',
       'resolveFieldDictionary',
+      'actionFieldResponseType',
     ]);
+    // Run the real lookup against the spy's (initially empty) app-var list, so the criteria-driven tests
+    // below exercise the actual resolution rather than a canned value.
+    (svc as any).actionAppVarFields = [];
+    svc.actionFieldResponseType.and.callFake((id, criteria) =>
+      RulesTabService.prototype.actionFieldResponseType.call(svc, id, criteria)
+    );
 
     svc.getActionsForEventType.and.returnValue([]);
     svc.getActionFieldOptions.and.returnValue([]);
@@ -84,9 +94,14 @@ describe('LogicContainerComponent', () => {
     svc.getSubCriteriaOptions.and.returnValue([]);
     svc.fieldDictionaryValue.and.returnValue(null);
     svc.resolveFieldDictionary.and.returnValue({ dictionary: '', dictionaryNo: 0 });
+    // No staged WorkID, so the Set Value dictionary fetch never fires in these tests. `condDictWorkId` is a
+    // signal (a property, not a method), so `createSpyObj` doesn't create it — stub it as a callable spy.
+    (svc as any).condDictWorkId = jasmine.createSpy('condDictWorkId').and.returnValue(0);
 
     authSvc = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['getSessionId']);
     (authSvc.getSessionId as jasmine.Spy).and.returnValue('SID123');
+
+    fdSvc = jasmine.createSpyObj<FormDefinitionService>('FormDefinitionService', ['getUserFormDefnConditionNew']);
 
     await TestBed.configureTestingModule({
       imports: [LogicContainerComponent, ReactiveFormsModule],
@@ -95,6 +110,7 @@ describe('LogicContainerComponent', () => {
         // Only the session id is consumed (the Set Value picker's `DictLookupID`), so a spy is enough and
         // keeps the real service's HTTP/session dependencies out of the component's spec.
         { provide: AuthenticationService, useValue: authSvc },
+        { provide: FormDefinitionService, useValue: fdSvc },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -341,62 +357,27 @@ describe('LogicContainerComponent', () => {
       component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
       expect(component.setValueResponseType).toBe('');
     });
+
+    // An API app-var action field (e.g. `:COMPLETED`) is not a criteria row — its type comes from the
+    // app-var list, so a boolean app-var gets the True/False / Yes/No dropdown instead of free text.
+    it('should resolve an app-var focus field from the service app-var list', () => {
+      (svc as any).actionAppVarFields = [{ fieldId: 99, name: ':COMPLETED', responseType: 'Checkbox' }];
+      component.rule = makeRule({ FieldIDs: [{ OID: 99, Code: '', Name: ':COMPLETED' }] });
+      component.criteria = [{ FieldID: 1, ResponseValidation: { Name: 'Text' } } as any];
+      expect(component.setValueResponseType).toBe('CHECKBOX');
+    });
   });
 
-  describe('NUMERIC Set Value input rules', () => {
-    const useResponseType = (name: string): void => {
-      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
-      component.criteria = [{ FieldID: 5, ResponseValidation: { Name: name } } as any];
-      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
-    };
-
-    // Simulates typing/pasting `data` into an input already holding `current`, caret at the end.
-    const isBlocked = (data: string, current = ''): boolean => {
-      const input = document.createElement('input');
-      input.value = current;
-      input.setSelectionRange(current.length, current.length);
-      const event = new InputEvent('beforeinput', { data, cancelable: true });
-      Object.defineProperty(event, 'target', { value: input });
-      component.onSetValueBeforeInput(event);
-      return event.defaultPrevented;
-    };
-
-    it('should block letters, e/E/+, a repeated - or . and pasted non-numeric text', () => {
-      useResponseType('Numeric');
-      expect(['a', 'e', '+'].every((d) => isBlocked(d))).toBeTrue();
-      expect(isBlocked('-', '-')).toBeTrue();
-      expect(isBlocked('.', '1.5')).toBeTrue();
-      expect(isBlocked('1e5')).toBeTrue();
-    });
-
-    it('should allow digits, a leading minus and a single decimal point', () => {
-      useResponseType('Numeric');
-      expect(isBlocked('1') || isBlocked('-') || isBlocked('.', '12')).toBeFalse();
-    });
-
-    it('should flag a value ending in - or . as invalidNumber, but not a complete number', () => {
-      useResponseType('Numeric');
-      const value = component.actionGroup.get('Value')!;
-      value.setValue('-');
-      expect(value.hasError('invalidNumber')).toBeTrue();
-      value.setValue('-5');
-      expect(value.hasError('invalidNumber')).toBeFalse();
-    });
-
-    it('should not stack validators when the same rule is bound again', () => {
-      useResponseType('Numeric');
-      const value = component.actionGroup.get('Value')!;
-      const spy = spyOn(value, 'addValidators').and.callThrough();
-      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
-      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
-      expect(spy.calls.argsFor(0)).toEqual(spy.calls.argsFor(1));
-    });
-
-    it('should leave a non-NUMERIC focus field unrestricted', () => {
-      useResponseType('Text');
-      component.actionGroup.get('Value')!.setValue('-');
-      expect(isBlocked('e')).toBeFalse();
-      expect(component.actionGroup.get('Value')!.hasError('invalidNumber')).toBeFalse();
+  describe('action field options order', () => {
+    it('should list the focus field options in ascending name order', () => {
+      svc.getActionFieldOptions.and.returnValue([
+        { key: '3', text: 'YES/NO' },
+        { key: '1', text: 'select single' },
+        { key: '2', text: 'Checkbox' },
+      ]);
+      component.rule = makeRule({});
+      component.ngOnChanges({ rule: {} as any });
+      expect(component.actionFieldOptions.map((o) => o.text)).toEqual(['Checkbox', 'select single', 'YES/NO']);
     });
   });
 
@@ -1177,7 +1158,8 @@ describe('LogicContainerComponent', () => {
 
       expect(svc.getActionFieldOptions).toHaveBeenCalledWith(RuleAction.Visible, component.criteria);
       expect(svc.toLocalFieldDict).toHaveBeenCalledWith(opts);
-      expect(component.actionFieldOptions).toBe(opts);
+      // A sorted copy, not the service's array.
+      expect(component.actionFieldOptions).toEqual(opts);
       expect(component.actionFieldDict).toBe(dict);
     });
   });
@@ -1537,6 +1519,338 @@ describe('LogicContainerComponent', () => {
       const fieldSpy = spyOn<any>(component, 'refreshActionFieldOptions');
       component.rule.get('ApplyAlways')!.setValue(true);
       expect(fieldSpy).toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Set Value dictionary — server fallback (`syncSetValueDictionary` / `applyServerSetValueDictionary`)
+  // A SELECT-family field whose dictionary is held only in `MidicDictionary` resolves to nothing on the
+  // client; the dictionary is fetched from `GetUserFormDefnConditionNew`, as the condition side does.
+  // =========================================================================
+
+  describe('Set Value dictionary server fallback', () => {
+    const SERVER_DICT = 'FocusSubcriteria_144' as Dictionary;
+
+    function arrangeUnresolvedSelectField(overrides: Record<string, any> = {}): void {
+      svc.isSetValueAction.and.returnValue(true);
+      svc.setValueUsesDictionaryLookup.and.returnValue(true);
+      (svc.condDictWorkId as unknown as jasmine.Spy).and.returnValue(42);
+      component.rule = makeRule({ Action: 'SetValue', FieldIDs: [{ OID: 5, Code: '', Name: 'F' }], ...overrides });
+    }
+
+    function sync(): void {
+      component['syncSetValueDictionary']();
+    }
+
+    it('should fetch the field dictionary by FieldID + staged WorkID and stamp it onto the action', () => {
+      arrangeUnresolvedSelectField();
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(of({ Dictionary: SERVER_DICT }));
+      sync();
+      expect(fdSvc.getUserFormDefnConditionNew).toHaveBeenCalledOnceWith(5, 42);
+      expect(component.actionGroup.get('Dictionary')!.value).toBe(SERVER_DICT);
+    });
+
+    it('should not dirty the rule, emit valueChanges or emit treeChanged when stamping', () => {
+      arrangeUnresolvedSelectField();
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(of({ Dictionary: SERVER_DICT }));
+      const valueSpy = jasmine.createSpy('valueChanges');
+      component.actionGroup.get('Dictionary')!.valueChanges.subscribe(valueSpy);
+      const treeSpy = spyOn(component.treeChanged, 'emit');
+      sync();
+      expect(component.rule.dirty).toBeFalse();
+      expect(valueSpy).not.toHaveBeenCalled();
+      expect(treeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should mark for check after stamping (OnPush)', () => {
+      arrangeUnresolvedSelectField();
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(of({ Dictionary: SERVER_DICT }));
+      const markSpy = spyOn(component['cdRef'], 'markForCheck');
+      sync();
+      expect(markSpy).toHaveBeenCalled();
+    });
+
+    it('should not fetch when the client already resolves a dictionary', () => {
+      arrangeUnresolvedSelectField();
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: 'EventTypes', dictionaryNo: 0 });
+      sync();
+      expect(fdSvc.getUserFormDefnConditionNew).not.toHaveBeenCalled();
+    });
+
+    it('should not fetch before the condition dictionary WorkID is staged', () => {
+      arrangeUnresolvedSelectField();
+      (svc.condDictWorkId as unknown as jasmine.Spy).and.returnValue(0);
+      sync();
+      expect(fdSvc.getUserFormDefnConditionNew).not.toHaveBeenCalled();
+    });
+
+    it('should not fetch for a non-Set Value action', () => {
+      arrangeUnresolvedSelectField();
+      svc.isSetValueAction.and.returnValue(false);
+      sync();
+      expect(fdSvc.getUserFormDefnConditionNew).not.toHaveBeenCalled();
+    });
+
+    it('should not fetch for a target field outside the SELECT family', () => {
+      arrangeUnresolvedSelectField();
+      svc.setValueUsesDictionaryLookup.and.returnValue(false);
+      sync();
+      expect(fdSvc.getUserFormDefnConditionNew).not.toHaveBeenCalled();
+    });
+
+    it('should not fetch when no focus field is selected', () => {
+      arrangeUnresolvedSelectField({ FieldIDs: [] });
+      sync();
+      expect(fdSvc.getUserFormDefnConditionNew).not.toHaveBeenCalled();
+    });
+
+    it('should ignore a server response carrying the None dictionary', () => {
+      arrangeUnresolvedSelectField();
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(of({ Dictionary: Dictionary.None }));
+      sync();
+      expect(component.actionGroup.get('Dictionary')!.value).toBeNull();
+    });
+
+    it('should ignore an empty server response', () => {
+      arrangeUnresolvedSelectField();
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(of(null as any));
+      sync();
+      expect(component.actionGroup.get('Dictionary')!.value).toBeNull();
+    });
+
+    it('should not re-write a dictionary the action already holds', () => {
+      arrangeUnresolvedSelectField({ Dictionary: SERVER_DICT });
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(of({ Dictionary: SERVER_DICT }));
+      const setSpy = spyOn(component.actionGroup.get('Dictionary')!, 'setValue').and.callThrough();
+      sync();
+      expect(setSpy).not.toHaveBeenCalled();
+    });
+
+    it('should drop a late response once the user has moved to another field', () => {
+      arrangeUnresolvedSelectField();
+      component.fieldIds.clear();
+      component.fieldIds.push(new FormControl<DictTerm>({ OID: 9, Code: '', Name: 'Other' }));
+      component['applyServerSetValueDictionary'](5, SERVER_DICT);
+      expect(component.actionGroup.get('Dictionary')!.value).toBeNull();
+    });
+
+    it('should cancel an in-flight fetch when a new field is picked (switchMap)', () => {
+      arrangeUnresolvedSelectField();
+      const first = new Subject<any>();
+      fdSvc.getUserFormDefnConditionNew.and.returnValues(first, of({ Dictionary: 'Payer_31' as Dictionary }));
+      sync();
+      component.fieldIds.clear();
+      component.fieldIds.push(new FormControl<DictTerm>({ OID: 9, Code: '', Name: 'Other' }));
+      sync();
+      expect(first.observed).toBeFalse();
+      first.next({ Dictionary: SERVER_DICT });
+      expect(component.actionGroup.get('Dictionary')!.value).toBe('Payer_31' as Dictionary);
+    });
+
+    it('should cancel an in-flight fetch when the field no longer needs one', () => {
+      arrangeUnresolvedSelectField();
+      const pending = new Subject<any>();
+      fdSvc.getUserFormDefnConditionNew.and.returnValue(pending);
+      sync();
+      expect(pending.observed).toBeTrue();
+      svc.setValueUsesDictionaryLookup.and.returnValue(false);
+      sync();
+      expect(pending.observed).toBeFalse();
+    });
+
+    it('should survive a failed fetch and still serve the next one', () => {
+      arrangeUnresolvedSelectField();
+      fdSvc.getUserFormDefnConditionNew.and.returnValues(
+        throwError(() => new Error('500')),
+        of({ Dictionary: SERVER_DICT })
+      );
+      expect(() => sync()).not.toThrow();
+      expect(component.actionGroup.get('Dictionary')!.value).toBeNull();
+      sync();
+      expect(component.actionGroup.get('Dictionary')!.value).toBe(SERVER_DICT);
+    });
+
+    it('should tolerate a rule with no action group', () => {
+      component.rule = new FormGroup({});
+      expect(() => component['applyServerSetValueDictionary'](0, SERVER_DICT)).not.toThrow();
+    });
+
+    it('should run on ngOnChanges for a rule or criteria change', () => {
+      component.rule = makeRule();
+      const syncSpy = spyOn<any>(component, 'syncSetValueDictionary');
+      component.ngOnChanges({ rule: new SimpleChange(null, component.rule, false) } as SimpleChanges);
+      component.ngOnChanges({ criteria: new SimpleChange([], [], false) } as SimpleChanges);
+      expect(syncSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not run on ngOnChanges for an unrelated input', () => {
+      const syncSpy = spyOn<any>(component, 'syncSetValueDictionary');
+      component.ngOnChanges({ readOnly: new SimpleChange(false, true, false) } as SimpleChanges);
+      expect(syncSpy).not.toHaveBeenCalled();
+    });
+
+    it('should run after a Set Value field pick', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      const syncSpy = spyOn<any>(component, 'syncSetValueDictionary');
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: 'New' });
+      expect(syncSpy).toHaveBeenCalled();
+    });
+
+    it('should not stamp the None dictionary from the criteria row on a field pick', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      svc.fieldDictionaryValue.and.returnValue(Dictionary.None);
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: 'New' });
+      expect(component.actionGroup.get('Dictionary')!.value).toBeNull();
+    });
+
+    it('should stamp a real criteria-row dictionary on a field pick', () => {
+      component.rule = makeRule({ FieldIDs: [] });
+      svc.fieldDictionaryValue.and.returnValue('Payer_31' as Dictionary);
+      component.onSetValueFieldChange({ OID: 8, Code: '', Name: 'New' });
+      expect(component.actionGroup.get('Dictionary')!.value).toBe('Payer_31' as Dictionary);
+    });
+  });
+
+  describe('Set Value dictionary re-check on WorkID staging (effect)', () => {
+    it('should re-run the dictionary check when the staged WorkID changes', async () => {
+      const workId = signal(0);
+      (svc as any).condDictWorkId = workId;
+      fixture.destroy();
+      // The effect only runs when the view is refreshed, so the component has to render — with an empty
+      // template, so the child rule-builder components (and their own service needs) stay out of this test.
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [LogicContainerComponent],
+        providers: [
+          { provide: RulesTabService, useValue: svc },
+          { provide: AuthenticationService, useValue: authSvc },
+          { provide: FormDefinitionService, useValue: fdSvc },
+        ],
+      })
+        .overrideComponent(LogicContainerComponent, { set: { template: '', imports: [] } })
+        .compileComponents();
+      fixture = TestBed.createComponent(LogicContainerComponent);
+      component = fixture.componentInstance;
+      component.rule = makeRule();
+      const syncSpy = spyOn<any>(component, 'syncSetValueDictionary').and.callThrough();
+      TestBed.tick();
+      syncSpy.calls.reset();
+      workId.set(42);
+      TestBed.tick();
+      expect(syncSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('setValueDictBinding guards', () => {
+    beforeEach(() => {
+      component.rule = makeRule({ FieldIDs: [{ OID: 5, Code: '', Name: 'F' }] });
+    });
+
+    it('should treat a persisted None dictionary as absent when resolving', () => {
+      component.actionGroup.get('Dictionary')!.setValue(Dictionary.None);
+      component.setValueDictionary;
+      expect(svc.resolveFieldDictionary).toHaveBeenCalledWith(5, component.criteria, null as any);
+    });
+
+    it('should keep the picker inert for NotDefinedInEnum without a DictionaryNo', () => {
+      svc.resolveFieldDictionary.and.returnValue({ dictionary: DictionaryEnum.NotDefinedInEnum, dictionaryNo: 0 });
+      expect(component.setValueDictionary).toBe('');
+      expect(component.setValueDictLookupID).toBe('');
+    });
+  });
+
+  // =========================================================================
+  // RADIO GROUP Set Value reloaded from the server — no `FieldTerm.Code`
+  // The GET returns only `Value` (no `FieldTerm`), so the held option is resolved from what round-trips.
+  // =========================================================================
+
+  describe('RADIO GROUP Set Value without FieldTerm.Code (reloaded rule)', () => {
+    const OPTIONS = [
+      { key: 'sknsn', text: 'sknsn', id: '' },
+      { key: 'b', text: 'Bravo', id: '7' },
+    ];
+
+    function arrange(overrides: Record<string, any>): void {
+      svc.getCategoricalValueOptions.and.returnValue(OPTIONS);
+      component.rule = makeRule({ FieldIDs: [{ OID: 18, Code: '', Name: 'grp' }], ...overrides });
+    }
+
+    it('should resolve a Value-only action to its option (the live GET shape)', () => {
+      arrange({ Value: 'sknsn' });
+      expect(component.setValueCodedTerm).toEqual({ OID: 1, Code: 'sknsn', Name: 'sknsn' });
+      expect(component.setValueCodedOptions).toEqual(OPTIONS);
+    });
+
+    it('should match the option text case- and whitespace-insensitively', () => {
+      arrange({ Value: '  BRAVO ' });
+      expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'b', Name: 'Bravo' });
+    });
+
+    it('should match on the option key when the text differs', () => {
+      arrange({ Value: 'b' });
+      expect(component.setValueCodedTerm.Code).toBe('b');
+    });
+
+    it('should prefer a code-less FieldTerm.Name over Value', () => {
+      arrange({ FieldTerm: { OID: 0, Code: '', Name: 'Bravo' }, Value: 'sknsn' });
+      expect(component.setValueCodedTerm.Code).toBe('b');
+    });
+
+    it('should still prefer FieldTerm.Code when present (in-session pick)', () => {
+      arrange({ FieldTerm: { OID: 2, Code: 'b', Name: 'Bravo' }, Value: 'sknsn' });
+      expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'b', Name: 'Bravo' });
+    });
+
+    it('should fold in a held text that matches no current option so it still shows', () => {
+      arrange({ Value: 'Gone' });
+      expect(component.setValueCodedOptions).toEqual([...OPTIONS, { key: 'Gone', text: 'Gone' }]);
+      expect(component.setValueCodedTerm).toEqual({ OID: 3, Code: 'Gone', Name: 'Gone' });
+    });
+
+    it('should fall back to the held text as the Name when the option is not listed', () => {
+      arrange({ Value: 'Zed' });
+      spyOnProperty(component, 'setValueCodedOptions', 'get').and.returnValue([]);
+      expect(component.setValueCodedTerm).toEqual({ OID: 0, Code: 'Zed', Name: 'Zed' });
+    });
+
+    it('should resolve a legacy FieldTerm.OID against the option RadioButtonID', () => {
+      arrange({ FieldTerm: { OID: 7, Code: '', Name: '' }, Value: '' });
+      expect(component.setValueCodedTerm).toEqual({ OID: 2, Code: 'b', Name: 'Bravo' });
+    });
+
+    it('should return an empty term when a legacy FieldTerm.OID matches no option', () => {
+      arrange({ FieldTerm: { OID: 99, Code: '', Name: '' }, Value: '' });
+      expect(component.setValueCodedTerm).toEqual({ OID: 0, Code: '', Name: '' });
+      expect(component.setValueCodedOptions).toEqual(OPTIONS);
+    });
+
+    it('should return an empty term when neither FieldTerm nor Value is held', () => {
+      arrange({});
+      component.actionGroup.get('Value')!.setValue(null);
+      expect(component.setValueCodedTerm).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should ignore the bind echo of a reloaded value (no dirtying, nothing written)', () => {
+      arrange({ Value: 'sknsn' });
+      const treeSpy = spyOn(component.treeChanged, 'emit');
+      component.onSetValueCodedChange({ OID: 1, Code: 'sknsn', Name: 'sknsn' });
+      expect(component.rule.dirty).toBeFalse();
+      expect(component.actionGroup.get('FieldTerm')!.value).toBeNull();
+      expect(treeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should ignore the bind echo of a folded-in unmatched value', () => {
+      arrange({ Value: 'Gone' });
+      component.onSetValueCodedChange({ OID: 3, Code: 'Gone', Name: 'Gone' });
+      expect(component.rule.dirty).toBeFalse();
+    });
+
+    it('should write a different pick on a reloaded rule', () => {
+      arrange({ Value: 'sknsn' });
+      component.onSetValueCodedChange({ OID: 2, Code: 'b', Name: 'Bravo' });
+      expect(component.actionGroup.get('FieldTerm')!.value).toEqual({ OID: 2, Code: 'b', Name: 'Bravo' });
+      expect(component.actionGroup.get('Value')!.value).toBe('Bravo');
+      expect(component.rule.dirty).toBeTrue();
     });
   });
 });

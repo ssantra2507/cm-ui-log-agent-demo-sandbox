@@ -240,6 +240,24 @@ describe('ResponseSelectMultipleComponent', () => {
   });
 
   describe('selectTerms', () => {
+    it('should keep the chosen dictionary when switching terms with no existing data', () => {
+      const mockFormGroup = new FormGroup({
+        DictTermsToUse: new FormControl('All'),
+        DisplayOrder: new FormControl('1'),
+        SubCriteriaBeginWith: new FormArray([new FormGroup({ SubCriteriaBeginWith: new FormControl({}) })]),
+        SubCriteriaEndWith: new FormArray([new FormGroup({ SubCriteriaEndWith: new FormControl({}) })]),
+        SubCriteria: new FormArray([new FormGroup({ SubCriteria: new FormControl({}) })]),
+        MidicDictionary: new FormControl({ OID: 0, Name: 'ANTIBIOTICS', Code: '' }),
+      });
+      component.definitionGridData = mockFormGroup;
+      component.previousValue = 'All';
+
+      component.selectTerms({ target: { value: 'BeginEnd' } });
+
+      expect(mockFormGroup.get('DictTermsToUse').value).toBe('BeginEnd');
+      expect(mockFormGroup.get('MidicDictionary').value.Name).toBe('ANTIBIOTICS');
+    });
+
     it('should update previousValue when no existing data', () => {
       const mockFormGroup = new FormGroup({
         DictTermsToUse: new FormControl('All'),
@@ -383,7 +401,9 @@ describe('ResponseSelectMultipleComponent', () => {
         expect(component.previousValue).toBe('BeginEnd');
         expect(mockFormGroup.get('DictTermsToUse').value).toBe('BeginEnd');
         expect(mockFormGroup.get('DisplayOrder').value).toBe('1');
-        expect(mockFormGroup.get('MidicDictionary').value.Name).toBe('FOCUS-SUBCRITERIA');
+        // Only the SubCriteria grids are cleared; the dictionary is kept (legacy `ClearSubCritControls`).
+        expect(mockFormGroup.get('MidicDictionary').value.Name).toBe('OLD-DICT');
+        expect(mockFormGroup.get('SubCriteria').value[0].SubCriteria as unknown).toEqual({});
         expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(false);
         expect(component.cdRef.detectChanges).toHaveBeenCalled();
 
