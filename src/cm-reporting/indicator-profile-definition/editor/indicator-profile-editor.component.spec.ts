@@ -413,10 +413,19 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['showDeleteButton']()).toBeFalse();
     });
 
-    it('showDeleteButton should be true for an existing, editable record and false when read-only', () => {
-      component['profileOIDSignal'].set(10);
+    // Delete is only for a profile reached by Open (a real OID in the route) — `enteredViaOpen` is fixed at
+    // ngOnInit, not re-derived from `profileOIDSignal` later, so this needs its own route setup.
+    it('showDeleteButton should be true for a profile opened by a real OID, and false when read-only', () => {
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '10' : null));
+      component.ngOnInit();
       expect(component['showDeleteButton']()).toBeTrue();
       component['readOnly'].set(true);
+      expect(component['showDeleteButton']()).toBeFalse();
+    });
+
+    // Create and Duplicate never offer Delete, even after their first Save gives the record a real OID.
+    it('showDeleteButton should stay false for a Create/Duplicate record even after it is saved (OID > 0)', () => {
+      component['profileOIDSignal'].set(10);
       expect(component['showDeleteButton']()).toBeFalse();
     });
   });
@@ -425,11 +434,17 @@ describe('IndicatorProfileEditorComponent', () => {
   // loadProfile / handleLockInfo / applyCopyFrom (via ngOnInit)
   // ---------------------------------------------------------------------------
   describe('loadProfile', () => {
-    it('should reserve a Code for a brand-new record and apply it', () => {
+    // The Code is NOT reserved eagerly on load (D-20) — a blank "Create profile" page allocates nothing until
+    // Description is actually provided (blur) or Confirm is clicked.
+    it('should leave Code blank on load for a brand-new record, reserving only on Description blur', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       profileServiceMock.get.and.returnValue(of(null));
       profileServiceMock.reserveCode.and.returnValue(of('PROF-200'));
       component.ngOnInit();
+      expect(component['theForm'].get('Code')?.value).toBe('');
+      expect(profileServiceMock.reserveCode).not.toHaveBeenCalled();
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['onDescriptionBlur']();
       expect(component['theForm'].get('Code')?.value).toBe('PROF-200');
     });
 
@@ -450,7 +465,8 @@ describe('IndicatorProfileEditorComponent', () => {
       );
       component.ngOnInit();
       expect(component['theForm'].get('Name')?.value).toBe('Copy of Risk Indicator Profile');
-      expect(component['theForm'].get('Code')?.value).toBe('PROF-100'); // the reserved code, not the source's
+      // Code is blank on load too for a Duplicate — not reserved until Description blur/Confirm (D-20).
+      expect(component['theForm'].get('Code')?.value).toBe('');
       expect(component['indicators'].length).toBe(1);
     });
 
@@ -483,12 +499,14 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
 
-    // Lock contention on a NEW record: refused outright (a read-only blank form is useless).
-    it('should refuse and release the reserved code when a new record is locked', () => {
+    // Lock contention on a NEW record: refused outright (a read-only blank form is useless). Code is only
+    // released if one was actually reserved before the lock check ran (e.g. via a Description blur).
+    it('should refuse and release an already-reserved code when a new record is locked', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
+      component['reservedCode'] = 'PROF-999';
       profileServiceMock.get.and.returnValue(of({ OID: 0, LockID: 0, LockMessage: 'Blocked' }));
       component.ngOnInit();
-      expect(profileServiceMock.cancelReservedCode).toHaveBeenCalled();
+      expect(profileServiceMock.cancelReservedCode).toHaveBeenCalledWith('PROF-999');
     });
 
     // Bug fix: a plain Open (no Duplicate) must also rebuild the session crosstab node, or
@@ -532,12 +550,24 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
-    // Empty Description blocks Confirm and flags the field invalid.
-    it('should block Confirm and mark Name touched when Description is empty', () => {
+    // Empty Description blocks Confirm, flags the field invalid, and toasts — the inline "Required" line
+    // under the field is the template's job, not asserted here.
+    it('should block Confirm, mark Name touched, and toast when Description is empty', () => {
       component['theForm'].get('Name')?.setValue('');
       component['confirmHeader']();
       expect(component['headerConfirmed']()).toBeFalse();
       expect(component['theForm'].get('Name')?.touched).toBeTrue();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+    });
+
+    // 50 max (D-13's corrected cap, down from the prototype's mismeasured 80).
+    it('should reject a Description over 50 characters', () => {
+      component['theForm'].get('Name')?.setValue('x'.repeat(51));
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
     });
 
     // A filled Description confirms the header and un-greys Indicators/Crosstab.
@@ -573,30 +603,36 @@ describe('IndicatorProfileEditorComponent', () => {
   // a live Copy From (route-level Duplicate, or an inline draft pick).
   // ---------------------------------------------------------------------------
   describe('codeEditable', () => {
-    it('should be editable for a plain new record (no Copy From)', () => {
+    // Code stays locked until a Description exists (MaintenanceBaseForm.vb:470-479) — editable only once typed.
+    it('should be locked for a plain new record until a Description is entered', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
+      expect(component['codeEditable']()).toBeFalse();
+      component['theForm'].get('Name')?.setValue('My New Profile');
       expect(component['codeEditable']()).toBeTrue();
     });
 
-    it('should be locked for a Duplicate launched from the route (copyFromOID already set)', () => {
+    it('should be locked for a Duplicate launched from the route (copyFromOID already set), even with a Description', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'dup-42-1' : null));
       component.ngOnInit();
+      component['theForm'].get('Name')?.setValue('Copy of Source');
       expect(component['codeEditable']()).toBeFalse();
     });
 
     it('should be locked once an inline Copy From draft is picked, and editable again once cleared', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
+      component['theForm'].get('Name')?.setValue('My New Profile');
       component['onCopyFromDraftChange']({ OID: 42, Name: 'Source', Code: 'SRC' });
       expect(component['codeEditable']()).toBeFalse();
       component['onCopyFromDraftChange'](emptyTerm());
       expect(component['codeEditable']()).toBeTrue();
     });
 
-    it('should be locked while the form is read-only', () => {
+    it('should be locked while the form is read-only, even with a Description', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       component.ngOnInit();
+      component['theForm'].get('Name')?.setValue('My New Profile');
       component['readOnly'].set(true);
       expect(component['codeEditable']()).toBeFalse();
     });
@@ -610,6 +646,9 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       profileServiceMock.reserveCode.and.returnValue(of('PROF-100'));
       component.ngOnInit();
+      // The Code is reserved on Description blur, not eagerly on load (D-20's deferred-reservation fix).
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['onDescriptionBlur']();
       expect(component['theForm'].get('Code')?.value).toBe('PROF-100');
       component['theForm'].get('Code')?.setValue('PROF-999');
       expect(profileServiceMock.cancelReservedCode).toHaveBeenCalledWith('PROF-100');
@@ -620,6 +659,8 @@ describe('IndicatorProfileEditorComponent', () => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? 'new-1' : null));
       profileServiceMock.reserveCode.and.returnValue(of('PROF-100'));
       component.ngOnInit();
+      component['theForm'].get('Name')?.setValue('My New Profile');
+      component['onDescriptionBlur']();
       profileServiceMock.cancelReservedCode.calls.reset();
       component['theForm'].get('Code')?.setValue('PROF-100');
       expect(profileServiceMock.cancelReservedCode).not.toHaveBeenCalled();
@@ -637,20 +678,20 @@ describe('IndicatorProfileEditorComponent', () => {
     });
 
     it('should apply an edited Code from the modal result and mark it dirty', () => {
-      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '', copyFrom: null });
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '' });
       expect(component['theForm'].get('Code')?.value).toBe('PROF-777');
       expect(component['theForm'].get('Code')?.dirty).toBeTrue();
     });
 
     it('should leave Code untouched when the modal result repeats the current value', () => {
       component['theForm'].get('Code')?.markAsPristine();
-      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-001', title: '', copyFrom: null });
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-001', title: '' });
       expect(component['theForm'].get('Code')?.dirty).toBeFalse();
     });
 
     it('should not apply anything while read-only', () => {
       component['readOnly'].set(true);
-      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '', copyFrom: null });
+      component['applyProfileDetail']({ name: 'A profile', code: 'PROF-777', title: '' });
       expect(component['theForm'].get('Code')?.value).toBe('PROF-001');
     });
   });
@@ -1156,9 +1197,17 @@ describe('IndicatorProfileEditorComponent', () => {
       component.ngOnInit();
     });
 
-    it('should open and close the Settings panel on toggle', () => {
+    // toggleSettings is a no-op until the header is confirmed (Settings is disabled pre-Confirm in the template).
+    it('should open and close the Settings panel on toggle once the header is confirmed', () => {
+      component['headerConfirmed'].set(true);
       component['toggleSettings']();
       expect(component['openPanel']()).toBe('settings');
+      component['toggleSettings']();
+      expect(component['openPanel']()).toBeNull();
+    });
+
+    it('should do nothing while the header is not yet confirmed', () => {
+      component['headerConfirmed'].set(false);
       component['toggleSettings']();
       expect(component['openPanel']()).toBeNull();
     });
@@ -1180,6 +1229,58 @@ describe('IndicatorProfileEditorComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // applyFormat — Display properties' live-apply: writes straight onto the row and does NOT close the panel
+  // (the panel has no Apply button; it only closes via its own header X).
+  // ---------------------------------------------------------------------------
+  describe('applyFormat', () => {
+    beforeEach(() => {
+      paramMapGet.and.returnValue(null);
+      component.ngOnInit();
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+    });
+
+    it('should write color/font members onto the row and keep the panel open', () => {
+      component['applyFormat']({
+        labelText: '',
+        color: '#aabbcc',
+        colorChanged: true,
+        bold: true,
+        size: 14,
+        fontChanged: true,
+      });
+      const row = component['indicators'].at(0);
+      expect(row.get('Color')?.value).toBe('&haabbcc');
+      expect(row.get('FontStyle')?.value).toContain('Bold');
+      expect(row.get('FontSize')?.value).toBe('14');
+      expect(row.dirty).toBeTrue();
+      expect(component['theForm'].dirty).toBeTrue();
+      expect(component['openPanel']()).toBe('properties');
+    });
+
+    it('should leave Color/font members untouched when neither changed', () => {
+      component['applyFormat']({
+        labelText: '',
+        color: '#000000',
+        colorChanged: false,
+        bold: false,
+        size: 8.25,
+        fontChanged: false,
+      });
+      const row = component['indicators'].at(0);
+      expect(row.get('Color')?.value).toBe('');
+      expect(row.get('FontStyle')?.value).toBe('');
+    });
+
+    it('should do nothing while read-only', () => {
+      component['readOnly'].set(true);
+      component['applyFormat']({ labelText: '', color: '#aabbcc', colorChanged: true, bold: false, size: 8.25, fontChanged: false });
+      const row = component['indicators'].at(0);
+      expect(row.get('Color')?.value).toBe('');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // saveForm — validation gate order
   // ---------------------------------------------------------------------------
   describe('saveForm', () => {
@@ -1195,19 +1296,27 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
     });
 
+    // Toast only, not a popup — the inline grid message (indicatorArrayError) already carries the detail.
     it('should block the save with no indicators at all', () => {
       component.saveForm();
       expect(component['indicatorArrayError']()).toBe('noIndicators');
-      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'A response is required in the indicator field. At least one indicator must be entered.',
+        'error'
+      );
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
 
-    it('should block the save and reopen Profile detail when Name is invalid', () => {
+    // No auto-popup of Profile detail — processInvalidSave's own toast is the only surfaced feedback; the
+    // compact header shows its own inline "Required" line (template-level, not exercised here).
+    it('should block the save via processInvalidSave when Name is invalid, without reopening Profile detail', () => {
       component['addIndicatorRow']();
       component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       component['theForm'].get('Name')?.setValue('');
       component.saveForm();
       expect(component.processInvalidSave).toHaveBeenCalled();
-      expect(modalServiceMock.show).toHaveBeenCalled();
+      expect(modalServiceMock.show).not.toHaveBeenCalled();
     });
 
     it('should block the save when only label rows exist (no real indicator)', () => {

@@ -24,16 +24,25 @@
           -->
           <div class="ipd-inline-header" [formGroup]="theForm">
             <div class="d-flex align-items-start flex-wrap ipd-inline-header__row">
-              <div class="ipd-inline-header__field">
+              <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineName" class="required">Description</label>
-                <cm-text id="ipdInlineName" formControlName="Name" [maxlength]="80" placeholder="Profile name"></cm-text>
-                <span class="ipd-inline-header__counter">{{ nameLength() }}/80</span>
+                <cm-text
+                  id="ipdInlineName"
+                  formControlName="Name"
+                  [maxlength]="50"
+                  placeholder="Profile name"
+                  (onblur)="onDescriptionBlur()"
+                ></cm-text>
+                <span class="ipd-inline-header__counter">{{ nameLength() }}/50</span>
+                @if (nameInvalid() && submittedInvalid) {
+                <span class="text-invalid d-block ipd-inline-header__error">Required</span>
+                }
               </div>
               <div class="ipd-inline-header__field">
                 <label for="ipdInlineCode">Code</label>
-                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()" placeholder="Assigned on save"></cm-text>
+                <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
               </div>
-              <div class="ipd-inline-header__field">
+              <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineTitle">Profile title</label>
                 <cm-text
                   id="ipdInlineTitle"
@@ -43,7 +52,7 @@
                 ></cm-text>
                 <span class="ipd-inline-header__counter">{{ profileTitleLength() }}/60</span>
               </div>
-              <div class="ipd-inline-header__field">
+              <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineCopyFrom">Copy from</label>
                 <cm-dictionary
                   id="ipdInlineCopyFrom"
@@ -55,9 +64,15 @@
                   (changed)="onCopyFromDraftChange($event)"
                 ></cm-dictionary>
               </div>
-              <div class="d-flex align-items-start ipd-inline-header__actions">
-                <sympl-primary-button text="Confirm" [disabled]="nameInvalid()" (click)="confirmHeader()"></sympl-primary-button>
-                <sympl-secondary-button text="Cancel" (click)="onCancel()"></sympl-secondary-button>
+              <div class="d-flex flex-column ipd-inline-header__actions">
+                <!-- An invisible, real `<label>` of the same height as the fields' own labels (not a fixed
+                     padding-top guess) — so Confirm/Cancel line up with the input boxes regardless of the
+                     global `label { padding-top }` rule or font changes. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <div class="d-flex gap-2">
+                  <sympl-primary-button text="Confirm" (click)="confirmHeader()"></sympl-primary-button>
+                  <sympl-secondary-button text="Cancel" (click)="onCancel()"></sympl-secondary-button>
+                </div>
               </div>
             </div>
             <div class="d-flex align-items-center ipd-inline-header__toolbar">
@@ -68,11 +83,13 @@
                 (click)="openProfileDetail()"
               ></sympl-tertiary-button>
               <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu" (click)="openHelp()"></sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-trash-2" text="Delete" class="mirror-sympl-tools-menu" [disabled]="true"></sympl-tertiary-button>
+              <!-- Unconfirmed = always Create/Duplicate, never Open — Delete is not rendered at all here,
+                   matching showDeleteButton()'s own enteredViaOpen gate below. -->
               <sympl-tertiary-button
                 icon="si-settings"
                 text="Settings"
                 class="mirror-sympl-tools-menu"
+                [disabled]="true"
                 (click)="toggleSettings()"
               ></sympl-tertiary-button>
             </div>
@@ -109,9 +126,11 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openHelp()"
               ></sympl-tertiary-button>
-              <!-- Always rendered, like the unconfirmed header's own Delete — disabled until the record is
-                   actually saved (OID > 0) or while read-only, not hidden, so the tool strip's layout stays
-                   stable across Confirm instead of Delete popping in only after the first Save. -->
+              @if (enteredViaOpen) {
+              <!-- Delete only for a profile reached by Open (editing an existing record) — never for
+                   Create or Duplicate, even after that record's first Save (showDeleteButton()). Disabled
+                   (not hidden) only while read-only, so the tool strip's layout stays stable across a
+                   lock-driven read-only toggle. -->
               <sympl-tertiary-button
                 toolsEnd
                 icon="si-trash-2"
@@ -120,27 +139,23 @@
                 [disabled]="!showDeleteButton()"
                 (click)="deleteProfile()"
               ></sympl-tertiary-button>
-              <span toolsEnd class="ipd-settings-tool position-relative">
-                <sympl-tertiary-button
-                  icon="si-settings"
-                  text="Settings"
-                  class="mirror-sympl-tools-menu"
-                  aria-label="Open profile settings"
-                  (click)="toggleSettings()"
-                ></sympl-tertiary-button>
-                <!-- D-19: legacy's "Co&mments+" — content exists in Comments / Confidentiality. -->
-                @if (hasSettingsContent()) {
-                <span class="ipd-settings-tool__dot" title="Comments or confidentiality set"></span>
-                }
-              </span>
+              }
+              <sympl-tertiary-button
+                toolsEnd
+                icon="si-settings"
+                text="Settings"
+                class="mirror-sympl-tools-menu"
+                aria-label="Open profile settings"
+                (click)="toggleSettings()"
+              ></sympl-tertiary-button>
             </cm-form-header>
           </div>
           }
 
-          @if (nameInvalid() && submittedInvalid) {
-          <span class="text-invalid d-block pb-2">
-            Description is required — open Profile detail to enter it.
-          </span>
+          @if (headerConfirmed() && nameInvalid() && submittedInvalid) {
+          <!-- The compact header has no visible Description field to anchor a per-field error under — a
+               plain inline line here, not a popup (Save used to auto-open Profile detail on this exact case). -->
+          <span class="text-invalid d-block pb-2">Required</span>
           }
 
           @if (lockMessage()) {

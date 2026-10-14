@@ -76,7 +76,7 @@
         <td class="ipd-grid__label-cell text-ellipsis">
           <div class="d-flex align-items-center">
             <i class="si-tag si-sm me-2" aria-hidden="true"></i>
-            <span class="ipd-grid__label-text">{{ row.get('LabelText')?.value || 'New Label' }}</span>
+            <span class="ipd-grid__label-text" [ngStyle]="rowStyle(row)">{{ row.get('LabelText')?.value || 'New Label' }}</span>
           </div>
           @if (row.get('LabelText')?.hasError('invalidCacheCharacters')) {
           <span class="text-invalid pt-1">{{ ' Cannot contain ' + row.get('LabelText')?.errors?.['invalidCacheCharacters'] }}</span>
@@ -95,7 +95,7 @@
           [adaptivePosition]="false"
           triggers="mouseenter:mouseleave"
         >
-          <span class="ipd-grid__indicator-text">{{ row.get('Indicator')?.value?.Name }}</span>
+          <span class="ipd-grid__indicator-text" [ngStyle]="rowStyle(row)">{{ row.get('Indicator')?.value?.Name }}</span>
           @if (showError(row.get('Indicator'))) {
           <span class="text-invalid pt-1">You must make an entry in the Indicator field before data can be saved.</span>
           }
