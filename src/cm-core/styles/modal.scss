@@ -541,11 +541,18 @@ cm-core-grid-comment {
   @extend .modal-dialog-align-center;
 }
 
-/* SmarTrack Reporting -> Indicator Profile Definition, the "Profile detail" dialog (Description / Code / Title). */
+/*
+ * SmarTrack Reporting -> Indicator Profile Definition, the "Profile detail" dialog (Description / Code / Title).
+ * Short, static-height form — `.modal-content` is given an explicit `auto` height so it never stretches to
+ * `.modal-dialog-align-center`'s own `min-height: 84vh`, leaving a tall, mostly-empty card.
+ */
 .indicator-profile-detail-modal {
+  min-height: auto;
+
   .modal-content {
     width: 32rem;
     min-width: 32rem;
+    height: auto;
   }
 }
 

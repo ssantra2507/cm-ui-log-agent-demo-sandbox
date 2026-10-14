@@ -51,6 +51,8 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
 
   protected readonly duplicateWarning = signal(false);
   protected readonly checking = signal(false);
+  /** Forces errors to show regardless of touched state — set only once Apply is actually clicked and fails. */
+  protected submittedInvalid = false;
 
   private readonly cv = new CMValidators();
   private readonly profileService = inject(IndicatorProfileDefnService);
@@ -78,11 +80,11 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   }
 
   protected showError(name: string): boolean {
-    return !!Utilities.hasError(this.form.get(name), true);
+    return !!Utilities.hasError(this.form.get(name), this.submittedInvalid);
   }
 
   protected errorText(name: string, label: string): string {
-    return `${Utilities.validationError(this.form.get(name), label, true) || ''}`;
+    return `${Utilities.validationError(this.form.get(name), label, this.submittedInvalid) || ''}`;
   }
 
   protected codeEditable(): boolean {
@@ -103,6 +105,7 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
     this.form.get('Name')?.setValue(name, { emitEvent: false });
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      this.submittedInvalid = true;
       return;
     }
 

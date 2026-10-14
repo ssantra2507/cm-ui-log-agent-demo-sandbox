@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
@@ -45,6 +46,18 @@ describe('ProfileDetailModalComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // Header — "Indicator profile detail" as the plain headline, no pencil icon
+  // ---------------------------------------------------------------------------
+  describe('header', () => {
+    it('should render "Indicator profile detail" with no pencil icon', () => {
+      fixture.detectChanges();
+      const header = fixture.debugElement.query(By.css('.modal-header'));
+      expect(header.nativeElement.textContent).toContain('Indicator profile detail');
+      expect(fixture.debugElement.query(By.css('.modal-header sympl-icon[name="si-pencil"]'))).toBeNull();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // ngOnInit
   // ---------------------------------------------------------------------------
   describe('ngOnInit', () => {
@@ -84,10 +97,19 @@ describe('ProfileDetailModalComponent', () => {
       expect(component['showError']('Name')).toBeFalsy();
     });
 
-    it('should show an error for an empty (required) Name', () => {
+    // The required error only surfaces once Apply has actually been attempted and failed — not merely on open
+    // or on touch, so a user who opens the dialog and hasn't tried anything yet never sees "Required".
+    it('should not show an error for an empty Name before Apply has been attempted', () => {
       component.ngOnInit();
       component['form'].get('Name')?.setValue('');
       component['form'].get('Name')?.markAsTouched();
+      expect(component['showError']('Name')).toBeFalsy();
+    });
+
+    it('should show an error for an empty (required) Name once submittedInvalid is set', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('');
+      component['submittedInvalid'] = true;
       expect(component['showError']('Name')).toBeTruthy();
       expect(component['errorText']('Name', 'Description')).not.toBe('');
     });
@@ -134,13 +156,15 @@ describe('ProfileDetailModalComponent', () => {
     });
 
     // Name trims valid but another control is invalid (e.g. ProfileTitle over max length) — blocks Apply.
-    it('should block Apply when the form is invalid after trimming Name', () => {
+    it('should block Apply, and only then set submittedInvalid, when the form is invalid after trimming Name', () => {
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Valid name');
       component['form'].get('ProfileTitle')?.setValue('x'.repeat(61));
+      expect(component['submittedInvalid']).toBeFalse();
       component['onApply']();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
       expect(component.result).toBeNull();
+      expect(component['submittedInvalid']).toBeTrue();
     });
 
     // The name is unchanged from the modal's original `name` input — finish immediately, no duplicate check.
