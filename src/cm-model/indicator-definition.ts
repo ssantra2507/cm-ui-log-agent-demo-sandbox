@@ -205,6 +205,9 @@ export interface IndicatorDefinitionLandingStorageEntity extends PillEntity {
   manualDraft?: ManualIndicatorDraft | null;
   /** 15.10b listing state. The server `WorkID` is never stored: the cursor may have expired on return. */
   search?: string;
+  /** Type filter code (`C`/`S`/`R`/`D`/`M`) and Status; empty = all. */
+  filterType?: string;
+  filterStatus?: string;
   page?: number;
   pageSize?: number;
   sort?: { field: string; order: 1 | -1 | null } | null;

@@ -5,6 +5,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
@@ -50,13 +51,19 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { ManualIndicatorModalComponent } from '../manual-indicator-modal/manual-indicator-modal.component';
 import {
+  ALL_STATUSES_KEY,
+  ALL_TYPES_KEY,
   askIndicatorMessage,
+  buildIndicatorSearch,
   INDICATOR_LIST_COLUMNS,
   INDICATOR_LIST_DEFAULT_PAGE_SIZE,
   INDICATOR_LIST_DICT,
   INDICATOR_LIST_PAGE_SIZES,
+  INDICATOR_STATUS_FILTER_OPTIONS,
+  INDICATOR_TYPE_FILTER_OPTIONS,
   indicatorListParameters,
   isManualIndicatorRow,
+  IndicatorListFilters,
   stashIndicatorCopySource,
   toIndicatorRows,
 } from './indicator-definition-listing';
@@ -75,7 +82,7 @@ interface ListRequest {
  * Indicator Definition (STDF) landing — the indicator **listing** (15.10b) plus the 15.10a Create ▾ menu.
  *
  * Replaces legacy's "Indicator to Edit:" `DictLookup` popup (`IndicatorRuleDefn.vb:236-285`) with a
- * `cm-listing-page` over the same `DictLookupExecute`: DictNum `SmarTrackRules_136`, Filter `IndicatorDefnRules`,
+ * `cm-listing-page` over the same `DictLookupExecute`: DictNum `SmarTrackRules_136`, Filter `IndicatorDefnList` (+ `FilterParameter` `TypeCode^Status`),
  * DisplayFields `IndicatorDefnList`. Search and paging are server-side (a `WorkID` cursor, as Focus Search pages);
  * sort is `cm-listing-page`'s page-local client sort (engg-task D-7, as the Focus Study Definition list).
  *
@@ -92,10 +99,11 @@ interface ListRequest {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './indicator-definition-landing.component.html',
+  styleUrls: ['./indicator-definition-landing.component.scss'],
   imports: [CommonModule, ListingPageComponent, ManualIndicatorModalComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   // A browser refresh destroys the page without a navigation, so the open modal's draft is flushed here too.
-  host: { '(window:pagehide)': 'persistState()' },
+  host: { '(window:pagehide)': 'persistState()', '(document:click)': 'onDocumentClick($event)' },
 })
 export class IndicatorDefinitionLandingComponent
   extends OpenComponent<IndicatorDefinitionLandingStorageEntity>
@@ -105,6 +113,20 @@ export class IndicatorDefinitionLandingComponent
   readonly createItems = INDICATOR_CREATE_TYPES.map((t) => ({ key: t.key, text: t.text, icon: t.icon }));
   readonly menuOpen = signal(false);
   readonly columns = INDICATOR_LIST_COLUMNS;
+  protected readonly typeOptions = INDICATOR_TYPE_FILTER_OPTIONS;
+  protected readonly allStatusesKey = ALL_STATUSES_KEY;
+  protected readonly allTypesKey = ALL_TYPES_KEY;
+  protected readonly statusOptions = INDICATOR_STATUS_FILTER_OPTIONS;
+  protected readonly filtersOpen = signal(false);
+  protected readonly filterType = signal('');
+  protected readonly filterStatus = signal('');
+  /** The popover's uncommitted choices; `filterType` / `filterStatus` hold what the list was queried with. */
+  protected readonly draftType = signal('');
+  protected readonly draftStatus = signal('');
+  private readonly filters = computed<IndicatorListFilters>(() => ({
+    type: this.filterType(),
+    status: this.filterStatus(),
+  }));
 
   protected readonly manualOpen = signal(false);
   /** The draft to reopen the modal with after a pill restore; null for a fresh Create. */
@@ -152,12 +174,13 @@ export class IndicatorDefinitionLandingComponent
   /** Copy is offered only for the types legacy can copy — not Manual Entry (engg-task BL-4). */
   protected readonly rowMenu: ListingRowMenuItem[] = [
     { id: 'open', text: 'Open', icon: 'si-folder-open' },
-    { id: 'copy', text: 'Copy', icon: 'si-copy', hidden: (row: unknown) => isManualIndicatorRow(row as IndicatorListRow) },
+    { id: 'copy', text: 'Duplicate', icon: 'si-copy', hidden: (row: unknown) => isManualIndicatorRow(row as IndicatorListRow) },
     { id: 'delete', text: 'Delete', icon: 'si-trash-2' },
   ];
 
   private readonly manualModal = viewChild(ManualIndicatorModalComponent);
   private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly patientService = inject(PatientService);
   private readonly authenticationService = inject(AuthenticationService);
@@ -216,6 +239,8 @@ export class IndicatorDefinitionLandingComponent
     const term = `${stored?.search ?? ''}`;
     this.searchTerm.set(term);
     this.searchSeed.set(term);
+    this.filterType.set(stored?.filterType ?? '');
+    this.filterStatus.set(stored?.filterStatus ?? '');
     this.pageSize.set(stored?.pageSize || INDICATOR_LIST_DEFAULT_PAGE_SIZE);
     this.sort.set(stored?.sort ?? null);
     this.loadList(stored?.page || 1);
@@ -252,6 +277,8 @@ export class IndicatorDefinitionLandingComponent
     return {
       manualDraft: this.manualOpen() ? (this.manualModal()?.snapshot() ?? this.manualDraft()) : null,
       search: this.searchTerm(),
+      filterType: this.filterType(),
+      filterStatus: this.filterStatus(),
       page: this.currentPage(),
       pageSize: this.pageSize(),
       sort: this.sort(),
@@ -328,7 +355,7 @@ export class IndicatorDefinitionLandingComponent
     }
     const maxToReturn = this.authenticationService.Config?.DictLookupMaxToReturn;
     return this.dictionaryService
-      .getDictionary(INDICATOR_LIST_DICT, indicatorListParameters(this.searchTerm(), this.pageSize(), maxToReturn), true)
+      .getDictionary(INDICATOR_LIST_DICT, indicatorListParameters(this.searchTerm(), this.pageSize(), maxToReturn, this.filters()), true)
       .pipe(
         switchMap((first: DictLookupResults) => {
           const pages = first?.PageCount ?? 0;
@@ -353,11 +380,66 @@ export class IndicatorDefinitionLandingComponent
 
   protected onSearch(term: string): void {
     const next = `${term ?? ''}`.trim();
-    if (next === this.searchTerm()) {
+    // Compared as the lookup `Input` it becomes, so `''`, `'?'` and `'/'` (all "list everything") don't each cost a request.
+    if (buildIndicatorSearch(next) === buildIndicatorSearch(this.searchTerm())) {
       return; // the child re-emits on blur; don't spend a request on an unchanged term
     }
     this.searchTerm.set(next);
     this.loadList(1);
+  }
+
+  protected toggleFilters(): void {
+    if (this.filtersOpen()) {
+      this.filtersOpen.set(false);
+      return;
+    }
+    // Each opening starts from what is applied, so an abandoned draft never lingers.
+    this.draftType.set(this.filterType());
+    this.draftStatus.set(this.filterStatus());
+    this.filtersOpen.set(true);
+  }
+
+  protected onTypeFilter(event: Event): void {
+    const value = this.filterValue(event);
+    this.draftType.set(value === ALL_TYPES_KEY ? '' : value);
+  }
+
+  protected onStatusFilter(event: Event): void {
+    const value = this.filterValue(event);
+    this.draftStatus.set(value === ALL_STATUSES_KEY ? '' : value);
+  }
+
+  /** Clears the draft only; nothing is applied until Done. */
+  protected clearFilters(): void {
+    this.draftType.set('');
+    this.draftStatus.set('');
+  }
+
+  /** Done: the draft becomes the applied filter. A changed selection is a new lookup from page 1 (the cursor was built for the old filter). */
+  protected applyFilters(): void {
+    this.filtersOpen.set(false);
+    if (this.draftType() === this.filterType() && this.draftStatus() === this.filterStatus()) {
+      return;
+    }
+    this.filterType.set(this.draftType());
+    this.filterStatus.set(this.draftStatus());
+    this.loadList(1);
+  }
+
+  private filterValue(event: Event): string {
+    const detail = (event as CustomEvent<unknown>)?.detail;
+    return `${(typeof detail === 'object' && detail ? (detail as { key?: unknown }).key : detail) ?? ''}`;
+  }
+
+  /** Closes the Filters popover on a click anywhere outside it. */
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.filtersOpen()) {
+      return;
+    }
+    const target = event.target as Node | null;
+    if (target && !this.host.nativeElement.querySelector('.filters')?.contains(target)) {
+      this.filtersOpen.set(false);
+    }
   }
 
   protected onPage(event: ListingPageEvent): void {
@@ -449,7 +531,7 @@ export class IndicatorDefinitionLandingComponent
           this.loading.set(false);
           const type = source?.TypeOfRule;
           if (!source || !type || type === SmarTrackRuleType.ManualIndicator) {
-            this.toastService.genericToast('Copy', 'The selected indicator could not be copied.', 'error');
+            this.toastService.genericToast('Duplicate', 'The selected indicator could not be duplicated.', 'error');
             return;
           }
           const nonce = ++IndicatorDefinitionLandingComponent.createNonce;
@@ -458,7 +540,7 @@ export class IndicatorDefinitionLandingComponent
         },
         error: () => {
           this.loading.set(false);
-          this.toastService.genericToast('Copy', 'The selected indicator could not be copied.', 'error');
+          this.toastService.genericToast('Duplicate', 'The selected indicator could not be duplicated.', 'error');
         },
       });
   }
