@@ -21,7 +21,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService, LockingService } from 'src/cm-services/public-api';
 import { ManualIndicatorDraft } from 'src/cm-model/indicator-definition';
 import { HEADER_MSG } from '../indicator-header-checks';
 import { ManualIndicatorModalComponent } from './manual-indicator-modal.component';
@@ -148,6 +148,7 @@ describe('ManualIndicatorModalComponent', () => {
         { provide: AccessLogService, useValue: accessLogService },
         { provide: AuthenticationService, useValue: authenticationService },
         { provide: HelpService, useValue: helpService },
+        { provide: LockingService, useValue: jasmine.createSpyObj('LockingService', ['removeLock']) },
       ],
     })
       // The dialog is covered by its own spec; here it is an unknown element.
@@ -167,7 +168,7 @@ describe('ManualIndicatorModalComponent', () => {
     });
 
     it('should title the dialog for a new Manual Entry indicator', () => {
-      expect(component['title']).toBe('New Manual Entry Indicator');
+      expect(component['title']()).toBe('New Manual Entry Indicator');
       expect(component['typeLabel']).toBe('Manual Entry');
     });
 

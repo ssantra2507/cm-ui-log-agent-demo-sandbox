@@ -347,7 +347,7 @@
                         <sympl-secondary-button
                           type="button"
                           text="Copy from existing rule"
-                          [attr.disabled]="copied() ? true : null"
+                          [attr.disabled]="copied() || isSaved ? true : null"
                           data-testid="indicator-definition-copy-from-open"
                           (click)="copyFromLookup.openDictionarySearch()"
                         ></sympl-secondary-button>
@@ -492,7 +492,7 @@
               [filter]="'SmarTrackDefnFilter'"
               [filterParameter]="copyFromParam()"
               [functionCode]="functionCode"
-              [readonly]="isInquiryMode || copied()"
+              [readonly]="isInquiryMode || copied() || isSaved"
               fieldLabelText="Copy from existing rule"
               lookuptitle="Copy from existing rule"
               data-testid="indicator-definition-copy-from"

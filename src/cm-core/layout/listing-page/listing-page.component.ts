@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DxDataGridModule } from 'devextreme-angular';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { Subject, debounce, distinctUntilChanged, timer } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -65,7 +66,7 @@ interface DxSelectionChangedEvent {
 @Component({
   selector: 'cm-listing-page',
   standalone: true,
-  imports: [CommonModule, DxDataGridModule, NgxSpinnerModule],
+  imports: [CommonModule, DxDataGridModule, NgxSpinnerModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './listing-page.component.html',
   styleUrl: './listing-page.component.scss',

@@ -1,6 +1,7 @@
 <cm-manual-indicator-dialog
   [form]="form"
-  [title]="title"
+  [title]="title()"
+  [readOnly]="readOnly()"
   [typeLabel]="typeLabel"
   [functionCode]="functionCode()"
   [canEditRestrictions]="checks.nameAccepted"
