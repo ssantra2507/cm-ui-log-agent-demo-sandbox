@@ -6241,15 +6241,15 @@ describe('FieldsTabV2Component', () => {
         expect(row.get('Active')?.disabled).toBeFalse();
       });
 
-      it('ignores a Member Of change on a DB row (D-31)', () => {
+      it('applies a Member Of change on a DB row, as the legacy tab does', () => {
         seedRows({ Criteria: 'Tab A', FieldID: 1, ResponseType: 'TAB' });
         // `seedRows` returns only the rows it was handed, so this call's one row is index 0.
         const [row] = seedRows({ Criteria: 'Event Date', FieldID: 2 });
 
         component.onMemberOfChange(row, 'Tab A');
 
-        expect(row.get('MemberOf')?.get('Name')?.value).toBe('');
-        expect(row.get('Edited')?.value).toBeFalse();
+        expect(row.get('MemberOf')?.get('Name')?.value).toBe('Tab A');
+        expect(row.get('Edited')?.value).toBeTrue();
       });
     });
 

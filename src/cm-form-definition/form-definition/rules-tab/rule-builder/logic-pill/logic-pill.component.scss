@@ -1,3 +1,11 @@
+/* The host is the flex item inside the summary rows, so it must carry the width cap — otherwise its
+   default `min-width: auto` sizes it to the full untruncated text and the inner ellipsis never engages. */
+:host {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Figma: pill px-8 py-4, radius 8, gap 8 between pills. */
 .cm-fd-pill {
   display: inline-flex;
@@ -15,6 +23,7 @@
 }
 
 .cm-fd-pill-text {
+  min-width: 0;
   /* CF-022 — truncate rather than blow out the 588px pane; the tooltip carries the full value. */
   overflow: hidden;
   text-overflow: ellipsis;

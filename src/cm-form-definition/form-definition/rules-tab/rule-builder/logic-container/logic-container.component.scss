@@ -87,6 +87,8 @@
 
 .cm-fd-action-card--view .cm-fd-action-summary {
   flex: 1 1 auto;
+  /* Let the chip box shrink to the card instead of growing to its widest pill. */
+  min-width: 0;
   min-height: 36px;
   padding: 8px;
   border: 1px solid var(--alloy-alias-color-border-subtle);
