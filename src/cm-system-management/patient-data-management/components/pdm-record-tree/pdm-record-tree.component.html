@@ -66,6 +66,15 @@
     } @else {
     <!-- Scrolls under the header, so the header and the Expand/Collapse actions stay put. -->
     <div class="record-tree-scroll">
+      <!--
+        AB#1778083. `virtualScrollItemSize="40"` is not a round guess: `.p-treenode-content`'s own
+        measured `offsetHeight` (24px line-height, 0 padding, from the theme) is 40px. Virtual scroll
+        forces every row's container to exactly this value — a mismatched 32 (reported live) squeezed
+        the real 40px content into a smaller box, which visually overlapped into the next row's slot
+        and read as the selection highlight landing on the wrong node. Any future change to this tree's
+        row content (font size, padding) has to re-measure this number, not just eyeball a new one — a
+        mismatch here reproduces that same corruption.
+      -->
       <p-tree
         [value]="nodes()"
         [loading]="loadingTree"
@@ -76,6 +85,9 @@
         (onNodeCollapse)="expandStateChanged.emit()"
         styleClass="record-delete-tree color-table"
         emptyMessage=""
+        scrollHeight="flex"
+        [virtualScroll]="true"
+        [virtualScrollItemSize]="50"
         [attr.data-testid]="testIds.tree"
       >
         <!--
@@ -90,10 +102,7 @@
           <span
             class="tree-node-label"
             [class.not-deletable]="node.data?.CanDelete !== true"
-            [tooltip]="nodeTooltip(node)"
-            container="body"
-            [adaptivePosition]="false"
-            triggers="mouseenter:mouseleave"
+            [attr.title]="nodeTooltip(node) || null"
             [attr.data-testid]="testIds.treeNode + '-' + node.key"
           >
             {{ node.label }}

@@ -139,6 +139,7 @@ describe('PatientDataManagementComponent', () => {
     patientMRN: '',
     selectedNodeKey: '',
     expandedNodeKeys: [],
+    tree: null,
     selectedRowIndex: -1,
     source: 'tree',
     scope: null,
