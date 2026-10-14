@@ -190,14 +190,14 @@ export class UserFieldsDefinitionListComponent extends OpenComponent<UserFieldsD
   /**
    * Three columns (U-1): Name · Last Modified · the `Open` action. No Status and no In Use column.
    * Name takes the width the Focus listing splits across Name + Type + Status; Last Modified keeps
-   * the Focus listing's 14.5%; the actions column absorbs the remainder.
+   * the Focus listing's 14.5%; the actions column absorbs the remainder (~8%, as on the Focus listing).
    */
   public readonly columns: ListingColumn[] = [
     {
       field: 'Name',
       header: 'Name',
       type: 'link',
-      width: '66.5%',
+      width: '77.5%',
       dataType: 'string',
       value: (row: unknown) => (row as UserFieldsDefnRow)?.Name ?? '',
     },

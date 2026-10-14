@@ -255,6 +255,10 @@ describe('UserFieldsDefinitionListComponent', () => {
       expect(component.columns[1].field).toBe('LastUpdate');
     });
 
+    it('sizes Name at 77.5% so the actions column keeps ~8%, as on the Focus listing', () => {
+      expect(component.columns.map((c) => c.width)).toEqual(['77.5%', '14.5%']);
+    });
+
     it('offers a single Open row action and no Create / Import', () => {
       expect(component.rowMenu).toEqual([{ id: 'open', text: 'Open' }]);
       expect(component.toolbarActions.map((a) => a.id)).toEqual(['help']);

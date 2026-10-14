@@ -341,6 +341,10 @@ describe('FocusStudyDefinitionListComponent', () => {
       expect((focusService as unknown as Record<string, unknown>)['getUserFormDefinitionNumberOfEntries']).toBeUndefined();
     });
 
+    it('sizes Name at 48.5% so the actions column keeps ~8% for the meatball menu', () => {
+      expect(component.columns.map((c) => c.width)).toEqual(['48.5%', '14.5%', '14.5%', '14.5%']);
+    });
+
     it('renders the Status column as a sympl-tag driven only by severity', () => {
       const status = component.columns[3];
       expect(status.type).toBe('status-tag');
