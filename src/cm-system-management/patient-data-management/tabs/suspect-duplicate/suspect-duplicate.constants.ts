@@ -3,7 +3,11 @@
  * `SystemManager/SuspectDuplicate.vb`, function code `SDUP`).
  *
  * Copied byte-for-byte from the WinForms source so both clients say the same thing to the reviewer. Line
- * breaks that are `vbCrLf & vbCrLf` in legacy become `\n\n` here; the modal renders them as written.
+ * breaks that are `vbCrLf & vbCrLf` in legacy do NOT become `\n\n` here — `MessageComponent` renders this
+ * text via `[innerHTML]`, which collapses literal `\n`. AB#1776173: `confirmMergeMessage` below uses
+ * `<br><br>` instead, which actually renders as a line break under `[innerHTML]`. Any other message in
+ * this file that still uses `\n\n` (e.g. `PENDING_REQUESTS_ON_EXIT_MESSAGE`) has the same latent
+ * rendering gap, not yet reported/fixed.
  */
 
 /** Modal/message title. The app's own convention, replacing legacy's bare `"Midas"` MessageBox caption. */
@@ -46,14 +50,20 @@ export const PENDING_REQUESTS_ON_EXIT_MESSAGE = 'There are pending merge/remove 
  *
  * The closing NOTE is load-bearing and must not be dropped: it is the whole reason a single click here
  * is safe, since nothing is written until Process Requests.
+ *
+ * AB#1776173. Uses `<br><br>` rather than `\n\n` for the paragraph breaks — this text is rendered via
+ * `MessageComponent`'s `[innerHTML]="message"` binding, which (correctly, per standard HTML whitespace
+ * rules) collapses literal `\n` characters instead of rendering them as line breaks. `\n\n` here looked
+ * right in source but rendered as one continuous paragraph, including the NOTE line running on from the
+ * sentence before it.
  */
 export const confirmMergeMessage = (from: string, to: string): string =>
-  `You've indicated that you wish to merge:\n\n${from} to ${to}\n\n` +
+  `You've indicated that you wish to merge:<br><br>${from} to ${to}<br><br>` +
   `Patient demographics for ${to} will be retained.` +
   ` Patient level data and encounters for ${from}` +
   ` will be linked to ${to}.` +
-  ` Some patient data will be deleted.\n\n` +
-  'NOTE: This merge will not occur until the Process Requests button is pressed.\n\n' +
+  ` Some patient data will be deleted.<br><br>` +
+  'NOTE: This merge will not occur until the Process Requests button is pressed.<br><br>' +
   'Do you want to continue?';
 
 /** Header for the merge confirmation modal. */
@@ -72,13 +82,17 @@ export const queuedMergeMessage = (from: string, to: string): string => `Merge R
 export const QUEUED_REMOVE_MESSAGE = 'Patient not duplicate. Remove from list.';
 
 /**
- * Raised when a queue action is attempted on a patient that already carries a queued decision.
+ * Raised when a queue action is attempted on a candidate that already carries a queued decision.
  *
  * Legacy has **no message for this** — it disables the buttons instead (`SetButtonStatus`, :892-946).
  * This tab keeps its action links clickable and explains the refusal rather than silently doing
- * nothing, per the form-specific standards note (CF-001 in selection-prerequisite form). The wording
- * reflects legacy's real rule: the key is the **patient**, not the pair, because `FindInMergeQ` /
- * `FindInRemoveQ` both match on `SelectedPatTPOOID` alone (:869-877, :888-896).
+ * nothing, per the form-specific standards note (CF-001 in selection-prerequisite form).
+ *
+ * AB#1776173. The key is the **candidate** (patient + `SuspectedDupNumOID` together) — a different
+ * candidate of the same patient may carry its own independent queued decision without tripping this
+ * guard; see `suspect-duplicate-tab.component.ts`'s class doc, point 3, and legacy's own
+ * `btnPrevDup_Click`/`btnNextDup_Click` (:1041-1056, :1082-1097), which re-check per candidate rather
+ * than per patient.
  */
 export const REQUEST_ALREADY_QUEUED_MESSAGE =
   'This patient already has a pending request. Cancel it before queueing a different one.';
