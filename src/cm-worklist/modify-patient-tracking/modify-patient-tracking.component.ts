@@ -826,6 +826,14 @@ export class ModifyPatientTrackingComponent
           this.inquiry.set(false);
           this.isInquiryMode = false;
           this.theForm.enable({ emitEvent: false });
+          // `setInquiryMode()`'s locked branch stamps the pill name with the `- Read-Only` suffix
+          // (above) but, same as every other screen's own `setInquiryMode` override (e.g.
+          // `drug-therapy.component.ts:904`, `quality-management.component.ts:1852`), never un-stamps
+          // it — that reset is each component's own job. Without this, switching from a locked rule
+          // to an unlocked one left the suffix on the pill permanently: `footer.component.html`'s
+          // dirty-icon binding is gated on `!openitem.name.endsWith('- Read-Only')`, so a stale
+          // suffix also silently suppressed the pill's dirty indicator on every later edit.
+          this.updateMyFooter({ name: this.messages.pageTitle });
         }
 
         // Legacy `ResetFormButtons` (`:431`): a freshly-loaded form must NOT be dirty — otherwise
@@ -910,6 +918,10 @@ export class ModifyPatientTrackingComponent
     // Same pill-latch reset as `loadRule()` — clearing the Rule field (OID 0) also dirties
     // `theForm` synchronously, ahead of this handler.
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    // Same `- Read-Only` suffix reset as `loadRule()`'s unlocked branch — clearing the Rule selection
+    // can follow a locked rule too, and the stale suffix would otherwise keep suppressing the pill's
+    // dirty icon for the rest of the session.
+    this.updateMyFooter({ name: this.messages.pageTitle });
   }
 
   private subscribeToPillClose(): void {
