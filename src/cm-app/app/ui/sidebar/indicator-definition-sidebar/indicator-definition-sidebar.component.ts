@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -34,7 +34,7 @@ import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-chec
 export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
   public details: IndicatorDefinitionSidebarDetails | null = null;
   protected readonly notesMaxLength = 32500;
-  protected selectInvalidField = false;
+  protected readonly selectInvalidField = signal(false);
 
   private readonly subSink = new SubSink();
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
@@ -111,7 +111,7 @@ export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
     }
     this.lastRevealTick = tick;
     if (tick) {
-      this.selectInvalidField = true;
+      this.selectInvalidField.set(true);
     }
   }
 }

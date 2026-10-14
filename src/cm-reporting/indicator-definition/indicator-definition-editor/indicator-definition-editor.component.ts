@@ -1494,8 +1494,20 @@ export class IndicatorDefinitionEditorComponent
     }
     SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
     this.openSettings();
-    this.settingsRevealTick++;
+    if (!this.pageInvalid) {
+      this.settingsRevealTick++;
+    }
     this.showSidebar();
+  }
+
+  /** The page's own first error takes the focus; the panel's only gets it once the page is clean. */
+  private get pageInvalid(): boolean {
+    return (
+      this.headerForm.invalid ||
+      Object.entries(this.bodyForm.controls).some(
+        ([name, control]) => !SETTINGS_CONTROLS.includes(name) && control.enabled && control.invalid
+      )
+    );
   }
 
   private onSidebarAction(action: IndicatorDefinitionSidebarAction): void {
@@ -1637,9 +1649,10 @@ export class IndicatorDefinitionEditorComponent
         this.beforeSave();
         this.processInvalidSave(this.tabsEnum, false);
         this.conditionBuilder()?.revealErrors();
-        this.focusInvalidField = true;
         if (this.headerConfirmed()) {
           this.openDetails();
+        } else {
+          this.focusInvalidField = true;
         }
         return;
       }

@@ -11,6 +11,7 @@ import {
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { of, Subject } from 'rxjs';
 
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { IndicatorDetailsModalComponent } from './indicator-details-modal.component';
 
 @Directive({
@@ -55,7 +56,10 @@ describe('IndicatorDetailsModalComponent', () => {
       providers: [{ provide: BsModalRef, useValue: modalRef }],
     })
       .overrideComponent(IndicatorDetailsModalComponent, {
-        set: { imports: [CommonModule, ReactiveFormsModule, StubTextDirective], schemas: [NO_ERRORS_SCHEMA] },
+        set: {
+          imports: [CommonModule, ReactiveFormsModule, StubTextDirective, SelectFirstInvalidDirective],
+          schemas: [NO_ERRORS_SCHEMA],
+        },
       })
       .compileComponents();
   });
@@ -119,5 +123,51 @@ describe('IndicatorDetailsModalComponent', () => {
   it('renders the errors the editor reports', () => {
     setup('Falls', false, (name: string) => (name === 'Code' ? 'Code already used' : ''));
     expect(fixture.nativeElement.textContent).toContain('Code already used');
+  });
+
+  describe('invalid fields, as Medical Records shows them', () => {
+    const codeError = (name: string): string => (name === 'Code' ? 'Code already used' : '');
+    const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+    const invalidInputIn = (testId: string): HTMLInputElement => {
+      const input = document.createElement('input');
+      input.className = 'form-icon-field-invalid';
+      el(testId).appendChild(input);
+      return input;
+    };
+
+    it('puts the red invalid class on the errored input only', () => {
+      setup('Falls', false, codeError);
+      expect((el('indicator-details-code') as any).cmclass).toBe('form-icon-field-invalid');
+      expect((el('indicator-details-name') as any).cmclass).toBe('form-icon-field');
+      expect((el('indicator-details-title') as any).cmclass).toBe('form-icon-field');
+    });
+
+    it('keeps the fields inside a form', () => {
+      setup();
+      const form = el('indicator-details-name').closest('form');
+      expect(form).not.toBeNull();
+      expect(form.contains(el('indicator-details-title'))).toBeTrue();
+    });
+
+    it('focuses the first invalid input when it opens with errors', async () => {
+      setup('Falls', false, codeError);
+      const focus = spyOn(invalidInputIn('indicator-details-code'), 'focus');
+      await nextTask();
+      expect(focus).toHaveBeenCalled();
+    });
+
+    it('focuses the first invalid input after a failed Save', async () => {
+      setup();
+      await nextTask();
+      fixture.detectChanges();
+      const focus = spyOn(invalidInputIn('indicator-details-code'), 'focus');
+      component.save = () => of(false);
+
+      el('indicator-details-save').click();
+      fixture.detectChanges();
+      await nextTask();
+
+      expect(focus).toHaveBeenCalled();
+    });
   });
 });

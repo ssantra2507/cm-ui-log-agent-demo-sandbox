@@ -1,7 +1,11 @@
 <ngx-spinner type="ball-clip-rotate" size="medium" [fullScreen]="true"></ngx-spinner>
-<div
+<form
   class="indicator-definition-editor fill-available"
   [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
   [(appSelectFirstInvalid)]="focusInvalidField"
 >
   <div class="idd-main scrollbar">
@@ -23,6 +27,7 @@
                 [maxlength]="65"
                 [showMaxLengthError]="false"
                 [readonly]="isInquiryMode"
+                [cmclass]="headerError('Name', 'Indicator name') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 data-testid="indicator-definition-name"
                 (onblur)="onNameBlur()"
               ></cm-text>
@@ -47,6 +52,7 @@
                 id="indicatorCode"
                 [maxlength]="15"
                 [readonly]="isInquiryMode"
+                [cmclass]="headerError('Code', 'Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 data-testid="indicator-definition-code"
                 (onblur)="onCodeBlur()"
               ></cm-text>
@@ -70,6 +76,7 @@
                 [maxlength]="60"
                 [showMaxLengthError]="false"
                 [readonly]="isInquiryMode"
+                [cmclass]="headerError('Title', 'Title') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 data-testid="indicator-definition-title"
                 (onblur)="onTitleBlur()"
               ></cm-text>
@@ -223,6 +230,7 @@
                         [readonly]="isInquiryMode"
                         [fieldLabelText]="moduleLabel()"
                         [lookuptitle]="moduleLabel()"
+                        [cmclass]="bodyError('TargetTable', moduleLabel()) ? 'form-icon-field-invalid' : 'form-icon-field'"
                         data-testid="indicator-definition-module"
                         (changed)="onModuleChange($event)"
                       ></cm-dictionary>
@@ -249,6 +257,7 @@
                       [readonly]="isInquiryMode"
                       fieldLabelText="Sum field"
                       lookuptitle="Sum field"
+                      [cmclass]="bodyError('SumVariable', 'Sum field') ? 'form-icon-field-invalid' : 'form-icon-field'"
                       data-testid="indicator-definition-sum"
                       (changed)="onSumChange($event)"
                     ></cm-dictionary>
@@ -274,6 +283,7 @@
                       fieldLabelText="Days field"
                       lookuptitle="Qualifying Variables"
                       [removeCode]="true"
+                      [cmclass]="bodyError('DaysAtRiskVariable', 'Days field') ? 'form-icon-field-invalid' : 'form-icon-field'"
                       data-testid="indicator-definition-days"
                       (changed)="onDaysChange($event)"
                     ></cm-dictionary>
@@ -434,6 +444,7 @@
                     class="idd-sentence-input"
                     [maxlength]="10"
                     [readonly]="isInquiryMode"
+                    [cmclass]="bodyError('TargetValue', 'Benchmark') ? 'form-icon-field-invalid' : 'form-icon-field'"
                     data-testid="indicator-definition-target"
                   ></cm-text>
                   <label for="indicatorPer">per</label>
@@ -444,6 +455,7 @@
                     class="idd-sentence-input"
                     [maxlength]="5"
                     [readonly]="isInquiryMode"
+                    [cmclass]="bodyError('Factor', 'Per') ? 'form-icon-field-invalid' : 'form-icon-field'"
                     data-testid="indicator-definition-per"
                   ></cm-text>
                   <label>cases.</label>
@@ -457,6 +469,7 @@
                     [maxlength]="1"
                     [showMaxLengthError]="false"
                     [readonly]="isInquiryMode"
+                    [cmclass]="bodyError('DecimalPlc', 'Decimal places') ? 'form-icon-field-invalid' : 'form-icon-field'"
                     data-testid="indicator-definition-decimals"
                   ></cm-text>
                 </div>
@@ -501,7 +514,7 @@
       }
     </div>
   </div>
-</div>
+</form>
 
 <ng-template #rateCard let-rows="rows" let-label="label" let-key="key" let-required="required">
   <div class="idd-rate-card" [formGroup]="bodyForm" [attr.data-testid]="'indicator-definition-' + key">
@@ -604,6 +617,7 @@
         placeholder="e.g. days"
         [maxlength]="5"
         [readonly]="isInquiryMode"
+        [cmclass]="bodyError('DisplaySymbol', 'Display symbol') ? 'form-icon-field-invalid' : 'form-icon-field'"
         data-testid="indicator-definition-display-symbol"
       ></cm-text>
       @if (bodyError('DisplaySymbol', 'Display symbol'); as err) {

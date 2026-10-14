@@ -453,7 +453,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       await nextTask();
 
       expect(focus).toHaveBeenCalled();
-      expect((component as any).selectInvalidField).toBeFalse();
+      expect((component as any).selectInvalidField()).toBeFalse();
     });
 
     it('focuses once per blocked Save, not on every refresh', async () => {
