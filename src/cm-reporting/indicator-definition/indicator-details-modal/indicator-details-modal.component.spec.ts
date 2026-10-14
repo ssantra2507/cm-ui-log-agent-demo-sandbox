@@ -120,6 +120,11 @@ describe('IndicatorDetailsModalComponent', () => {
     expect(el('indicator-details-save')).toBeNull();
   });
 
+  it('labels the confirm button OK', () => {
+    setup();
+    expect(el('indicator-details-save').getAttribute('text')).toBe('OK');
+  });
+
   it('renders the errors the editor reports', () => {
     setup('Falls', false, (name: string) => (name === 'Code' ? 'Code already used' : ''));
     expect(fixture.nativeElement.textContent).toContain('Code already used');
