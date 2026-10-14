@@ -211,11 +211,13 @@
                     </div>
                   }
                 </div>
-                <div class="idd-help" [class.idd-help--warning]="!monitor()" data-testid="indicator-definition-monitor-help">
-                  {{ monitorHelp() }}
-                </div>
-                @if (bodyError('MonitorType', 'Monitor/count level'); as err) {
-                  <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                @if (monitorHelp(); as help) {
+                  <div class="idd-help" data-testid="indicator-definition-monitor-help">{{ help }}</div>
+                }
+                @if (monitorError; as err) {
+                  <div class="d-block hasTexError text-invalid mt-2" data-testid="indicator-definition-monitor-error">
+                    {{ err }}
+                  </div>
                 }
                 @if (isModuleMonitor()) {
                   <div class="idd-lookup idd-lookup--module">

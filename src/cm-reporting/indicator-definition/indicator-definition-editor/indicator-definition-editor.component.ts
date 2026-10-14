@@ -66,6 +66,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
   INDICATOR_CREATE_TYPES,
+  INDICATOR_REQUIRED_MSG,
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
   IndicatorDefinitionStorageEntity,
@@ -109,13 +110,14 @@ const MSG = {
   noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
   per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
-  referenceDateRequired: 'Reference date is required.',
+  referenceDateRequired: INDICATOR_REQUIRED_MSG,
   noConditions: 'At least one condition is required.',
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
   /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
   deleteConfirm: 'Delete this indicator and all of its summary data?',
+  monitorRequired: INDICATOR_REQUIRED_MSG,
   saveBlockedTitle: 'Cannot Save Form',
   saveBlocked: 'One or more problems found',
   notSavedTitle: 'Changes could not be saved',
@@ -161,12 +163,13 @@ const MONITOR_HELP: Record<string, string> = {
   [SmarTrackMonitorType.MonitorModule]: 'Evaluates each event or form entry in the selected module.',
   [SmarTrackMonitorType.MonitorMultiple]: 'Evaluates each value in a multi-select field within the selected module.',
 };
-const MONITOR_REQUIRED_HELP = 'Required — determines how qualifying records are counted.';
 
 const SETTINGS_CONTROLS = [
   'DefaultFunction', 'ReferenceDateVar', 'ReferenceProviderVar', 'CrosstabulateVariable', 'DisplaySymbol',
   'DisplaySymbolWhere', 'Notes',
 ];
+
+const SHORT_REQUIRED_BODY = ['SumVariable', 'DaysAtRiskVariable'];
 
 const BODY_CONTROLS = [
   'CopyFrom', 'MonitorType', 'TargetTable', 'SumVariable', 'DaysAtRiskVariable', 'Numerator', 'Denominator',
@@ -300,7 +303,7 @@ export class IndicatorDefinitionEditorComponent
       ? DictFilter.SmarTrackDefnMultiples
       : DictFilter.SmarTrackDefnEpisodes
   );
-  protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? MONITOR_REQUIRED_HELP);
+  protected readonly monitorHelp = computed(() => MONITOR_HELP[this.monitor() ?? ''] ?? '');
   protected readonly ruleSummary = computed(() => summarizeTree(fromFlat(this.conditions())));
   protected readonly settingsHasDisplay = computed(
     () => this.shows('DisplaySymbol') && this.ruleType() !== SmarTrackRuleType.ManualIndicator
@@ -894,7 +897,10 @@ export class IndicatorDefinitionEditorComponent
       return '';
     }
     const show = control.touched || this.headerSubmitted || this.submittedInvalid;
-    return show ? `${Utilities.validationError(control, label, true) || ''}` : '';
+    if (!show) {
+      return '';
+    }
+    return control.hasError('required') ? INDICATOR_REQUIRED_MSG : `${Utilities.validationError(control, label, true) || ''}`;
   }
 
   /** BL-3: Indicator Restrictions is available once Name is valid. */
@@ -1259,9 +1265,13 @@ export class IndicatorDefinitionEditorComponent
     if (!control || control.valid || control.disabled) {
       return '';
     }
-    return control.touched || this.submittedInvalid
-      ? `${Utilities.validationError(control, label, true) || ''}`
-      : '';
+    if (!(control.touched || this.submittedInvalid)) {
+      return '';
+    }
+    if (SHORT_REQUIRED_BODY.includes(name) && control.hasError('required')) {
+      return INDICATOR_REQUIRED_MSG;
+    }
+    return `${Utilities.validationError(control, label, true) || ''}`;
   }
 
   protected get numeratorError(): string {
@@ -1301,6 +1311,10 @@ export class IndicatorDefinitionEditorComponent
     if (control) {
       control.setValue(this.conditions(), { emitEvent: false });
     }
+  }
+
+  protected get monitorError(): string {
+    return this.bodyError('MonitorType', 'Monitor/count level') ? MSG.monitorRequired : '';
   }
 
   protected get conditionsError(): string {

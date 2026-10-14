@@ -257,10 +257,6 @@ cm-indicator-definition-editor {
     margin-top: 0.5rem;
     font-size: 0.75rem;
     color: var(--alloy-alias-color-text-subtle);
-
-    &--warning {
-      color: var(--alloy-alias-color-status-critical-default);
-    }
   }
 
   .idd-lookup {

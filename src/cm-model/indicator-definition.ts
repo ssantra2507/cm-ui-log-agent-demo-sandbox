@@ -33,6 +33,9 @@ export const DISPLAY_SYMBOL_MSG = 'Display Symbol can have letters, a $ or a %.'
 /** Manual Entry notes limit (UX prototype). */
 export const MANUAL_NOTES_MAX = 1000;
 
+/** The short message every required Indicator Definition field shows. */
+export const INDICATOR_REQUIRED_MSG = 'Required';
+
 /** Validation messages the Manual Entry modal resolves for its dialog; blank means no error shown. */
 export interface ManualIndicatorErrors {
   name?: string;
