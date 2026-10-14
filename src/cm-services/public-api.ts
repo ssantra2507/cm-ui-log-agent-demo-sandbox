@@ -20,6 +20,7 @@ export * from './risk-mgmt/workers-compensation.service';
 export * from './encounter/encounter.service';
 export * from './encounter/observation.service';
 export * from './worklist/worklist.service';
+export * from './worklist/modify-patient-tracking.service';
 export * from './registration/registration.service';
 export * from './qm/qm.service';
 export * from './infection-control/infection-control.service';

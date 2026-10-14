@@ -1,0 +1,208 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* Modify Patient Tracking List (STTL) — tab-less single-pane form shell: `cm-form-header` outside the
+   white card, white card, `cm-form-footer` band. `common-layout-pattern.md` §6 (tabset, per-tab SCSS,
+   tab-validity icons) does not apply; §2/§3/§5/§7 do.
+
+   The shell class names below (`main-title-container`, `accordion-border`, `padding-content`,
+   `line-divider`, …) are borrowed from view-encapsulated sibling components, so they resolve to
+   NOTHING here unless this component declares them itself. Declared locally rather than switching to
+   `ViewEncapsulation.None`, so styling never depends on whether an unrelated lazy screen was opened
+   first (the File Structure Explorer precedent). */
+
+/* Fixed-height flex column: the listing scrolls inside it, and the height RESERVES the footer band
+   rather than containing it. `cm-form-footer` is a root-level sibling whose band is
+   `position: absolute` against the initial containing block (`.left-container` is not positioned),
+   docked `bottom: 2.38rem` by the global `.lower-button-bar` rule — so it is out of flow and this
+   element has to end above it or the card runs on underneath the buttons.
+
+   This wrapper must therefore NOT be `position-relative`: that would make the band dock against it
+   instead of the viewport, which is what produced the half-height footer with the card continuing
+   below it. The template carries the same note.
+
+   Subtracted: app header 48px + pills bar 38px (2.38rem, the band's own offset) + the band itself
+   (py-2 + button + top border ~= 3.2rem). */
+.mpt-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 8.6rem);
+}
+
+.padding-content {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
+}
+
+/* The flex chain from `.mpt-page` down to `.mpt-listing-scroll`. EVERY link needs `min-height: 0`:
+   a flex item's default `min-height: auto` will not shrink below its content, and one missing link
+   anywhere means the grid pushes the footer off screen instead of scrolling. */
+.mpt-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+
+  /* `flex: 1 1 auto`, not just `min-height: 0`. This element is a Bootstrap `.col-md-12` and
+     `make-col-ready()` sets `flex-shrink: 0`, so however short the parent is it refuses to shrink
+     below its content and simply overflows. The `flex-grow-1` utility only fixes the GROW half. */
+  > .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+.mpt-body,
+.mpt-card,
+.mpt-card-inner,
+.mpt-listing-row {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+
+  /* `.mpt-listing-row` is a Bootstrap `.row`, which sets `flex-wrap: wrap` — and a WRAPPING flex
+     container sizes its line to the items' content and never shrinks them below it, making
+     `min-height: 0` and `overflow-y` further down dead letters. `nowrap` is what lets the chain
+     transmit the available height at all. */
+  flex-wrap: nowrap;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.line-divider {
+  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* Filter row: Rule field left at a fixed width, `+ Add patient` right. A `col-md-6` split would
+   stretch the input and push the button to the 50% mark. */
+.mpt-filter-row {
+  .ControlLabel {
+    display: block;
+    padding-bottom: 0.25rem;
+  }
+
+  .mpt-rule {
+    width: 21rem; /* legacy dicRule is 336px wide (PatTrackMod.vb:106) */
+    flex: 0 0 auto;
+  }
+
+  /* The global stylesheet carries only the `:focus-within` half of this rule and the
+     `position: relative` lives in other components' scoped SCSS, so it is declared here — without it
+     the control's clear-X / search icon renders below the input and is clipped (CF-012 factor 1). */
+  .form-icon-wrapper {
+    position: relative;
+  }
+
+  .text-invalid {
+    display: block;
+  }
+
+  .mpt-add-btn {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    padding-bottom: 0.125rem;
+  }
+}
+
+/* Scroll region for the listing. Sized by the flex chain rather than a `calc()` against the viewport:
+   a hard-coded guess at the surrounding chrome is exactly what breaks under zoom. */
+.mpt-listing-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------------------------------------------
+   Scrollable grid, virtual scroll OFF for now.
+
+   Was virtual-scroll (D-14 / CF-036) with a hand-rolled `box-shadow` row divider substituting for
+   `virtualScrollGrid` (not on this branch yet). Reverted to a plain `border-bottom` grid — the
+   box-shadow substitute double-bordered rows once real content pushed past the fixed itemSize math.
+   Re-add `[virtualScroll]`/`[virtualScrollItemSize]`/`dataKey` + the virtual-scroll border/box-shadow
+   fixes once Feature_System_Management's grid work merges, if row counts justify it.
+--------------------------------------------------------------------------------------------------- */
+:host ::ng-deep .mpt-scroll-grid {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+
+  .p-datatable-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* `border-collapse: separate` (the table default) leaves a hairline gap at each cell boundary
+     where the row underneath can paint through during scroll — a sliver of the row that just
+     scrolled past, visible above the sticky header. `collapse` closes that gap so the header's
+     opaque background fully occludes what is behind it (same fix as
+     `fse-structure-table.component.scss:21-28`).
+
+     `table-layout: fixed` is the other half: under the default `auto` layout a column's declared
+     `width` is only a hint, and the browser can resolve the header's hinted width against the
+     `Actions` body cell's actual content width to two DIFFERENT numbers — which is what pinned the
+     header text and the Remove button to two different right edges (the "Actions" bug). `fixed`
+     makes every `<th>`'s declared width authoritative for the whole column, header and body alike
+     (`eh-expandable-grid.component.scss:22-24`). */
+  .p-datatable-table {
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  /* Shaded header — File Structure Explorer precedent (`fse-structure-table.component.scss`'s
+     `.fse-header-cell`), for styling consistency across the two grids. Sticky is on the ROW, not
+     each `<th>` individually: two adjacent sticky cells each round their own sub-pixel `top: 0`
+     independently, and the fraction-of-a-pixel gap between them is a second place the scrolled-under
+     row's text can bleed through. A single sticky row has one offset to round, and `top: -1px`
+     (not `0`) pulls it fully past the boundary rather than flush with it — same reasoning as
+     `fse-structure-table.component.scss:40-47`. */
+  .p-datatable-thead > tr {
+    position: sticky;
+    top: -1px;
+    z-index: 1;
+  }
+
+  .p-datatable-thead > tr > th {
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    border-bottom: 0.063rem solid var(--alloy-comp-color-table-border-default);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    white-space: nowrap;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 0.5rem;
+    line-height: 1.5rem;
+    vertical-align: middle;
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  }
+
+  /* Shared by the `Actions` header `<th>` and body `<td>` — same class on both, so the two cannot
+     disagree on width/alignment the way an inline `style="width: 30%"` on only the header did.
+     Centered, not `.text-end`: a right-aligned column pins a short "Actions" label hard against the
+     grid's outer border, which read as "pushed to the far edge" (Employee Health's `quick-menu-col`
+     precedent, `eh-expandable-grid.component.scss:36-39`, is centered too). Width sized for
+     icon + "Remove" text, not Employee Health's icon-only 3.5rem. */
+  .mpt-actions-col {
+    width: 9rem;
+    text-align: center;
+  }
+
+  /* Truncation half of CF-022; the tooltip half is the `[tooltip]` binding in the template. The two
+     have to be added together — truncation alone is a regression once the column is narrower than
+     the data. */
+  .text-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.mpt-card-inner {
+  min-height: 0;
+}
