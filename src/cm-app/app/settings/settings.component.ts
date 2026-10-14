@@ -86,6 +86,17 @@ export class SettingsComponent implements OnInit {
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
 
+    // AB#1778217: the cached `midasUser` (sessionStorage, set once at login) never re-syncs with the
+    // server on a plain browser refresh, so a permission an admin just revoked (e.g. AllowEmergencyAccess)
+    // keeps showing stale here until an actual logout/login. Refresh it from the server every time
+    // Settings opens, mirroring the same `loadUser()` wrapper login.component.ts already uses.
+    this.authenticationService.loadUser().subscribe((freshUser) => {
+      if (freshUser && this.midasUser) {
+        this.midasUser.AllowEmergencyAccess = freshUser.AllowEmergencyAccess;
+        this.authenticationService.setUser(this.midasUser);
+      }
+    });
+
     if (this.midasUser) {
       // Get initial values
       this.userSettings.primaryFacility = this.midasUser.PrimaryFacility;

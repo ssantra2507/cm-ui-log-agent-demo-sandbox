@@ -106,6 +106,7 @@ describe('SettingsComponent', () => {
     setSideBarState: jasmine.createSpy('setSideBarState'),
     encryptCOWString: jasmine.createSpy('encryptCOWString').and.returnValue(of('encrypted')),
     isEmergencyAccessActive: jasmine.createSpy('isEmergencyAccessActive').and.returnValue(false),
+    loadUser: jasmine.createSpy('loadUser').and.returnValue(of(buildMidasUser())),
   };
 
   const modalServiceMock = {
@@ -144,6 +145,8 @@ describe('SettingsComponent', () => {
     authServiceMock.encryptCOWString.and.returnValue(of('encrypted'));
     authServiceMock.isEmergencyAccessActive.calls.reset();
     authServiceMock.isEmergencyAccessActive.and.returnValue(false);
+    authServiceMock.loadUser.calls.reset();
+    authServiceMock.loadUser.and.returnValue(of(buildMidasUser()));
     modalServiceMock.show.calls.reset();
     openitemsServiceMock.anyOpenPills.calls.reset();
     openitemsServiceMock.anyOpenPills.and.returnValue(false);
@@ -275,6 +278,41 @@ describe('SettingsComponent', () => {
       component.ngOnInit();
       expect(component.midasUser).toBeUndefined();
       expect(component.userSettings.primaryFacility).toBeNull();
+    });
+
+    // AB#1778217 (follow-up, 2026-10-14): a plain browser refresh rehydrates the stale sessionStorage
+    // user snapshot — ngOnInit must re-fetch via authenticationService.loadUser() so a permission an
+    // admin just revoked (or granted) is reflected without requiring a logout/login.
+    it('should refresh midasUser.AllowEmergencyAccess from authenticationService.loadUser()', () => {
+      authServiceMock.getUser.and.returnValue(buildMidasUser({ AllowEmergencyAccess: true }));
+      authServiceMock.loadUser.and.returnValue(of(buildMidasUser({ AllowEmergencyAccess: false })));
+      component.ngOnInit();
+      expect(authServiceMock.loadUser).toHaveBeenCalled();
+      expect(component.midasUser.AllowEmergencyAccess).toBeFalse();
+    });
+
+    it('should persist the refreshed AllowEmergencyAccess via authenticationService.setUser()', () => {
+      authServiceMock.getUser.and.returnValue(buildMidasUser({ AllowEmergencyAccess: false }));
+      authServiceMock.loadUser.and.returnValue(of(buildMidasUser({ AllowEmergencyAccess: true })));
+      component.ngOnInit();
+      expect(authServiceMock.setUser).toHaveBeenCalledWith(component.midasUser);
+      expect(component.midasUser.AllowEmergencyAccess).toBeTrue();
+    });
+
+    it('should NOT throw and leave midasUser untouched when loadUser() emits a falsy user and midasUser is null', () => {
+      authServiceMock.getUser.and.returnValue(null);
+      authServiceMock.loadUser.and.returnValue(of(null));
+      expect(() => component.ngOnInit()).not.toThrow();
+      expect(component.midasUser).toBeNull();
+      expect(authServiceMock.setUser).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call setUser when loadUser() emits a falsy user', () => {
+      authServiceMock.getUser.and.returnValue(buildMidasUser({ AllowEmergencyAccess: true }));
+      authServiceMock.loadUser.and.returnValue(of(null));
+      component.ngOnInit();
+      expect(authServiceMock.setUser).not.toHaveBeenCalled();
+      expect(component.midasUser.AllowEmergencyAccess).toBeTrue();
     });
   });
 
