@@ -122,8 +122,22 @@
               <cm-password [(ngModel)]="clientPassWord" placeholder="Clients Only Website Password"></cm-password>
             </div>
           </div>
+          @if (midasUser?.AllowEmergencyAccess) {
+          <div class="row pad-form mt-2 mb-2">
+            <!-- col-auto, not col: Bootstrap's `.row > *` forces every direct row child to width:100% -
+            without col-auto the button stretches full row width and its centered text reads as "centered" -->
+            <div class="col-auto emergency-access-btn-col">
+              <sympl-tertiary-button
+                [text]="emergencyAccessButtonText()"
+                (click)="openEmergencyAccess()"
+                data-testid="settings-emergency-access"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
+          } @else {
+          <div class="row mt-2 mb-2">&nbsp;</div>
+          }
         </div>
-        <div class="row mt-2 mb-2">&nbsp;</div>
       </div>
     </tab>
     <tab id="SettingsViewTab" heading="View" [customClass]="'midastab'">

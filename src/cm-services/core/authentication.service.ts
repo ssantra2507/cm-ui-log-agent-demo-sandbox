@@ -73,6 +73,12 @@ export class AuthenticationService {
   readonly integrationToken$ = this.integrationToken.asObservable();
   /** Loging Out Property */
   loggingOut = false;
+  /** `sessionStorage` key for whether Emergency Access is currently active (AB#1778217). There is no
+   * readback flag on the `User` DTO, so this is tracked client-side — `sessionStorage` rather than a plain
+   * field so the Account settings button label survives a browser refresh (a fresh `AuthenticationService`
+   * instance), not just a modal reopen. Cleared automatically on logout by `CMCleanup`'s
+   * `sessionStorage.clear()`, so a new login never inherits a stale previous session's flag. */
+  private readonly emergencyAccessStorageKey = 'EmergencyAccessActive';
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
   /** Timed Out Property */
@@ -595,6 +601,47 @@ export class AuthenticationService {
    */
   public saveChangedPassword(oldPass: string, newPass: string): Observable<PasswordChangeResult> {
     return this.authService.changePassword(oldPass, newPass);
+  }
+
+  /** Activate Emergency Access for the current user — legacy's Tools > "Activate Emergency Access" (AB#1778217).
+   * Legacy's own trace re-logs the user in afterward (`UserLogin` with `EmerAccessActivate=true`), which mints
+   * a new session; the WebAPI mirrors that and returns the full re-login `AuthResult` — apply it with
+   * {@link applyEmergencyAccessResult}.
+   * @returns Observable to the re-login AuthResult (new token/session)
+   */
+  public activateEmergencyAccess(reason: string): Observable<AuthResult> {
+    return this.authService.activateEmergencyAccess(reason);
+  }
+
+  /** End Emergency Access for the current user — legacy's Tools > "End Emergency Access" (AB#1778217). Same
+   * re-login/new-session shape as {@link activateEmergencyAccess}.
+   * @returns Observable to the re-login AuthResult (new token/session)
+   */
+  public endEmergencyAccess(): Observable<AuthResult> {
+    return this.authService.endEmergencyAccess();
+  }
+
+  /** Applies the re-login result from {@link activateEmergencyAccess}/{@link endEmergencyAccess}: swaps in the
+   * new token/session (legacy's "SessionID is updated to a new one" after activate/end) and records the
+   * client-side activation flag read by {@link isEmergencyAccessActive}.
+   * @param authResult the AuthResult returned by activateEmergencyAccess/endEmergencyAccess
+   * @param isActive whether this call was an activation (true) or an end (false)
+   */
+  public applyEmergencyAccessResult(authResult: AuthResult, isActive: boolean): void {
+    if (authResult?.Token) {
+      this.environmentService.ApiToken = authResult.Token;
+    }
+    if (authResult?.User) {
+      this.setUser(authResult.User as MidasUser);
+    }
+    this.sessionStorage.setItem<boolean>(this.emergencyAccessStorageKey, isActive);
+  }
+
+  /** Whether Emergency Access is currently active for this session (AB#1778217).
+   * @returns boolean
+   */
+  public isEmergencyAccessActive(): boolean {
+    return this.sessionStorage.getItemAsValue<boolean>(this.emergencyAccessStorageKey, false);
   }
 
   /** saveChangedPassword will save an updated password
