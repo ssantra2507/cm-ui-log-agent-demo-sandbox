@@ -28,6 +28,7 @@ import { DocumentDefinitionEditorComponent, DocumentDefinitionEditorPillState } 
 import { DocumentDefinitionEditorService } from './services/document-definition-editor.service';
 import { RichEditBridge } from './services/rich-edit-bridge';
 import { addDataField, detailsSection, DOCUMENT_SPECIAL_FIELDS, hasAnyDocumentField } from './services/document-items';
+import { wordFieldCode } from './services/date-time-formats';
 import { COLLECTION_LISTING_REFUSAL, DATA_FIELD_HEADER_REFUSAL, DEFINITION_MODE, DocumentStyle, FORMULA_FIELD_HEADER_REFUSAL } from './services/document-type';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DocumentDefinitionEditorTestIds } from './document-definition-editor.testids';
@@ -2301,6 +2302,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     it('opens with the candidates and keeps the applied key fields', () => {
       confirmDoc();
       addField('Last Name');
+      component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
       const applied = emitting('applied');
       component.openDisplayFields();
       const candidates = lastInitialState()['candidates'] as { mergeName: string }[];
@@ -2314,6 +2316,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     it('an applied null list clears the key fields', () => {
       confirmDoc();
       addField('Last Name');
+      component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
       component['keyFields'] = [{ FieldName: 'A' }] as never;
       const applied = emitting('applied');
       component.openDisplayFields();
@@ -2324,6 +2327,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     it('passes the read-only flag through', () => {
       confirmDoc();
       addField('Last Name');
+      component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
       component.readOnly.set(true);
       component.openDisplayFields();
       expect(lastInitialState()['readOnly']).toBeTrue();

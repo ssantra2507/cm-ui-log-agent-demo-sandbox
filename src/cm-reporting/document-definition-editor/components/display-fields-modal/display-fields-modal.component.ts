@@ -143,15 +143,7 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
       return true;
     });
 
-    // If no key fields defined, default to first 3 available fields (ReporTrack.vb:7562-7565, DocumentKeyFields.vb:229-234)
-    if (deduplicated.length === 0 && this.rows().length > 0) {
-      const defaultSelected = this.rows()
-        .slice(0, MAX_DISPLAY_FIELDS)
-        .map((row) => ({ ...row.field }));
-      this.selected.set(defaultSelected);
-    } else {
-      this.selected.set(deduplicated.map((wf) => ({ ...wf })));
-    }
+    this.selected.set(deduplicated.map((wf) => ({ ...wf })));
   }
 
   ngOnDestroy(): void {
@@ -189,9 +181,6 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
       if (index > -1) {
         this.selected.update((list) => list.filter((_, i) => i !== index));
       }
-      return;
-    }
-    if (index > -1) {
       return;
     }
     if (this.atMax()) {
