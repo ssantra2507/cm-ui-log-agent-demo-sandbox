@@ -3,7 +3,7 @@ import { FormArray, FormControl, FormGroup, FormsModule, ReactiveFormsModule } f
 import { ChangeDetectorRef, SimpleChange } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -24,6 +24,7 @@ import {
   QMService,
   RDEService,
   PatientService,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
@@ -169,6 +170,81 @@ describe('ResponseTypeSubtabConfigComponent', () => {
       formDefinitionService.triggercustomization();
 
       expect(component.selectMultple).toHaveBeenCalled();
+    });
+
+    // AB#1778938: a combined-listing create runs under `RDED` until its type is picked; the editor then
+    // rekeys it with `location.go`, so the route snapshot stays on `RDED` while `fieldTabService` has the type.
+    describe('new RDE from the combined listing (RDED route)', () => {
+      const setRouteCode = (code: string) => {
+        // The provider is a plain `useValue` object, so its snapshot is writable despite the typing.
+        (TestBed.inject(ActivatedRoute).snapshot as { paramMap: ParamMap }).paramMap = convertToParamMap({
+          FunctionCode: code,
+        });
+      };
+
+      beforeEach(() => {
+        spyOn(rdeService, 'getRDEFormTypeMandatoryFields').and.returnValue([]);
+      });
+
+      it('takes the resolved type code from fieldTabService instead of the stale RDED route', () => {
+        setRouteCode(MidasFunctions.RDED);
+        fieldTabService.functionCode = MidasFunctions.RDEDR;
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component['functionCode']).toBe(MidasFunctions.RDEDR);
+        expect(component['isRDE']).toBeTrue();
+        expect(rdeService.getRDEFormTypeMandatoryFields).toHaveBeenCalledWith(MidasFunctions.RDEDR);
+        expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith(MidasFunctions.RDEDR, true);
+      });
+
+      [MidasFunctions.RDEDR, MidasFunctions.RDEEHE, MidasFunctions.RDEDP].forEach((code) => {
+        it(`renders the RDE sub-tab set (not a blank panel) for a new ${code} definition`, () => {
+          setRouteCode(MidasFunctions.RDED);
+          fieldTabService.functionCode = code;
+          component.defGridRowData = new FormGroup({
+            ResponseValidation: new FormGroup({ Name: new FormControl('TEXT') }),
+            Mandatory: new FormControl(false),
+          });
+
+          component.ngOnInit();
+
+          expect(component.tabSetConfig.map((tab) => tab.tabTitle)).toEqual([
+            'Text',
+            'Instructions',
+            'Prompt',
+            'Layout',
+          ]);
+        });
+      });
+
+      it('falls back to the route code when fieldTabService has no code yet', () => {
+        setRouteCode(MidasFunctions.RDED);
+        fieldTabService.functionCode = undefined;
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component['functionCode']).toBe(MidasFunctions.RDED);
+      });
+
+      it('keeps the route code on any other route, ignoring fieldTabService', () => {
+        setRouteCode(MidasFunctions.RDEDP);
+        fieldTabService.functionCode = MidasFunctions.FD;
+        component.defGridRowData = new FormGroup({});
+        spyOn(formDefinitionService, 'getResponseTypeSubtabConfig').and.returnValue({});
+        spyOn<any>(component, 'checkMandatoryField');
+
+        component.ngOnInit();
+
+        expect(component['functionCode']).toBe(MidasFunctions.RDEDP);
+        expect(formDefinitionService.getResponseTypeSubtabConfig).toHaveBeenCalledWith(MidasFunctions.RDEDP, true);
+      });
     });
   });
 
