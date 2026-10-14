@@ -5,6 +5,7 @@ import { SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { RestrictionMultiselectComponent } from 'src/cm-core/controls/restriction-multiselect/restriction-multiselect.component';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import {
   IndicatorDefinitionSidebarAction,
   IndicatorDefinitionSidebarDetails,
@@ -23,6 +24,7 @@ import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-chec
     ReactiveFormsModule,
     CmCoreModule,
     RestrictionMultiselectComponent,
+    SelectFirstInvalidDirective,
     TruncationCheckDirective,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -32,14 +34,19 @@ import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-chec
 export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
   public details: IndicatorDefinitionSidebarDetails | null = null;
   protected readonly notesMaxLength = 32500;
+  protected selectInvalidField = false;
 
   private readonly subSink = new SubSink();
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
+  private lastRevealTick = 0;
 
   ngOnInit(): void {
     this.subSink.sink = this.sidebarCommentStatus
       .getIndicatorDefinitionDetails()
-      .subscribe((details: IndicatorDefinitionSidebarDetails | null) => (this.details = details));
+      .subscribe((details: IndicatorDefinitionSidebarDetails | null) => {
+        this.details = details;
+        this.scheduleReveal();
+      });
   }
 
   ngOnDestroy(): void {
@@ -79,15 +86,32 @@ export class IndicatorDefinitionSidebarComponent implements OnInit, OnDestroy {
     this.act({ type: 'restrictionsChanged', value: restrictions });
   }
 
-  fieldError(name: string, label: string): string {
+  hasError(name: string): boolean {
     const settings = this.settings;
     const control = settings?.form?.get(name);
-    if (!control || control.valid || control.disabled || !(control.touched || settings.showErrors)) {
+    return !!control && control.enabled && !!Utilities.hasError(control, settings.showErrors);
+  }
+
+  fieldError(name: string, label: string): string {
+    if (!this.hasError(name)) {
       return '';
     }
-    if (name === 'ReferenceDateVar' && control.hasError('required') && settings.showErrors) {
+    const settings = this.settings;
+    const control = settings.form.get(name);
+    if (name === 'ReferenceDateVar' && control.hasError('required')) {
       return settings.referenceDateRequiredMessage;
     }
     return `${Utilities.validationError(control, label, true) || ''}`;
+  }
+
+  private scheduleReveal(): void {
+    const tick = this.settings?.revealTick ?? 0;
+    if (tick === this.lastRevealTick) {
+      return;
+    }
+    this.lastRevealTick = tick;
+    if (tick) {
+      this.selectInvalidField = true;
+    }
   }
 }

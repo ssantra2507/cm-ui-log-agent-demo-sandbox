@@ -12,7 +12,16 @@
     </div>
 
     @if (settings; as s) {
-      <div class="idsb-body" [formGroup]="s.form" data-testid="indicator-definition-settings">
+      <form
+        class="idsb-body"
+        [formGroup]="s.form"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [(appSelectFirstInvalid)]="selectInvalidField"
+        data-testid="indicator-definition-settings"
+      >
         @if (s.showAccessFunction) {
           <div class="idsb-section">
             <span class="idsb-section-heading">Access function</span>
@@ -29,6 +38,7 @@
                 [readonly]="s.readOnly"
                 fieldLabelText="Access function"
                 lookuptitle="Access function"
+                [cmclass]="hasError('DefaultFunction') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 data-testid="indicator-definition-access-function"
               ></cm-dictionary>
             </div>
@@ -49,6 +59,7 @@
                 [readonly]="s.readOnly || s.referenceDateReadOnly"
                 fieldLabelText="Reference date"
                 lookuptitle="Reference date"
+                [cmclass]="hasError('ReferenceDateVar') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 data-testid="indicator-definition-reference-date"
               ></cm-dictionary>
             </div>
@@ -76,6 +87,7 @@
                   [readonly]="s.readOnly"
                   fieldLabelText="Crosstab"
                   lookuptitle="Crosstab"
+                  [cmclass]="hasError('CrosstabulateVariable') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   data-testid="indicator-definition-crosstab"
                 ></cm-dictionary>
               </div>
@@ -92,6 +104,7 @@
                   [readonly]="s.readOnly"
                   fieldLabelText="Provider"
                   lookuptitle="Provider"
+                  [cmclass]="hasError('ReferenceProviderVar') ? 'form-icon-field-invalid' : 'form-icon-field'"
                   data-testid="indicator-definition-reference-provider"
                 ></cm-dictionary>
               </div>
@@ -111,6 +124,7 @@
                 placeholder="e.g. days"
                 [maxlength]="5"
                 [readonly]="s.readOnly"
+                [cmclass]="hasError('DisplaySymbol') ? 'form-icon-field-invalid' : 'form-icon-field'"
                 data-testid="indicator-definition-display-symbol"
               ></cm-text>
               <sympl-radio-group
@@ -158,24 +172,7 @@
             ></cm-comment>
           </div>
         }
-      </div>
-
-      <div class="idsb-footer">
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          data-testid="indicator-definition-settings-cancel"
-          (click)="act({ type: 'cancel' })"
-        ></sympl-tertiary-button>
-        @if (!s.readOnly) {
-          <sympl-primary-button
-            type="button"
-            text="Apply"
-            data-testid="indicator-definition-settings-apply"
-            (click)="act({ type: 'apply' })"
-          ></sympl-primary-button>
-        }
-      </div>
+      </form>
     } @else if (rule; as r) {
       <div class="idsb-body idsb-rule" data-testid="indicator-definition-rule-summary">
         @if (r.summary.items.length) {

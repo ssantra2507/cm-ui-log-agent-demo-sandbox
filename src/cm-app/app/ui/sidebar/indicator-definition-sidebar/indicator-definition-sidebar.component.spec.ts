@@ -15,6 +15,7 @@ import { IndicatorDefinitionSidebarDetails, IndicatorSettingsSidebarDetails } fr
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { IndicatorDefinitionSidebarComponent } from './indicator-definition-sidebar.component';
 import { TruncationCheckDirective } from 'src/cm-core/directives/truncation-check.directive';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 
 @Directive({
   selector: 'cm-dictionary[formControlName], cm-text[formControlName], cm-comment[formControlName]',
@@ -56,6 +57,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     functionCode: 'STDF',
     readOnly: false,
     showErrors: false,
+    revealTick: 0,
     showAccessFunction: true,
     showReferenceDate: true,
     showCrosstab: true,
@@ -114,7 +116,13 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     })
       .overrideComponent(IndicatorDefinitionSidebarComponent, {
         set: {
-          imports: [CommonModule, ReactiveFormsModule, StubValueAccessorDirective, TruncationCheckDirective],
+          imports: [
+            CommonModule,
+            ReactiveFormsModule,
+            StubValueAccessorDirective,
+            TruncationCheckDirective,
+            SelectFirstInvalidDirective,
+          ],
           schemas: [CUSTOM_ELEMENTS_SCHEMA],
         },
       })
@@ -143,11 +151,10 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     expect(component.dividedAfter).toBe(-1);
     expect(query('indicator-definition-sidebar-title')?.textContent?.trim()).toBe('Settings');
     expect(query('indicator-definition-settings')).not.toBeNull();
-    expect(query('indicator-definition-settings-apply')).not.toBeNull();
     expect(query('indicator-definition-restriction-multiselect')).not.toBeNull();
   });
 
-  it('hides optional settings sections and Apply when read-only', () => {
+  it('hides optional settings sections when read-only', () => {
     details$.next(
       settingsDetails({
         readOnly: true,
@@ -166,7 +173,6 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     expect(query('indicator-definition-reference-date')).toBeNull();
     expect(query('indicator-definition-crosstab')).toBeNull();
     expect(query('indicator-definition-display-symbol')).toBeNull();
-    expect(query('indicator-definition-settings-apply')).toBeNull();
     expect(query('indicator-definition-restriction-list')).toBeNull();
   });
 
@@ -376,44 +382,113 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     });
   });
 
-  it('forwards actions to the service', () => {
+  it('closes with the X only, with no Apply / Cancel footer', () => {
     details$.next(settingsDetails());
     render();
 
-    query('indicator-definition-sidebar-close')?.click();
-    query('indicator-definition-settings-cancel')?.click();
-    query('indicator-definition-settings-apply')?.click();
+    query('indicator-definition-sidebar-close').click();
 
-    expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
-      [{ type: 'close' }],
-      [{ type: 'cancel' }],
-      [{ type: 'apply' }],
-    ]);
+    expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([[{ type: 'close' }]]);
+    expect(query('indicator-definition-settings-apply')).toBeNull();
+    expect(query('indicator-definition-settings-cancel')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.idsb-footer')).toBeNull();
   });
 
-  it('forwards the display-where choice', () => {
-    component.onDisplayWhereChange(new CustomEvent('symplvalue', { detail: 'A' }));
-    component.onDisplayWhereChange(undefined);
+  describe('errors on a blocked Save, as Medical Records shows them', () => {
+    const withError = (overrides: Partial<IndicatorSettingsSidebarDetails> = {}): IndicatorDefinitionSidebarDetails => {
+      const details = settingsDetails({ showErrors: true, ...overrides });
+      const form = (details as any).settings.form as FormGroup;
+      form.get('ReferenceDateVar').setValue({ OID: 1, Name: 'Admit date' });
+      form.get('DisplaySymbol').setValue('abc');
+      return details;
+    };
 
-    expect(sidebarService.requestIndicatorDefinitionAction.calls.allArgs()).toEqual([
-      [{ type: 'displayWhere', value: 'A' }],
-      [{ type: 'displayWhere', value: '' }],
-    ]);
-  });
+    const nextTask = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
-  it('forwards the restriction selection', () => {
-    const restrictions = [{ IndicatorRestrictions: { OID: 2, Name: 'Unit B' } }];
-    component.onRestrictionsChanged(restrictions);
+    const invalidInputIn = (testId: string): HTMLInputElement => {
+      const input = document.createElement('input');
+      input.className = 'form-icon-field-invalid';
+      query(testId).appendChild(input);
+      return input;
+    };
 
-    expect(sidebarService.requestIndicatorDefinitionAction).toHaveBeenCalledWith({
-      type: 'restrictionsChanged',
-      value: restrictions,
+    it('puts the red invalid class on the errored input only', () => {
+      details$.next(withError());
+      render();
+
+      expect((query('indicator-definition-display-symbol') as any).cmclass).toBe('form-icon-field-invalid');
+      expect((query('indicator-definition-reference-date') as any).cmclass).toBe('form-icon-field');
+      expect((query('indicator-definition-access-function') as any).cmclass).toBe('form-icon-field');
+      expect((query('indicator-definition-crosstab') as any).cmclass).toBe('form-icon-field');
+      expect((query('indicator-definition-reference-provider') as any).cmclass).toBe('form-icon-field');
+    });
+
+    it('marks an empty required field red only once Save has been tried', () => {
+      details$.next(settingsDetails());
+      render();
+      expect((query('indicator-definition-reference-date') as any).cmclass).toBe('form-icon-field');
+
+      details$.next(settingsDetails({ showErrors: true }));
+      render();
+      expect((query('indicator-definition-reference-date') as any).cmclass).toBe('form-icon-field-invalid');
+    });
+
+    it('wraps the fields in a form that focuses the first invalid input', () => {
+      details$.next(withError());
+      render();
+      const form = query('indicator-definition-settings');
+      expect(form.tagName.toLowerCase()).toBe('form');
+      expect(form.contains(query('indicator-definition-display-symbol'))).toBeTrue();
+    });
+
+    it('focuses the first invalid input on a blocked Save, then resets', async () => {
+      details$.next(withError({ revealTick: 0 }));
+      render();
+      await nextTask();
+      const input = invalidInputIn('indicator-definition-display-symbol');
+      const focus = spyOn(input, 'focus');
+
+      details$.next(withError({ revealTick: 1 }));
+      render();
+      await nextTask();
+
+      expect(focus).toHaveBeenCalled();
+      expect((component as any).selectInvalidField).toBeFalse();
+    });
+
+    it('focuses once per blocked Save, not on every refresh', async () => {
+      details$.next(withError({ revealTick: 0 }));
+      render();
+      await nextTask();
+      const focus = spyOn(invalidInputIn('indicator-definition-display-symbol'), 'focus');
+
+      details$.next(withError({ revealTick: 1 }));
+      render();
+      await nextTask();
+      details$.next(withError({ revealTick: 1 }));
+      render();
+      await nextTask();
+
+      expect(focus).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not focus without a blocked Save', async () => {
+      details$.next(withError({ revealTick: 0 }));
+      render();
+      await nextTask();
+      const focus = spyOn(invalidInputIn('indicator-definition-display-symbol'), 'focus');
+      details$.next(withError({ revealTick: 0 }));
+      render();
+      await nextTask();
+      await nextTask();
+      expect(focus).not.toHaveBeenCalled();
     });
   });
 
   describe('fieldError', () => {
     it('returns empty without settings or for an unknown control', () => {
       expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
+      expect(component.hasError('ReferenceDateVar')).toBeFalse();
 
       details$.next(settingsDetails());
       expect(component.fieldError('Missing', 'Missing')).toBe('');
@@ -430,12 +505,14 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
     });
 
-    it('returns empty for an untouched invalid control while errors are hidden', () => {
-      details$.next(settingsDetails());
+    it('keeps a required error hidden until Save, even when touched', () => {
+      const details = settingsDetails();
+      details$.next(details);
+      (details as any).settings.form.get('ReferenceDateVar').markAsTouched();
       expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('');
     });
 
-    it('uses the reference-date message once errors are shown', () => {
+    it('uses the reference-date message once Save has been tried', () => {
       details$.next(settingsDetails({ showErrors: true }));
       render();
 
@@ -443,20 +520,10 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       expect(query('indicator-definition-reference-date-error').textContent.trim()).toBe('Pick a reference date');
     });
 
-    it('falls back to the generic message for a touched reference date', () => {
+    it('reports other errors as soon as they occur', () => {
       const details = settingsDetails();
       details$.next(details);
-      (details as any).settings.form.get('ReferenceDateVar').markAsTouched();
-
-      expect(component.fieldError('ReferenceDateVar', 'Reference date')).toBe('Reference date is required');
-    });
-
-    it('reports other control errors', () => {
-      const details = settingsDetails();
-      details$.next(details);
-      const symbol = (details as any).settings.form.get('DisplaySymbol');
-      symbol.setValue('days');
-      symbol.markAsTouched();
+      (details as any).settings.form.get('DisplaySymbol').setValue('days');
 
       expect(component.fieldError('DisplaySymbol', 'Display symbol')).toBe('Enter a number');
     });
@@ -464,7 +531,6 @@ describe('IndicatorDefinitionSidebarComponent', () => {
     it('returns empty when the validator gives no message', () => {
       const details = settingsDetails();
       details$.next(details);
-      (details as any).settings.form.get('DisplaySymbol').markAsTouched();
       (details as any).settings.form.get('DisplaySymbol').setErrors({ custom: true });
       spyOn(Utilities, 'validationError').and.returnValue(false);
 

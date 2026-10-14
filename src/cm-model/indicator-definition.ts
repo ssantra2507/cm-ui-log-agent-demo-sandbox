@@ -77,9 +77,6 @@ export interface IndicatorDefinitionStorageEntity extends PillEntity {
   /** A Settings / Summary panel left open when the pill was switched away from — reopened on return. */
   settingsOpen?: boolean;
   summaryOpen?: boolean;
-  settingsApplyTried?: boolean;
-  /** The values Settings' Cancel reverts to. */
-  settingsDraft?: IndicatorSettingsDraft | null;
   settingsTouched?: string[];
   settingsDirty?: string[];
 }
@@ -105,18 +102,13 @@ export interface IndicatorSaveChange {
   activeChanged: boolean;
 }
 
-export interface IndicatorSettingsDraft {
-  values: Record<string, unknown>;
-  pristine: string[];
-  displayWhere: SmarTrackDisplayWhere;
-  restrictions: SmarTrackRulesIndicatorRestrictions[];
-}
-
 export interface IndicatorSettingsSidebarDetails {
   form: UntypedFormGroup;
   functionCode: string;
   readOnly: boolean;
   showErrors: boolean;
+  /** Bumped by a blocked Save: the panel focuses its first invalid field. 0 means nothing to reveal. */
+  revealTick: number;
   showAccessFunction: boolean;
   showReferenceDate: boolean;
   showCrosstab: boolean;
@@ -146,8 +138,6 @@ export type IndicatorDefinitionSidebarDetails =
   | { view: 'summary'; title: string; sections: IndicatorSummarySection[]; dividedAfter: number };
 
 export type IndicatorDefinitionSidebarAction =
-  | { type: 'apply' }
-  | { type: 'cancel' }
   | { type: 'close' }
   | { type: 'restrictions' }
   | { type: 'displayWhere'; value: string }

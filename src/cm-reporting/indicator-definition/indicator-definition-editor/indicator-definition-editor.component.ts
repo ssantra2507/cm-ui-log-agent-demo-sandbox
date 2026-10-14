@@ -72,7 +72,6 @@ import {
   IndicatorGridRow,
   IndicatorHeaderValues,
   IndicatorSaveChange,
-  IndicatorSettingsDraft,
   IndicatorSettingsSidebarDetails,
   IndicatorStoredFormValue,
   indicatorTypeLabel,
@@ -278,7 +277,6 @@ export class IndicatorDefinitionEditorComponent
   protected readonly headerRevision = signal(0);
   protected readonly settingsOpen = signal(false);
   protected readonly summaryOpen = signal(false);
-  protected readonly settingsApplyTried = signal(false);
 
   protected readonly typeLabel = computed(() => indicatorTypeLabel(this.ruleType()));
   protected readonly pageTitle = computed(() => this.savedName() || `New ${this.typeLabel()} Indicator`);
@@ -308,7 +306,7 @@ export class IndicatorDefinitionEditorComponent
   protected headerSubmitted = false;
   protected conditionsValid = true;
   private readonly conditionBuilder = viewChild(SmartrackConditionBuilderComponent);
-  private settingsDraft: IndicatorSettingsDraft | null = null;
+  private settingsRevealTick = 0;
   private sidebarShown = false;
   private detailsOpen = false;
 
@@ -1437,59 +1435,20 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     this.summaryOpen.set(false);
-    this.settingsDraft = {
-      values: Object.fromEntries(SETTINGS_CONTROLS.map((name) => [name, this.body(name)?.value])),
-      pristine: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.pristine),
-      displayWhere: this.displayWhere(),
-      restrictions: [...this.restrictions()],
-    };
-    this.settingsApplyTried.set(false);
     this.settingsOpen.set(true);
     this.showSidebar();
   }
 
-  protected applySettings(): void {
-    this.settingsApplyTried.set(true);
-    SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
-    if (this.settingsInvalid) {
-      this.refreshSidebar();
-      return;
-    }
-    this.settingsDraft = null;
-    this.hideSettings();
-  }
-
-  protected cancelSettings(): void {
-    const draft = this.settingsDraft;
-    if (draft) {
-      SETTINGS_CONTROLS.forEach((name) => {
-        const control = this.body(name);
-        if (!control || control.disabled) {
-          return;
-        }
-        control.setValue(draft.values[name]);
-        if (draft.pristine.includes(name)) {
-          control.markAsPristine();
-          control.markAsUntouched();
-        }
-      });
-      this.displayWhere.set(draft.displayWhere);
-      this.restrictions.set(draft.restrictions);
-    }
-    this.settingsDraft = null;
-    this.hideSettings();
-  }
-
   protected closeSettingsPanel(): void {
-    if (this.settingsInvalid) {
-      this.applySettings();
-      return;
-    }
-    this.cancelSettings();
+    this.hideSettings();
   }
 
   protected toggleSummary(): void {
     if (this.settingsOpen()) {
+      this.settingsOpen.set(false);
+      this.settingsRevealTick = 0;
+      this.summaryOpen.set(true);
+      this.refreshSidebar();
       return;
     }
     if (this.summaryOpen()) {
@@ -1522,17 +1481,20 @@ export class IndicatorDefinitionEditorComponent
   }
 
   private hideSettings(): void {
-    this.settingsApplyTried.set(false);
     this.settingsOpen.set(false);
+    this.settingsRevealTick = 0;
     this.hideSidebar();
   }
 
   private revealSettingsIfInvalid(): void {
-    if (this.settingsInvalid && !this.settingsOpen()) {
-      this.openSettings();
-      this.settingsApplyTried.set(true);
+    if (!this.settingsInvalid || !this.headerConfirmed()) {
+      this.refreshSidebar();
+      return;
     }
-    this.refreshSidebar();
+    SETTINGS_CONTROLS.forEach((name) => this.body(name)?.markAsTouched());
+    this.openSettings();
+    this.settingsRevealTick++;
+    this.showSidebar();
   }
 
   private onSidebarAction(action: IndicatorDefinitionSidebarAction): void {
@@ -1540,12 +1502,6 @@ export class IndicatorDefinitionEditorComponent
       return;
     }
     switch (action.type) {
-      case 'apply':
-        this.applySettings();
-        break;
-      case 'cancel':
-        this.cancelSettings();
-        break;
       case 'close':
         if (this.settingsOpen()) {
           this.closeSettingsPanel();
@@ -1608,7 +1564,8 @@ export class IndicatorDefinitionEditorComponent
       form: this.bodyForm,
       functionCode: this.functionCode,
       readOnly: this.isInquiryMode,
-      showErrors: this.settingsApplyTried() || this.submittedInvalid,
+      showErrors: this.submittedInvalid,
+      revealTick: this.settingsRevealTick,
       showAccessFunction: this.shows('DefaultFunction'),
       showReferenceDate: this.shows('ReferenceDateVar'),
       showCrosstab: this.shows('CrosstabulateVariable'),
@@ -2112,8 +2069,6 @@ export class IndicatorDefinitionEditorComponent
       copied: this.copied(),
       settingsOpen: this.settingsOpen(),
       summaryOpen: this.summaryOpen(),
-      settingsApplyTried: this.settingsApplyTried(),
-      settingsDraft: this.settingsOpen() ? this.settingsDraft : null,
       settingsTouched: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.touched),
       settingsDirty: SETTINGS_CONTROLS.filter((name) => !!this.body(name)?.dirty),
     };
@@ -2170,8 +2125,6 @@ export class IndicatorDefinitionEditorComponent
       const settingsOpen = stored.settingsOpen === true && this.headerConfirmed();
       this.settingsOpen.set(settingsOpen);
       this.summaryOpen.set(!settingsOpen && stored.summaryOpen === true);
-      this.settingsApplyTried.set(settingsOpen && stored.settingsApplyTried === true);
-      this.settingsDraft = settingsOpen ? (stored.settingsDraft ?? null) : null;
       this.applyType();
       this.headerForm.updateValueAndValidity({ emitEvent: false });
       this.commitHeader();
