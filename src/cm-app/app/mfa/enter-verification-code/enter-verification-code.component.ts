@@ -5,6 +5,7 @@ import { interval, Subscription } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MfaResendTrackingService } from 'src/cm-app/app/mfa/mfa-resend-tracking.service';
+import { MFA_CODE_EXPIRY_SECONDS } from 'src/cm-app/app/mfa/mfa.constants';
 import { AuthResult, AuthService, ELAService, UserLoginStatus, ValidateOtpRequest } from 'projects/cm-midas-api';
 
 /** payload returned when the user submits a verification code */
@@ -33,7 +34,7 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
   /** masked phone/email the code was sent to, shown in the instructional text */
   @Input() maskedDestination = '';
   /** how long the code remains valid, drives the on-screen countdown */
-  @Input() expirySeconds = 180;
+  @Input() expirySeconds = MFA_CODE_EXPIRY_SECONDS;
   /** request ID returned by GenerateOtp, required for ValidateOtp */
   @Input() mfaRequestId = '';
   /** MFA challenge token from login, passed through to CompleteMfaLogin */

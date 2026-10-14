@@ -15,6 +15,7 @@ import { CodeExpiredComponent } from 'src/cm-app/app/mfa/code-expired/code-expir
 import { SignInCancelledComponent } from 'src/cm-app/app/mfa/sign-in-cancelled/sign-in-cancelled.component';
 import { MfaRegistrationComponent } from 'src/cm-app/app/mfa/mfa-registration/mfa-registration.component';
 import { MfaRegistrationCompleteComponent } from 'src/cm-app/app/mfa/mfa-registration-complete/mfa-registration-complete.component';
+import { MFA_CODE_EXPIRY_SECONDS, MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
 
 /** Orchestrates the multi-step MFA flow: delivery-method selection → OTP entry. */
 @Injectable({ providedIn: 'root' })
@@ -54,14 +55,14 @@ export class MfaFlowService {
     const contactValues: Record<string, string> = { email };
 
     const modalOptions = Utilities.getModalOptions<SelectDeliveryMethodComponent>(
-      { deliveryOptions, codeValidityMinutes: 3, userKey: email, contactValues },
+      { deliveryOptions, codeValidityMinutes: MFA_CODE_VALIDITY_MINUTES, userKey: email, contactValues },
       'mfa-delivery-method-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
     const deliveryRef = this.modalService.show(SelectDeliveryMethodComponent, modalOptions);
     if (deliveryRef.content) {
       deliveryRef.content.deliveryOptions = deliveryOptions;
-      deliveryRef.content.codeValidityMinutes = 3;
+      deliveryRef.content.codeValidityMinutes = MFA_CODE_VALIDITY_MINUTES;
       deliveryRef.content.userKey = email;
       deliveryRef.content.contactValues = contactValues;
     }
@@ -96,7 +97,7 @@ export class MfaFlowService {
     result$: Subject<any>
   ): void {
     const modalOptions = Utilities.getModalOptions<EnterVerificationCodeComponent>(
-      { maskedDestination, expirySeconds: 180, mfaRequestId, challengeToken: this.challengeToken },
+      { maskedDestination, expirySeconds: MFA_CODE_EXPIRY_SECONDS, mfaRequestId, challengeToken: this.challengeToken },
       'enter-verification-code-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
@@ -113,7 +114,7 @@ export class MfaFlowService {
 
     if (evcContent) {
       evcContent.maskedDestination = maskedDestination;
-      evcContent.expirySeconds = 180;
+      evcContent.expirySeconds = MFA_CODE_EXPIRY_SECONDS;
       evcContent.mfaRequestId = mfaRequestId;
       evcContent.challengeToken = this.challengeToken;
     } else {
@@ -169,7 +170,7 @@ export class MfaFlowService {
         this.currentMfaRequestId = newMfaRequestId;
 
         const modalOptions = Utilities.getModalOptions<NewVerificationCodeComponent>(
-          { maskedDestination, expirySeconds: 180, mfaRequestId: newMfaRequestId, challengeToken: this.challengeToken },
+          { maskedDestination, expirySeconds: MFA_CODE_EXPIRY_SECONDS, mfaRequestId: newMfaRequestId, challengeToken: this.challengeToken },
           'new-verification-code-modal modal-dialog-centered'
         );
         modalOptions.ignoreBackdropClick = true;
@@ -177,7 +178,7 @@ export class MfaFlowService {
         const newCodeContent = newCodeRef.content;
         if (newCodeContent) {
           newCodeContent.maskedDestination = maskedDestination;
-          newCodeContent.expirySeconds = 180;
+          newCodeContent.expirySeconds = MFA_CODE_EXPIRY_SECONDS;
           newCodeContent.mfaRequestId = newMfaRequestId;
           newCodeContent.challengeToken = this.challengeToken;
         }
