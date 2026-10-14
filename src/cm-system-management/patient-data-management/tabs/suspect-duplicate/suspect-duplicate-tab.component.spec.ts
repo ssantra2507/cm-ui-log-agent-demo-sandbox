@@ -891,6 +891,124 @@ describe('SuspectDuplicateTabComponent', () => {
     });
   });
 
+  // AB#1776173. queuedMergeForPatient/queuedRemoveForPatient used to key on SelectedPatTPOOID
+  // alone, so a decision queued against candidate 1 left candidate 2's cards showing the same
+  // stale "Queued: …"/disabled chrome after paging with nextDuplicate(). Both computeds now also
+  // match on SuspectedDupNumOID (the candidate index), matching legacy's own candidate-pager
+  // re-check (SuspectDuplicate.vb btnPrevDup_Click/btnNextDup_Click).
+  describe('QUEUEING — candidate-scoped state (AB#1776173)', () => {
+    const twoCandidates = {
+      ...basePatient,
+      SuspectedDuplicates: [
+        { ...basePatient.SuspectedDuplicates![0] },
+        { ...basePatient.SuspectedDuplicates![0], SuspectedDupPatName: 'Second,Candidate' },
+      ],
+    } as SuspectDuplicate;
+
+    beforeEach(() => {
+      mockSuspectDuplicate.getQueue.and.returnValue(of(twoCandidates));
+      component.ngOnInit();
+    });
+
+    it('queuedMergeForPatient should return the row for the displayed candidate only', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+
+      expect(component.queuedMergeForPatient()).not.toBeNull();
+
+      component.nextDuplicate();
+
+      expect(component.queuedMergeForPatient()).toBeNull();
+    });
+
+    it('queuedRemoveForPatient should return the row for the displayed candidate only', () => {
+      component.pendingRemove.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1 }]);
+
+      expect(component.queuedRemoveForPatient()).not.toBeNull();
+
+      component.nextDuplicate();
+
+      expect(component.queuedRemoveForPatient()).toBeNull();
+    });
+
+    it('hasQueuedRequestForPatient should clear after paging to a candidate with no decision of its own', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'right' }]);
+      expect(component.hasQueuedRequestForPatient()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasQueuedRequestForPatient()).toBeFalse();
+    });
+
+    it('hasQueuedRequestForPatient should re-show the decision when paging back to the candidate it was recorded against', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'right' }]);
+      component.nextDuplicate();
+      expect(component.hasQueuedRequestForPatient()).toBeFalse();
+
+      component.previousDuplicate();
+
+      expect(component.hasQueuedRequestForPatient()).toBeTrue();
+    });
+
+    it('hasPatientSideDecision should only be true for the candidate the left-card merge was queued against', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+      expect(component.hasPatientSideDecision()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasPatientSideDecision()).toBeFalse();
+    });
+
+    it('hasDuplicateSideDecision should only be true for the candidate the right-card merge was queued against', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'right' }]);
+      expect(component.hasDuplicateSideDecision()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasDuplicateSideDecision()).toBeFalse();
+    });
+
+    it('hasDuplicateSideDecision should only be true for the candidate Mark as Different was queued against', () => {
+      component.pendingRemove.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1 }]);
+      expect(component.hasDuplicateSideDecision()).toBeTrue();
+
+      component.nextDuplicate();
+
+      expect(component.hasDuplicateSideDecision()).toBeFalse();
+    });
+
+    it('canQueueDecision should allow queuing against a different candidate of the same patient that already has a decision', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+      component.nextDuplicate();
+      mockBsModalService.show.calls.reset();
+
+      component.queueMarkAsDifferent();
+
+      expect(component.pendingRemove()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 2 }]);
+      // The first candidate's own decision must survive untouched.
+      expect(component.pendingMerge()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+    });
+
+    it('canQueueDecision should still refuse a second decision against the SAME candidate', () => {
+      component.pendingMerge.set([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }]);
+
+      component.queueMarkAsDifferent();
+
+      expect(lastMessageArgs().message).toBe(REQUEST_ALREADY_QUEUED_MESSAGE);
+      expect(component.pendingRemove()).toEqual([]);
+    });
+
+    it('cancelQueuedRequest should drop only the displayed candidate\'s row, leaving a different candidate\'s row for the same patient intact', () => {
+      component.pendingMerge.set([
+        { SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' },
+        { SelectedPatTPOOID: 1, SuspectedDupNumOID: 2, MergeOption: 'right' },
+      ]);
+
+      component.cancelQueuedRequest();
+
+      expect(component.pendingMerge()).toEqual([{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 2, MergeOption: 'right' }]);
+    });
+  });
+
   describe('QUEUEING — merge', () => {
     beforeEach(() => component.ngOnInit());
 

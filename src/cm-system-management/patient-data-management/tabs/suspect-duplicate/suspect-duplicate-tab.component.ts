@@ -131,16 +131,24 @@ export const emptySuspectDuplicateState = (): SuspectDuplicateState => {
  * not on any existing Angular sibling. Three legacy rules travel with it, and all three are easy to get
  * subtly wrong:
  *
- * 1. **The key is the patient, not the pair.** `FindInMergeQ` / `FindInRemoveQ` both match on
- *    `SelectedPatTPOOID` *alone* (`:869-877`, `:888-896`) — the candidate index is not part of the key.
- *    So a patient carries at most **one** queued decision across *all* of its candidates. (The task
- *    file describes this as one-per-*pair*; the source says per-patient, and this follows the source.)
+ * 1. **The queue itself is keyed by patient + candidate together, not patient alone.** `FindInMergeQ` /
+ *    `FindInRemoveQ` (`:856-890`) match on `SelectedPatTPOOID` alone, but those two finders are only
+ *    ever used by `WhichDup` to jump to *a* queued candidate on patient load — they are not what the
+ *    candidate pager uses to decide button state. AB#1776173: an earlier version of this doc read those
+ *    two finders in isolation and concluded "one decision per patient", which is wrong — see point 3.
+ *    (The task file describes this as one-per-*pair*; that was correct all along.)
  * 2. **Nothing is persisted until Process Requests**, which is exactly what legacy's own merge
  *    confirmation promises the reviewer in so many words.
- * 3. **Paging between candidates keeps the banner, paging between patients recomputes it.** Legacy
- *    re-derives the standing "Merge Requested: …" banner from the queues on every patient load
- *    (`WhichDup`, `:806-856`) and *also* jumps straight to the candidate the decision was recorded
- *    against. Reproduced in {@link applyPatient}.
+ * 3. **Paging between candidates re-checks per candidate; paging between patients jumps to the first
+ *    queued one.** Legacy's own candidate pager (`btnPrevDup_Click`/`btnNextDup_Click`, `:1029-1109`)
+ *    does its own index-specific check — `RemoveQ(a).SuspectedDupNumOID = miSuspDupNo` /
+ *    `MergeQ(a).SuspectedDupNumOID = miSuspDupNo` (`:1041-1056`, `:1082-1097`) — and clears the banner /
+ *    re-enables the buttons (`SetButtonStatus`, `:892-946`) whenever the *newly displayed* candidate has
+ *    no queued entry of its own. A patient can therefore carry queued decisions against more than one of
+ *    its candidates at once; `queuedMergeForPatient`/`queuedRemoveForPatient` below key on both
+ *    `SelectedPatTPOOID` *and* `SuspectedDupNumOID` to match. Patient-level paging still jumps straight
+ *    to whichever queued candidate is found first — legacy's own `WhichDup` has the same "pick one"
+ *    ambiguity when a patient has more than one. Reproduced in {@link applyPatient}.
  *
  * ## Locking
  *
@@ -368,12 +376,27 @@ export class SuspectDuplicateTabComponent
   readonly canGoPreviousDuplicate = computed(() => this.selectedDupNumOID() > 1);
   readonly canGoNextDuplicate = computed(() => this.selectedDupNumOID() < this.duplicateCount());
 
-  /** The displayed patient's queued decision, if it has one. At most one, keyed by patient. */
+  /**
+   * The displayed candidate's queued decision, if it has one. Keyed by patient AND candidate
+   * (`SuspectedDupNumOID`) — see point 3 of the class doc above.
+   *
+   * AB#1776173. This used to key on `SelectedPatTPOOID` alone, so a decision queued against one
+   * candidate left every *other* candidate of the same patient showing the same "Queued: …" banner
+   * and disabled buttons after paging with `>`/`<` — stale state the reviewer never actually set for
+   * the candidate they were now looking at. Legacy's own candidate pager re-checks per candidate
+   * (`SuspectDuplicate.vb:1041-1056`, `:1082-1097`); this now matches.
+   */
   readonly queuedMergeForPatient = computed<SuspectDuplicateMergeRequest | null>(
-    () => this.pendingMerge().find((row) => row.SelectedPatTPOOID === this.selectedPatTPOOID()) ?? null
+    () =>
+      this.pendingMerge().find(
+        (row) => row.SelectedPatTPOOID === this.selectedPatTPOOID() && row.SuspectedDupNumOID === this.selectedDupNumOID()
+      ) ?? null
   );
   readonly queuedRemoveForPatient = computed<SuspectDuplicateRemoveRequest | null>(
-    () => this.pendingRemove().find((row) => row.SelectedPatTPOOID === this.selectedPatTPOOID()) ?? null
+    () =>
+      this.pendingRemove().find(
+        (row) => row.SelectedPatTPOOID === this.selectedPatTPOOID() && row.SuspectedDupNumOID === this.selectedDupNumOID()
+      ) ?? null
   );
 
   /** True when the displayed patient already carries a decision — legacy's `lblReqs.Text <> ""`. */
@@ -967,7 +990,9 @@ export class SuspectDuplicateTabComponent
 
   /**
    * The shared precondition for queueing anything: edit mode, a loaded pair, and no decision already
-   * standing for this **patient** (legacy's key — see the class doc).
+   * standing for this **candidate** (patient + `SuspectedDupNumOID` — see the class doc, point 3). A
+   * different candidate of the same patient may independently have its own queued decision; that does
+   * not block this one.
    */
   private canQueueDecision(): boolean {
     if (this.isInquiry || !this.hasPair()) {
@@ -983,11 +1008,13 @@ export class SuspectDuplicateTabComponent
   }
 
   /**
-   * "Cancel This Request" — drops the queued decision for the displayed patient. Legacy's `btnRmvReq`
-   * (`:1111-1162`).
+   * "Cancel This Request" — drops the queued decision for the displayed candidate. Legacy's
+   * `btnRmvReq` (`:1111-1162`).
    *
-   * Filters by patient position, which is the same key the decision was recorded under, so this removes
-   * exactly the one the banner is describing.
+   * AB#1776173. Filters by patient position AND candidate index together — the same two-field key
+   * `queuedMergeForPatient`/`queuedRemoveForPatient` use — so this removes exactly the one row the
+   * banner is describing, not every queued decision the patient happens to carry across its other
+   * candidates.
    */
   cancelQueuedRequest(): void {
     if (this.isInquiry || !this.hasQueuedRequestForPatient()) {
@@ -995,8 +1022,13 @@ export class SuspectDuplicateTabComponent
     }
 
     const patientPosition = this.selectedPatTPOOID();
-    this.pendingMerge.update((rows) => rows.filter((row) => row.SelectedPatTPOOID !== patientPosition));
-    this.pendingRemove.update((rows) => rows.filter((row) => row.SelectedPatTPOOID !== patientPosition));
+    const candidateIndex = this.selectedDupNumOID();
+    this.pendingMerge.update((rows) =>
+      rows.filter((row) => !(row.SelectedPatTPOOID === patientPosition && row.SuspectedDupNumOID === candidateIndex))
+    );
+    this.pendingRemove.update((rows) =>
+      rows.filter((row) => !(row.SelectedPatTPOOID === patientPosition && row.SuspectedDupNumOID === candidateIndex))
+    );
     this.emitState();
   }
 
