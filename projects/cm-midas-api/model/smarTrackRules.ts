@@ -71,4 +71,5 @@ export interface SmarTrackRules {
     DisplaySymbol?: string;
     DisplaySymbolWhere?: SmarTrackDisplayWhere;
     TargetFile?: string;
+    Note?: string;
 }

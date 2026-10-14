@@ -515,6 +515,7 @@ export class IndicatorDefinitionEditorComponent
     };
   }
 
+
   /** Rate numerator must have at least one valid indicator. */
   private numeratorValidator(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -1166,6 +1167,7 @@ export class IndicatorDefinitionEditorComponent
         ignoreList: [...existingIndicators, ...this.selfIgnoreList],
         filter: 'IndicatorCountSumDaysManual' as DictFilter,
         functionCode: this.functionCode as MidasFunctions,
+        excludeIgnoreListFromSelection: true,
       },
       'dictionary-lookup-modal',
       false,
@@ -1242,8 +1244,7 @@ export class IndicatorDefinitionEditorComponent
           indicatorData: data ?? null,
           functionCode: this.functionCode,
         },
-        'modal-dialog-centered rate-info-dialog',
-        false
+        'modal-dialog-centered rate-info-dialog'
       );
       this.modalService.show(IndicatorRateInfoModalComponent, modalOptions);
     });

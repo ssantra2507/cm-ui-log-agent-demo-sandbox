@@ -245,7 +245,7 @@
       <div class="idsb-body" data-testid="indicator-definition-summary">
         @for (section of sections; track $index; let i = $index) {
           @if (i > 0 && i > dividedAfter + 1 && dividedAfter >= 0) {
-            <hr class="idsb-separator" aria-hidden="true" />
+            <sympl-separator type="horizontal" class="idsb-separator"></sympl-separator>
           }
           <div class="idsb-section">
             @if (section.heading) {
