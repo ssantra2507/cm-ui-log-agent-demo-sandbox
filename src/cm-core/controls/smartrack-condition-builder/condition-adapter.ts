@@ -73,6 +73,7 @@ export interface StSummaryCondition {
   field: string;
   verb: string;
   values: string[];
+  joiner: 'or' | 'nor';
   expectsValues: boolean;
 }
 
@@ -396,11 +397,11 @@ const valueText = (row: SmarTrackRulesQualifyingConditions, e: StValueEntry): st
 const summarizeLeaf = (leaf: StLeafData): StSummaryCondition => {
   const base = { not: !!leaf.not, field: leaf.row?.Variable?.Name ?? '' };
   if (leaf.mode === 'missing') {
-    return { ...base, verb: 'is not entered', values: [], expectsValues: false };
+    return { ...base, verb: 'is not entered', values: [], joiner: 'or', expectsValues: false };
   }
   const verb = leaf.mode === 'not' ? 'does not have a value of' : isLikeRow(leaf.row) ? 'is like' : 'has a value of';
   const values = (leaf.values ?? []).filter((v) => !isEmptyEntry(leaf.row, v)).map((v) => valueText(leaf.row, v));
-  return { ...base, verb, values, expectsValues: true };
+  return { ...base, verb, values, joiner: leaf.mode === 'not' ? 'nor' : 'or', expectsValues: true };
 };
 
 export const summarizeTree = (tree: StTreeData): StSummary => ({

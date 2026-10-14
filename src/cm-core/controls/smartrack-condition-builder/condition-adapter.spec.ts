@@ -403,6 +403,7 @@ describe('condition-adapter', () => {
             field: 'Event type',
             verb: 'has a value of',
             values: ['Fall', 'Near Miss'],
+            joiner: 'or',
             expectsValues: true,
           },
         },
@@ -414,6 +415,7 @@ describe('condition-adapter', () => {
             field: 'Unit',
             verb: 'does not have a value of',
             values: ['ICU'],
+            joiner: 'nor',
             expectsValues: true,
           },
         },
@@ -483,6 +485,31 @@ describe('condition-adapter', () => {
         ])
       );
       expect((summary.items[0] as any).condition.values).toEqual(['> 3d 2h', '< 4h']);
+    });
+
+    it('joins Has value values with or, and Does not have value values with nor', () => {
+      const summary = summarizeTree(
+        fromFlat([
+          row(SmarTrackVariableType.Dictionary, {
+            ...variable(1, 'Unit'),
+            ConditionValues: [dictValue('ICU'), dictValue('ER')],
+          }),
+          row(SmarTrackVariableType.Dictionary, {
+            ...variable(2, 'Severity'),
+            UnlessCondition: true,
+            ConditionValues: [dictValue('Minor'), dictValue('Moderate')],
+          }),
+          row(SmarTrackVariableType.IsLike, { ...variable(3, 'Notes'), ConditionValues: [{ IsLikeValue: 'a%' }] }),
+          row(SmarTrackVariableType.FreeText, { ...variable(4, 'Room'), CheckIfDataMissing: true }),
+        ])
+      );
+
+      expect(summary.items.map((i: any) => [i.condition.verb, i.condition.joiner])).toEqual([
+        ['has a value of', 'or'],
+        ['does not have a value of', 'nor'],
+        ['is like', 'or'],
+        ['is not entered', 'or'],
+      ]);
     });
 
     it('labels Is Like and a condition with no field', () => {

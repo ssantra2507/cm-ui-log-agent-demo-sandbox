@@ -286,7 +286,7 @@
   @if (c.expectsValues) {
     @for (value of c.values; track $index; let k = $index) {
       @if (k > 0) {
-        <span class="idsb-chip-or">or</span>
+        <span class="idsb-chip-or">{{ c.joiner }}</span>
       }
       <ng-container [ngTemplateOutlet]="chip" [ngTemplateOutletContext]="{ $implicit: value, modifier: '' }"></ng-container>
     } @empty {

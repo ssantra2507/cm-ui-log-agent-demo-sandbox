@@ -264,6 +264,7 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       field: 'Event type',
       verb: 'has a value of',
       values: ['Fall', 'Near Miss'],
+      joiner: 'or',
       expectsValues: true,
       ...overrides,
     });
@@ -286,6 +287,28 @@ describe('IndicatorDefinitionSidebarComponent', () => {
       expect(query('indicator-definition-rule-summary').querySelector('.idsb-rule-connector').textContent.trim()).toBe(
         'And'
       );
+    });
+
+    it('joins Does not have value values with nor, at the root and inside a group', () => {
+      const excluded = leaf({
+        verb: 'does not have a value of',
+        values: ['Minor', 'Moderate', 'Major'],
+        joiner: 'nor',
+      });
+      details$.next(
+        ruleDetails([
+          { kind: 'condition', index: 0, condition: excluded },
+          { kind: 'group', index: 1, name: 'G', not: false, operator: 'And', members: [excluded] },
+        ])
+      );
+      render();
+
+      const joiners = (i: number) =>
+        Array.from(query(`indicator-definition-rule-summary-item-${i}`).querySelectorAll('.idsb-chip-or')).map((el) =>
+          el.textContent.trim()
+        );
+      expect(joiners(0)).toEqual(['nor', 'nor']);
+      expect(joiners(1)).toEqual(['nor', 'nor']);
     });
 
     it('shows placeholders for a missing field or value, and no value for Is Not Entered', () => {
