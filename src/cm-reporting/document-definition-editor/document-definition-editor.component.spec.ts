@@ -2292,19 +2292,27 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
   });
 
   describe('display fields', () => {
-    it('reports when no fields are defined', () => {
+    /** Reconciliation (`liveMergeFieldNames`) treats every field as still present in the live body by default. */
+    beforeEach(() => {
+      bridge.request.and.callFake((type: string) =>
+        type === 'rtd:findMergeFields'
+          ? Promise.resolve({ type: 'rtd:found', v: 1, hits: [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }] })
+          : Promise.resolve({ type: 'rtd:inserted', v: 1 })
+      );
+    });
+
+    it('reports when no fields are defined', async () => {
       confirmDoc();
-      component.openDisplayFields();
+      await component.openDisplayFields();
       expect(lastMessage()).toBe('No fields are defined to the report.');
       expect(modalService.show.calls.count()).toBe(1);
     });
 
-    it('opens with the candidates and keeps the applied key fields', () => {
+    it('opens with the candidates and keeps the applied key fields', async () => {
       confirmDoc();
-      addField('Last Name');
       component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
       const applied = emitting('applied');
-      component.openDisplayFields();
+      await component.openDisplayFields();
       const candidates = lastInitialState()['candidates'] as { mergeName: string }[];
       expect(candidates.length).toBe(1);
       expect(lastInitialState()['documentName']).toBe('MY_DOC');
@@ -2313,23 +2321,53 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       expect(component['theForm'].dirty).toBeTrue();
     });
 
-    it('an applied null list clears the key fields', () => {
+    it('drops a candidate and a previously-selected field no longer in the live document', async () => {
+      confirmDoc();
+      component['defaultFields'] = [
+        { FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' },
+        { FieldCode: wordFieldCode('Removed_Field'), DisplayName: 'Removed Field' },
+      ] as never;
+      component['keyFields'] = [{ FieldCode: wordFieldCode('Removed_Field'), DisplayName: 'Removed Field' }] as never;
+      bridge.request.and.callFake((type: string, payload?: { prefix?: string }) =>
+        type === 'rtd:findMergeFields'
+          ? Promise.resolve({
+              type: 'rtd:found',
+              v: 1,
+              hits: payload?.prefix === 'Removed_Field' ? [] : [{ subDocument: 'body', count: 1, excerpt: '', index: 0 }],
+            })
+          : Promise.resolve({ type: 'rtd:inserted', v: 1 })
+      );
+      await component.openDisplayFields();
+      const candidates = lastInitialState()['candidates'] as { mergeName: string }[];
+      expect(candidates.map((c) => c.mergeName)).toEqual(['Last_Name']);
+      expect(lastInitialState()['keyFields']).toEqual([]);
+    });
+
+    it('includes a field added this session even though defaultFields has not caught up yet', async () => {
+      confirmDoc();
+      addField('Last Name');
+      await component.openDisplayFields();
+      const candidates = lastInitialState()['candidates'] as { mergeName: string }[];
+      expect(candidates.map((c) => c.mergeName)).toEqual(['Patient_Last_Name']);
+    });
+
+    it('an applied null list clears the key fields', async () => {
       confirmDoc();
       addField('Last Name');
       component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
       component['keyFields'] = [{ FieldName: 'A' }] as never;
       const applied = emitting('applied');
-      component.openDisplayFields();
+      await component.openDisplayFields();
       applied.next(null);
       expect(component['keyFields']).toEqual([]);
     });
 
-    it('passes the read-only flag through', () => {
+    it('passes the read-only flag through', async () => {
       confirmDoc();
       addField('Last Name');
       component['defaultFields'] = [{ FieldCode: wordFieldCode('Last_Name'), DisplayName: 'Last Name' }] as never;
       component.readOnly.set(true);
-      component.openDisplayFields();
+      await component.openDisplayFields();
       expect(lastInitialState()['readOnly']).toBeTrue();
     });
   });
