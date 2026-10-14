@@ -1939,7 +1939,7 @@ export class UserDefinitionComponent
           if (result.RequiresNoSecuritiesConfirmation) {
             this.confirmAndRetry(
               'This user does not have any securities assigned.\nIf saved, this user will not be able to\naccess any functions. Save anyway?',
-              () => this.persist(saveAndClose, true, true)
+              () => this.persist(saveAndClose, true, confirmedBlankAccess)
             );
             return;
           }
