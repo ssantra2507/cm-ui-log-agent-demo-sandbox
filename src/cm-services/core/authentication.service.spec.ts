@@ -128,9 +128,12 @@ function buildMocks() {
 
   const sessionStorageMock = jasmine.createSpyObj('SessionStorageService', [
     'getItemAsString',
+    'getItemAsValue',
+    'setItem',
     'clear',
   ]);
   sessionStorageMock.getItemAsString.and.returnValue(null);
+  sessionStorageMock.getItemAsValue.and.returnValue(false);
 
   const commonPropertiesMock = jasmine.createSpyObj('CommonPropertiesService', [
     'getMidasUser',
@@ -1088,6 +1091,58 @@ describe('AuthenticationService', () => {
       mocks.commonPropertiesMock.setMidasUser.calls.reset();
       service.CMCleanup(true);
       expect(mocks.commonPropertiesMock.setMidasUser).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── isEmergencyAccessActive / applyEmergencyAccessResult ───────────────────
+
+  describe('isEmergencyAccessActive', () => {
+    it('should read from sessionStorage with the EmergencyAccessActive key, defaulting to false', () => {
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(false);
+      expect(service.isEmergencyAccessActive()).toBeFalse();
+      expect(mocks.sessionStorageMock.getItemAsValue).toHaveBeenCalledWith('EmergencyAccessActive', false);
+    });
+
+    it('should return true when sessionStorage has it set', () => {
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(true);
+      expect(service.isEmergencyAccessActive()).toBeTrue();
+    });
+  });
+
+  describe('applyEmergencyAccessResult', () => {
+    const authResult: AuthResult = { Token: 'new-tok', User: { ...mockMidasUser } } as any;
+
+    it('should set environmentService.ApiToken from the result Token', () => {
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(mocks.environmentServiceMock.ApiToken).toBe('new-tok');
+    });
+
+    it('should call setUser with the result User', () => {
+      spyOn(service, 'setUser');
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(service.setUser).toHaveBeenCalledWith(authResult.User as MidasUser);
+    });
+
+    it('should persist isActive=true to sessionStorage under the EmergencyAccessActive key', () => {
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', true);
+    });
+
+    it('should persist isActive=false to sessionStorage under the EmergencyAccessActive key', () => {
+      service.applyEmergencyAccessResult(authResult, false);
+      expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', false);
+    });
+
+    it('should NOT set ApiToken when authResult has no Token', () => {
+      mocks.environmentServiceMock.ApiToken = 'unchanged';
+      service.applyEmergencyAccessResult({ Token: null, User: null } as any, false);
+      expect(mocks.environmentServiceMock.ApiToken).toBe('unchanged');
+    });
+
+    it('should NOT call setUser when authResult has no User', () => {
+      spyOn(service, 'setUser');
+      service.applyEmergencyAccessResult({ Token: 'tok', User: null } as any, false);
+      expect(service.setUser).not.toHaveBeenCalled();
     });
   });
 
