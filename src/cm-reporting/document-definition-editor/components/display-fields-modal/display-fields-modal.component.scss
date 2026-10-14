@@ -43,8 +43,27 @@
   }
 
   .field-row {
+    display: flex;
+    align-items: center;
     padding: 0.25rem 0;
     gap: 0.5rem;
+
+    // The box (`.sympl-checkbox`) and its text are actually two SIBLINGS directly under the `sympl-check-box`
+    // host element, laid out inline with mismatched `vertical-align` (`.sympl-checkbox` bottom, label
+    // baseline) — not two children of one shared flex box. Make the host itself the flex row so both
+    // siblings center on each other, overriding the inline vertical-align entirely.
+    ::ng-deep sympl-check-box {
+      display: flex !important;
+      align-items: center !important;
+    }
+
+    // The global `label { padding-top: .5rem; }` rule (controls.scss:517) still pads this label's own box,
+    // so centering the host just centers a label box that's taller than the checkbox — the text then sits
+    // low in that padding, looking shifted below the box's visual center. Zero the padding instead of
+    // nudging the box (nudging the box leaves its hover glow, painted on the wrapper, behind).
+    ::ng-deep .sympl-checkbox__label {
+      padding-top: 0 !important;
+    }
   }
 
   .field-label {
