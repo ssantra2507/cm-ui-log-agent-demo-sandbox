@@ -41,7 +41,10 @@ export class DictionaryService {
     code: MidasFunctions;
     legacyName: string;
     displayName: string;
-  }[] = [{ code: MidasFunctions.RTGD, legacyName: 'ReporTrack Group Definition', displayName: 'Report Group definition' }];
+  }[] = [
+    { code: MidasFunctions.RTGD, legacyName: 'ReporTrack Group Definition', displayName: 'Report Group definition' },
+    { code: MidasFunctions.RPTRK, legacyName: 'ReporTrack', displayName: 'Report & Document Definition' },
+  ];
 
   /** Constructor for Dictionary Service
    * @param apiCoreService is the core service

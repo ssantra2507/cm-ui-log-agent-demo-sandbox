@@ -2085,8 +2085,7 @@ export class CareManagementFunctions {
       // ENTRY ONLY — no Inquiry entry, because there is no `RPTRKI` code in `Permissions.cs`. Adding one
       // would route users into the "Available in desktop application only" path.
       //
-      // Menu label spells it "and"; the page title uses "&" (D-8).
-      DisplayName: 'Report and Document Definition',
+      DisplayName: 'Report & Document Definition',
       FunctionCode: MidasFunctions.RPTRK,
       ClickAction: 'openDefaultRouteFunction',
     },

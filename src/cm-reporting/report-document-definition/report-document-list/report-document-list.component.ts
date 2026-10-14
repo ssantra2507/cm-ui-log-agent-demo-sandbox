@@ -132,10 +132,10 @@ export class ReportDocumentListComponent {
    */
   readonly emptyMessage = computed(() => {
     if (this.loading()) {
-      return 'Loading report and document definitions…';
+      return 'Loading report & document definitions…';
     }
     return this.loadFailed()
-      ? 'Unable to load report and document definitions. You may not have access to this function.'
+      ? 'Unable to load report & document definitions. You may not have access to this function.'
       : 'No results found.';
   });
 

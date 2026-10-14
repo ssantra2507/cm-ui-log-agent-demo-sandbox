@@ -174,7 +174,6 @@ import {
   hasAnyDocumentField,
   hasCollectionItems,
   isCollectionPick,
-  mergeableItems,
   newDocumentSkeleton,
   promptMergeName,
   promptMergePrefix,
