@@ -217,6 +217,9 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
   collectionWarned: boolean;
   /** Which right-rail panel was open - per-pill state */
   activePanel?: DocumentRailPanel | null;
+  /** Formula library cache, restored on pill switch so it doesn't refetch (as `report-definition-editor` does). */
+  cachedFormulas?: ReporTrackFormula[];
+  cachedFormulaKey?: string;
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -571,6 +574,8 @@ export class DocumentDefinitionEditorComponent
       lastBody: this.lastBody,
       collectionWarned: this.collectionWarned,
       activePanel: this.activePanel(),
+      cachedFormulas: this.libraryFormulas(),
+      cachedFormulaKey: this.formulaLibraryCacheKey,
     };
   }
 
@@ -760,11 +765,20 @@ export class DocumentDefinitionEditorComponent
     this.nameValue.set(stored.formValues?.Name ?? '');
     this.refreshDerivedState();
 
-    // Clear data source and formula cache for per-pill isolation
+    // Clear data source tree cache for per-pill isolation
     this.sourceTrees.set(new Map());
     this.loadSourceTrees();
-    this.formulaLibraryCacheKey = '';
-    this.libraryFormulas.set([]);
+
+    // Restore formula library cache from pill state - prevents redundant API calls on pill switch.
+    // The cache key check in loadFormulaLibrary will handle invalidation if sources change later.
+    if (stored.cachedFormulas && stored.cachedFormulaKey) {
+      this.libraryFormulas.set(stored.cachedFormulas);
+      this.formulaLibraryCacheKey = stored.cachedFormulaKey;
+    } else {
+      // No cached data for this pill - clear so next open triggers fresh load
+      this.formulaLibraryCacheKey = '';
+      this.libraryFormulas.set([]);
+    }
 
     if (stored.confirmed) {
       if (stored.lastBody) {
