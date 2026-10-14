@@ -239,7 +239,7 @@ describe('ImportReportDocumentComponent', () => {
       expect(reportingService.importReportDocument).not.toHaveBeenCalled();
     });
 
-    /** No (or a dismiss) on the confirm popup sends nothing. */
+    /** No (or a dismiss) on the confirm popup sends nothing and closes the import dialog (AB#1770322). */
     it('should not call Import when the confirm popup is dismissed rather than answered Yes', () => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
       const hidden = confirmRefWith('No');
@@ -250,6 +250,7 @@ describe('ImportReportDocumentComponent', () => {
       hidden.next(undefined);
 
       expect(reportingService.importReportDocument).not.toHaveBeenCalled();
+      expect(modalRef.hide).toHaveBeenCalled(); // import dialog must also close — full cancel, not just confirmation dismiss
     });
 
     /** Yes on the confirm popup proceeds to the actual import call. */
