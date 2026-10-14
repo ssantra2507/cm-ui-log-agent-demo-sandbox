@@ -372,6 +372,11 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         this.searching = true;
         this.setValueAfterSearch = false;
         let latestSearch = this.valueName;
+        // AB#1777995 (reopened). Gated on the resolved `UserFunctions` dictionary, not the
+        // `'Favorites'` key specifically — any other consumer of this control searching the same
+        // dictionary hits the identical legacy-caption mismatch and needs the same fallback (see
+        // `DictLookupComponent.loadDictionaryData`'s own copy of this check for the modal path).
+        const isUserFunctionsSearch = this.dictionaryList[this.dictionary] === DictionaryEnum.Favorites;
         const searchTerm = this.dictionary === 'Favorites' ? this.resolveFavoritesSearchTerm(this.valueName) : this.valueName;
         this.getDictionaryAsObservable(searchTerm).subscribe(
           (result: DictTerm[]) => {
@@ -385,7 +390,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
                * known legacy term and merges, deduped by `Code`, before the rename below relabels
                * everything for display. See `DictionaryService.getFavoritesSearchFallbackTerm`.
                */
-              if (this.dictionary === 'Favorites') {
+              if (isUserFunctionsSearch) {
                 const fallbackTerm = this.dictionaryService.getFavoritesSearchFallbackTerm(latestSearch);
                 if (fallbackTerm) {
                   this.getDictionaryAsObservable(fallbackTerm).subscribe((fallbackResult: DictTerm[]) => {
