@@ -3645,6 +3645,19 @@ describe('FieldsTabV2Component', () => {
 
         expect(cancelSpy).toHaveBeenCalledWith(1);
       });
+
+      it('drops its destroy hook once the frame has run, so repeated saves do not accumulate them', () => {
+        seedRows({ Criteria: 'A' });
+        const frames = captureFrame();
+        const cancelSpy = spyOn(window, 'cancelAnimationFrame');
+
+        component.markInvalidRowsAsTouched();
+        component.markInvalidRowsAsTouched();
+        frames.forEach((frame) => frame());
+        fixture.destroy();
+
+        expect(cancelSpy).not.toHaveBeenCalledWith(1);
+      });
     });
   });
 

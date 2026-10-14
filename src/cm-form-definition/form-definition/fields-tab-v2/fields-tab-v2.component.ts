@@ -1644,12 +1644,15 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * the next frame so the error line has rendered; `block: 'nearest'` scrolls only as far as it takes.
    */
   private scrollFirstInlineErrorIntoView(): void {
-    const frame = requestAnimationFrame(() => {
+    // The destroy hook is dropped once the frame has run, so repeated failed saves do not pile them up.
+    let frame = 0;
+    const unregister = this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
+    frame = requestAnimationFrame(() => {
+      unregister();
       this.host?.nativeElement
         ?.querySelector<HTMLElement>('.dx-data-row .fields-tab-v2__error')
         ?.scrollIntoView({ block: 'nearest' });
     });
-    this.destroyRef.onDestroy(() => cancelAnimationFrame(frame));
   }
 
   /**
