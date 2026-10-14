@@ -242,7 +242,7 @@
           class="fields-tab-v2__select"
           [optionList]="memberOfItemsFor(cell.data)"
           [value]="cell.data?.get('MemberOf')?.get('Name')?.value"
-          [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value || isRdeDbRow(cell.data)) ? true : null"
+          [Isdisabled]="(isRowLocked(cell.data) || cell.data?.get('MemberOfDisabled')?.value) ? true : null"
           [searchable]="true"
           [showClear]="true"
           [attr.data-testid]="'fields-tab-v2-memberof-' + cell.rowIndex"
