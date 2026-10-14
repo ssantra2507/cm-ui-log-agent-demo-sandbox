@@ -124,26 +124,44 @@ export class DisplayFieldsModalComponent implements OnInit, OnDestroy {
     this.rows.set(
       uniqueCandidates.map((c, i) => {
         const field = newDefaultWordField(c.mergeName, listName, i + 1);
-        // Preserve the DisplayName from candidates (which includes quotes as legacy does)
+        // Preserve the DisplayName from candidates, stripping any surrounding quotes
         if (c.displayName) {
-          field.DisplayName = c.displayName;
+          field.DisplayName = c.displayName.replace(/^["']|["']$/g, '');
         }
         return { mergeName: c.mergeName, field };
       })
     );
 
     // Deduplicate keyFields by FieldCode (primary key) to prevent duplicate entries from server data
-    const seenFields = new Set<string>();
-    const deduplicated = (this.keyFields ?? []).filter((wf) => {
-      const key = wf.FieldCode ?? '';
-      if (!key || seenFields.has(key)) {
-        return false;
-      }
-      seenFields.add(key);
-      return true;
-    });
+    // Also filter out fields where DocumentListVisible is false (matching legacy behavior)
 
-    this.selected.set(deduplicated.map((wf) => ({ ...wf })));
+    const seenFields = new Set<string>();
+    const deduplicated = (this.keyFields ?? [])
+      .filter((wf) => wf.DocumentListVisible !== false) // Filter out hidden fields
+      .filter((wf) => {
+        // Filter by DocumentListOrder: only keep fields with order 1-3 (MAX_DISPLAY_FIELDS)
+        // undefined/null order is treated as valid (unset fields pass through)
+        const order = wf.DocumentListOrder;
+        if (order != null && (order < 1 || order > MAX_DISPLAY_FIELDS)) {
+          return false;
+        }
+
+        const fieldCodeKey = wf.FieldCode ?? '';
+
+        // Check for duplicate FieldCode
+        if (!fieldCodeKey || seenFields.has(fieldCodeKey)) {
+          return false;
+        }
+
+        seenFields.add(fieldCodeKey);
+        return true;
+      });
+
+    // Strip quotes from DisplayName to match the format used in rows
+    this.selected.set(deduplicated.map((wf) => ({
+      ...wf,
+      DisplayName: (wf.DisplayName ?? '').replace(/^["']|["']$/g, '')
+    })));
   }
 
   ngOnDestroy(): void {
