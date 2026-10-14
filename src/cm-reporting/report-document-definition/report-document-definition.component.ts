@@ -307,7 +307,7 @@ export class ReportDocumentDefinitionComponent
           this.loadFailed.set(true);
           this.loading.set(false);
           this.spinner.hide();
-          this.toastService.ErrorToast('Unable to load report and document definitions.');
+          this.toastService.ErrorToast('Unable to load report & document definitions.');
         },
       });
   }
