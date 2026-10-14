@@ -664,8 +664,9 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
 
   /**
    * D-31: an RDE row backed by a database field (module, user field or Employee Health sub-field). Its
-   * Field Name, Active and Required are editable (Active / Required are locked only on a required DB row,
-   * D-20); the other cells are locked by binding, never `control.disable()`.
+   * Field Name, Active, Required and Member Of are editable (Active / Required are locked only on a required
+   * DB row, D-20; Member Of follows `MemberOfDisabled`, as in the legacy tab); the other cells are locked by
+   * binding, never `control.disable()`.
    */
   public isRdeDbRow(row: AbstractControl): boolean {
     return this.isRdeForm && this.fieldTabService?.rdeFieldKind(row, this.functionCode) !== 'formatting';
@@ -3132,8 +3133,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    * legacy tab guards the same two cases (`data?.Criteria !== ''`, `data.MemberOf?.Name !== ''`).
    */
   public onMemberOfChange(row: FormGroup, newName?: string): void {
-    // D-31 backstop: the cell is read-only on an RDE DB row.
-    if (this.suppressRowEvents > 0 || this.isRdeDbRow(row)) {
+    if (this.suppressRowEvents > 0) {
       return;
     }
     const memberOfName = row?.get('MemberOf')?.get('Name');
