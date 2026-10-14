@@ -109,13 +109,19 @@ const MSG = {
   noNumerator: 'You must make an entry in the Numerator field before data can be saved.',
   per: 'Per must be a positive number.',
   decimal: 'Decimal places must be a single digit (0-9) or blank.',
-  referenceDateRequired: 'Reference date is required before this panel can be closed.',
+  referenceDateRequired: 'Reference date is required.',
   noConditions: 'At least one condition is required.',
   conditionErrors: 'Correct the highlighted condition errors.',
   processNow: (type: string) =>
     `A "${type}" indicator has been defined or modified.\n\nProcess this indicator now?`,
   /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
   deleteConfirm: 'Delete this indicator and all of its summary data?',
+  saveBlockedTitle: 'Cannot Save Form',
+  saveBlocked: 'One or more problems found',
+  notSavedTitle: 'Changes could not be saved',
+  notSavedRetry: 'Your changes are still on the form — try again.',
+  notSavedRefused: 'The server refused the save. Your changes are still on the form — try again.',
+  notSavedCannotProcess: 'Your changes are still on the form.',
 };
 
 const RESERVED_CODE = /^[A-Z0-9]*[:]\d{3}(.*)?$/;
@@ -1648,6 +1654,7 @@ export class IndicatorDefinitionEditorComponent
         this.saveInFlight.set(false);
         this.beforeSave();
         this.processInvalidSave(this.tabsEnum, false);
+        this.toastSaveBlocked();
         this.conditionBuilder()?.revealErrors();
         if (this.headerConfirmed()) {
           this.openDetails();
@@ -1679,6 +1686,7 @@ export class IndicatorDefinitionEditorComponent
       this.saveInFlight.set(false);
       this.submittedInvalid = true;
       this.processInvalidSave(this.tabsEnum, false);
+      this.toastSaveBlocked();
       builder?.revealErrors();
       this.revealSettingsIfInvalid();
       this.focusInvalidField = true;
@@ -1704,6 +1712,7 @@ export class IndicatorDefinitionEditorComponent
         this.spinner?.hide();
         if (result?.CannotBeProcessed) {
           this.saveInFlight.set(false);
+          this.toastNotSaved(MSG.notSavedCannotProcess);
           if (result.ConfirmationMessage) {
             this.showOk('Indicator Definition', result.ConfirmationMessage, MessageIcon.warning);
           }
@@ -1724,11 +1733,7 @@ export class IndicatorDefinitionEditorComponent
         }
         if (!(result?.OID > 0)) {
           this.saveInFlight.set(false);
-          this.toastService.genericToast(
-            'Changes could not be saved',
-            'The server refused the save. Your changes are still on the form — try again.',
-            'error'
-          );
+          this.toastNotSaved(MSG.notSavedRefused);
           return;
         }
         this.afterSave(result, payload, saveAndClose);
@@ -1736,9 +1741,17 @@ export class IndicatorDefinitionEditorComponent
       error: () => {
         this.spinner?.hide();
         this.saveInFlight.set(false);
-        this.toastService.genericToast('Changes could not be saved', 'Your changes are still on the form — try again.', 'error');
+        this.toastNotSaved(MSG.notSavedRetry);
       },
     });
+  }
+
+  private toastSaveBlocked(): void {
+    this.toastService.genericToast(MSG.saveBlockedTitle, MSG.saveBlocked, 'error');
+  }
+
+  private toastNotSaved(message: string): void {
+    this.toastService.genericToast(MSG.notSavedTitle, message, 'error');
   }
 
   private afterSave(result: SmarTrackRulesSaveResponse, payload: SmarTrackRules, saveAndClose: boolean): void {
