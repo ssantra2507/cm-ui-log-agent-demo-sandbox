@@ -16,16 +16,32 @@
       <div class="page-container">
         <!-- Toolbar -->
       <div class="ctd-toolbar">
-        <div class="ctd-search">
-          <sympl-search-box
-            autofocus="false"
-            disabled="false"
-            max-results="null"
-            pre-filter=""
-            placeholder="Search templates..."
-            [value]="search()"
-            (symplvalue)="onSearchChange($event?.detail)"
-          ></sympl-search-box>
+        <div class="ctd-search-filters">
+          <div class="ctd-search">
+            <sympl-search-box
+              autofocus="false"
+              disabled="false"
+              max-results="null"
+              pre-filter=""
+              placeholder="Search templates..."
+              [value]="search()"
+              (symplvalue)="onSearchChange($event?.detail)"
+            ></sympl-search-box>
+          </div>
+          <!-- Status filter chips -->
+          <div class="ctd-status-filters">
+            @for (filter of ['All', 'Active', 'Deactivated']; track filter) {
+              <button
+                type="button"
+                class="ctd-filter-chip"
+                [class.ctd-filter-chip-active]="statusFilter() === filter"
+                (click)="onStatusFilterChange(filter)"
+                [attr.aria-pressed]="statusFilter() === filter"
+              >
+                {{ filter }}
+              </button>
+            }
+          </div>
         </div>
         <sympl-primary-button
           type="button"
@@ -43,6 +59,7 @@
             <col />
             <col class="ctd-col-code" />
             <col />
+            <col class="ctd-col-status" />
             <col class="ctd-col-actions" />
           </colgroup>
           <thead>
@@ -69,14 +86,15 @@
               </th>
               <th class="ctd-header-cell">Code</th>
               <th class="ctd-header-cell">Areas where available</th>
+              <th class="ctd-header-cell">Status</th>
               <th class="ctd-header-cell">Actions</th>
             </tr>
           </thead>
           <tbody>
             @if (totalCount() === 0) {
               <tr class="grid-row-border">
-                <td colspan="4" class="ctd-empty-cell">
-                  {{ search() ? 'No templates match your search.' : 'No templates have been created yet.' }}
+                <td colspan="5" class="ctd-empty-cell">
+                  {{ search() || statusFilter() !== 'All' ? 'No templates match your filters.' : 'No templates have been created yet.' }}
                 </td>
               </tr>
             }
@@ -84,6 +102,7 @@
               <tr
                 class="grid-row-border align-middle ctd-row"
                 [class.ctd-row-selected]="panelOpen() && editingOID() === row.OID"
+                [class.ctd-row-deactivated]="row.Deactivated"
                 id="TemplateGrid{{ row.OID }}"
                 (click)="openEditPanel(row)"
               >
@@ -114,6 +133,21 @@
                       }
                     </div>
                   }
+                </td>
+                <td class="ctd-cell" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="ctd-status-toggle"
+                    [class.ctd-status-toggle-active]="!row.Deactivated"
+                    [attr.aria-pressed]="!row.Deactivated"
+                    [attr.aria-label]="(row.Deactivated ? 'Inactive' : 'Active') + ' - Click to ' + (row.Deactivated ? 'activate' : 'deactivate')"
+                    (click)="toggleStatus(row, $event)"
+                  >
+                    <span class="ctd-toggle-track">
+                      <span class="ctd-toggle-thumb"></span>
+                    </span>
+                    <span class="ctd-toggle-label">{{ row.Deactivated ? 'Inactive' : 'Active' }}</span>
+                  </button>
                 </td>
                 <td class="ctd-cell">
                   <div class="ctd-actions">

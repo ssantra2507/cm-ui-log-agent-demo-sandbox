@@ -32,9 +32,45 @@
   margin-bottom: 1rem;
 }
 
+.ctd-search-filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 .ctd-search {
   width: 20rem;
   max-width: 100%;
+}
+
+.ctd-status-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ctd-filter-chip {
+  padding: 0.375rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: none;
+  background: transparent;
+  color: var(--alloy-alias-color-text-strong);
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+
+  &.ctd-filter-chip-active {
+    background: var(--alloy-alias-color-background-strong);
+    color: white;
+  }
 }
 
 // ── Grid ─────────────────────────────────────────────────────────────────────
@@ -83,6 +119,10 @@
   width: 9rem;
 }
 
+.ctd-col-status {
+  width: 10rem;
+}
+
 .ctd-col-actions {
   width: 12rem;
 }
@@ -94,6 +134,22 @@
 
   &:hover {
     background-color: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+.ctd-row-deactivated {
+  background-color: var(--alloy-alias-color-background-subtle);
+
+  &:hover {
+    background-color: var(--alloy-alias-color-background-primary-subtle);
+  }
+
+  .ctd-cell {
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  .ctd-cell-code {
+    opacity: 0.6;
   }
 }
 
@@ -252,4 +308,68 @@
   border:1px solid var(--alloy-comp-color-table-border-default);
   background: #fff;
   border-radius: 4px;
+}
+
+// ── Status toggle ────────────────────────────────────────────────────────────
+
+.ctd-status-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &:focus {
+    outline: 2px solid var(--alloy-alias-color-border-primary-default);
+    outline-offset: 2px;
+    border-radius: 1rem;
+  }
+
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.ctd-toggle-track {
+  position: relative;
+  display: inline-flex;
+  height: 1.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  border: 0.125rem solid transparent;
+  background-color: var(--alloy-alias-color-border-default);
+  transition: background-color 0.2s;
+
+  .ctd-status-toggle-active & {
+    background-color: var(--alloy-comp-color-action-primarycta-background-default);
+  }
+}
+
+.ctd-toggle-thumb {
+  display: inline-block;
+  height: 1rem;
+  width: 1rem;
+  border-radius: 50%;
+  background-color: white;
+  box-shadow: 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+  transform: translateX(0);
+
+  .ctd-status-toggle-active & {
+    transform: translateX(1rem);
+  }
+}
+
+.ctd-toggle-label {
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-default);
+  white-space: nowrap;
+
+  .ctd-status-toggle-active & {
+    color: var(--alloy-alias-color-text-default);
+  }
 }

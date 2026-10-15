@@ -123,6 +123,7 @@ export class CommentsTemplateDefinitionComponent
   readonly search = signal('');
   readonly sortAscending = signal(true);
   readonly currentPage = signal(1);
+  readonly statusFilter = signal<'All' | 'Active' | 'Deactivated'>('All');
 
   /** OID whose "+N more" callout is expanded, or null when every callout is closed. */
   readonly overflowOID = signal<number | null>(null);
@@ -139,16 +140,23 @@ export class CommentsTemplateDefinitionComponent
 
   readonly filteredTemplates = computed(() => {
     const term = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
     // Matched and sorted on the name with every `@` stripped out — `row.Name` is the raw value the
     // API returned (kept as-is so the grid can display it verbatim), and a marker sitting mid-name
     // would otherwise split a search term in two or skew alphabetical order for no visible reason.
-    const matches = term
+    let matches = term
       ? this.templates().filter(
           (row) =>
             this.stripDeactivationMarker(row.Name).toLowerCase().includes(term) ||
             (row.Code ?? '').toLowerCase().includes(term)
         )
       : this.templates();
+
+    // Apply status filter
+    if (status !== 'All') {
+      matches = matches.filter((row) => (status === 'Active' ? !row.Deactivated : row.Deactivated));
+    }
+
     const direction = this.sortAscending() ? 1 : -1;
     return [...matches].sort(
       (a, b) => this.stripDeactivationMarker(a.Name).localeCompare(this.stripDeactivationMarker(b.Name)) * direction
@@ -409,6 +417,13 @@ export class CommentsTemplateDefinitionComponent
       this.overflowOID.set(null);
       this.loadVisibleDetails();
     });
+  }
+
+  onStatusFilterChange(status: 'All' | 'Active' | 'Deactivated'): void {
+    this.statusFilter.set(status);
+    this.currentPage.set(1);
+    this.overflowOID.set(null);
+    this.loadVisibleDetails();
   }
 
   /** Paging away leaves the edited row off screen, so the drawer closes with the page change. */
@@ -678,7 +693,7 @@ export class CommentsTemplateDefinitionComponent
                       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
                       this.toastService.genericToast(
                         isNew ? 'Template created' : 'Template saved',
-                        `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
+                        isNew ? `"${name}" has been created.` : `"${name}" has been updated.`,
                         'success'
                       );
                       this.closePanel();
@@ -740,6 +755,23 @@ export class CommentsTemplateDefinitionComponent
   // ── Activation ──────────────────────────────────────────────────────────────
 
   /**
+   * Handles click on the Status toggle switch. Only shows confirmation modal when deactivating;
+   * activation happens immediately.
+   */
+  toggleStatus(row: TemplateRow, event: Event): void {
+    event.stopPropagation();
+    const deactivating = !row.Deactivated;
+
+    if (deactivating) {
+      // Show confirmation modal when deactivating
+      this.confirmActivationChange(row, event);
+    } else {
+      // Activate immediately without confirmation
+      this.subSink.sink = this.changeActivation(row, false).subscribe(() => this.cdr.markForCheck());
+    }
+  }
+
+  /**
    * Confirms and then flips the row's activation marker. This is the row action the prototype
    * shows as Delete — the comment-template API exposes no delete, so deactivation stands in for it.
    */
@@ -795,7 +827,7 @@ export class CommentsTemplateDefinitionComponent
           tap(() => {
             this.toastService.genericToast(
               deactivating ? 'Template deactivated' : 'Template activated',
-              `"${cleanName}" has been ${deactivating ? 'deactivated' : 'activated'}.`,
+              deactivating ? `"${cleanName}" has been deactivated.` : `"${cleanName}" is now active.`,
               'success'
             );
             if (this.editingOID() === detailed.OID) {
