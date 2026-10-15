@@ -296,7 +296,7 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
    */
   protected closeModalsOnLogout(loggedIn: boolean): void {
     if (!loggedIn && this.modalService?.getModalsCount() > 0) {
-      this.modalService.hide();
+      this.closeAllModals();
     }
   }
 }
