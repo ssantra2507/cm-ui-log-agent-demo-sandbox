@@ -24,6 +24,7 @@ import { RDEFormInfo } from '../model/rDEFormInfo';
 import { RDEParameters } from '../model/rDEParameters';
 import { UIUXSaveReturnValues } from '../model/uIUXSaveReturnValues';
 import { UserFormDefnRDEGrids } from '../model/userFormDefnRDEGrids';
+import { UserFormDefnLayoutDefaults } from '../model/userFormDefnLayoutDefaults';
 import { UserFormForm } from '../model/userFormForm';
 import { UserFormForms } from '../model/userFormForms';
 import { UserFormGetParamsFileDictTermArrayTuple } from '../model/userFormGetParamsFileDictTermArrayTuple';
@@ -207,6 +208,49 @@ export class RDEService {
         ];
 
         return this.httpClient.request<RDEParameters>('get',`${this.basePath}/api/RDE/form/options/${encodeURIComponent(String(formOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnLayoutDefaults(observe?: 'body', reportProgress?: boolean): Observable<UserFormDefnLayoutDefaults>;
+    public getUserFormDefnLayoutDefaults(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UserFormDefnLayoutDefaults>>;
+    public getUserFormDefnLayoutDefaults(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UserFormDefnLayoutDefaults>>;
+    public getUserFormDefnLayoutDefaults(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UserFormDefnLayoutDefaults>('get',`${this.basePath}/api/RDE/form/UserFormDefnLayoutDefaults`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

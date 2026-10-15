@@ -26,6 +26,7 @@
         <div>
           <label class="mb-0">Field width</label>
           <cm-text
+            #fieldWidthBox
             type="text"
             formControlName="FieldWidth"
             onkeypress="return event.charCode > 46 && event.charCode < 58;"
@@ -38,6 +39,8 @@
             [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            (cleared)="fieldWidthBox.inp?.nativeElement?.focus()"
+            (onblur)="fieldTabService?.restoreBlankLayoutSize(definitionGridData, 'FieldWidth')"
             [attr.data-testid]="testIds.fieldWidth"
           ></cm-text>
         </div>
@@ -104,6 +107,7 @@
         <div>
           <label class="mb-0">Field width</label>
           <cm-text
+            #fieldWidthBox2
             type="text"
             formControlName="FieldWidth"
             onkeypress="return event.charCode > 46 && event.charCode < 58;"
@@ -116,6 +120,8 @@
             [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            (cleared)="fieldWidthBox2.inp?.nativeElement?.focus()"
+            (onblur)="fieldTabService?.restoreBlankLayoutSize(definitionGridData, 'FieldWidth')"
             [attr.data-testid]="testIds.fieldWidth2"
           ></cm-text>
         </div>
@@ -127,6 +133,7 @@
         <div>
           <label class="mb-0">Field height</label>
           <cm-text
+            #fieldHeightBox
             type="text"
             formControlName="FieldHeight"
             onkeypress="return event.charCode > 46 && event.charCode < 58;"
@@ -139,6 +146,8 @@
             [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            (cleared)="fieldHeightBox.inp?.nativeElement?.focus()"
+            (onblur)="fieldTabService?.restoreBlankLayoutSize(definitionGridData, 'FieldHeight')"
             [attr.data-testid]="testIds.fieldHeight"
           ></cm-text>
         </div>
@@ -215,6 +224,7 @@
         <div>
           <label class="mb-0">Field height</label>
           <cm-text
+            #fieldHeightBox2
             type="text"
             formControlName="FieldHeight"
             onkeypress="return event.charCode > 46 && event.charCode < 58;"
@@ -227,6 +237,8 @@
             [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            (cleared)="fieldHeightBox2.inp?.nativeElement?.focus()"
+            (onblur)="fieldTabService?.restoreBlankLayoutSize(definitionGridData, 'FieldHeight')"
             [attr.data-testid]="testIds.fieldHeight2"
           ></cm-text>
         </div>
