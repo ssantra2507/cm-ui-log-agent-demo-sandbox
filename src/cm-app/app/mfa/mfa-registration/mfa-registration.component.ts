@@ -24,7 +24,7 @@ export class MfaRegistrationComponent implements OnInit {
   @Output() cancelRequested = new EventEmitter<void>();
 
   isSaving = signal(false);
-  @ViewChild('cancelDialog') cancelDialog: ElementRef;
+  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
 
   private elaService = inject(ELAService);
   private destroyRef = inject(DestroyRef);
@@ -72,7 +72,7 @@ export class MfaRegistrationComponent implements OnInit {
   }
 
   onCancel(): void {
-    (this.cancelDialog.nativeElement as any).open();
+    this.cancelDialog.nativeElement.open();
   }
 
   onCancelConfirmed(): void {
@@ -84,6 +84,6 @@ export class MfaRegistrationComponent implements OnInit {
   }
 
   onCancelDeclined(): void {
-    (this.cancelDialog.nativeElement as any).close();
+    this.cancelDialog.nativeElement.close();
   }
 }

@@ -63,7 +63,7 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
   public formClosed: boolean = null;
   /** true only after resend is clicked, while this dialog closes and the next opens */
   public isTransitioning = false;
-  @ViewChild('cancelDialog') cancelDialog: ElementRef;
+  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
   /** seconds left before the current code expires, driving the countdown display */
   public secondsRemaining = 0;
   /** seconds remaining before the Resend code link becomes clickable again */
@@ -183,7 +183,7 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
   }
 
   public close(): void {
-    (this.cancelDialog.nativeElement as any).open();
+    this.cancelDialog.nativeElement.open();
   }
 
   public onCancelConfirmed(): void {
@@ -192,7 +192,7 @@ export class NewVerificationCodeComponent extends CleanUpComponent implements On
   }
 
   public onCancelDeclined(): void {
-    (this.cancelDialog.nativeElement as any).close();
+    this.cancelDialog.nativeElement.close();
   }
 
   private startResendCooldown(): void {

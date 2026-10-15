@@ -67,7 +67,7 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
   public secondsRemaining = 0;
   /** seconds remaining before the Resend code link becomes clickable again */
   public resendCooldownSeconds = 0;
-  @ViewChild('cancelDialog') cancelDialog: ElementRef;
+  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
   private countdownSubscription: Subscription;
   private resendCooldownSubscription: Subscription;
   private elaService = inject(ELAService);
@@ -173,7 +173,7 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
                 this.loginComplete.emit(null);
               }
             },
-            error: (err) => {
+            error: () => {
               this.resendTracking.reset();
               this.formClosed = true;
               this.enterVerificationCodeRef.hide();
@@ -182,14 +182,14 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
           });
         }
       },
-      error: (err) => {
+      error: () => {
         this.invalidCode = true;
       },
     });
   }
 
   public close(): void {
-    (this.cancelDialog.nativeElement as any).open();
+    this.cancelDialog.nativeElement.open();
   }
 
   public onCancelConfirmed(): void {
@@ -198,7 +198,7 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
   }
 
   public onCancelDeclined(): void {
-    (this.cancelDialog.nativeElement as any).close();
+    this.cancelDialog.nativeElement.close();
   }
 
   private startResendCooldown(): void {

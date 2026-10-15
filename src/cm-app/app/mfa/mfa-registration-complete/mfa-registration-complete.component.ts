@@ -29,7 +29,7 @@ export class MfaRegistrationCompleteComponent {
   @Output() cancelled = new EventEmitter<void>();
 
   isSending = signal(false);
-  @ViewChild('cancelDialog') cancelDialog: ElementRef;
+  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
 
   private destroyRef = inject(DestroyRef);
   private elaService = inject(ELAService);
@@ -61,7 +61,7 @@ export class MfaRegistrationCompleteComponent {
   }
 
   onCancel(): void {
-    (this.cancelDialog.nativeElement as any).open();
+    this.cancelDialog.nativeElement.open();
   }
 
   onCancelConfirmed(): void {
@@ -69,6 +69,6 @@ export class MfaRegistrationCompleteComponent {
   }
 
   onCancelDeclined(): void {
-    (this.cancelDialog.nativeElement as any).close();
+    this.cancelDialog.nativeElement.close();
   }
 }
