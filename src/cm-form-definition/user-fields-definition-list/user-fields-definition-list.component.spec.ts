@@ -56,6 +56,8 @@ describe('UserFieldsDefinitionListComponent', () => {
   >;
   let sessionStore: Map<string, unknown>;
   let router: jasmine.SpyObj<Router>;
+  let authService: jasmine.SpyObj<AuthenticationService>;
+  let modalService: jasmine.SpyObj<BsModalService>;
 
   const row = (over: Partial<UserFieldItem> = {}): UserFieldItem =>
     ({
@@ -72,6 +74,10 @@ describe('UserFieldsDefinitionListComponent', () => {
 
   beforeEach(async () => {
     sessionStore = new Map<string, unknown>();
+    // Logged in by default, so a plain destroy is an ordinary navigation (AB#1780054).
+    authService = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['isUserLoggedIn']);
+    authService.isUserLoggedIn.and.returnValue(true);
+    modalService = jasmine.createSpyObj<BsModalService>('BsModalService', ['show', 'hide', 'getModalsCount']);
 
     userFieldDefinitionService = jasmine.createSpyObj<UserFieldDefinitionService>('UserFieldDefinitionService', [
       'getUserFieldDefinitionList',
@@ -133,12 +139,12 @@ describe('UserFieldsDefinitionListComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: UserFieldDefinitionService, useValue: userFieldDefinitionService },
-        { provide: AuthenticationService, useValue: {} },
+        { provide: AuthenticationService, useValue: authService },
         { provide: LockingService, useValue: jasmine.createSpyObj<LockingService>('LockingService', ['removeLock']) },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: HelpService, useValue: helpService },
         { provide: PatientService, useValue: patientService },
-        { provide: BsModalService, useValue: jasmine.createSpyObj<BsModalService>('BsModalService', ['show']) },
+        { provide: BsModalService, useValue: modalService },
         { provide: OpenitemsService, useValue: openItemsService },
         { provide: SessionStorageService, useValue: sessionStorage },
         { provide: Router, useValue: router },
@@ -368,6 +374,26 @@ describe('UserFieldsDefinitionListComponent', () => {
       init();
       openItemsService.pillCloseEvent.next({ id: component.footerItemIndex + 1 });
       expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    // AB#1780054 — this lazy module's modals are not reached by AuthenticationService.logout().
+    it('closes its open modals on destroy once the user has been logged out', () => {
+      init();
+      authService.isUserLoggedIn.and.returnValue(false);
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.ngOnDestroy();
+
+      expect(modalService.hide).toHaveBeenCalledOnceWith();
+    });
+
+    it('leaves modals open on an ordinary destroy while logged in', () => {
+      init();
+      modalService.getModalsCount.and.returnValue(1);
+
+      component.ngOnDestroy();
+
+      expect(modalService.hide).not.toHaveBeenCalled();
     });
   });
 });

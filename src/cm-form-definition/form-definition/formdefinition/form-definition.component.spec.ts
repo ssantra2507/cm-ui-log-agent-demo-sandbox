@@ -5275,6 +5275,72 @@ describe('FormDefinitionComponent', () => {
   });
 
   // ====== onHidden callback coverage (lines 1081-1085) ======
+  // AB#1780054 — the Create / details popup (and any other modal this screen opened) stayed over the
+  // login page after session expiry: this lazy module's BsModalService is not the one logout() hides.
+  describe('ngOnDestroy modal teardown on logout (AB#1780054)', () => {
+    let authenticationService: AuthenticationService;
+
+    beforeEach(() => {
+      authenticationService = TestBed.inject(AuthenticationService);
+    });
+
+    it('closes every open modal and clears the details ref when the user has been logged out', () => {
+      authenticationService.loggedIn = false;
+      component['studyDetailsRef'] = { content: {}, hide: () => {} } as any;
+      spyOn(modalService, 'getModalsCount').and.returnValue(1);
+      const hide = spyOn(modalService, 'hide');
+
+      component.ngOnDestroy();
+
+      expect(hide).toHaveBeenCalledOnceWith();
+      expect(component['studyDetailsRef']).toBeNull();
+    });
+
+    it('keeps modals and the details ref on an ordinary destroy while still logged in', () => {
+      authenticationService.loggedIn = true;
+      const ref = { content: {}, hide: () => {} } as any;
+      component['studyDetailsRef'] = ref;
+      spyOn(modalService, 'getModalsCount').and.returnValue(1);
+      const hide = spyOn(modalService, 'hide');
+
+      component.ngOnDestroy();
+
+      expect(hide).not.toHaveBeenCalled();
+      expect(component['studyDetailsRef']).toBe(ref);
+      authenticationService.loggedIn = false;
+    });
+
+    it('does not treat the logout teardown as a Cancel (no closePill)', () => {
+      authenticationService.loggedIn = true;
+      component.formOID = -1;
+      component['isInquiryMode'] = false;
+      const openItemsService = TestBed.inject(OpenitemsService);
+      openItemsService.newPageStatus = true;
+      component.isFD = false;
+      const hiddenSubject = new Subject<any>();
+      const mockModalRef = {
+        content: { confirmed: new Subject<any>(), cancelled: new Subject<any>() },
+        onHidden: hiddenSubject.asObservable(),
+      };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as any);
+      component.openStudyDetails();
+      expect(component['studyDetailsRef']).toBe(mockModalRef as any);
+
+      const cancelledSpy = spyOn(component as any, 'onStudyDetailsCancelled');
+      const closePill = spyOn(openItemsService, 'closePill');
+      spyOn(modalService, 'getModalsCount').and.returnValue(1);
+      spyOn(modalService, 'hide');
+      authenticationService.loggedIn = false;
+
+      component.ngOnDestroy();
+      // The popup's hide animation ends after the teardown.
+      hiddenSubject.next(null);
+
+      expect(cancelledSpy).not.toHaveBeenCalled();
+      expect(closePill).not.toHaveBeenCalled();
+    });
+  });
+
   describe('openStudyDetails onHidden callback', () => {
     it('should early-return when studyDetailsRef is null at onHidden fire', () => {
       component.formOID = 0;
