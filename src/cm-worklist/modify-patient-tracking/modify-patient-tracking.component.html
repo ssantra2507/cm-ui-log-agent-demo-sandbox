@@ -114,9 +114,11 @@
                 >
                   <ng-template pTemplate="header">
                     <tr>
-                      <!-- D-10 resolved: legacy's grid header is Nonclickable (`PatTrackMod.vb:164`) and
-                           has no sort of any kind — removed the sortable headers entirely rather than
-                           fixing the lexical-vs-chronological sort (Q10); this now matches legacy. -->
+                      <!-- D-10 resolved: legacy's grid header is Nonclickable (`PatTrackMod.vb:164`) — no
+                           `pSortableColumn` here, matching legacy. Row order itself is NOT unsorted: it's
+                           sorted ascending by Name once on load (see `loadRule()` in the .ts), replicating
+                           legacy's one-time `lvwPatients.Sorting = SortOrder.Ascending` pass; the user just
+                           can't re-trigger it from the header, same as legacy. -->
                       <th style="width: 45%" [attr.data-testid]="testIds.colName">Patient Name</th>
                       <th style="width: 25%" [attr.data-testid]="testIds.colDob">Birth Date</th>
                       <!-- New column (D-2): legacy's visible third column is residual MListView width,
