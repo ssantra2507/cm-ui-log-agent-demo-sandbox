@@ -10,11 +10,15 @@
  * rendering gap, not yet reported/fixed.
  */
 
-/** Modal/message title. The app's own convention, replacing legacy's bare `"Midas"` MessageBox caption. */
-export const SUSPECT_DUPLICATE_TITLE = 'Suspected Duplicate';
+/**
+ * Modal/message title. The app's own convention, replacing legacy's bare `"Midas"` MessageBox caption.
+ * Plural, matching the tab's own name ("Suspected Duplicates") — every popup/message on this screen uses
+ * this same wording rather than the singular "Suspected Duplicate".
+ */
+export const SUSPECT_DUPLICATE_TITLE = 'Suspected Duplicates';
 
 /** Title for the queue-lock refusal — the one-time modal AND the persistent banner share this title. */
-export const SUSPECT_DUPLICATE_LOCKED_TITLE = 'Suspected Duplicate is locked';
+export const SUSPECT_DUPLICATE_LOCKED_TITLE = 'Suspected Duplicates is locked';
 
 /**
  * Suffix appended to the server's own lock message in the one-time modal, matching Move Encounter /
@@ -116,7 +120,7 @@ export const CLEAR_REQUESTS_MESSAGE =
 
 /** Shown when the queue could not be read at all. */
 export const QUEUE_LOAD_FAILED_TITLE = 'Unable to read the queue';
-export const QUEUE_LOAD_FAILED_MESSAGE = 'The suspected duplicate queue could not be read. Try the Filter again.';
+export const QUEUE_LOAD_FAILED_MESSAGE = 'The suspected duplicates queue could not be read. Try the Filter again.';
 
 /**
  * Shown when the reviewer clicks View but the pair's real patient records could not be resolved.
