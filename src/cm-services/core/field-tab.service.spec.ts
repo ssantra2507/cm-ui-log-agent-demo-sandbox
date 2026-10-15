@@ -136,6 +136,23 @@ describe('FieldTabService', () => {
       expect(form.get('ResponseValidation')).toBeTruthy();
       expect(form.get('Active')).toBeTruthy();
     });
+    // A deactivated field reopens as `deact - <name>`; the prefix must not push an 80-char name over the limit.
+    it('Criteria allows 80 characters, excluding a deact - prefix', () => {
+      const criteria = service.populateFieldTable(null).get('Criteria');
+      const eighty = 'A'.repeat(80);
+
+      criteria?.setValue(eighty);
+      expect(criteria?.errors?.['maxlength']).toBeUndefined();
+
+      criteria?.setValue(`deact - ${eighty}`);
+      expect(criteria?.errors?.['maxlength']).toBeUndefined();
+
+      criteria?.setValue(`deact - ${eighty}B`);
+      expect(criteria?.errors?.['maxlength']).toEqual({ requiredLength: 80, actualLength: 81 });
+
+      criteria?.setValue(`${eighty}B`);
+      expect(criteria?.errors?.['maxlength']).toEqual({ requiredLength: 80, actualLength: 81 });
+    });
     it('SubCriteria is a FormArray (empty when null rowData)', () => {
       const form = service.populateFieldTable(null);
       expect((form.get('SubCriteria') as FormArray).length).toBe(0);

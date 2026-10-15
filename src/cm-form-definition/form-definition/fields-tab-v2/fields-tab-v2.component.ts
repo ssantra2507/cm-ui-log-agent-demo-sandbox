@@ -48,6 +48,7 @@ import { RulesTabService, escapeRuleMessageHtml } from 'src/cm-services/core/rul
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FieldsTabV2TestIds } from './fields-tab-v2.testids';
 
 /** One selectable response type as returned by `FormDefinitionService.ResponseType()`. */
@@ -3235,8 +3236,6 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     });
   }
 
-  private static readonly deactivatedPrefix = 'deact - ';
-
   /** " Copy", and the 80 characters `Criteria` is allowed (`populateFieldTable`, and the cell's editor). */
   private static readonly copySuffix = ' Copy';
   private static readonly nameMaxLength = 80;
@@ -3251,8 +3250,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     const name = String(value ?? '')
       .trim()
       .toLowerCase();
-    return name.startsWith(FieldsTabV2Component.deactivatedPrefix)
-      ? name.substring(FieldsTabV2Component.deactivatedPrefix.length).trim()
+    return name.startsWith(CMValidators.deactivatedFieldNamePrefix)
+      ? name.substring(CMValidators.deactivatedFieldNamePrefix.length).trim()
       : name;
   }
 

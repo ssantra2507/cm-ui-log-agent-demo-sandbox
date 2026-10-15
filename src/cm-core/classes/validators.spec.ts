@@ -2514,4 +2514,78 @@ describe('CMValidators', () => {
       expect(validator(fa)).toBeNull();
     });
   });
+
+  // The server prefixes a deactivated field's name with `deact - `; it must not count toward the 80.
+  describe('field name length (deactivated prefix)', () => {
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    const eighty = 'A'.repeat(80);
+
+    describe('fieldNameLength', () => {
+      it('counts a plain name in full', () => {
+        expect(CMValidators.fieldNameLength('Alpha')).toBe(5);
+      });
+
+      it('excludes a leading deact - prefix', () => {
+        expect(CMValidators.fieldNameLength(prefix + 'Alpha')).toBe(5);
+      });
+
+      it('excludes the prefix case-insensitively', () => {
+        expect(CMValidators.fieldNameLength('DEACT - Alpha')).toBe(5);
+      });
+
+      it('counts deact - in full when it is not at the start', () => {
+        const name = 'Alpha deact - ';
+        expect(CMValidators.fieldNameLength(name)).toBe(name.length);
+      });
+
+      it('treats a non-string value as empty', () => {
+        expect(CMValidators.fieldNameLength(null)).toBe(0);
+        expect(CMValidators.fieldNameLength(undefined)).toBe(0);
+        expect(CMValidators.fieldNameLength(42)).toBe(0);
+      });
+    });
+
+    describe('fieldNameInputMaxLength', () => {
+      it('is the max for a plain name', () => {
+        expect(CMValidators.fieldNameInputMaxLength('Alpha', 80)).toBe(80);
+      });
+
+      it('adds room for a deact - prefix already on the name', () => {
+        expect(CMValidators.fieldNameInputMaxLength(prefix + 'Alpha', 80)).toBe(80 + prefix.length);
+      });
+
+      it('is the max for a non-string value', () => {
+        expect(CMValidators.fieldNameInputMaxLength(null, 80)).toBe(80);
+      });
+    });
+
+    describe('fieldNameMaxLength', () => {
+      const validator = (): ReturnType<CMValidators['fieldNameMaxLength']> => cmv.fieldNameMaxLength(80);
+
+      it('passes a name at exactly the max', () => {
+        expect(validator()(new FormControl(eighty))).toBeNull();
+      });
+
+      it('fails a name over the max with the standard maxlength error', () => {
+        expect(validator()(new FormControl(eighty + 'B'))).toEqual({
+          maxlength: { requiredLength: 80, actualLength: 81 },
+        });
+      });
+
+      it('passes a deactivated name whose own part is at the max', () => {
+        expect(validator()(new FormControl(prefix + eighty))).toBeNull();
+      });
+
+      it('fails a deactivated name whose own part is over the max, reporting the length without the prefix', () => {
+        expect(validator()(new FormControl(prefix + eighty + 'B'))).toEqual({
+          maxlength: { requiredLength: 80, actualLength: 81 },
+        });
+      });
+
+      it('passes an empty or null value, which required covers', () => {
+        expect(validator()(new FormControl(''))).toBeNull();
+        expect(validator()(new FormControl(null))).toBeNull();
+      });
+    });
+  });
 });

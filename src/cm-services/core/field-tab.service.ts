@@ -48,7 +48,7 @@ export class FieldTabService {
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
           this.customValidators.noInvalidFieldNameCharacters(),
-          Validators.maxLength(80),
+          this.customValidators.fieldNameMaxLength(80),
           Validators.minLength(1),
         ],
       }),

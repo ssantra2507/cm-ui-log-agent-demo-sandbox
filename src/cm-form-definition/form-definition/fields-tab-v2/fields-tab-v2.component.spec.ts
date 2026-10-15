@@ -9,6 +9,8 @@ import { BehaviorSubject, Observable, Subject, config as rxjsConfig, of, throwEr
 import { FieldsTabV2Component } from './fields-tab-v2.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldNameMaxLengthPipe } from 'src/cm-core/pipes/field-name-max-length.pipe';
 import { PROBLEMS_FOUND_TOAST_TITLE } from 'src/cm-core/classes/grid-messages';
 import { DEFAULT_FOCUS_DICTIONARY, DICTIONARY_BACKED_RESPONSE_TYPES, warningMessages } from 'src/cm-core/classes/constant';
 import { validationMessage } from 'src/cm-model/form-definition';
@@ -124,7 +126,7 @@ describe('FieldsTabV2Component', () => {
 
     await TestBed.configureTestingModule({
       declarations: [FieldsTabV2Component],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, FieldNameMaxLengthPipe],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       providers: [
         { provide: BsModalService, useValue: modalService },
@@ -952,6 +954,21 @@ describe('FieldsTabV2Component', () => {
       seedRows({ Criteria: 'deact - Alpha', FieldID: 1 }, { Criteria: 'Alpha', FieldID: 2 });
       component.refreshDuplicateNames();
       expect(component.fieldsTab.at(1).get('Criteria')?.errors?.duplicateName).toBeTrue();
+    });
+
+    // The cell's max-length branch shows `validationError`, the shared "Exceeds max length." message —
+    // and only when the name's own part is over 80, never because of the `deact - ` prefix.
+    it('shows the shared max-length message only when the name without its deact - prefix exceeds 80', () => {
+      const eighty = 'A'.repeat(80);
+      const criteria = new FormControl('', new CMValidators().fieldNameMaxLength(80));
+
+      criteria.setValue(`deact - ${eighty}`);
+      expect(criteria.errors?.['maxlength']).toBeUndefined();
+      expect(component.validationError(criteria)).toBe('');
+
+      criteria.setValue(`deact - ${eighty}B`);
+      expect(criteria.errors?.['maxlength']).toBeTruthy();
+      expect(component.validationError(criteria)).toBe('Exceeds max length.');
     });
 
     it('ignores blank names, which `required` already covers', () => {

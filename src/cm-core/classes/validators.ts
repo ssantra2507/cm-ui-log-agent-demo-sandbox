@@ -931,6 +931,34 @@ export class CMValidators {
     };
   }
 
+  /** The server prefixes a deactivated field's name (Criteria) with this on save; it is not part of the
+   * name the user typed and must not count toward the name's length. */
+  public static readonly deactivatedFieldNamePrefix = 'deact - ';
+
+  /** The length of a field name, excluding a leading `deact - ` (case-insensitive). */
+  public static fieldNameLength(value: unknown): number {
+    const name = typeof value === 'string' ? value : '';
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    return name.toLowerCase().startsWith(prefix) ? name.length - prefix.length : name.length;
+  }
+
+  /** The `maxlength` to put on a field-name input: `max`, plus room for a `deact - ` prefix already on it. */
+  public static fieldNameInputMaxLength(value: unknown, max: number): number {
+    const name = typeof value === 'string' ? value : '';
+    return max + (name.length - CMValidators.fieldNameLength(name));
+  }
+
+  /** fieldNameMaxLength Validator is `Validators.maxLength` for a field (Criteria) name, ignoring the
+   * server's `deact - ` prefix — a deactivated 80-character name reopened as `deact - <80 chars>` stays valid.
+   * @return a JSON object with the validation error ({maxlength: {requiredLength, actualLength}}) or null
+   */
+  fieldNameMaxLength(max: number): ValidatorFn {
+    return (control: AbstractControl): { maxlength: { requiredLength: number; actualLength: number } } | null => {
+      const actualLength = CMValidators.fieldNameLength(control.value);
+      return actualLength > max ? { maxlength: { requiredLength: max, actualLength } } : null;
+    };
+  }
+
   public noWhitespaceValidator() {
     return (control: AbstractControl): { whitespace: boolean } | null => {
       const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;
