@@ -3,10 +3,25 @@
 // Shell copied from report-definition-editor.component.scss (same page chrome, rail and footer neutralisation).
 .document-definition-editor-container {
   display: flex;
+  flex-direction: column;
   width: 100%;
   height: calc(100vh - 48px);
   min-height: 100%;
   max-height: 100%;
+}
+
+// Header + canvas + rail row; the footer sits below this, outside the row, so it always spans the container's
+// full width. The footer previously lived inside `.editor-container`, a flex sibling of `.editor-rail` — so
+// auto-opening the rail (`confirmName()` for a new document) shrank `.editor-container` (and its footer) to
+// ~70% width, while an existing document (no auto-opened panel) kept it full width. A later attempt to fix
+// this with `position: sticky` on the footer (see below) didn't work: the footer was still nested inside
+// `.editor-container`, so it stuck to the bottom of THAT scrolling box, not the viewport — which is exactly
+// why it appeared to float in the middle of the page once the content scrolled past it. Moving the footer
+// out of this row into its own full-width row (not scrolling, not sticky, just normal flow below) fixes both.
+.editor-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 .editor-container {
@@ -297,7 +312,8 @@
     }
 
     ::ng-deep .schedule-sidebar-container .sidebar-footer .footer-actions {
-      padding: 0.5rem 1rem;
+      padding: .5rem 4rem 0.5rem 0.5rem;
+
     }
   }
 }
@@ -316,9 +332,14 @@
   }
 }
 
+// No longer nested in `.editor-container`'s padded, scrolling box (see `.editor-row` above) — this is a
+// normal-flow row directly under the full-width container, so it needs neither `position: sticky` (there's
+// no scrolling ancestor to stick within here) nor a negative margin to bleed out of a padding box it's no
+// longer inside. No top margin either: the footer's own `.bottom-buttons` border-top is the divider, and a
+// margin here would show as a gap under `.editor-rail`, which has no footer of its own to gap against.
 cm-form-footer {
   display: block;
-  margin: 1rem -3.5rem 0;
+  margin: 0;
 
   ::ng-deep .global-actions.position-absolute {
     position: static !important;

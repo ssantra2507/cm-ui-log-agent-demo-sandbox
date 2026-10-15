@@ -2,6 +2,7 @@
 
 <!-- Full-screen editor exception (as the report editor): cm-form-header + action bar + editor card + cm-form-footer. -->
 <div class="document-definition-editor-container" [attr.data-testid]="testIds.page">
+  <div class="editor-row">
   <div class="container-fluid no-padding alloybody form-background editor-container">
     <cm-form-header
       [title]="confirmed() || loading() ? '' : 'New Document Definition'"
@@ -259,27 +260,6 @@
       }
     </div>
 
-    @if (!fullScreen()) {
-      <cm-form-footer
-        [mode]="readOnly() || loadFailed() ? 'inquiry' : 'edit'"
-        [disabled]="saving()"
-        [testIds]="footerTestIds"
-        (save)="onFooterSave($event)"
-        (cancelled)="onCancel()"
-      >
-        @if (!readOnly() && !loadFailed()) {
-          <sympl-secondary-button
-            actionsBeforeSaveClose
-            type="button"
-            text="Save as"
-            class="text-nowrap button-pad float-end"
-            [disabled]="saving()"
-            [attr.data-testid]="testIds.footerSaveAs"
-            (click)="saveAs()"
-          ></sympl-secondary-button>
-        }
-      </cm-form-footer>
-    }
   </div>
 
   @if (activePanel()) {
@@ -350,13 +330,18 @@
           ></cm-app-dde-prompts-insert-panel>
         }
         @case ('schedule') {
+          <!-- restoredState/selectionSnapshot enable per-pill persistence of all schedule inputs across pill
+               switches, as report-definition-editor's own `<schedule-report>` usage does. -->
           <schedule-report
+            #scheduleReport
             scheduleType="user-report"
             reportType="ReporTrack Document"
             [reportDefinition]="scheduleDefinition()"
             [documentResponses]="scheduleDocuments()"
             [functionList]="scheduleFunctionList()"
             [initialReportName]="documentName()"
+            [restoredState]="pendingScheduleStateForTemplate()"
+            [selectionSnapshot]="pendingScheduleSelectionSnapshotForTemplate()"
             [attr.data-testid]="testIds.schedulePanel"
             (closeSidebarEvent)="closePanel()"
             (scheduled)="closePanel()"
@@ -364,5 +349,28 @@
         }
       }
     </aside>
+  }
+  </div>
+
+  @if (!fullScreen()) {
+    <cm-form-footer
+      [mode]="readOnly() || loadFailed() ? 'inquiry' : 'edit'"
+      [disabled]="saving()"
+      [testIds]="footerTestIds"
+      (save)="onFooterSave($event)"
+      (cancelled)="onCancel()"
+    >
+      @if (!readOnly() && !loadFailed()) {
+        <sympl-secondary-button
+          actionsBeforeSaveClose
+          type="button"
+          text="Save as"
+          class="text-nowrap button-pad float-end"
+          [disabled]="saving()"
+          [attr.data-testid]="testIds.footerSaveAs"
+          (click)="saveAs()"
+        ></sympl-secondary-button>
+      }
+    </cm-form-footer>
   }
 </div>

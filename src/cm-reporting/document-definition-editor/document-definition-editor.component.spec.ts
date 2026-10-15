@@ -431,11 +431,55 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.togglePanel('dataSources');
       const save = spyOn(component, 'saveDataToSessionStorage');
       component.scheduleDefinition.set({ Name: 'X' } as never);
+      component.scheduleDocuments.set([{ Report: { Name: 'X' } } as never]);
       component.closePanel();
       expect(component.activePanel()).toBeNull();
       expect(component.scheduleDefinition()).toBeNull();
+      // Left set, this is exactly what leaks a prior document's schedule data into the next pill that
+      // reopens Schedule and doesn't recompute it (see the pill-restore test below).
+      expect(component.scheduleDocuments()).toEqual([]);
       expect(status).toHaveBeenCalledWith(false);
       expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    describe('schedule drawer state', () => {
+      const stub = (key: string, value: unknown): void => {
+        (component as unknown as Record<string, unknown>)[key] = () => value;
+      };
+
+      beforeEach(() => {
+        confirmDoc();
+        addSource(patientDs);
+        component.openSchedule();
+      });
+
+      // Closing the drawer captures its inputs and criteria snapshot for the pill — the gap that let a
+      // document's in-progress schedule inputs (dates, recipients) vanish on a pill switch, unlike every
+      // other rail panel.
+      it('captures the drawer state on close', () => {
+        stub('scheduleReportRef', {
+          getStateForStorage: () => ({ recipients: ['A'] }),
+          buildCriteriaSnapshot: () => ({ name: 'X' }),
+        });
+        expect(component['getDataToStore']().scheduleState).toEqual({ recipients: ['A'] } as never);
+        component.closePanel();
+        expect(component.activePanel()).toBeNull();
+        expect(component.pendingScheduleStateForTemplate()).toEqual({ recipients: ['A'] } as never);
+        expect(component.pendingScheduleSelectionSnapshotForTemplate()).toEqual({ name: 'X' } as never);
+      });
+
+      // A capture that throws keeps the previous state and still closes.
+      it('keeps the prior state when the capture throws', () => {
+        stub('scheduleReportRef', {
+          getStateForStorage: () => {
+            throw new Error('boom');
+          },
+          buildCriteriaSnapshot: () => null,
+        });
+        component.closePanel();
+        expect(component.activePanel()).toBeNull();
+        expect(component.pendingScheduleStateForTemplate()).toBeNull();
+      });
     });
 
     it('closePanel with nothing open does not persist the pill', () => {
@@ -1677,6 +1721,25 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(scheduleStatus).toHaveBeenCalledWith(true);
       tick(100);
       expect(component.activePanel()).toBe('dataSources');
+    }));
+
+    /**
+     * `scheduleDefinition`/`scheduleDocuments` are plain instance signals, not part of the stored pill state
+     * (`getDataToStore` never persists them) — so restoring the Schedule panel must recompute them from THIS
+     * pill's own data, not leave behind whatever a previously-active pill's `openSchedule()` last set. That
+     * mismatch is what rendered a different document's (or scheduleType's) view in the Schedule rail.
+     */
+    it('recomputes schedule data from this pill on restore, overwriting a stale cross-pill value', fakeAsync(() => {
+      create('doc1', storedState({ activePanel: null }));
+      component.scheduleDefinition.set({ Name: 'OTHER_DOC' } as never);
+      component.scheduleDocuments.set([{ Report: { Name: 'OTHER_DOC' } } as never]);
+
+      component['restoreFromStorage'](storedState({ activePanel: 'schedule' }));
+      tick(100);
+
+      expect(component.scheduleDefinition()?.Name).toBe('DOC1');
+      expect(component.scheduleDocuments().length).toBe(1);
+      expect(component.scheduleDocuments()[0].Report?.Name).toBe('DOC1');
     }));
 
     it('loads the formula library for a restored formulas panel and keeps the page rail off for fields', fakeAsync(() => {

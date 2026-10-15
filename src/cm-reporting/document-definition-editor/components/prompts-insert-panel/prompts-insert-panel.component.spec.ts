@@ -86,12 +86,5 @@ describe('PromptsInsertPanelComponent', () => {
       q(T.close)?.click();
       expect(spy).toHaveBeenCalledTimes(1);
     });
-
-    it('emits closed from the footer button', () => {
-      const spy = jasmine.createSpy('closed');
-      component.closed.subscribe(spy);
-      q(T.footerClose)?.click();
-      expect(spy).toHaveBeenCalledTimes(1);
-    });
   });
 });

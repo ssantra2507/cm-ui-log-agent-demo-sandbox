@@ -5,6 +5,7 @@
      tools-bar + tabset + section-card shell. What still applies from common-layout-pattern: cm-form-header (title
      left, tools right, Help last) and cm-form-footer (Cancel → Save → Save as → Save & close). -->
 <div class="report-definition-editor-container" [attr.data-testid]="testIds.page">
+  <div class="editor-row">
   <div class="container-fluid no-padding alloybody form-background editor-container">
     <cm-form-header
       title="Report Definition"
@@ -242,27 +243,6 @@
     }
     </div>
 
-    <!-- cm-form-footer: Cancel → Save → Save as → Save & close (tertiary / secondary / secondary / primary). "Save as"
-         goes into the footer's between-slot. Close only, when read-only (lock-forced or failed load). -->
-    <cm-form-footer
-      [mode]="readOnly() || loadFailed() ? 'inquiry' : 'edit'"
-      [disabled]="saving()"
-      [testIds]="footerTestIds"
-      (save)="onFooterSave($event)"
-      (cancelled)="onCancel()"
-    >
-      @if (!readOnly() && !loadFailed()) {
-        <sympl-secondary-button
-          actionsBeforeSaveClose
-          type="button"
-          text="Save as"
-          class="text-nowrap button-pad float-end"
-          [disabled]="saving()"
-          [attr.data-testid]="testIds.footerSaveAs"
-          (click)="saveAs()"
-        ></sympl-secondary-button>
-      }
-    </cm-form-footer>
   </div>
 
     <!-- Full-height right rail, ONE panel at a time; same compressing shell as user-report-definition.component.html:100. -->
@@ -333,4 +313,27 @@
         }
       </aside>
     }
+  </div>
+
+  <!-- cm-form-footer: Cancel → Save → Save as → Save & close (tertiary / secondary / secondary / primary). "Save as"
+       goes into the footer's between-slot. Close only, when read-only (lock-forced or failed load). -->
+  <cm-form-footer
+    [mode]="readOnly() || loadFailed() ? 'inquiry' : 'edit'"
+    [disabled]="saving()"
+    [testIds]="footerTestIds"
+    (save)="onFooterSave($event)"
+    (cancelled)="onCancel()"
+  >
+    @if (!readOnly() && !loadFailed()) {
+      <sympl-secondary-button
+        actionsBeforeSaveClose
+        type="button"
+        text="Save as"
+        class="text-nowrap button-pad float-end"
+        [disabled]="saving()"
+        [attr.data-testid]="testIds.footerSaveAs"
+        (click)="saveAs()"
+      ></sympl-secondary-button>
+    }
+  </cm-form-footer>
 </div>
