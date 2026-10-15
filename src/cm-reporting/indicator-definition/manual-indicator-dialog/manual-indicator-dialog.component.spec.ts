@@ -17,7 +17,7 @@ import { Subject } from 'rxjs';
 import { DictTerm, SmarTrackDisplayWhere, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
-import { MANUAL_NOTES_MAX } from 'src/cm-model/indicator-definition';
+import { INDICATOR_NOTES_MAX } from 'src/cm-model/indicator-definition';
 import { ManualIndicatorDialogComponent } from './manual-indicator-dialog.component';
 
 /** Stands in for `cm-text`: a value accessor with no outputs, so `(onblur)` binds as a DOM event. */
@@ -130,7 +130,7 @@ describe('ManualIndicatorDialogComponent', () => {
     });
 
     it('should expose the notes limit', () => {
-      expect(component['notesMax']).toBe(MANUAL_NOTES_MAX);
+      expect(component['notesMax']).toBe(INDICATOR_NOTES_MAX);
     });
 
     it('should start with an empty restriction picker', () => {
@@ -667,7 +667,7 @@ describe('ManualIndicatorDialogComponent', () => {
       it('should show the current length against the limit', () => {
         form.get('Body.Notes').setValue('hello');
         fixture.detectChanges();
-        expect(el('indicator-definition-notes-count').textContent.trim()).toBe(`5/${MANUAL_NOTES_MAX}`);
+        expect(el('indicator-definition-notes-count').textContent.trim()).toBe(`5/${INDICATOR_NOTES_MAX}`);
       });
 
       it('should not flag the counter below the limit', () => {
@@ -676,7 +676,7 @@ describe('ManualIndicatorDialogComponent', () => {
       });
 
       it('should flag the counter at the limit', () => {
-        form.get('Body.Notes').setValue('x'.repeat(MANUAL_NOTES_MAX));
+        form.get('Body.Notes').setValue('x'.repeat(INDICATOR_NOTES_MAX));
         fixture.detectChanges();
         expect(el('indicator-definition-notes-count').classList).toContain('manual-indicator-count--max');
       });

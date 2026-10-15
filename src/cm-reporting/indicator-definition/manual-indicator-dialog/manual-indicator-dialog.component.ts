@@ -31,7 +31,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
-import { MANUAL_NOTES_MAX, ManualIndicatorErrors } from 'src/cm-model/indicator-definition';
+import { INDICATOR_NOTES_MAX, ManualIndicatorErrors } from 'src/cm-model/indicator-definition';
 
 /**
  * Indicator Definition (STDF) — the Manual Entry dialog: a centred dialog over a dimmed backdrop, rendered
@@ -85,7 +85,7 @@ export class ManualIndicatorDialogComponent {
     { key: SmarTrackDisplayWhere.Before, text: 'Before' },
     { key: SmarTrackDisplayWhere.After, text: 'After' },
   ];
-  protected readonly notesMax = MANUAL_NOTES_MAX;
+  protected readonly notesMax = INDICATOR_NOTES_MAX;
   /** The read-only Type box. */
   protected readonly typeDisplay = new FormControl<string>('');
   /** The inline restriction lookup; cleared after each pick. */

@@ -4,7 +4,7 @@ import {
   DISPLAY_SYMBOL_PATTERN,
   INDICATOR_CREATE_TYPES,
   indicatorTypeLabel,
-  MANUAL_NOTES_MAX,
+  INDICATOR_NOTES_MAX,
   NEW_INDICATOR_SEGMENT,
 } from './indicator-definition';
 
@@ -35,8 +35,8 @@ describe('indicator-definition model', () => {
     expect(DISPLAY_SYMBOL_MSG).toContain('$');
   });
 
-  it('caps Manual Entry notes', () => {
-    expect(MANUAL_NOTES_MAX).toBe(1000);
+  it('caps indicator notes', () => {
+    expect(INDICATOR_NOTES_MAX).toBe(32500);
   });
 
   it('parses the unsaved-record path segment', () => {
