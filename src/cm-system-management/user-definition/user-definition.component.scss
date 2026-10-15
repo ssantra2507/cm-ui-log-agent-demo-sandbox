@@ -178,23 +178,27 @@ cm-user-definition {
   }
 
   /*
-   * AB#1773987 — Locked Out + Deactivate button container. Combines `align-self: flex-end` to push
-   * to bottom of the flex line, plus minimal spacer (0.625rem) for fine-tuning. When on one line with
-   * labeled fields, lands near input row. When wrapped alone, minimal space impact.
+   * Locked Out + Deactivate button container (AB#1773987, realigned AB#1780326).
+   *
+   * `align-self: flex-start` — NOT `flex-end`. `.header-grid`'s `align-items: flex-start` already
+   * top-aligns every item's label row; this item used to override that with `flex-end`, which bottom-
+   * aligns it to the CURRENT TALLEST sibling on the flex line. That's fine while no field shows a
+   * validation error, but the moment Name/UserID/Password's error text appears, that field's column
+   * grows taller, the line's cross-size grows with it, and `flex-end` re-anchors this item to the new,
+   * lower bottom edge — visibly dragging Locked Out/Deactivate down into the error row (AB#1780326). The
+   * fix anchors to the top instead, which is unaffected by a sibling growing taller below it.
+   *
+   * `-spacer` is a real, invisible `<label class="pb-1">` (same markup the field labels use), not a
+   * hand-tuned height — guaranteed to match the fields' actual label height exactly, so the checkbox/
+   * button row still lands flush with the input line as it did under the old flex-end approximation.
    */
   .user-definition__header-side {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
-    align-self: flex-end;
-
-    &-spacer-mini {
-      height: 0.625rem;
-      flex-shrink: 0;
-    }
+    align-self: flex-start;
 
     &-spacer {
-      /* Old spacer - kept for reference but not used */
       visibility: hidden;
     }
 

@@ -106,11 +106,20 @@ describe('rule-indicator-processing validation (T12)', () => {
       expect(ripMonthsBackValidator(0, Infinity)(new FormControl('-1'))).toEqual({ monthsBack: true });
     });
 
-    it('requires 1-99 on Start', () => {
+    it('a non-zero min is honored by the generic validator (not what Start actually uses — see below)', () => {
       expect(isValidMonthsBack('0', 1)).toBeFalse();
       expect(ripMonthsBackValidator(1)(new FormControl('0'))).toEqual({ monthsBack: true });
       expect(ripMonthsBackValidator(1)(new FormControl('3'))).toBeNull();
       expect(ripMonthsBackValidator(1)(new FormControl(''))).toBeNull();
+    });
+
+    it('Start Daily/Weekly accepts 0-99 (user feedback — the site parameter can itself be 0)', () => {
+      expect(isValidMonthsBack('0', 0)).toBeTrue();
+      expect(ripMonthsBackValidator(0)(new FormControl('0'))).toBeNull();
+      expect(ripMonthsBackValidator(0)(new FormControl('99'))).toBeNull();
+      expect(ripMonthsBackValidator(0)(new FormControl('100'))).toEqual({ monthsBack: true });
+      expect(ripMonthsBackValidator(0)(new FormControl('-1'))).toEqual({ monthsBack: true });
+      expect(ripMonthsBackValidator(0)(new FormControl(''))).toBeNull();
     });
   });
 

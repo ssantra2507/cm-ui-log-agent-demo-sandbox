@@ -25,7 +25,7 @@ import {
   RIP_EMPTY_GRID_MESSAGE,
   TermGridSpec,
 } from '../../models/rule-indicator-processing.constants';
-import { TermRowArray, TermRowGroup } from './term-row-form';
+import { rowHasVisibleError, TermRowArray, TermRowGroup } from './term-row-form';
 
 type DateCell = 'start' | 'end';
 
@@ -175,7 +175,7 @@ export class RipTermGridComponent {
   }
 
   rowInvalid(row: TermRowGroup): boolean {
-    return row.invalid && (row.touched || row.dirty);
+    return rowHasVisibleError(row);
   }
 
   trackRow = (index: number): number => index;

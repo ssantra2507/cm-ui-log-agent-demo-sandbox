@@ -282,7 +282,10 @@
 .warning-banner,
 .info-banner {
   display: flex;
-  align-items: flex-start;
+  // Centered, not flex-start: both messages here are single-line, and the leftover `margin-top` hack
+  // on the icon (meant to approximate top-alignment with a multi-line message) left the icon sitting
+  // visibly above the text's own vertical centre instead of level with it.
+  align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   border-radius: 0.25rem;
@@ -300,7 +303,6 @@
 
 .warning-banner-icon {
   flex-shrink: 0;
-  margin-top: 0.125rem;
 }
 
 .warning-banner-text {

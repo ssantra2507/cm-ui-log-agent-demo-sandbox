@@ -365,6 +365,7 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       expect(component.isDirty).toBeFalse();
       const queue = emptyJobQueueState();
       queue.editedOptions = ['Focus'];
+      queue.draftsByOption.Focus = { primary: [{ term: { OID: 1, Code: '', Name: 'F' }, start: '', end: '', monthsBack: '' }], secondary: [] };
       component.onJobQueueStateChange(queue);
       expect(component.isDirty).toBeTrue();
       component.onJobQueueStateChange(emptyJobQueueState());
@@ -375,21 +376,98 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
     });
   });
 
-  describe('actions and audit (T13)', () => {
-    it('marks the queue stale after a Process and posts the DataSaved exit log once', () => {
+  describe('actions and audit (T13, user feedback — a new, self-contained log pair per action, Create/Modify/Access by section)', () => {
+    const lastLog = () => accessLog.addAuditLog.calls.mostRecent().args[0];
+    // Every Create/Modify action is a self-contained pair (user feedback, mirroring
+    // `IndicatorProfileDefinitionComponent.logDelete()`): an Access entry (OID 0) opens a fresh row, then
+    // the real action closes that SAME pair's own row (OID = whatever the entry call returned) — never the
+    // page's own `AccessLogID`, which was the "override" bug (every action updated that one shared row).
+    const expectPair = (action: AccessLogAction, functionCode: MidasFunctions, callIndexOffset: number) => {
+      const entryCall = accessLog.addAuditLog.calls.argsFor(callIndexOffset)[0];
+      const exitCall = accessLog.addAuditLog.calls.argsFor(callIndexOffset + 1)[0];
+      expect(entryCall.Action).toBe(AccessLogAction.Access);
+      expect(entryCall.OID).toBe(0);
+      expect(exitCall.Action).toBe(action);
+      expect(exitCall.FunctionCode).toBe(functionCode);
+      expect(exitCall.OID).toBe(41);
+    };
+
+    it('Process: posts a fresh Create pair under STPW for Worklist Rules and under STP for Indicators, every time — never just the first', () => {
       create();
       accessLog.addAuditLog.calls.reset();
-      component.onProcessSucceeded();
+      component.onProcessSucceeded('WorklistRules');
       expect(component.queueStale()).toBeTrue();
-      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(1);
-      const log = accessLog.addAuditLog.calls.mostRecent().args[0];
-      expect(log.Action).toBe(AccessLogAction.Modify);
-      expect(log.OID).toBe(41);
-      component.onDeleteSucceeded();
-      component.onJobStarted();
-      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(2);
+      expectPair(AccessLogAction.Create, MidasFunctions.STPW, 0);
+
+      component.onProcessSucceeded('Indicators');
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(4);
+      expectPair(AccessLogAction.Create, MidasFunctions.STP, 2);
+
       component.onQueueLoaded();
       expect(component.queueStale()).toBeFalse();
+    });
+
+    it('Process failure also posts a fresh Create pair, same as success', () => {
+      create();
+      accessLog.addAuditLog.calls.reset();
+      component.onProcessFailed('Indicators');
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(2);
+      expectPair(AccessLogAction.Create, MidasFunctions.STP, 0);
+    });
+
+    it('Modify: posts a fresh Modify pair under the processed section\'s function code, success and failure alike', () => {
+      create();
+      accessLog.addAuditLog.calls.reset();
+      component.onModifySucceeded('WorklistRules');
+      expectPair(AccessLogAction.Modify, MidasFunctions.STPW, 0);
+      component.onModifyFailed('Indicators');
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(4);
+      expectPair(AccessLogAction.Modify, MidasFunctions.STP, 2);
+    });
+
+    it('Delete: always posts a fresh Modify pair (not Delete) under STPW, since it never touches Indicators', () => {
+      create();
+      accessLog.addAuditLog.calls.reset();
+      component.onDeleteSucceeded();
+      expectPair(AccessLogAction.Modify, MidasFunctions.STPW, 0);
+      component.onDeleteFailed();
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(4);
+      expectPair(AccessLogAction.Modify, MidasFunctions.STPW, 2);
+    });
+
+    it('Start Job: posts a fresh Create pair under the page\'s own launch function code, success and failure alike', () => {
+      create(MidasFunctions.STPW);
+      accessLog.addAuditLog.calls.reset();
+      component.onJobStarted();
+      expectPair(AccessLogAction.Create, MidasFunctions.STPW, 0);
+      component.onJobStartFailed();
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(4);
+      expectPair(AccessLogAction.Create, MidasFunctions.STPW, 2);
+    });
+
+    it('two Process actions never share an OID with each other or with the page-open entry log', () => {
+      create();
+      accessLog.addAuditLog.calls.reset();
+      accessLog.addAuditLog.and.returnValues(of(101), of(101), of(202), of(202));
+      component.onProcessSucceeded('WorklistRules');
+      component.onProcessSucceeded('Indicators');
+      const exits = [accessLog.addAuditLog.calls.argsFor(1)[0], accessLog.addAuditLog.calls.argsFor(3)[0]];
+      expect(exits[0].OID).toBe(101);
+      expect(exits[1].OID).toBe(202);
+      expect(exits[0].OID).not.toBe(exits[1].OID);
+      accessLog.addAuditLog.and.returnValue(of(41));
+    });
+
+    it('a tab click posts its own Access row (distinct from the one-time entry log), every time', () => {
+      create();
+      accessLog.addAuditLog.calls.reset();
+      component.onTabSelect({ detail: { name: 'Modify Job Queue' } });
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(lastLog().Action).toBe(AccessLogAction.Access);
+      component.onTabSelect({ detail: { name: 'Process' } });
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(2);
+      expect(lastLog().Action).toBe(AccessLogAction.Access);
     });
 
     it('cleanupPage clears the caches and purges the pill without releasing any lock (T0.13)', () => {

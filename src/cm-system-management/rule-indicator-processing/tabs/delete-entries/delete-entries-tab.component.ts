@@ -43,9 +43,9 @@ import { RipNoteComponent } from '../../shared/note/note.component';
 import { RipOptionRailComponent } from '../../shared/option-rail/option-rail.component';
 import { openRipDialog, showRipMessage } from '../../shared/rip-dialogs';
 import { RipTermGridComponent } from '../../shared/term-grid/term-grid.component';
-import { buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
+import { arrayHasVisibleError, buildTermArray, rowsFromArray, TermRowArray } from '../../shared/term-grid/term-row-form';
 import { processingErrorText } from '../../shared/term-lookup';
-import { addLookedUpTerms } from '../tab-actions';
+import { addLookedUpTerms, touchAllRows } from '../tab-actions';
 
 /**
  * Tab 3 — **Delete Entries** (legacy `tpDelete` "Delete", `IndicatorProc.vb:2431-2432`; handler
@@ -72,7 +72,14 @@ export class DeleteEntriesTabComponent implements OnInit {
 
   readonly stateChange = output<DeleteState>();
   readonly deleteSucceeded = output<void>();
+  /** Mirrors `deleteSucceeded` on a failed submit (user feedback — the audit log must post on API failure
+   * too, not just success). */
+  readonly deleteFailed = output<void>();
   readonly cancelled = output<void>();
+  /** Fires once `onDelete()`'s confirm dialog has resolved either way (submitted-and-settled, or the user
+   * cancelled it). The shell's `saveForm()` sequential-save orchestrator awaits this per tab before
+   * moving to the next one. */
+  readonly settled = output<void>();
 
   private readonly cv = inject(CMValidators);
   private readonly service = inject(RuleIndicatorProcessingService);
@@ -103,6 +110,13 @@ export class DeleteEntriesTabComponent implements OnInit {
   readonly rowCount = computed(() => {
     this.revision();
     return this.arrays.get(this.selectedOption())?.length ?? 0;
+  });
+  /** Drives the shell's tab warning icon (`hasTabWarning()`). A Delete Entries row is just a term with no
+   * mandatory sub-fields (`selectOption()` above), so this reads false today — kept for parity with the
+   * other three tabs rather than because this tab currently has anything invalid to show. */
+  readonly hasValidationError = computed(() => {
+    this.revision();
+    return [...this.arrays.values()].some(arrayHasVisibleError);
   });
 
   ngOnInit(): void {
@@ -202,17 +216,86 @@ export class DeleteEntriesTabComponent implements OnInit {
                 })
               )
         ),
-        finalize(() => this.busy.set(false)),
+        finalize(() => {
+          this.busy.set(false);
+          this.settled.emit();
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        error: (err: unknown) =>
-          this.toastService.genericToast(TOAST_UNABLE_TO_DELETE, processingErrorText(err, 'The entries could not be deleted.'), 'error'),
+        error: (err: unknown) => {
+          this.deleteFailed.emit();
+          this.toastService.genericToast(TOAST_UNABLE_TO_DELETE, processingErrorText(err, 'The entries could not be deleted.'), 'error');
+        },
+      });
+  }
+
+  /**
+   * The shell's Unsaved-Changes modal **Save Changes** (`submitAllTabsDirect()`) — same `POST delete` as
+   * `onDelete()`, but skips the confirm dialog *and* the server-message info popup: the shell's own
+   * modal already asked once, and a result popup shouldn't block/survive a close already in progress
+   * (user feedback — the exact "Delete Entries / 0 worklist entries have been deleted" popup reported
+   * appearing mid-close). Always shows the generic cleared-count toast instead, regardless of whether
+   * the server returned a message, for the same non-blocking feedback `onDelete()`'s own toast branch
+   * gives. `settled` fires on every exit, including the early-return one, so the shell's sequencer can
+   * never stall waiting on a tab with nothing to submit. Discard Changes does **not** call this — see
+   * `discardDrafts()`.
+   */
+  submitDirect(): void {
+    const option = this.selectedOption();
+    const rows = rowsFromArray(this.gridArray(option)).map((row) => row.term);
+    if (this.readOnly() || this.busy() || !rows.length) {
+      this.settled.emit();
+      return;
+    }
+    const payload = this.service.toDeletePayload(option, rows);
+    this.busy.set(true);
+    this.service
+      .deleteItems(payload)
+      .pipe(
+        tap(() => {
+          this.gridArray(option)?.clear();
+          this.emitState();
+          this.deleteSucceeded.emit();
+          this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
+        }),
+        finalize(() => {
+          this.busy.set(false);
+          this.settled.emit();
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        error: (err: unknown) => {
+          this.deleteFailed.emit();
+          this.toastService.genericToast(TOAST_UNABLE_TO_DELETE, processingErrorText(err, 'The entries could not be deleted.'), 'error');
+        },
       });
   }
 
   onCancel(): void {
     this.cancelled.emit();
+  }
+
+  /** Parity with Process/Modify Job Queue's `revealErrors()` — a no-op in effect today (a Delete Entries
+   * row has no mandatory sub-fields to fail, `selectOption()` above), but kept so the shell's multi-tab
+   * Cancel path (`closeShell()`) can call it on every dirty tab uniformly without special-casing this one. */
+  revealErrors(): void {
+    for (const option of WORKLIST_OPTIONS) {
+      touchAllRows([this.gridArray(option)]);
+    }
+  }
+
+  /**
+   * The shell's Unsaved-Changes modal **Discard Changes** (`discardAllTabsDirect()`) — clears every
+   * option's rows with **no** API call (user feedback: Discard must not call any API, reversing an
+   * earlier instruction that it should).
+   */
+  discardDrafts(): void {
+    for (const option of WORKLIST_OPTIONS) {
+      this.gridArray(option)?.clear();
+    }
+    this.emitState();
   }
 
   private buildState(): DeleteState {

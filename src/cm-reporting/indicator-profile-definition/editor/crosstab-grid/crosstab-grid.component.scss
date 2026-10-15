@@ -69,6 +69,17 @@
     }
   }
 
+  /*
+   * Not nested inside `.ipd-xtab__row-main` (a flex sibling of the "Select values"/"Add value" button) — that
+   * button only ever sits on the top line, but as a flex sibling of the whole content column it was squeezing
+   * every line below it too, truncating long values' ellipsis far earlier than the panel actually allows.
+   * This padding-left replaces that lost indent, matching the checkbox's own width + gap (1rem + .75rem).
+   */
+  &__expanded {
+    padding-left: 1.75rem;
+    min-width: 0;
+  }
+
   &__selected-list {
     @include typography-content('bodysm', --alloy-alias-color-text-default);
     margin-top: 0.375rem;
@@ -77,10 +88,37 @@
     max-width: 100%;
 
     li {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      display: flex;
+      min-width: 0;
+
+      span {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
+  }
+
+  &__remove-icon {
+    flex-shrink: 0;
+    cursor: pointer;
+    color: var(--alloy-alias-color-text-midtone);
+
+    &:hover {
+      color: var(--alloy-alias-color-text-default);
+    }
+  }
+
+  &__ftx-input-section {
+    max-width: 100%;
+  }
+
+  &__ftx-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+    display: block;
+    margin-bottom: 0.25rem;
   }
 
   &__select-values-wrapper {

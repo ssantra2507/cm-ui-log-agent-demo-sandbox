@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { IndicatorProfileDefnService } from 'src/cm-services/reporting/indicator-profile-defn.service';
@@ -45,6 +46,18 @@ describe('ProfileDetailModalComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // Header — "Indicator profile detail" as the plain headline, no pencil icon
+  // ---------------------------------------------------------------------------
+  describe('header', () => {
+    it('should render "Indicator profile detail" with no pencil icon', () => {
+      fixture.detectChanges();
+      const header = fixture.debugElement.query(By.css('.modal-header'));
+      expect(header.nativeElement.textContent).toContain('Indicator profile detail');
+      expect(fixture.debugElement.query(By.css('.modal-header sympl-icon[name="si-pencil"]'))).toBeNull();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // ngOnInit
   // ---------------------------------------------------------------------------
   describe('ngOnInit', () => {
@@ -84,10 +97,19 @@ describe('ProfileDetailModalComponent', () => {
       expect(component['showError']('Name')).toBeFalsy();
     });
 
-    it('should show an error for an empty (required) Name', () => {
+    // The required error only surfaces once Apply has actually been attempted and failed — not merely on open
+    // or on touch, so a user who opens the dialog and hasn't tried anything yet never sees "Required".
+    it('should not show an error for an empty Name before Apply has been attempted', () => {
       component.ngOnInit();
       component['form'].get('Name')?.setValue('');
       component['form'].get('Name')?.markAsTouched();
+      expect(component['showError']('Name')).toBeFalsy();
+    });
+
+    it('should show an error for an empty (required) Name once submittedInvalid is set', () => {
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('');
+      component['submittedInvalid'] = true;
       expect(component['showError']('Name')).toBeTruthy();
       expect(component['errorText']('Name', 'Description')).not.toBe('');
     });
@@ -134,13 +156,15 @@ describe('ProfileDetailModalComponent', () => {
     });
 
     // Name trims valid but another control is invalid (e.g. ProfileTitle over max length) — blocks Apply.
-    it('should block Apply when the form is invalid after trimming Name', () => {
+    it('should block Apply, and only then set submittedInvalid, when the form is invalid after trimming Name', () => {
       component.ngOnInit();
       component['form'].get('Name')?.setValue('Valid name');
       component['form'].get('ProfileTitle')?.setValue('x'.repeat(61));
+      expect(component['submittedInvalid']).toBeFalse();
       component['onApply']();
       expect(modalRefMock.hide).not.toHaveBeenCalled();
       expect(component.result).toBeNull();
+      expect(component['submittedInvalid']).toBeTrue();
     });
 
     // The name is unchanged from the modal's original `name` input — finish immediately, no duplicate check.
@@ -239,7 +263,7 @@ describe('ProfileDetailModalComponent', () => {
   // ---------------------------------------------------------------------------
   describe('close', () => {
     it('should clear the result and hide the modal', () => {
-      component.result = { name: 'x', code: '', title: '', copyFrom: null };
+      component.result = { name: 'x', code: '', title: '' };
       component['close']();
       expect(component.result).toBeNull();
       expect(modalRefMock.hide).toHaveBeenCalled();
@@ -247,27 +271,9 @@ describe('ProfileDetailModalComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // finish — Copy From inclusion (via the public onApply/acceptDuplicate paths)
+  // finish — the result the dialog hands back (no Copy From here; that's the inline header's own pick)
   // ---------------------------------------------------------------------------
-  describe('finish (Copy From handling)', () => {
-    // A picked Copy From term (real OID) is included in the result.
-    it('should include copyFrom in the result when a real term was picked', () => {
-      component.name = 'Existing Profile';
-      component.ngOnInit();
-      component['form'].get('CopyFrom')?.setValue({ OID: 42, Name: 'Source Profile', Code: 'PROF-042' });
-      component['onApply']();
-      expect(component.result?.copyFrom).toEqual({ OID: 42, Name: 'Source Profile', Code: 'PROF-042' });
-    });
-
-    // An empty/zero-OID Copy From resolves to null, not a half-filled object.
-    it('should resolve copyFrom to null when no real term was picked', () => {
-      component.name = 'Existing Profile';
-      component.ngOnInit();
-      component['form'].get('CopyFrom')?.setValue({ OID: 0, Name: '', Code: '' });
-      component['onApply']();
-      expect(component.result?.copyFrom).toBeNull();
-    });
-
+  describe('finish', () => {
     // The edited Code is carried back in the result, same as Name/Title.
     it('should include the edited Code in the result', () => {
       component.name = 'Existing Profile';
@@ -280,10 +286,10 @@ describe('ProfileDetailModalComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // codeEditable — corrected 2026-10-12: Code is editable except while inquiry or a Copy From is picked.
+  // codeEditable — Code is editable except while inquiry (no Copy From lock: this modal doesn't offer one).
   // ---------------------------------------------------------------------------
   describe('codeEditable', () => {
-    it('should be editable by default (not inquiry, no Copy From picked)', () => {
+    it('should be editable by default (not inquiry)', () => {
       component.name = 'Existing Profile';
       component.isInquiry = false;
       component.ngOnInit();
@@ -295,21 +301,6 @@ describe('ProfileDetailModalComponent', () => {
       component.isInquiry = true;
       component.ngOnInit();
       expect(component['codeEditable']()).toBeFalse();
-    });
-
-    it('should be locked while a real Copy From term is picked', () => {
-      component.name = 'Existing Profile';
-      component.ngOnInit();
-      component['form'].get('CopyFrom')?.setValue({ OID: 42, Name: 'Source Profile', Code: 'PROF-042' });
-      expect(component['codeEditable']()).toBeFalse();
-    });
-
-    it('should be editable again once Copy From is cleared back to a zero-OID term', () => {
-      component.name = 'Existing Profile';
-      component.ngOnInit();
-      component['form'].get('CopyFrom')?.setValue({ OID: 42, Name: 'Source Profile', Code: 'PROF-042' });
-      component['form'].get('CopyFrom')?.setValue({ OID: 0, Name: '', Code: '' });
-      expect(component['codeEditable']()).toBeTrue();
     });
   });
 });

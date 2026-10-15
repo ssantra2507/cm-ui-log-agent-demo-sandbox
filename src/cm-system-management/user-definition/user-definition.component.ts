@@ -373,10 +373,16 @@ export class UserDefinitionComponent
    * `pageTitle`/`isPasswordRequired` below: `userOID`/`isInquiryMode` are plain fields, not signals, so a
    * `computed()` reading only those two would never re-track and would stay stuck at whatever it first
    * evaluated to (typically `false`, before `loadUser()` resolves) for the rest of the record's lifetime.
+   *
+   * Also hidden entirely under SSO (fix for AB#1780326) — legacy's `DeactivateBtnHideForSSO`
+   * (`UserDefinition.vb:3651-3659`) hides, rather than merely disables, `btnAddActDeact` once an
+   * existing record's button text has flipped to "Deactivate" and `mbSSOEnabled` is true.
+   * {@link isSSOEnabled} is already `Context.User`-scoped, matching legacy's own
+   * `mContext = Context.User` guard on `mbSSOEnabled`, so Role Definition is unaffected.
    */
   protected readonly showDeactivate = computed(() => {
     this.isDeactivated();
-    return !this.isInquiryMode && this.userOID > 0;
+    return !this.isInquiryMode && this.userOID > 0 && !this.isSSOEnabled();
   });
 
   /** "Deactivate User" / "Deactivate Role" — the plain "Deactivate" label didn't say which record it acted on. */
@@ -1939,7 +1945,7 @@ export class UserDefinitionComponent
           if (result.RequiresNoSecuritiesConfirmation) {
             this.confirmAndRetry(
               'This user does not have any securities assigned.\nIf saved, this user will not be able to\naccess any functions. Save anyway?',
-              () => this.persist(saveAndClose, true, true)
+              () => this.persist(saveAndClose, true, confirmedBlankAccess)
             );
             return;
           }
