@@ -67,6 +67,19 @@
   flex-basis: 100%;
 }
 
+.st-cb-date {
+  position: relative;
+
+  // Reads as the box's own text, like the lookup pickers' "N selected"; clicks fall through to the date input
+  .st-cb-date-summary {
+    position: absolute;
+    inset: 0 40px 0 12px;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+  }
+}
+
 .st-cb-hint {
   font-style: italic;
 }
