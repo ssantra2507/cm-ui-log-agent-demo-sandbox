@@ -191,11 +191,13 @@
                 }
 
                 <!--
-                  AB#1773987: Locked Out + Deactivate are ONE flex item. Uses minimal spacer (0.375rem)
-                  to help align with input row when on one line, but small enough not to waste much space when wrapped.
+                  AB#1780326: Locked Out + Deactivate are ONE flex item, top-aligned (not bottom-aligned)
+                  so an error message growing a sibling field taller never shifts this row — see the .scss.
+                  The spacer is a real (invisible) label, same markup as the field labels, so its height
+                  always matches theirs exactly instead of a hand-tuned rem guess.
                 -->
                 <div class="user-definition__header-side">
-                  <div class="user-definition__header-side-spacer-mini"></div>
+                  <label class="pb-1 user-definition__header-side-spacer" aria-hidden="true">&nbsp;</label>
                   <div class="user-definition__header-side-row">
                     <!-- Locked Out checkbox - User context only, hidden under SSO auth (UserDefinition.vb:3069) -->
                     @if (context() === 'U' && !isSSOEnabled()) {
