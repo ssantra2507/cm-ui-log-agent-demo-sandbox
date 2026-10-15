@@ -472,23 +472,9 @@ export class CommentsTemplateDefinitionComponent
     }
   }
 
-  /** Label of the row action that stands in for a hard delete — the API only supports deactivation. */
-  activationLabel(row: TemplateRow): string {
-    return row.Deactivated ? 'Activate' : 'Deactivate';
-  }
-
   /** Grid name for a row — `Name` is the API's own value, `@` and all, shown exactly as stored. */
   displayName(row: TemplateRow): string {
     return row.Name;
-  }
-
-  /**
-   * AB#1753173: Check whether a row is locked (has a LockMessage from the server).
-   * Activate/Deactivate buttons should be disabled for locked rows, matching legacy
-   * MaintenanceBaseForm.vb:482 which disables btnAddActDeact when IsReadOnly.
-   */
-  isRowLocked(row: TemplateRow): boolean {
-    return !!row.Detail?.LockMessage?.trim();
   }
 
   // ── Side panel ──────────────────────────────────────────────────────────────
