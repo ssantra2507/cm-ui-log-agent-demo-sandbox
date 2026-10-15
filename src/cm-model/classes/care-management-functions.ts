@@ -25,7 +25,6 @@ export class CMFunction {
     | 'openFocusStudy'
     | 'openRdeDefinition'
     | 'openFormDefinitionLookup'
-    | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'openDataVisionNavigator'
     | 'openSmartReport'
@@ -991,6 +990,24 @@ export class CMFunctionsTree {
     },
   };
 
+  // Remote Data Entry Parameters — single-record System-level settings page (no inquiry code, no record lock).
+  public static RdeParameters: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDEP,
+    FeatureLevel: FeatureLevel.System,
+    // `/formdefinition` module + the literal `rde-parameters` segment (cm-form-definition-routing.module.ts).
+    // No trailing slash: the pill route is GetRouteParams(...).join('/'), which would otherwise double it.
+    DefaultRoute: '/formdefinition/rde-parameters',
+    // Cache specific nodes (hardcoded). FeatureLevel.System → Navigation checks lockCheck('RDEP', 1), which
+    // nothing ever takes (RDE_Parameters has no LockID) — matches legacy, which has no lock either.
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RDEP],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static CRStaffWorkAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.URS,
     FeatureLevel: FeatureLevel.System,
@@ -1978,12 +1995,11 @@ export class CareManagementFunctions {
       },
     },
     {
+      // Remote Data Entry Parameters page (replaces the retired RDE parameter modal). System level, so it
+      // opens on its DefaultRoute; the Favorites rail has an explicit `openDefaultRouteFunction` case.
       FunctionCode: MidasFunctions.RDEP,
-      DisplayName: 'RDE Parameters',
-      ClickAction: 'openRemoteDataEntryParameterLookup',
-      LookupOptions: {
-        ReadOnly: true,
-      },
+      DisplayName: 'Remote Data Entry Parameters',
+      ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
@@ -2598,9 +2614,9 @@ export class CareManagementFunctions {
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }
-      // Format Display Name. `RDED` is exempt: "Entry" is part of the name (Remote Data Entry Definition),
-      // not an entry/inquiry mode suffix.
-      if (cmFunction.FunctionCode !== MidasFunctions.RDED) {
+      // Format Display Name. `RDED` and `RDEP` are exempt: "Entry" is part of the name (Remote Data Entry
+      // Definition / Remote Data Entry Parameters), not an entry/inquiry mode suffix.
+      if (cmFunction.FunctionCode !== MidasFunctions.RDED && cmFunction.FunctionCode !== MidasFunctions.RDEP) {
         cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
       }
       // Update LookupTitle, if applicable

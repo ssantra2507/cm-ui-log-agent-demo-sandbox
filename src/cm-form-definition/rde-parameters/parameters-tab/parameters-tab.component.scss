@@ -1,0 +1,87 @@
+// Remote Data Entry Parameters — Parameters tab.
+//
+// Default (Emulated) encapsulation: only these rules plus the globally loaded ones (src/cm-app/styles.scss
+// + src/cm-core/styles/*: .form-section, .basic-info-helper, .text-invalid, .row/.col-md-*).
+@use 'src/cm-app/commonmixins' as *;
+
+:host {
+  display: block;
+}
+
+// The tab root must not be its own scroll container: the page scrolls as one unit (outer-scroll
+// pattern, form-tabs-alloy-migration.scss). The global `.form-section` (overflow-y: auto) plus
+// `.over-flow-x-hidden` would make it one, and on Field help the visible character counters overflow
+// it by a few pixels, so an inner scrollbar appeared. `clip`, not `hidden`, on x: with `hidden` the
+// browser silently turns overflow-y: visible into auto, which keeps the scrollbar.
+.rde-parameters-basic-info {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+// Section card, per common-layout-pattern.md §7 (headingsm title + subtle divider).
+.rde-parameters-section {
+  padding-top: 1rem;
+  padding-bottom: 0.5rem;
+}
+
+// No divider under the title: the prototype's "RDE sections" heading has none; the separators sit
+// between the sections only.
+.rde-parameters-section-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+  margin-bottom: 0.75rem;
+}
+
+// One block per RDE section; a subtle separator between sections (prototype border-t). The last
+// section adds no bottom padding, so the card ends right after the Employee Health description.
+.rde-parameters-section-row {
+  padding-bottom: 1rem;
+
+  & + & {
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+    padding-top: 1rem;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+// Line the checkbox glyph up with its label. sympl-check-box's label carries a default top padding
+// meant for a field label above it, and the glyph row is inline-flex with no align-items. Same fix as
+// duplicate-focus-study-modal.component.scss (this module) and emergency-room/general.component.scss.
+// The prototype's section labels are 14px semibold, which is bodymdbold.
+:host ::ng-deep sympl-check-box label {
+  padding-top: 0;
+  @include typography-content('bodymdbold', --alloy-alias-color-text-default);
+}
+
+:host ::ng-deep sympl-check-box .sympl-checkbox {
+  align-items: center;
+}
+
+// The first block (RDE sections) starts right under the tab bar: the tab root's pt-2 is the
+// only top gap.
+.rde-parameters-section--first {
+  padding-top: 0;
+}
+
+// The description sits directly under its checkbox, flush with the "RDE sections" title (no indent),
+// as in the prototype: title, checkbox, label and text box share one left edge.
+.rde-parameters-description {
+  padding-top: 0.5rem;
+}
+
+// Keep the checkbox flush with the title. Alloy hides sympl-check-box's native proxy input with
+// `.sympl-checkbox--hidden` (position: absolute, 1px box), but the app's global `input[type='checkbox']`
+// rule (controls.scss) is more specific and puts it back in flow at 1.125rem plus 0.5rem margin-right.
+// That is ~26px of invisible width before the glyph. Same fix as duplicate-focus-study-modal.component.scss
+// and rde-save-options-tab.component.scss in this module. Not `display: none`, which would drop the
+// input (and its checkbox role) from the accessibility tree.
+:host ::ng-deep sympl-check-box .sympl-checkbox--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}

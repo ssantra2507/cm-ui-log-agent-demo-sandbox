@@ -148,7 +148,7 @@ export class RdeService {
     TimeoutFocusStudyWebApp: 1200,
     RDERiskDescription: '',
     RDEPatrelDescription: '',
-    RDEEmployeeHealthDescription: '',
+    RDEEmployeeDescription: '',
     RDEGeneralInstructions: '',
   };
   /** mode for service (RDE or Focus (Unauthenticated)) */
@@ -249,7 +249,7 @@ export class RdeService {
         }
         this.siteParameters.RDERiskDescription = formOptions?.RDERiskDescription || '';
         this.siteParameters.RDEPatrelDescription = formOptions?.RDEPatrelDescription || '';
-        this.siteParameters.RDEEmployeeHealthDescription = formOptions?.RDEEmployeeHealthDescription || '';
+        this.siteParameters.RDEEmployeeDescription = formOptions?.RDEEmployeeDescription || '';
       }
     });
     // individual site parameters (RDE)

@@ -471,8 +471,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     // Sets local variables for setting up UX
     //  Delays by 1000ms to ensure all subscriptions complete first (this will change)
     setTimeout(() => {
-      // facility lookup type (dictionary or drop-down)
-      this.facilityIsDictionary = this.rdeService.siteParameters.FacilityIsDictionary;
+      // Facility is always the dictionary lookup (PO 2026-10-15: the Facility lookup style option is retired).
+      // The stored FacilityIsDictionary is deliberately ignored, so a Drop Down Select saved from the legacy
+      // RDE Parameters screen has no effect. The drop-down branch in the template is kept but unused.
+      this.facilityIsDictionary = true;
       // update form type if only one module available
       if (this.rdeService.singleFormType) {
         this.rdeForm.controls.formType.setValue(this.rdeService.singleFormType);
@@ -508,8 +510,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         ? this.rdeService?.siteParameters?.RDEPatrelDescription
         : // eslint-disable-next-line quotes
           "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
-      this.RDEEmployeeHealthDescription = this.rdeService?.siteParameters?.RDEEmployeeHealthDescription
-        ? this.rdeService?.siteParameters?.RDEEmployeeHealthDescription
+      this.RDEEmployeeHealthDescription = this.rdeService?.siteParameters?.RDEEmployeeDescription
+        ? this.rdeService?.siteParameters?.RDEEmployeeDescription
         : null;
 
       this.isRiskCardSelected =

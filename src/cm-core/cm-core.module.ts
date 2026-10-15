@@ -86,7 +86,6 @@ import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
 import { SanitizeUrlPipe } from './pipes/safeUrl.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
-import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { NumericOnlyDirective } from './directives/numeric-only.directive';
 import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
 import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
@@ -160,7 +159,6 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     SanitizeUrlPipe,
     FileViewerComponent,
     UserFieldsDefinitionComponent,
-    RdeParameterLookupComponent,
     NumericOnlyDirective,
     StaticdropdownComponent,
     AddToDictionaryModalComponent,
