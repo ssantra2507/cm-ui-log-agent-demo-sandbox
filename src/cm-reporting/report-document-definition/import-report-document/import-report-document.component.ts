@@ -121,7 +121,6 @@ export class ImportReportDocumentComponent implements OnDestroy {
    */
   private confirmOverride = false;
 
-  /** Empty by default — the user types the name; nothing is auto-suggested from the file. */
   readonly newName = signal('');
   readonly nameError = signal('');
   readonly checkingName = signal(false);
@@ -130,6 +129,9 @@ export class ImportReportDocumentComponent implements OnDestroy {
 
   /** The file's parsed type — carried through to the outcome so the caller can word its toast. */
   private isDocument = false;
+
+  /** Retained from the last successful Inspect call — `SuggestedName` seeds the name field. */
+  private lastInspectResult: ReportDocumentImportInspectResult | null = null;
 
   private readonly nameInput$ = new Subject<string>();
 
@@ -195,6 +197,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
     this.versionBlocked.set(false);
     this.nameError.set('');
     this.newName.set('');
+    this.lastInspectResult = null;
     this.confirmOverride = false;
     this.submitted.set(false);
     this.step.set('select');
@@ -218,6 +221,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
   }
 
   private applyInspect(result: ReportDocumentImportInspectResult): void {
+    this.lastInspectResult = result;
     this.isDocument = !!result?.IsDocument;
     switch (result?.Status) {
       case ReportDocumentImportStatus.InvalidFile:
@@ -243,15 +247,16 @@ export class ImportReportDocumentComponent implements OnDestroy {
     }
   }
 
-  /**
-   * Advance to the name pane. Deliberately does NOT seed the field from `SuggestedName`/`NameInFile` —
-   * the user types the name; nothing is auto-suggested from the file.
-   */
   private enterNameStep(): void {
-    this.newName.set('');
+    const suggested = normalizeReportDocumentName(this.lastInspectResult?.SuggestedName ?? '');
+    this.newName.set(suggested);
     this.nameError.set('');
     this.submitted.set(false);
     this.step.set('name');
+    if (suggested) {
+      this.checkingName.set(true);
+      this.nameInput$.next(suggested.trim());
+    }
   }
 
   private failFileSelection(message: string): void {
@@ -373,6 +378,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // CF-008 — only the affirmative value proceeds; a dismiss leaves `value` unset and nothing is sent.
       if (messageRef?.content?.value !== 'Yes') {
+        this.bsModalRef.hide(); // "No" = full cancel — close import dialog (legacy ReportImport:878 Exit Sub)
         return;
       }
       this.confirm();

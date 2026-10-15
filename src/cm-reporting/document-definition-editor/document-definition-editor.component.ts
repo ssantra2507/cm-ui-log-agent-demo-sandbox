@@ -174,6 +174,7 @@ import {
   hasAnyDocumentField,
   hasCollectionItems,
   isCollectionPick,
+  mergeableItems,
   newDocumentSkeleton,
   promptMergeName,
   promptMergePrefix,
@@ -217,6 +218,9 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
   collectionWarned: boolean;
   /** Which right-rail panel was open - per-pill state */
   activePanel?: DocumentRailPanel | null;
+  /** Formula library cache, restored on pill switch so it doesn't refetch (as `report-definition-editor` does). */
+  cachedFormulas?: ReporTrackFormula[];
+  cachedFormulaKey?: string;
 }
 
 /** Legacy protection prompts (`ReporTrack.vb:7458-7485`, `:7435-7457`). */
@@ -571,6 +575,8 @@ export class DocumentDefinitionEditorComponent
       lastBody: this.lastBody,
       collectionWarned: this.collectionWarned,
       activePanel: this.activePanel(),
+      cachedFormulas: this.libraryFormulas(),
+      cachedFormulaKey: this.formulaLibraryCacheKey,
     };
   }
 
@@ -760,11 +766,20 @@ export class DocumentDefinitionEditorComponent
     this.nameValue.set(stored.formValues?.Name ?? '');
     this.refreshDerivedState();
 
-    // Clear data source and formula cache for per-pill isolation
+    // Clear data source tree cache for per-pill isolation
     this.sourceTrees.set(new Map());
     this.loadSourceTrees();
-    this.formulaLibraryCacheKey = '';
-    this.libraryFormulas.set([]);
+
+    // Restore formula library cache from pill state - prevents redundant API calls on pill switch.
+    // The cache key check in loadFormulaLibrary will handle invalidation if sources change later.
+    if (stored.cachedFormulas && stored.cachedFormulaKey) {
+      this.libraryFormulas.set(stored.cachedFormulas);
+      this.formulaLibraryCacheKey = stored.cachedFormulaKey;
+    } else {
+      // No cached data for this pill - clear so next open triggers fresh load
+      this.formulaLibraryCacheKey = '';
+      this.libraryFormulas.set([]);
+    }
 
     if (stored.confirmed) {
       if (stored.lastBody) {
@@ -1076,20 +1091,37 @@ export class DocumentDefinitionEditorComponent
   }
 
   /** Display fields (legacy Key Field Setup, `DocumentKeyFields.vb`) — Word Document only. */
-  openDisplayFields(): void {
-    // Legacy shows DefaultFields in the left panel (DocumentKeyFields.vb:111-134), not current report items
-    const candidates = this.defaultFields.map((wf) => ({
-      mergeName: mergeNameOfFieldCode(wf.FieldCode ?? ''),
-      displayName: wf.DisplayName ?? '',
-    }));
+  async openDisplayFields(): Promise<void> {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    // Legacy re-scans the live body before showing the dialog (`GetDefaultFields`, `ReporTrack.vb:4001`) and
+    // drops any previously-picked field no longer in it (`CheckMergeFields`, `ReporTrack.vb:3017-3036`) — a
+    // field removed from the document must disappear from both the available and the selected lists.
+    // `defaultFields` carries field metadata loaded with the document but doesn't grow as fields are added in
+    // this session (`addDataField` only updates `theData.ReportItems`), so a field just dropped onto the body
+    // wouldn't appear here yet — union it with `mergeableItems(theData)` so a newly-added field shows up
+    // immediately, same as legacy's live re-scan would pick it up.
+    const byMergeName = new Map<string, string>();
+    this.defaultFields.forEach((wf) => byMergeName.set(mergeNameOfFieldCode(wf.FieldCode ?? ''), wf.DisplayName ?? ''));
+    mergeableItems(this.theData).forEach((c) => {
+      if (!byMergeName.has(c.mergeName)) {
+        byMergeName.set(c.mergeName, c.item.DisplayName ?? '');
+      }
+    });
+    byMergeName.delete('');
+    const present = await this.liveMergeFieldNames([...byMergeName.keys()]);
+    this.spinner.hide();
+    const candidates = [...byMergeName.entries()]
+      .filter(([mergeName]) => present.has(mergeName))
+      .map(([mergeName, displayName]) => ({ mergeName, displayName }));
     if (!candidates.length) {
       this.showEditorMessage('No fields are defined to the report.', [this.okButton()]);
       return;
     }
+    const keyFields = this.keyFields.filter((wf) => present.has(mergeNameOfFieldCode(wf.FieldCode ?? '')));
     const ref = this.modalService.show(
       DisplayFieldsModalComponent,
       Utilities.getModalOptions<DisplayFieldsModalComponent>(
-        { documentName: this.theData?.Name ?? '', candidates, keyFields: this.keyFields, readOnly: this.readOnly() },
+        { documentName: this.theData?.Name ?? '', candidates, keyFields, readOnly: this.readOnly() },
         'modal-lg dde-display-fields-dialog'
       )
     );
@@ -1673,6 +1705,31 @@ export class DocumentDefinitionEditorComponent
   private async findMergeFields(prefix: string): Promise<MergeFieldHit[]> {
     const reply = await this.bridge.request('rtd:findMergeFields', { prefix });
     return reply.hits ?? [];
+  }
+
+  /**
+   * Which of these merge names are still present in the live document body — the Angular equivalent of
+   * legacy's live `doc.MailMerge.Fields` re-scan (`ReporTrack.vb:3017-3036`, `CheckMergeFields`). The bridge has
+   * no bulk "list all fields" call, so each distinct name is checked via the existing `findMergeFields` prefix
+   * search (same mechanism already used for prompt-usage lookups). On a bridge error/timeout, fails open and
+   * keeps the field rather than silently dropping a user's selection.
+   */
+  private async liveMergeFieldNames(mergeNames: string[]): Promise<Set<string>> {
+    const unique = [...new Set(mergeNames.filter(Boolean))];
+    const present = new Set<string>();
+    await Promise.all(
+      unique.map(async (name) => {
+        try {
+          const hits = await this.findMergeFields(name);
+          if (hits.length) {
+            present.add(name);
+          }
+        } catch {
+          present.add(name);
+        }
+      })
+    );
+    return present;
   }
 
   /** Special field — allowed in letter and listing headers/footers (U-6, X-30). */
