@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, ElementRef } from '@angular/core';
+import { ChangeDetectorRef, ElementRef, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
@@ -112,6 +112,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       'buildAutoView',
       'getReportDefinition',
     ]);
+    (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getAvailableFormulas.and.returnValue(of([]));
     reportingService.getColumnCollections.and.returnValue(of([]));
     reportingService.getDataSourceTree.and.returnValue(of(null));
@@ -1264,6 +1265,15 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         secondary: 'Report Definition Saved Successfully',
       });
       expect(reload).toHaveBeenCalledWith('MY_REPORT', true);
+      // Flags the report-document-definition list pill to refetch so this save is reflected there.
+      expect(reportingService.reportDocumentListDirty()).toBeTrue();
+    });
+
+    it('does not flag the list for a plain in-place save of an already-existing report', () => {
+      component.saveForm(false); // First save: brand new, OID 0 -> 77. Flags the list (asserted above).
+      reportingService.reportDocumentListDirty.set(false); // The list already consumed that one.
+      component.saveForm(false); // Second save: same name, already-saved OID -> no rename, no new row.
+      expect(reportingService.reportDocumentListDirty()).toBeFalse();
     });
 
     it('Save & close does not reload', () => {

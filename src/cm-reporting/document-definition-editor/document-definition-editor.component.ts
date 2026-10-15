@@ -614,7 +614,7 @@ export class DocumentDefinitionEditorComponent
   }
 
   /** D1 + D2 + D6 — no lock on open (U-5); `LastUpdate` becomes the concurrency token. */
-  private loadDocument(name: string, logAccess = true): void {
+  private loadDocument(name: string, logAccess = true, onLoaded?: () => void): void {
     this.loading.set(true);
     this.loadFailed.set(false);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -656,6 +656,7 @@ export class DocumentDefinitionEditorComponent
                 this.theForm.markAsPristine();
                 this.theForm.markAsUntouched();
                 this.saveDataToSessionStorage();
+                onLoaded?.();
               },
               error: (error: unknown) => {
                 this.finishLoading();
@@ -1079,16 +1080,20 @@ export class DocumentDefinitionEditorComponent
           // Rename is an immediate server write — the landing's cached rows are stale.
           this.reportingService.markReportDocumentListStale();
           this.updateIdentity(newName);
+          this.reportingService.reportDocumentListDirty.set(true);
           const pendingDetails =
             applied.FriendlyName !== (this.theForm.controls.FriendlyName.value ?? '') ||
             applied.Tracer !== (this.theForm.controls.Tracer.value ?? '') ||
             applied.Comments !== (this.theForm.controls.Comments.value ?? '');
-          this.loadDocument(newName, false);
-          if (pendingDetails) {
-            toObservable(this.loading)
-              .pipe(filter((l) => !l), take(1))
-              .subscribe(() => !this.loadFailed() && this.applyDetails(applied));
-          }
+          // The rename endpoint only renames — it reloads the (pre-rename) FriendlyName/Tracer/Comments from
+          // the server, so a details change applied in the SAME dialog action must be re-applied once that
+          // reload lands. Threaded through `loadDocument`'s own completion rather than observed via
+          // `toObservable(this.loading)`, which has no injection context here (inside an HTTP subscribe).
+          this.loadDocument(newName, false, () => {
+            if (pendingDetails && !this.loadFailed()) {
+              this.applyDetails(applied);
+            }
+          });
         },
         error: (error: unknown) => {
           this.spinner.hide();
@@ -2465,9 +2470,21 @@ export class DocumentDefinitionEditorComponent
     action: AccessLogAction
   ): void {
     this.afterAccessLoggedSave(action);
-    // The landing's cached rows no longer match the server (AB#1779232).
-    this.reportingService.markReportDocumentListStale();
+    // Captured before `theData` below is overwritten with the post-save identity: a first save (no real OID
+    // yet) adds a row the list has never seen. A rename is flagged separately, at the point it actually
+    // commits (`renameDocument`) — renames never reach `completeSave` for documents (a dedicated endpoint),
+    // so this only needs to catch "brand new" vs. a plain in-place edit (data sources/fields/formulas —
+    // nothing the list displays).
+    const wasNew = !((this.theData?.OID ?? 0) > 0);
     const name = request.Document?.Report?.Name ?? '';
+    // The landing's cached rows no longer match the server for a brand-new/duplicated document (a row the
+    // list has never seen) or a Tracer edit (a list-visible column, AB#1779232). A plain in-place save of
+    // data sources, fields, or formulas changes nothing the list displays, so it must NOT force a refetch
+    // on the next pill switch.
+    const tracerChanged = (this.theData?.Tracer ?? '') !== (request.Document?.Report?.Tracer ?? '');
+    if (wasNew || isSaveAs || tracerChanged) {
+      this.reportingService.markReportDocumentListStale();
+    }
     if (result.Document?.Report) {
       this.applyDocument(result.Document, result.ConcurrencyToken);
     } else {
@@ -2482,6 +2499,9 @@ export class DocumentDefinitionEditorComponent
     this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     this.updateIdentity(name);
     this.stopSaving();
+    if (wasNew || isSaveAs || tracerChanged) {
+      this.reportingService.reportDocumentListDirty.set(true);
+    }
     // CF-004 — 4th arg null for the toast; the entry was posted before the request (CF-034).
     this.afterSuccessfulSave(true, !saveAndClose, false, null, {
       header: 'Save Success!',

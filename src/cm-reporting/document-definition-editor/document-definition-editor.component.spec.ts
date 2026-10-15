@@ -145,6 +145,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       'renameDocumentDefinition',
       'getDocumentDefinitionPrint',
     ]);
+    (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
@@ -1132,6 +1133,17 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
         header: 'Save Success!',
         secondary: 'Document Definition Saved Successfully',
       });
+      // Flags the report-document-definition list pill to refetch so the newly-saved document shows up there.
+      expect(reportingService.reportDocumentListDirty()).toBeTrue();
+    });
+
+    it('does not flag the list for a plain in-place save of an already-existing document', async () => {
+      confirmDoc();
+      bridge.ready.set(true);
+      await component.saveForm(false); // First save: brand new, OID 0 -> 77. Flags the list (asserted above).
+      reportingService.reportDocumentListDirty.set(false); // The list already consumed that one.
+      await component.saveForm(false); // Second save: same name, already-saved OID -> no rename, no new row.
+      expect(reportingService.reportDocumentListDirty()).toBeFalse();
     });
 
     it('Save & close does not keep the editor open', async () => {
@@ -1315,6 +1327,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       'renameDocumentDefinition',
       'getDocumentDefinitionPrint',
     ]);
+    (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
@@ -2198,6 +2211,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       'renameDocumentDefinition',
       'getDocumentDefinitionPrint',
     ]);
+    (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
@@ -2410,6 +2424,28 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
       expect(reportingService.renameDocumentDefinition).toHaveBeenCalledWith(5, 'DOC', 'NEW');
       expect(replaceState).toHaveBeenCalledWith('/reporting/document-definition-editor/RPTRK/NEW');
       expect(editorService.load).toHaveBeenCalledWith('NEW');
+      // Flags the report-document-definition list pill to refetch rather than showing the stale old name.
+      expect(reportingService.reportDocumentListDirty()).toBeTrue();
+    });
+
+    it('re-applies Tracer (and FriendlyName/Comments) after a combined name+tracer change, overriding the stale reload', () => {
+      saveDocument();
+      spyOrReset(component, 'updateMyFooter').and.stub();
+      reportingService.renameDocumentDefinition.and.returnValue(of({ Renamed: true, Message: '' }));
+      // The rename endpoint only renames — the reload below reflects the OLD, pre-rename Tracer/FriendlyName,
+      // simulating the server state the editor must override with the just-applied values.
+      editorService.load.and.returnValue(
+        of({
+          Document: { Report: { Name: 'NEW', ReportStyle: DocumentStyle.WordDocument, FriendlyName: 'OldFriendly', Tracer: 'OldTracer', Comments: '' }, Functions: [] },
+          ConcurrencyToken: 'tok2',
+        } as never)
+      );
+      const applied = emitting('applied');
+      component.openDocumentDetails();
+      applied.next({ Name: 'NEW', FriendlyName: 'NewFriendly', Tracer: 'NewTracer', Comments: '' });
+      const { FriendlyName, Tracer } = component['theForm'].controls;
+      expect(Tracer.value).toBe('NewTracer');
+      expect(FriendlyName.value).toBe('NewFriendly');
     });
 
     it('shows the server message when the rename is refused', () => {
@@ -3207,6 +3243,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
       'getFormulaForEdit',
       'deleteFormula',
     ]);
+    (reportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     reportingService.getDataSourceTree.and.returnValue(of(null));
     reportingService.getAvailableFormulas.and.returnValue(of([]));
     reportingService.getFormula.and.returnValue(of(null));
