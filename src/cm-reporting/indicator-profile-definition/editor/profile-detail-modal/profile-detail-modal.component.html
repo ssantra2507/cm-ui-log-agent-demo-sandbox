@@ -1,13 +1,13 @@
-<div class="container-fluid form-section h-100 ipd-detail" [formGroup]="form">
+<div class="container-fluid form-section ipd-detail" [formGroup]="form">
   <div class="row">
     <div class="col modal-header flex-grow-1" appDraggable>
-      <sympl-icon name="si-pencil" size="sm" class="me-2"></sympl-icon>
-      <span>Profile detail</span>
+      <span>Indicator profile detail</span>
     </div>
     <div class="col-2 modal-header text-end">
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
+  <sympl-separator type="horizontal"></sympl-separator>
 
   <div class="px-3 pt-2 pb-3">
     <div class="pb-3 form-icon-wrapper">
@@ -53,7 +53,8 @@
     }
   </div>
 
-  <div class="d-flex justify-content-end gap-2 px-3 pb-3">
+  <sympl-separator type="horizontal"></sympl-separator>
+  <div class="d-flex justify-content-end gap-2 px-3 pt-3 pb-3">
     <sympl-tertiary-button type="button" text="Cancel" (click)="close()"></sympl-tertiary-button>
     <sympl-primary-button
       type="button"

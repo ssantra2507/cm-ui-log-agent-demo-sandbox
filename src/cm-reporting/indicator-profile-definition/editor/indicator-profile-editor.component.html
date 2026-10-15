@@ -38,9 +38,21 @@
                 <span class="text-invalid d-block ipd-inline-header__error">Required</span>
                 }
               </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
+              </div>
               <div class="ipd-inline-header__field">
                 <label for="ipdInlineCode">Code</label>
                 <cm-text id="ipdInlineCode" formControlName="Code" [readonly]="!codeEditable()"></cm-text>
+              </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
               </div>
               <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineTitle">Profile title</label>
@@ -51,6 +63,12 @@
                   placeholder="Title shown on reports"
                 ></cm-text>
                 <span class="ipd-inline-header__counter">{{ profileTitleLength() }}/60</span>
+              </div>
+              <div class="d-flex flex-column ipd-inline-header__divider-wrap">
+                <!-- Same label-height spacer trick as Confirm/Cancel, so the line sits level with the inputs
+                     rather than spanning the labels above them too. -->
+                <label class="ipd-inline-header__actions-spacer" aria-hidden="true">&nbsp;</label>
+                <span class="ipd-inline-header__divider" aria-hidden="true"></span>
               </div>
               <div class="ipd-inline-header__field form-icon-wrapper">
                 <label for="ipdInlineCopyFrom">Copy from</label>
@@ -64,6 +82,7 @@
                   (changed)="onCopyFromDraftChange($event)"
                 ></cm-dictionary>
               </div>
+              <!-- No divider after Copy from — Confirm/Cancel sit right next to it. -->
               <div class="d-flex flex-column ipd-inline-header__actions">
                 <!-- An invisible, real `<label>` of the same height as the fields' own labels (not a fixed
                      padding-top guess) — so Confirm/Cancel line up with the input boxes regardless of the
@@ -75,6 +94,9 @@
                 </div>
               </div>
             </div>
+            <!-- Its own line below the fields/Confirm/Cancel row. Unconfirmed = always Create/Duplicate, never
+                 Open — Delete is not rendered at all here, matching showDeleteButton()'s own enteredViaOpen
+                 gate below. -->
             <div class="d-flex align-items-center ipd-inline-header__toolbar">
               <sympl-tertiary-button
                 icon="si-pencil"
@@ -82,9 +104,12 @@
                 class="mirror-sympl-tools-menu"
                 (click)="openProfileDetail()"
               ></sympl-tertiary-button>
-              <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu" (click)="openHelp()"></sympl-tertiary-button>
-              <!-- Unconfirmed = always Create/Duplicate, never Open — Delete is not rendered at all here,
-                   matching showDeleteButton()'s own enteredViaOpen gate below. -->
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="openHelp()"
+              ></sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-settings"
                 text="Settings"
@@ -170,9 +195,14 @@
           ></sympl-message-bar>
           }
 
+          @if (headerConfirmed()) {
+          <!--
+            Indicators/Crosstab are not rendered at all pre-Confirm — not even as a disabled placeholder —
+            for Create, Duplicate, AND Open alike (Open always starts confirmed, so this branch is academic
+            there). The section only exists once there is a confirmed record to add rows to.
+          -->
           <div class="container-fluid no-padding alloybody form-background ipd-editor-card">
             <div class="col-12 form-area px-4 py-3">
-              @if (headerConfirmed()) {
               @if (indicators.length > 0) {
               <cm-indicators-grid
                 [rows]="indicators"
@@ -188,10 +218,9 @@
               ></cm-indicators-grid>
               } @else {
               <!--
-                No rows yet: the same placeholder look as the unconfirmed state below, not the grid's own
-                column-header chrome (legacy's `grdIndicators` shows no headers on an empty, pre-add grid
-                either) — but active, since the record is confirmed. The grid itself only mounts once there is
-                at least one row to show.
+                No rows yet: a placeholder, not the grid's own column-header chrome (legacy's `grdIndicators`
+                shows no headers on an empty, pre-add grid either) — fully active, since the record is
+                confirmed. The grid itself only mounts once there is at least one row to show.
               -->
               <div class="ipd-grid-placeholder ipd-grid-placeholder--active">
                 <div class="d-flex align-items-center pb-1">
@@ -240,35 +269,9 @@
                   (click)="openCrosstabVariablesList()"
                 ></sympl-secondary-button>
               </div>
-              } @else {
-              <!--
-                Before Confirm, the prototype shows a placeholder, not the grid chrome (no column headers, no
-                "Add row") — the real `cm-indicators-grid`/`cm-crosstab-grid` only appear once there is a record
-                to add rows to.
-              -->
-              <div class="ipd-grid-placeholder">
-                <div class="d-flex align-items-center pb-1">
-                  <span class="ipd-grid-placeholder__title required">Indicators</span>
-                  <div class="ms-auto d-flex gap-2">
-                    <sympl-tertiary-button size="sm" icon="si-tag" text="Add label" [disabled]="true"></sympl-tertiary-button>
-                    <sympl-secondary-button size="sm" icon="si-plus" text="Add indicator" [disabled]="true"></sympl-secondary-button>
-                  </div>
-                </div>
-                <div class="ipd-grid-placeholder__empty">
-                  No indicators yet. Use <strong>Add indicator</strong> to select indicators for this profile, or
-                  <strong>Add label</strong> to insert a section heading.
-                </div>
-                <sympl-secondary-button
-                  size="sm"
-                  icon="si-grid"
-                  text="Crosstab variables"
-                  [disabled]="true"
-                  class="mt-3"
-                ></sympl-secondary-button>
-              </div>
-              }
             </div>
           </div>
+          }
         </div>
       </div>
     </div>
