@@ -286,30 +286,50 @@ describe('ResponseTypeSubtabConfigComponent', () => {
         component['responseType'] = 'TEXT';
       });
 
-      it('drops the Text tab for a module field', () => {
+      it('keeps the Text tab but makes it read-only for a module field', () => {
         component.defGridRowData = textRow('36.02', '36;2');
 
         component['updateResponseTab']();
 
-        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Instructions', 'Prompt', 'Layout']);
-        expect(component.tabSetConfig[0].active).toBeTrue();
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeTrue();
       });
 
-      it('drops the Text tab for an RDEEHE 3-part sub-field', () => {
+      it('makes the Text tab read-only for an RDEEHE 3-part sub-field', () => {
         component['functionCode'] = 'RDEEHE';
         component.defGridRowData = textRow('46.016.2', '46;16');
 
         component['updateResponseTab']();
 
-        expect(component.tabSetConfig.map((t) => t.tabTitle)).not.toContain('Text');
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toContain('Text');
+        expect(component.isTextTabReadonly).toBeTrue();
       });
 
-      it('keeps the Text tab for a user field', () => {
+      it('makes the Text tab read-only for a user field added from Add Database fields', () => {
         component.defGridRowData = textRow('19001.5');
 
         component['updateResponseTab']();
 
         expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeTrue();
+      });
+
+      it('keeps the Text tab editable for a formatting row', () => {
+        component.defGridRowData = textRow('');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeFalse();
+      });
+
+      it('keeps the Text tab editable outside RDE', () => {
+        component['isRDE'] = false;
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.isTextTabReadonly).toBeFalse();
       });
 
       describe('Facility select row', () => {
