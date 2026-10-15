@@ -3,6 +3,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   Dictionary,
   DictDisplayFields,
+  DictTerm,
   DictFilter,
   DictLookupParameters,
   DictLookupResults,
@@ -40,8 +41,9 @@ export const INDICATOR_LIST_DEFAULT_PAGE_SIZE = 25;
  * `frmExpandedDLU.vb BuildInputString`): `?` (or `/`, or a blank box) lists everything; a `[` anywhere
  * (`[x` contains, `A[B` starts with A and contains B) and a leading `]` (is-like) are the user's own syntax and
  * pass through; any other text is sent as a `[`-prefixed *contains* term, because one box searches name **or**
- * code (backend note: `[searchText` is contains on Name+Code). `SearchColumn: 'Both'` then lets
- * `CoreController.dictionarylookup` float exact Code/Name matches to the top.
+ * code (backend note: `[searchText` is contains on Name+Code). `SearchColumn: 'Both'` is deliberately NOT sent:
+ * `CoreController.dictionarylookup` then re-sorts only the first page's rows and overwrites `NumResults` with that
+ * page's row count, so the pager showed "1 - 10 of 10" and could never reach page 2.
  */
 export const buildIndicatorSearch = (term: string | null | undefined): string => {
   const value = `${term ?? ''}`.trim();
@@ -104,7 +106,6 @@ export const indicatorListParameters = (
   FilterParameter: buildIndicatorFilterParameter(filters),
   DisplayFields: DictDisplayFields.IndicatorDefnList,
   Input: buildIndicatorSearch(term),
-  SearchColumn: 'Both',
   PageSize: pageSize,
   ...(maxToReturn ? { MaxToReturn: maxToReturn } : {}),
 });
@@ -195,14 +196,14 @@ const statusSeverity = (value: unknown): ListingTagSeverity =>
  * Name gets the room; the ~6% left over is the Actions column, which is just the "…" menu.
  */
 export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
-  { field: 'Name', header: 'Name', type: 'link', width: '38%', dataType: 'string' },
+  { field: 'Name', header: 'Name', type: 'link', dataType: 'string' }, // no width: absorbs what the other columns and the fixed Actions column leave,
   { field: 'Code', header: 'Code', type: 'text', width: '9%', dataType: 'string' },
-  { field: 'Type', header: 'Type', type: 'text', width: '11%', dataType: 'string' },
+  { field: 'Type', header: 'Type', type: 'text', width: '9%', dataType: 'string' },
   {
     field: 'Monitoring',
     header: 'Monitoring',
     type: 'text',
-    width: '13%',
+    width: '9%',
     sortable: false,
     // A Rate has no monitor level in legacy (`cboMonitor` is Count-only, `:1344`), so the server sends blank.
     value: (row: unknown) => `${(row as IndicatorListRow)?.Monitoring ?? ''}`.trim() || '—',
@@ -211,7 +212,7 @@ export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
     field: 'Status',
     header: 'Status',
     type: 'status-tag',
-    width: '10%',
+    width: '9%',
     sortable: false,
     tagSeverity: (value: unknown) => statusSeverity(value),
   },
@@ -224,16 +225,23 @@ export const INDICATOR_LIST_COLUMNS: ListingColumn[] = [
 
 const COPY_KEY_PREFIX = 'IndicatorDefinitionCopy|';
 
+/** A pending copy: the `SmarTrackDefnCopy` result plus the indicator it came from (legacy's locked "Copy from" box). */
+export interface IndicatorCopyHandoff {
+  source: SmarTrackRules;
+  from: DictTerm | null;
+}
+
 /**
  * Hands a `SmarTrackDefnCopy` result to the editor pill opened for `new-<Type>-<nonce>`. Session storage, not a
  * query param: the query string is stripped on pill restore (15.10a), and the editor reads it once on init.
  */
-export const stashIndicatorCopySource = (nonce: number, source: SmarTrackRules): void => {
-  sessionStorage.setItem(`${COPY_KEY_PREFIX}${nonce}`, JSON.stringify(source ?? {}));
+export const stashIndicatorCopySource = (nonce: number, source: SmarTrackRules, from: DictTerm | null = null): void => {
+  const handoff: IndicatorCopyHandoff = { source: source ?? {}, from };
+  sessionStorage.setItem(`${COPY_KEY_PREFIX}${nonce}`, JSON.stringify(handoff));
 };
 
-/** Reads and removes the pending copy source for an editor nonce; null when there is none. */
-export const takeIndicatorCopySource = (nonce: number): SmarTrackRules | null => {
+/** Reads and removes the pending copy for an editor nonce; null when there is none. */
+export const takeIndicatorCopySource = (nonce: number): IndicatorCopyHandoff | null => {
   if (!nonce) {
     return null;
   }
@@ -244,7 +252,7 @@ export const takeIndicatorCopySource = (nonce: number): SmarTrackRules | null =>
   }
   sessionStorage.removeItem(key);
   try {
-    return JSON.parse(raw) as SmarTrackRules;
+    return JSON.parse(raw) as IndicatorCopyHandoff;
   } catch {
     return null;
   }

@@ -510,6 +510,7 @@
               [readonly]="isInquiryMode || copied() || isSaved"
               fieldLabelText="Copy from existing rule"
               lookuptitle="Copy from existing rule"
+              [hideLookupActions]="true"
               [attr.data-testid]="testIds.copyFrom"
               (changed)="onCopyFromChange($event)"
             ></cm-dictionary>

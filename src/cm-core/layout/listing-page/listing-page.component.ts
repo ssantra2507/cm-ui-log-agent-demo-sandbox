@@ -89,6 +89,8 @@ export class ListingPageComponent {
    */
   public pageTitle = input.required<string>();
   public subtitle = input<string>();
+  /** Optional count line under the toolbar (e.g. "12 results"); nothing renders when empty. */
+  public resultCount = input<string>();
 
   public columns = input.required<ListingColumn[]>();
   public rows = input.required<readonly unknown[]>();
@@ -97,7 +99,7 @@ export class ListingPageComponent {
   public search = input<ListingSearch | null>(null);
   public actions = input<ListingAction[]>([]);
   public rowMenu = input<ListingRowMenuItem[]>([]);
-  public rowActionMode = input<'menu' | 'button' | 'none'>('menu');
+  public rowActionMode = input<'menu' | 'button' | 'icons' | 'none'>('menu');
 
   public paging = input<ListingPaging | null>(null);
   public loading = input<boolean>(false);

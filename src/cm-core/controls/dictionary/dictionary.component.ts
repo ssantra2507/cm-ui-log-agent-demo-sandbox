@@ -60,6 +60,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() placeholder: string = '';
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+  /** when true, the search modal omits its `SmarTrackRules` Actions (Details) column — opt-in, off by default */
+  @Input() hideLookupActions: boolean = false;
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -378,6 +380,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         // merges these (`CommonDictionaryComponent.mergeExtraLocalTerms`); forwarding them here gives the
         // search-modal path the same live-added terms.
         extraLocalTerms: this.extraLocalTerms,
+        hideActions: this.hideLookupActions,
       },
       'dictionary-lookup-modal',
       false

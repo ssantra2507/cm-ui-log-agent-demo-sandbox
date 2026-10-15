@@ -382,6 +382,27 @@ describe('DictionaryComponent', () => {
       expect(modalService.show).toHaveBeenCalled();
     });
 
+    it('should pass hideActions: false to the lookup modal by default', () => {
+      spyOn(modalService, 'show').and.returnValue(makeModalRef([]));
+
+      component['typeahead'] = { nativeElement: { value: '' } } as any;
+      component.openDictionarySearch();
+
+      const options = (modalService.show as jasmine.Spy).calls.mostRecent().args[1];
+      expect(options.initialState.hideActions).toBeFalse();
+    });
+
+    it('should forward hideLookupActions to the lookup modal as hideActions', () => {
+      component.hideLookupActions = true;
+      spyOn(modalService, 'show').and.returnValue(makeModalRef([]));
+
+      component['typeahead'] = { nativeElement: { value: '' } } as any;
+      component.openDictionarySearch();
+
+      const options = (modalService.show as jasmine.Spy).calls.mostRecent().args[1];
+      expect(options.initialState.hideActions).toBeTrue();
+    });
+
     // ── Regression tests for AB#1666936 (GUI_TIMEOUTs) ──────────────────────
 
     it('should subscribe to bsModalRef.onHide rather than the global modalService.onHide', () => {
