@@ -32,7 +32,7 @@ export class CodeExpiredComponent extends CleanUpComponent {
   public formSaved: boolean = null;
   /** set whenever the dialog closes, saved or not */
   public formClosed: boolean = null;
-  @ViewChild('cancelDialog') cancelDialog: ElementRef;
+  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
   private resendTracking = inject(MfaResendTrackingService);
 
   /** whether the user may still request a resend (false once 5 attempts are used) */
@@ -58,7 +58,7 @@ export class CodeExpiredComponent extends CleanUpComponent {
   }
 
   public close(): void {
-    (this.cancelDialog.nativeElement as any).open();
+    this.cancelDialog.nativeElement.open();
   }
 
   public onCancelConfirmed(): void {
@@ -67,6 +67,6 @@ export class CodeExpiredComponent extends CleanUpComponent {
   }
 
   public onCancelDeclined(): void {
-    (this.cancelDialog.nativeElement as any).close();
+    this.cancelDialog.nativeElement.close();
   }
 }

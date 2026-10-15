@@ -27,11 +27,11 @@ export class CancelSignInConfirmComponent {
   /** emitted when the user clicks "No, don't cancel" */
   @Output() declined = new EventEmitter<void>();
 
-  @ViewChild('dialog') private dialogEl: ElementRef;
+  @ViewChild('dialog') private dialogEl: ElementRef<HTMLElement & { open(): void; close(): void }>;
 
   /** Opens the confirmation dialog */
   public open(): void {
-    (this.dialogEl.nativeElement as any).open();
+    this.dialogEl.nativeElement.open();
   }
 
   public onAccept(): void {
@@ -39,7 +39,7 @@ export class CancelSignInConfirmComponent {
   }
 
   public onReject(): void {
-    (this.dialogEl.nativeElement as any).close();
+    this.dialogEl.nativeElement.close();
     this.declined.emit();
   }
 }

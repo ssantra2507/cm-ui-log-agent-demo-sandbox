@@ -49,7 +49,7 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
   public isSending = false;
   /** true only after OTP succeeds, while this dialog closes and the next opens */
   public isTransitioning = false;
-  @ViewChild('cancelDialog') cancelDialog: ElementRef;
+  @ViewChild('cancelDialog') cancelDialog: ElementRef<HTMLElement & { open(): void; close(): void }>;
 
   private elaService = inject(ELAService);
   private toastr = inject(ToastrService);
@@ -112,7 +112,7 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
   }
 
   public close(): void {
-    (this.cancelDialog.nativeElement as any).open();
+    this.cancelDialog.nativeElement.open();
   }
 
   public onCancelConfirmed(): void {
@@ -120,6 +120,6 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
   }
 
   public onCancelDeclined(): void {
-    (this.cancelDialog.nativeElement as any).close();
+    this.cancelDialog.nativeElement.close();
   }
 }
