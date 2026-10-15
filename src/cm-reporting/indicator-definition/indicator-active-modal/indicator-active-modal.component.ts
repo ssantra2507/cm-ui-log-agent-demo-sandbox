@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 
+import { IndicatorActiveModalTestIds } from './indicator-active-modal.testids';
+
 /** Copy per action, from the UX prototype's Activate / Deactivate rule dialogs. */
 const COPY = {
   activate: {
@@ -32,6 +34,9 @@ const COPY = {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class IndicatorActiveModalComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = IndicatorActiveModalTestIds;
+
   /** Set via `initialState`: true when the indicator is about to be activated. */
   activate = true;
 

@@ -65,8 +65,10 @@ import {
   isManualIndicatorRow,
   IndicatorListFilters,
   stashIndicatorCopySource,
+  stashIndicatorPreLoad,
   toIndicatorRows,
 } from './indicator-definition-listing';
+import { IndicatorDefinitionLandingTestIds } from './indicator-definition-landing.testids';
 
 const HELP_KEY = 'SmarTrackReporting_IndicatorRuleDefn';
 /** Not legacy: shown only if the server asks to confirm a delete without saying what to confirm. */
@@ -109,6 +111,8 @@ export class IndicatorDefinitionLandingComponent
   extends OpenComponent<IndicatorDefinitionLandingStorageEntity>
   implements OnInit
 {
+  /** Test IDs for e2e testing */
+  public readonly testIds = IndicatorDefinitionLandingTestIds;
   readonly title = 'Indicator Definition';
   readonly createItems = INDICATOR_CREATE_TYPES.map((t) => ({ key: t.key, text: t.text, icon: t.icon }));
   readonly menuOpen = signal(false);
@@ -496,9 +500,13 @@ export class IndicatorDefinitionLandingComponent
   }
 
   /**
-   * Opens a saved indicator. The editor takes the lock in its own Get (`SmarTrackDefnGet` with the real OID —
-   * the pre-navigation `lockCheck` would check `lockCheckID = 1` for `FeatureLevel.System`, CF-024). An editor
-   * pill already open for this OID matches on route and is re-activated without a second Get.
+   * Opens a saved indicator with the same pre-navigation lock check as the form designer's
+   * `Navigation.navigate()` / `lockCheck` (§6.2, CF-024):
+   *
+   * 1. If the editor pill is already open in the background, re-activate it (no new Get).
+   * 2. Otherwise call `SmarTrackDefnGet` from the **listing** before navigating:
+   *    - Locked by another session → "Record is Locked — Cancel / Open as Read-Only" dialog.
+   *    - Not locked → stash the taken lock + record so the editor skips a duplicate Get.
    */
   private openRow(row: IndicatorListRow): void {
     if (!(row?.OID > 0)) {
@@ -513,8 +521,56 @@ export class IndicatorDefinitionLandingComponent
       this.manualOpen.set(true);
       return;
     }
-    this.saveDataToSessionStorage();
-    void this.router.navigate(['/reporting/indicator-definition', this.functionCode, `${row.OID}`]);
+    // 1. Already open in a background pill — re-activate it rather than opening a fresh instance.
+    const key = `${CMFunctionsTree.IndicatorDefinition.GetPillKey(this.functionCode, row.OID, 0, 0)}|${row.OID}`;
+    const openPillRoute = this.openItemsService.getItemByProp('componentKey', key)?.route;
+    if (openPillRoute) {
+      void this.router.navigate([openPillRoute]);
+      return;
+    }
+    // 2. Pre-navigation lock check — mirrors Navigation.lockCheck for the form designer.
+    this.loading.set(true);
+    this.indicatorService
+      .indicatorDefnGet(row.OID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rule) => {
+          this.loading.set(false);
+          const lockId = rule?.LockID ?? 0;
+          if (!(lockId > 0) && `${rule?.LockMessage ?? ''}`.trim()) {
+            // Another session holds the lock — same dialog as Navigation.showRecordIsLockedMessage:
+            // Cancel (secondary) + Open as Read-Only (primary).
+            this.message('Record is Locked', `${rule.LockMessage}`, [
+              { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+              {
+                text: 'Open as Read-Only',
+                value: 'oaro',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
+            ]).subscribe((value) => {
+              if (value === 'oaro') {
+                // No lock was taken (LockID = 0). Stash the read-only intent so the editor
+                // calls loadExisting(true) instead of taking a lock it cannot get.
+                stashIndicatorPreLoad(row.OID, { lockId: 0, rule: null, readOnly: true });
+                this.saveDataToSessionStorage();
+                void this.router.navigate(['/reporting/indicator-definition', this.functionCode, `${row.OID}`]);
+              }
+              // Cancel: stay on the listing — nothing to release (no lock was taken).
+            });
+            return;
+          }
+          // We hold the lock — stash it with the full record so the editor consumes it directly
+          // and does not call SmarTrackDefnGet a second time (which would take a duplicate lock).
+          stashIndicatorPreLoad(row.OID, { lockId, rule, readOnly: false });
+          this.saveDataToSessionStorage();
+          void this.router.navigate(['/reporting/indicator-definition', this.functionCode, `${row.OID}`]);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.toastService.genericToast('Indicator Definition', 'The indicator could not be opened.', 'error');
+        },
+      });
   }
 
   /** Legacy "Copy from" (`dicCopyRule_Validated`, `:2825-2853`) as a row action: a new editor pre-filled from the row. */

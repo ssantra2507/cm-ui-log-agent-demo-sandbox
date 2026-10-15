@@ -132,6 +132,7 @@
         [noDataText]="loading() ? '' : 'No records to display'"
         (onSelectionChanged)="onSelectionChanged($event)"
         (onRowPrepared)="onRowPrepared($event)"
+        (onRowDblClick)="onDblClickRow($event)"
       >
         <dxo-selection mode="single"></dxo-selection>
         <dxo-sorting mode="none"></dxo-sorting>

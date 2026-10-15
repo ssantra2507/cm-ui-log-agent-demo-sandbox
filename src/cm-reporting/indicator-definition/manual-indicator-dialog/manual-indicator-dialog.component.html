@@ -1,6 +1,6 @@
 <div
   class="manual-indicator-backdrop"
-  data-testid="indicator-definition-manual-backdrop"
+  [attr.data-testid]="testIds.manualBackdrop"
   (mousedown)="onBackdropMouseDown($event)"
   (click)="onBackdropClick($event)"
 >
@@ -9,17 +9,17 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="manualIndicatorTitle"
-    data-testid="indicator-definition-manual-dialog"
+    [attr.data-testid]="testIds.manualDialog"
     [formGroup]="form()"
     [(appSelectFirstInvalid)]="focusInvalid"
   >
     <div class="manual-indicator-header d-flex align-items-center justify-content-between px-4 py-3">
-      <span id="manualIndicatorTitle" class="heading-xsmall">{{ title() }}</span>
+      <span id="manualIndicatorTitle" class="heading-xsmall" [attr.data-testid]="testIds.manualTitle">{{ title() }}</span>
       <sympl-icon
         name="si-x"
         size="md"
         aria-label="Close"
-        data-testid="indicator-definition-manual-close"
+        [attr.data-testid]="testIds.manualClose"
         (click)="cancelled.emit()"
       ></sympl-icon>
     </div>
@@ -30,7 +30,7 @@
         type="button"
         text="Help"
         icon="si-help-circle"
-        data-testid="indicator-definition-manual-help"
+        [attr.data-testid]="testIds.manualHelp"
         (click)="help.emit()"
       ></sympl-tertiary-button>
       <span class="manual-indicator-tool-divider"></span>
@@ -40,7 +40,7 @@
         icon="si-trash"
         class="manual-indicator-tool--critical"
         [attr.disabled]="canDelete() && !readOnly() ? null : true"
-        data-testid="indicator-definition-manual-delete"
+        [attr.data-testid]="testIds.manualDelete"
         (click)="onDelete()"
       ></sympl-tertiary-button>
     </div>
@@ -56,16 +56,16 @@
             [maxlength]="65"
             [readonly]="readOnly()"
             placeholder="Enter indicator name…"
-            data-testid="indicator-definition-name"
+            [attr.data-testid]="testIds.name"
             (onblur)="nameBlur.emit()"
           ></cm-text>
           @if (errors().name; as err) {
-            <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</div>
           }
         </div>
         <div class="col-4">
           <label class="pb-1 d-block">Type</label>
-          <cm-text [formControl]="typeDisplay" [readonly]="true" data-testid="indicator-definition-type"></cm-text>
+          <cm-text [formControl]="typeDisplay" [readonly]="true" [attr.data-testid]="testIds.type"></cm-text>
         </div>
         <div class="col-4">
           <label class="pb-1 d-block required-after">Code</label>
@@ -75,11 +75,11 @@
             [maxlength]="15"
             [readonly]="readOnly()"
             placeholder="e.g. IND-013"
-            data-testid="indicator-definition-code"
+            [attr.data-testid]="testIds.code"
             (onblur)="codeBlur.emit()"
           ></cm-text>
           @if (errors().code; as err) {
-            <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</div>
           }
         </div>
         <div class="col-8">
@@ -90,11 +90,11 @@
             [maxlength]="60"
             [readonly]="readOnly()"
             placeholder="Enter indicator title…"
-            data-testid="indicator-definition-title"
+            [attr.data-testid]="testIds.title"
             (onblur)="titleBlur.emit()"
           ></cm-text>
           @if (errors().title; as err) {
-            <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.titleError">{{ err }}</div>
           }
         </div>
       </div>
@@ -111,10 +111,10 @@
                 [maxlength]="5"
                 [readonly]="readOnly()"
                 placeholder="e.g. days"
-                data-testid="indicator-definition-display-symbol"
+                [attr.data-testid]="testIds.displaySymbol"
               ></cm-text>
               @if (errors().displaySymbol; as err) {
-                <div class="d-block hasTexError text-invalid">{{ err }}</div>
+                <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.displaySymbolError">{{ err }}</div>
               }
             </div>
             <div class="col-12">
@@ -124,7 +124,7 @@
                 [options]="displayWhereOptions"
                 [value]="displayWhere()"
                 [attr.disabled]="readOnly() ? true : null"
-                data-testid="indicator-definition-display-where"
+                [attr.data-testid]="testIds.displayWhere"
                 (symplvalue)="onDisplayWhereChange($event)"
               ></sympl-radio-group>
             </div>
@@ -146,19 +146,22 @@
               fieldLabelText="Restriction"
               lookuptitle="Restriction"
               cmclass="form-icon-field"
-              data-testid="indicator-definition-restriction-picker"
+              [attr.data-testid]="testIds.restrictionPicker"
               (changed)="onRestrictionPicked($event)"
             ></cm-dictionary>
           </div>
           <!-- Selected restrictions: same count + card list as the side panel's restriction-multiselect -->
           @if (restrictions().length) {
-            <div class="manual-indicator-restriction-count" data-testid="indicator-definition-restriction-count">
+            <div class="manual-indicator-restriction-count" [attr.data-testid]="testIds.restrictionCount">
               {{ restrictions().length }} selected
             </div>
-            <div class="manual-indicator-restriction-list" data-testid="indicator-definition-restriction-chips">
+            <div class="manual-indicator-restriction-list" [attr.data-testid]="testIds.restrictionChips">
               @for (row of restrictions(); track row.IndicatorRestrictions?.OID; let i = $index) {
-                <div class="manual-indicator-restriction-card" [attr.data-testid]="'indicator-definition-restriction-chip-' + i">
-                  <span class="manual-indicator-restriction-name" [title]="row.IndicatorRestrictions?.Name ?? ''">
+                <div class="manual-indicator-restriction-card" [attr.data-testid]="testIds.restrictionChip + '-' + i">
+                  <span
+                    class="manual-indicator-restriction-name"
+                    [attr.data-testid]="testIds.restrictionName + '-' + i"
+                    [title]="row.IndicatorRestrictions?.Name ?? ''">
                     {{ row.IndicatorRestrictions?.Name }}
                   </span>
                   @if (!readOnly()) {
@@ -167,7 +170,7 @@
                       role="button"
                       tabindex="0"
                       [attr.aria-label]="'Remove ' + (row.IndicatorRestrictions?.Name ?? 'restriction')"
-                      [attr.data-testid]="'indicator-definition-restriction-remove-' + i"
+                      [attr.data-testid]="testIds.restrictionRemove + '-' + i"
                       (click)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
                       (keydown.enter)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
                       (keydown.space)="(row.IndicatorRestrictions?.OID ?? null) !== null && restrictionRemoved.emit(row.IndicatorRestrictions!.OID)"
@@ -190,17 +193,17 @@
             [readonly]="readOnly()"
             placeholder="Add any relevant notes…"
             aria-label="Notes"
-            data-testid="indicator-definition-notes"
+            [attr.data-testid]="testIds.notes"
           ></textarea>
           <div
             class="manual-indicator-count text-end"
             [class.manual-indicator-count--max]="notesLength >= notesMax"
-            data-testid="indicator-definition-notes-count"
+            [attr.data-testid]="testIds.notesCount"
           >
             {{ notesLength }}/{{ notesMax }}
           </div>
           @if (errors().notes; as err) {
-            <div class="d-block hasTexError text-invalid">{{ err }}</div>
+            <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.notesError">{{ err }}</div>
           }
         </div>
       </ng-container>
@@ -210,7 +213,7 @@
       <sympl-secondary-button
         type="button"
         text="Cancel"
-        data-testid="indicator-definition-manual-cancel"
+        [attr.data-testid]="testIds.manualCancel"
         (click)="cancelled.emit()"
       ></sympl-secondary-button>
       @if (!readOnly()) {
@@ -218,7 +221,7 @@
           type="button"
           text="Save"
           [attr.disabled]="saving() ? true : null"
-          data-testid="indicator-definition-manual-save"
+          [attr.data-testid]="testIds.manualSave"
           (click)="saved.emit()"
         ></sympl-primary-button>
       }

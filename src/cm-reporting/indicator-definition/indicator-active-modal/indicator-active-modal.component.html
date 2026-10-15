@@ -1,33 +1,33 @@
-<div class="indicator-active-modal" data-testid="indicator-active-modal">
+<div class="indicator-active-modal" [attr.data-testid]="testIds.modal">
   <div class="iam-header d-flex align-items-center justify-content-between px-4 py-3">
-    <span class="heading-xsmall iam-title" data-testid="indicator-active-title">{{ copy.title }}</span>
+    <span class="heading-xsmall iam-title" [attr.data-testid]="testIds.title">{{ copy.title }}</span>
     <sympl-icon
       name="si-x"
       size="md"
       role="button"
       tabindex="0"
       aria-label="Close"
-      data-testid="indicator-active-close"
+      [attr.data-testid]="testIds.close"
       (click)="close()"
       (keydown.enter)="close()"
       (keydown.space)="$event.preventDefault(); close()"
     ></sympl-icon>
   </div>
 
-  <div class="iam-message px-4 py-3" data-testid="indicator-active-message">{{ copy.message }}</div>
+  <div class="iam-message px-4 py-3" [attr.data-testid]="testIds.message">{{ copy.message }}</div>
 
   <div class="iam-footer d-flex justify-content-end gap-2 px-4 py-3">
     <sympl-tertiary-button
       type="button"
       text="Cancel"
-      data-testid="indicator-active-cancel"
+      [attr.data-testid]="testIds.cancel"
       (click)="close()"
     ></sympl-tertiary-button>
     <sympl-primary-button
       type="button"
       [text]="copy.button"
       [class.iam-confirm--warning]="!activate"
-      data-testid="indicator-active-confirm"
+      [attr.data-testid]="testIds.confirm"
       (click)="onConfirm()"
     ></sympl-primary-button>
   </div>

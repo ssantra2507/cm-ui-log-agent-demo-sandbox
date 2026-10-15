@@ -1,13 +1,13 @@
-<div class="indicator-details-modal" data-testid="indicator-details-modal">
+<div class="indicator-details-modal" [attr.data-testid]="testIds.modal">
   <div class="idm-header d-flex align-items-center justify-content-between px-4 py-3">
-    <span class="heading-xsmall">Indicator details</span>
+    <span class="heading-xsmall" [attr.data-testid]="testIds.heading">Indicator details</span>
     <sympl-icon
       name="si-x"
       size="md"
       role="button"
       tabindex="0"
       aria-label="Close"
-      data-testid="indicator-details-close"
+      [attr.data-testid]="testIds.close"
       (click)="close()"
       (keydown.enter)="close()"
       (keydown.space)="$event.preventDefault(); close()"
@@ -32,10 +32,10 @@
         [showMaxLengthError]="false"
         [readonly]="readOnly"
         [cmclass]="errorFor('Name', 'Indicator name') ? 'form-icon-field-invalid' : 'form-icon-field'"
-        data-testid="indicator-details-name"
+        [attr.data-testid]="testIds.name"
       ></cm-text>
       @if (errorFor('Name', 'Indicator name'); as err) {
-        <div class="d-block hasTexError text-invalid">{{ err }}</div>
+        <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</div>
       }
     </div>
     <div class="col-8 ps-0">
@@ -46,15 +46,15 @@
         [maxlength]="15"
         [readonly]="readOnly"
         [cmclass]="errorFor('Code', 'Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
-        data-testid="indicator-details-code"
+        [attr.data-testid]="testIds.code"
       ></cm-text>
       @if (errorFor('Code', 'Code'); as err) {
-        <div class="d-block hasTexError text-invalid">{{ err }}</div>
+        <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</div>
       }
     </div>
     <div class="col-4 pe-0">
       <label class="pb-1 pt-0 d-block">Indicator type</label>
-      <cm-text [formControl]="typeDisplay" [readonly]="true" data-testid="indicator-details-type"></cm-text>
+      <cm-text [formControl]="typeDisplay" [readonly]="true" [attr.data-testid]="testIds.type"></cm-text>
     </div>
     <div class="col-12 px-0">
       <label for="indicatorDetailsTitle" class="pb-1 pt-0 d-block">Indicator title</label>
@@ -66,10 +66,10 @@
         [showMaxLengthError]="false"
         [readonly]="readOnly"
         [cmclass]="errorFor('Title', 'Title') ? 'form-icon-field-invalid' : 'form-icon-field'"
-        data-testid="indicator-details-title"
+        [attr.data-testid]="testIds.title"
       ></cm-text>
       @if (errorFor('Title', 'Title'); as err) {
-        <div class="d-block hasTexError text-invalid">{{ err }}</div>
+        <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.titleError">{{ err }}</div>
       }
     </div>
   </form>
@@ -78,7 +78,7 @@
     <sympl-secondary-button
       type="button"
       text="Cancel"
-      data-testid="indicator-details-cancel"
+      [attr.data-testid]="testIds.cancel"
       (click)="close()"
     ></sympl-secondary-button>
     @if (!readOnly) {
@@ -86,7 +86,7 @@
         type="button"
         text="OK"
         [attr.disabled]="canSave ? null : true"
-        data-testid="indicator-details-save"
+        [attr.data-testid]="testIds.save"
         (click)="onSave()"
       ></sympl-primary-button>
     }

@@ -2,15 +2,14 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
-  DestroyRef,
+  effect,
   inject,
   input,
-  OnInit,
   output,
   signal,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { take } from 'rxjs';
 import { DictTerm, Dictionary, MidasFunctions, SmarTrackRulesIndicatorRestrictions } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -31,7 +30,7 @@ export interface Restriction {
   templateUrl: './restriction-multiselect.component.html',
   styleUrls: ['./restriction-multiselect.component.scss'],
 })
-export class RestrictionMultiselectComponent implements OnInit {
+export class RestrictionMultiselectComponent {
   public label = input<string>('Restriction');
   public required = input<boolean>(false);
   public invalid = input<boolean>(false);
@@ -46,14 +45,11 @@ export class RestrictionMultiselectComponent implements OnInit {
   public selectedOids = computed(() => this.selectedRestrictions().map((r) => r.oid));
 
   private modalService = inject(BsModalService);
-  private destroyRef = inject(DestroyRef);
   private modalRef?: BsModalRef;
 
-  ngOnInit(): void {
-    const initial = this.initialRestrictions();
-    if (initial?.length) {
-      this.selectedRestrictions.set(this.fromApi(initial));
-    }
+  constructor() {
+    // Track the host's list, not just its first value: the record can load (or the sidebar re-render) after init.
+    effect(() => this.selectedRestrictions.set(this.fromApi(this.initialRestrictions() ?? [])));
   }
 
   // ── helpers ───────────────────────────────────────────────────────────
@@ -61,7 +57,7 @@ export class RestrictionMultiselectComponent implements OnInit {
   private fromApi(items: SmarTrackRulesIndicatorRestrictions[]): Restriction[] {
     return items
       .map((r) => ({
-        oid: r.IndicatorRestrictions?.OID ?? 0,
+        oid: Number(r.IndicatorRestrictions?.OID ?? 0),
         name: r.IndicatorRestrictions?.Name ?? '',
       }))
       .filter((r) => r.oid > 0);
@@ -98,14 +94,16 @@ export class RestrictionMultiselectComponent implements OnInit {
       false
     );
 
-    this.modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    const ref = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    this.modalRef = ref;
 
-    this.modalService.onHidden.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.modalRef?.content && !this.modalRef.content.isClosedByXButton) {
-        const selectedData = this.modalRef.content.selectedData as DictTerm[];
+    ref.onHide?.pipe(take(1)).subscribe(() => {
+      if (ref.content && !ref.content.isClosedByXButton) {
+        const selectedData = ref.content.selectedData as DictTerm[];
         if (selectedData?.length) {
+          // Lookup rows carry string OIDs.
           const restrictions = selectedData.map((item) => ({
-            oid: item.OID,
+            oid: Number(item.OID),
             name: item.Name || '',
           }));
           this.selectedRestrictions.set(restrictions);

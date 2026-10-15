@@ -119,7 +119,7 @@ const HEADER_FIELDS: Readonly<Record<string, keyof IndicatorListRow>> = {
   'Last Modified': 'LastModified',
 };
 
-const normalizeHeader = (name: string): string => `${name ?? ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalizeHeader = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Headers already reported missing, so a missing column warns once per session rather than once per page. */
 const warnedMissing = new Set<string>();
@@ -174,6 +174,18 @@ export const toIndicatorRows = (
 /** Manual Entry rows: no legacy "Copy from" filter (`IndicatorRuleDefn.vb:2945-2957`), and Open uses the modal. */
 export const isManualIndicatorRow = (row: IndicatorListRow | null | undefined): boolean =>
   /^manual/i.test(`${row?.Type ?? ''}`.trim());
+
+/** Whether the row's server-supplied Status column indicates an active indicator. */
+export const isActiveIndicatorRow = (row: IndicatorListRow | null | undefined): boolean =>
+  `${row?.Status ?? ''}`.trim().toLowerCase() === 'active';
+
+/**
+ * Only Count, Sum and Days at Risk carry an `Active` flag — Rate and Manual Entry do not
+ * (`IndicatorDefinitionEditorComponent.buildPayload` omits `Active` for those two types).
+ * The Activate / Deactivate row action is therefore hidden for Rate and Manual Entry rows.
+ */
+export const supportsActiveToggle = (row: IndicatorListRow | null | undefined): boolean =>
+  !isManualIndicatorRow(row) && !/^rate/i.test(`${row?.Type ?? ''}`.trim());
 
 const statusSeverity = (value: unknown): ListingTagSeverity =>
   `${value ?? ''}`.trim().toLowerCase() === 'active' ? 'success' : 'primary';
@@ -233,6 +245,51 @@ export const takeIndicatorCopySource = (nonce: number): SmarTrackRules | null =>
   sessionStorage.removeItem(key);
   try {
     return JSON.parse(raw) as SmarTrackRules;
+  } catch {
+    return null;
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Pre-navigation open stash (landing → new editor pill, §6.2)
+// ---------------------------------------------------------------------------
+
+const PRE_LOAD_KEY_PREFIX = 'IndicatorDefinitionPreLoad|';
+
+/**
+ * Data the landing stashes after its pre-navigation `SmarTrackDefnGet` call so that the editor
+ * can skip its own Get and avoid taking a duplicate lock on the same record (§6.2).
+ */
+export interface IndicatorPreLoad {
+  /** LockID returned by the Get; 0 for the read-only path (no lock was taken). */
+  lockId: number;
+  /**
+   * Full record from the Get; null for the read-only path — the editor re-fetches without a lock
+   * via `loadExisting(true)` rather than using a partial locked response.
+   */
+  rule: SmarTrackRules | null;
+  /** True when another session held the lock and the user chose "Open as Read-Only". */
+  readOnly: boolean;
+}
+
+/** Stashes the pre-navigation lock result for the editor to pick up on its first open. */
+export const stashIndicatorPreLoad = (oid: number, data: IndicatorPreLoad): void => {
+  sessionStorage.setItem(`${PRE_LOAD_KEY_PREFIX}${oid}`, JSON.stringify(data));
+};
+
+/** Reads and removes the pending pre-load for `oid`; null when absent or malformed. */
+export const takeIndicatorPreLoad = (oid: number): IndicatorPreLoad | null => {
+  if (!(oid > 0)) {
+    return null;
+  }
+  const key = `${PRE_LOAD_KEY_PREFIX}${oid}`;
+  const raw = sessionStorage.getItem(key);
+  if (raw === null) {
+    return null;
+  }
+  sessionStorage.removeItem(key);
+  try {
+    return JSON.parse(raw) as IndicatorPreLoad;
   } catch {
     return null;
   }
