@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
 import * as fileSaver from 'file-saver';
@@ -42,6 +42,7 @@ import { DataSourceLookupModalComponent } from './components/data-source-lookup-
 import { OrderByModalComponent } from './components/report-canvas/components/order-by-modal/order-by-modal.component';
 import { LayoutSettingsModalComponent } from './components/layout-settings-modal/layout-settings-modal.component';
 import { ReportItemType } from './services/report-canvas-data';
+import { RuntimeCriteriaModalComponent } from './components/runtime-criteria-modal/runtime-criteria-modal.component';
 
 /**
  * Scope note: this component is 2000+ lines extending `ModuleComponent` (pill/lock/access-log machinery). This
@@ -366,11 +367,11 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       expect(component.sources().length).toBe(1);
     });
 
-    it('a newly added source closes the rail panel and opens Add field', () => {
+    it('a newly added source keeps the data sources panel open and opens Add field', () => {
       expect(component.activePanel()).toBe('dataSources');
       expect(component.addFieldOpen()).toBeFalse();
       component['onDataSourceChosen']({ dataSource: patient, includeModules: true, includeDictionaries: false });
-      expect(component.activePanel()).toBeNull();
+      expect(component.activePanel()).toBe('dataSources');
       expect(component.addFieldOpen()).toBeTrue();
     });
 
@@ -2019,6 +2020,483 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
         named.next('COPY');
         expect(component['renameFrom']).toBe('');
         expect(editorService.rename).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('branch coverage', () => {
+    const withDetailField = (): void => {
+      component['theData'] = {
+        ...component['theData'],
+        ReportItems: [
+          { OID: -900, Type: ReportItemType.Section, SectionName: 'Details' },
+          { OID: -899, Type: ReportItemType.SqlDataField, ContainerReportItemOID: -900 },
+        ],
+      };
+    };
+    const lastInitialState = (): Record<string, unknown> =>
+      (modalService.show.calls.mostRecent().args[1] as unknown as { initialState: Record<string, unknown> }).initialState;
+    const stub = (key: string, value: unknown): void => {
+      (component as unknown as Record<string, unknown>)[key] = () => value;
+    };
+    const byTestId = (id: string): HTMLElement | null =>
+      (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`);
+
+    describe('empty state (confirmed, no sources)', () => {
+      beforeEach(() => {
+        confirmReport();
+        fixture.detectChanges();
+      });
+
+      // Panel open: the empty state offers "Add data source", not "Open data sources panel".
+      it('shows Add data source while the Data sources panel is open', () => {
+        expect(component.activePanel()).toBe('dataSources');
+        expect(byTestId(component.testIds.addDataSource)).not.toBeNull();
+        expect(byTestId(component.testIds.openDataSources)).toBeNull();
+      });
+
+      // The empty-state Add data source button opens the same lookup as the panel's button.
+      it('Add data source opens the data source lookup', () => {
+        const lookup = spyOn(component, 'openDataSourceLookup');
+        byTestId(component.testIds.addDataSource)?.click();
+        expect(lookup).toHaveBeenCalled();
+      });
+
+      // Panel closed: the empty state falls back to "Open data sources panel", which reopens it.
+      it('shows Open data sources panel once the panel is closed, and clicking it reopens the panel', () => {
+        component.closePanel();
+        fixture.detectChanges();
+        expect(byTestId(component.testIds.addDataSource)).toBeNull();
+        const open = byTestId(component.testIds.openDataSources);
+        expect(open).not.toBeNull();
+        open?.click();
+        expect(component.activePanel()).toBe('dataSources');
+      });
+    });
+
+    describe('runtime criteria and compile viewer', () => {
+      let windowOpen: jasmine.Spy;
+      let setItem: jasmine.Spy;
+
+      beforeEach(() => {
+        confirmReport();
+        addSource(patientDs);
+        withDetailField();
+        windowOpen = spyOn(window, 'open');
+        setItem = spyOn(localStorage, 'setItem');
+      });
+
+      // A prompt criterion asks first, titled by Title; the answers ride along as SelectionCriteria.
+      it('prompts for "Ask when running" criteria and passes the answers to the viewer', () => {
+        component['theForm'].controls.FriendlyName.setValue('Title');
+        component['setParameters']([{ ...dataCriterion(1), PromptForValues: true }]);
+        authenticationService.getUser.and.returnValue({ OID: 7, SessionID: 9 } as never);
+        const confirmed = emitting<ReporTrackReportParameter[]>('confirmed');
+        component.requestCompile('gen');
+        expect(lastModal()).toBe(RuntimeCriteriaModalComponent);
+        expect(lastInitialState()['name']).toBe('Title');
+        expect(windowOpen).not.toHaveBeenCalled();
+        confirmed.next([dataCriterion(1)]);
+        const request = JSON.parse(setItem.calls.mostRecent().args[1] as string);
+        expect(request.SelectionCriteria.Parameters.length).toBe(1);
+        expect(windowOpen.calls.mostRecent().args[0]).toContain('userId=7');
+        expect(windowOpen.calls.mostRecent().args[0]).toContain('sessionID=9');
+      });
+
+      // No Title falls back to the name; empty answers send no SelectionCriteria.
+      it('titles the prompt by name without a Title and omits empty answers', () => {
+        component['setParameters']([{ ...dataCriterion(1), PromptForValues: true }]);
+        const confirmed = emitting<ReporTrackReportParameter[]>('confirmed');
+        component.requestCompile('gen');
+        expect(lastInitialState()['name']).toBe('MY_REPORT');
+        confirmed.next([]);
+        expect(JSON.parse(setItem.calls.mostRecent().args[1] as string).SelectionCriteria).toBeUndefined();
+      });
+
+      // A file export with no delimiter picked defaults to Tab.
+      it('defaults the file delimiter to Tab', () => {
+        component['setParameters']([dataCriterion(1)]);
+        const confirmed = emitting<string>('confirmed');
+        component.requestCompile('text');
+        confirmed.next(undefined);
+        expect(JSON.parse(setItem.calls.mostRecent().args[1] as string).Delimiter).toBe('\t');
+      });
+
+      // A failed facility check blocks the compile with its message, or the generic one.
+      it('blocks the compile when facility enforcement fails', () => {
+        const check = spyOn(component['facilityEnforcementService'], 'validateFacilityEnforcement');
+        check.and.returnValue({ isValid: false, errorMessage: 'Facility required.' });
+        component.requestCompile('excel');
+        expect(lastModal()).toBe(MessageComponent);
+        expect(lastInitialState()['message']).toBe('Facility required.');
+
+        check.and.returnValue({ isValid: false });
+        component.requestCompile('excel');
+        expect(lastInitialState()['message']).toBe('Facility enforcement validation failed');
+        expect(windowOpen).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('save gate', () => {
+      beforeEach(() => confirmReport());
+
+      // A Cache-reserved character in a criterion value blocks Save.
+      it('refuses to save a record-selection tree carrying a reserved character', () => {
+        component['setParameters']([{ ...dataCriterion(1), PredicateValues: [{ Name: 'a^b' }] } as never]);
+        component.saveForm();
+        expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Report Definition', 'One or more problems found', 'error');
+        expect(editorService.save).not.toHaveBeenCalled();
+      });
+
+      // An in-progress group rename in the panel blocks Save.
+      it('refuses to save while the record-selection panel has a pending edit', () => {
+        stub('recordSelectionPanel', { hasPendingEdit: () => true });
+        component.saveForm();
+        expect(toast.genericToast).toHaveBeenCalledWith('Cannot Save Report Definition', 'One or more problems found', 'error');
+        expect(editorService.save).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('schedule drawer state', () => {
+      beforeEach(() => {
+        confirmReport();
+        addSource(patientDs);
+        component.openSchedule();
+      });
+
+      // Closing the drawer captures its inputs and criteria snapshot for the pill.
+      it('captures the drawer state on close', () => {
+        stub('scheduleReportRef', {
+          getStateForStorage: () => ({ recipients: ['A'] }),
+          buildCriteriaSnapshot: () => ({ name: 'X' }),
+        });
+        expect(component['getDataToStore']().scheduleState).toEqual({ recipients: ['A'] } as never);
+        component.onScheduleClose();
+        expect(component.activePanel()).toBeNull();
+        expect(component.pendingScheduleStateForTemplate()).toEqual({ recipients: ['A'] } as never);
+        expect(component.pendingScheduleSelectionSnapshotForTemplate()).toEqual({ name: 'X' } as never);
+      });
+
+      // A capture that throws keeps the previous state and still closes.
+      it('keeps the prior state when the capture throws', () => {
+        stub('scheduleReportRef', {
+          getStateForStorage: () => {
+            throw new Error('boom');
+          },
+          buildCriteriaSnapshot: () => null,
+        });
+        component.onScheduleClose();
+        expect(component.activePanel()).toBeNull();
+        expect(component.pendingScheduleStateForTemplate()).toBeNull();
+      });
+    });
+
+    describe('Add field drawer', () => {
+      // A mounted canvas gets the drawer state directly.
+      it('opens the canvas drawer when a source is added', () => {
+        confirmReport();
+        const canvas = { setAddFieldOpen: jasmine.createSpy('setAddFieldOpen') };
+        stub('reportCanvas', canvas);
+        addSource(patientDs);
+        expect(canvas.setAddFieldOpen).toHaveBeenCalledWith(true);
+      });
+
+      // Out of retries with no canvas: nothing to apply.
+      it('stops retrying once the retries run out', () => {
+        const timeout = spyOn(window, 'setTimeout');
+        component['applyAddFieldStateToCanvas'](true, 0);
+        expect(timeout).not.toHaveBeenCalled();
+      });
+
+      // The canvas's drawer toggle is kept on the pill.
+      it('onAddFieldOpenChanged stores the drawer state', () => {
+        component.onAddFieldOpenChanged(true);
+        expect(component.addFieldOpen()).toBeTrue();
+        expect(component['getDataToStore']().addFieldOpen).toBeTrue();
+      });
+    });
+
+    describe('formula library cache', () => {
+      beforeEach(() => {
+        confirmReport();
+        addSource(patientDs);
+      });
+
+      // A second open with the same sources and kind reuses the cache; forceRefresh refetches.
+      it('reuses the cached library unless forced', () => {
+        reportingService.getAvailableFormulas.and.returnValue(of([{ OID: 1 }]));
+        component.loadFormulaLibrary();
+        reportingService.getAvailableFormulas.calls.reset();
+        component.loadFormulaLibrary();
+        expect(reportingService.getAvailableFormulas).not.toHaveBeenCalled();
+        component.loadFormulaLibrary(true);
+        expect(reportingService.getAvailableFormulas).toHaveBeenCalledTimes(1);
+      });
+
+      // Null halves load as empty lists.
+      it('treats null results as empty', () => {
+        reportingService.getAvailableFormulas.and.returnValue(of(null));
+        reportingService.getColumnCollections.and.returnValue(of(null));
+        component.loadFormulaLibrary();
+        expect(component.libraryFormulas()).toEqual([]);
+        expect(component.libraryCollections()).toEqual([]);
+      });
+
+      // An edit with no OID asks for 0; a formula with no LockID is refused.
+      it('openFormulaBuilder edits OID 0 and refuses a formula without a lock id', () => {
+        reportingService.getFormulaForEdit.and.returnValue(of({ OID: 4 } as never));
+        component.openFormulaBuilder({});
+        expect(reportingService.getFormulaForEdit).toHaveBeenCalledWith(0);
+        expect(lastModal()).toBe(MessageComponent);
+      });
+
+      // Unnamed formula / collection prompts still show.
+      it('delete prompts fall back to an empty name', () => {
+        component.onDeleteFormula({ OID: 4 });
+        expect(lastInitialState()['message']).toBe(' will be deleted.');
+        component.onDeleteCollection({ CollectionOID: 2 });
+        expect(lastModal()).toBe(MessageComponent);
+      });
+    });
+
+    describe('pill switching (loadReportFromRoute)', () => {
+      const otherPill = (overrides: Record<string, unknown> = {}) => ({
+        report: { Name: 'OTHER', ReportStyle: 0 },
+        confirmed: true,
+        formValues: { Name: 'OTHER', FriendlyName: '', Tracer: '', Comments: '' },
+        ...overrides,
+      });
+      const storeReturns = (stored: unknown): void => {
+        spyOn(component, 'getOrInitializePill').and.returnValue(true);
+        spyOn(component, 'getStoredData').and.returnValue(stored as never);
+      };
+
+      // Leaving an open Schedule for another pill unmounts it, then restores on the next tick.
+      it('tears down an open Schedule before restoring a different pill', fakeAsync(() => {
+        confirmReport();
+        addSource(patientDs);
+        component.openSchedule();
+        storeReturns(otherPill());
+        component['loadReportFromRoute']('OTHER');
+        expect(component.activePanel()).toBeNull();
+        expect(component.scheduleDefinition()).toBeNull();
+        expect(component['theData'].Name).toBe('MY_REPORT');
+        tick(0);
+        expect(component['theData'].Name).toBe('OTHER');
+        flush();
+      }));
+
+      // A different pill with no stored panel closes the open one.
+      it('closes the open panel when the other pill stored none', () => {
+        confirmReport();
+        storeReturns(otherPill());
+        const close = spyOn(component, 'closePanel').and.callThrough();
+        component['loadReportFromRoute']('OTHER');
+        expect(close).toHaveBeenCalled();
+        expect(component['theData'].Name).toBe('OTHER');
+      });
+
+      // Stored state for another name is not restored; the route's report loads fresh.
+      it('loads the route\'s report when the stored pill names another', () => {
+        storeReturns(otherPill());
+        editorService.load.calls.reset();
+        component['loadReportFromRoute']('ABC');
+        expect(editorService.load).toHaveBeenCalledWith('ABC', false);
+      });
+    });
+
+    describe('pill restore', () => {
+      // Cached library, kind and schedule state come back with the pill; a reopen skips the fetch.
+      it('restores the cached formula library, kind and schedule state', () => {
+        recreate(
+          { name: 'R' },
+          {
+            stored: {
+              report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+              confirmed: true,
+              formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+              cachedFormulas: [{ OID: 3 }],
+              cachedFormulaKey: 'CSQL.Patient:Group',
+              cachedFormulaKind: 'Group',
+              scheduleState: { recipients: ['A'] },
+              scheduleSelectionSnapshot: { name: 'X' },
+            },
+          }
+        );
+        expect(component.libraryFormulas()).toEqual([{ OID: 3 }]);
+        expect(component.libraryCollections()).toEqual([]);
+        expect(component.formulaKind()).toBe('Group');
+        expect(component.pendingScheduleStateForTemplate()).toEqual({ recipients: ['A'] } as never);
+        expect(component.pendingScheduleSelectionSnapshotForTemplate()).toEqual({ name: 'X' } as never);
+        reportingService.getAvailableFormulas.calls.reset();
+        component.togglePanel('formulas');
+        expect(reportingService.getAvailableFormulas).not.toHaveBeenCalled();
+      });
+
+      // A cache without a stored kind keeps the default kind.
+      it('keeps the default kind when the cache stored none', () => {
+        recreate(
+          { name: 'R' },
+          {
+            stored: {
+              report: { Name: 'R', ReportStyle: 0 },
+              confirmed: true,
+              formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+              cachedFormulas: [{ OID: 3 }],
+              cachedCollections: [{ CollectionOID: 2 }],
+              cachedFormulaKey: 'CSQL.Patient:Detail',
+            },
+          }
+        );
+        expect(component.formulaKind()).toBe('Detail');
+        expect(component.libraryCollections().length).toBe(1);
+      });
+
+      // A stored Schedule with no sources stays closed; the Add field drawer state comes back.
+      it('does not reopen Schedule without sources, and restores the Add field state', () => {
+        recreate(
+          { name: 'R' },
+          {
+            stored: {
+              report: { Name: 'R', ReportStyle: 0 },
+              confirmed: true,
+              formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+              activePanel: 'schedule',
+              addFieldOpen: true,
+            },
+          }
+        );
+        expect(component.activePanel()).toBeNull();
+        expect(component.addFieldOpen()).toBeTrue();
+      });
+
+      // The 100ms re-check puts back a panel that was cleared by a navigation race.
+      it('re-applies a restored panel that was cleared before the re-check', fakeAsync(() => {
+        recreate(
+          { name: 'R' },
+          {
+            stored: {
+              report: { Name: 'R', ReportStyle: 0 },
+              confirmed: true,
+              formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+              activePanel: 'dataSources',
+            },
+          }
+        );
+        component.activePanel.set(null);
+        tick(100);
+        expect(component.activePanel()).toBe('dataSources');
+        flush();
+      }));
+
+      // Same re-check for Schedule, which also re-takes its snapshot.
+      it('re-applies a restored Schedule that was cleared before the re-check', fakeAsync(() => {
+        recreate(
+          { name: 'R' },
+          {
+            stored: {
+              report: { Name: 'R', ReportStyle: 0, DataSources: [patientDs] },
+              confirmed: true,
+              formValues: { Name: 'R', FriendlyName: '', Tracer: '', Comments: '' },
+              activePanel: 'schedule',
+            },
+          }
+        );
+        component.activePanel.set(null);
+        component.scheduleDefinition.set(null);
+        tick(100);
+        expect(component.activePanel()).toBe('schedule');
+        expect(component.scheduleDefinition()).not.toBeNull();
+        flush();
+      }));
+
+      // A secure-comment reply without a body reads as not secured.
+      it('reads a missing secure-comment reply as not secured', () => {
+        recreate({}, { secure$: of(null) });
+        expect(component['secureComments']).toBeFalse();
+      });
+    });
+
+    describe('fallbacks', () => {
+      // An empty pill-close event is ignored.
+      it('ignores an empty pill-close event', () => {
+        const cancel = spyOn(component, 'cancelForm');
+        component['openItemsService'].pillCloseEvent.next(null as never);
+        expect(cancel).not.toHaveBeenCalled();
+      });
+
+      // A null name normalizes to empty.
+      it('normalizes a null name to empty', () => {
+        component['theForm'].controls.Name.setValue(null);
+        expect(component.nameValue()).toBe('');
+        expect(component['theForm'].controls.Name.value).toBe('');
+      });
+
+      // A source without a display name is listed as SCHEMA.TABLE.
+      it('lists an unnamed source by schema and table', () => {
+        confirmReport();
+        component.onCanvasChanged({ report: { ...component['theData'], DataSources: [{ SQLSchema: 'CSQL', SQLTableName: 'X' }] } });
+        expect(component.dataSourceNames()).toEqual(['CSQL.X']);
+      });
+
+      // Section items never take a font; FreeText takes the label font.
+      it('applies the label font to FreeText and leaves Sections alone', () => {
+        confirmReport();
+        component['theData'] = {
+          ...component['theData'],
+          ReportItems: [
+            { OID: 1, Type: ReportItemType.Section, SectionName: 'Details' },
+            { OID: 2, Type: ReportItemType.FreeText, Font: 'Courier New' },
+          ],
+        };
+        const applied = emitting('applied');
+        component.openLayoutSettings();
+        applied.next({
+          report: {},
+          data: { applyToExisting: true, family: 'Verdana', size: 9, style: 0, color: 0 },
+          label: { applyToExisting: true, family: 'Arial', size: 12, style: 1, color: -1 },
+        });
+        const items = component['theData'].ReportItems;
+        expect(items.find((i) => i.OID === 1).Font).toBeUndefined();
+        expect(items.find((i) => i.OID === 2).Font).toBe('Arial');
+      });
+
+      // A criterion saved without a source path adds no sources.
+      it('adds a criterion without a source path', () => {
+        confirmReport();
+        addSource(patientDs);
+        const saved = emitting('saved');
+        component.onAddCondition({ kind: 'field', containerOid: 0 });
+        saved.next({ parameter: dataCriterion(5) });
+        expect(component.parameters().length).toBe(1);
+        expect(component.sources().length).toBe(1);
+      });
+
+      // Dialogs whose content has no emitter (or no content) are harmless.
+      it('tolerates dialogs without emitters', () => {
+        confirmReport();
+        addSource(patientDs);
+        addSource(encounterDs);
+        withDetailField();
+        component['setParameters']([dataCriterion(1)]);
+        const run = (): void => {
+          component.openDataSourceLookup();
+          component.openReportDetails();
+          component.openLinks();
+          component.openOrderBy();
+          component.openLayoutSettings();
+          component.openIndicator();
+          component.openFormulaBuilder(null);
+          component.onCreateCollection();
+          component.requestCompile('text');
+          component.requestPreview();
+          component.saveAs();
+        };
+        run();
+        modalService.show.and.returnValue({} as never);
+        run();
+        expect(component.sources().length).toBe(2);
+        expect(editorService.save).not.toHaveBeenCalled();
       });
     });
   });

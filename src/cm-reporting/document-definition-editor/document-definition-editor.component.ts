@@ -218,6 +218,8 @@ export interface DocumentDefinitionEditorPillState extends PillEntity {
   collectionWarned: boolean;
   /** Which right-rail panel was open - per-pill state */
   activePanel?: DocumentRailPanel | null;
+  /** Inline Fields panel, open independently of the rail panel */
+  fieldsOpen?: boolean;
   /** Formula library cache, restored on pill switch so it doesn't refetch (as `report-definition-editor` does). */
   cachedFormulas?: ReporTrackFormula[];
   cachedFormulaKey?: string;
@@ -319,6 +321,7 @@ export class DocumentDefinitionEditorComponent
 
   // ---- Rail / reused panels
   readonly activePanel = signal<DocumentRailPanel | null>(null);
+  readonly fieldsOpen = signal(false);
   readonly scheduleDefinition = signal<ReporTrackReport | null>(null);
   readonly scheduleDocuments = signal<ReporTrackDocument[]>([]);
   readonly sources = signal<ReporTrackDataSource[]>([]);
@@ -575,6 +578,7 @@ export class DocumentDefinitionEditorComponent
       lastBody: this.lastBody,
       collectionWarned: this.collectionWarned,
       activePanel: this.activePanel(),
+      fieldsOpen: this.fieldsOpen(),
       cachedFormulas: this.libraryFormulas(),
       cachedFormulaKey: this.formulaLibraryCacheKey,
     };
@@ -792,6 +796,10 @@ export class DocumentDefinitionEditorComponent
       }
     }
 
+    this.fieldsOpen.set(!!stored.fieldsOpen);
+    if (stored.fieldsOpen) {
+      this.loadFormulaLibrary();
+    }
     // Restore the rail panel for this specific pill - set DIRECTLY to prevent flicker
     const targetPanel = stored.activePanel ?? null;
     if (targetPanel) {
@@ -1144,6 +1152,24 @@ export class DocumentDefinitionEditorComponent
   // Right rail
   // -------------------------------------------------------------------------------------------------------------
 
+  /** Fields renders inline beside the body, so it opens independently of the rail panel. */
+  toggleFields(): void {
+    if (this.fieldsOpen()) {
+      this.closeFields();
+      return;
+    }
+    this.fieldsOpen.set(true);
+    this.loadFormulaLibrary();
+    this.saveDataToSessionStorage();
+  }
+
+  closeFields(): void {
+    if (this.fieldsOpen()) {
+      this.fieldsOpen.set(false);
+      this.saveDataToSessionStorage();
+    }
+  }
+
   togglePanel(panel: DocumentRailPanel): void {
     if (this.activePanel() === panel) {
       this.closePanel();
@@ -1236,8 +1262,8 @@ export class DocumentDefinitionEditorComponent
       this.includeModules = result.includeModules;
       this.includeDictionaries = result.includeDictionaries;
       this.addSources([result.dataSource]);
-      if (this.activePanel() !== 'fields') {
-        this.togglePanel('fields');
+      if (!this.fieldsOpen()) {
+        this.toggleFields();
       }
     });
   }
@@ -1773,7 +1799,7 @@ export class DocumentDefinitionEditorComponent
     }
     const pick = {
       displayName: choice.displayName,
-      rootDataSource: choice.sourcePath?.[0]?.DisplayName ?? '',
+      rootDataSource: choice.sourcePath?.[choice.sourcePath.length - 1]?.DisplayName ?? '',
       sourceData: choice.sourceData,
       lastField: choice.lastField,
       hasMethod: choice.hasMethod,

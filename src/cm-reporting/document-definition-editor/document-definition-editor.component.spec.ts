@@ -110,7 +110,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
 
   const addSource = (ds: ReporTrackDataSource): void => component['addSources']([ds]);
 
-  const fieldChoice = (displayName = 'Last Name'): AddFieldChoice => ({
+  const fieldChoice = (displayName = 'Last Name'): Extract<AddFieldChoice, { kind: 'field' }> => ({
     kind: 'field',
     sourceData: ['CSQL.Patient.LASTNAME'],
     displayName,
@@ -418,8 +418,10 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       const status = spyOrReset(component['sidebarCommentService'], 'setScheduleSidebarStatus');
       component.togglePanel('dataSources');
       expect(status).toHaveBeenCalledWith(true);
-      component.togglePanel('fields');
-      expect(status.calls.mostRecent().args[0]).toBeFalse();
+      status.calls.reset();
+      component.toggleFields();
+      expect(status).not.toHaveBeenCalled();
+      expect(component.activePanel()).toBe('dataSources');
     });
 
     it('closePanel clears the schedule snapshot, releases the rail and persists the pill', () => {
@@ -446,7 +448,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.togglePanel('recordSelection');
       expect(load).not.toHaveBeenCalled();
       component.togglePanel('formulas');
-      component.togglePanel('fields');
+      component.toggleFields();
       expect(load).toHaveBeenCalledTimes(2);
     });
 
@@ -497,6 +499,92 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(component.scheduleDefinition()).not.toBeNull();
       component.openSchedule();
       expect(component.activePanel()).toBeNull();
+    });
+  });
+
+  describe('inline Fields panel (toggleFields / closeFields)', () => {
+    // Opens Fields, loads formulas and persists; a second call closes and persists again.
+    it('toggleFields opens then closes the inline panel, persisting each change', () => {
+      const load = spyOn(component, 'loadFormulaLibrary');
+      const save = spyOn(component, 'saveDataToSessionStorage');
+      component.toggleFields();
+      expect(component.fieldsOpen()).toBeTrue();
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(save).toHaveBeenCalledTimes(1);
+      component.toggleFields();
+      expect(component.fieldsOpen()).toBeFalse();
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(save).toHaveBeenCalledTimes(2);
+    });
+
+    // Closing an already closed panel does nothing.
+    it('closeFields is a no-op when Fields is closed', () => {
+      const save = spyOn(component, 'saveDataToSessionStorage');
+      component.closeFields();
+      expect(component.fieldsOpen()).toBeFalse();
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    // Fields and a rail panel stay open together.
+    it('Fields does not displace the open rail panel, and closing the rail leaves Fields open', () => {
+      component.togglePanel('dataSources');
+      component.toggleFields();
+      expect(component.activePanel()).toBe('dataSources');
+      expect(component.fieldsOpen()).toBeTrue();
+      component.closePanel();
+      expect(component.fieldsOpen()).toBeTrue();
+    });
+
+    // Fields state is part of the pill snapshot.
+    it('getDataToStore captures the Fields open state', () => {
+      expect(component['getDataToStore']().fieldsOpen).toBeFalse();
+      component.toggleFields();
+      expect(component['getDataToStore']().fieldsOpen).toBeTrue();
+    });
+
+    // A second added source keeps both panels open.
+    it('adding another source keeps the data sources panel and Fields open', () => {
+      confirmDoc();
+      const first = emitting('added');
+      component.openDataSourceLookup();
+      first.next({ dataSource: patientDs, includeModules: true, includeDictionaries: false });
+      const second = emitting('added');
+      component.openDataSourceLookup();
+      second.next({ dataSource: encounterDs, includeModules: true, includeDictionaries: false });
+      expect(component.sources().length).toBe(2);
+      expect(component.activePanel()).toBe('dataSources');
+      expect(component.fieldsOpen()).toBeTrue();
+    });
+  });
+
+  describe('base-class hooks', () => {
+    // Every surfaced control maps to the Definition section.
+    it('getTabReferences maps each surfaced control', () => {
+      const refs = component['getTabReferences']();
+      expect(Object.keys(refs.ByField)).toEqual(['Name', 'FriendlyName', 'Tracer', 'Comments']);
+    });
+
+    // Name is required and length-capped.
+    it('getReactiveForm builds a required Name control', () => {
+      const form = component['getReactiveForm']();
+      form.controls['Name'].setValue('');
+      expect(form.controls['Name'].hasError('required')).toBeTrue();
+      form.controls['Name'].setValue('x'.repeat(500));
+      expect(form.controls['Name'].hasError('maxlength')).toBeTrue();
+    });
+
+    // cleanUpForm leaves the definition untouched.
+    it('cleanUpForm does not change theData', () => {
+      const before = component['theData'];
+      component['cleanUpForm']();
+      expect(component['theData']).toBe(before);
+    });
+
+    // Cancel delegates to the base cancel path.
+    it('onCancel runs cancelForm with the form, data and access log', () => {
+      const cancel = spyOn(component as never, 'cancelForm').and.stub() as unknown as jasmine.Spy;
+      component.onCancel();
+      expect(cancel).toHaveBeenCalledWith(component['theForm'], component['theData'], component['accessLog']);
     });
   });
 
@@ -584,7 +672,8 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.openDataSourceLookup();
       added.next({ dataSource: patientDs, includeModules: false, includeDictionaries: true });
       expect(component.sources().length).toBe(1);
-      expect(component.activePanel()).toBe('fields');
+      expect(component.fieldsOpen()).toBeTrue();
+      expect(component.activePanel()).toBe('dataSources');
       expect(component['includeModules']).toBeFalse();
       expect(component['includeDictionaries']).toBeTrue();
     });
@@ -597,13 +686,13 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     });
 
     it('does not re-toggle Fields (and so does not close it) when it is already open', () => {
-      component.activePanel.set('fields');
-      const toggle = spyOn(component, 'togglePanel').and.callThrough();
+      component.fieldsOpen.set(true);
+      const toggle = spyOn(component, 'toggleFields').and.callThrough();
       const added = emitting('added');
       component.openDataSourceLookup();
       added.next({ dataSource: patientDs, includeModules: true, includeDictionaries: false });
       expect(toggle).not.toHaveBeenCalled();
-      expect(component.activePanel()).toBe('fields');
+      expect(component.fieldsOpen()).toBeTrue();
     });
 
     it('still lands on Fields when the chosen source is a duplicate', () => {
@@ -613,7 +702,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       component.openDataSourceLookup();
       added.next({ dataSource: { ...patientDs }, includeModules: true, includeDictionaries: false });
       expect(component.sources().length).toBe(1);
-      expect(component.activePanel()).toBe('fields');
+      expect(component.fieldsOpen()).toBeTrue();
     });
 
     it('a dialog without an added emitter changes nothing', () => {
@@ -783,6 +872,57 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
       expect(hasAnyDocumentField(component['theData'])).toBeTrue();
       expect(component.sources().map((s) => s.SQLTableName)).toEqual(['Patient']);
       expect(component['theForm'].dirty).toBeTrue();
+    });
+
+    // Merge name prefixes the picked node, not the tree root (`FieldPicker.vb:649-655`).
+    it('names the merge field after the source the field was picked from', async () => {
+      confirmDoc();
+      const auth: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'Auth', DisplayName: 'Authorization' };
+      const services: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'AuthSvc', DisplayName: 'Authorization Services' };
+      const comments: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'AuthCmt', DisplayName: 'Authorization Comments' };
+      await component.onFieldChosen({
+        ...fieldChoice('(Authorization Services ID)'),
+        sourceData: ['CSQL.AuthCmt.AUTHSVCID'],
+        sourcePath: [auth, services, comments],
+      });
+      expect(bridge.request).toHaveBeenCalledWith('rtd:insertMergeField', {
+        name: 'Authorization_Comments_Authorization_Services_ID',
+        rejectInHeaderFooter: false,
+      });
+    });
+
+    // Same field label from two sibling sources gives two distinct merge names.
+    it('gives sibling sources distinct merge names for the same field label', async () => {
+      confirmDoc();
+      const params: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'AuthPrm', DisplayName: 'Authorization Parameters' };
+      const comments: ReporTrackDataSource = { SQLSchema: 'CSQL', SQLTableName: 'AuthCmt', DisplayName: 'Authorization Comments' };
+      await component.onFieldChosen({ ...fieldChoice('(Authorization ID)'), sourceData: ['CSQL.AuthPrm.AUTHID'], sourcePath: [patientDs, params] });
+      await component.onFieldChosen({ ...fieldChoice('(Authorization ID)'), sourceData: ['CSQL.AuthCmt.AUTHID'], sourcePath: [patientDs, comments] });
+      const names = bridge.request.calls.allArgs().map((args) => (args[1] as { name: string }).name);
+      expect(names).toEqual(['Authorization_Parameters_Authorization_ID', 'Authorization_Comments_Authorization_ID']);
+    });
+
+    // No source path means no root prefix.
+    it('uses the bare field name when the choice has no source path', async () => {
+      confirmDoc();
+      await component.onFieldChosen({ ...fieldChoice('Last Name'), sourcePath: undefined as never });
+      expect(bridge.request).toHaveBeenCalledWith('rtd:insertMergeField', { name: 'Last_Name', rejectInHeaderFooter: false });
+    });
+
+    // A non-Error rejection is stringified into the toast.
+    it('reports a non-Error editor rejection as text', async () => {
+      confirmDoc();
+      bridge.request.and.returnValue(Promise.reject('offline'));
+      await component.onFieldChosen(fieldChoice());
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to insert the field', 'offline');
+    });
+
+    // An empty rejection gives an empty toast detail.
+    it('reports an empty editor rejection with blank detail', async () => {
+      confirmDoc();
+      bridge.request.and.returnValue(Promise.reject(undefined));
+      await component.onFieldChosen(fieldChoice());
+      expect(toast.ErrorToast).toHaveBeenCalledWith('Unable to insert the field', '');
     });
 
     it('inserts a formula field into the definition', async () => {
@@ -1526,11 +1666,26 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
 
     it('loads the formula library for a restored formulas panel and keeps the page rail off for fields', fakeAsync(() => {
       const report = { Name: 'DOC1', ReportStyle: DocumentStyle.WordDocument, DataSources: [{ SQLSchema: 'CSQL', SQLTableName: 'Patient' }] };
-      create('doc1', storedState({ activePanel: 'fields', report: report as never }));
+      create('doc1', storedState({ fieldsOpen: true, report: report as never }));
       expect(scheduleStatus).toHaveBeenCalledWith(false);
-      expect(component.activePanel()).toBe('fields');
+      expect(component.fieldsOpen()).toBeTrue();
       expect(reportingService.getAvailableFormulas).toHaveBeenCalled();
       tick(100);
+    }));
+
+    // A pill saved without Fields restores it closed.
+    it('restores Fields closed when the pill did not have it open', fakeAsync(() => {
+      create('doc1', storedState({ fieldsOpen: undefined }));
+      expect(component.fieldsOpen()).toBeFalse();
+      tick(100);
+    }));
+
+    // Fields and the data sources rail are restored together.
+    it('restores Fields alongside an open data sources panel', fakeAsync(() => {
+      create('doc1', storedState({ fieldsOpen: true, activePanel: 'dataSources' }));
+      tick(100);
+      expect(component.fieldsOpen()).toBeTrue();
+      expect(component.activePanel()).toBe('dataSources');
     }));
 
     it('primes function lookups for a restored functionLinks panel', fakeAsync(() => {
@@ -1602,6 +1757,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
       expect(state.collectionWarned).toBeTrue();
       expect(state.formValues.Name).toBe('DOC1');
       expect(state.extras.Functions).toEqual([]);
+      expect(state.fieldsOpen).toBeFalse();
     });
   });
 
@@ -1852,19 +2008,19 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
     it('shows the inline empty Fields card when no sources exist and closes it from the icon', () => {
       editorService.load.and.returnValue(of(loadedDoc({ DataSources: [] })));
       create('doc1');
-      component.togglePanel('fields');
+      component.toggleFields();
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('.fields-inline-empty')).not.toBeNull();
       expect(el.querySelector('aside.editor-rail')).toBeNull();
-      component.closePanel();
+      component.closeFields();
       fixture.detectChanges();
       expect(el.querySelector('.fields-inline-empty')).toBeNull();
     });
 
     it('shows the field navigator when sources exist', () => {
       create('doc1');
-      component.togglePanel('fields');
+      component.toggleFields();
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('cm-app-rde-field-navigator')).not.toBeNull();

@@ -24,6 +24,8 @@ import {
   isTraversable,
   pickDisplayName,
   searchFields,
+  sortAttributes,
+  sortSources,
   sourceNodeKey,
 } from '../../../../services/field-tree';
 import { SpecialFieldOption } from '../../../../services/report-canvas-data';
@@ -106,6 +108,12 @@ export class FieldNavigatorComponent {
   private readonly toggled = signal<ReadonlySet<string>>(new Set());
 
   readonly roots = computed(() => (this.trees() ?? []).filter((ds) => isRootSource(ds)));
+  /** Legacy's tree and field list are both `Sorted = True` (`FieldPicker.vb:137`, `:176`). */
+  readonly sortedRoots = computed(() => sortSources(this.roots()));
+  readonly sortSources = sortSources;
+  sortedFields(ds: ReporTrackDataSource): ReporTrackDataSourceField[] {
+    return sortAttributes(ds.Fields ?? []);
+  }
   readonly searching = computed(() => !!this.term().trim());
   readonly results = computed<FieldSearchResult[]>(() => searchFields(this.roots(), this.term()));
   readonly showRegular = computed(() => this.allowText() || !!this.specialFields()?.length);

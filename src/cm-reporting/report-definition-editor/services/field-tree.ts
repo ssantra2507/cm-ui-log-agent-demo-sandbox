@@ -89,5 +89,13 @@ export const sortAttributes = (fields: readonly ReporTrackDataSourceField[]): Re
     return x < y ? -1 : x > y ? 1 : 0;
   });
 
+/** Source tree node order: by display name, ordinal and case-insensitive (`FieldPicker.vb:137` `TreeView1.Sorted`). */
+export const sortSources = (sources: readonly ReporTrackDataSource[] | null | undefined): ReporTrackDataSource[] =>
+  [...(sources ?? [])].sort((a, b) => {
+    const x = (a?.DisplayName ?? '').toUpperCase();
+    const y = (b?.DisplayName ?? '').toUpperCase();
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
+
 /** A stable tree key for a source node. */
 export const sourceNodeKey = (ds: ReporTrackDataSource): string => `ds:${schemaTableOf(ds)}`;

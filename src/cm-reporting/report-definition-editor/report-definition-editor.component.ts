@@ -1547,7 +1547,6 @@ export class ReportDefinitionEditorComponent
     }
     this.theData = { ...this.theData, DataSources: after };
     this.markDefinitionChanged();
-    this.closePanel();
     this.addFieldOpen.set(true);
     this.applyAddFieldStateToCanvas(true);
     this.saveDataToSessionStorage();
