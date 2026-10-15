@@ -5,6 +5,7 @@ import { ToastrService } from 'ngx-toastr';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ELAService } from 'projects/cm-midas-api';
+import { MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
 
 /** component declarator for the MFA select-delivery-method dialog */
 @Component({
@@ -19,14 +20,14 @@ import { ELAService } from 'projects/cm-midas-api';
 /** Lets the user choose where their MFA verification code should be delivered.
  * To call, instantiate a NGX-BootStrap modal reference using Utility class:
  * const modalOptions = Utilities.getModalOptions<SelectDeliveryMethodComponent>(
- *     { deliveryOptions: [...], codeValidityMinutes: 2, userKey: '...', contactValues: { email: '...' } },
+ *     { deliveryOptions: [...], codeValidityMinutes: 3, userKey: '...', contactValues: { email: '...' } },
  *     'select-delivery-method-dialog');
  */
 export class SelectDeliveryMethodComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   /** the delivery choices (e.g. masked phone/email) available to the user */
   @Input() deliveryOptions: ISymplRadioGroupOption[] = [];
   /** how long the sent code remains valid, shown in the instructional text */
-  @Input() codeValidityMinutes = 2;
+  @Input() codeValidityMinutes = MFA_CODE_VALIDITY_MINUTES;
   /** platform user key passed to GenerateOtp */
   @Input() userKey = '';
   /** maps each option key to the actual (unmasked) contact value for that method */
