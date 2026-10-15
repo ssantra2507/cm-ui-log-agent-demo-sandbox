@@ -296,7 +296,9 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
    */
   protected closeModalsOnLogout(loggedIn: boolean): void {
     if (!loggedIn && this.modalService?.getModalsCount() > 0) {
-      this.closeAllModals();
+      // Not `closeAllModals()`: its `hide(1..count)` guesses ids, but ngx-bootstrap ids come from a
+      // session-wide counter, so after a few modals `hide(1)` misses the open one and strips only its backdrop.
+      this.modalService.hide();
     }
   }
 }

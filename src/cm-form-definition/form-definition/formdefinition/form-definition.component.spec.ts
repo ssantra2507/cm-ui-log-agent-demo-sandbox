@@ -5274,7 +5274,6 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
-  // ====== onHidden callback coverage (lines 1081-1085) ======
   // AB#1780054 — the Create / details popup (and any other modal this screen opened) stayed over the
   // login page after session expiry: this lazy module's BsModalService is not the one logout() hides.
   describe('ngOnDestroy modal teardown on logout (AB#1780054)', () => {
@@ -5339,8 +5338,40 @@ describe('FormDefinitionComponent', () => {
       expect(cancelledSpy).not.toHaveBeenCalled();
       expect(closePill).not.toHaveBeenCalled();
     });
+
+    it('closes the preview through closePreviewModal on an ordinary destroy while logged in', () => {
+      authenticationService.loggedIn = true;
+      const previewHide = jasmine.createSpy('previewHide');
+      component['previewRef'] = { hide: previewHide } as never;
+      const resetRules = spyOn(component as any, 'resetSharedRulesState');
+
+      component.ngOnDestroy();
+
+      expect(previewHide).toHaveBeenCalledTimes(1);
+      expect(resetRules).toHaveBeenCalled();
+      expect(component['previewRef']).toBeNull();
+      authenticationService.loggedIn = false;
+    });
+
+    it('skips closePreviewModal on logout and leaves the preview to the close-all teardown', () => {
+      authenticationService.loggedIn = false;
+      const previewHide = jasmine.createSpy('previewHide');
+      const previewRef = { hide: previewHide } as never;
+      component['previewRef'] = previewRef;
+      const closePreview = spyOn(component as any, 'closePreviewModal').and.callThrough();
+      spyOn(modalService, 'getModalsCount').and.returnValue(1);
+      const hide = spyOn(modalService, 'hide');
+
+      component.ngOnDestroy();
+
+      expect(closePreview).not.toHaveBeenCalled();
+      expect(previewHide).not.toHaveBeenCalled();
+      expect(component['previewRef']).toBe(previewRef);
+      expect(hide).toHaveBeenCalledOnceWith();
+    });
   });
 
+  // ====== onHidden callback coverage (lines 1081-1085) ======
   describe('openStudyDetails onHidden callback', () => {
     it('should early-return when studyDetailsRef is null at onHidden fire', () => {
       component.formOID = 0;
