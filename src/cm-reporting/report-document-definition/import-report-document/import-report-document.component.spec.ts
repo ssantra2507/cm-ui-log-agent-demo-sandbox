@@ -177,7 +177,7 @@ describe('ImportReportDocumentComponent', () => {
     });
 
     /** VersionMismatchOlderNeedsConfirm: legacy's Yes/No prompt; Yes carries `confirmOverride`. */
-    it('should confirm an older-version file and carry confirmOverride into the import', () => {
+    it('should confirm an older-version file and carry confirmOverride into the import', fakeAsync(() => {
       reportingService.inspectReportDocumentImport.and.returnValue(
         of(
           inspect({
@@ -193,10 +193,12 @@ describe('ImportReportDocumentComponent', () => {
 
       component.onVersionContinue();
 
-      // Advanced to the (blank) name pane — no second Inspect call.
+      // Advanced to the name pane — pre-filled from SuggestedName, no second Inspect call.
       expect(component.step()).toBe('name');
-      expect(component.newName()).toBe('');
+      expect(component.newName()).toBe('MONTHLY_CENSUS');
       expect(reportingService.inspectReportDocumentImport).toHaveBeenCalledTimes(1);
+
+      tick(300); // drain the auto-seed uniqueness check so checkingName() is false before confirm()
 
       component.newName.set('MONTHLY_CENSUS');
       component.confirm();
@@ -206,7 +208,7 @@ describe('ImportReportDocumentComponent', () => {
         'MONTHLY_CENSUS',
         true
       );
-    });
+    }));
 
     /** Continue is inert while a request is already in flight — not just while blocked. */
     it('should not advance while busy, even when not blocked', () => {
@@ -227,43 +229,46 @@ describe('ImportReportDocumentComponent', () => {
     });
 
     /** The name pane's Import button opens the "cannot be undone" confirm popup, not the server call itself. */
-    it('should open the cannot-be-undone confirm popup without calling Import yet', () => {
+    it('should open the cannot-be-undone confirm popup without calling Import yet', fakeAsync(() => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
       confirmRefWith(undefined);
 
       component.onFileChosen(fileEvent());
+      tick(300); // drain auto-seed check so goToConfirm() is not blocked by checkingName
       component.newName.set('MONTHLY_CENSUS');
       component.goToConfirm();
 
       expect(mockModalService.show).toHaveBeenCalled();
       expect(reportingService.importReportDocument).not.toHaveBeenCalled();
-    });
+    }));
 
     /** No (or a dismiss) on the confirm popup sends nothing. */
-    it('should not call Import when the confirm popup is dismissed rather than answered Yes', () => {
+    it('should not call Import when the confirm popup is dismissed rather than answered Yes', fakeAsync(() => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
       const hidden = confirmRefWith('No');
 
       component.onFileChosen(fileEvent());
+      tick(300); // drain auto-seed check
       component.newName.set('MONTHLY_CENSUS');
       component.goToConfirm();
       hidden.next(undefined);
 
       expect(reportingService.importReportDocument).not.toHaveBeenCalled();
-    });
+    }));
 
     /** Yes on the confirm popup proceeds to the actual import call. */
-    it('should call Import once the confirm popup is answered Yes', () => {
+    it('should call Import once the confirm popup is answered Yes', fakeAsync(() => {
       reportingService.inspectReportDocumentImport.and.returnValue(of(inspect()));
       const hidden = confirmRefWith('Yes');
 
       component.onFileChosen(fileEvent());
+      tick(300); // drain auto-seed check
       component.newName.set('MONTHLY_CENSUS');
       component.goToConfirm();
       hidden.next(undefined);
 
       expect(reportingService.importReportDocument).toHaveBeenCalled();
-    });
+    }));
 
     /**
      * A name that is nothing BUT underscores (e.g. all-whitespace/punctuation before normalizing) still
@@ -298,7 +303,11 @@ describe('ImportReportDocumentComponent', () => {
   });
 
   describe('live name re-check', () => {
-    beforeEach(() => component.onFileChosen(fileEvent()));
+    // Drain the auto-seed uniqueness check that enterNameStep() fires on every onFileChosen.
+    beforeEach(fakeAsync(() => {
+      component.onFileChosen(fileEvent());
+      tick(300);
+    }));
 
     /** Verifies the debounced re-check clears a collision as soon as a free name is typed. */
     it('should clear the collision when the edited name is unique', fakeAsync(() => {
@@ -325,6 +334,10 @@ describe('ImportReportDocumentComponent', () => {
 
     /** Verifies a blank name gates Import without firing a pointless uniqueness call. */
     it('should gate Import on a blank name without calling the server', fakeAsync(() => {
+      // The beforeEach drain already called reportDocumentNameIsUnique once for the auto-seed;
+      // reset so this test only counts calls from the blank-name interaction.
+      reportingService.reportDocumentNameIsUnique.calls.reset();
+
       component.onNameChange('   ');
       tick(300);
 
@@ -359,6 +372,88 @@ describe('ImportReportDocumentComponent', () => {
       tick(300);
 
       expect(component.nameError()).toBe('');
+    }));
+  });
+
+  describe('name auto-seed from SuggestedName (AB#1770314)', () => {
+    /** AB#1770314 — enterNameStep() now seeds newName from the Inspect result's SuggestedName. */
+    it('should pre-fill the name field with the normalised SuggestedName and start the uniqueness check in-flight', fakeAsync(() => {
+      component.onFileChosen(fileEvent());
+
+      expect(component.step()).toBe('name');
+      // 'Monthly census' (from the inspect() helper) normalises to 'MONTHLY_CENSUS'
+      expect(component.newName()).toBe('MONTHLY_CENSUS');
+      // Check must be in-flight immediately — the user should not see a brief "clear" state
+      expect(component.checkingName()).toBeTrue();
+
+      tick(300);
+
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('MONTHLY_CENSUS', false);
+      expect(component.checkingName()).toBeFalse();
+      expect(component.nameError()).toBe('');
+    }));
+
+    /** When the file carries no usable name, the field stays blank — same as before the fix. */
+    it('should leave the name field blank and not start a check when SuggestedName is empty', fakeAsync(() => {
+      reportingService.inspectReportDocumentImport.and.returnValue(
+        of(inspect({ SuggestedName: '' }))
+      );
+
+      component.onFileChosen(fileEvent());
+
+      expect(component.newName()).toBe('');
+      expect(component.checkingName()).toBeFalse();
+
+      tick(300);
+
+      expect(reportingService.reportDocumentNameIsUnique).not.toHaveBeenCalled();
+    }));
+
+    /** A taken SuggestedName surfaces the collision error inline, same as if the user had typed it. */
+    it('should surface a taken SuggestedName inline, identical to a user-typed duplicate', fakeAsync(() => {
+      reportingService.reportDocumentNameIsUnique.and.returnValue(of(false));
+
+      component.onFileChosen(fileEvent());
+      tick(300);
+
+      expect(component.nameError()).toContain('already exists');
+      expect(component.checkingName()).toBeFalse();
+    }));
+
+    /** Verifies resetForNewFile clears the stored result so a second pick starts fresh. */
+    it('should clear the auto-filled name when a new file is chosen, then re-seed from the new result', fakeAsync(() => {
+      component.onFileChosen(fileEvent());
+      expect(component.newName()).toBe('MONTHLY_CENSUS');
+      tick(300);
+
+      reportingService.inspectReportDocumentImport.and.returnValue(
+        of(inspect({ SuggestedName: 'New Report', NameInFile: 'New Report' }))
+      );
+      component.onFileChosen(fileEvent());
+
+      // normalizeReportDocumentName('New Report') = 'NEW_REPORT'
+      expect(component.newName()).toBe('NEW_REPORT');
+      tick(300);
+    }));
+
+    /** Version-continue path also inherits SuggestedName from the stored Inspect result. */
+    it('should seed newName from SuggestedName after onVersionContinue', fakeAsync(() => {
+      reportingService.inspectReportDocumentImport.and.returnValue(
+        of(inspect({ Status: ReportDocumentImportStatus.VersionMismatchOlderNeedsConfirm, Message: 'Old version.' }))
+      );
+
+      component.onFileChosen(fileEvent());
+      expect(component.step()).toBe('version');
+
+      component.onVersionContinue();
+
+      expect(component.step()).toBe('name');
+      expect(component.newName()).toBe('MONTHLY_CENSUS');
+      expect(component.checkingName()).toBeTrue();
+
+      tick(300);
+
+      expect(reportingService.reportDocumentNameIsUnique).toHaveBeenCalledWith('MONTHLY_CENSUS', false);
     }));
   });
 
@@ -449,13 +544,14 @@ describe('ImportReportDocumentComponent', () => {
   describe('ReportDocumentImportStatus branches — import', () => {
     let emitted: ImportReportDocumentOutcome[];
 
-    beforeEach(() => {
+    // Drain the auto-seed uniqueness check so checkingName() is false before every import test.
+    beforeEach(fakeAsync(() => {
       emitted = [];
       component.imported.subscribe((outcome) => emitted.push(outcome));
       component.onFileChosen(fileEvent());
-      // Bypasses the live uniqueness debounce — that pipeline is covered by its own describe block.
+      tick(300);
       component.newName.set('MONTHLY_CENSUS');
-    });
+    }));
 
     /** Success: emit once and close, so the caller refreshes exactly once. */
     it('should emit the outcome and close on a clean import', () => {
@@ -513,16 +609,20 @@ describe('ImportReportDocumentComponent', () => {
     });
 
     /** `IsDocument` missing from the response falls back to what Inspect parsed the file as. */
-    it('should fall back to the inspected file type when the server omits IsDocument', () => {
-      reportingService.inspectReportDocumentImport.and.returnValue(of(inspect({ IsDocument: true })));
+    it('should fall back to the inspected file type when the server omits IsDocument', fakeAsync(() => {
+      // Use a different SuggestedName so distinctUntilChanged() in nameInput$ doesn't filter the push.
+      reportingService.inspectReportDocumentImport.and.returnValue(
+        of(inspect({ IsDocument: true, SuggestedName: 'Doc Report' }))
+      );
       component.onFileChosen(fileEvent());
+      tick(300); // drain auto-seed check for this second onFileChosen
       component.newName.set('MONTHLY_CENSUS');
       reportingService.importReportDocument.and.returnValue(of(importResult({ IsDocument: undefined as any })));
 
       component.confirm();
 
       expect(emitted[0].isDocument).toBeTrue();
-    });
+    }));
 
     /** A name lost between Inspect and Import re-opens the name pane; nothing is emitted. */
     it('should re-prompt for the name on a NameNotUnique race and stay open', () => {
