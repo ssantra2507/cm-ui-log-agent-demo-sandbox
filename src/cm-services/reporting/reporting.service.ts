@@ -72,6 +72,13 @@ export interface DocumentWordFieldsResult {
   DefaultFields: WordField[];
 }
 
+/** D6 rescan request — `ReporTrackController.ReporTrackDocumentWordFieldsRescanRequest`. */
+export interface DocumentWordFieldsRescanRequest {
+  ReportName: string;
+  BodyDocxBase64: string;
+  KeyFields: WordField[];
+}
+
 /** D3 concurrency refusal (§5.2) — `Kind` is Changed | Locked | Missing. */
 export interface DocumentSaveConflict {
   Kind: 'Changed' | 'Locked' | 'Missing';
@@ -1748,6 +1755,17 @@ export class ReportingService {
       `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentWordFieldsGet/${encodeURIComponent(
         (name ?? '').trim()
       )}`
+    );
+  }
+
+  /**
+   * D6 live rescan — the in-session equivalent of `GetDefaultFields` + `CheckMergeFields` (`ReporTrack.vb:3998-4019`),
+   * run against the current (possibly unsaved) body rather than the persisted `_DEFAULTFIELDS`/`_KEYFIELDS` lists.
+   */
+  public getDocumentWordFieldsRescan(request: DocumentWordFieldsRescanRequest): Observable<DocumentWordFieldsResult> {
+    return this.httpClient.post<DocumentWordFieldsResult>(
+      `${this.configuration?.basePath ?? ''}/api/ReporTrack/ReporTrackDocumentWordFieldsRescan`,
+      request
     );
   }
 
