@@ -9,7 +9,7 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -319,7 +319,11 @@ export class ModifyPatientTrackingComponent
    * re-`GET` here would silently discard the staged add/remove and bring back the original list — the
    * bug this method exists to avoid. The lock itself IS still held (never released on a plain pill
    * switch, see `ngOnDestroy`'s doc comment), so there is nothing to re-acquire: just mirror the rows
-   * and lock id this component already had before it was torn down. */
+   * and lock id this component already had before it was torn down.
+   *
+   * `this.isDirty` must be set too — this component skips `beforeOnInit()`, the only place that base
+   * field normally gets restored, so `ngAfterViewInit()`'s `setFormStatus()` would otherwise silently
+   * `markAsPristine()` right after this (AB#1780598). */
   private resumeDirtySession(stored: ModifyPatientTrackingStorageEntity): void {
     this.theData = { LockID: stored.DataLockID } as ModifyPatientTracking;
     this.rows.set(stored.Rows ?? []);
@@ -330,6 +334,7 @@ export class ModifyPatientTrackingComponent
     this.theForm.enable({ emitEvent: false });
     this.theForm.markAsDirty();
     this.formDirty.set(true);
+    this.isDirty = true;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
   }
 
@@ -353,10 +358,11 @@ export class ModifyPatientTrackingComponent
 
   /**
    * One control. Legacy marks it explicitly NOT mandatory (`MandatoryValidator1.SetMandatory(
-   * Me.dicRule, False)`, `PatTrackMod.vb:126`); the target adds `dictionaryRequiredValidator()` as a
-   * `Codebase standard` divergence (D-6) so a Save with no rule is GATED rather than posting
-   * `ruleOID = 0`. `dictionaryRequiredValidator`, not bare `Validators.required`, because the latter
-   * treats `{ OID: 0 }` as populated.
+   * Me.dicRule, False)`, `PatTrackMod.vb:126`); the target adds a required gate as a `Codebase
+   * standard` divergence (D-6) so a Save with no rule is GATED rather than posting `ruleOID = 0`.
+   * `Validators.required` is needed ALONGSIDE `dictionaryRequiredValidator()`: the control's initial
+   * value is `null`, and that validator's guard only catches a truthy `{ OID: 0 }`, not `null`
+   * (AB#1780586 — infinite spinner on Save with no rule picked).
    *
    * `cv.rowRequired()` is deliberately NOT applied to the list — an empty list is a valid, saveable
    * state (`SetMandatory(lvwPatients, False)`, `:168`), and requiring a row would make "clear this
@@ -365,7 +371,10 @@ export class ModifyPatientTrackingComponent
    */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      Rule: [null as DictTerm, [this.customValidators.dictionaryRequiredValidator()]],
+      Rule: [
+        null as DictTerm,
+        [Validators.required, this.customValidators.dictionaryRequiredValidator()],
+      ],
     });
   }
 
