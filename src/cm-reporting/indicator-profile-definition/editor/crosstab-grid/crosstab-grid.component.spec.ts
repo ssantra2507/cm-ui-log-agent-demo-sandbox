@@ -78,7 +78,27 @@ describe('CrosstabGridComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // summaryFor — the three states
+  // isDictionaryFor — the DICT/FTX discriminator read off the row's own DictionaryNumber
+  // ---------------------------------------------------------------------------
+  describe('isDictionaryFor', () => {
+    it('should be true for a row with a non-zero DictionaryNumber', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137 })]);
+      expect(component['isDictionaryFor'](term(1))).toBeTrue();
+    });
+
+    it('should be false for a row with DictionaryNumber 0 (free text)', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+      expect(component['isDictionaryFor'](term(1))).toBeFalse();
+    });
+
+    it('should be false for a term with no row at all', () => {
+      component.rows = new UntypedFormArray([]);
+      expect(component['isDictionaryFor'](term(1))).toBeFalse();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // summaryFor — the three states, ported verbatim from CrosstabSidebarComponent's own wording
   // ---------------------------------------------------------------------------
   describe('summaryFor', () => {
     it('should return "Not included in the report" when the term has no row', () => {
@@ -86,31 +106,31 @@ describe('CrosstabGridComponent', () => {
       expect(component['summaryFor'](term(1))).toBe('Not included in the report');
     });
 
-    it('should return "Summary of all the data" for an included dictionary variable with zero values', () => {
+    it('should return "No Crosstab variable selected" for an included dictionary variable with zero values', () => {
       component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [] })]);
-      expect(component['summaryFor'](term(1))).toBe('Summary of all the data');
+      expect(component['summaryFor'](term(1))).toBe('No Crosstab variable selected');
     });
 
-    it('should return "Summary of all the data" for an included free-text variable with zero values', () => {
+    it('should return "No Crosstab variable selected" for an included free-text variable with zero values', () => {
       component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
-      expect(component['summaryFor'](term(1))).toBe('Summary of all the data');
+      expect(component['summaryFor'](term(1))).toBe('No Crosstab variable selected');
     });
 
     it('should use singular wording for exactly one selected dictionary value', () => {
       component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10, 'Step-Down')] })]);
-      expect(component['summaryFor'](term(1))).toBe('Summary and 1 selected value');
+      expect(component['summaryFor'](term(1))).toBe('1 Crosstab variable selected');
     });
 
     it('should use plural wording for more than one selected dictionary value', () => {
       component.rows = new UntypedFormArray([
         buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10, 'A'), term(11, 'B'), term(12, 'C')] }),
       ]);
-      expect(component['summaryFor'](term(1))).toBe('Summary and 3 selected values');
+      expect(component['summaryFor'](term(1))).toBe('3 Crosstab variables selected');
     });
 
     it('should count TextValues (plural) for a free-text variable', () => {
       component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['X', 'Y'] })]);
-      expect(component['summaryFor'](term(1))).toBe('Summary and 2 selected values');
+      expect(component['summaryFor'](term(1))).toBe('2 Crosstab variables selected');
     });
   });
 
@@ -162,7 +182,7 @@ describe('CrosstabGridComponent', () => {
       expect(component['isExpanded'](term(1))).toBeFalse();
     });
 
-    it('should do nothing when the term has no selected values ("Summary of all the data")', () => {
+    it('should do nothing when the term has no selected values and is not already expanded', () => {
       component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [] })]);
       component['toggleExpand'](term(1));
       expect(component['isExpanded'](term(1))).toBeFalse();
@@ -170,6 +190,14 @@ describe('CrosstabGridComponent', () => {
 
     it('should do nothing when the term is not included at all', () => {
       component.rows = new UntypedFormArray([]);
+      component['toggleExpand'](term(1));
+      expect(component['isExpanded'](term(1))).toBeFalse();
+    });
+
+    it('should still collapse an already-expanded FTX row with no values yet (opened via onSelectValues)', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
+      component['onSelectValues'](term(1));
+      expect(component['isExpanded'](term(1))).toBeTrue();
       component['toggleExpand'](term(1));
       expect(component['isExpanded'](term(1))).toBeFalse();
     });
@@ -228,29 +256,147 @@ describe('CrosstabGridComponent', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // onSelectValues — only fires for an already-included, non-inquiry variable
+  // onSelectValues — DICT opens the picker modal (parent's job, via `selectValues`); FTX just expands this
+  // row's own inline "Free text" entry, with no modal and no emit.
   // ---------------------------------------------------------------------------
   describe('onSelectValues', () => {
-    it('should emit selectValues when the term is included and not inquiry', () => {
-      component.rows = new UntypedFormArray([buildRow({ oid: 1 })]);
+    it('should emit selectValues for an included DICT-type variable', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137 })]);
       spyOn(component.selectValues, 'emit');
       component['onSelectValues'](term(1));
       expect(component.selectValues.emit).toHaveBeenCalledWith(term(1));
     });
 
-    it('should not emit when the term is not included', () => {
+    it('should expand the row inline, without emitting, for an included FTX-type variable', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+      spyOn(component.selectValues, 'emit');
+      component['onSelectValues'](term(1));
+      expect(component.selectValues.emit).not.toHaveBeenCalled();
+      expect(component['isExpanded'](term(1))).toBeTrue();
+    });
+
+    it('should not emit or expand when the term is not included', () => {
       component.rows = new UntypedFormArray([]);
       spyOn(component.selectValues, 'emit');
       component['onSelectValues'](term(1));
       expect(component.selectValues.emit).not.toHaveBeenCalled();
+      expect(component['isExpanded'](term(1))).toBeFalse();
     });
 
-    it('should not emit when isInquiry is true, even if included', () => {
+    it('should not emit or expand when isInquiry is true, even if included', () => {
       component.isInquiry = true;
-      component.rows = new UntypedFormArray([buildRow({ oid: 1 })]);
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 137 })]);
       spyOn(component.selectValues, 'emit');
       component['onSelectValues'](term(1));
       expect(component.selectValues.emit).not.toHaveBeenCalled();
+      expect(component['isExpanded'](term(1))).toBeFalse();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // onRemoveValue — the X icon on each row of the expanded selected-values list, DICT and FTX alike
+  // ---------------------------------------------------------------------------
+  describe('onRemoveValue', () => {
+    it('should remove a dictionary value at the given index and mark the array dirty', () => {
+      component.rows = new UntypedFormArray([
+        buildRow({ oid: 1, dictionaryNumber: 137, dictionaryValues: [term(10, 'A'), term(11, 'B')] }),
+      ]);
+      component['onRemoveValue'](term(1), 0);
+      expect(component['selectedValuesFor'](term(1))).toEqual(['B']);
+      expect((component.rows.at(0) as UntypedFormGroup).get('DictionaryValues')?.dirty).toBeTrue();
+    });
+
+    it('should remove a free-text value at the given index', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['X', 'Y', 'Z'] })]);
+      component['onRemoveValue'](term(1), 1);
+      expect(component['selectedValuesFor'](term(1))).toEqual(['X', 'Z']);
+    });
+
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['X'] })]);
+      component['onRemoveValue'](term(1), 0);
+      expect(component['selectedValuesFor'](term(1))).toEqual(['X']);
+    });
+
+    it('should do nothing when the term has no row', () => {
+      component.rows = new UntypedFormArray([]);
+      expect(() => component['onRemoveValue'](term(1), 0)).not.toThrow();
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // getFreeTextControl / freeTextError / addFreeTextValue — the inline "Free text" entry block
+  // ---------------------------------------------------------------------------
+  describe('free-text entry', () => {
+    it('should return the same control instance for the same term across calls', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+      const first = component['getFreeTextControl'](term(1));
+      const second = component['getFreeTextControl'](term(1));
+      expect(first).toBe(second);
+    });
+
+    it('should return independent controls for different terms', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 }), buildRow({ oid: 2, dictionaryNumber: 0 })]);
+      const a = component['getFreeTextControl'](term(1));
+      const b = component['getFreeTextControl'](term(2));
+      expect(a).not.toBe(b);
+    });
+
+    it('should add a trimmed value, clear the input, and expand the row', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
+      component['getFreeTextControl'](term(1)).setValue('  New Value  ');
+      component['addFreeTextValue'](term(1));
+      expect(component['selectedValuesFor'](term(1))).toEqual(['New Value']);
+      expect(component['getFreeTextControl'](term(1)).value).toBe('');
+      expect(component['isExpanded'](term(1))).toBeTrue();
+    });
+
+    it('should do nothing for a blank/whitespace-only value', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
+      component['getFreeTextControl'](term(1)).setValue('   ');
+      component['addFreeTextValue'](term(1));
+      expect(component['selectedValuesFor'](term(1))).toEqual([]);
+    });
+
+    it('should reject a value over 40 characters with an error, without adding it', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
+      component['getFreeTextControl'](term(1)).setValue('x'.repeat(41));
+      component['addFreeTextValue'](term(1));
+      expect(component['selectedValuesFor'](term(1))).toEqual([]);
+      expect(component['freeTextError'](term(1))).toContain('40 characters');
+    });
+
+    it('should reject a case-insensitive duplicate with an error, without adding it', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+      component['getFreeTextControl'](term(1)).setValue('existing');
+      component['addFreeTextValue'](term(1));
+      expect(component['selectedValuesFor'](term(1))).toEqual(['Existing']);
+      expect(component['freeTextError'](term(1))).toBe('Duplicate entries found');
+    });
+
+    it('should clear a prior error once a valid value is added', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: ['Existing'] })]);
+      component['getFreeTextControl'](term(1)).setValue('existing');
+      component['addFreeTextValue'](term(1));
+      expect(component['freeTextError'](term(1))).not.toBe('');
+      component['getFreeTextControl'](term(1)).setValue('New One');
+      component['addFreeTextValue'](term(1));
+      expect(component['freeTextError'](term(1))).toBe('');
+      expect(component['selectedValuesFor'](term(1))).toEqual(['Existing', 'New One']);
+    });
+
+    it('should do nothing when isInquiry is true', () => {
+      component.isInquiry = true;
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0, textValues: [] })]);
+      component['getFreeTextControl'](term(1)).setValue('Blocked');
+      component['addFreeTextValue'](term(1));
+      expect(component['selectedValuesFor'](term(1))).toEqual([]);
+    });
+
+    it('should return an empty error string when none has been set for the term', () => {
+      component.rows = new UntypedFormArray([buildRow({ oid: 1, dictionaryNumber: 0 })]);
+      expect(component['freeTextError'](term(1))).toBe('');
     });
   });
 });

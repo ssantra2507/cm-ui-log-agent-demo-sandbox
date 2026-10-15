@@ -47,6 +47,7 @@ import {
   PatientDataManagementTabId,
   RecordDeleteState,
 } from './models/patient-data-management-tab';
+import { emptySuspectDuplicateState } from './tabs/suspect-duplicate/suspect-duplicate-tab.component';
 
 /**
  * Logic-level tests for the Patient / Encounter Data shell — mirrors `system-security.component.spec.ts`
@@ -540,6 +541,64 @@ describe('PatientDataManagementComponent', () => {
       component.saveForm();
 
       expect(changeFacilitySpy).toHaveBeenCalled();
+    });
+
+    // The Unsaved-Changes modal's Save Changes must commit the queue and keep the pill open on the
+    // reloaded queue, exactly like the footer's own Process Requests button — never close it. Checked
+    // first in saveForm(), ahead of Merge Patient/Merge Encounter/Change Facility.
+    it('saveForm() should call processRequests(false) on the mounted tab when requests are pending', () => {
+      create();
+      component['suspectDuplicateState'] = {
+        ...emptySuspectDuplicateState(),
+        pendingMerge: [{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }],
+      };
+      const processRequestsSpy = jasmine.createSpy('processRequests');
+      component.suspectDuplicateTabComponent = { processRequests: processRequestsSpy } as any;
+
+      component.saveForm();
+
+      expect(processRequestsSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('saveForm() should call processRequests(false) when only a removal is pending', () => {
+      create();
+      component['suspectDuplicateState'] = {
+        ...emptySuspectDuplicateState(),
+        pendingRemove: [{ SelectedPatTPOOID: 2, SuspectedDupNumOID: 1 }],
+      };
+      const processRequestsSpy = jasmine.createSpy('processRequests');
+      component.suspectDuplicateTabComponent = { processRequests: processRequestsSpy } as any;
+
+      component.saveForm();
+
+      expect(processRequestsSpy).toHaveBeenCalledWith(false);
+    });
+
+    // Suspected Duplicate is dispatched to FIRST — a pending queue must not fall through to a sibling
+    // tab's own action even when that tab also happens to have state set.
+    it('saveForm() should prefer processRequests(false) over mergePatient() when both are pending', () => {
+      create();
+      component['suspectDuplicateState'] = {
+        ...emptySuspectDuplicateState(),
+        pendingMerge: [{ SelectedPatTPOOID: 1, SuspectedDupNumOID: 1, MergeOption: 'left' }],
+      };
+      component['mergePatientState'] = {
+        sourcePatientOID: 100,
+        sourcePatient: null,
+        destinationPatientOID: 200,
+        destinationPatient: null,
+        lockHeld: false,
+        lockMessage: '',
+      };
+      const processRequestsSpy = jasmine.createSpy('processRequests');
+      component.suspectDuplicateTabComponent = { processRequests: processRequestsSpy } as any;
+      const mergePatientSpy = jasmine.createSpy('mergePatient');
+      component.mergePatientTabComponent = { mergePatient: mergePatientSpy } as any;
+
+      component.saveForm();
+
+      expect(processRequestsSpy).toHaveBeenCalledWith(false);
+      expect(mergePatientSpy).not.toHaveBeenCalled();
     });
   });
 

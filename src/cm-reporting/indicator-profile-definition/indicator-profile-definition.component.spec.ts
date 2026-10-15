@@ -186,6 +186,14 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['sortOrder']()).toBe(-1);
     });
 
+    // LastModified round-trips through storage too, same as Code.
+    it('should restore sortField LastModified from storage on a restored pill', () => {
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: 'LastModified', sortOrder: 1 } as never);
+      component.ngOnInit();
+      expect(component['sortField']()).toBe('LastModified');
+    });
+
     // A restored pill with no actual stored data (e.g. first-ever restore) must not throw and keeps defaults.
     it('should keep default search/sort when a restored pill has no stored data', () => {
       openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
@@ -344,6 +352,14 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['sortOrder']()).toBe(1);
       expect(component['currentPage']()).toBe(1);
     });
+
+    // Last Modified is sortable too now that the column carries real data (D-22, landed).
+    it('should switch to LastModified ascending when sorting that column', () => {
+      component['sortField'].set('Name');
+      component['onSort']('LastModified');
+      expect(component['sortField']()).toBe('LastModified');
+      expect(component['sortOrder']()).toBe(1);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -492,6 +508,31 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['rows']().map((r) => r.Name)).toEqual(['Alpha', 'Beta', 'Gamma Alpha']);
       component['sortOrder'].set(-1);
       expect(component['rows']().map((r) => r.Name)).toEqual(['Gamma Alpha', 'Beta', 'Alpha']);
+    });
+
+    // LastModified is a formatted date string ("MM/DD/YYYY") — sorted chronologically (Date.parse), not
+    // lexicographically, so "1/2/2026" doesn't sort ahead of "10/3/2025" the way a plain string compare would.
+    it('rows should sort LastModified chronologically, not lexicographically', () => {
+      component['profiles'].set([
+        { ...rowA, LastModified: '01/02/2026' },
+        { ...rowB, LastModified: '10/03/2025' },
+        { ...rowC, LastModified: '06/15/2025' },
+      ]);
+      component['sortField'].set('LastModified');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['Gamma Alpha', 'Beta', 'Alpha']);
+      component['sortOrder'].set(-1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['Alpha', 'Beta', 'Gamma Alpha']);
+    });
+
+    it('rows should treat an unparseable/blank LastModified as earliest', () => {
+      component['profiles'].set([
+        { ...rowA, LastModified: '01/02/2026' },
+        { ...rowB, LastModified: '' },
+      ]);
+      component['sortField'].set('LastModified');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['Beta', 'Alpha']);
     });
 
     // The "N results" line is the FILTERED count, not the fetched total.

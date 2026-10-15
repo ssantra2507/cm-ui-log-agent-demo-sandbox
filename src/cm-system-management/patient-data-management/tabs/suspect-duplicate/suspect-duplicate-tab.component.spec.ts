@@ -384,7 +384,7 @@ describe('SuspectDuplicateTabComponent', () => {
 
       component.ngOnInit();
 
-      expect(lastMessageArgs().title).toBe('Suspected Duplicate is locked');
+      expect(lastMessageArgs().title).toBe('Suspected Duplicates is locked');
       expect(lastMessageArgs().message).toBe('Locked by SMITHJ. Every action on this screen is disabled.');
       expect(lastMessageArgs().icon).toBe(MessageIcon.warning);
     });
@@ -1534,13 +1534,13 @@ describe('SuspectDuplicateTabComponent', () => {
 
     it('duplicateCardTitle should show "N of M", or "-" when there are no candidates', () => {
       component.ngOnInit();
-      expect(component.duplicateCardTitle()).toBe('Suspected Duplicate 1 of 1');
+      expect(component.duplicateCardTitle()).toBe('Suspected Duplicates 1 of 1');
 
       mockSuspectDuplicate.getQueue.and.returnValue(
         of({ NumberOfPatients: 0, LockID: 0, LockMessage: '' } as SuspectDuplicate)
       );
       reload();
-      expect(component.duplicateCardTitle()).toBe('Suspected Duplicate - of -');
+      expect(component.duplicateCardTitle()).toBe('Suspected Duplicates - of -');
     });
 
     it('fieldRows should render the full labelled list with blank values when nothing is loaded', () => {

@@ -568,14 +568,15 @@ export class PatientDataManagementComponent
    * Merge Encounter was subsequently aligned to the same pattern.
    */
   public saveForm(): void {
-    // Suspected Duplicate first, and `true` rather than `false`: this path IS legacy's own
-    // "There are pending merge/remove requests. Do you wish to do them?" → **Yes**, which commits the
-    // queue and then closes the form (`SuspectDuplicate.vb:637-651`). The base modal's three buttons map
-    // onto legacy's YesNoCancel exactly — Save Changes = Yes (here), Discard Changes = No, Cancel =
-    // Cancel — so this is the one path where closing after the commit is the right behaviour. The tab's
-    // own footer button passes `false` and stays on a reloaded queue instead.
+    // Suspected Duplicate first — `false`, same as every other sibling below: the queue is a work list,
+    // not a one-shot edit, so Save Changes here commits the pending requests and stays on the reloaded
+    // queue in its default state rather than closing the pill. Legacy's own "There are pending
+    // merge/remove requests. Do you wish to do them?" → Yes closes the form (`SuspectDuplicate.vb:637-651`),
+    // but that close-after-commit behaviour is a deliberate divergence here, aligned to the footer
+    // "Process Requests" button's own `processRequests(false)` and to Merge Patient/Merge Encounter's
+    // AB#1767619 fix below — the user can still close the pill manually afterward if they want to leave.
     if (this.isSuspectDuplicatePending()) {
-      this.suspectDuplicateTabComponent?.processRequests(true);
+      this.suspectDuplicateTabComponent?.processRequests(false);
       return;
     }
 
@@ -737,15 +738,14 @@ export class PatientDataManagementComponent
   }
 
   /**
-   * A completed Suspected Duplicate batch commit that should close the page — emitted only when
-   * `processRequests(true)` was called, i.e. from the Unsaved-Changes modal's *Save Changes* (legacy's
-   * Yes).
-   *
-   * Same contract as `onMergePatientSucceeded`: the tab has already toasted and posted its own Modify
-   * entry, so `noAccessLog: true` stops the base posting a second, less specific one and the omitted
-   * fourth argument stops a second toast. `cleanupPage` / `router.navigate` still run, so the page
-   * actually leaves — and `cleanupPage` is what releases the queue lock, which this screen's commit
-   * (unlike `EncMoveSet`) does not release for us.
+   * Kept for parity with `onMergeEncounterSucceeded`/`onMergePatientSucceeded`, in case a future caller
+   * passes `processRequests(true)`. Today nothing does — `saveForm()` was aligned to pass `false` (the
+   * queue is a work list, not a one-shot edit: Save Changes from the Unsaved-Changes modal now commits
+   * and stays on the reloaded queue, matching the footer "Process Requests" button), so this handler is
+   * never reached. If it ever fires, it closes the page on the same terms as the other siblings:
+   * `noAccessLog: true` (the tab already posted its own Modify entry) and the omitted fourth argument
+   * (no second toast). `cleanupPage` is also what would release the queue lock, which this screen's
+   * commit (unlike `EncMoveSet`) does not release for us.
    */
   onSuspectDuplicateProcessed(): void {
     this.afterSuccessfulSave(true, false, false);

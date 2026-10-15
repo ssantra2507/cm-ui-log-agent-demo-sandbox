@@ -52,7 +52,10 @@
     opacity 0.3s ease-in-out;
 
   &.visible {
-    flex: 0 0 30%;
+    flex: 0 0 36%;
+    // A long Crosstab variable value (e.g. a free-text entry) needs real room before its ellipsis kicks in —
+    // 30% of a laptop-width editor was too narrow regardless of the flex fixes on the text itself.
+    min-width: 420px;
     opacity: 1;
     overflow-y: auto;
     overflow-x: hidden;
@@ -95,13 +98,12 @@
 
 }
 
-/* The pre-Confirm placeholder (not the real grids) shown inside `.ipd-editor-card` — all greyed, non-interactive. */
+/*
+ * The confirmed-but-empty state (indicators.length === 0) inside `.ipd-editor-card` — a real, usable record
+ * with no rows yet, so Add label/Add indicator stay enabled. `.ipd-editor-card` itself is not rendered at all
+ * pre-Confirm (not even disabled) — there is no un-greyed/greyed pair here anymore, only this one active look.
+ */
 .ipd-grid-placeholder {
-  opacity: 0.5;
-  pointer-events: none;
-
-  /* The confirmed-but-empty state (indicators.length === 0) reuses this same placeholder look, but it's a
-   * real, usable record — Add label/Add indicator are enabled, not just visually un-greyed. */
   &--active {
     opacity: 1;
     pointer-events: auto;
@@ -149,13 +151,36 @@
   &__counter {
     display: block;
     text-align: right;
+    line-height: 1;
+    margin-bottom: 0;
     @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  }
+
+  /* `cm-text`'s own clear-icon button floats with a `mt-n4` negative margin (text.component.html), which
+   * otherwise leaves this row looking like it has extra space below the counter. Pull the error line up
+   * to sit right under it instead of floating distance away. */
+  &__error {
+    margin-top: -0.5rem;
+    line-height: 1.1;
   }
 
   &__actions {
     flex: 0 0 auto;
-    gap: 0.5rem;
-    padding-top: 1.5rem;
+  }
+
+  &__actions-spacer {
+    visibility: hidden;
+    margin-bottom: 0.25rem;
+  }
+
+  &__divider-wrap {
+    flex: 0 0 auto;
+  }
+
+  &__divider {
+    width: 1px;
+    height: 2.25rem;
+    background-color: var(--alloy-comp-color-table-border-default, #d9e1e9);
   }
 
   &__toolbar {

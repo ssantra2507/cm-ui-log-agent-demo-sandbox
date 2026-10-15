@@ -37,27 +37,72 @@
               }
               <span>{{ summaryFor(term) }}</span>
             </div>
-            @if (isExpanded(term) && hasSelectedValues(term)) {
-            <ul class="ipd-xtab__selected-list mb-0">
-              @for (value of selectedValuesFor(term); track value) {
-              <li [title]="value">{{ value }}</li>
-              }
-            </ul>
-            }
           </div>
         </div>
         <div class="ipd-xtab__select-values-wrapper">
           <sympl-tertiary-button
-            icon="si-search"
+            [icon]="isDictionaryFor(term) ? 'si-search' : 'si-plus'"
             icon-position="left"
             size="xs"
-            text="Select values"
+            [text]="isDictionaryFor(term) ? 'Select values' : 'Add value'"
             type="button"
             [disabled]="!isIncluded(term) || isInquiry"
             (click)="onSelectValues(term)"
           ></sympl-tertiary-button>
         </div>
       </div>
+      <!-- Below the top row, not a flex sibling of the "Select values"/"Add value" button — that button only
+           ever sits on the top line, but as a flex sibling of the whole row-main column it was squeezing the
+           expanded list's available width on every line, not just the one next to it. -->
+      @if (isExpanded(term)) {
+      <div class="ipd-xtab__expanded">
+        @if (!isDictionaryFor(term)) {
+        <!-- FTX: inline "Free text" entry, ported from crosstab-sidebar.component.html's own
+             .ftx-input-section — never a separate modal. -->
+        <div class="ipd-xtab__ftx-input-section mt-2">
+          <label class="ipd-xtab__ftx-label">Free text</label>
+          <div class="d-flex align-items-start gap-2">
+            <div class="flex-grow-1 form-icon-wrapper">
+              <cm-text
+                [formControl]="getFreeTextControl(term)"
+                [maxlength]="40"
+                [disabled]="isInquiry"
+                placeholder="Enter a value"
+              ></cm-text>
+            </div>
+            <sympl-secondary-button
+              icon="si-plus"
+              text="Add"
+              type="button"
+              size="sm"
+              [disabled]="isInquiry"
+              (click)="addFreeTextValue(term)"
+            ></sympl-secondary-button>
+          </div>
+          @if (freeTextError(term)) {
+          <span class="text-invalid d-block pt-1">{{ freeTextError(term) }}</span>
+          }
+        </div>
+        }
+        @if (hasSelectedValues(term)) {
+        <ul class="ipd-xtab__selected-list mb-0">
+          @for (value of selectedValuesFor(term); track value; let valIndex = $index) {
+          <li [title]="value" class="d-flex align-items-center justify-content-between">
+            <span class="sympl-tooltip" [tooltip]="value" container="body" triggers="mouseenter:mouseleave">{{ value }}</span>
+            @if (!isInquiry) {
+            <sympl-icon
+              name="si-x"
+              size="sm"
+              class="ipd-xtab__remove-icon ms-2"
+              (click)="onRemoveValue(term, valIndex)"
+            ></sympl-icon>
+            }
+          </li>
+          }
+        </ul>
+        }
+      </div>
+      }
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
     }

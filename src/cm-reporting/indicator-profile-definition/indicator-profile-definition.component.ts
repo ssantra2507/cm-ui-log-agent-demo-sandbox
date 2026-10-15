@@ -81,6 +81,8 @@ const PAGE_SIZE = 10;
 })
 export class IndicatorProfileDefinitionComponent extends OpenComponent<IndicatorProfileListStorageEntity> implements OnInit {
   readonly title = 'Indicator Profile Definition';
+  /** Same topic the editor's own Help uses — `cm-form-header`'s built-in Help button loads it directly. */
+  readonly helpTopic = 'Indicator_Profile_Definition';
 
   /**
    * The whole list, loaded once (`RPTRK`/`report-document-definition.component.ts` pattern) via
@@ -110,7 +112,12 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
     const field = this.sortField();
     const order = this.sortOrder();
     return [...this.filteredRows()].sort((a, b) => {
-      const result = `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
+      // `LastModified` is a formatted date string ("MM/DD/YYYY…"), not sortable lexicographically
+      // (e.g. "1/2/2026" < "10/3/2025" alphabetically but not chronologically) — compare as dates instead.
+      const result =
+        field === 'LastModified'
+          ? (Date.parse(a.LastModified ?? '') || 0) - (Date.parse(b.LastModified ?? '') || 0)
+          : `${a[field] ?? ''}`.localeCompare(`${b[field] ?? ''}`, undefined, { sensitivity: 'base' });
       return order === -1 ? -result : result;
     });
   });
@@ -180,7 +187,9 @@ export class IndicatorProfileDefinitionComponent extends OpenComponent<Indicator
       const stored = this.getStoredData();
       if (stored) {
         this.searchInput.set(stored.search ?? '');
-        this.sortField.set(stored.sortField === 'Code' ? 'Code' : 'Name');
+        this.sortField.set(
+          stored.sortField === 'Code' || stored.sortField === 'LastModified' ? stored.sortField : 'Name'
+        );
         this.sortOrder.set(stored.sortOrder === -1 ? -1 : 1);
       }
     }
