@@ -2,7 +2,6 @@ import { Injectable, inject } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Observable, Subject } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
-import { AuthenticationService } from '../public-api';
 import { AuthResult, AuthService } from 'projects/cm-midas-api';
 import { ELAService } from 'projects/cm-midas-api';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
@@ -16,6 +15,7 @@ import { SignInCancelledComponent } from 'src/cm-app/app/mfa/sign-in-cancelled/s
 import { MfaRegistrationComponent } from 'src/cm-app/app/mfa/mfa-registration/mfa-registration.component';
 import { MfaRegistrationCompleteComponent } from 'src/cm-app/app/mfa/mfa-registration-complete/mfa-registration-complete.component';
 import { MFA_CODE_EXPIRY_SECONDS, MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
+import { AuthenticationService } from '../public-api';
 
 /** Orchestrates the multi-step MFA flow: delivery-method selection → OTP entry. */
 @Injectable({ providedIn: 'root' })
@@ -328,7 +328,7 @@ export class MfaFlowService {
           }
           result$.complete();
         },
-        error: (err) => {
+        error: () => {
           result$.next(null);
           result$.complete();
         },
