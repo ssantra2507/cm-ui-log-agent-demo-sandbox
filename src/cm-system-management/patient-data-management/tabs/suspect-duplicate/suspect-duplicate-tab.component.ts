@@ -459,7 +459,8 @@ export class SuspectDuplicateTabComponent
   );
   readonly duplicateCardTitle = computed(() => {
     const count = this.duplicateCount();
-    return `Suspected Duplicate ${count > 0 ? this.selectedDupNumOID() : '-'} of ${count > 0 ? count : '-'}`;
+    // Plural, matching the tab's own name ("Suspected Duplicates") — not the singular "Suspected Duplicate".
+    return `Suspected Duplicates ${count > 0 ? this.selectedDupNumOID() : '-'} of ${count > 0 ? count : '-'}`;
   });
 
   /**
