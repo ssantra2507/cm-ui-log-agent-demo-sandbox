@@ -304,12 +304,31 @@ describe('ResponseTypeSubtabConfigComponent', () => {
         expect(component.tabSetConfig.map((t) => t.tabTitle)).not.toContain('Text');
       });
 
-      it('keeps the Text tab for a user field', () => {
+      it('makes the Text tab read-only for a user field added from Add Database fields', () => {
         component.defGridRowData = textRow('19001.5');
 
         component['updateResponseTab']();
 
         expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeTrue();
+      });
+
+      it('keeps the Text tab editable for a formatting row', () => {
+        component.defGridRowData = textRow('');
+
+        component['updateResponseTab']();
+
+        expect(component.tabSetConfig.map((t) => t.tabTitle)).toEqual(['Text', 'Instructions', 'Prompt', 'Layout']);
+        expect(component.isTextTabReadonly).toBeFalse();
+      });
+
+      it('keeps the Text tab editable outside RDE', () => {
+        component['isRDE'] = false;
+        component.defGridRowData = textRow('36.02', '36;2');
+
+        component['updateResponseTab']();
+
+        expect(component.isTextTabReadonly).toBeFalse();
       });
 
       describe('Facility select row', () => {

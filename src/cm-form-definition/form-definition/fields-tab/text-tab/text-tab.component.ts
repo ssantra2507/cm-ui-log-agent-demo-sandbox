@@ -15,6 +15,8 @@ export class TextTabComponent {
 
 
   @Input() definitionGridData;
+  /** Locks Text Format and Default area code (an RDE database TEXT row takes its format from the database). */
+  @Input() disable = false;
 
   constructor(private fieldTabService: FieldTabService) {}
 
