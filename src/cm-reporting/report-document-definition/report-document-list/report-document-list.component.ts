@@ -111,7 +111,9 @@ export class ReportDocumentListComponent {
   readonly totalCount = signal(0);
 
   readonly columns = signal<ListColumn[]>([
-    { field: 'name', header: 'Name', width: '53%' },
+    // Legacy ReporTrack lookup order: Name | Tracer | Type | Last Modified (AB#1779232).
+    { field: 'name', header: 'Name', width: '38%' },
+    { field: 'tracer', header: 'Tracer', width: '15%' },
     { field: 'reportType', header: 'Type', width: '14%' },
     { field: 'lastModified', header: 'Last Modified', width: '15%' },
   ]);

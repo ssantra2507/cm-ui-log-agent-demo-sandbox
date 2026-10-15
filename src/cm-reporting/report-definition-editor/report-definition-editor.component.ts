@@ -2551,6 +2551,8 @@ export class ReportDefinitionEditorComponent
     action: AccessLogAction
   ): void {
     this.afterAccessLoggedSave(action);
+    // The landing's cached rows no longer match the server (AB#1779232).
+    this.reportingService.markReportDocumentListStale();
     this.theData = {
       ...payload,
       OID: result.OID,

@@ -136,6 +136,7 @@ describe('DocumentDefinitionEditorComponent (17.18, legacy ReporTrack.vb Word mo
     patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
     reportingService = jasmine.createSpyObj('ReportingService', [
+      'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
       'getFormula',
@@ -1165,6 +1166,7 @@ describe('DocumentDefinitionEditorComponent lifecycle', () => {
     const patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
     reportingService = jasmine.createSpyObj('ReportingService', [
+      'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
       'getFormula',
@@ -2031,6 +2033,7 @@ describe('DocumentDefinitionEditorComponent dialogs (17.18)', () => {
     const patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
     reportingService = jasmine.createSpyObj('ReportingService', [
+      'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
       'getFormula',
@@ -3036,6 +3039,7 @@ describe('DocumentDefinitionEditorComponent output and editing handlers', () => 
     patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
     reportingService = jasmine.createSpyObj('ReportingService', [
+      'markReportDocumentListStale',
       'getDataSourceTree',
       'getAvailableFormulas',
       'getFormula',

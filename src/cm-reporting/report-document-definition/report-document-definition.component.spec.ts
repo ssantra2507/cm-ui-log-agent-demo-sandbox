@@ -40,9 +40,9 @@ describe('ReportDocumentDefinitionComponent', () => {
   let mockAccessLogService: jasmine.SpyObj<AccessLogService>;
 
   const rows = [
-    { oid: 1, name: 'Zebra report', reportType: 'ReporTrack Report' as const, lastModified: '' },
-    { oid: 2, name: 'Alpha document', reportType: 'ReporTrack Document' as const, lastModified: '' },
-    { oid: 3, name: 'Beta report', reportType: 'ReporTrack Report' as const, lastModified: '' },
+    { oid: 1, name: 'Zebra report', reportType: 'ReporTrack Report' as const, tracer: '', lastModified: '' },
+    { oid: 2, name: 'Alpha document', reportType: 'ReporTrack Document' as const, tracer: '', lastModified: '' },
+    { oid: 3, name: 'Beta report', reportType: 'ReporTrack Report' as const, tracer: '', lastModified: '' },
   ];
 
   beforeEach(async () => {
@@ -65,6 +65,8 @@ describe('ReportDocumentDefinitionComponent', () => {
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     mockReportingService = jasmine.createSpyObj('ReportingService', [
+      'isReportDocumentListStale',
+      'clearReportDocumentListStale',
       'loadReportDocumentList',
       'primeReportDocumentLookups',
       'reportDocumentHasAssociatedView',
@@ -319,7 +321,7 @@ describe('ReportDocumentDefinitionComponent', () => {
         .allArgs()
         .map((args) => args[0]);
       expect(codes).not.toContain('RPD');
-      expect(codes).toEqual(['FSE', 'RPTRK', 'RTKI', 'RTKE', 'RTKD']);
+      expect(codes).toEqual(['FSE', 'RPTRK', 'RTKI', 'RTKE', 'RTKD', 'SQLVM']);
     });
 
     it('should show Open/Duplicate for a holder of RPTRK alone, and nothing else', () => {
@@ -365,15 +367,14 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
 
-    it('should keep the stub for a Document row (the Document designer is out of scope)', () => {
+    it('should open a Document row in the Document Definition editor (17.18)', () => {
       component.onRowAction({ action: 'open', row: rows[1] });
       expect(mockMenuService.openDefaultRouteFunction).not.toHaveBeenCalled();
-      expect(mockRouter.navigate).not.toHaveBeenCalled();
-      expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        jasmine.stringMatching(/Opening/),
-        jasmine.any(String),
-        'warning'
-      );
+      expect(mockOpenitemsService.markTraversal).toHaveBeenCalled();
+      expect(mockRouter.navigate).toHaveBeenCalledWith([
+        `/reporting/document-definition-editor/RPTRK/${encodeURIComponent(rows[1].name)}`,
+      ]);
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
   });
 
@@ -386,10 +387,10 @@ describe('ReportDocumentDefinitionComponent', () => {
       expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
 
-    it('should still warn for Create → Document definition', () => {
+    it('should open a blank Document Definition editor for Create → Document definition', () => {
       component.onCreateOptionSelected(new CustomEvent('selected', { detail: 'document' }));
-      expect(mockRouter.navigate).not.toHaveBeenCalled();
-      expect(mockToastService.genericToast).toHaveBeenCalledTimes(1);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/reporting/document-definition-editor/RPTRK']);
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
     });
   });
 
@@ -975,6 +976,8 @@ describe('ReportDocumentDefinitionComponent', () => {
         pageNumber: 3,
         sortField: 'reportType',
         sortOrder: -1,
+        // The fetched rows ride along so a pill re-open restores the list without a round-trip.
+        cachedRows: rows,
       });
     });
 
