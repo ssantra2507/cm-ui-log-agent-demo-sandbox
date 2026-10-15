@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
@@ -497,6 +497,14 @@ export class ReportingService {
   // Safe to skip because the IRIS server session that holds ^TPO("SESSION",…) persists for the
   // lifetime of the Angular session, so re-priming within one login is always a no-op on the server.
   private lookupsWerePrimed = false;
+
+  /**
+   * Set by a report/document editor after a save, rename, or delete that could change what the
+   * `report-document-definition` list shows; the list clears it and force-refreshes the next time it's
+   * shown, instead of refetching on every pill switch regardless of whether anything actually changed.
+   * `providedIn: 'root'` keeps this true across the list pill's own destroy/recreate cycle.
+   */
+  public readonly reportDocumentListDirty = signal(false);
 
   /**
    * Legacy `dicFunction_Validated` expands three function codes into a comma list before

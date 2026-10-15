@@ -211,11 +211,19 @@ export class ReportDocumentDefinitionComponent
     this.resolvePermissions();
     this.initializePill();
 
-    // Load when no cached data was restored, or re-fetch when an editor wrote since the rows were cached —
-    // otherwise a saved Tracer/Last Modified never reaches the list (AB#1779232).
+    // Cached rows (if any) painted instantly from initializePill(). Only force a fresh load when there's
+    // nothing cached yet, or an editor wrote since the rows were cached. Editors set two flags at every
+    // save/rename/delete call site: `markReportDocumentListStale` (sessionStorage, survives the editor's
+    // separate route — AB#1779232, otherwise a saved Tracer/Last Modified never reaches the list) and
+    // `reportDocumentListDirty` (an in-memory signal for a same-session pill switch). Checking only one
+    // would leave the other set but never consumed.
     const stale = this.reportingService.isReportDocumentListStale();
-    if (this.rows().length === 0 || stale) {
-      this.loadList(stale);
+    const dirty = this.reportingService.reportDocumentListDirty();
+    if (dirty) {
+      this.reportingService.reportDocumentListDirty.set(false);
+    }
+    if (this.rows().length === 0 || stale || dirty) {
+      this.loadList(stale || dirty);
     }
   }
 

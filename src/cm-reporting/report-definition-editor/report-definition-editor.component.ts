@@ -2334,6 +2334,8 @@ export class ReportDefinitionEditorComponent
           if (renamed.Message) {
             this.toastService.ErrorToast('Associated view not deleted', renamed.Message);
           }
+          // The rename actually took — the list pill's cached row for `oldName` is now stale.
+          this.reportingService.reportDocumentListDirty.set(true);
           finish(newName);
         },
         error: (error: unknown) => {
@@ -2550,8 +2552,20 @@ export class ReportDefinitionEditorComponent
     action: AccessLogAction
   ): void {
     this.afterAccessLoggedSave(action);
-    // The landing's cached rows no longer match the server (AB#1779232).
-    this.reportingService.markReportDocumentListStale();
+    // Captured before `theData` below is overwritten with the post-save identity. `renameAfterSave`'s
+    // `finish()` reaches this same method with `isSaveAs` forced to `false` and `payload.Name` already the
+    // NEW name, so `isSaveAs` alone can't tell a rename from a plain in-place edit — `nameChanged` below
+    // covers it instead.
+    const wasNew = !((this.theData?.OID ?? 0) > 0);
+    // The landing's cached rows no longer match the server for a brand-new report (a row the list has never
+    // seen), a Save-as copy (ditto, under the new name), a rename, or a Tracer edit — Name and Tracer are
+    // the list's own columns (AB#1779232). A plain in-place save of criteria/data sources/fields/formulas
+    // changes nothing the list displays, so it must NOT force a refetch on the next pill switch.
+    const nameChanged = (this.theData?.Name ?? '') !== (payload.Name ?? '');
+    const tracerChanged = (this.theData?.Tracer ?? '') !== (payload.Tracer ?? '');
+    if (wasNew || isSaveAs || nameChanged || tracerChanged) {
+      this.reportingService.markReportDocumentListStale();
+    }
     this.theData = {
       ...payload,
       OID: result.OID,
@@ -2580,6 +2594,9 @@ export class ReportDefinitionEditorComponent
     this.refreshDerivedState();
     this.saving.set(false);
     this.spinner.hide();
+    if (wasNew || isSaveAs || nameChanged || tracerChanged) {
+      this.reportingService.reportDocumentListDirty.set(true);
+    }
 
     // CF-004 — the 4th argument must be `null` for the success toast; `noAccessLog` because the entry was already
     // posted before the request (CF-034). Save & close then releases (a no-op here) and navigates back.

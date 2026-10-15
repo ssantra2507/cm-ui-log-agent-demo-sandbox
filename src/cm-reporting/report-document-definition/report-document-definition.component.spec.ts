@@ -1,6 +1,6 @@
 /// <reference types="jasmine" />
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
+import { EventEmitter, NO_ERRORS_SCHEMA, signal, WritableSignal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
@@ -73,6 +73,7 @@ describe('ReportDocumentDefinitionComponent', () => {
       'deleteReportDocument',
       'exportReportDocument',
     ]);
+    (mockReportingService as unknown as { reportDocumentListDirty: WritableSignal<boolean> }).reportDocumentListDirty = signal(false);
     mockReportingService.loadReportDocumentList.and.returnValue(of(rows));
     mockReportingService.reportDocumentHasAssociatedView.and.returnValue(of(false));
     mockReportingService.deleteReportDocument.and.returnValue(of({ Deleted: true, Message: '' }));
@@ -229,6 +230,40 @@ describe('ReportDocumentDefinitionComponent', () => {
       fixture.detectChanges();
       expect(component.loadFailed()).toBeFalse();
       expect(component.rows()).toEqual([]);
+    });
+
+    /**
+     * Pill re-entry with cached rows and nothing flagged dirty must not refetch — refetching on every pill
+     * switch regardless of whether anything changed defeats the point of caching `rows` at all.
+     */
+    it('does not refetch on pill re-entry when rows are cached and nothing was flagged dirty', () => {
+      fixture.detectChanges(); // Initial load: 3 rows, call #1.
+      expect(component.rows().length).toBe(3);
+      mockReportingService.loadReportDocumentList.calls.reset();
+
+      component.ngOnInit(); // Simulated pill re-entry — rows() is already populated.
+
+      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
+      expect(component.rows().length).toBe(3);
+    });
+
+    /**
+     * An editor pill flagging `reportDocumentListDirty` (after a save/rename/delete) must force a refetch on
+     * the next re-entry, and consume the flag so it doesn't force another refetch on the entry after that.
+     */
+    it('force-refetches on pill re-entry when reportDocumentListDirty is set, then clears it', () => {
+      fixture.detectChanges(); // Initial load: 3 rows, call #1.
+      mockReportingService.loadReportDocumentList.calls.reset();
+      mockReportingService.reportDocumentListDirty.set(true);
+
+      component.ngOnInit();
+
+      expect(mockReportingService.loadReportDocumentList).toHaveBeenCalledTimes(1);
+      expect(mockReportingService.reportDocumentListDirty()).toBeFalse();
+
+      mockReportingService.loadReportDocumentList.calls.reset();
+      component.ngOnInit(); // Flag was consumed — a further re-entry must not refetch again.
+      expect(mockReportingService.loadReportDocumentList).not.toHaveBeenCalled();
     });
   });
 
