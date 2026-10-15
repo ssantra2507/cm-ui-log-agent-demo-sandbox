@@ -2166,7 +2166,9 @@ export class FormDefinitionComponent
 
   /** Closes the preview modal and any other open modal with the pill, then runs the base teardown. */
   public override ngOnDestroy(): void {
-    this.closePreviewModal();
+    if (this.authenticationService?.isUserLoggedIn()) {
+      this.closePreviewModal();
+    }
     this.closeOpenModals();
     // `NgxSpinnerService` publishes through a `BehaviorSubject`, so the last state pushed for a spinner
     // name is replayed to the next component that mounts under it. Closing the pill mid-load would
