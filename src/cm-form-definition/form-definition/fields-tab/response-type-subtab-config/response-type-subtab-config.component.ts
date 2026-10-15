@@ -73,7 +73,12 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   ) {}
 
   ngOnInit(): void {
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    // AB#1778938: a create from the combined RDE listing runs under `RDED` until the type is picked, and the
+    // editor then swaps the code with `location.go`, which leaves this route snapshot on `RDED`. Under `RDED`
+    // the panel resolves no tab set and renders blank, so take the code the editor resolved instead.
+    const routeCode = this.route.snapshot.paramMap.get('FunctionCode');
+    this.functionCode =
+      routeCode === MidasFunctions.RDED ? (this.fieldTabService?.functionCode ?? routeCode) : routeCode;
     this.isRDE = this.fieldTabService.isRDEForm(this.functionCode);
     this.rdeFormMandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
     this.isESD = this.functionCode === MidasFunctions.ESD;
