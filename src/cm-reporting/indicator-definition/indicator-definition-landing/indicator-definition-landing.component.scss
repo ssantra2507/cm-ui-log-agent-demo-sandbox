@@ -34,3 +34,14 @@
 :host ::ng-deep .filter-type-group .sympl-radio__label {
   padding-top: 0;
 }
+
+// Long indicator names: cm-listing-page's in-row link is an inline-block `<button>`, so dx's cell-level ellipsis
+// never reaches its text and it is clipped mid-character. Truncate on the button itself, for this grid only; the
+// full value already rides the link's tooltip (CF-022).
+:host ::ng-deep cm-listing-page .listing-link {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
