@@ -378,6 +378,7 @@ export class ImportReportDocumentComponent implements OnDestroy {
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // CF-008 — only the affirmative value proceeds; a dismiss leaves `value` unset and nothing is sent.
       if (messageRef?.content?.value !== 'Yes') {
+        this.bsModalRef.hide(); // "No" = full cancel — close import dialog (legacy ReportImport:878 Exit Sub)
         return;
       }
       this.confirm();

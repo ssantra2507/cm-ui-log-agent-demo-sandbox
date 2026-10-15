@@ -254,6 +254,7 @@ describe('ImportReportDocumentComponent', () => {
       hidden.next(undefined);
 
       expect(reportingService.importReportDocument).not.toHaveBeenCalled();
+      expect(modalRef.hide).toHaveBeenCalled(); // import dialog must also close — full cancel, not just confirmation dismiss
     }));
 
     /** Yes on the confirm popup proceeds to the actual import call. */
