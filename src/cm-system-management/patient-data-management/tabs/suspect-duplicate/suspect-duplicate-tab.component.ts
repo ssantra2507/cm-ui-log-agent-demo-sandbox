@@ -302,6 +302,15 @@ export class SuspectDuplicateTabComponent
   private hasLoadedOnce = false;
 
   /**
+   * Guards {@link applyRestoredStateOnce} (AB#1779544). Angular calls `ngOnChanges` *before* `ngOnInit`
+   * on first creation — when `isActive` arrives already `true` (landing directly on this tab via a pill
+   * restore), that means `ensureLoaded()` can fire from `ngOnChanges` before `ngOnInit` ever runs. The
+   * facility filter `ensureLoaded()`'s GET call reads must already be restored by then, or the restore
+   * reloads the unfiltered queue instead of the one the reviewer had filtered to.
+   */
+  private hasAppliedRestoredState = false;
+
+  /**
    * Guards {@link showLockContentionModal} — the one-time popup, not the persistent banner (which stays
    * reactive to `lockMessage()` for as long as the refusal does): a re-filter attempted while still
    * locked updates the banner again but does not re-open the popup.
@@ -571,10 +580,7 @@ export class SuspectDuplicateTabComponent
     // synchronous, so it happens unconditionally — only the two network calls below wait on
     // `isActive`. Without this split, switching to this tab later would restore state that was already
     // stale by the time the reviewer actually looked at it.
-    if (this.restoredState) {
-      this.applyState(this.restoredState);
-      this.emitState();
-    }
+    this.applyRestoredStateOnce();
 
     if (this.isActive) {
       this.ensureLoaded();
@@ -584,8 +590,27 @@ export class SuspectDuplicateTabComponent
   /** `isActive` arriving (or changing) after construction — e.g. the reviewer switches to this tab later. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.isActive && this.isActive) {
+      // AB#1779544: on first creation, Angular calls `ngOnChanges` before `ngOnInit` — when the pill
+      // restore lands directly on this tab, `isActive` is already `true` here, so without this call the
+      // GET `ensureLoaded()` is about to fire would read the facility filter's un-restored default
+      // (empty) instead of whatever the reviewer had applied.
+      this.applyRestoredStateOnce();
       this.ensureLoaded();
     }
+  }
+
+  /**
+   * Applies the pill's restored state exactly once, however this component's lifecycle hooks happen to
+   * fire (see `ngOnChanges`'s own doc comment, AB#1779544) — idempotent so calling it from both never
+   * double-applies.
+   */
+  private applyRestoredStateOnce(): void {
+    if (this.hasAppliedRestoredState || !this.restoredState) {
+      return;
+    }
+    this.hasAppliedRestoredState = true;
+    this.applyState(this.restoredState);
+    this.emitState();
   }
 
   /**
@@ -608,12 +633,19 @@ export class SuspectDuplicateTabComponent
     if (this.restoredState) {
       // The pair itself is never persisted (two patients' SSNs would land in session storage — see
       // `SuspectDuplicateState`), so a restore has to re-read it. This also re-takes the queue lock,
-      // which is correct: teardown released the previous one.
-      this.loadQueue(this.restoredState.anchorPatientName, this.restoredState.selectedPatTPOOID, true);
+      // which is correct: teardown released the previous one. The restored candidate index travels
+      // alongside the anchor (AB#1779544) so it can be re-asserted after the fresh load's own
+      // `applyPatient` call defaults it back to 1 — see `loadQueue`.
+      this.loadQueue(
+        this.restoredState.selectedPatTPOOID,
+        true,
+        this.restoredState.selectedDupNumOID,
+        this.restoredState.anchorPatientName
+      );
       return;
     }
 
-    this.loadQueue('', 0, true);
+    this.loadQueue(0, true);
   }
 
   // ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -623,13 +655,25 @@ export class SuspectDuplicateTabComponent
   /**
    * Loads or re-filters the queue, releasing any lock this session already holds first.
    *
-   * @param restoreAnchorName when restoring a pill, the patient to page back to
-   * @param restoreAnchorTPOOID that patient's queue position
+   * @param restoreAnchorTPOOID when restoring a pill, the queue position to page forward to (see
+   * {@link walkToPosition} — no anchor name is needed any more, since the walk re-reads whichever
+   * patient is currently loaded at each step rather than looking one up by name)
    * @param loadFacilityOptionsIfUnlocked true only from {@link ensureLoaded}'s own first call — fetches
    * the facility checkbox list right after this response, but only when the queue actually came back
    * usable. A re-filter (`applyFacilityFilter`) never passes this: the list is already loaded by then.
+   * @param restoreDupNumOID when restoring a pill, the candidate index to re-assert once the patient
+   * pager settles (AB#1779544) — a fresh/navigated `applyPatient` call always defaults this to 1 (or to
+   * a queued decision's index), which silently overwrote whatever position the reviewer was actually on.
+   * @param restoreAnchorName when restoring a pill AND the restore lands behind the default position
+   * (see {@link walkToPosition}'s "backward" branch), the exact patient name to jump to directly —
+   * unused on the (more common) forward case, which never needs a name at all.
    */
-  private loadQueue(restoreAnchorName = '', restoreAnchorTPOOID = 0, loadFacilityOptionsIfUnlocked = false): void {
+  private loadQueue(
+    restoreAnchorTPOOID = 0,
+    loadFacilityOptionsIfUnlocked = false,
+    restoreDupNumOID = 0,
+    restoreAnchorName = ''
+  ): void {
     // Every load re-takes the lock and returns a NEW id, so the previous one must go or it is orphaned
     // for the rest of the session — locking out the next reviewer and the legacy WinForms client, which
     // contends over the same globref.
@@ -646,11 +690,31 @@ export class SuspectDuplicateTabComponent
           this.loadFacilityOptions();
         }
 
-        // Restoring mid-queue: the load always lands on patient 1, so page back to where the reviewer
-        // was. Guarded on actually having moved, so a restore at position 1 makes no extra round trip.
-        if (restoreAnchorTPOOID > 1 && restoreAnchorName && !this.lockMessage() && this.numberOfPatients() > 0) {
-          this.navigateToPatient(restoreAnchorName, SUSPECT_DUPLICATE_LOOKUP.Selected, restoreAnchorTPOOID);
+        // Restoring mid-queue: the load always lands on the queue's own default entry (not necessarily
+        // position 1 — this is a persistent, system-wide review queue, so "default" is wherever the
+        // first still-unreviewed pair happens to sit, and it can land on EITHER side of the restored
+        // position), so page back to where the reviewer actually was. Guarded on actually having landed
+        // somewhere else, so a restore already at the default position makes no extra round trip.
+        //
+        // AB#1779544 (4th pass). Confirmed live, deterministically, both through this walk and through
+        // the manual Previous button: `Previous` returns null when the anchor is the queue's own fresh
+        // default landing position, even nowhere near either end of the queue — a server/Cache-side
+        // limitation outside this repo (see `walkToPosition`'s doc comment), not a timing issue. The
+        // backward case is handled by {@link walkToPosition} via an exact-name jump instead.
+        if (
+          restoreAnchorTPOOID > 0 &&
+          restoreAnchorTPOOID !== this.selectedPatTPOOID() &&
+          !this.lockMessage() &&
+          this.numberOfPatients() > 0
+        ) {
+          this.walkToPosition(restoreAnchorTPOOID, restoreDupNumOID, restoreAnchorName);
           return;
+        }
+
+        // Still on patient 1 (nothing to page back to), but the candidate pager within that one patient
+        // may still need restoring — AB#1779544.
+        if (restoreDupNumOID > 1 && !this.lockMessage()) {
+          this.restoreDupNumOIDIfValid(restoreDupNumOID);
         }
 
         this.emitState();
@@ -726,9 +790,19 @@ export class SuspectDuplicateTabComponent
    * decision, jump straight to the candidate that decision was recorded against; otherwise start at the
    * first. Without this, paging to a patient with a pending merge would show candidate 1 beside a banner
    * describing a decision about candidate 3.
+   *
+   * @param preferredDupNumOID AB#1779544 — a candidate index to use instead of the queued-decision-or-1
+   * default, passed only when this call is fulfilling a pill restore (see {@link navigateToPatient} /
+   * {@link loadQueue}). Without this, restoring to a patient the reviewer had paged to candidate 3 of
+   * silently reset the candidate pager to 1 — `applyPatient` had no way to know a restore was in
+   * progress and always recomputed the index from scratch.
    */
-  private applyPatient(payload: SuspectDuplicate | null): void {
+  private applyPatient(payload: SuspectDuplicate | null, preferredDupNumOID?: number): void {
     this.queue.set(payload ?? null);
+
+    if (preferredDupNumOID && this.restoreDupNumOIDIfValid(preferredDupNumOID)) {
+      return;
+    }
 
     const patientPosition = Number(payload?.SelectedPatTPOOID) || 0;
     const queued =
@@ -739,6 +813,19 @@ export class SuspectDuplicateTabComponent
     const target = Number(queued?.SuspectedDupNumOID) || 1;
     // Clamped: a queued index can outlive a candidate list that came back shorter than last time.
     this.selectedDupNumOID.set(target >= 1 && target <= candidateCount ? target : 1);
+  }
+
+  /**
+   * Sets {@link selectedDupNumOID} to `preferredDupNumOID` when it is still a valid index into the
+   * currently loaded candidate list, otherwise leaves it untouched. Returns whether it applied, so a
+   * caller can fall back to its own default when a restored index has outlived a shorter candidate list.
+   */
+  private restoreDupNumOIDIfValid(preferredDupNumOID: number): boolean {
+    if (preferredDupNumOID >= 1 && preferredDupNumOID <= this.duplicateCount()) {
+      this.selectedDupNumOID.set(preferredDupNumOID);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -891,6 +978,130 @@ export class SuspectDuplicateTabComponent
         this.cd?.detectChanges();
       },
     });
+  }
+
+  /**
+   * Pill-restore position fallback: walks forward from the queue's default landing position to
+   * `targetTPOOID` one `Next` call at a time.
+   *
+   * `Next` is the one navigation mechanism confirmed end to end by legacy's own Prev/Next buttons
+   * (`PrevNextPat_Click`, `SuspectDuplicate.vb:1005-1021`) and is already aggregate-queue aware
+   * server-side (`NavigateSuspectDuplicateQueryHandler.HandleAggregateNavigate`), so this also covers a
+   * multi-facility-filtered restore for free. Costs one round trip per position crossed, but this only
+   * ever runs once, on a pill restore.
+   *
+   * **Forward only.** The "default" landing position is not bounded — live testing (AB#1779544) showed
+   * two consecutive fresh loads under the *same* filter land on different default positions (36, then
+   * 1), so the restore target can be on either side of it. When the target is *behind* the default
+   * landing, this delegates to {@link jumpToPosition} instead of walking `Previous`: live testing (both
+   * through this walk and through the manual Previous button) confirmed `Previous` deterministically
+   * returns null when fired from the queue's own fresh default landing position, even nowhere near
+   * either end of the queue — a server/Cache-side limitation outside this repo.
+   *
+   * `stepsRemaining` is a runaway guard, not an expected limit: a well-behaved server advances by exactly
+   * one position per call, so this always terminates in `targetTPOOID - currentPosition` steps.
+   */
+  private walkToPosition(
+    targetTPOOID: number,
+    preferredDupNumOID: number | undefined,
+    anchorPatientName: string,
+    stepsRemaining = 500
+  ): void {
+    const currentPosition = this.selectedPatTPOOID();
+    if (!(currentPosition > 0) || currentPosition === targetTPOOID || stepsRemaining <= 0) {
+      this.cd?.detectChanges();
+      return;
+    }
+
+    if (currentPosition > targetTPOOID) {
+      this.jumpToPosition(targetTPOOID, preferredDupNumOID, anchorPatientName);
+      return;
+    }
+
+    this.loading.set(true);
+    this.subSink.sink = this.suspectDuplicate
+      .navigate(this.queue()?.SelectedPatName ?? '', SUSPECT_DUPLICATE_LOOKUP.Next, currentPosition)
+      .subscribe({
+        next: (payload) => {
+          this.loading.set(false);
+
+          if (!payload) {
+            // Nothing further in that direction — stay on whatever position was reached.
+            this.cd?.detectChanges();
+            return;
+          }
+
+          const newPosition = Number(payload.SelectedPatTPOOID) || 0;
+          const reachedTarget = newPosition >= targetTPOOID;
+          this.applyPatient(payload, reachedTarget ? preferredDupNumOID : undefined);
+          this.emitState();
+          this.cd?.detectChanges();
+
+          if (!reachedTarget) {
+            this.walkToPosition(targetTPOOID, preferredDupNumOID, anchorPatientName, stepsRemaining - 1);
+          }
+        },
+        error: (err) => {
+          this.loading.set(false);
+          console.error('Unable to walk the suspected duplicate queue to the restored position', err);
+          this.cd?.detectChanges();
+        },
+      });
+  }
+
+  /**
+   * Pill-restore position fallback for the backward case (AB#1779544): jumps directly to `targetTPOOID`
+   * via the exact patient name captured when the reviewer left, in one round trip — `Previous` is not an
+   * option here (see {@link walkToPosition}'s doc comment).
+   *
+   * This is the same `LookupOption 0` an earlier pass at this bug tried and rejected, but on a
+   * materially different parameter shape: legacy's only use of that option, `dicGoTo_Validated`
+   * (`SuspectDuplicate.vb:1164-1176`), passes a **dictionary OID** and does a NAME-PREFIX match against
+   * `Dictionary.SuspectedDuplicate` (file #81) — a different identifier space entirely, where a
+   * plausible-but-wrong match is expected behaviour, not a bug. Here the name is the reviewer's own
+   * exact, previously-displayed `SelectedPatName`, paired with the exact queue position it was shown
+   * at — a real identity check, not a prefix search. Verified rather than trusted regardless: the
+   * response must echo back both that name and that position before it is ever displayed, so a
+   * resolver that silently matches the wrong patient can never surface PHI for someone else.
+   */
+  private jumpToPosition(targetTPOOID: number, preferredDupNumOID: number | undefined, anchorPatientName: string): void {
+    if (!anchorPatientName) {
+      // An old session-storage entry predating this field, or one that was never populated — nothing
+      // safe to jump to. Stay on the default landing rather than guess.
+      this.cd?.detectChanges();
+      return;
+    }
+
+    this.loading.set(true);
+    this.subSink.sink = this.suspectDuplicate
+      .navigate(anchorPatientName, SUSPECT_DUPLICATE_LOOKUP.Selected, targetTPOOID)
+      .subscribe({
+        next: (payload) => {
+          this.loading.set(false);
+
+          const matchesTarget =
+            !!payload && Number(payload.SelectedPatTPOOID) === targetTPOOID && payload.SelectedPatName === anchorPatientName;
+
+          if (!matchesTarget) {
+            // Either nothing came back, or it came back for a DIFFERENT patient than the one named —
+            // never display an unverified pair. Stay on the default landing instead of guessing.
+            console.warn(
+              'Suspected Duplicate restore: exact-name jump did not return the expected patient; staying on the default queue position.'
+            );
+            this.cd?.detectChanges();
+            return;
+          }
+
+          this.applyPatient(payload, preferredDupNumOID);
+          this.emitState();
+          this.cd?.detectChanges();
+        },
+        error: (err) => {
+          this.loading.set(false);
+          console.error('Unable to jump the suspected duplicate queue to the restored position', err);
+          this.cd?.detectChanges();
+        },
+      });
   }
 
   /** Previous candidate — client-side only, over the already-loaded array (legacy makes no call). */
@@ -1237,6 +1448,13 @@ export class SuspectDuplicateTabComponent
   /**
    * The tab's full restorable state. Carries no demographics — see {@link SuspectDuplicateState} for
    * why the pair is re-fetched instead.
+   *
+   * `selectedPatTPOOID` falls back to the not-yet-fulfilled restore's own anchor while `queue()` is still
+   * null (AB#1779544, 3rd pass): `ngOnInit` emits once, synchronously, right after `applyState()` and
+   * before the reload it triggers has resolved — without this fallback that emit broadcasts position 0,
+   * and a reviewer who navigates away again before the reload (and `walkToPosition`) finishes would have
+   * that 0 persisted as the new "last seen" position, compounding into the restore landing nowhere on the
+   * NEXT round trip too.
    */
   currentState(): SuspectDuplicateState {
     return {
@@ -1244,7 +1462,7 @@ export class SuspectDuplicateTabComponent
       facilityNames: this.facilityNames(),
       lockId: this.lockId(),
       lockMessage: this.lockMessage(),
-      selectedPatTPOOID: this.selectedPatTPOOID(),
+      selectedPatTPOOID: this.queue() ? this.selectedPatTPOOID() : this.toPositiveInt(this.restoredState?.selectedPatTPOOID),
       anchorPatientName: this.queue()?.SelectedPatName ?? '',
       numberOfPatients: this.numberOfPatients(),
       selectedDupNumOID: this.selectedDupNumOID(),
